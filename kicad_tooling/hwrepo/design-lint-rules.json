@@ -11,7 +11,8 @@
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
       "predicate": "Pins with matching meaningful normalized functions on repeated connector symbols, or within one symbol, use different or missing net assignments. Exact return aliases and compound pin-function names with token-bounded return terms are grouped as one review role; compound names containing shield, chassis, earth, frame, or FG terms are excluded from signal-return grouping. Exact supply aliases and compound connector functions with one unambiguous supply-category token, such as USB_VBUS and SERIAL_VBUS, are grouped by that preserved category; compound supply candidates with return, shield, negative-polarity, sense, detection, monitoring, feedback, switching, enable, status, or multiple-rail qualifiers are excluded. These roles prompt review only and do not establish commonality. A complete source-matched project interface map can supply a return role when native function text is absent, generic Pin_N, or numeric-only; this can compare returns across different connector symbols. The same map can compare generic or numeric-only supply contacts across symbols only when their exact authored voltage_domain values match. Numeric function text can identify a comparable contact within an exact repeated symbol by itself, but does not establish an electrical role. Generic KiCad Pin_N labels remain unknown unless the source-matched map supplies a supported role. When every participating connector has a current source-matched peer_assignment_group, non-return and non-supply comparisons are partitioned by that group. Return comparisons are partitioned only when every mapped return participant has complete source-matched return_comparison_group evidence; otherwise the broad comparison is retained. Supply role comparisons are partitioned by supply_comparison_group only when every participating mapped supply contact has complete source-matched supply_comparison_group evidence; otherwise the broad comparison is retained.",
       "supported_kicad_versions": [
-        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+        "10.0.0",
+        "10.0.5"
       ],
       "limitations": [
         "Matching functions are only candidate evidence; the rule cannot decide whether nets must be common, bonded, or isolated.",
@@ -3453,7 +3454,8 @@
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
       "predicate": "Within one non-connector, fitted component, two or more pins with matching recognized supply-function categories have distinct or ambiguous schematic net assignments.",
       "supported_kicad_versions": [
-        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+        "10.0.0",
+        "10.0.5"
       ],
       "limitations": [
         "Same-function pins can be intentionally split through filtering or another datasheet-defined topology; the finding asks for review and does not assert that the nets must be tied.",
@@ -3462,16 +3464,23 @@
       ],
       "fault_fixtures": [
         "tests.test_design_lint_component_power_pins.test_repeated_component_supply_pins_on_different_nets_need_review",
-        "tests.test_design_lint_component_power_pins.test_ambiguous_component_supply_assignment_is_reported"
+        "tests.test_design_lint_component_power_pins.test_ambiguous_component_supply_assignment_is_reported",
+        "tests.test_component_repeated_supply_pin_native_fixture_lane.test_native_repeated_supply_pin_fault_and_control_are_focused_and_repeatable",
+        "tests.test_verify_component_repeated_supply_pin_function.test_project_gate_reviews_split_same_function_supply_pins"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_component_power_pins.test_shared_rail_distinct_supply_functions_and_dnp_are_controls",
         "tests.test_design_lint_component_power_pins.test_unassigned_duplicate_supply_pin_uses_specific_open_pin_rule",
-        "tests.test_design_lint_component_power_pins.test_repeated_supply_finding_uses_project_override_and_exact_ignore"
+        "tests.test_design_lint_component_power_pins.test_repeated_supply_finding_uses_project_override_and_exact_ignore",
+        "tests.test_component_repeated_supply_pin_native_fixture_lane.test_native_repeated_supply_pin_fault_and_control_are_focused_and_repeatable",
+        "tests.test_verify_component_repeated_supply_pin_function.test_valid_or_more_specific_supply_pin_cases_are_quiet"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_design_lint_component_power_pins.test_repeated_supply_mapping_order_is_stable_and_shared_rail_clears_it"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_COMPONENT_REPEATED_SUPPLY_PIN_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/component_pin_patterns.py#component_supply_pins_on_different_nets",

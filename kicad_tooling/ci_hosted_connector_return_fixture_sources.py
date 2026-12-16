@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import MappingProxyType
 
+from . import ci_hosted_component_power_fixture_sources as component_power_fixtures
 from . import (
     ci_hosted_connector_generic_power_peer_unanchored_open_outlier_fixture_sources as unanchored_generic_power_peer_fixtures,
 )
@@ -249,10 +250,8 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "component-shield-pin-native/fault.kicad_sch",
         "connected-component-shield-pin-control": fixture_root
         / "component-shield-pin-native/control.kicad_sch",
-        "same-voltage-power-input-split-fault": fixture_root
-        / "same-voltage-power-input-split/fault.kicad_sch",
-        "same-voltage-power-input-common-control": fixture_root
-        / "same-voltage-power-input-split/control.kicad_sch",
+        **component_power_fixtures.component_power_fixture_sources(fixture_root),
+        **component_power_fixtures.repeated_supply_pin_fixture_sources(fixture_root),
         "repeated-signal-pin-fault": fixture_root
         / "repeated-signal-pin-functions-native/fault.kicad_sch",
         "repeated-signal-pin-control": fixture_root
@@ -454,8 +453,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "unconnected-named-component-power-control": "65e95e66fe3af0ce5136e5763f10f4b3aec71f658f790db929793a45c1895000",
         "unconnected-component-shield-pin-fault": "b43d02e989d617c386f60f6209b0910d4497a1233a61a9422064d5df500e5ee5",
         "connected-component-shield-pin-control": "7caf17a665a5fa0e8fb208516fcc14e2140404a3289b3f8bb9d930904343fc49",
-        "same-voltage-power-input-split-fault": "a83fb517ec8c31cd3c90ca31e1ecf117cf7397e273b659e6a928a32e44b21ce3",
-        "same-voltage-power-input-common-control": "3b9f69a92e9e46a574c3b4a54ec801995bd82867e24e706400021944deae69a3",
+        **component_power_fixtures.COMPONENT_POWER_FIXTURE_SOURCE_HASHES,
+        **component_power_fixtures.REPEATED_SUPPLY_PIN_SOURCE_HASHES,
         "repeated-signal-pin-fault": "b03de491d57a86e201815bfbf6912d7c63a8619e8f7592367d53a4da472ef2fe",
         "repeated-signal-pin-control": "016f91ed152f01ff9bb0fcef924263984243a1a81c74d0a0647ebbd4e57d7e2d",
         "repeated-signal-pin-unassigned-fault": "dce2628e41a0964ddfd5befab4afb4fab43da4ff5ef3a1247e1cbdc5e38841ae",

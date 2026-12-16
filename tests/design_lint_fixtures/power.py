@@ -231,6 +231,7 @@ def repeated_component_supply_pins(
         dnp_components=("U1",) if dnp else (),
         component_symbols={"U1": "Synthetic:MultiSupplyLogic"},
         pin_functions={"U1.1": "VDD", "U1.2": second_function},
+        component_pin_numbers={"U1": ("1", "2")},
     )
 
 

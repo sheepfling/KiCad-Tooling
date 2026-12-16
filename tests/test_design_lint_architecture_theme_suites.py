@@ -169,6 +169,11 @@ POWER_PIN_NET_ROLE_THEME_SUITES = (
     "test_design_lint_power_native_gate_architecture.py",
 )
 COMPONENT_POWER_DOMAIN_THEME_SUITES = (
+    "test_component_repeated_supply_pin_native_fixture_lane.py",
+    "test_component_repeated_supply_pin_lane_adapter.py",
+    "test_verify_component_repeated_supply_pin_function.py",
+    "test_lint_tag_selection_component_repeated_supply_pins.py",
+    "test_design_lint_architecture_repeated_supply_pin_gate_selectors.py",
     "test_component_same_voltage_power_input_domains.py",
     "test_component_same_voltage_power_input_native_fixture_lane.py",
     "test_design_lint_mcp_parity_same_voltage_power_input.py",

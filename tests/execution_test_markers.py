@@ -5,6 +5,7 @@ from __future__ import annotations
 _NATIVE_KICAD_MODULES = frozenset(
     {
         "tests/test_component_rating_native_fixture_lane.py",
+        "tests/test_component_repeated_supply_pin_native_fixture_lane.py",
         "tests/test_polarized_capacitor_native_fixture.py",
         "tests/test_bjt_base_bias_native_fixture.py",
         "tests/test_bjt_terminal_order_native_fixture.py",
@@ -176,6 +177,7 @@ _SLOW_MODULES = frozenset(
         "tests/test_usb_data_polarity_native_fixture_lane.py",
         "tests/test_spi_peer_reference_native_fixture_lane.py",
         "tests/test_component_rating_native_fixture_lane.py",
+        "tests/test_component_repeated_supply_pin_native_fixture_lane.py",
         "tests/test_polarized_capacitor_native_fixture.py",
         "tests/test_bjt_base_bias_native_fixture.py",
         "tests/test_bjt_terminal_order_native_fixture.py",

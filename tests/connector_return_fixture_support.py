@@ -37,6 +37,9 @@ from tests.design_lint_fixtures.repeated_signal_pin_functions import (
     repeated_signal_pin_component,
     repeated_signal_pin_with_unassigned_member,
 )
+from tests.design_lint_fixtures.repeated_supply_pin_native import (
+    native_repeated_supply_pin_netlist,
+)
 from tests.design_lint_fixtures.same_voltage_power_inputs import same_voltage_power_input_netlist
 
 
@@ -77,6 +80,12 @@ def connector_return_fixture_contracts() -> dict[str, NetlistContract]:
             "same-voltage-power-input-common-control": same_voltage_power_input_netlist(
                 nets={"+3V3": ("U1.1", "U1.2")}
             ),
+        }
+    )
+    observed.update(
+        {
+            "repeated-supply-pin-split-fault": native_repeated_supply_pin_netlist(),
+            "repeated-supply-pin-common-control": native_repeated_supply_pin_netlist(split=False),
         }
     )
     observed.update(

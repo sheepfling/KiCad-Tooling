@@ -201,6 +201,8 @@ EXPECTED_CONNECTOR_RETURN_STAGES = frozenset(
         "connector-return-fixture/peer-generic-power-input-control",
         "connector-return-fixture/same-voltage-power-input-split-fault",
         "connector-return-fixture/same-voltage-power-input-common-control",
+        "connector-return-fixture/repeated-supply-pin-split-fault",
+        "connector-return-fixture/repeated-supply-pin-common-control",
         "connector-return-fixture/repeated-signal-pin-fault",
         "connector-return-fixture/repeated-signal-pin-control",
         "connector-return-fixture/repeated-signal-pin-unassigned-fault",

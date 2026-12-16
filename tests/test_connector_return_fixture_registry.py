@@ -13,8 +13,9 @@ from kicad_tooling.ci_hosted_connector_return_fixture_sources import (
 from kicad_tooling.hwrepo.evidence import digest
 from tests.connector_return_fixture_support import connector_return_fixture_contracts
 
-# These cases rely on native footprint aliases, shield-pin metadata, or the
-# VMOT pin role and currently have exact-version source coverage only.
+# These cases rely on native footprint aliases, shield-pin metadata, exact
+# peer pin inventories, or native symbol metadata and currently have
+# exact-version source coverage only.
 _NATIVE_ONLY_CONNECTOR_CASES = frozenset(
     {
         "connected-component-shield-pin-control",
@@ -43,6 +44,30 @@ _NATIVE_ONLY_CONNECTOR_CASES = frozenset(
         "footprint-alias-named-signal-unanchored-divergence-fault",
         "footprint-alias-named-signal-unanchored-open-control",
         "footprint-alias-named-signal-unanchored-open-fault",
+        "generic-power-input-all-open-control",
+        "generic-power-input-all-open-fault",
+        "generic-power-input-all-open-unanchored-control",
+        "generic-power-input-all-open-unanchored-fault",
+        "generic-power-input-open-outlier-control",
+        "generic-power-input-open-outlier-fault",
+        "generic-power-input-open-outlier-unanchored-control",
+        "generic-power-input-open-outlier-unanchored-fault",
+        "generic-power-output-all-open-control",
+        "generic-power-output-all-open-fault",
+        "generic-power-output-all-open-unanchored-control",
+        "generic-power-output-all-open-unanchored-fault",
+        "generic-power-output-open-outlier-control",
+        "generic-power-output-open-outlier-fault",
+        "generic-power-output-open-outlier-unanchored-control",
+        "generic-power-output-open-outlier-unanchored-fault",
+        "peer-function-metadata-control",
+        "peer-function-metadata-fault",
+        "peer-pin-inventory-variance-control",
+        "peer-pin-inventory-variance-fault",
+        "peer-pin-metadata-open-part-id-control",
+        "peer-pin-metadata-open-part-id-fault",
+        "peer-pin-metadata-open-without-anchor-control",
+        "peer-pin-metadata-open-without-anchor-fault",
         "return-vmot-positive-rail-control",
         "return-vmot-positive-rail-fault",
         "unconnected-component-shield-pin-fault",
