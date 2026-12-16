@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from math import isqrt
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -117,6 +118,37 @@ class PcbThermalViaCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def consistent_result(self) -> PcbThermalViaCoverageEntry:
+        if len(self.required_copper_stack) < 2:
+            raise ValueError("Thermal-via coverage requires at least two copper layers")
+        if self.copper_stack_matches != (
+            tuple(layer.casefold() for layer in self.required_copper_stack)
+            == tuple(layer.casefold() for layer in self.observed_copper_stack)
+        ):
+            raise ValueError("Thermal-via stack match must agree with retained layers")
+        if len({via.id for via in self.vias}) != len(self.vias):
+            raise ValueError("Thermal-via observations must have unique identities")
+        for via in self.vias:
+            if self.pad_position_nm is None:
+                raise ValueError("Thermal-via observations require a native pad center")
+            dx = via.position_nm[0] - self.pad_position_nm[0]
+            dy = via.position_nm[1] - self.pad_position_nm[1]
+            squared = dx * dx + dy * dy
+            if via.distance_nm != isqrt(squared):
+                raise ValueError("Thermal-via distance must match native centers")
+            if via.counted and (
+                via.net != self.expected_net
+                or via.kind != "through"
+                or not self.copper_stack_matches
+                or {via.start_layer.casefold(), via.end_layer.casefold()}
+                != {
+                    self.required_copper_stack[0].casefold(),
+                    self.required_copper_stack[-1].casefold(),
+                }
+                or squared > (self.radius_um * 1000) ** 2
+                or self.minimum_radius_um is not None
+                and squared < (self.minimum_radius_um * 1000) ** 2
+            ):
+                raise ValueError("Counted thermal vias must meet the retained scope")
         if (
             self.status == "COMPLETE"
             and self.minimum_via_spacing_um is not None

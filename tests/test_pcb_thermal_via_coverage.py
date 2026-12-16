@@ -143,6 +143,18 @@ def test_thermal_via_annulus_includes_both_boundaries() -> None:
         type(req).model_validate({**req.model_dump(), "minimum_radius_um": 1001})
 
 
+def test_retained_thermal_vias_must_match_their_center_geometry() -> None:
+    report = _coverage(thermal_map(), snapshot())
+    entry = report.entries[0]
+    data = entry.model_dump()
+    via = data["vias"][0]
+    for changes in ({"distance_nm": 1}, {"net": "OTHER"}, {"kind": "micro"}):
+        with pytest.raises(ValidationError):
+            type(entry).model_validate({**data, "vias": ({**via, **changes}, *data["vias"][1:])})
+    with pytest.raises(ValidationError, match="unique identities"):
+        type(entry).model_validate({**data, "vias": (*data["vias"], via)})
+
+
 @pytest.mark.parametrize(
     ("via_kind", "start_layer", "end_layer", "expected_disposition"),
     (
