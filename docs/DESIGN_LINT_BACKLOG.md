@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-666 — Preserve LED current-window precision
+
+The ideal DC current envelope uses decimal arithmetic for authored voltage,
+resistance and tolerance bounds before comparing the target window. A
+synthetic boundary fault remains reviewable when the displayed current rounds
+to the target. The calculation remains an ideal DC estimate.
+
 ## LINT-665 — Preserve LED series-resistor bounds
 
 Mapped LED current review compares the native resistor value to authored

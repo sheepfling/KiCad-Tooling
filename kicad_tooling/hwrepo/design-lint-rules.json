@@ -15730,6 +15730,7 @@
         "A current-window mismatch is a review prompt by default, not a universal LED design limit or electrical approval. Projects may select block, off, or an exact-fingerprint ignore with a reason."
       ],
       "fault_fixtures": [
+        "tests.test_led_resistance_precision.test_led_current_window_compares_before_rounding",
         "tests.test_led_resistance_precision.test_led_nominal_resistance_bound_before_rounding",
         "tests.test_led_current_range.test_wrong_resistor_value_exceeds_authored_current_window",
         "tests.test_led_current_range.test_tolerance_corners_catch_a_window_failure_hidden_by_nominal_current",
