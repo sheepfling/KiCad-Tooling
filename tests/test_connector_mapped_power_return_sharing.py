@@ -98,3 +98,13 @@ def test_order_does_not_change_evidence():
 def test_recognized_rail_labels_are_owned_by_existing_checks(net):
     source = signal_sharing_netlist(first_net=net, second_net=net)
     assert not mapped_supply_return_shared_net_candidates(source, coverage(source))
+
+
+def test_source_evidence_rejects_omitted_and_duplicate_contacts():
+    source = signal_sharing_netlist()
+    (candidate,) = mapped_supply_return_shared_net_candidates(source, coverage(source))
+    evidence = candidate.source_evidence
+    with pytest.raises(ValueError):
+        replace(evidence, supplies=())
+    with pytest.raises(ValueError):
+        replace(evidence, returns=evidence.returns * 2)

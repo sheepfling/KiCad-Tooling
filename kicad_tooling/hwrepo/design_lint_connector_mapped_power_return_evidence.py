@@ -7,9 +7,16 @@ from dataclasses import dataclass
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .named_rail_roles import named_rail_role_clue
 from .netlist_contract_models import NetlistContract
+from .resistor_paths import positive_power_nets
 
 RULE_ID = "connector.mapped_supply_return_share_net"
+
+
+def unclassified_power_return_net(observed: NetlistContract, net: str) -> bool:
+    """Leave recognized rail labels to the existing role checks."""
+    return net not in positive_power_nets(observed) and named_rail_role_clue(net) != "return-like"
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,19 +31,20 @@ class MappedPowerReturnEvidence:
         if self.coverage.status != "COMPLETE" or not self.coverage.interface_catalog_sha256:
             raise ValueError("Complete catalog evidence is required")
         current = source_matched_connector_pin_evidence(self.observed, self.coverage)
+        if not unclassified_power_return_net(self.observed, self.net):
+            raise ValueError("Recognized rails belong to existing role checks")
         dnp = {ref.casefold() for ref in self.observed.dnp_components}
         for role, contacts in (("supply", self.supplies), ("return", self.returns)):
-            if not contacts or contacts != tuple(sorted(contacts, key=lambda c: c.component_pin)):
-                raise ValueError("Both roles require sorted contacts")
-            for contact in contacts:
-                if (
-                    current.get(contact.component_pin) != contact
-                    or contact.role != role
-                    or contact.nets != (self.net,)
-                    or contact.unconnected_reason is not None
-                    or contact.component_pin.rpartition(".")[0].casefold() in dnp
-                ):
-                    raise ValueError("Mapped power contacts must match fitted native sources")
+            expected = tuple(
+                contact
+                for _, contact in sorted(current.items())
+                if contact.role == role
+                and contact.nets == (self.net,)
+                and contact.unconnected_reason is None
+                and contact.component_pin.rpartition(".")[0].casefold() not in dnp
+            )
+            if not expected or contacts != expected:
+                raise ValueError("Mapped power contacts must match all fitted native sources")
 
 
 def project_mapped_power_return(source: MappedPowerReturnEvidence) -> CandidateEvidenceProjection:

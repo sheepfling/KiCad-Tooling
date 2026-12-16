@@ -28809,6 +28809,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-609 — Require complete mapped power and return evidence
+
+The shared-net finding now validates that its retained contacts include every
+current fitted mapped supply and return on the net. Duplicate or omitted
+contacts and recognized rail labels cannot support this evidence record.
+Synthetic tampering controls exercise the validation; the rule default is
+unchanged.
+
 ## LINT-608 — Review mapped supply and return contacts on one unnamed rail
 
 Complete source-matched connector maps can identify supply and return contacts

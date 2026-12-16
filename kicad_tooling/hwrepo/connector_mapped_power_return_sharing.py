@@ -9,10 +9,9 @@ from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedP
 from .design_lint_connector_mapped_power_return_evidence import (
     MappedPowerReturnCandidate,
     MappedPowerReturnEvidence,
+    unclassified_power_return_net,
 )
-from .named_rail_roles import named_rail_role_clue
 from .netlist_contract_models import NetlistContract
-from .resistor_paths import positive_power_nets
 
 
 def mapped_supply_return_shared_net_candidates(
@@ -34,7 +33,6 @@ def mapped_supply_return_shared_net_candidates(
         ):
             continue
         groups[contact.nets[0]][contact.role].append(contact)
-    recognized = positive_power_nets(observed)
     return tuple(
         MappedPowerReturnCandidate.from_source(
             MappedPowerReturnEvidence(
@@ -42,8 +40,5 @@ def mapped_supply_return_shared_net_candidates(
             )
         )
         for net, roles in sorted(groups.items())
-        if roles["supply"]
-        and roles["return"]
-        and net not in recognized
-        and named_rail_role_clue(net) != "return-like"
+        if roles["supply"] and roles["return"] and unclassified_power_return_net(observed, net)
     )
