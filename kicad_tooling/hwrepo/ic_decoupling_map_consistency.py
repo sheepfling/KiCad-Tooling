@@ -14,7 +14,9 @@ def validate_decoupling_map_consistency(
     def record(values: dict[str, str], key: str, value: str, kind: str) -> None:
         previous = values.setdefault(key.casefold(), value)
         if previous != value:
-            raise ValueError(f"Decoupling declarations disagree on {kind} for {key}: {previous} / {value}")
+            raise ValueError(
+                f"Decoupling declarations disagree on {kind} for {key}: {previous} / {value}"
+            )
 
     for requirement in () if schematic is None else schematic.requirements:
         record(footprints, requirement.ic_reference, requirement.expected_ic_footprint, "footprint")
