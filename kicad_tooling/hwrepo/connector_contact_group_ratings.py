@@ -4,6 +4,7 @@ from decimal import Decimal
 from fractions import Fraction
 
 from .connector_contact_rating_models import ConnectorContactRatingRequirement
+from .connector_current_allocations import contact_allocation_check
 from .connector_parallel_current import parallel_contact_current_check
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import fractional_rating_utilization, utilization_text
@@ -30,6 +31,14 @@ def contact_group_checks(
                         id=f"{base}/group-{group.id}/parallel-demand",
                         status="NOT_APPLICABLE",
                         detail="Parallel demand was not compared because a contact assignment differs.",
+                    )
+                )
+            if group.parallel_allocation is not None:
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{base}/group-{group.id}/parallel-allocation",
+                        status="NOT_APPLICABLE",
+                        detail="Allocation was not compared because a contact assignment differs.",
                     )
                 )
             continue
@@ -65,6 +74,14 @@ def contact_group_checks(
                     group,
                     tuple(contacts[ref.casefold()] for ref in group.contact_ids),
                     f"{base}/group-{group.id}/parallel-demand",
+                )
+            )
+        if group.parallel_allocation is not None:
+            checks.append(
+                contact_allocation_check(
+                    group,
+                    tuple(contacts[ref.casefold()] for ref in group.contact_ids),
+                    f"{base}/group-{group.id}/parallel-allocation",
                 )
             )
     return tuple(checks)

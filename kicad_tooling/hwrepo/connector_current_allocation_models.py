@@ -1,0 +1,30 @@
+"""Project-authored simultaneous current allocations for parallel contacts."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from pydantic import Field, model_validator
+
+from .model_primitives import Identifier, NonEmptyText, NonNegativeMeasure, StrictModel
+
+
+class ConnectorContactAllocation(StrictModel):
+    """Current magnitude assigned to one contact at a reviewed operating point."""
+
+    contact_id: Identifier
+    current_a: NonNegativeMeasure
+
+
+class ConnectorCurrentAllocation(StrictModel):
+    """One simultaneous operating point; its basis must establish current sharing."""
+
+    basis: NonEmptyText
+    contacts: Annotated[tuple[ConnectorContactAllocation, ...], Field(min_length=2)]
+
+    @model_validator(mode="after")
+    def unique_contacts(self) -> ConnectorCurrentAllocation:
+        ids = [contact.contact_id.casefold() for contact in self.contacts]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Allocated contact IDs must be unique")
+        return self

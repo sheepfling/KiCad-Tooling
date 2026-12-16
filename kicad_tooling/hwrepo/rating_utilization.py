@@ -5,12 +5,16 @@ from fractions import Fraction
 from math import isfinite
 
 
+def exact_measure(value: float) -> Fraction:
+    """Preserve the decimal representation of an authored measurement."""
+    return Fraction(Decimal(str(value)))
+
+
 def rating_utilization(
     stress: float, allowance: float, maximum_fraction: float
 ) -> tuple[float | None, bool]:
     """Return display utilization and an inclusive decimal limit decision."""
-    stress_decimal = Decimal(str(stress))
-    return fractional_rating_utilization(Fraction(stress_decimal), allowance, maximum_fraction)
+    return fractional_rating_utilization(exact_measure(stress), allowance, maximum_fraction)
 
 
 def fractional_rating_utilization(
@@ -22,9 +26,7 @@ def fractional_rating_utilization(
         display = float(ratio)
     except OverflowError:
         display = float("inf")
-    return (display if isfinite(display) else None), ratio <= Fraction(
-        Decimal(str(maximum_fraction))
-    )
+    return (display if isfinite(display) else None), ratio <= exact_measure(maximum_fraction)
 
 
 def utilization_text(utilization: float | None) -> str:

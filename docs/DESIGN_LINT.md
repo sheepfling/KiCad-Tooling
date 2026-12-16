@@ -8934,6 +8934,16 @@ current and derated allowance times its utilization limit. The check provides
 a necessary envelope only. Unequal current sharing and simultaneous loading
 require independent review.
 
+To check a reviewed simultaneous operating point, add `parallel_allocation`
+with a `basis` and a `contacts` array of `contact_id` and `current_a` entries.
+Every group contact must appear exactly once. The allocation must sum exactly
+to the declared parallel demand, and each allocated current must fit that
+contact's permitted bound. For example, a 1.4 A demand can be allocated as
+0.7 A on each of two contacts. An allocation of 0.9 A and 0.5 A fails if the
+first contact's bound is 0.8 A. Record the evidence for the simultaneous
+allocation in `basis`. The checker does not establish that the circuit
+actually shares current as authored.
+
 This contract does not calculate contact rating, derating, current sharing,
 wire or cable limits, PCB track/plane/via capacity, physical continuity, or
 temperature rise. It cannot prove the assembly follows the cited datasheet
