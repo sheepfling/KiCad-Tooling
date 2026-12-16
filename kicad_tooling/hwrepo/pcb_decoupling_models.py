@@ -117,6 +117,28 @@ class PcbDecouplingMap(StrictModel):
         supply_pads = [item.supply_pad.casefold() for item in self.requirements]
         if len(set(supply_pads)) != len(supply_pads):
             raise ValueError("An IC supply pad can belong to only one decoupling requirement")
+        components: dict[str, str] = {}
+        pad_nets: dict[str, str] = {}
+        ic_references = {item.ic_reference.casefold() for item in self.requirements}
+        for item in self.requirements:
+            for reference, footprint in (
+                (item.ic_reference, item.ic_footprint),
+                *((cap.reference, cap.footprint) for cap in item.capacitors),
+            ):
+                previous = components.setdefault(reference.casefold(), footprint)
+                if previous != footprint:
+                    raise ValueError(f"Conflicting decoupling footprints for {reference}")
+            if any(cap.reference.casefold() in ic_references for cap in item.capacitors):
+                raise ValueError("A mapped IC cannot also be a decoupling capacitor")
+            for pad, net in (
+                (item.supply_pad, item.supply_net),
+                (item.return_pad, item.return_net),
+                *((cap.supply_pad, item.supply_net) for cap in item.capacitors),
+                *((cap.return_pad, item.return_net) for cap in item.capacitors),
+            ):
+                previous_net = pad_nets.setdefault(pad.casefold(), net)
+                if previous_net != net:
+                    raise ValueError(f"Conflicting decoupling net for {pad}")
         return self
 
 

@@ -6885,6 +6885,9 @@ Add exact component pad numbers, footprints, nets, and any reviewed distance
 limits to the project's `design_lint` policy. This example uses synthetic
 identities and test-only limits; choose project values from an independently
 reviewed design requirement.
+Shared capacitors may serve multiple mapped IC pins when their footprint and
+pad-net assignments agree. Conflicting assignments and using a mapped IC as a
+capacitor are rejected during policy validation.
 
 ```json
 {
