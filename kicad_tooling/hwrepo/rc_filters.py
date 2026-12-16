@@ -18,7 +18,7 @@ from .rc_filter_models import (
 )
 from .resistor_paths import (
     direct_resistors,
-    resistance_ohms,
+    resistance_decimal_ohms,
 )
 
 _TAU = Decimal("6.2831853071795864769252867665590057683943387987502")
@@ -221,13 +221,15 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     capacitor: ComponentContract | None = _lookup(
         observed.components, requirement.capacitor_reference
     )
-    resistance = None if resistor is None else resistance_ohms(resistor.value)
+    exact_resistance = None if resistor is None else resistance_decimal_ohms(resistor.value)
+    resistance = None if exact_resistance is None else float(exact_resistance)
     capacitance = None if capacitor is None else parse_capacitance_pf(capacitor.value)
     if resistance is None or not math.isfinite(resistance) or resistance <= 0:
         structural_issues.append(
             f"{requirement.resistor_reference} value is not a supported positive resistance"
         )
         resistance = None
+        exact_resistance = None
     if capacitance is None or not capacitance.is_finite() or capacitance <= 0:
         structural_issues.append(
             f"{requirement.capacitor_reference} value is not a supported positive capacitance"
@@ -242,13 +244,11 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     loaded_maximum: float | None = None
     gain_minimum: float | None = None
     gain_maximum: float | None = None
-    if resistance is not None and capacitance is not None and not structural_issues:
+    if exact_resistance is not None and capacitance is not None and not structural_issues:
         try:
             with localcontext() as context:
                 context.prec = 50
-                corner = Decimal(1) / (
-                    _TAU * Decimal(str(resistance)) * capacitance * Decimal("1e-12")
-                )
+                corner = Decimal(1) / (_TAU * exact_resistance * capacitance * Decimal("1e-12"))
             as_float = float(corner)
             if math.isfinite(as_float) and as_float > 0:
                 calculated_corner = as_float
@@ -288,13 +288,13 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         except (DecimalException, OverflowError, ValueError):
             structural_issues.append("Could not calculate the mapped RC corner frequency")
 
-    if resistance is not None and not (
-        requirement.minimum_nominal_resistance_ohms
-        <= resistance
-        <= requirement.maximum_nominal_resistance_ohms
+    if exact_resistance is not None and not (
+        Decimal(str(requirement.minimum_nominal_resistance_ohms))
+        <= exact_resistance
+        <= Decimal(str(requirement.maximum_nominal_resistance_ohms))
     ):
         range_issues.append(
-            f"{requirement.resistor_reference} nominal value is {resistance:g} Ω; reviewed range is "
+            f"{requirement.resistor_reference} nominal value is {exact_resistance} Ω; reviewed range is "
             f"{requirement.minimum_nominal_resistance_ohms:g}–"
             f"{requirement.maximum_nominal_resistance_ohms:g} Ω"
         )
@@ -326,7 +326,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
 
     if (
         calculated_corner is not None
-        and resistance is not None
+        and exact_resistance is not None
         and capacitance is not None
         and requirement.terminations is not None
     ):
@@ -336,7 +336,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
                 context.prec = 50
                 rt = Decimal(str(requirement.resistor_tolerance_percent or 0)) / 100
                 ct = Decimal(str(requirement.capacitor_tolerance_percent or 0)) / 100
-                r, c = Decimal(str(resistance)), capacitance * Decimal("1e-12")
+                r, c = exact_resistance, capacitance * Decimal("1e-12")
                 series_low = r * (1 - rt) + Decimal(str(term.source_minimum_ohms))
                 series_high = r * (1 + rt) + Decimal(str(term.source_maximum_ohms))
                 load_low, load_high = (

@@ -4508,6 +4508,8 @@ their symbols, footprints, pins, input, filtered, and reference nets, acceptable
 nominal values, target corner range, and review basis. Without the map, the
 coverage report is `NOT_REQUESTED` and the linter does not infer a filter from
 component references, values, or net names.
+Supported resistance values retain decimal precision for bounds and cutoff
+decisions. Displayed summary values may be rounded.
 
 ```json
 {

@@ -6,6 +6,7 @@ import re
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
+from decimal import Decimal, DecimalException, localcontext
 from types import MappingProxyType
 from typing import TypeAlias
 
@@ -43,21 +44,34 @@ class DirectResistor:
     second_net: str
 
 
-def resistance_ohms(value: str) -> float | None:
+def resistance_decimal_ohms(value: str) -> Decimal | None:
+    """Parse supported resistance spellings without rounding to binary floats."""
+    if len(value) > 128:
+        return None
     compact = value.strip().replace("Ω", "").replace("Ω", "").casefold()
     compact = re.sub(r"ohms?$", "", compact).replace(" ", "")
     engineering = _ENGINEERING_VALUE.fullmatch(compact)
     if engineering is not None:
-        amount = float(f"{engineering['whole']}.{engineering['fraction']}")
+        amount = Decimal(f"{engineering['whole']}.{engineering['fraction']}")
         unit = engineering["unit"]
     else:
         standard = _STANDARD_VALUE.fullmatch(compact)
         if standard is None:
             return None
-        amount = float(standard["amount"])
+        amount = Decimal(standard["amount"])
         unit = standard["unit"]
-    scale = {"": 1.0, "r": 1.0, "k": 1_000.0, "m": 1_000_000.0}[unit]
-    return amount * scale
+    try:
+        with localcontext() as context:
+            context.prec = 140
+            return amount * {"": 1, "r": 1, "k": 1000, "m": 1000000}[unit]
+    except DecimalException:
+        return None
+
+
+def resistance_ohms(value: str) -> float | None:
+    """Return the legacy float representation for value-based path heuristics."""
+    amount = resistance_decimal_ohms(value)
+    return None if amount is None else float(amount)
 
 
 def direct_resistors(

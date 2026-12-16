@@ -29306,6 +29306,14 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-663 — Preserve RC resistance precision
+
+The RC filter check parses supported resistance values as decimals for
+nominal bounds and loaded or unloaded cutoff calculations. A synthetic value
+just above an inclusive bound remains out of range even when its displayed
+float equals the bound. The existing float parser remains available to other
+heuristics. This does not improve the accuracy of component specifications.
+
 ## LINT-662 — Verify oscillator fanout policy at project gates
 
 Both project gates retain the unlisted-pin evidence and source digest.
