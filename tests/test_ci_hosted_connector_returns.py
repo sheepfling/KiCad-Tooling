@@ -429,3 +429,31 @@ def test_native_unconnected_named_connector_return_pin_cases_repeat(
         "unconnected-named-return-fault",
         "connector.unconnected_return_pin",
     )
+
+
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.connector_lint
+@pytest.mark.power_lint
+@pytest.mark.design_lint_rule(rule_id="connector.mapped_return_domains_share_net")
+def test_return_domain_sharing_fault(connector_return_results_by_version, version):
+    row = connector_return_results_by_version[version][
+        "connector-return-fixture/return-domain-sharing-fault"
+    ]
+    assert row["status"] == "PASS"
+    assert row["findings"] == "1"
+    assert row["kicad_version"] == version
+    assert len(row["netlist_sha256"]) == len(row["catalog_sha256"]) == 64
+
+
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.connector_lint
+@pytest.mark.power_lint
+@pytest.mark.design_lint_rule(rule_id="connector.mapped_return_domains_share_net")
+def test_return_domain_sharing_controls(connector_return_results_by_version, version):
+    for case in ("same-domain", "separate"):
+        row = connector_return_results_by_version[version][
+            f"connector-return-fixture/return-domain-sharing-{case}"
+        ]
+        assert row["status"] == "PASS"
+        assert row["findings"] == "0"
+        assert row["kicad_version"] == version

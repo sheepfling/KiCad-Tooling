@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .connector_coverage import source_matched_connector_peer_assignment_groups
 from .connector_coverage_models import ConnectorCoverageReport
+from .connector_mapped_return_domains_shared import shared_return_domain_candidates
 from .connector_peer_pin_candidate_results import (
     ConnectorCandidateResult,
     ConnectorPeerPinFindingCounts,
@@ -54,6 +55,7 @@ def connector_candidates(
     return (
         *pin_candidates,
         *mapped_supply_domains_shared_net_candidates(observed, connector_coverage),
+        *shared_return_domain_candidates(observed, connector_coverage),
         *connector_scope_singleton_candidates(observed, connector_coverage),
         *footprint_candidates,
         *return_domain_candidates(

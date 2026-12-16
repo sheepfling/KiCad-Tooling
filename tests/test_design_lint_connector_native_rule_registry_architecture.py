@@ -91,6 +91,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.mapped_supply_domains_share_net": {
             "tests.test_ci_hosted_connector_returns.test_mapped_supply_domains_shared_net_fault",
         },
+        "connector.mapped_return_domains_share_net": {
+            "tests.test_ci_hosted_connector_returns.test_return_domain_sharing_fault",
+        },
         "connector.return_domains_across_interfaces": {
             "tests.test_connector_return_domains_native_fixture_lane.test_native_cross_interface_return_fault_and_common_control_are_repeatable",
         },
@@ -329,6 +332,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
     }
     rules = {rule.rule_id: rule for rule in rule_catalog().rules}
     expected_control_cases_by_rule = {
+        "connector.mapped_return_domains_share_net": {
+            "tests.test_ci_hosted_connector_returns.test_return_domain_sharing_controls",
+        },
         "connector.mapped_supply_domains_share_net": {
             "tests.test_ci_hosted_connector_returns.test_mapped_supply_domains_shared_net_valid_controls",
         },

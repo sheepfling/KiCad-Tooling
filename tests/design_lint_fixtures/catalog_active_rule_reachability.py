@@ -54,12 +54,12 @@ import tests.test_usb_c_ports as _tests_test_usb_c_ports
 import tests.usb_data_path_support as _usb_data_path_support
 import tests.usb_peer_reference_support as _usb_peer_reference_support
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate
+from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_return_domain_candidates import return_domain_candidates
 from kicad_tooling.hwrepo.external_protection import evaluate as evaluate_external_protection
 from kicad_tooling.hwrepo.i2c_addressing import scan_i2c_address_map
 from kicad_tooling.hwrepo.i2c_pullup_heuristics import i2c_pullup_heuristic_coverage
 from kicad_tooling.hwrepo.models import (
-    DesignLintPolicy,
     NetlistContract,
 )
 from kicad_tooling.hwrepo.rs485_peer_reference_scan import scan_rs485_peer_references
@@ -83,6 +83,9 @@ from tests.design_lint_fixtures.catalog_reachability_connector import (
 from tests.design_lint_fixtures.catalog_reachability_pcb import pcb_rule_ids
 from tests.design_lint_fixtures.catalog_reachability_pcb_drc_minimums import (
     pcb_drc_minimum_rule_ids,
+)
+from tests.design_lint_fixtures.catalog_reachability_reviewed_domains import (
+    reviewed_domain_rule_ids,
 )
 from tests.design_lint_fixtures.catalog_reachability_schematic_property import (
     schematic_property_rule_ids,
@@ -190,6 +193,7 @@ def reachable_active_rule_ids() -> set[str]:
         mapped_supply_source
     )
     emitted.update(item.rule_id for item in mapped_supply_report.findings)
+    emitted.update(reviewed_domain_rule_ids())
     emitted.update(unconnected_protocol_candidate_rule_ids())
     emitted.update(protocol_peer_candidate_rule_ids())
     emitted.update(item.rule_id for item in candidates(_mosfet_gate_source_bias_fixtures.netlist()))

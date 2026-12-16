@@ -433,10 +433,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 339 rules are implemented with synthetic regression coverage.
+The following 342 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 339 active rules.
+The catalog currently contains 342 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -453,6 +453,9 @@ jobs. Its annotated tag passed the local scope resolver; the package job was
 skipped under prerelease policy.
 
 - `connector.repeated_pin_function`
+- `connector.mapped_return_domains_share_net`
+- `connector.mapped_supply_return_share_net`
+- `power.ic_decoupling_pin_unreviewed`
 - `connector.mapped_supply_domains_share_net`
 - `connector.return_supply_scope_singleton`
 - `connector.stateful_contact_topology_mismatch`
@@ -4712,7 +4715,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 339 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 342 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -29302,6 +29305,16 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
   mapped current and tolerance together on KiCad 10.0.0 and 10.0.5.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
+
+## LINT-581 — Review distinct mapped return domains on one net
+
+- **Change:** Review fitted, source-matched connector returns assigned to one
+  native net when their authored domain labels differ. Emit one finding per net.
+- **Verification:** Synthetic fault, same-domain, separate-net and ordering
+  controls cover the predicate. The pinned native connector lane checks the
+  same cases on both supported versions, with CLI/MCP parity tests.
+- **Limits:** Different labels do not establish required isolation. Shield
+  contacts, stale maps and physical copper continuity remain outside this check.
 
 ## LINT-572 — Compare rating utilization at decimal boundaries
 

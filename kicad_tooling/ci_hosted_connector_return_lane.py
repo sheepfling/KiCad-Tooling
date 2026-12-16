@@ -9,6 +9,7 @@ from .ci_hosted_connector_return_context import (
     prepare_connector_return_fixture_context,
 )
 from .ci_hosted_connector_return_db9_returns import verify_db9_neutral_return_cases
+from .ci_hosted_connector_return_domains import verify_return_domain_sharing
 from .ci_hosted_connector_return_footprint_peers import (
     verify_footprint_alias_peer_all_open,
     verify_footprint_alias_peer_assignments,
@@ -123,6 +124,7 @@ def connector_return_lint_fixture_lane(
     verify_peer_pin_outlier_cases(context)
     verify_mapped_return_interfaces(context)
     verify_mapped_supply_interfaces(context)
+    verify_return_domain_sharing(context)
     verify_connector_peer_scope(context)
     emit_connector_return_receipts(context, peer_pin_coverage_receipts)
 

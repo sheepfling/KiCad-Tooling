@@ -1015,7 +1015,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 339 active rules.
+The catalog currently contains 342 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -2119,6 +2119,27 @@ KiCad DRC measures board geometry. Neither check establishes enclosure fit,
 manufacturing tolerance, or mechanical approval. For details, see
 [LINT-209](DESIGN_LINT_BACKLOG.md#lint-209--courtyard-to-edge-drc-rule-coverage)
 and the [fixture note](../tests/fixtures/design_lint/pcb-mechanical-edge-clearance/README.md).
+
+### Distinct mapped connector return domains sharing a net
+
+`connector.mapped_return_domains_share_net` requests review when complete,
+source-matched connector maps assign fitted return contacts to distinct
+`voltage_domain` groups on one native schematic net. The finding identifies
+the contacts, domains, net, and interface catalog digest. Same-domain returns,
+separate nets, shield contacts, and incomplete or stale evidence are excluded.
+
+The domain labels express project intent and do not establish required isolation
+or copper continuity. Review intentional bonds using the project policy.
+The rule defaults to `review` and supports the normal per-project overrides.
+
+```sh
+.venv/bin/python -I -m pytest tests/test_connector_return_domain_sharing.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.mapped_return_domains_share_net")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_ci_hosted_connector_returns.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.mapped_return_domains_share_net")'
+```
 
 ### Distinct mapped connector supply domains sharing a net
 
