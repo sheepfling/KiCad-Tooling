@@ -11,7 +11,7 @@ from kicad_tooling.hwrepo.component_power_singleton import (
 from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
-from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
+from tests.design_lint_fixtures.power_singleton import power_singleton_netlist
 
 RULE_ID = "component.power_input_without_physical_peer"
 pytestmark = [
@@ -22,21 +22,8 @@ pytestmark = [
 ]
 
 
-def _observed(peers=()):
-    refs = {"U1", *(pin.rpartition(".")[0] for pin in peers)}
-    return NetlistContract(
-        components={ref: ComponentContract(value="Synthetic", footprint="") for ref in refs},
-        component_symbols={
-            ref: "power:VCC" if ref.startswith("PWR") else "Synthetic:Device" for ref in refs
-        },
-        component_pin_numbers={ref: ("1",) for ref in refs},
-        pin_electrical_types={"U1.1": "power_in"},
-        nets={"RAIL": ("U1.1", *peers)},
-    )
-
-
 def test_assigned_power_input_without_physical_peer_is_reviewed():
-    observed = _observed(("PWR1.1",))
+    observed = power_singleton_netlist(("PWR1.1",))
     candidates = power_input_singleton_candidates(observed)
     assert len(candidates) == 1
     assert candidates[0].evidence == {
@@ -55,11 +42,11 @@ def test_assigned_power_input_without_physical_peer_is_reviewed():
 
 
 def test_fitted_peer_clears_review():
-    assert power_input_singletons(_observed(("R1.1",))) == ()
+    assert power_input_singletons(power_singleton_netlist(("R1.1",))) == ()
 
 
 def test_dnp_unknown_and_ambiguous_peers():
-    observed = _observed(("R1.1",))
+    observed = power_singleton_netlist(("R1.1",))
     dnp = observed.model_copy(update={"dnp_components": ("R1",)})
     assert len(power_input_singletons(dnp)) == 1
     unknown = observed.model_copy(update={"component_symbols": {"U1": "Synthetic:Device"}})
@@ -69,7 +56,7 @@ def test_dnp_unknown_and_ambiguous_peers():
 
 
 def test_renaming_and_order_do_not_change_detection():
-    observed = _observed(("PWR1.1",))
+    observed = power_singleton_netlist(("PWR1.1",))
     changed = observed.model_copy(update={"nets": {"OTHER": ("PWR1.1", "U1.1")}})
     first = power_input_singletons(observed)[0]
     second = power_input_singletons(changed)[0]
@@ -77,12 +64,12 @@ def test_renaming_and_order_do_not_change_detection():
 
 
 def test_candidate_rejects_modified_projection():
-    candidate = power_input_singleton_candidates(_observed())[0]
+    candidate = power_input_singleton_candidates(power_singleton_netlist())[0]
     with pytest.raises(ValueError, match="fields must match"):
         replace(candidate, evidence={"pin": ("U2.1",)})
 
 
 def test_unassigned_and_connector_inputs_are_excluded():
-    observed = _observed()
+    observed = power_singleton_netlist()
     assert power_input_singletons(observed.model_copy(update={"nets": {}})) == ()
     assert power_input_singletons(observed, ("U1",)) == ()
