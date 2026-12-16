@@ -88,3 +88,36 @@ def test_power_limits_require_tolerances() -> None:
     }
     with pytest.raises(ValidationError, match="require reviewed resistor tolerances"):
         type(item).model_validate(payload)
+
+
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+def test_feedback_power_reaches_project_gates(tmp_path, gate: str) -> None:
+    from tests.test_verify_regulator_feedback import _run_gate, _set_feedback_map
+    from tests.verify_component_peer_gate_support import create_component_peer_lint_project
+
+    project = create_component_peer_lint_project(tmp_path / "repository")
+    mapping = regulator_feedback_map()
+    (item,) = mapping.regulators
+    item = item.model_copy(
+        update={
+            "upper_resistor": item.upper_resistor.model_copy(
+                update={"tolerance_percent": 1, "tolerance_basis": "Synthetic upper"}
+            ),
+            "lower_resistor": item.lower_resistor.model_copy(
+                update={"tolerance_percent": 1, "tolerance_basis": "Synthetic lower"}
+            ),
+            "power_limits": RegulatorDividerPowerLimits(
+                upper_allowable_w=1e-6,
+                lower_allowable_w=1e-6,
+                maximum_utilization_fraction=0.8,
+                basis="Synthetic power limit",
+            ),
+        }
+    )
+    _set_feedback_map(project, mapping.model_copy(update={"regulators": (item,)}))
+    result = _run_gate(
+        project, gate=gate, observed=regulator_netlist(), output_name=f"power-{gate}"
+    )
+    finding = next(f for f in result.findings if f.rule_id == "power.regulator_feedback_mismatch")
+    assert finding.evidence["power_basis"] == ("Synthetic power limit",)
+    assert result.regulator_feedback_coverage.netlist_sha256 == result.netlist_sha256

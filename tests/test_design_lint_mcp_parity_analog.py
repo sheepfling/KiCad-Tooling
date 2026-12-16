@@ -30,6 +30,7 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
+from kicad_tooling.hwrepo.regulator_divider_power import RegulatorDividerPowerLimits
 from kicad_tooling.hwrepo.regulator_feedback_models import FeedbackInputCurrentBounds
 from tests.mcp_parity_support import (
     McpParityHarness,
@@ -118,6 +119,12 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                 "regulators": (
                     requirement.model_copy(
                         update={
+                            "power_limits": RegulatorDividerPowerLimits(
+                                upper_allowable_w=1e-6,
+                                lower_allowable_w=1e-6,
+                                maximum_utilization_fraction=0.8,
+                                basis="Synthetic power limit",
+                            ),
                             "feedback_input_current": FeedbackInputCurrentBounds(
                                 minimum_a=0, maximum_a=1e-6, basis="Synthetic FB current limits"
                             ),
@@ -171,8 +178,18 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
             self.assertEqual(entry.status, "OUT_OF_RANGE")
             self.assertEqual(entry.nominal_resistance_ohms["R1"], 220000.0)
             self.assertEqual(entry.resistor_tolerance_percent, {"R1": 1.0, "R2": 1.0})
+            self.assertIsNotNone(entry.calculated_upper_power_maximum_w)
+            self.assertIsNotNone(entry.calculated_lower_power_maximum_w)
             self.assertIsNotNone(entry.feedback_input_current)
             self.assertEqual(entry.feedback_input_current.maximum_a, 1e-6)
+            self.assertEqual(
+                next(
+                    item.evidence["power_basis"]
+                    for item in out_of_range.findings
+                    if item.rule_id == "power.regulator_feedback_mismatch"
+                ),
+                ("Synthetic power limit",),
+            )
             self.assertIn(
                 "formula",
                 next(

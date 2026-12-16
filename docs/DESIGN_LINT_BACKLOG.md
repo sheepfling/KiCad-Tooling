@@ -29306,6 +29306,11 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-695 — Verify regulator power limits through project surfaces
+
+Both project gates and CLI/MCP parity retain reviewed regulator resistor
+power evidence and the source-bound finding.
+
 ## LINT-694 — Check regulator feedback resistor dissipation
 
 Optional reviewed derated allowances bound upper and lower feedback resistor
