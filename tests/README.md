@@ -394,6 +394,9 @@ python -I -B -m pytest -q tests/test_power_paths.py \
   -m 'design_lint and power_lint'
 python -I -B -m pytest -q tests/test_power_paths.py \
   -m 'design_lint and power_lint' -k 'missing_endpoint and open-source'
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test python -I -B -m pytest -q \
+  tests/test_verify_mapped_series_power_path.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.mapped_series_path_mismatch")'
 python -I -B -m pytest -q \
   -m 'design_lint_rule(rule_id="power.regulator_feedback_mismatch")'
 KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES=1 \

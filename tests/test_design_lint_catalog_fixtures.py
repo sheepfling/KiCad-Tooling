@@ -19,6 +19,7 @@ from tests.design_lint_footprint_peer_fixture_refs import (
 from tests.design_lint_power_fixture_refs import (
     IC_DECOUPLING_PROJECT_MINIMUM_FIXTURES,
     OPEN_DRAIN_CONTROL_PARITY_FIXTURES,
+    POWER_PATH_PROJECT_GATE_FIXTURES,
 )
 
 pytestmark = pytest.mark.design_lint
@@ -33,6 +34,7 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
         **FOOTPRINT_PEER_PARITY_FIXTURES,
         **OPEN_DRAIN_CONTROL_PARITY_FIXTURES,
         **IC_DECOUPLING_PROJECT_MINIMUM_FIXTURES,
+        **POWER_PATH_PROJECT_GATE_FIXTURES,
         **CONNECTOR_RETURN_PARITY_FIXTURES,
         **CONNECTOR_POWER_FIXTURE_REFS,
         **CONNECTOR_UNANCHORED_PARITY_FIXTURES,

@@ -26,6 +26,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_design_lint_catalog_fixture_reachability.py",
                 "tests/test_design_lint_catalog_reachability.py",
                 "tests/test_lint_tag_selection_ic_rail_capacitors.py",
+                "tests/test_lint_tag_selection_mapped_power_path.py",
                 "tests/test_design_lint_architecture_catalog.py",
                 "tests/test_design_lint_field_maturity.py",
                 "tests/test_design_lint_field_evidence_sources.py",

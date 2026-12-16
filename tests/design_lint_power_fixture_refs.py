@@ -44,3 +44,20 @@ IC_DECOUPLING_PROJECT_MINIMUM_FIXTURES = MappingProxyType(
         ),
     }
 )
+
+POWER_PATH_PROJECT_GATE_FIXTURES = MappingProxyType(
+    {
+        "power.mapped_series_path_mismatch": MappingProxyType(
+            {
+                "fault_fixtures": (
+                    "tests.test_verify_mapped_series_power_path.test_mapped_power_path_mismatch_reaches_project_gates",
+                    "tests.test_verify_mapped_series_power_path.test_project_policy_controls_mapped_power_path_finding",
+                    "tests.test_verify_mapped_series_power_path.test_populated_identity_and_ordering_faults_remain_visible",
+                ),
+                "valid_control_fixtures": (
+                    "tests.test_verify_mapped_series_power_path.test_satisfied_series_path_controls_remain_quiet",
+                ),
+            }
+        ),
+    }
+)

@@ -1,0 +1,50 @@
+"""Keep mapped power-path project and native regressions rule-selectable."""
+
+from __future__ import annotations
+
+import pytest
+
+from tests.design_lint_rule_selector_support import collect_rule_nodes
+
+RULE_ID = "power.mapped_series_path_mismatch"
+GATE_PATH = "tests/test_verify_mapped_series_power_path.py"
+DIRECT_PATH = "tests/test_power_paths.py"
+NATIVE_PATH = "tests/test_power_path_native_fixture_lane.py"
+TAG_PATH = "tests/test_lint_tag_selection_mapped_power_path.py"
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.power_lint,
+    pytest.mark.architecture,
+    pytest.mark.design_lint_rule(rule_id=RULE_ID),
+]
+
+
+@pytest.mark.rule_gate_integrity
+def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> None:
+    result = collect_rule_nodes(
+        RULE_ID,
+        test_paths=(GATE_PATH, DIRECT_PATH, NATIVE_PATH, TAG_PATH),
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    for expected_node in (
+        f"{GATE_PATH}::test_mapped_power_path_mismatch_reaches_project_gates[verify]",
+        (
+            f"{GATE_PATH}::test_project_policy_controls_mapped_power_path_finding["
+            "exact-ignore-check_all]"
+        ),
+        (
+            f"{GATE_PATH}::test_satisfied_series_path_controls_remain_quiet["
+            "fitted-bead-and-fuse-control-verify]"
+        ),
+        (
+            f"{GATE_PATH}::test_populated_identity_and_ordering_faults_remain_visible["
+            "dnp-bead-check_all]"
+        ),
+        (
+            f"{DIRECT_PATH}::test_missing_endpoint_element_dnp_identity_and_bypass_faults_are_reported["
+            "open-element]"
+        ),
+        f"{TAG_PATH}::test_mapped_power_path_tag_requires_its_native_fixture",
+    ):
+        assert expected_node in result.stdout

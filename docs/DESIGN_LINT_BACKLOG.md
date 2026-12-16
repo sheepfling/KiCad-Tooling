@@ -28672,6 +28672,54 @@ acceptance threads while new lint features proceed:
   netlists are synthetic tooling-owned fixtures; project-gate tests use the
   separate public template checkout.
 
+## LINT-534 — Carry mapped series power paths through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  project-authored `power.mapped_series_path_mismatch` check. The predicate and
+  REVIEW default remain unchanged.
+- **Coverage gap:** Direct contract, CLI/MCP consumer, deterministic, and
+  exact-native fault/control tests existed, but project `verify` and
+  `check_all` had no regression showing that the authored source-to-load map
+  was evaluated against their current native netlist evidence.
+- **Change:** Reuse the canonical synthetic power-path map/netlist builder in
+  both the existing direct suite and new project-gate regressions. Through
+  both gates, test a floating series bead, exact source and map digests,
+  single-element and bead-plus-fuse valid paths, DNP/wrong-symbol/bypass
+  faults, and REVIEW/BLOCK/OFF/exact-fingerprint ignore policy. Add rule tag
+  selection and catalog fixture reachability for the native lane.
+- **Interpretation and limits:** The map states a project-reviewed path and
+  exact component/pin/net identities. A mismatch is REVIEW by default and can
+  be made blocking by project policy. This comparison does not infer power
+  direction or unlisted paths and does not prove component conduction,
+  electrical suitability, PCB copper continuity, external wiring, or physical
+  population.
+- **Fixtures:** The small synthetic map and netlist builders are owned by
+  `tests/design_lint_fixtures/power_paths.py` and shared with the direct rule
+  tests. Project-gate regressions use the separate public KiCad-Test checkout
+  only as disposable scaffolding. The existing exact-version native fixtures
+  remain under `tests/fixtures/design_lint/power-path-native/`.
+- **Verification (local, 2026-12-15):** The focused rule and gate-integrity
+  selector passed **186 tests**, with **9,684 deselected**. The native power
+  path lane passed on exact KiCad **10.0.0** and **10.0.5**. The new project
+  gate suite passed **20 tests** through `verify` and `check_all`; catalog
+  fixture reachability, native tag selection, architecture selectors, and
+  module-size checks passed in the focused slice. Ruff and format, Rumdl,
+  `mdrepo`, JSON parsing, and `git diff --check` passed.
+- **Hosted acceptance:** Pending the tagged focused run.
+- **Selection:** Set `KICAD_TEMPLATE_ROOT` to the public KiCad-Test
+  checkout. Set `KICAD_RUN_NATIVE_POWER_PATH_FIXTURES=1` and use:
+
+  ```text
+  design_lint and (
+    design_lint_rule(rule_id="power.mapped_series_path_mismatch")
+    or rule_gate_integrity
+  )
+  ```
+
+- **No proprietary sources:** No proprietary project source or expectation is
+  included. Gate netlists are synthetic, and the public template is only
+  disposable scaffolding.
+
 ## LINT-533 — Carry authored IC decoupling minima through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing

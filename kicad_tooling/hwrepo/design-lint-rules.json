@@ -15799,7 +15799,10 @@
         "tests.test_power_paths.test_map_rejects_reused_component_reference",
         "tests.test_power_path_native_fixture_lane.test_mapped_ferrite_path_control_and_wrong_rail_fault",
         "tests.test_led_current_sink_path.test_stale_or_incomplete_sink_path_keeps_led_review_visible",
-        "tests.test_led_current_sink_path.test_current_sink_role_requires_complete_source_bound_pin_identity"
+        "tests.test_led_current_sink_path.test_current_sink_role_requires_complete_source_bound_pin_identity",
+        "tests.test_verify_mapped_series_power_path.test_mapped_power_path_mismatch_reaches_project_gates",
+        "tests.test_verify_mapped_series_power_path.test_project_policy_controls_mapped_power_path_finding",
+        "tests.test_verify_mapped_series_power_path.test_populated_identity_and_ordering_faults_remain_visible"
       ],
       "valid_control_fixtures": [
         "tests.test_power_paths.test_reviewed_ferrite_and_multistage_paths_pass",
@@ -15808,7 +15811,8 @@
         "tests.test_power_path_native_fixture_lane.test_mapped_ferrite_path_control_and_wrong_rail_fault",
         "tests.test_led_current_sink_path.test_exact_current_sink_path_suppresses_only_the_mapped_led_prompt",
         "tests.test_led_current_sink_path.test_multichannel_map_only_suppresses_its_exact_led_paths",
-        "tests.test_design_lint_mcp_parity_current_sink.test_multichannel_current_sink_path_parity"
+        "tests.test_design_lint_mcp_parity_current_sink.test_multichannel_current_sink_path_parity",
+        "tests.test_verify_mapped_series_power_path.test_satisfied_series_path_controls_remain_quiet"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
