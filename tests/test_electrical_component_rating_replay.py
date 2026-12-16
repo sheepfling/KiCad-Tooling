@@ -20,6 +20,8 @@ from tests.test_component_ripple_loss import loss_spec
 from tests.test_component_thermal_budget import thermal_spec
 from tests.test_component_voltage_derating import derated_spec
 from tests.test_component_voltage_ratings import netlist as voltage_netlist
+from tests.test_component_voltage_ratings import requirement as voltage_requirement
+from tests.test_component_voltage_transients import transient
 from tests.test_connector_contact_group_ratings import group
 from tests.test_connector_contact_ratings import (
     contact,
@@ -142,3 +144,21 @@ def test_relabelled_thermal_observation_is_rejected(
     write_model(workspace.path, report.model_copy(update={"checks": changed}))
     with pytest.raises(ValueError, match="checks fail or omit"):
         workspace.verify()
+
+
+def test_voltage_transient_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    spec = voltage_requirement()
+    entry = spec.requirements[0].model_copy(update={"voltage_transient": transient()})
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec.model_copy(update={"requirements": (entry,)}),
+        netlist_xml=contract_netlist_xml(voltage_netlist()),
+        output_name="voltage-transient-replay",
+    )
+    workspace.verify()
+    check_id = "component-voltage-rating/input-capacitor/transient-voltage"
+    assert next(check for check in report.checks if check.id == check_id).status == "PASS"
+    reject_omitted_electrical_checks(workspace, (check_id,))
