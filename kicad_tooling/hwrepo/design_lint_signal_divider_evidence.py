@@ -113,6 +113,21 @@ def project_signal_divider_evidence(
             if entry.calculated_driving_resistance_maximum_ohms is None
             else f"{entry.calculated_driving_resistance_maximum_ohms:g}",
         )
+    if entry.acquisition_budget is not None:
+        budget = entry.acquisition_budget
+        evidence["acquisition_budget"] = (
+            (
+                f"C={budget.maximum_sampling_capacitance_pf:g} pF; "
+                f"Rswitch={budget.maximum_switch_resistance_ohms:g} Ω; "
+                f"k={budget.required_time_constants:g}; available={budget.available_acquisition_ns:g} ns"
+            ),
+        )
+        evidence["acquisition_basis"] = (budget.basis,)
+        evidence["required_acquisition_ns"] = (
+            "unavailable"
+            if entry.calculated_acquisition_required_ns is None
+            else f"{entry.calculated_acquisition_required_ns:g}",
+        )
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 

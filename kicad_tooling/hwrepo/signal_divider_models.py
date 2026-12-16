@@ -58,6 +58,16 @@ class SignalDividerDrivingResistance(StrictModel):
     basis: NonEmptyText
 
 
+class SignalDividerAcquisitionBudget(StrictModel):
+    """Reviewed single pole acquisition assumptions for a receiver."""
+
+    maximum_sampling_capacitance_pf: ElectricalPositive
+    maximum_switch_resistance_ohms: NonNegativeMeasure
+    required_time_constants: ElectricalPositive
+    available_acquisition_ns: ElectricalPositive
+    basis: NonEmptyText
+
+
 class SignalDividerCoverageEntry(StrictModel):
     """One mapped divider compared with the exact exported native netlist."""
 
@@ -71,7 +81,9 @@ class SignalDividerCoverageEntry(StrictModel):
     input_current: SignalDividerInputCurrent | None = None
     source_resistance: SignalDividerSourceResistance | None = None
     driving_resistance: SignalDividerDrivingResistance | None = None
+    acquisition_budget: SignalDividerAcquisitionBudget | None = None
     calculated_driving_resistance_maximum_ohms: ElectricalPositive | None = None
+    calculated_acquisition_required_ns: ElectricalPositive | None = None
     calculated_loaded_input_minimum_v: FiniteMeasure | None = None
     calculated_loaded_input_maximum_v: FiniteMeasure | None = None
     nominal_resistance_ohms: Mapping[Identifier, ElectricalPositive] = Field(default_factory=dict)
@@ -112,6 +124,8 @@ class SignalDividerCoverageEntry(StrictModel):
             and self.calculated_driving_resistance_maximum_ohms is not None
         ):
             raise ValueError("Driving resistance results require an authored limit")
+        if self.acquisition_budget is None and self.calculated_acquisition_required_ns is not None:
+            raise ValueError("Acquisition results require an authored budget")
         if not self.maximum_tolerance_percent and (
             self.calculated_tolerance_input_minimum_v is not None
             or self.calculated_tolerance_input_maximum_v is not None
@@ -208,10 +222,13 @@ class SignalDividerRequirement(StrictModel):
     input_current: SignalDividerInputCurrent | None = None
     source_resistance: SignalDividerSourceResistance | None = None
     driving_resistance: SignalDividerDrivingResistance | None = None
+    acquisition_budget: SignalDividerAcquisitionBudget | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def mapped_topology_is_unique(self) -> SignalDividerRequirement:
+        if self.acquisition_budget is not None and self.source_resistance is None:
+            raise ValueError("Acquisition budget requires an explicit source resistance bound")
         if self.driving_resistance is not None and self.source_resistance is None:
             raise ValueError("Driving resistance requires an explicit source resistance bound")
         if not self.receiver_pin.casefold().startswith(f"{self.receiver_reference}.".casefold()):

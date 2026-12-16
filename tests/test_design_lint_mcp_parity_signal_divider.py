@@ -27,6 +27,7 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from kicad_tooling.hwrepo.signal_divider_models import (
+    SignalDividerAcquisitionBudget,
     SignalDividerDrivingResistance,
     SignalDividerInputCurrent,
     SignalDividerSourceResistance,
@@ -110,6 +111,13 @@ class _SignalDividerParityCases(McpParityHarness):
                 "dividers": (
                     divider.model_copy(
                         update={
+                            "acquisition_budget": SignalDividerAcquisitionBudget(
+                                maximum_sampling_capacitance_pf=10,
+                                maximum_switch_resistance_ohms=1000,
+                                required_time_constants=8,
+                                available_acquisition_ns=3000,
+                                basis="Synthetic receiver timing",
+                            ),
                             "driving_resistance": SignalDividerDrivingResistance(
                                 maximum_ohms=30000, basis="Synthetic receiver driving limit"
                             ),
@@ -164,6 +172,7 @@ class _SignalDividerParityCases(McpParityHarness):
                 control_coverage.entries[0].maximum_tolerance_percent,
                 {"R1": 1.0, "R2": 2.0},
             )
+            self.assertIsNotNone(control_coverage.entries[0].acquisition_budget)
             self.assertIsNotNone(control_coverage.entries[0].driving_resistance)
             self.assertIsNotNone(control_coverage.entries[0].source_resistance)
             self.assertIsNotNone(control_coverage.entries[0].calculated_tolerance_input_minimum_v)

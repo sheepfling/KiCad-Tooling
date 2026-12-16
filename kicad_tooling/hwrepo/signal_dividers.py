@@ -19,6 +19,7 @@ from .signal_divider_models import (
     SignalDividerRequirement,
 )
 from .voltage_divider_math import (
+    divider_acquisition_required_ns,
     divider_maximum_driving_resistance,
     loaded_divider_exact_range,
 )
@@ -191,6 +192,7 @@ def evaluate_signal_divider_requirement(
     calculated_maximum: float | None = None
     calculated_tolerance_minimum: float | None = None
     calculated_tolerance_maximum: float | None = None
+    calculated_acquisition_ns: float | None = None
     calculated_driving_maximum: float | None = None
     calculated_loaded_minimum: float | None = None
     calculated_loaded_maximum: float | None = None
@@ -297,7 +299,10 @@ def evaluate_signal_divider_requirement(
                         f"{requirement.maximum_input_voltage_v:g} V"
                     )
         if (
-            requirement.driving_resistance is not None
+            (
+                requirement.driving_resistance is not None
+                or requirement.acquisition_budget is not None
+            )
             and requirement.source_resistance is not None
             and identity_valid
             and pins_valid
@@ -319,11 +324,37 @@ def evaluate_signal_divider_requirement(
                 calculation_valid = False
                 calculated_driving_maximum = None
             else:
-                if driving_exact > Fraction(str(requirement.driving_resistance.maximum_ohms)):
+                if requirement.driving_resistance is not None and driving_exact > Fraction(
+                    str(requirement.driving_resistance.maximum_ohms)
+                ):
                     issues.append(
                         f"Calculated maximum driving resistance {calculated_driving_maximum:g} Ω "
                         f"exceeds authored target {requirement.driving_resistance.maximum_ohms:g} Ω"
                     )
+                if requirement.acquisition_budget is not None:
+                    budget = requirement.acquisition_budget
+                    try:
+                        required = divider_acquisition_required_ns(
+                            driving_exact,
+                            budget.maximum_switch_resistance_ohms,
+                            budget.maximum_sampling_capacitance_pf,
+                            budget.required_time_constants,
+                        )
+                        calculated_acquisition_ns = float(required)
+                        if (
+                            not math.isfinite(calculated_acquisition_ns)
+                            or calculated_acquisition_ns <= 0
+                        ):
+                            raise ValueError("Unsupported acquisition time")
+                    except (OverflowError, ValueError):
+                        calculation_valid = False
+                        calculated_acquisition_ns = None
+                    else:
+                        if required > Fraction(str(budget.available_acquisition_ns)):
+                            issues.append(
+                                f"Calculated acquisition requirement {calculated_acquisition_ns:g} ns "
+                                f"exceeds authored target {budget.available_acquisition_ns:g} ns"
+                            )
         if not calculation_valid:
             issues.append("Calculated divider output exceeds the supported finite numeric range")
 
@@ -360,7 +391,11 @@ def evaluate_signal_divider_requirement(
         input_current=requirement.input_current,
         source_resistance=requirement.source_resistance,
         driving_resistance=requirement.driving_resistance,
-        calculated_driving_resistance_maximum_ohms=calculated_driving_maximum,
+        calculated_driving_resistance_maximum_ohms=(
+            calculated_driving_maximum if requirement.driving_resistance is not None else None
+        ),
+        acquisition_budget=requirement.acquisition_budget,
+        calculated_acquisition_required_ns=calculated_acquisition_ns,
         calculated_loaded_input_minimum_v=calculated_loaded_minimum,
         calculated_loaded_input_maximum_v=calculated_loaded_maximum,
         source_minimum_v=requirement.minimum_source_voltage_v,

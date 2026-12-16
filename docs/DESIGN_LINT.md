@@ -4219,6 +4219,16 @@ compares the maximum parallel resistance of the lower resistor and the sum
 of the source and upper resistor, including authored resistor tolerances.
 This is a DC resistance limit, not a sampling or settling simulation.
 
+An optional `acquisition_budget` supplies maximum sampling capacitance in pF,
+maximum switch resistance in ohms, required time constants, available time in
+ns, and a reviewed basis. It requires source resistance bounds. The checker
+compares `(Rthevenin + Rswitch) * Csample * k` with the available time.
+This single pole estimate excludes charge kickback, external capacitance and
+amplifier dynamics. See [TI SBAA256B][sar-settling] for an example of the
+related settling model; project requirements must supply the actual bounds.
+
+[sar-settling]: https://www.ti.com/lit/an/sbaa256b/sbaa256b.pdf
+
 ## Review a mapped signal-input divider
 
 `interface.signal_divider_input_range_mismatch` evaluates only entries in the

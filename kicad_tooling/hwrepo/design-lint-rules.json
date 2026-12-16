@@ -12826,16 +12826,17 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "Project-authored receiver and two-resistor map compared with source-bound KiCad 10 native XML netlist evidence",
-      "predicate": "For an explicitly mapped positive-source, two-resistor divider feeding a named high-impedance receiver pin, report changed component identity, missing or not-fitted mapped components, wrong receiver function or electrical type, changed source/tap/reference net assignments, an additional recognized fitted direct resistor touching the input node, unsupported or out-of-authored-range nominal resistor values, a calculated nominal input interval outside the authored target, a reviewed maximum driving resistance violation, or a worst-case tolerance-bounded interval outside the target when both project-authored resistor tolerance bounds are present.",
+      "predicate": "For an explicitly mapped positive-source, two-resistor divider feeding a named high-impedance receiver pin, report changed component identity, missing or not-fitted mapped components, wrong receiver function or electrical type, changed source/tap/reference net assignments, an additional recognized fitted direct resistor touching the input node, unsupported or out-of-authored-range nominal resistor values, a calculated nominal input interval outside the authored target, a reviewed maximum driving resistance or single pole acquisition budget violation, or a worst-case tolerance-bounded interval outside the target when both project-authored resistor tolerance bounds are present.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "The rule runs only for project-authored single-ended positive-source two-resistor maps; it does not infer dividers from resistor values, reference prefixes, net names, or symbol descriptions.",
-        "The nominal calculation assumes an unloaded input and ideal source. Optional signed receiver-current and resistive source bounds support a loaded DC interval. Tolerance-aware calculation requires explicit bounds and bases for both resistors. The tool does not independently verify authored inputs or model reactive source impedance, separate protection leakage, transients, or analog accuracy.",
+        "The nominal calculation assumes an unloaded input and ideal source. Optional signed receiver-current and resistive source bounds support a loaded DC interval. Tolerance-aware calculation requires explicit bounds and bases for both resistors. The tool does not independently verify authored inputs or model reactive source impedance, separate protection leakage, or full transient behavior. The optional acquisition budget uses authored capacitance, switch resistance and time constants for a single pole estimate.",
         "Only recognized direct fitted resistor branches on the mapped tap are treated as additional loading. Resistor arrays, alternate topologies, and unseen paths remain outside coverage; schematic net assignments do not prove PCB copper continuity."
       ],
       "fault_fixtures": [
+        "tests.test_signal_divider_acquisition.test_acquisition_budget_checks_worst_case_time",
         "tests.test_signal_divider_driving_resistance.test_driving_limit_uses_worst_case_thevenin_resistance",
         "tests.test_signal_divider_source_resistance.test_source_resistance_changes_the_reviewed_voltage",
         "tests.test_signal_divider_current.test_receiver_current_reaches_source_bound_finding",

@@ -28805,6 +28805,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-592 — Check a reviewed acquisition budget
+
+An optional single pole acquisition model combines maximum Thevenin and
+switch resistance, sampling capacitance and required time constants. The
+project supplies available time and the basis. Synthetic controls, native
+fixtures and CLI/MCP parity cover the calculation. Charge kickback and
+external capacitance require separate analysis.
+
 ## LINT-591 — Check receiver driving resistance
 
 An optional reviewed receiver limit checks the worst case Thevenin

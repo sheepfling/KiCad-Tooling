@@ -139,6 +139,22 @@ def divider_maximum_driving_resistance(
     return upper * lower / (upper + lower)
 
 
+def divider_acquisition_required_ns(
+    driving_ohms: Fraction,
+    switch_ohms: float,
+    capacitance_pf: float,
+    time_constants: float,
+) -> Fraction:
+    """Bound a single pole acquisition time in ns using reviewed parameters."""
+    values = (switch_ohms, capacitance_pf, time_constants)
+    if not all(math.isfinite(value) for value in values) or not (
+        driving_ohms > 0 and switch_ohms >= 0 and capacitance_pf > 0 and time_constants > 0
+    ):
+        raise ValueError("Invalid acquisition model parameters")
+    switch, capacitance, constants = (Fraction(str(value)) for value in values)
+    return (driving_ohms + switch) * capacitance * constants / 1000
+
+
 def divider_tolerance_voltage_range(
     source_minimum_v: float,
     source_maximum_v: float,

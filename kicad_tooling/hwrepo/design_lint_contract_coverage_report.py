@@ -286,6 +286,18 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
         lines.append(f"    Source range: {entry.source_minimum_v:g}–{entry.source_maximum_v:g} V")
         lines.append(f"    Formula: {entry.formula}")
         lines.append(f"    Basis: {entry.basis}")
+        if entry.acquisition_budget is not None:
+            budget = entry.acquisition_budget
+            lines.append(
+                f"    Acquisition budget: {budget.available_acquisition_ns:g} ns; "
+                f"C={budget.maximum_sampling_capacitance_pf:g} pF; "
+                f"Rswitch={budget.maximum_switch_resistance_ohms:g} Ω; "
+                f"k={budget.required_time_constants:g}; basis: {budget.basis}"
+            )
+            if entry.calculated_acquisition_required_ns is not None:
+                lines.append(
+                    f"    Required acquisition: {entry.calculated_acquisition_required_ns:g} ns"
+                )
         if entry.driving_resistance is not None:
             limit = entry.driving_resistance
             lines.append(
