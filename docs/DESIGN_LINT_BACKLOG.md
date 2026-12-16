@@ -28786,6 +28786,37 @@ acceptance threads while new lint features proceed:
   Set `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the digest-pinned Docker
   lane.
 
+## LINT-542 — Carry generic connector power-output review through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  default-REVIEW `connector.unconnected_power_output` heuristic. The predicate
+  and default policy remain unchanged.
+- **Coverage gap:** Direct, CLI/MCP, and exact-native fault/control regressions
+  existed; project `verify` and `check_all` did not have focused coverage.
+- **Change:** Exercise open generic power-output contacts and assigned controls
+  through both gates. Assert the exact netlist and policy digests, default
+  REVIEW, project REVIEW/BLOCK/OFF, and an exact ignore that leaves the second
+  contact visible. Register catalog fixtures and focused pytest/tag selectors.
+- **Limits:** A native `power_out` type does not establish the contact's role
+  or whether it must be connected. An intentional open may be valid. Use an
+  independently reviewed project connectivity requirement for mandatory wiring.
+  Schematic evidence does not establish PCB copper or external connections.
+- **Fixtures:** Tooling-owned synthetic netlists and the existing digest-pinned
+  schematic fault/control pair; the public template supplies disposable project
+  scaffolding. No proprietary sources or expectations are used.
+- **Verification (local, 2026-12-15):** The focused direct, project-gate,
+  CLI/MCP parity, and selector slice passed **27 tests**, with **4 deselected**.
+  Catalog, marker, theme, and module-size checks passed **14 tests**. The native
+  Docker test passed for both KiCad 10.0.0 and 10.0.5. Ruff, formatting, Rumdl,
+  `mdrepo`, catalog JSON parsing, and `git diff --check` passed. The parity
+  fixture now explicitly disables four unrelated schematic property conflicts
+  already covered by their own checks, matching the other focused parity suites.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.unconnected_power_output")` with
+  `design_lint`, `connector_lint`, and `power_lint`. Set `KICAD_TEMPLATE_ROOT`
+  to the public template for project gates and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the native lane.
+
 ## LINT-541 — Carry split component-return review through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing

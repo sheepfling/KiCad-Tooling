@@ -6,6 +6,9 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
     {
         "tests/test_electrical_usb_c_consistency.py",
         "tests/test_connector_unconnected_power_output.py",
+        "tests/test_verify_connector_unconnected_power_output.py",
+        "tests/test_lint_tag_selection_connector_unconnected_power_output.py",
+        "tests/test_design_lint_architecture_connector_power_output_gate_selectors.py",
         "tests/test_connector_unconnected_pin_candidate_evidence.py",
         "tests/test_design_lint_architecture_connector_unconnected_pin_candidate_evidence.py",
         "tests/test_connector_peer_candidate_evidence.py",

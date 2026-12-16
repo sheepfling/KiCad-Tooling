@@ -13,6 +13,9 @@ from tests.design_lint_connector_power_fixture_refs import CONNECTOR_POWER_FIXTU
 from tests.design_lint_connector_power_input_gate_fixture_refs import (
     CONNECTOR_POWER_INPUT_GATE_FIXTURE_REFS,
 )
+from tests.design_lint_connector_power_output_gate_fixture_refs import (
+    CONNECTOR_POWER_OUTPUT_GATE_FIXTURE_REFS,
+)
 from tests.design_lint_connector_return_parity_fixtures import (
     CONNECTOR_RETURN_PARITY_FIXTURES,
 )
@@ -44,6 +47,7 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
         **CONNECTOR_RETURN_PARITY_FIXTURES,
         **CONNECTOR_POWER_FIXTURE_REFS,
         **CONNECTOR_POWER_INPUT_GATE_FIXTURE_REFS,
+        **CONNECTOR_POWER_OUTPUT_GATE_FIXTURE_REFS,
         **COMPONENT_RETURN_PIN_GATE_FIXTURE_REFS,
         **CONNECTOR_UNANCHORED_PARITY_FIXTURES,
         "bus.i2c_missing_pullup": MappingProxyType(

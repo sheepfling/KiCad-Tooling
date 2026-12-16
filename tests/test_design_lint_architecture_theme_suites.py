@@ -47,6 +47,8 @@ CONNECTOR_COVERAGE_THEME_SUITES = (
     "test_ci_hosted_connector_inventory_native.py",
 )
 CONNECTOR_PEER_HEURISTIC_THEME_SUITES = (
+    "test_verify_connector_unconnected_power_output.py",
+    "test_lint_tag_selection_connector_unconnected_power_output.py",
     "test_connector_footprint_distinct_voltage_power_input.py",
     "test_connector_footprint_distinct_voltage_power_input_parity.py",
     "test_connector_footprint_distinct_voltage_power_input_native_fixture_lane.py",

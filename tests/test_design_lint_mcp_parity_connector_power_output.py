@@ -69,6 +69,19 @@ def test_generic_connector_power_output_review_cli_mcp_parity(tmp_path: Path) ->
                 mode="off",
                 reason="Synthetic parity fixture isolates connector power-output review",
             ),
+            *(
+                DesignLintRuleOverride(
+                    rule_id=rule_id,
+                    mode="off",
+                    reason="Synthetic parity fixture isolates connector power-output review",
+                )
+                for rule_id in (
+                    "schematic.duplicate_datasheet_property_conflict",
+                    "schematic.duplicate_description_property_conflict",
+                    "schematic.duplicate_footprint_property_conflict",
+                    "schematic.duplicate_value_property_conflict",
+                )
+            ),
         )
     )
     root, native = synthetic_design_lint_project(tmp_path, policy)

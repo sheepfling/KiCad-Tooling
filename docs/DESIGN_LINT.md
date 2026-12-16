@@ -9837,6 +9837,26 @@ The native lane repeats both fault and distinct-net control exports on the
 digest-pinned KiCad 10.0.0 and 10.0.5 toolchains. It remains a schematic check,
 not a continuity or electrical-approval test.
 
+## Review generic open connector power outputs through project gates
+
+`connector.unconnected_power_output` requests REVIEW for a fitted connector
+contact typed `power_out` with no assigned net and absent or generic function
+metadata. The type alone does not establish that the contact must be wired.
+Named supply, return, and output roles use their specific checks. Project
+policy can block, disable, or ignore an exact finding. The `verify` and
+`check_all` regressions preserve the current netlist and policy digests and
+exercise a connected control and each policy decision.
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -m pytest -q \
+  tests/test_verify_connector_unconnected_power_output.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.unconnected_power_output")'
+```
+
+The existing synthetic native fault/control lane uses
+`KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` on the pinned KiCad versions. Schematic
+assignments do not establish PCB continuity or an intended external load.
+
 ## Review open named connector power inputs
 
 `connector.unconnected_named_power_input` reports a fitted connector pin when

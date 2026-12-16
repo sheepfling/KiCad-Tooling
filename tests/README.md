@@ -516,6 +516,16 @@ netlist builders in `design_lint_fixtures/ic_decoupling.py`; its fault, policy,
 and sufficient-capacitance controls run through both `verify` and `check_all`
 in `test_verify_ic_decoupling_project_minimum.py`.
 
+Generic connector power-output gate tests run both project gates with synthetic
+netlists and the public template as scaffolding. Select the policy and control
+cases with:
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -B -m pytest -q \
+  tests/test_verify_connector_unconnected_power_output.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.unconnected_power_output")'
+```
+
 For component return pins, select the split-return gate regressions without
 running the full return-path suite. Set `KICAD_TEMPLATE_ROOT` to the public
 KiCad-Test checkout for the project-gate scaffolding; add the native fixture
