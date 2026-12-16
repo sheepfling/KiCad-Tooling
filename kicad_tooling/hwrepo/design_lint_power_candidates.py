@@ -8,6 +8,7 @@ from .component_pin_patterns import (
 )
 from .component_power_input_domains import same_voltage_power_inputs_on_different_nets
 from .component_power_output_candidates import unconnected_power_output_candidates
+from .component_power_singleton import power_input_singleton_candidates
 from .component_role_models import ComponentRoleMap
 from .component_roles import resolve_component_role_map
 from .design_lint_component_unconnected_pin_candidate_evidence import (
@@ -67,7 +68,9 @@ def scan_power_candidates(
     peer_unconnected_power_output_pins: frozenset[str] = frozenset(),
 ) -> tuple[Candidate, ...]:
     """Build power findings from the prepared power requirements as one group."""
-    found: list[Candidate] = []
+    found: list[Candidate] = list(
+        power_input_singleton_candidates(observed, reviewed_connector_references)
+    )
     component_role_map = inputs.component_role_map
     power_path_map = inputs.power_path_map
     ic_decoupling_map = inputs.ic_decoupling_map
