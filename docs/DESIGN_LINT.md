@@ -10012,7 +10012,9 @@ KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test python -I -m pytest \
   -m 'design_lint and connector_lint and interface_lint and design_lint_rule(rule_id="connector.stateful_contact_topology_mismatch")'
 ```
 
-The [native crystal-network fixture lane](../tests/fixtures/design_lint/crystal-network-native/README.md) verifies a synthetic control, a
+The [native crystal-network fixture lane][crystal-native] verifies a synthetic control, a
 capacitor value fault and a wrong-node fault against repeated KiCad exports
 on the supported pinned versions. It checks source hashes and ERC as well as
 the mapped result; it does not establish oscillator startup or layout.
+
+[crystal-native]: ../tests/fixtures/design_lint/crystal-network-native/README.md
