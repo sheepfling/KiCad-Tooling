@@ -4008,6 +4008,9 @@ KICAD_RUN_NATIVE_SERIAL_GENERIC_CONNECTOR_FIXTURES=1 KICAD_TEMPLATE_ROOT=/path/t
 For asymmetric loads, optionally set `oscillator_node` on both load capacitors
 to `input` and `output` respectively. The check binds each capacitor signal pin
 to the corresponding oscillator node. Omit both to allow either assignment.
+Optional `expected_oscillator_part_id`, `expected_resonator_part_id` and each
+capacitor's `expected_part_id` bind exact native `PART_ID` fields. Missing or
+changed IDs make coverage incomplete when configured.
 
 Crystal checks require an explicit project-owned `design_lint.crystal_network_map`.
 The map names each oscillator and resonator value, symbol, footprint, and

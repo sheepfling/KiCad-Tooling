@@ -32,6 +32,7 @@ def _check_identity(
     expected_value: str | None,
     expected_symbol: str,
     expected_footprint: str,
+    expected_part_id: str | None,
 ) -> tuple[str, ...]:
     issues: list[str] = []
     component = _lookup(observed.components, reference)
@@ -48,6 +49,10 @@ def _check_identity(
             f"{reference} footprint is {component.footprint or '<empty>'}; "
             f"expected {expected_footprint}"
         )
+    if expected_part_id is not None and component.part_id != expected_part_id:
+        issues.append(
+            f"{reference} part ID is {component.part_id or '<unknown>'}; expected {expected_part_id}"
+        )
     return tuple(issues)
 
 
@@ -62,20 +67,22 @@ def _entry(
             requirement.expected_oscillator_value,
             requirement.expected_oscillator_symbol,
             requirement.expected_oscillator_footprint,
+            requirement.expected_oscillator_part_id,
         ),
         (
             requirement.resonator_reference,
             requirement.expected_resonator_value,
             requirement.expected_resonator_symbol,
             requirement.expected_resonator_footprint,
+            requirement.expected_resonator_part_id,
         ),
         *(
-            (cap.reference, None, cap.expected_symbol, cap.expected_footprint)
+            (cap.reference, None, cap.expected_symbol, cap.expected_footprint, cap.expected_part_id)
             for cap in requirement.load_capacitors
         ),
     )
-    for reference, value, symbol, footprint in components:
-        issues.extend(_check_identity(observed, reference, value, symbol, footprint))
+    for reference, value, symbol, footprint, part_id in components:
+        issues.extend(_check_identity(observed, reference, value, symbol, footprint, part_id))
 
     fitted = {reference.casefold() for reference in observed.dnp_components}
     not_fitted = sorted(reference for reference, *_ in components if reference.casefold() in fitted)
@@ -277,6 +284,16 @@ def _entry(
             cap.reference: cap.oscillator_node
             for cap in requirement.load_capacitors
             if cap.oscillator_node is not None
+        },
+        expected_part_ids={
+            reference: part_id for reference, _, _, _, part_id in components if part_id is not None
+        },
+        observed_part_ids={
+            reference: component.part_id
+            for reference, _, _, _, part_id in components
+            if part_id is not None
+            and (component := _lookup(observed.components, reference)) is not None
+            and component.part_id is not None
         },
         calculated_minimum_load_pf=(
             None if calculated_minimum is None else float(calculated_minimum)

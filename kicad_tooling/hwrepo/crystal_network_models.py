@@ -26,6 +26,7 @@ class CrystalLoadCapRequirement(StrictModel):
     reference: Identifier
     expected_symbol: NonEmptyText
     expected_footprint: NonEmptyText
+    expected_part_id: Identifier | None = None
     signal_pin: Reference
     reference_pin: Reference
     oscillator_node: Literal["input", "output"] | None = None
@@ -57,12 +58,14 @@ class CrystalNetworkRequirement(StrictModel):
     expected_oscillator_value: NonEmptyText
     expected_oscillator_symbol: NonEmptyText
     expected_oscillator_footprint: NonEmptyText
+    expected_oscillator_part_id: Identifier | None = None
     oscillator_input_pin: Reference
     oscillator_output_pin: Reference
     resonator_reference: Identifier
     expected_resonator_value: NonEmptyText
     expected_resonator_symbol: NonEmptyText
     expected_resonator_footprint: NonEmptyText
+    expected_resonator_part_id: Identifier | None = None
     resonator_input_pin: Reference
     resonator_output_pin: Reference
     load_capacitors: Annotated[
@@ -176,6 +179,8 @@ class CrystalNetworkCoverageEntry(StrictModel):
     capacitor_oscillator_nodes: Mapping[Identifier, Literal["input", "output"]] = Field(
         default_factory=dict
     )
+    expected_part_ids: Mapping[Identifier, Identifier] = Field(default_factory=dict)
+    observed_part_ids: Mapping[Identifier, Identifier] = Field(default_factory=dict)
     issues: tuple[NonEmptyText, ...] = ()
 
 

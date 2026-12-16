@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-655 — Bind crystal network part identities
+
+Optional exact part IDs for the oscillator, resonator and load capacitors
+bind native `PART_ID` fields. Missing or changed IDs make coverage incomplete.
+Synthetic substitution controls and pinned native exports cover the comparison.
+
 ## LINT-654 — Bind crystal load capacitors to oscillator nodes
 
 Optional paired input/output assignments detect swapped load capacitors when

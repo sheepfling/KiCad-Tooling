@@ -32,9 +32,9 @@ FIXTURES = MappingProxyType(
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
-        "control": "22c3f628ae3d92ca1fdf0ec4bee133bead735f34aace1425793a6a5a416aca15",
-        "value-fault": "466ea97ba205e89143d2c23f286dc1984456604fc1a8e588cf8135f25e57edf7",
-        "node-fault": "6dd5db93fd9ad76e8a90234d8c7001196ab8aa06e7a011ce2db40c5564f3daa8",
+        "control": "ae93de0e36b1ca7a29d67cb51015366c5d7279d84917a4e13e96f8ac1ce9d1f7",
+        "value-fault": "e808d65b93d9f7fcda42ded9eda8e11c70819d2169519b92b960553f5e4f042a",
+        "node-fault": "e4bdbc8f732a915f6d7fce3a3eee3cb3f8c6df8bc2cc2aee015f86d6f8344bcf",
     }
 )
 EXPECTED_SUBJECTS = MappingProxyType(
@@ -70,10 +70,16 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
     first, second = network.load_capacitors
     network = network.model_copy(
         update={
+            "expected_oscillator_part_id": "SYNTHETIC-U1",
+            "expected_resonator_part_id": "SYNTHETIC-Y1",
             "load_capacitors": (
-                first.model_copy(update={"oscillator_node": "input"}),
-                second.model_copy(update={"oscillator_node": "output"}),
-            )
+                first.model_copy(
+                    update={"oscillator_node": "input", "expected_part_id": "SYNTHETIC-C1"}
+                ),
+                second.model_copy(
+                    update={"oscillator_node": "output", "expected_part_id": "SYNTHETIC-C2"}
+                ),
+            ),
         }
     )
     policy = DesignLintPolicy(
@@ -126,6 +132,11 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
     assert control.status == "COMPLETE"
     assert control.netlist_sha256 == reports["control"].netlist_sha256
     entry = control.entries[0]
+    assert (
+        entry.observed_part_ids
+        == entry.expected_part_ids
+        == {ref: f"SYNTHETIC-{ref}" for ref in ("U1", "Y1", "C1", "C2")}
+    )
     assert entry.node_nets["U1.1"] == ("OSC_IN",)
     assert entry.node_nets["U1.2"] == ("OSC_OUT",)
     assert entry.capacitance_pf == {"C1": 18, "C2": 18}

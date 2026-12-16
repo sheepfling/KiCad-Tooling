@@ -64,6 +64,14 @@ def project_crystal_network_evidence(
         "basis": (entry.basis,),
         "issues": entry.issues,
     }
+    if entry.expected_part_ids:
+        evidence["expected_part_ids"] = tuple(
+            f"{ref}={part}" for ref, part in sorted(entry.expected_part_ids.items())
+        )
+        evidence["observed_part_ids"] = tuple(
+            f"{ref}={entry.observed_part_ids.get(ref, 'unknown')}"
+            for ref in sorted(entry.expected_part_ids)
+        )
     if entry.capacitor_oscillator_nodes:
         evidence["capacitor_oscillator_nodes"] = tuple(
             f"{ref}={node}" for ref, node in sorted(entry.capacitor_oscillator_nodes.items())
