@@ -175,6 +175,16 @@ def decoupling_placement_fixture_lane(
                 )
                 if via_entries[0].status != expected:
                     raise ValueError("Native return-via kind control changed")
+            for span, expected in (
+                (("B.Cu", "F.Cu"), "COMPLETE"),
+                (("F.Cu", "In1.Cu"), "INCOMPLETE"),
+            ):
+                via_scope = requirement.model_copy(update={"return_via_spans": (span,)})
+                via_entries = pcb_decoupling_entries(
+                    PcbDecouplingMap(basis=placement_map.basis, requirements=(via_scope,)), snapshot
+                )
+                if via_entries[0].status != expected:
+                    raise ValueError("Native return-via layer-span control changed")
             all_entries = pcb_decoupling_entries(
                 PcbDecouplingMap(
                     basis=placement_map.basis,

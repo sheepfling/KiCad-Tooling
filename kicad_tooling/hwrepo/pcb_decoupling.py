@@ -19,6 +19,7 @@ from .pcb_decoupling_models import (
     PcbDecouplingMap,
     PcbDecouplingViaKind,
 )
+from .pcb_decoupling_via_scope import via_in_scope
 from .pcb_pad_review import pcb_pad_endpoint_issues
 from .pcb_pad_union_find import PcbPadUnionFind
 
@@ -45,6 +46,7 @@ def _nearest_connected_via(
     vias: Mapping[str, PcbViaObservation],
     limit_nm: int | None,
     kinds: tuple[PcbDecouplingViaKind, ...] | None,
+    spans: tuple[tuple[str, str], ...] | None,
 ) -> tuple[int, str | None, int | None, tuple[str, ...]]:
     if pad is None:
         return 0, None, None, ()
@@ -56,7 +58,7 @@ def _nearest_connected_via(
             via_id,
         )
         for via_id in pad.connected_vias
-        if (via := vias.get(via_id)) is not None and (kinds is None or via.kind in kinds)
+        if (via := vias.get(via_id)) is not None and via_in_scope(via, kinds, spans)
     ]
     if not measurements:
         return len(pad.connected_vias), None, None, ()
@@ -167,7 +169,11 @@ def pcb_decoupling_entries(
             distance_nm = None if distance_squared is None else isqrt(distance_squared)
             connected_via_count, nearest_via_id, return_via_distance_squared, nearby_vias = (
                 _nearest_connected_via(
-                    cap_return, vias, return_via_threshold_nm, requirement.return_via_kinds
+                    cap_return,
+                    vias,
+                    return_via_threshold_nm,
+                    requirement.return_via_kinds,
+                    requirement.return_via_spans,
                 )
             )
             return_via_distance_nm = (
@@ -188,14 +194,19 @@ def pcb_decoupling_entries(
                 elif connected_via_count == 0:
                     issues.append(f"Return pad {candidate.return_pad} has no native-connected via")
                 elif return_via_distance_squared is None:
-                    if requirement.return_via_kinds is not None and not any(
-                        via.kind in requirement.return_via_kinds
+                    if (
+                        requirement.return_via_kinds is not None
+                        or requirement.return_via_spans is not None
+                    ) and not any(
+                        via_in_scope(
+                            via, requirement.return_via_kinds, requirement.return_via_spans
+                        )
                         for via_id in (cap_return.connected_vias if cap_return else ())
                         if (via := vias.get(via_id)) is not None
                     ):
                         issues.append(
                             f"Return pad {candidate.return_pad} has no native-connected via "
-                            "of an allowed kind"
+                            "in the allowed kind and layer span"
                         )
                     else:
                         issues.append(
@@ -391,6 +402,7 @@ def pcb_decoupling_entries(
                 max_return_via_distance_um=requirement.max_return_via_distance_um,
                 min_return_vias_within_distance=requirement.min_return_vias_within_distance,
                 return_via_kinds=requirement.return_via_kinds,
+                return_via_spans=requirement.return_via_spans,
                 max_return_pad_distance_um=requirement.max_return_pad_distance_um,
                 max_combined_pad_distance_um=requirement.max_combined_pad_distance_um,
                 pad_distance_mode=requirement.pad_distance_mode,

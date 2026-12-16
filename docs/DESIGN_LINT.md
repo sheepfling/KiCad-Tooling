@@ -6955,6 +6955,9 @@ in the grouped pad copper component and does not establish via current capacity.
 Set `return_via_kinds` to a nonempty list of `through`, `blind`, `buried`, or
 `micro` to restrict the nearest-via and nearby-count checks to those kinds.
 The total connected-via count remains unfiltered.
+Set `return_via_spans` to distinct layer pairs such as `[["F.Cu", "In1.Cu"]]`
+to restrict the same checks by native via endpoints. Layer order is ignored.
+This compares endpoints and does not establish that an intermediate plane is connected.
 
 The report names the board and native snapshot hashes, probe hash, exact KiCad
 version and image, the connected via identity/count, and both measured

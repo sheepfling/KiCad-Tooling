@@ -58,12 +58,27 @@ class PcbDecouplingRequirement(StrictModel):
     max_return_via_distance_um: PositiveCount | None = None
     min_return_vias_within_distance: PositiveCount | None = None
     return_via_kinds: Annotated[tuple[PcbDecouplingViaKind, ...], Field(min_length=1)] | None = None
+    return_via_spans: (
+        Annotated[tuple[tuple[NonEmptyText, NonEmptyText], ...], Field(min_length=1)] | None
+    ) = None
     max_return_pad_distance_um: PositiveCount | None = None
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
+        if self.return_via_spans is not None:
+            spans = [
+                frozenset(layer.casefold() for layer in span) for span in self.return_via_spans
+            ]
+            if (
+                self.max_return_via_distance_um is None
+                or any(len(span) != 2 for span in spans)
+                or len(set(spans)) != len(spans)
+            ):
+                raise ValueError(
+                    "Return-via spans require a maximum distance and unique distinct layer pairs"
+                )
         if self.return_via_kinds is not None and (
             self.max_return_via_distance_um is None
             or len(set(self.return_via_kinds)) != len(self.return_via_kinds)
@@ -181,6 +196,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     max_return_via_distance_um: PositiveCount | None = None
     min_return_vias_within_distance: PositiveCount | None = None
     return_via_kinds: tuple[PcbDecouplingViaKind, ...] | None = None
+    return_via_spans: tuple[tuple[NonEmptyText, NonEmptyText], ...] | None = None
     max_return_pad_distance_um: PositiveCount | None = None
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"

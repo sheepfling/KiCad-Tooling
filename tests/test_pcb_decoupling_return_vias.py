@@ -163,3 +163,30 @@ def test_via_kind_filter_requires_unique_kinds_and_distance() -> None:
     ):
         with pytest.raises(ValidationError, match="unique kinds"):
             type(requirement()).model_validate({**requirement().model_dump(), **changes})
+
+
+def test_via_span_filter_is_order_independent_and_combines_with_kind() -> None:
+    req = requirement(maximum_return_via_um=40).model_copy(
+        update={"return_via_spans": (("in1.cu", "f.cu"),), "return_via_kinds": ("through",)}
+    )
+    observed = snapshot(distances_nm={"C1": 80000}, return_vias_nm={"C1": ((120000, 20000),)})
+    assert pcb_decoupling_entries(mapping(req), observed)[0].status == "COMPLETE"
+    changed = req.model_copy(update={"return_via_spans": (("F.Cu", "B.Cu"),)})
+    failed = pcb_decoupling_entries(mapping(changed), observed)[0]
+    assert failed.status == "INCOMPLETE"
+    assert any("layer span" in issue for issue in failed.candidates[0].issues)
+
+
+def test_via_span_requires_distinct_unique_layers_and_distance() -> None:
+    from pydantic import ValidationError
+
+    for changes in (
+        {"return_via_spans": (("F.Cu", "B.Cu"),)},
+        {"return_via_spans": (("F.Cu", "f.cu"),), "max_return_via_distance_um": 40},
+        {
+            "return_via_spans": (("F.Cu", "B.Cu"), ("B.Cu", "F.Cu")),
+            "max_return_via_distance_um": 40,
+        },
+    ):
+        with pytest.raises(ValidationError, match="unique distinct layer pairs"):
+            type(requirement()).model_validate({**requirement().model_dump(), **changes})

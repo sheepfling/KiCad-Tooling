@@ -60,6 +60,11 @@ def project_pcb_decoupling_evidence(
                 else {}
             ),
             **(
+                {"return_via_spans": tuple(f"{a}–{b}" for a, b in entry.return_via_spans)}
+                if entry.return_via_spans is not None
+                else {}
+            ),
+            **(
                 {"return_via_kinds": entry.return_via_kinds}
                 if entry.return_via_kinds is not None
                 else {}
