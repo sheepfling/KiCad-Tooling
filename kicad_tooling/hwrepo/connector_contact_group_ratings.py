@@ -42,7 +42,9 @@ def contact_group_checks(
                     f"Contacts {', '.join(group.contact_ids)} use {utilization_text(utilization)} "
                     f"of the {group.allowable_total_current_a:g} A reviewed total allowance; "
                     f"limit {group.maximum_utilization_fraction:g}. "
-                    f"Rating: {group.rating_source}. Load basis: {group.load_basis}."
+                    f"Source rating: {group.rated_total_current_a:g} A from {group.rating_source} "
+                    f"({group.rating_conditions}). Derating basis: {group.derating_basis}. "
+                    f"Load basis: {group.load_basis}."
                 ),
                 observed=utilization,
                 unit="fraction",

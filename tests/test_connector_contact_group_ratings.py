@@ -14,9 +14,12 @@ def group():
     return ConnectorContactGroupCurrentLimit(
         id="bank",
         contact_ids=("a", "b"),
+        rated_total_current_a=3.0,
         allowable_total_current_a=2.0,
         maximum_utilization_fraction=0.8,
         rating_source="Synthetic bank rating",
+        rating_conditions="Synthetic two loaded contacts",
+        derating_basis="Synthetic assembly review",
         load_basis="Synthetic sum of independent maximum contact currents",
     )
 
@@ -62,4 +65,8 @@ def test_group_rejects_unknown_and_duplicate_contacts():
     with pytest.raises(ValidationError, match="must be unique"):
         ConnectorContactGroupCurrentLimit.model_validate(
             {**group().model_dump(), "contact_ids": ("a", "A")}
+        )
+    with pytest.raises(ValidationError, match="cannot exceed"):
+        ConnectorContactGroupCurrentLimit.model_validate(
+            {**group().model_dump(), "allowable_total_current_a": 4}
         )

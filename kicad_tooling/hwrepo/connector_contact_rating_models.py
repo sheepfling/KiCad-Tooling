@@ -46,13 +46,18 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
 
     id: Identifier
     contact_ids: Annotated[tuple[Identifier, ...], Field(min_length=2)]
+    rated_total_current_a: ElectricalPositive
     allowable_total_current_a: ElectricalPositive
     maximum_utilization_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
     rating_source: NonEmptyText
+    rating_conditions: NonEmptyText
+    derating_basis: NonEmptyText
     load_basis: NonEmptyText
 
     @model_validator(mode="after")
     def unique_contacts(self) -> ConnectorContactGroupCurrentLimit:
+        if self.allowable_total_current_a > self.rated_total_current_a:
+            raise ValueError("Allowable group current cannot exceed the source-rated total current")
         if len({item.casefold() for item in self.contact_ids}) != len(self.contact_ids):
             raise ValueError("Current group contact IDs must be unique")
         return self

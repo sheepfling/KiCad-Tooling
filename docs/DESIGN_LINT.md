@@ -8791,16 +8791,20 @@ The checker sums their authored maximum currents and compares the sum with
     {
       "id": "input-bank",
       "contact_ids": ["input-current", "return-current"],
+      "rated_total_current_a": 4.0,
       "allowable_total_current_a": 3.0,
       "maximum_utilization_fraction": 0.8,
       "rating_source": "Reviewed connector total-current specification",
+      "rating_conditions": "Reviewed ambient and loaded-contact count",
+      "derating_basis": "Reviewed assembly conditions",
       "load_basis": "Sum of maximum allocations for this rated group"
     }
   ]
 }
 ```
 
-Both contact IDs must have their own contact entries. The sum is conservative
+Both contact IDs must have their own contact entries. The allowable total
+cannot exceed the recorded source-rated total. The sum is conservative
 when individual maxima cannot occur simultaneously. Group membership and the
 applicable rating conditions require project review. A mismatched connector
 or group contact assignment leaves the group comparison `NOT_APPLICABLE`.

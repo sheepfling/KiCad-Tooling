@@ -41,9 +41,12 @@ def connector_group_fixture_status(observed: NetlistContract, second_current: fl
             ConnectorContactGroupCurrentLimit(
                 id="bank",
                 contact_ids=("contact-1", "contact-2"),
+                rated_total_current_a=3,
                 allowable_total_current_a=2,
                 maximum_utilization_fraction=0.8,
                 rating_source="Synthetic bank specification",
+                rating_conditions="Synthetic two loaded contacts",
+                derating_basis="Synthetic reviewed bank allowance",
                 load_basis="Sum of maximum contact allocations",
             ),
         ),
