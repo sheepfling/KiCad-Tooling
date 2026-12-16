@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 import pytest
 
 from kicad_tooling.hwrepo.capacitance_values import parse_capacitance_pf
@@ -20,3 +22,8 @@ def test_parser_accepts_explicit_units(value: str, expected_pf: int) -> None:
 @pytest.mark.parametrize("value", ("18", "Cload", "0nF", "-1uF", f"{'9' * 129}pF"))
 def test_parser_rejects_ambiguous_nonpositive_or_unbounded_values(value: str) -> None:
     assert parse_capacitance_pf(value) is None
+
+
+def test_parser_preserves_all_supported_digits_after_unit_scaling() -> None:
+    digits = "1." + "0" * 70 + "1"
+    assert parse_capacitance_pf(digits + "nF") == Decimal("1000." + "0" * 67 + "1")

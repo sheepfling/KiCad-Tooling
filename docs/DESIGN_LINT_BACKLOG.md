@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-682 — Preserve supported capacitance digits
+
+The bounded shared capacitor parser retains all supported input digits during
+unit conversion. A mapped RC nominal bound detects a difference that rounds
+to the same report float.
+
 ## LINT-681 — Preserve exact loaded RC gain decisions
 
 The DC gain comparison uses exact ratios of native resistance and reviewed

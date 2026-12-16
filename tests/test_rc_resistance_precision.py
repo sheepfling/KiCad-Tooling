@@ -50,3 +50,25 @@ def test_cutoff_uses_exact_resistance(value: str, expected: str) -> None:
         netlist_sha256="a" * 64,
     )
     assert report.entries[0].status == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    (("100nF", "COMPLETE"), ("100." + "0" * 65 + "1nF", "OUT_OF_RANGE")),
+)
+def test_capacitance_bound_retains_native_digits(value: str, expected: str) -> None:
+    mapping = rc_filter_map()
+    (item,) = mapping.filters
+    item = item.model_copy(
+        update={
+            "minimum_nominal_capacitance_pf": 100000,
+            "maximum_nominal_capacitance_pf": 100000,
+        }
+    )
+    (entry,) = scan_rc_filter_map(
+        mapping.model_copy(update={"filters": (item,)}),
+        rc_filter_netlist(capacitor_value=value),
+        "a" * 64,
+    ).entries
+    assert entry.status == expected
+    assert entry.capacitance_pf == 100000

@@ -40,7 +40,7 @@ def parse_capacitance_pf(value: str) -> Decimal | None:
         return None
     try:
         with localcontext() as context:
-            context.prec = 50
+            context.prec = 140
             return number * _PICO_FARADS_PER_UNIT[match.group("unit").casefold()]
     except DecimalException:
         return None
