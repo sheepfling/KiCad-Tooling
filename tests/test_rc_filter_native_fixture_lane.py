@@ -29,6 +29,7 @@ FIXTURES = MappingProxyType(
         "control": "rc-filter-native/control.kicad_sch",
         "value-fault": "rc-filter-native/value-fault.kicad_sch",
         "split-fault": "rc-filter-native/split-fault.kicad_sch",
+        "unknown-capacitor-fault": "rc-filter-native/unknown-capacitor-fault.kicad_sch",
     }
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
@@ -36,6 +37,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
         "control": "33a94383628894231c5582b2a3d488f567b6fb4e4a64ebbe071c3a0981ce28d6",
         "value-fault": "6f33a63c714db4badb4a45003c692653236e2c23ff8a38ac1ba8ba06b61857b0",
         "split-fault": "3457aae4cefa31a77bff8979e27a44351ee2f1c8e15191a701207c857f9ec03a",
+        "unknown-capacitor-fault": "6ce4296c147a9e4bdb088a98906b569f38a560267066611d3cb298114b8be535",
     }
 )
 EXPECTED_SUBJECTS = MappingProxyType(
@@ -43,6 +45,7 @@ EXPECTED_SUBJECTS = MappingProxyType(
         "control": None,
         "value-fault": "sensor-input: mapped first-order RC low-pass filter",
         "split-fault": "sensor-input: mapped first-order RC low-pass filter",
+        "unknown-capacitor-fault": "sensor-input: mapped first-order RC low-pass filter",
     }
 )
 
@@ -123,6 +126,7 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
         "rc-filter-fixture/control",
         "rc-filter-fixture/value-fault",
         "rc-filter-fixture/split-fault",
+        "rc-filter-fixture/unknown-capacitor-fault",
     }
     native = results["rc-filter-fixture/native-export"]
     assert native["status"] == "PASS"
@@ -155,6 +159,9 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
     split_fault = reports["split-fault"].rc_filter_coverage.entries[0]
     assert split_fault.status == "INCOMPLETE"
     assert split_fault.pin_nets["C1.1"] == ("OTHER",)
+    unknown = reports["unknown-capacitor-fault"].rc_filter_coverage.entries[0]
+    assert unknown.status == "INCOMPLETE"
+    assert unknown.unlisted_parallel_components == ("C2",)
 
     for case in FIXTURES:
         result = results[f"rc-filter-fixture/{case}"]

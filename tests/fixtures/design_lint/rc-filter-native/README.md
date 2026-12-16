@@ -2,6 +2,7 @@
 
 The control contains a 1 kΩ series resistor and 100 nF shunt capacitor.
 The value fault changes the capacitor to 220 nF; the split fault moves the
-capacitor signal pin to `OTHER`. The native lane checks source hashes,
+capacitor signal pin to `OTHER`. The unknown-capacitor fault adds a fitted
+unparsed capacitor across the output and reference. The native lane checks source hashes,
 repeatable netlist/ERC exports and the mapped rule on KiCad 10.0.0 and 10.0.5.
 These are tooling fixtures, not a validated analog design.
