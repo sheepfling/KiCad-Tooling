@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
-from .connector_identity import pin_function_is_generic
+from .connector_identity import (
+    native_connector_power_owner,
+    pin_function_is_generic,
+)
 from .design_lint_connector_mapped_interface_candidate_evidence import (
     MappedInterfacePinCandidate,
     MappedInterfacePinFindingEvidence,
@@ -108,7 +111,7 @@ def unassigned_mapped_interface_power_contacts(
     *,
     excluded_pins: frozenset[str] = frozenset(),
 ) -> tuple[Candidate, ...]:
-    """Prompt on open generic supply/return contacts in current mapped interfaces."""
+    """Prompt on open mapped power contacts not classified by native function checks."""
     if coverage is None or coverage.status != "COMPLETE":
         return ()
 
@@ -122,7 +125,9 @@ def unassigned_mapped_interface_power_contacts(
             or mapped.unconnected_reason is not None
             or pin.casefold() in excluded_pins
             or reference.casefold() in dnp_references
-            or not pin_function_is_generic(mapped.symbol_function)
+            or native_connector_power_owner(
+                mapped.symbol_function, observed.pin_electrical_types.get(pin)
+            )
         ):
             continue
 
@@ -134,7 +139,7 @@ def unassigned_mapped_interface_power_contacts(
                 mapped,
                 rule_id=POWER_CONTACT_RULE_ID,
                 subject=f"{pin}: reviewed {role} contact has no net assignment",
-                message=f"The source-matched interface maps this generic contact to "
+                message=f"The source-matched interface maps this contact to "
                 f"{mapped.interface_signal} as a {role} contact, but the native netlist "
                 "assigns it to no net. Review whether the contact needs a board connection "
                 "or is intentionally open; record an explicit unconnected-pin reason for "
@@ -212,7 +217,7 @@ def unassigned_mapped_interface_other_pins(
                 mapped,
                 rule_id=OTHER_CONTACT_RULE_ID,
                 subject=f"{pin}: reviewed connector contact has no net or open disposition",
-                message=f"The source-matched interface maps this generic contact to "
+                message=f"The source-matched interface maps this contact to "
                 f"{mapped.interface_signal} with role=other, but the native netlist assigns "
                 "it to no net and the map has no intentional-open reason. Review its role "
                 "and decide whether it needs a connection or is intentionally unused. This "
@@ -255,7 +260,7 @@ def mapped_other_contacts_on_named_rails(
                 mapped,
                 rule_id=OTHER_NAMED_RAIL_RULE_ID,
                 subject=f"{pin}: generic other contact is assigned to {label_clue} net {net_name}",
-                message=f"The source-matched interface maps this generic contact to "
+                message=f"The source-matched interface maps this contact to "
                 f"{mapped.interface_signal} with role=other, while its single native net "
                 f"label ({net_name}) is recognized as {label_clue}. Review the pin map "
                 "and assignment: a label is a review clue and does not prove the pin's "
@@ -299,7 +304,7 @@ def mapped_supply_contacts_on_return_nets(
                 mapped,
                 rule_id=SUPPLY_RETURN_NET_RULE_ID,
                 subject=f"{pin}: mapped supply contact is assigned to return-like net {net_name}",
-                message=f"The source-matched interface maps this generic contact to "
+                message=f"The source-matched interface maps this contact to "
                 f"{mapped.interface_signal} as a supply contact, while its single native "
                 f"net label ({net_name}) is recognized as return-like. Review the pin map, "
                 "voltage domain, and net assignment. The map and label are review clues; "
@@ -343,7 +348,7 @@ def mapped_signal_contacts_on_named_rails(
                 mapped,
                 rule_id=SIGNAL_NAMED_RAIL_RULE_ID,
                 subject=f"{pin}: mapped signal contact is assigned to {label_clue} net {net_name}",
-                message=f"The source-matched interface maps this generic contact to "
+                message=f"The source-matched interface maps this contact to "
                 f"{mapped.interface_signal} as a signal contact, while its single native "
                 f"net label ({net_name}) is recognized as {label_clue}. Review whether the "
                 "signal is intentionally tied to this rail or the map/assignment needs a "

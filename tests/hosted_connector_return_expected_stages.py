@@ -28,6 +28,7 @@ EXPECTED_CONNECTOR_RETURN_STAGES = frozenset(
         "connector-return-fixture/mapped-named-supply-split",
         "connector-return-fixture/mapped-supply-fault",
         "connector-return-fixture/mapped-supply-control",
+        "connector-return-fixture/mapped-named-power-open",
         "connector-return-fixture/mapped-interface-signal-unassigned-fault",
         "connector-return-fixture/mapped-interface-signal-unassigned-control",
         "connector-return-fixture/mapped-distinct-signals-share-net",

@@ -7,7 +7,10 @@ from typing import Literal, TypeAlias
 
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
-from .connector_identity import pin_function_is_generic
+from .connector_identity import (
+    native_connector_power_owner,
+    pin_function_is_generic,
+)
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .named_rail_roles import NamedRailRoleClue, named_rail_role_clue
 from .netlist_contract_models import NetlistContract
@@ -106,7 +109,6 @@ class MappedInterfacePinFindingEvidence:
 
         generic_role = self.rule_id in {
             _UNASSIGNED_SIGNAL,
-            _UNASSIGNED_POWER,
             _UNASSIGNED_OTHER,
             _OTHER_NAMED_RAIL,
             _SUPPLY_RETURN_NET,
@@ -114,6 +116,10 @@ class MappedInterfacePinFindingEvidence:
         }
         if generic_role and not pin_function_is_generic(self.mapped_pin.symbol_function):
             raise ValueError("This mapped connector finding requires a generic symbol function")
+        if self.rule_id == _UNASSIGNED_POWER and native_connector_power_owner(
+            self.mapped_pin.symbol_function, self.observed.pin_electrical_types.get(pin)
+        ):
+            raise ValueError("Native power or role checks own this named contact")
         if self.rule_id == _UNASSIGNED_SIGNAL and self.observed.pin_electrical_types.get(pin) in {
             "power_in",
             "power_out",

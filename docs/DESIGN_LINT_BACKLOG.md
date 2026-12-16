@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-603 — Review unassigned named contacts with mapped power roles
+
+The mapped open-contact rule now includes named contacts whose native function
+and type do not identify an existing specific power or return check. Reviewed
+role evidence supplies the classification. Intentional opens and native checks
+retain their existing ownership. The native fixture covers both pinned versions.
+
 ## LINT-602 — Review mapped supplies across connector identities
 
 Compare source-matched supply contacts in the same authored domain across

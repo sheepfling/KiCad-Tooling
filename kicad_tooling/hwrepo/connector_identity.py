@@ -434,3 +434,16 @@ def partition_peer_assignments(
         )
         for _, (display_group, scoped_assignments, review_evidence) in sorted(partitions.items())
     )
+
+
+def native_connector_power_owner(function: str | None, electrical_type: str | None) -> bool:
+    """Whether a native role check already owns an unassigned mapped power contact."""
+    if pin_function_is_generic(function):
+        return False
+    name = function or ""
+    return (
+        is_named_supply_function(name)
+        or is_return_function(name)
+        or is_shield_function(name)
+        or (electrical_type or "").strip().casefold() == "power_in"
+    )

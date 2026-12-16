@@ -383,3 +383,97 @@ def test_native_mapped_power_contact_fault_and_control_are_repeatable(
             else:
                 assert observed.nets["UART_RX"] == ("J1.2",)
                 assert not findings
+
+
+@pytest.mark.parametrize("role", ("supply", "return"))
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_named_passive_mapped_power_contacts_request_review(role: ConnectorPinRole) -> None:
+    source = _source(target_function="AUX_REFERENCE", target_type="passive")
+    report, coverage = _report(source, role=role)
+    assert coverage.status == "COMPLETE"
+    (finding,) = _findings(report)
+    assert finding.evidence["component_pin"] == ("J1.2",)
+    assert finding.evidence["native_pin_function"] == ("AUX_REFERENCE",)
+    assert finding.evidence["interface_role"] == (role,)
+    reasoned, _ = _report(source, role=role, unconnected_reason="Synthetic intentional open")
+    connected, _ = _report(_source(target_function="AUX_REFERENCE", target_net="NODE"), role=role)
+    assert not _findings(reasoned)
+    assert not _findings(connected)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_named_native_power_type_keeps_existing_owner() -> None:
+    report, _ = _report(
+        _source(target_function="AUX_REFERENCE", target_type="power_in"), role="supply"
+    )
+    assert not _findings(report)
+    assert any(
+        item.rule_id == "connector.unconnected_named_power_input" for item in report.findings
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_named_power_output_uses_map_when_native_role_is_unknown() -> None:
+    report, _ = _report(
+        _source(target_function="AUX_REFERENCE", target_type="power_out"), role="supply"
+    )
+    assert len(_findings(report)) == 1
+
+
+@pytest.mark.native_kicad
+@pytest.mark.slow
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
+    reason="Native connector fixture lane",
+)
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+def test_native_named_passive_power_contact_open(tmp_path: Path, version: str) -> None:
+    from kicad_tooling.hwrepo.native_report_parsing import read_netlist
+    from tests.native_kicad_support import execute_kicad_cli
+    from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
+
+    fixture_root = Path(__file__).resolve().parent / "fixtures/design_lint"
+    source = connector_return_fixture_sources(fixture_root)["mapped-named-power-open"]
+    assert (
+        hashlib.sha256(source.read_bytes()).hexdigest()
+        == CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES["mapped-named-power-open"]
+    )
+    local = tmp_path / "fault.kicad_sch"
+    local.write_bytes(source.read_bytes())
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    result = execute_kicad_cli(image, ("kicad-cli", "version"), tmp_path, home_directory="version")
+    assert result.returncode == 0 and result.stdout.strip() == version
+    exports: list[NetlistContract] = []
+    for run in ("first", "repeat"):
+        output = tmp_path / f"{run}.xml"
+        result = execute_kicad_cli(
+            image,
+            (
+                "kicad-cli",
+                "sch",
+                "export",
+                "netlist",
+                "--format",
+                "kicadxml",
+                "-o",
+                str(output),
+                str(local),
+            ),
+            tmp_path,
+            home_directory=run,
+        )
+        assert result.returncode == 0, result.stderr
+        exports.append(read_netlist(output))
+    assert exports[0] == exports[1]
+    observed = exports[0]
+    assert observed.pin_functions["J1.2"] == "AUX_REFERENCE"
+    assert observed.pin_electrical_types["J1.2"] == "input"
+    for role in ("supply", "return"):
+        coverage = _coverage(observed, role=role, pin_numbers=("1", "2"))
+        report, _ = _report(observed, role=role, coverage=coverage)
+        assert len(_findings(report)) == 1
+        reasoned = _coverage(
+            observed, role=role, pin_numbers=("1", "2"), unconnected_reason="Synthetic open"
+        )
+        assert not _findings(_report(observed, role=role, coverage=reasoned)[0])

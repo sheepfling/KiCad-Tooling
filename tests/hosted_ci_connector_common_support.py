@@ -51,6 +51,7 @@ def normalized_connector_return_patterns(results):
         "reviewed-supply-domain-control",
         "reviewed-supply-domain-sharing-fault",
         "reviewed-supply-scope-review",
+        "mapped-named-power-open",
         "mapped-interface-signal-unassigned-fault",
         "mapped-interface-signal-unassigned-control",
         "mapped-distinct-signals-share-net",
