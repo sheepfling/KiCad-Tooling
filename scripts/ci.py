@@ -369,9 +369,16 @@ def main() -> int:
             "--durations=10",
         )
         if pytest_paths:
+            # Scoped runs must still exercise the repository-wide module-size guard.
+            architecture_path = "tests/test_module_size_architecture.py"
             unit_command += pytest_paths
+            if architecture_path not in pytest_paths:
+                unit_command += (architecture_path,)
         if args.pytest_markexpr:
-            unit_command += ("-m", args.pytest_markexpr)
+            markexpr = args.pytest_markexpr
+            if pytest_paths and "rule_gate_integrity" not in markexpr:
+                markexpr = f"({markexpr}) or rule_gate_integrity"
+            unit_command += ("-m", markexpr)
         stage(
             "unit",
             unit_command,

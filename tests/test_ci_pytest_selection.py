@@ -86,8 +86,9 @@ def test_ci_driver_combines_explicit_modules_with_marker_selection(
         "-q",
         "--durations=10",
         selected,
+        "tests/test_module_size_architecture.py",
         "-m",
-        "design_lint and interface_lint",
+        "(design_lint and interface_lint) or rule_gate_integrity",
     )
 
 
@@ -163,3 +164,20 @@ def test_fast_quality_gate_failure_stops_before_unit_suite(
     expected = fast_stages[: fast_stages.index(failure_stage) + 1]
     assert calls == list(expected)
     assert "unit" not in calls
+
+
+@pytest.mark.design_lint
+@pytest.mark.rule_gate_integrity
+def test_scoped_ci_keeps_the_module_size_guard_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    selected = "tests/test_module_size_architecture.py"
+    path = tmp_path / selected
+    path.parent.mkdir(parents=True)
+    path.write_text("# synthetic selector target\n", encoding="utf-8")
+    command = _selected_unit_command(
+        tmp_path,
+        monkeypatch,
+        ["--pytest-paths", selected, "--pytest-markexpr", "rule_gate_integrity"],
+    )
+    assert command.count(selected) == 1
