@@ -7,12 +7,14 @@ import asyncio
 import pytest
 
 from tests.electrical_parity_support import parity_harness  # noqa: F401
+from tests.test_connector_contact_group_ratings import group
 from tests.test_connector_contact_ratings import contact, netlist, requirement
 
 pytestmark = [
     pytest.mark.template_checkout,
     pytest.mark.design_lint,
     pytest.mark.connector_lint,
+    pytest.mark.power_lint,
     pytest.mark.parity_lint,
     pytest.mark.slow,
 ]
@@ -43,6 +45,32 @@ async def _run_connector_contact_rating_parity(parity) -> None:
     assert fault_returncode == 1
     fault_checks = {row.id: row for row in fault.checks}
     assert fault_checks[check_id].status == "FAIL"
+
+    for current, expected in ((0.8, "PASS"), (0.81, "FAIL")):
+        spec = requirement(
+            contacts=(
+                contact(id="a", maximum_expected_current_a=0.8),
+                contact(
+                    id="b",
+                    pin_number="2",
+                    expected_function="GND",
+                    expected_net="GND",
+                    maximum_expected_current_a=current,
+                ),
+            )
+        )
+        entry = spec.requirements[0].model_copy(update={"current_groups": (group(),)})
+        parity.install_netlist_contract(
+            observed,
+            {"connector_contact_ratings": spec.model_copy(update={"requirements": (entry,)})},
+        )
+        report, _, code = await parity.analyze_electrical(f"connector-group-{expected.lower()}")
+        assert code == (0 if expected == "PASS" else 1)
+        checks = {row.id: row for row in report.checks}
+        assert (
+            checks["connector-contact-rating/host-connector/group-bank/utilization"].status
+            == expected
+        )
 
 
 def test_connector_contact_rating_requirement_matches_cli_and_mcp(parity) -> None:

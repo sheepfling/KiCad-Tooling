@@ -28809,6 +28809,16 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-622 — Compare reviewed connector contact-group current
+
+Allow an exact connector requirement to declare a total-current limit for a
+reviewed subset of contacts. Sum the individually authored maxima using exact
+decimal arithmetic, and compare only after the native connector and every
+member assignment match. Synthetic and pinned native controls distinguish an
+inclusive group boundary from an exceeded group limit while individual contacts
+remain within their limits. CLI/MCP parity covers both outcomes. This does not
+infer current sharing or simultaneous loading.
+
 ## LINT-621 — Bound connector contact rating evidence and arithmetic
 
 Connector contact current checks reject ambiguous native identities, functions,

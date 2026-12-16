@@ -10,14 +10,21 @@ def rating_utilization(
 ) -> tuple[float | None, bool]:
     """Return display utilization and an inclusive decimal limit decision."""
     stress_decimal = Decimal(str(stress))
-    allowance_decimal = Decimal(str(allowance))
-    limit = Decimal(str(maximum_fraction))
-    ratio = Fraction(stress_decimal) / Fraction(allowance_decimal)
+    return fractional_rating_utilization(Fraction(stress_decimal), allowance, maximum_fraction)
+
+
+def fractional_rating_utilization(
+    stress: Fraction, allowance: float, maximum_fraction: float
+) -> tuple[float | None, bool]:
+    """Compare an exact sum of authored stress values with a rating limit."""
+    ratio = stress / Fraction(Decimal(str(allowance)))
     try:
         display = float(ratio)
     except OverflowError:
         display = float("inf")
-    return (display if isfinite(display) else None), ratio <= Fraction(limit)
+    return (display if isfinite(display) else None), ratio <= Fraction(
+        Decimal(str(maximum_fraction))
+    )
 
 
 def utilization_text(utilization: float | None) -> str:

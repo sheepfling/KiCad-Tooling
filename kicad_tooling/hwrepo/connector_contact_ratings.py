@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .casefold_mapping_lookup import casefolded_unique_index
+from .connector_contact_group_ratings import contact_group_checks
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -84,6 +85,7 @@ def connector_contact_rating_checks(
             )
         )
 
+        valid_contacts: set[str] = set()
         for contact in requirement.contacts:
             pin = f"{requirement.reference}.{contact.pin_number}"
             pin_key = pin.casefold()
@@ -104,6 +106,8 @@ def connector_contact_rating_checks(
                 )
 
             assignment_ok = not assignment_issues
+            if identity_ok and assignment_ok:
+                valid_contacts.add(contact.id.casefold())
             checks.append(
                 ElectricalCheck(
                     id=f"{base}/contact-{contact.id}/assignment",
@@ -154,4 +158,5 @@ def connector_contact_rating_checks(
                         ),
                     )
                 )
+        checks.extend(contact_group_checks(requirement, valid_contacts, base))
     return tuple(checks)

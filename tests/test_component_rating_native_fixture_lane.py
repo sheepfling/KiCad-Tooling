@@ -178,6 +178,8 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             "connector-contact-rating-fixture/native-export",
             "connector-contact-rating-fixture/control",
             "connector-contact-rating-fixture/over-limit-fault",
+            "connector-contact-rating-fixture/group-control",
+            "connector-contact-rating-fixture/group-over-limit-fault",
         }
         contact_native = contact_results["connector-contact-rating-fixture/native-export"]
         assert contact_native["status"] == "PASS"
@@ -206,9 +208,21 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             ]
             == "FAIL"
         )
+        assert (
+            contact_results["connector-contact-rating-fixture/group-control"]["utilization_status"]
+            == "PASS"
+        )
+        assert (
+            contact_results["connector-contact-rating-fixture/group-over-limit-fault"][
+                "utilization_status"
+            ]
+            == "FAIL"
+        )
         for case in (
             "connector-contact-rating-fixture/control",
             "connector-contact-rating-fixture/over-limit-fault",
+            "connector-contact-rating-fixture/group-control",
+            "connector-contact-rating-fixture/group-over-limit-fault",
         ):
             assert contact_results[case]["kicad_version"] == version
             assert contact_results[case]["image"] == expected_images[project]

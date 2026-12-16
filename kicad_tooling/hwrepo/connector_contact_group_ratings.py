@@ -1,0 +1,51 @@
+"""Compare authored sums of contact current bounds with connector limits."""
+
+from decimal import Decimal
+from fractions import Fraction
+
+from .connector_contact_rating_models import ConnectorContactRatingRequirement
+from .electrical_report_models import ElectricalCheck
+from .rating_utilization import fractional_rating_utilization, utilization_text
+
+
+def contact_group_checks(
+    requirement: ConnectorContactRatingRequirement, valid_contacts: set[str], base: str
+) -> tuple[ElectricalCheck, ...]:
+    contacts = {contact.id.casefold(): contact for contact in requirement.contacts}
+    checks: list[ElectricalCheck] = []
+    for group in requirement.current_groups:
+        check_id = f"{base}/group-{group.id}/utilization"
+        if not all(ref.casefold() in valid_contacts for ref in group.contact_ids):
+            checks.append(
+                ElectricalCheck(
+                    id=check_id,
+                    status="NOT_APPLICABLE",
+                    detail="Group current was not compared because a contact assignment differs.",
+                )
+            )
+            continue
+        total = sum(
+            (
+                Fraction(Decimal(str(contacts[ref.casefold()].maximum_expected_current_a)))
+                for ref in group.contact_ids
+            ),
+            Fraction(0),
+        )
+        utilization, passed = fractional_rating_utilization(
+            total, group.allowable_total_current_a, group.maximum_utilization_fraction
+        )
+        checks.append(
+            ElectricalCheck(
+                id=check_id,
+                status="PASS" if passed else "FAIL",
+                detail=(
+                    f"Contacts {', '.join(group.contact_ids)} use {utilization_text(utilization)} "
+                    f"of the {group.allowable_total_current_a:g} A reviewed total allowance; "
+                    f"limit {group.maximum_utilization_fraction:g}. "
+                    f"Rating: {group.rating_source}. Load basis: {group.load_basis}."
+                ),
+                observed=utilization,
+                unit="fraction",
+            )
+        )
+    return tuple(checks)

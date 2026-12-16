@@ -41,6 +41,23 @@ class ConnectorContactCurrentRequirement(StrictModel):
         return self
 
 
+class ConnectorContactGroupCurrentLimit(StrictModel):
+    """Reviewed aggregate limit for the sum of selected contact current bounds."""
+
+    id: Identifier
+    contact_ids: Annotated[tuple[Identifier, ...], Field(min_length=2)]
+    allowable_total_current_a: ElectricalPositive
+    maximum_utilization_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
+    rating_source: NonEmptyText
+    load_basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def unique_contacts(self) -> ConnectorContactGroupCurrentLimit:
+        if len({item.casefold() for item in self.contact_ids}) != len(self.contact_ids):
+            raise ValueError("Current group contact IDs must be unique")
+        return self
+
+
 class ConnectorContactRatingRequirement(StrictModel):
     """Exact native connector identity and one or more authored contact limits."""
 
@@ -51,6 +68,7 @@ class ConnectorContactRatingRequirement(StrictModel):
     expected_part_id: Identifier
     native_pin_numbers: Annotated[tuple[NonEmptyText, ...], Field(min_length=1)]
     contacts: Annotated[tuple[ConnectorContactCurrentRequirement, ...], Field(min_length=1)]
+    current_groups: tuple[ConnectorContactGroupCurrentLimit, ...] = ()
 
     @model_validator(mode="after")
     def exact_connector_pin_inventory(self) -> ConnectorContactRatingRequirement:
@@ -64,6 +82,16 @@ class ConnectorContactRatingRequirement(StrictModel):
         inventory = {pin.casefold() for pin in self.native_pin_numbers}
         if any(pin not in inventory for pin in contact_pins):
             raise ValueError("Rated connector contacts must be in the exact native pin inventory")
+        group_ids = [group.id.casefold() for group in self.current_groups]
+        if len(set(group_ids)) != len(group_ids):
+            raise ValueError("Connector current group IDs must be unique")
+        contacts = {contact.id.casefold() for contact in self.contacts}
+        if any(
+            contact.casefold() not in contacts
+            for group in self.current_groups
+            for contact in group.contact_ids
+        ):
+            raise ValueError("Current groups must reference declared contact IDs")
         return self
 
 

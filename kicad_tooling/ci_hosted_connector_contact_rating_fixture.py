@@ -6,6 +6,7 @@ import hashlib
 import json
 
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
+from .ci_hosted_connector_group_fixture import connector_group_fixture_status
 from .ci_hosted_support import HostedLog
 from .hwrepo.connector_contact_rating_models import (
     ConnectorContactCurrentRequirement,
@@ -118,6 +119,12 @@ def verify_connector_contact_rating_fixture(
         raise ValueError("Native connector contact-rating equality control did not pass")
     if contact_fault_status != "FAIL" or len(contact_fault_open) != 1:
         raise ValueError("Native connector contact over-utilization fault was not detected")
+    group_control = connector_group_fixture_status(contact_observed, 0.8)
+    group_fault = connector_group_fixture_status(contact_observed, 0.81)
+    if group_control != "PASS" or group_fault != "FAIL":
+        raise ValueError(
+            "Native connector aggregate current controls did not distinguish the fault"
+        )
 
     contact_receipt = (scratch / "native.command.json").relative_to(root).as_posix()
     log.event(
@@ -157,6 +164,20 @@ def verify_connector_contact_rating_fixture(
             normalized_erc_sha256=contact_erc_hashes["first"],
             native_erc_error_types="none",
             maximum_expected_current_a=maximum_current_a,
+            utilization_status=status,
+            repeatable="true",
+        )
+    for case, status in (("group-control", group_control), ("group-over-limit-fault", group_fault)):
+        log.event(
+            f"connector-contact-rating-fixture/{case}",
+            "PASS",
+            project=project,
+            kicad_version=config.kicad_version,
+            image=pinned,
+            fixture_sha256=contact_fixture_sha256,
+            normalized_netlist_sha256=contact_normalized_hashes["first"],
+            normalized_erc_sha256=contact_erc_hashes["first"],
+            native_erc_error_types="none",
             utilization_status=status,
             repeatable="true",
         )

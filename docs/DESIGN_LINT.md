@@ -8780,6 +8780,31 @@ connector identity, population, full pin inventory, pin function, or net
 assignment fails the matching check and leaves the current comparison
 `NOT_APPLICABLE`.
 
+For a reviewed connector-wide or contact-bank limit, add `current_groups` to
+the connector entry. Each group references two or more distinct contact IDs.
+The checker sums their authored maximum currents and compares the sum with
+`allowable_total_current_a` times `maximum_utilization_fraction`. For example
+
+```json
+{
+  "current_groups": [
+    {
+      "id": "input-bank",
+      "contact_ids": ["input-current", "return-current"],
+      "allowable_total_current_a": 3.0,
+      "maximum_utilization_fraction": 0.8,
+      "rating_source": "Reviewed connector total-current specification",
+      "load_basis": "Sum of maximum allocations for this rated group"
+    }
+  ]
+}
+```
+
+Both contact IDs must have their own contact entries. The sum is conservative
+when individual maxima cannot occur simultaneously. Group membership and the
+applicable rating conditions require project review. A mismatched connector
+or group contact assignment leaves the group comparison `NOT_APPLICABLE`.
+
 This contract does not calculate contact rating, derating, current sharing,
 wire or cable limits, PCB track/plane/via capacity, physical continuity, or
 temperature rise. It cannot prove the assembly follows the cited datasheet
