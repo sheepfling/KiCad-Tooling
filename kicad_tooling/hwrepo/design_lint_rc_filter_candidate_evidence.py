@@ -87,6 +87,21 @@ def project_rc_filter_evidence(
             or entry.calculated_corner_maximum_hz is None
             else f"{entry.calculated_corner_minimum_hz:g}–{entry.calculated_corner_maximum_hz:g} Hz",
         )
+    if entry.terminations is not None:
+        term = entry.terminations
+        evidence["source_resistance_ohms"] = (
+            f"{term.source_minimum_ohms:g}–{term.source_maximum_ohms:g}",
+        )
+        evidence["load_resistance_ohms"] = (
+            f"{term.load_minimum_ohms:g}–{term.load_maximum_ohms:g}",
+        )
+        evidence["termination_basis"] = (term.basis,)
+        evidence["loaded_formula"] = ("1/(2*pi*((Rsource+R)||Rload)*C)",)
+        evidence["calculated_loaded_corner_hz"] = (
+            "unavailable"
+            if entry.loaded_corner_minimum_hz is None or entry.loaded_corner_maximum_hz is None
+            else f"{entry.loaded_corner_minimum_hz:g}–{entry.loaded_corner_maximum_hz:g} Hz",
+        )
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 

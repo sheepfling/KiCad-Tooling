@@ -4446,6 +4446,11 @@ Optionally supply `resistor_tolerance_percent`, `capacitor_tolerance_percent`,
 and `tolerance_basis` together. The check evaluates the lowest and highest
 corner frequency from independent component tolerances against the target.
 The project supplies the limits and their operating conditions.
+Optionally supply `terminations` with `source_minimum_ohms`,
+`source_maximum_ohms`, `load_minimum_ohms`, `load_maximum_ohms`, and `basis`.
+The loaded pole uses `1/(2*pi*((Rsource+R)||Rload)*C)` and includes any
+authored component tolerances. The model assumes resistive terminations and
+reports the pole relative to the loaded DC gain.
 The [native RC fixture README](../tests/fixtures/design_lint/rc-filter-native/README.md)
 lists the synthetic fault and control cases.
 

@@ -14,10 +14,30 @@ from .model_primitives import (
     Identifier,
     NetName,
     NonEmptyText,
+    NonNegativeMeasure,
     Reference,
     ResistorReference,
     StrictModel,
 )
+
+
+class RcFilterTerminations(StrictModel):
+    """Independent resistive source and load bounds for an ideal RC low-pass."""
+
+    source_minimum_ohms: NonNegativeMeasure
+    source_maximum_ohms: NonNegativeMeasure
+    load_minimum_ohms: ElectricalPositive
+    load_maximum_ohms: ElectricalPositive
+    basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def ordered(self) -> RcFilterTerminations:
+        if (
+            self.source_minimum_ohms > self.source_maximum_ohms
+            or self.load_minimum_ohms > self.load_maximum_ohms
+        ):
+            raise ValueError("RC filter termination ranges must be ordered")
+        return self
 
 
 class RcFilterCoverageEntry(StrictModel):
@@ -39,6 +59,9 @@ class RcFilterCoverageEntry(StrictModel):
     resistor_tolerance_percent: ElectricalPositive | None = None
     capacitor_tolerance_percent: ElectricalPositive | None = None
     tolerance_basis: NonEmptyText | None = None
+    terminations: RcFilterTerminations | None = None
+    loaded_corner_minimum_hz: ElectricalPositive | None = None
+    loaded_corner_maximum_hz: ElectricalPositive | None = None
     target_minimum_corner_hz: ElectricalPositive
     target_maximum_corner_hz: ElectricalPositive
     nominal_resistance_range_ohms: tuple[ElectricalPositive, ElectricalPositive]
@@ -112,6 +135,7 @@ class RcFilterRequirement(StrictModel):
         Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)] | None
     ) = None
     tolerance_basis: NonEmptyText | None = None
+    terminations: RcFilterTerminations | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")

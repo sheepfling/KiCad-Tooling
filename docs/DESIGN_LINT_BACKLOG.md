@@ -28805,6 +28805,16 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-586 — Bound RC filter source and load resistance
+
+- **Change:** Optional reviewed resistive source and load bounds calculate the
+  loaded pole using the parallel resistance seen by the capacitor. Include
+  authored component tolerances in the interval.
+- **Verification:** Synthetic source and load faults, project gates, CLI/MCP
+  parity and pinned native fixtures retain the termination basis and result.
+- **Limits:** The calculation assumes ideal resistors and a single capacitor;
+  reactive terminations and transient behavior remain outside scope.
+
 ## LINT-585 — Bound mapped crystal load capacitor tolerances
 
 - **Change:** Optional per-capacitor tolerance percentages and source bases

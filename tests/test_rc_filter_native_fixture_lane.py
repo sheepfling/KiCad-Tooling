@@ -13,6 +13,7 @@ import pytest
 from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
+from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
@@ -75,6 +76,13 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
                         "resistor_tolerance_percent": 1.0,
                         "capacitor_tolerance_percent": 1.0,
                         "tolerance_basis": "Synthetic RC limits",
+                        "terminations": RcFilterTerminations(
+                            source_minimum_ohms=0,
+                            source_maximum_ohms=0,
+                            load_minimum_ohms=1e9,
+                            load_maximum_ohms=1e9,
+                            basis="Synthetic terminations",
+                        ),
                     }
                 ),
             )
@@ -136,6 +144,7 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
     assert entry.capacitance_pf == 100000
     assert entry.calculated_corner_minimum_hz is not None
     assert entry.calculated_corner_maximum_hz is not None
+    assert entry.loaded_corner_minimum_hz is not None
     value_fault = reports["value-fault"].rc_filter_coverage.entries[0]
     assert value_fault.status == "OUT_OF_RANGE"
     assert value_fault.capacitance_pf == 220000

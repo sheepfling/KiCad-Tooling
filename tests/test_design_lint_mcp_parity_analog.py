@@ -29,6 +29,7 @@ from kicad_tooling.hwrepo.models import (
     ProjectTestContract,
     ValidationSummary,
 )
+from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.regulator_feedback_models import FeedbackInputCurrentBounds
 from tests.mcp_parity_support import (
     McpParityHarness,
@@ -278,6 +279,13 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                             "resistor_tolerance_percent": 1.0,
                             "capacitor_tolerance_percent": 1.0,
                             "tolerance_basis": "Synthetic RC limits",
+                            "terminations": RcFilterTerminations(
+                                source_minimum_ohms=0,
+                                source_maximum_ohms=0,
+                                load_minimum_ohms=1e9,
+                                load_maximum_ohms=1e9,
+                                basis="Synthetic terminations",
+                            ),
                         }
                     ),
                 )
@@ -316,6 +324,7 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
             self.assertIsNotNone(
                 complete.rc_filter_coverage.entries[0].calculated_corner_minimum_hz
             )
+            self.assertIsNotNone(complete.rc_filter_coverage.entries[0].loaded_corner_minimum_hz)
             self.assertAlmostEqual(
                 complete.rc_filter_coverage.entries[0].calculated_corner_hz or 0,
                 1591.55,

@@ -347,6 +347,20 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
                     f"    Calculated tolerance corner: {entry.calculated_corner_minimum_hz:g}–"
                     f"{entry.calculated_corner_maximum_hz:g} Hz"
                 )
+        if entry.terminations is not None:
+            term = entry.terminations
+            lines.append(
+                f"    Source resistance: {term.source_minimum_ohms:g}–{term.source_maximum_ohms:g} Ω; "
+                f"load: {term.load_minimum_ohms:g}–{term.load_maximum_ohms:g} Ω; basis: {term.basis}"
+            )
+            if (
+                entry.loaded_corner_minimum_hz is not None
+                and entry.loaded_corner_maximum_hz is not None
+            ):
+                lines.append(
+                    f"    Calculated loaded corner: {entry.loaded_corner_minimum_hz:g}–"
+                    f"{entry.loaded_corner_maximum_hz:g} Hz"
+                )
         if entry.unlisted_parallel_components:
             lines.append(
                 "    Unlisted parallel components: " + ", ".join(entry.unlisted_parallel_components)
