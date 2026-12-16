@@ -19,6 +19,7 @@ from tests.test_component_power_ratings import (
 )
 from tests.test_component_reverse_voltage import reverse_voltage_spec
 from tests.test_component_ripple_current import ripple_spec
+from tests.test_component_ripple_loss import loss_spec
 from tests.test_component_voltage_derating import derated_spec
 from tests.test_component_voltage_ratings import (
     netlist as component_voltage_netlist,
@@ -118,6 +119,22 @@ async def _run_ripple_current_parity(parity) -> None:
 
 def test_ripple_current_requirement_matches_cli_and_mcp(parity) -> None:
     asyncio.run(_run_ripple_current_parity(parity))
+
+
+async def _run_ripple_loss_parity(parity) -> None:
+    parity.configured()
+    for allowance, expected, code in ((0.125, "PASS", 0), (0.12, "FAIL", 1)):
+        parity.install_netlist_contract(
+            component_voltage_netlist(), {"component_voltage_ratings": loss_spec(allowance)}
+        )
+        report, _, returncode = await parity.analyze_electrical(f"ripple-loss-{allowance}")
+        checks = {row.id: row for row in report.checks}
+        assert returncode == code
+        assert checks["component-voltage-rating/input-capacitor/ripple-loss"].status == expected
+
+
+def test_ripple_loss_requirement_matches_cli_and_mcp(parity) -> None:
+    asyncio.run(_run_ripple_loss_parity(parity))
 
 
 async def _run_mosfet_stress_parity(parity) -> None:

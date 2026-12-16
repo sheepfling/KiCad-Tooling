@@ -7,6 +7,7 @@ from decimal import Decimal
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .component_ripple_current import ripple_current_check
+from .component_ripple_loss import ripple_loss_check
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
@@ -202,4 +203,7 @@ def component_voltage_rating_checks(
         ripple = ripple_current_check(requirement, base, identity_ok and pins_ok)
         if ripple is not None:
             checks.append(ripple)
+        loss = ripple_loss_check(requirement, base, identity_ok and pins_ok)
+        if loss is not None:
+            checks.append(loss)
     return tuple(checks)

@@ -40,6 +40,9 @@ class ComponentVoltageRatingRequirement(StrictModel):
     ripple_current_basis: NonEmptyText | None = None
     ripple_rating_source: NonEmptyText | None = None
     ripple_rating_conditions: NonEmptyText | None = None
+    ripple_esr_max_ohm: ElectricalPositive | None = None
+    ripple_loss_allowable_w: ElectricalPositive | None = None
+    ripple_loss_basis: NonEmptyText | None = None
     maximum_expected_reverse_voltage_v: NonNegativeMeasure | None = None
     allowable_reverse_voltage_v: NonNegativeMeasure | None = None
     reverse_voltage_basis: NonEmptyText | None = None
@@ -58,6 +61,18 @@ class ComponentVoltageRatingRequirement(StrictModel):
         ):
             raise ValueError(
                 "Ripple current review requires allowance, RMS stress, source, conditions, and basis"
+            )
+        loss_fields = (
+            self.ripple_esr_max_ohm,
+            self.ripple_loss_allowable_w,
+            self.ripple_loss_basis,
+        )
+        if any(value is not None for value in loss_fields) and (
+            any(value is None for value in loss_fields)
+            or self.maximum_expected_ripple_current_a_rms is None
+        ):
+            raise ValueError(
+                "Ripple loss review requires RMS current, maximum ESR, power allowance, and basis"
             )
         if (self.derated_allowable_voltage_v is None) != (self.voltage_derating_basis is None):
             raise ValueError("Voltage derating requires an allowable voltage and basis")

@@ -8681,6 +8681,13 @@ The project supplies the rated frequency and temperature conditions and the
 reviewed RMS stress envelope. The same utilization fraction applies. This
 comparison does not calculate ESR heating or frequency-dependent derating.
 
+To additionally compare resistive ripple loss, supply `ripple_esr_max_ohm`,
+`ripple_loss_allowable_w`, and `ripple_loss_basis` with the RMS ripple fields.
+The check compares the authored RMS current squared times the maximum ESR with
+the loss allowance at the same utilization fraction. Review the ESR frequency,
+temperature, and thermal allowance for the actual operating conditions.
+The calculation excludes other loss mechanisms and temperature feedback.
+
 The checker does not calculate the expected stress from rail names, infer the
 part's rating from its value, or validate the datasheet, operating conditions,
 source envelope, transient/ripple stress, temperature derating, lifetime, or

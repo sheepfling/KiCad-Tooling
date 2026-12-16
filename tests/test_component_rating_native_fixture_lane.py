@@ -95,6 +95,8 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             "component-voltage-rating-fixture/derated-fault",
             "component-voltage-rating-fixture/ripple-control",
             "component-voltage-rating-fixture/ripple-fault",
+            "component-voltage-rating-fixture/ripple-loss-control",
+            "component-voltage-rating-fixture/ripple-loss-fault",
         }
         native = results["component-voltage-rating-fixture/native-export"]
         assert native["status"] == "PASS"
@@ -107,6 +109,11 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
         assert native["normalized_erc_sha256"] == native["repeat_normalized_erc_sha256"]
         assert native["native_erc_error_types"] == "none"
         normalized_hashes[project] = native["normalized_netlist_sha256"]
+        for case, expected in (("ripple-loss-control", "PASS"), ("ripple-loss-fault", "FAIL")):
+            row = results[f"component-voltage-rating-fixture/{case}"]
+            assert row["ripple_loss_status"] == expected
+            assert row["normalized_netlist_sha256"] == native["normalized_netlist_sha256"]
+            assert row["kicad_version"] == version
         for case, expected in (("ripple-control", "PASS"), ("ripple-fault", "FAIL")):
             row = results[f"component-voltage-rating-fixture/{case}"]
             assert row["ripple_status"] == expected

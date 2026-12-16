@@ -28809,6 +28809,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-625 — Compare bounded ripple resistive loss
+
+An optional maximum ESR and reviewed power allowance compare the RMS ripple
+current squared times ESR against the project utilization limit. Exact native
+identity, complete inputs, synthetic controls, native fixtures and CLI/MCP
+parity constrain the calculation. Temperature feedback and other losses remain
+outside this comparison.
+
 ## LINT-624 — Compare reviewed RMS ripple current
 
 Add an opt-in RMS ripple-current allowance to exact component voltage reviews.

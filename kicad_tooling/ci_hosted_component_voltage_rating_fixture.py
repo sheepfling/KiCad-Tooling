@@ -6,6 +6,7 @@ import hashlib
 import json
 
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
+from .ci_hosted_ripple_loss_events import log_ripple_loss_controls
 from .ci_hosted_support import HostedLog
 from .hwrepo.component_rating_models import (
     ComponentVoltageRatingAnalysis,
@@ -287,6 +288,15 @@ def verify_component_voltage_rating_fixture(
             ripple_stress_a_rms=stress,
             ripple_allowance_a_rms=1.25,
         )
+    log_ripple_loss_controls(
+        observed,
+        log,
+        project,
+        config.kicad_version,
+        pinned,
+        fixture_sha256,
+        normalized_hashes["first"],
+    )
     log.event(
         "component-voltage-rating-fixture/native-export",
         "PASS",
