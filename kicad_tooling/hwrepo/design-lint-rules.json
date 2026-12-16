@@ -12703,12 +12703,18 @@
         "tests.test_regulator_required_passives.test_missing_required_compensation_passive_is_reviewed",
         "tests.test_regulator_required_passives.test_dnp_or_wrong_net_required_passive_is_reported_and_can_block",
         "tests.test_regulator_required_passives.test_explicitly_approved_alternative_topology_is_a_valid_control",
+        "tests.test_verify_regulator_required_passives.test_mapped_regulator_passive_fault_reaches_project_gates",
+        "tests.test_verify_regulator_required_passives.test_project_policy_controls_regulator_passive_finding",
+        "tests.test_verify_regulator_required_passives.test_dnp_and_wrong_net_faults_remain_visible_through_project_gates",
+        "tests.test_verify_regulator_required_passives.test_mixed_fitted_topologies_remain_reviewable",
         "tests.test_regulator_required_passives_parity.test_authored_regulator_passive_rule_matches_cli_and_mcp",
         "tests.test_regulator_required_passives_native_fixture.test_native_regulator_passive_topology_faults_and_control_are_source_bound"
       ],
       "valid_control_fixtures": [
         "tests.test_regulator_required_passives.test_exact_present_topology_is_a_valid_control",
         "tests.test_regulator_required_passives.test_explicitly_approved_alternative_topology_is_a_valid_control",
+        "tests.test_verify_regulator_required_passives.test_exact_and_authored_alternative_topologies_remain_quiet",
+        "tests.test_verify_regulator_required_passives.test_unconfigured_topology_does_not_infer_requirements_from_values",
         "tests.test_regulator_required_passives_native_fixture.test_native_regulator_passive_topology_faults_and_control_are_source_bound"
       ],
       "metamorphic_status": "covered",

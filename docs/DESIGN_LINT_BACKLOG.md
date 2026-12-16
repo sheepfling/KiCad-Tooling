@@ -28735,6 +28735,51 @@ acceptance threads while new lint features proceed:
   included. Gate netlists are synthetic, and the public template is only
   disposable scaffolding.
 
+## LINT-536 — Carry mapped regulator passive topologies through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  project-authored `power.regulator_required_passive_topology_mismatch` check.
+  Its predicate and default REVIEW policy remain unchanged.
+- **Coverage gap:** Direct contract, CLI/MCP parity, deterministic, and exact
+  native fault/control tests existed, but `verify` and `check_all` did not have
+  a regression proving that an authored regulator and required-passive map was
+  evaluated against their current netlist evidence.
+- **Change:** Exercise missing required passive, DNP required passive, wrong
+  passive net, mixed fitted alternative populations, and REVIEW/BLOCK/OFF/
+  exact-fingerprint ignore policy through both project gates. Cover exact and
+  explicitly approved alternative populations, plus the no-map control that
+  must not infer requirements from component values. Assert the authored map
+  digest, source netlist digest, and human-readable requirement basis. Add
+  focused-tag native-fixture enforcement, catalog fixture reachability,
+  selector architecture coverage, and a focused pytest command.
+- **Interpretation and limits:** The project-owned map states the reviewed
+  regulator identity, complete native pin map, required-passive identities,
+  fitted state, and allowed alternatives. Findings remain REVIEW by default
+  and can be made blocking by project policy. This does not validate the
+  requirement against datasheets, electrical adequacy, PCB copper continuity,
+  component placement, or manufacturing readiness; missing maps do not infer
+  a required circuit from names or values.
+- **Fixtures:** Project-gate maps and typed netlists reuse tooling-owned
+  synthetic builders from `tests/test_regulator_required_passives.py` and
+  `tests/test_regulator_feedback.py`. Exact KiCad 10.0.0 and 10.0.5 fixture
+  schematics remain under
+  `tests/fixtures/design_lint/regulator-required-passive-native/`; the public
+  KiCad-Test checkout is disposable scaffolding. No private project source or
+  expectation is used.
+- **Verification (local, 2026-12-15):** The new gate, tag-selection,
+  architecture-selector, and catalog slice passed **42 tests**. The full rule
+  selector passed **189 tests**, with **9,723 deselected**, including both
+  source-bound Docker fixture versions on KiCad **10.0.0** and **10.0.5**.
+  Ruff lint and formatting, Linux and Windows Pyright for the rule's
+  implementation and shared gate paths, Markdown document-graph validation,
+  JSON parsing, and `git diff --check` passed; hosted acceptance is pending.
+- **Selection:** Set `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout.
+  Set `KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES=1` to include the
+  pinned Docker fixtures. The project-gate slice is
+  `tests/test_verify_regulator_required_passives.py` under
+  `design_lint and power_lint and
+  design_lint_rule(rule_id="power.regulator_required_passive_topology_mismatch")`.
+
 ## LINT-534 — Carry mapped series power paths through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing

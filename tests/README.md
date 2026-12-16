@@ -405,6 +405,9 @@ KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test python -I -B -m pytest -q \
   -m 'design_lint and power_lint and design_lint_rule(rule_id="power.mapped_series_path_mismatch")'
 python -I -B -m pytest -q \
   -m 'design_lint_rule(rule_id="power.regulator_feedback_mismatch")'
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test python -I -B -m pytest -q \
+  tests/test_verify_regulator_required_passives.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.regulator_required_passive_topology_mismatch")'
 KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES=1 \
   python -I -B -m pytest -q tests/test_regulator_required_passives_native_fixture.py \
   -m 'design_lint and power_lint and native_kicad and design_lint_rule(rule_id="power.regulator_required_passive_topology_mismatch")'
