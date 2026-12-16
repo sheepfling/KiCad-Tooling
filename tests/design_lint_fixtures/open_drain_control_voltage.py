@@ -79,3 +79,58 @@ def open_drain_control_voltage_netlist(
         pin_electrical_types=pin_types,
         dnp_components=("R1",) if resistor_dnp else (),
     )
+
+
+def open_drain_alert_voltage_netlist(
+    *,
+    pullup_rail: str = "+5V",
+    driver_rail: str = "+3V3",
+    receiver_rail: str = "+3V3",
+    driver_type: str = "open_collector",
+    receiver_function: str = "ALERT_N",
+    receiver_type: str = "input",
+    resistor_dnp: bool = False,
+    extra_pullup_rail: str | None = None,
+    missing_pin_type: str | None = None,
+    second_alert_receiver: bool = False,
+) -> NetlistContract:
+    """Build an alert link with an optional second endpoint for scope controls."""
+    source = open_drain_control_voltage_netlist(
+        pullup_rail=pullup_rail,
+        driver_rail=driver_rail,
+        receiver_rail=receiver_rail,
+        driver_type=driver_type,
+        receiver_function=receiver_function,
+        receiver_type=receiver_type,
+        resistor_dnp=resistor_dnp,
+        extra_pullup_rail=extra_pullup_rail,
+        missing_pin_type=missing_pin_type,
+        signal_net="ALERT_SIGNAL",
+    )
+    if not second_alert_receiver:
+        return source
+
+    nets = {name: tuple(pins) for name, pins in source.nets.items()}
+    nets["ALERT_SIGNAL"] += ("U3.1",)
+    nets[receiver_rail] += ("U3.2",)
+    nets["GND"] += ("U3.3",)
+    components = dict(source.components)
+    components["U3"] = ComponentContract(value="Synthetic receiver", footprint="Package:IC")
+    symbols = dict(source.component_symbols)
+    symbols["U3"] = "Synthetic:Receiver"
+    numbers = dict(source.component_pin_numbers)
+    numbers["U3"] = ("1", "2", "3")
+    functions = dict(source.pin_functions)
+    functions.update({"U3.1": "IRQ_N", "U3.2": "VDD", "U3.3": "GND"})
+    types = dict(source.pin_electrical_types)
+    types.update({"U3.1": "input", "U3.2": "power_in", "U3.3": "power_in"})
+    return source.model_copy(
+        update={
+            "nets": nets,
+            "components": components,
+            "component_symbols": symbols,
+            "component_pin_numbers": numbers,
+            "pin_functions": functions,
+            "pin_electrical_types": types,
+        }
+    )

@@ -28735,6 +28735,51 @@ acceptance threads while new lint features proceed:
   included. Gate netlists are synthetic, and the public template is only
   disposable scaffolding.
 
+## LINT-539 — Carry open-drain alert pull-up review through project gates
+
+- **Priority and status:** P1 source-bound project-gate coverage for the
+  existing `power.open_drain_alert_input_pullup_voltage_review` heuristic.
+  Its bounded alert/interrupt aliases and default REVIEW policy remain
+  unchanged.
+- **Coverage gap:** Exact synthetic alert/interrupt aliases, CLI/MCP parity,
+  and shared exact-version native fault/control fixtures already existed, but
+  the rule had no `verify` or `check_all` test binding the project's policy to
+  the current netlist report.
+- **Change:** Exercise both gates for a fitted open-collector output, one exact
+  alert/interrupt input, a visible fitted resistor path, and mismatched
+  positive voltage labels. Assert default REVIEW plus project REVIEW, BLOCK,
+  OFF, and exact-fingerprint ignore dispositions. Keep equal labels, DNP parts,
+  ambiguous pull-up rails, open-emitter outputs, unsupported I2C/control
+  roles, incomplete pin evidence, unparsed rails, and multiple alert endpoints
+  quiet. Assert the public-template contract-file digest and synthetic netlist
+  digest through shared open-drain gate support.
+- **Interpretation and limits:** The finding asks for review of two endpoint
+  supply labels and a pull-up label. Those labels are not measurements or
+  device limits and do not establish incompatibility, common-domain
+  requirements, or a need for translation. The heuristic does not validate
+  absolute maximum, receiver thresholds, timing, sequencing, resistor
+  adequacy, unmodeled pull-ups, PCB continuity, or population. It recognizes
+  only the catalogued exact alert/interrupt aliases and supported topology.
+- **Fixtures:** Alert schematic inputs use tooling-owned builders and the
+  existing exact KiCad 10.0.0/10.0.5 synthetic native exports under
+  `tests/fixtures/design_lint/open-drain-alert-voltage-native/`. Project gates
+  use the separate public KiCad-Test checkout only as disposable scaffolding.
+  No proprietary source or expectation is used.
+- **Verification (local, 2026-12-15):** The new alert project-gate module
+  passed **32 tests**. The combined control and alert rule plus
+  `rule_gate_integrity` selector passed **296 tests**, with **2 native tests
+  skipped** and **9,704 deselected**; the shared exact-version Docker lane then
+  passed **2 tests** on KiCad **10.0.0** and **10.0.5**. Catalog and fixture
+  reachability passed (19 tests); selector architecture, both parity cases,
+  and tag enforcement were included. Ruff lint/format, `mdrepo`, Rumdl, JSON
+  parsing, and `git diff --check` passed.
+- **Selection:** Set `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout
+  and `KICAD_RUN_NATIVE_OPEN_DRAIN_CONTROL_VOLTAGE_FIXTURES=1` for the pinned
+  Docker lane. Select
+  `design_lint_rule(rule_id="power.open_drain_alert_input_pullup_voltage_review")`
+  with `design_lint`, `interface_lint`, `power_lint`, and
+  `rule_gate_integrity`.
+
 ## LINT-538 — Carry open-drain control pull-up review through project gates
 
 - **Priority and status:** P1 source-bound project-gate coverage for the

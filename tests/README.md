@@ -412,6 +412,10 @@ KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
 KICAD_RUN_NATIVE_OPEN_DRAIN_CONTROL_VOLTAGE_FIXTURES=1 \
   .venv/bin/python -I -B -m pytest -q \
   -m 'design_lint and (design_lint_rule(rule_id="power.open_drain_control_input_pullup_voltage_review") or rule_gate_integrity)'
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
+KICAD_RUN_NATIVE_OPEN_DRAIN_CONTROL_VOLTAGE_FIXTURES=1 \
+  .venv/bin/python -I -B -m pytest -q \
+  -m 'design_lint and (design_lint_rule(rule_id="power.open_drain_alert_input_pullup_voltage_review") or rule_gate_integrity)'
 KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test python -I -B -m pytest -q \
   tests/test_verify_regulator_required_passives.py \
   -m 'design_lint and power_lint and design_lint_rule(rule_id="power.regulator_required_passive_topology_mismatch")'

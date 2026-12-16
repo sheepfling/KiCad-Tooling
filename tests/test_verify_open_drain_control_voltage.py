@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 from typing import Literal
 
@@ -14,12 +13,12 @@ from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from tests.design_lint_fixtures.open_drain_control_voltage import (
     open_drain_control_voltage_netlist,
 )
-from tests.verify_component_peer_gate_support import (
+from tests.verify_open_drain_voltage_gate_support import (
     ProjectGate,
     RuleMode,
-    create_component_peer_lint_project,
-    run_component_peer_lint_gate,
-    set_component_peer_rule_policy,
+    create_open_drain_voltage_project,
+    run_open_drain_voltage_project_gate,
+    set_open_drain_voltage_rule_policy,
 )
 
 RULE_ID = "power.open_drain_control_input_pullup_voltage_review"
@@ -37,49 +36,7 @@ pytestmark = [
 
 @pytest.fixture
 def synthetic_project(tmp_path: Path) -> Path:
-    return create_component_peer_lint_project(tmp_path / "repository")
-
-
-def _contract_path(project: Path) -> Path:
-    return project / "examples/projects/controller/tests/contract.json"
-
-
-def _set_rule_policy(
-    project: Path,
-    *,
-    mode: RuleMode | None,
-    ignores: tuple[DesignLintIgnore, ...] = (),
-) -> None:
-    set_component_peer_rule_policy(
-        project,
-        rule_id=RULE_ID,
-        mode=mode,
-        ignores=ignores,
-        reason="Synthetic project records its open-collector control review decision.",
-    )
-
-
-def _run_gate(
-    project: Path,
-    *,
-    gate: ProjectGate,
-    observed: NetlistContract,
-    output_name: str,
-) -> DesignLintReport:
-    report = run_component_peer_lint_gate(
-        project,
-        rule_id=RULE_ID,
-        gate=gate,
-        observed=observed,
-        output_name=output_name,
-        require_peer_pin_coverage=False,
-        preserve_contract_metadata=True,
-    )
-    contract_path = _contract_path(project)
-    assert report.policy_path == contract_path.relative_to(project).as_posix()
-    assert report.policy_sha256 == hashlib.sha256(contract_path.read_bytes()).hexdigest()
-    assert report.netlist_sha256
-    return report
+    return create_open_drain_voltage_project(tmp_path / "repository")
 
 
 def _finding(report: DesignLintReport) -> DesignLintFinding:
@@ -98,8 +55,9 @@ def test_open_collector_control_pullup_voltage_fault_reaches_source_bound_projec
     synthetic_project: Path,
     gate: ProjectGate,
 ) -> None:
-    report = _run_gate(
+    report = run_open_drain_voltage_project_gate(
         synthetic_project,
+        rule_id=RULE_ID,
         gate=gate,
         observed=open_drain_control_voltage_netlist(),
         output_name=f"open-drain-control-voltage-fault-{gate}",
@@ -137,8 +95,9 @@ def test_project_policy_controls_open_collector_control_voltage_review(
     observed = open_drain_control_voltage_netlist()
     ignores: tuple[DesignLintIgnore, ...] = ()
     if decision == "ignore":
-        baseline = _run_gate(
+        baseline = run_open_drain_voltage_project_gate(
             synthetic_project,
+            rule_id=RULE_ID,
             gate="verify",
             observed=observed,
             output_name="open-drain-control-voltage-ignore-baseline",
@@ -151,13 +110,16 @@ def test_project_policy_controls_open_collector_control_voltage_review(
             ),
         )
 
-    _set_rule_policy(
+    set_open_drain_voltage_rule_policy(
         synthetic_project,
+        rule_id=RULE_ID,
         mode=None if decision == "ignore" else mode,
         ignores=ignores,
+        reason="Synthetic project records its open-collector control review decision.",
     )
-    report = _run_gate(
+    report = run_open_drain_voltage_project_gate(
         synthetic_project,
+        rule_id=RULE_ID,
         gate=gate,
         observed=observed,
         output_name=f"open-drain-control-voltage-{decision}-{gate}",
@@ -212,8 +174,9 @@ def test_equal_or_ambiguous_controls_remain_quiet_through_project_gates(
     gate: ProjectGate,
     observed: NetlistContract,
 ) -> None:
-    report = _run_gate(
+    report = run_open_drain_voltage_project_gate(
         synthetic_project,
+        rule_id=RULE_ID,
         gate=gate,
         observed=observed,
         output_name=f"open-drain-control-voltage-control-{gate}",

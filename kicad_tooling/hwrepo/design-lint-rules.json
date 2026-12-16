@@ -15709,12 +15709,15 @@
       "fault_fixtures": [
         "tests.test_open_drain_alert_voltage.test_alert_pullup_voltage_difference_adds_a_distinct_review",
         "tests.test_open_drain_alert_voltage.test_each_endpoint_supply_label_is_compared",
+        "tests.test_verify_open_drain_alert_voltage.test_alert_pullup_voltage_fault_reaches_source_bound_project_gates",
+        "tests.test_verify_open_drain_alert_voltage.test_project_policy_controls_open_drain_alert_voltage_review",
         "tests.test_open_drain_control_voltage_native_fixture_lane.test_native_open_drain_voltage_fault_controls",
         "tests.test_design_lint_mcp_parity_open_drain_control_voltage.test_open_drain_alert_fault_and_control_match_cli_mcp"
       ],
       "valid_control_fixtures": [
         "tests.test_open_drain_alert_voltage.test_unsupported_or_intentionally_equal_cases_stay_quiet",
         "tests.test_open_drain_alert_voltage.test_exact_alert_aliases_are_supported_without_substring_matching",
+        "tests.test_verify_open_drain_alert_voltage.test_unsupported_or_equal_alert_controls_stay_quiet_through_project_gates",
         "tests.test_open_drain_control_voltage_native_fixture_lane.test_native_open_drain_voltage_fault_controls",
         "tests.test_design_lint_mcp_parity_open_drain_control_voltage.test_open_drain_alert_fault_and_control_match_cli_mcp"
       ],

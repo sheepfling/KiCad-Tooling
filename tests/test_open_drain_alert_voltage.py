@@ -11,7 +11,6 @@ from kicad_tooling.hwrepo.design_lint_power_open_drain_voltage_evidence import (
     OpenDrainVoltageCandidate,
 )
 from kicad_tooling.hwrepo.models import (
-    ComponentContract,
     DesignLintIgnore,
     DesignLintPolicy,
     DesignLintRuleOverride,
@@ -20,47 +19,14 @@ from kicad_tooling.hwrepo.models import (
 from kicad_tooling.hwrepo.power_open_drain_voltage import ALERT_RULE_ID
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.open_drain_control_voltage import (
-    open_drain_control_voltage_netlist,
+    open_drain_alert_voltage_netlist as _alert_link,
 )
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.power_lint]
 
 
-def _alert_link(**kwargs: object) -> NetlistContract:
-    kwargs.setdefault("receiver_function", "ALERT_N")
-    kwargs.setdefault("signal_net", "ALERT_SIGNAL")
-    return open_drain_control_voltage_netlist(**kwargs)
-
-
 def _findings(source: NetlistContract):
     return tuple(item for item in candidates(source) if item.rule_id == ALERT_RULE_ID)
-
-
-def _with_second_alert_receiver(source: NetlistContract) -> NetlistContract:
-    nets = {name: tuple(pins) for name, pins in source.nets.items()}
-    nets["ALERT_SIGNAL"] += ("U3.1",)
-    nets["+3V3"] += ("U3.2",)
-    nets["GND"] += ("U3.3",)
-    components = dict(source.components)
-    components["U3"] = ComponentContract(value="Synthetic receiver", footprint="Package:IC")
-    symbols = dict(source.component_symbols)
-    symbols["U3"] = "Synthetic:Receiver"
-    numbers = dict(source.component_pin_numbers)
-    numbers["U3"] = ("1", "2", "3")
-    functions = dict(source.pin_functions)
-    functions.update({"U3.1": "IRQ_N", "U3.2": "VDD", "U3.3": "GND"})
-    types = dict(source.pin_electrical_types)
-    types.update({"U3.1": "input", "U3.2": "power_in", "U3.3": "power_in"})
-    return source.model_copy(
-        update={
-            "nets": nets,
-            "components": components,
-            "component_symbols": symbols,
-            "component_pin_numbers": numbers,
-            "pin_functions": functions,
-            "pin_electrical_types": types,
-        }
-    )
 
 
 @pytest.mark.design_lint_rule(rule_id=ALERT_RULE_ID)
@@ -127,7 +93,7 @@ def test_candidate_rejects_source_evidence_from_a_changed_alert_netlist() -> Non
             id="dnp-receiver",
         ),
         pytest.param(
-            _with_second_alert_receiver(_alert_link()),
+            _alert_link(second_alert_receiver=True),
             id="multiple-alert-endpoints-on-one-net",
         ),
     ),
