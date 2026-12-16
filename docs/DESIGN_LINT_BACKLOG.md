@@ -29306,13 +29306,22 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
-## LINT-583 — Carry mapped return-domain review through project gates
+## LINT-648 — Compare nominal RC cutoff before display rounding
+
+- **Change:** Compare the decimal nominal cutoff with the authored limits before
+  converting it to a display float. Preserve precision in the range issue.
+- **Verification:** Adjacent upper-bound controls exercise a violation hidden
+  by float rounding and a passing limit. The native RC lane covers both versions.
+- **Limits:** The cutoff uses a 50-digit approximation of the ideal first-order
+  model. Loaded and tolerance calculations retain their own checks.
+
+## LINT-647 — Carry mapped return-domain review through project gates
 
 - **Change:** Verify current netlist, policy and interface catalog digests in
   both project gates. Exercise review, block, off and exact-fingerprint ignore.
 - **Verification:** Synthetic fault and valid controls cover both gate paths.
 
-## LINT-581 — Review distinct mapped return domains on one net
+## LINT-646 — Review distinct mapped return domains on one net
 
 - **Change:** Review fitted, source-matched connector returns assigned to one
   native net when their authored domain labels differ. Emit one finding per net.

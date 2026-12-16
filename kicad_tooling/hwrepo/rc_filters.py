@@ -208,6 +208,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         capacitance = None
 
     calculated_corner: float | None = None
+    nominal_corner: Decimal | None = None
     corner_minimum: float | None = None
     corner_maximum: float | None = None
     loaded_minimum: float | None = None
@@ -224,6 +225,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
             as_float = float(corner)
             if math.isfinite(as_float) and as_float > 0:
                 calculated_corner = as_float
+                nominal_corner = corner
                 if (
                     requirement.resistor_tolerance_percent is not None
                     and requirement.capacitor_tolerance_percent is not None
@@ -280,18 +282,19 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
             f"{requirement.maximum_nominal_capacitance_pf:g} pF"
         )
     if (
-        calculated_corner is not None
+        nominal_corner is not None
+        and calculated_corner is not None
         and requirement.terminations is None
         and not (
-            requirement.minimum_target_corner_hz
-            <= calculated_corner
-            <= requirement.maximum_target_corner_hz
+            Decimal(str(requirement.minimum_target_corner_hz))
+            <= nominal_corner
+            <= Decimal(str(requirement.maximum_target_corner_hz))
         )
     ):
         range_issues.append(
-            f"Calculated nominal corner is {calculated_corner:g} Hz; target is "
-            f"{requirement.minimum_target_corner_hz:g}–"
-            f"{requirement.maximum_target_corner_hz:g} Hz"
+            f"Calculated nominal corner is {nominal_corner:.17g} Hz; target is "
+            f"{requirement.minimum_target_corner_hz}–"
+            f"{requirement.maximum_target_corner_hz} Hz"
         )
 
     if (
