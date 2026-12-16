@@ -9202,7 +9202,9 @@ references. It requires two assigned native pins numbered 1 and 2. Unknown
 values and custom symbols are outside this check. Set
 `low_resistance_bypass_max_parts` to 2 or 3 to also review simple resistor
 chains with total resistance at most 1 ohm. The default is 1. Chains may use
-intermediate nets; paths through mapped components are excluded.
+intermediate nets; paths through mapped components are excluded. A named
+forbidden part can still appear in a multi-part chain; only duplicate direct
+findings are suppressed.
 Neither check establishes conduction through a part.
 
 The map checks exact symbol and footprint identity, native pin inventory,

@@ -65,3 +65,11 @@ def test_chain_limit_is_validated():
     raw["paths"][0]["low_resistance_bypass_max_parts"] = 4
     with pytest.raises(ValidationError):
         PowerPathMap.model_validate_json(__import__("json").dumps(raw))
+
+
+def test_named_part_can_still_participate_in_a_multi_part_bypass():
+    mapping = chain_map()
+    path = mapping.paths[0].model_copy(update={"forbidden_bypass_references": ("R9",)})
+    mapping = mapping.model_copy(update={"paths": (path,)})
+    (mismatch,) = power_path_mismatches(mapping, chain_netlist())
+    assert any("R9 → R10 is a 1 ohm resistor chain" in issue for issue in mismatch.issues)

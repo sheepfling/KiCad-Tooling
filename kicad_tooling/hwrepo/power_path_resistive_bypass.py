@@ -20,9 +20,9 @@ def low_resistance_bypass_issues(
             path.start.reference,
             path.end.reference,
             *(element.reference for element in path.elements),
-            *path.forbidden_bypass_references,
         )
     }
+    explicitly_forbidden = {reference.casefold() for reference in path.forbidden_bypass_references}
     eligible = tuple(
         resistor
         for resistor in direct_resistors(
@@ -39,6 +39,8 @@ def low_resistance_bypass_issues(
             eligible, first, second, path.low_resistance_bypass_max_parts
         ):
             if len(chain.references) == 1:
+                if chain.references[0].casefold() in explicitly_forbidden:
+                    continue
                 issues.append(
                     f"{chain.references[0]} is a {chain.resistance_ohms:g} ohm resistor "
                     f"across {first} and {second}; review possible series-path bypass"

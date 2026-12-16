@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-557 — Retain named parts in multi-part bypass searches
+
+- **Change:** Suppress duplicate direct reports for explicitly forbidden
+  references while retaining those parts in multi-part resistor chains.
+- **Verification:** A synthetic two-part chain with one named forbidden
+  reference remains visible. Existing direct duplicate controls remain quiet.
+
 ## LINT-556 — Review bounded chains of low-resistance bypass parts
 
 - **Change:** Opt-in power-path review can search simple chains of up to three
