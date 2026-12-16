@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-631 — Verify connector group limits at electrical depth
+
+Exercise the authored connector group boundary and an exceeded limit through
+project `verify` at electrical depth. The test binds a synthetic native netlist
+and the exact electrical contract digest. Design lint is isolated in this test;
+its own source-bound regressions cover its behavior independently.
+
 ## LINT-630 — Replay component rating limits in retained evidence
 
 Exercise release-evidence verification for thermal, resistive, pulse, voltage
