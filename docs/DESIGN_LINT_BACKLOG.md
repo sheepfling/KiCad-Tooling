@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-636 — Record mapped IC decoupling execution
+
+Include IC decoupling in mapped-check execution receipts with the complete
+legacy-compatible map digest, native netlist digest, requirement and finding
+counts, and policy mode. Unbound configured checks block; unconfigured checks
+remain explicit. Receipts are checked against report findings.
+
 ## LINT-635 — Check mapped capacitor voltage utilization
 
 An optional exact-part voltage envelope compares reviewed maximum differential

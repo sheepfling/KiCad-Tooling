@@ -28,6 +28,7 @@ _RULE_MODES = {
     "power.mapped_sequence_dependency_mismatch": "review",
     "oscillator.output_load_path_mismatch": "review",
     "component.mapped_led_current_range_mismatch": "review",
+    "power.ic_decoupling_below_project_minimum": "review",
 }
 
 

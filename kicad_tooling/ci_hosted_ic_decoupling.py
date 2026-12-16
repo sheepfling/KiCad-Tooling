@@ -55,6 +55,9 @@ def source_backed_ic_decoupling_result(
         ),
         DesignLintPolicy(ic_decoupling_map=IcDecouplingMap(requirements=(requirement,))),
     )
+    receipt = next(item for item in report.mapped_check_runs if item.rule_id == RULE_ID)
+    if receipt.status != "EVALUATED" or receipt.netlist_sha256 != netlist_sha256:
+        raise ValueError("Native IC decoupling receipt is not bound to the current netlist")
     if report.status == "PASS":
         capacitor = requirement.capacitors[0].model_copy(
             update={"retained_capacitance_fraction": 0.5}

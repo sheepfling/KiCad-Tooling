@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Mapping
 
+from .design_lint_ic_decoupling_candidate_evidence import ic_decoupling_map_sha256
 from .design_lint_mapped_topology_models import (
     DesignLintMappedCheckRun,
     MappedTopologyRuleId,
@@ -120,6 +121,18 @@ def mapped_topology_coverage_runs(
             default_modes["oscillator.output_load_path_mismatch"]
             if "oscillator.output_load_path_mismatch" not in overrides
             else overrides["oscillator.output_load_path_mismatch"].mode,
+        ),
+        _mapped_check_run(
+            "power.ic_decoupling_below_project_minimum",
+            None
+            if policy.ic_decoupling_map is None
+            else ic_decoupling_map_sha256(policy.ic_decoupling_map),
+            0 if policy.ic_decoupling_map is None else len(policy.ic_decoupling_map.requirements),
+            netlist_sha256,
+            finding_counts.ic_decoupling_mismatch,
+            default_modes["power.ic_decoupling_below_project_minimum"]
+            if "power.ic_decoupling_below_project_minimum" not in overrides
+            else overrides["power.ic_decoupling_below_project_minimum"].mode,
         ),
         _mapped_check_run(
             "component.mapped_led_current_range_mismatch",

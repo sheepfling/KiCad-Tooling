@@ -9442,6 +9442,13 @@ inclusive minimum. Stale identity or topology also produces a review before a
 capacitance comparison can be relied on. Findings default to `REVIEW`; the
 normal rule override and exact-fingerprint ignore lifecycle applies.
 
+The report includes a `mapped_check_runs` entry for this rule. It records the
+authored map digest, native netlist digest, requirement count, finding count,
+and policy mode. `NOT_CONFIGURED` means no map was supplied. `BLOCKED` means
+a configured map lacked a source-bound netlist digest. `EVALUATED` records
+execution, including when there are no findings or the rule is off. A quiet
+receipt does not establish that every IC supply pin has a requirement.
+
 Each capacitor may specify `retained_capacitance_fraction` between 0 and 1
 (exclusive of 0). The check multiplies its nominal value by that authored
 fraction before summing. The default is 1. Use a reviewed worst-case factor

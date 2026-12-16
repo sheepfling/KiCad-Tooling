@@ -323,6 +323,9 @@ def scan_candidate_result(
             power_series_path_mismatch=mapped_coverage_result.power_path_finding_count,
             power_sequence_dependency_mismatch=mapped_coverage_result.power_sequence_finding_count,
             oscillator_output_path_mismatch=component_result.oscillator_output_path_finding_count,
+            ic_decoupling_mismatch=sum(
+                item.rule_id == "power.ic_decoupling_below_project_minimum" for item in items
+            ),
             led_current_range_mismatch=sum(
                 item.rule_id == "component.mapped_led_current_range_mismatch" for item in items
             ),

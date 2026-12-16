@@ -274,29 +274,32 @@ class IcDecouplingFindingEvidence:
     @property
     def requirement_sha256(self) -> str:
         """Return the digest of the complete authored map used by the scan."""
-        excluded: dict[str, Any] = {
-            "requirements": {
-                index: {
-                    "capacitors": {
-                        cap_index: {"retained_capacitance_fraction"}
-                        for cap_index, cap in enumerate(requirement.capacitors)
-                        if cap.retained_capacitance_fraction == 1
-                    }
+        return ic_decoupling_map_sha256(self.requirements)
+
+
+def ic_decoupling_map_sha256(requirements: IcDecouplingMap) -> str:
+    """Hash the complete authored map using the legacy-compatible encoding."""
+    excluded: dict[str, Any] = {
+        "requirements": {
+            index: {
+                "capacitors": {
+                    cap_index: {"retained_capacitance_fraction"}
+                    for cap_index, cap in enumerate(requirement.capacitors)
+                    if cap.retained_capacitance_fraction == 1
                 }
-                for index, requirement in enumerate(self.requirements.requirements)
             }
+            for index, requirement in enumerate(requirements.requirements)
         }
-        for index, requirement in enumerate(self.requirements.requirements):
-            if requirement.expected_ic_part_id is None:
-                excluded["requirements"][index]["expected_ic_part_id"] = True
-            for cap_index, cap in enumerate(requirement.capacitors):
-                fields = excluded["requirements"][index]["capacitors"].setdefault(cap_index, set())
-                if cap.capacitance_bounds is None:
-                    fields.add("capacitance_bounds")
-                if cap.expected_part_id is None:
-                    fields.add("expected_part_id")
-                if cap.voltage_envelope is None:
-                    fields.add("voltage_envelope")
-        return hashlib.sha256(
-            self.requirements.model_dump_json(exclude=excluded).encode()
-        ).hexdigest()
+    }
+    for index, requirement in enumerate(requirements.requirements):
+        if requirement.expected_ic_part_id is None:
+            excluded["requirements"][index]["expected_ic_part_id"] = True
+        for cap_index, cap in enumerate(requirement.capacitors):
+            fields = excluded["requirements"][index]["capacitors"].setdefault(cap_index, set())
+            if cap.capacitance_bounds is None:
+                fields.add("capacitance_bounds")
+            if cap.expected_part_id is None:
+                fields.add("expected_part_id")
+            if cap.voltage_envelope is None:
+                fields.add("voltage_envelope")
+    return hashlib.sha256(requirements.model_dump_json(exclude=excluded).encode()).hexdigest()

@@ -168,6 +168,9 @@ class _DesignLintMcpParityIcDecouplingCases(McpParityHarness):
                         },
                     )
                     self.assertEqual(cli, mcp)
+                    run = next(item for item in mcp.mapped_check_runs if item.rule_id == RULE_ID)
+                    self.assertEqual(run.status, "EVALUATED")
+                    self.assertEqual(run.finding_count, int(is_fault))
                     findings = [item for item in mcp.findings if item.rule_id == RULE_ID]
                     self.assertEqual(len(findings), int(is_fault))
                     if is_fault:
