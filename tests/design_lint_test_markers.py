@@ -307,6 +307,8 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_design_lint_mcp_parity_reconciliation.py",
                 "tests/test_electrical_digital_peer_voltage_parity.py",
                 "tests/test_electrical_component_rating_parity.py",
+                "tests/test_capacitor_series_parity.py",
+                "tests/test_capacitor_series_replay.py",
                 "tests/test_electrical_connector_rating_parity.py",
                 "tests/test_electrical_serial_peer_parity.py",
                 "tests/test_electrical_parity.py",

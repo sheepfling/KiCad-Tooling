@@ -117,6 +117,8 @@ _SLOW_MODULES = frozenset(
         "tests/test_electrical_connector_return_parity.py",
         "tests/test_electrical_digital_peer_voltage_parity.py",
         "tests/test_electrical_component_rating_parity.py",
+        "tests/test_capacitor_series_parity.py",
+        "tests/test_capacitor_series_replay.py",
         "tests/test_electrical_component_evidence.py",
         "tests/test_electrical_connector_evidence.py",
         "tests/test_electrical_pcb_return_evidence.py",

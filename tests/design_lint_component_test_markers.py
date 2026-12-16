@@ -51,6 +51,8 @@ COMPONENT_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_mcp_parity_unconnected_named_component_pins.py",
         "tests/test_design_lint_mcp_parity_led_rail_bridge.py",
         "tests/test_electrical_component_rating_parity.py",
+        "tests/test_capacitor_series_parity.py",
+        "tests/test_capacitor_series_replay.py",
         "tests/test_electrical_component_rating_consistency.py",
         "tests/test_electrical_connector_rating_consistency.py",
         "tests/test_electrical_mosfet_rating_consistency.py",
