@@ -95,3 +95,19 @@ def test_led_power_limit_reaches_project_gates(tmp_path, gate: str) -> None:
     )
     assert finding.evidence["resistor_power_basis"] == ("Synthetic power limit",)
     assert finding.evidence["netlist_sha256"] == (result.netlist_sha256,)
+
+
+def test_evaluated_power_evidence_cannot_omit_calculation() -> None:
+    from pydantic import ValidationError
+
+    mapping = led_current_map()
+    (item,) = mapping.leds
+    limit = LedResistorPowerLimit(
+        allowable_w=0.01, maximum_utilization_fraction=0.8, basis="Synthetic power limit"
+    )
+    mapping = mapping.model_copy(update={"leds": (item.model_copy(update={"power_limit": limit}),)})
+    (entry,) = scan_led_current_map(mapping, led_current_netlist(), "a" * 64)
+    payload = entry.model_dump()
+    payload["calculated_resistor_power_maximum_w"] = None
+    with pytest.raises(ValidationError, match="requires calculated evidence"):
+        type(entry).model_validate(payload)

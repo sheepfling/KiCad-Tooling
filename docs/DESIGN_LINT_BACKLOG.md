@@ -29306,6 +29306,11 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-691 — Require evaluated LED power evidence
+
+A configured LED power limit cannot be represented as evaluated without its
+calculated dissipation. Incomplete coverage can retain an unavailable result.
+
 ## LINT-690 — Carry LED dissipation limits through project surfaces
 
 Both project gates and CLI/MCP parity regressions retain the reviewed LED

@@ -163,6 +163,12 @@ class LedCurrentRangeEntry(StrictModel):
     def status_matches_evidence(self) -> LedCurrentRangeEntry:
         if self.power_limit is None and self.calculated_resistor_power_maximum_w is not None:
             raise ValueError("LED resistor power evidence requires an authored limit")
+        if (
+            self.power_limit is not None
+            and self.calculated_resistor_power_maximum_w is None
+            and self.status != "INCOMPLETE"
+        ):
+            raise ValueError("Evaluated LED resistor power limit requires calculated evidence")
         if self.status == "MATCHED" and (
             self.issues
             or self.calculated_current_minimum_ma is None
