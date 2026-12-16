@@ -192,11 +192,13 @@ def _entry(
                 continue
             normalized = {nets[0].casefold() for nets in assigned}
             signal_nodes = {input_net.casefold(), output_net.casefold()}
-            if (
+            reference_branch = (
                 requirement.reference_net.casefold() in normalized
                 and len(normalized) == 2
                 and len(normalized & signal_nodes) == 1
-            ):
+            )
+            signal_bridge = len(signal_nodes) == 2 and normalized == signal_nodes
+            if reference_branch or signal_bridge:
                 unlisted.append(reference)
                 extra_capacitor_pin_nets[reference] = tuple(
                     f"{reference}.{number} -> {nets[0]}"
@@ -205,8 +207,8 @@ def _entry(
         extra_capacitors = tuple(sorted(unlisted, key=str.casefold))
         for reference in extra_capacitors:
             issues.append(
-                f"Potential unlisted load capacitor {reference} connects an oscillator signal "
-                "node to the reference net"
+                f"Potential unlisted load capacitor {reference} connects oscillator nodes "
+                f"or an oscillator node to the reference net"
             )
 
     capacitance_values: dict[str, Decimal] = {}

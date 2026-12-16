@@ -2,7 +2,8 @@
 
 The control maps two 18 pF capacitors to opposite oscillator nodes and
 the common reference. The value fault changes C2 to 47 pF; the node fault
-moves its signal pin to the input node. These are synthetic tooling fixtures,
+moves its signal pin to the input node. The bridge fault adds an unlisted
+capacitor between the two oscillator nodes. These are synthetic tooling fixtures,
 not a validated oscillator design.
 
 The native lane pins each source hash and compares repeated KiCad netlist and

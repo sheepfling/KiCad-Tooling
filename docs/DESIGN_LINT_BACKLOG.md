@@ -29306,6 +29306,14 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-657 — Detect unlisted crystal signal bridges
+
+Review populated two-pin capacitors directly bridging the mapped oscillator
+nodes as well as unlisted signal-to-reference capacitors. Report the observed
+pin nets. Synthetic bridge, unrelated and unpopulated controls and pinned
+native exports cover the distinction. The check does not calculate the
+effective load of a signal-to-signal capacitor.
+
 ## LINT-656 — Bind crystal oscillator pin functions
 
 Optional paired input/output function names bind native oscillator symbol

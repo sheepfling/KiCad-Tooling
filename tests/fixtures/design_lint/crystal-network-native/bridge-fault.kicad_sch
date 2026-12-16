@@ -1,0 +1,196 @@
+(kicad_sch
+  (version 20231120)
+  (generator "eeschema")
+  (uuid "d4156174-f2aa-5cc8-9bce-00ee2ab10a04")
+  (paper "A4")
+  (title_block (title "Synthetic crystal network") (comment 1 "NOT FOR MANUFACTURE - tooling fixture"))
+  (lib_symbols
+    (symbol "Synthetic:Oscillator"
+      (pin_names (offset 0) hide)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "U" (at 0 -7.62 0) (effects (font (size 1.27 1.27))))
+      (property "Value" "Oscillator" (at 0 7.62 0) (effects (font (size 1.27 1.27))))
+      (symbol "Oscillator_0_1"
+        (rectangle
+          (start -2.54 -2.54)
+          (end 2.54 2.54)
+          (stroke (width 0.254) (type default))
+          (fill (type none))))
+      (symbol "Oscillator_1_1"
+        (pin passive line
+          (at -5.08 0 0)
+          (length 2.54)
+          (name "XTAL_IN" (effects (font (size 1.27 1.27))))
+          (number "1" (effects (font (size 1.27 1.27)))))
+        (pin passive line
+          (at 5.08 0 180)
+          (length 2.54)
+          (name "XTAL_OUT" (effects (font (size 1.27 1.27))))
+          (number "2" (effects (font (size 1.27 1.27)))))))
+    (symbol "Device:Crystal"
+      (pin_names (offset 0) hide)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "U" (at 0 -7.62 0) (effects (font (size 1.27 1.27))))
+      (property "Value" "Crystal" (at 0 7.62 0) (effects (font (size 1.27 1.27))))
+      (symbol "Crystal_0_1"
+        (rectangle
+          (start -2.54 -2.54)
+          (end 2.54 2.54)
+          (stroke (width 0.254) (type default))
+          (fill (type none))))
+      (symbol "Crystal_1_1"
+        (pin passive line
+          (at -5.08 0 0)
+          (length 2.54)
+          (name "~" (effects (font (size 1.27 1.27))))
+          (number "1" (effects (font (size 1.27 1.27)))))
+        (pin passive line
+          (at 5.08 0 180)
+          (length 2.54)
+          (name "~" (effects (font (size 1.27 1.27))))
+          (number "2" (effects (font (size 1.27 1.27)))))))
+    (symbol "Device:C"
+      (pin_names (offset 0) hide)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "U" (at 0 -7.62 0) (effects (font (size 1.27 1.27))))
+      (property "Value" "C" (at 0 7.62 0) (effects (font (size 1.27 1.27))))
+      (symbol "C_0_1"
+        (rectangle
+          (start -2.54 -2.54)
+          (end 2.54 2.54)
+          (stroke (width 0.254) (type default))
+          (fill (type none))))
+      (symbol "C_1_1"
+        (pin passive line
+          (at 0 5.08 270)
+          (length 2.54)
+          (name "~" (effects (font (size 1.27 1.27))))
+          (number "1" (effects (font (size 1.27 1.27)))))
+        (pin passive line
+          (at 0 -5.08 90)
+          (length 2.54)
+          (name "~" (effects (font (size 1.27 1.27))))
+          (number "2" (effects (font (size 1.27 1.27))))))))
+  (symbol
+    (lib_id "Synthetic:Oscillator")
+    (at 60 100 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "a42e7b26-e02f-5925-aac5-7bfcc0bd3111")
+    (property "PART_ID" "SYNTHETIC-U1" (at 100 100 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Reference" "U1" (at 60 90 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "Synthetic MCU" (at 60 92.5 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Synthetic:SOIC-8" (at 60 100 0) (effects (font (size 1.27 1.27)) hide))
+    (pin "1" (uuid "1e1498da-da21-55a2-bf58-ac42347e641a"))
+    (pin "2" (uuid "4bcb0d68-3600-5521-9d56-82dca6bbcfa9"))
+    (instances
+      (project "Synthetic crystal network"
+        (path "/d4156174-f2aa-5cc8-9bce-00ee2ab10a04" (reference "U1") (unit 1)))))
+  (symbol
+    (lib_id "Device:Crystal")
+    (at 100 100 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "5789a7ac-7b71-5407-9dc2-879b311b21b1")
+    (property "PART_ID" "SYNTHETIC-Y1" (at 100 100 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Reference" "Y1" (at 100 90 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "Synthetic 16 MHz crystal" (at 100 92.5 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Synthetic:Crystal-3225" (at 100 100 0) (effects (font (size 1.27 1.27)) hide))
+    (pin "1" (uuid "c77d33de-afbc-5153-aaef-b27918e8bf0d"))
+    (pin "2" (uuid "0a0541da-4bdc-53a4-91ac-0266c9f43b1d"))
+    (instances
+      (project "Synthetic crystal network"
+        (path "/d4156174-f2aa-5cc8-9bce-00ee2ab10a04" (reference "Y1") (unit 1)))))
+  (symbol
+    (lib_id "Device:C")
+    (at 140 100 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "8cc5ba9a-c2ef-5915-9b7d-633800e308ed")
+    (property "PART_ID" "SYNTHETIC-C1" (at 100 100 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Reference" "C1" (at 140 90 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "18pF" (at 140 92.5 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Synthetic:0603" (at 140 100 0) (effects (font (size 1.27 1.27)) hide))
+    (pin "1" (uuid "7e157a14-d7c9-5e36-827f-99c66a3612d0"))
+    (pin "2" (uuid "45f2e430-456b-570b-b146-a41490257851"))
+    (instances
+      (project "Synthetic crystal network"
+        (path "/d4156174-f2aa-5cc8-9bce-00ee2ab10a04" (reference "C1") (unit 1)))))
+  (symbol
+    (lib_id "Device:C")
+    (at 170 100 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "39a252ee-65fa-585e-a5d6-3d3ca628209c")
+    (property "PART_ID" "SYNTHETIC-C2" (at 100 100 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Reference" "C2" (at 170 90 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "18pF" (at 170 92.5 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Synthetic:0603" (at 170 100 0) (effects (font (size 1.27 1.27)) hide))
+    (pin "1" (uuid "29df569f-c744-59e7-b116-33ba9aa48f3a"))
+    (pin "2" (uuid "8e035399-40ce-5d50-abd4-9d59ec3b7ce8"))
+    (instances
+      (project "Synthetic crystal network"
+        (path "/d4156174-f2aa-5cc8-9bce-00ee2ab10a04" (reference "C2") (unit 1)))))
+  (symbol
+    (lib_id "Device:C")
+    (at 200 100 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "56ce423c-b81d-51ef-ace3-a45979a56447")
+    (property "PART_ID" "SYNTHETIC-C3" (at 100 100 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Reference" "C3" (at 200 90 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "2pF" (at 200 92.5 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Synthetic:0603" (at 200 100 0) (effects (font (size 1.27 1.27)) hide))
+    (pin "1" (uuid "755249ed-219c-5dae-b9f0-8b1876c17b0b"))
+    (pin "2" (uuid "0ad89691-8174-516b-bdfd-95a3203d1753"))
+    (instances
+      (project "Synthetic crystal network"
+        (path "/d4156174-f2aa-5cc8-9bce-00ee2ab10a04" (reference "C3") (unit 1)))))
+  (label "OSC_IN"
+    (at 54.92 100 0)
+    (effects (font (size 1.27 1.27)))
+    (uuid "4f9992ca-8f72-5850-910f-bb012cb1afdf"))
+  (label "OSC_OUT"
+    (at 65.08 100 0)
+    (effects (font (size 1.27 1.27)))
+    (uuid "a893f8a5-b52f-59d3-a515-17360f5d9bb4"))
+  (label "OSC_IN"
+    (at 94.92 100 0)
+    (effects (font (size 1.27 1.27)))
+    (uuid "08bfde96-9171-570e-9a04-841171d98263"))
+  (label "OSC_OUT"
+    (at 105.08 100 0)
+    (effects (font (size 1.27 1.27)))
+    (uuid "b68c11dc-4dcf-5921-b11b-e6e1b0006978"))
+  (label "OSC_IN"
+    (at 140 94.92 0)
+    (effects (font (size 1.27 1.27)))
+    (uuid "f4646884-a8c7-589a-ad40-517df3373e65"))
+  (label "GND"
+    (at 140 105.08 0)
+    (effects (font (size 1.27 1.27)))
+    (uuid "21b9ef14-b167-54d3-bcec-98e0ab578759"))
+  (label "OSC_OUT"
+    (at 170 94.92 0)
+    (effects (font (size 1.27 1.27)))
+    (uuid "1897d58f-6c09-5e65-b479-6470904bd2d8"))
+  (label "GND"
+    (at 170 105.08 0)
+    (effects (font (size 1.27 1.27)))
+    (uuid "364f448b-efa0-5c97-a902-a6bd3ecd53d2"))
+  (label "OSC_IN" (at 200 94.92 0) (effects (font (size 1.27 1.27))) (uuid "f2000000-0000-4000-8000-000000000001"))
+  (label "OSC_OUT" (at 200 105.08 0) (effects (font (size 1.27 1.27))) (uuid "f2000000-0000-4000-8000-000000000002"))
+  (sheet_instances (path "/" (page "1"))))

@@ -28,6 +28,7 @@ FIXTURES = MappingProxyType(
         "control": "crystal-network-native/control.kicad_sch",
         "value-fault": "crystal-network-native/value-fault.kicad_sch",
         "node-fault": "crystal-network-native/node-fault.kicad_sch",
+        "bridge-fault": "crystal-network-native/bridge-fault.kicad_sch",
     }
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
@@ -35,6 +36,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
         "control": "464c0f6bb339045a2fe3ed4aab486d21413f11feb2ea4eabf3e8c88812dd7411",
         "value-fault": "88b5b65a69a379418ac5f8913b5e049293776e94b96c064a03db38d5dc29d007",
         "node-fault": "46d85dfb093de017acf86b0dd6cf3fd91f4414b0ddafd7cc2792724492bf55b4",
+        "bridge-fault": "f00a542d7cce7d0e4c1213307a0a63241d2ba1220551c1988020ed1f1b394b3f",
     }
 )
 EXPECTED_SUBJECTS = MappingProxyType(
@@ -42,6 +44,7 @@ EXPECTED_SUBJECTS = MappingProxyType(
         "control": None,
         "value-fault": "U1: mapped crystal load network",
         "node-fault": "U1: mapped crystal load network",
+        "bridge-fault": "U1: mapped crystal load network",
     }
 )
 
@@ -120,6 +123,7 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
         "crystal-network-fixture/control",
         "crystal-network-fixture/value-fault",
         "crystal-network-fixture/node-fault",
+        "crystal-network-fixture/bridge-fault",
     }
     native = results["crystal-network-fixture/native-export"]
     assert native["status"] == "PASS"
@@ -153,6 +157,13 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
     assert any(
         "C2 signal pin must connect to the oscillator output" in issue
         for issue in node_fault.issues
+    )
+    bridge_fault = reports["bridge-fault"].crystal_network_coverage.entries[0]
+    assert bridge_fault.status == "INCOMPLETE"
+    assert bridge_fault.extra_capacitor_references == ("C3",)
+    assert bridge_fault.extra_capacitor_pin_nets["C3"] == (
+        "C3.1 -> OSC_IN",
+        "C3.2 -> OSC_OUT",
     )
 
     for case in FIXTURES:

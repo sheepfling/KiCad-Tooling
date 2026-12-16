@@ -12881,7 +12881,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "Project-authored oscillator, resonator, pin, capacitor-value, target-load, and stray-capacitance map compared with source-bound KiCad 10 native XML netlist evidence",
-      "predicate": "For an explicitly mapped two-capacitor Pierce network, report mismatched oscillator or resonator value, symbol, or footprint, mapped-pin assignment, DNP state, unsupported capacitance value, nominal capacitor value outside its authored bounds, a potential unlisted two-pin capacitor directly across an oscillator node and the reference net, or calculated nominal effective load outside the authored target. The estimate is C1*C2/(C1+C2) plus the authored stray-capacitance range.",
+      "predicate": "For an explicitly mapped two-capacitor Pierce network, report mismatched oscillator or resonator value, symbol, or footprint, mapped-pin assignment, DNP state, unsupported capacitance value, nominal capacitor value outside its authored bounds, a potential unlisted fitted two-pin capacitor directly across an oscillator node and the reference net or between the two oscillator nodes, or calculated nominal effective load outside the authored target. The estimate is C1*C2/(C1+C2) plus the authored stray-capacitance range.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
