@@ -15855,7 +15855,9 @@
         "tests.test_power_sequence_native_fixture_lane.test_control_fault_and_cycle_repeat_on_pinned_kicad_versions",
         "tests.test_power_sequences.test_map_rejects_unresolved_stage_names",
         "tests.test_power_sequences.test_map_requires_dependency_net_to_match_power_good_endpoint",
-        "tests.test_power_sequences.test_map_requires_an_enable_endpoint_for_enabled_stage"
+        "tests.test_power_sequences.test_map_requires_an_enable_endpoint_for_enabled_stage",
+        "tests.test_verify_mapped_power_sequence.test_mapped_sequence_mismatch_reaches_project_gates",
+        "tests.test_verify_mapped_power_sequence.test_project_policy_controls_mapped_sequence_finding"
       ],
       "valid_control_fixtures": [
         "tests.test_power_sequences.test_explicit_power_good_to_enable_map_passes_including_firmware_control",
@@ -15864,7 +15866,9 @@
         "tests.test_design_lint_mcp_parity_power_paths.test_power_sequence_map_parity",
         "tests.test_design_lint_mcp_parity_power_paths.test_mapped_output_to_enable_cycle_parity",
         "tests.test_power_sequence_native_fixture_lane.test_control_fault_and_cycle_repeat_on_pinned_kicad_versions",
-        "tests.test_power_sequences.test_rule_supports_review_block_off_and_exact_ignore"
+        "tests.test_power_sequences.test_rule_supports_review_block_off_and_exact_ignore",
+        "tests.test_verify_mapped_power_sequence.test_satisfied_sequence_map_remains_quiet",
+        "tests.test_verify_mapped_power_sequence.test_unconfigured_sequence_check_does_not_infer_requirements"
       ],
       "metamorphic_fixtures": [
         "tests.test_power_sequences.test_netlist_order_is_stable_and_repair_clears_finding",

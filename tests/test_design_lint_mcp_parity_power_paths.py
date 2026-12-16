@@ -28,10 +28,13 @@ from kicad_tooling.hwrepo.models import (
     ConnectorInventoryReview,
     DesignLintPolicy,
     DesignLintReport,
+    DesignLintRuleOverride,
     ProjectManifest,
     ProjectTestContract,
     ValidationSummary,
 )
+from kicad_tooling.hwrepo.power_path_models import PowerPathMap
+from kicad_tooling.hwrepo.power_sequence_models import PowerSequenceMap
 from tests.mcp_parity_support import (
     McpParityHarness,
     run_mcp_parity,
@@ -48,7 +51,65 @@ from tests.test_power_paths import RULE_ID as POWER_PATH_RULE_ID
 from tests.test_power_paths import power_path_map as synthetic_power_path_map
 
 
+def _synthetic_power_policy(
+    *,
+    power_path_map: PowerPathMap | None = None,
+    power_sequence_map: PowerSequenceMap | None = None,
+) -> DesignLintPolicy:
+    """Keep unrelated, unsupported schematic scans out of power parity cases."""
+    return DesignLintPolicy(
+        power_path_map=power_path_map,
+        power_sequence_map=power_sequence_map,
+        rules=tuple(
+            DesignLintRuleOverride(
+                rule_id=rule_id,
+                mode="off",
+                reason="Synthetic power parity does not include supported schematic-property evidence",
+            )
+            for rule_id in (
+                "schematic.duplicate_datasheet_property_conflict",
+                "schematic.duplicate_description_property_conflict",
+                "schematic.duplicate_footprint_property_conflict",
+                "schematic.duplicate_value_property_conflict",
+            )
+        ),
+    )
+
+
 class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
+    def _isolate_synthetic_power_project(
+        self,
+        *,
+        connector_references: tuple[str, ...] = (),
+    ) -> None:
+        """Keep public-template connector policy out of synthetic rail cases."""
+        manifest_path = self.island / "project.json"
+        manifest = read_model(manifest_path, ProjectManifest)
+        write_model(
+            manifest_path,
+            manifest.model_copy(
+                update={
+                    "component_identity": ComponentIdentity(required=False, part_ids=()),
+                    "interfaces": (),
+                    "connector_reviews": tuple(
+                        ConnectorInterfaceReview(
+                            reference=reference,
+                            disposition="not_applicable",
+                            basis="Synthetic parity case checks only mapped power topology",
+                        )
+                        for reference in connector_references
+                    ),
+                    "connector_inventory_review": ConnectorInventoryReview(
+                        basis=(
+                            "Synthetic parity fixture reviewed each listed connector reference; only mapped power topology is in scope"
+                            if connector_references
+                            else "Synthetic power-stage fixture contains no connector components"
+                        )
+                    ),
+                }
+            ),
+        )
+
     async def _case_test_power_path_map_parity(self) -> None:
         """Compare a required ferrite path fault through the CLI and MCP adapters."""
         native = self.native_evidence()
@@ -108,33 +169,17 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 ),
             )
 
-        manifest_path = self.island / "project.json"
-        manifest = read_model(manifest_path, ProjectManifest)
-        write_model(
-            manifest_path,
-            manifest.model_copy(
-                update={
-                    "component_identity": ComponentIdentity(required=False, part_ids=()),
-                    "interfaces": (),
-                    "connector_reviews": (
-                        ConnectorInterfaceReview(
-                            reference="J1",
-                            disposition="not_applicable",
-                            basis="Synthetic parity case checks only the mapped power topology",
-                        ),
-                    ),
-                    "connector_inventory_review": ConnectorInventoryReview(
-                        basis="Synthetic parity fixture reviewed its power input interface"
-                    ),
-                }
-            ),
-        )
+        self._isolate_synthetic_power_project(connector_references=("J1",))
         contract_path = self.island / "tests/contract.json"
         contract = read_model(contract_path, ProjectTestContract)
         write_model(
             contract_path,
             contract.model_copy(
-                update={"design_lint": DesignLintPolicy(power_path_map=synthetic_power_path_map())}
+                update={
+                    "design_lint": _synthetic_power_policy(
+                        power_path_map=synthetic_power_path_map()
+                    )
+                }
             ),
         )
 
@@ -175,6 +220,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
 
     async def _case_test_power_sequence_map_parity(self) -> None:
         """Compare a mapped sequence fault through native XML, CLI, and MCP."""
+        self._isolate_synthetic_power_project()
         native = self.native_evidence()
         netlist = native.parent / "netlist.xml"
 
@@ -230,7 +276,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
             contract_path,
             contract.model_copy(
                 update={
-                    "design_lint": DesignLintPolicy(
+                    "design_lint": _synthetic_power_policy(
                         power_sequence_map=synthetic_power_sequence_map()
                     )
                 }
@@ -273,6 +319,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
 
     async def _case_test_mapped_output_to_enable_cycle_parity(self) -> None:
         """Compare an inferred mapped-endpoint cycle through CLI and MCP."""
+        self._isolate_synthetic_power_project()
         native = self.native_evidence()
         netlist = native.parent / "netlist.xml"
         contract_path = self.island / "tests/contract.json"
@@ -319,7 +366,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 contract_path,
                 contract.model_copy(
                     update={
-                        "design_lint": DesignLintPolicy(
+                        "design_lint": _synthetic_power_policy(
                             power_sequence_map=synthetic_power_sequence_output_cycle_map(
                                 cycle=cycle
                             )

@@ -28672,6 +28672,63 @@ acceptance threads while new lint features proceed:
   netlists are synthetic tooling-owned fixtures; project-gate tests use the
   separate public template checkout.
 
+## LINT-535 — Carry mapped power-sequence dependencies through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  project-authored `power.mapped_sequence_dependency_mismatch` check. Its
+  predicate and REVIEW default remain unchanged.
+- **Coverage gap:** Direct contract, CLI/MCP, cycle, deterministic, and
+  exact-version native fault/control tests existed, but project `verify` and
+  `check_all` had no regression proving that the authored sequence map was
+  evaluated against current netlist evidence.
+- **Change:** Add synthetic source-bound project-gate tests through both
+  operations for a mapped enable fault, a valid sequence, and a PG/EN-labeled
+  case with no authored map. Assert map and netlist digests, and test REVIEW,
+  BLOCK, OFF, and exact-fingerprint ignore policy. Add catalog reachability,
+  focused-tag native-fixture enforcement, architecture selector coverage, and
+  a dedicated pytest command.
+- **Interpretation and limits:** The map records owner-reviewed stage pins and
+  dependency edges. A mismatch is REVIEW by default and can be made blocking
+  by project policy. A matching schematic netlist does not validate the
+  requirement source, silicon behavior, ramp timing, thresholds, firmware
+  state transitions, electrical suitability, external control, PCB copper,
+  or real-world power-up behavior. Missing maps do not infer requirements
+  from EN/PG pin names.
+- **Fixtures:** Project-gate maps and typed netlists reuse the tooling-owned
+  synthetic builders in `tests/power_sequence_support.py`; the public
+  KiCad-Test checkout is disposable scaffolding. Exact KiCad 10.0.0 and
+  10.0.5 fault/control schematics remain under
+  `tests/fixtures/design_lint/power-sequence-native/`.
+- **Verification (local, 2026-12-15):** The focused rule and gate-integrity
+  selector passed **190 tests**, with **9,696 deselected**. Both exact-version
+  Docker lanes passed on KiCad **10.0.0** and **10.0.5**. The new project-gate
+  suite passed **14 tests** through `verify` and `check_all`; catalog
+  reachability, rule-tag native-fixture enforcement, architecture selectors,
+  and the 500-line module guard passed. Rule-scoped Linux and Windows Pyright
+  reported zero errors. Ruff, format, `mdrepo check`, JSON parsing, and
+  `git diff --check` passed. Local Rumdl could not run because its native
+  binary is absent from this environment; the hosted CI lane remains the
+  required Markdown check.
+- **Fixture correction:** The existing power-path and sequence CLI/MCP parity
+  fixtures now declare only connectors present in their synthetic netlists
+  and disable unrelated schematic-property scans whose exact tool version is
+  outside the fixture boundary. All three mapped power/sequence parity cases
+  pass; no lint predicate changed.
+- **Hosted acceptance:** Pending after the gate commit is tagged and pushed.
+- **Selection:** Set `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout.
+  Set `KICAD_RUN_NATIVE_POWER_SEQUENCE_FIXTURES=1` for the native lane and use:
+
+  ```text
+  design_lint and (
+    design_lint_rule(rule_id="power.mapped_sequence_dependency_mismatch")
+    or rule_gate_integrity
+  )
+  ```
+
+- **No proprietary sources:** No proprietary project source or expectation is
+  included. Gate netlists are synthetic, and the public template is only
+  disposable scaffolding.
+
 ## LINT-534 — Carry mapped series power paths through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing

@@ -390,6 +390,12 @@ python -I -B -m pytest -q tests/test_power_sequences.py \
   -m 'design_lint and power_lint'
 python -I -B -m pytest -q tests/test_power_sequences.py \
   -m 'design_lint and power_lint' -k 'missing_net_identity and open-enable'
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -B -m pytest -q \
+  tests/test_verify_mapped_power_sequence.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.mapped_sequence_dependency_mismatch")'
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test KICAD_RUN_NATIVE_POWER_SEQUENCE_FIXTURES=1 \
+  .venv/bin/python -I -B -m pytest -q \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.mapped_sequence_dependency_mismatch")'
 python -I -B -m pytest -q tests/test_power_paths.py \
   -m 'design_lint and power_lint'
 python -I -B -m pytest -q tests/test_power_paths.py \
