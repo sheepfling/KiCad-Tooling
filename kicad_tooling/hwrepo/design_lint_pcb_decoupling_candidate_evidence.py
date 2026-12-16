@@ -60,6 +60,25 @@ def project_pcb_decoupling_evidence(
                 else {}
             ),
             **(
+                {
+                    "minimum_distinct_bank_return_vias": (
+                        str(entry.min_distinct_bank_return_vias),
+                    ),
+                    "bank_nearby_return_via_ids": tuple(
+                        sorted(
+                            {
+                                via
+                                for candidate in entry.candidates
+                                if candidate.reference in entry.selected_capacitors
+                                for via in candidate.nearby_return_via_ids
+                            }
+                        )
+                    ),
+                }
+                if entry.min_distinct_bank_return_vias is not None
+                else {}
+            ),
+            **(
                 {"minimum_capacitors": (str(entry.minimum_capacitors),)}
                 if entry.minimum_capacitors is not None
                 else {}

@@ -203,6 +203,22 @@ def decoupling_placement_fixture_lane(
                 )
                 if result[0].status != expected or result[0].selected_capacitors != ("C1",):
                     raise ValueError("Native minimum-capacitor selection control changed")
+            bank = requirement.model_copy(
+                update={
+                    "selection": "all",
+                    "max_distance_um": 15000,
+                    "max_return_pad_distance_um": 15000,
+                    "max_return_via_distance_um": 14000,
+                    "max_combined_pad_distance_um": None,
+                }
+            )
+            for count, expected in ((1, "COMPLETE"), (2, "INCOMPLETE")):
+                scoped = bank.model_copy(update={"min_distinct_bank_return_vias": count})
+                result = pcb_decoupling_entries(
+                    PcbDecouplingMap(basis=placement_map.basis, requirements=(scoped,)), snapshot
+                )
+                if result[0].status != expected:
+                    raise ValueError(f"Native distinct bank return-via control changed: {result}")
             if retained_snapshot is None:
                 retained_snapshot = snapshot
             elif retained_snapshot != snapshot:

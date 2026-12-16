@@ -289,7 +289,10 @@ def pcb_decoupling_entries(
                 return_pad_distance_squared_nm2=return_pad_distance_squared,
                 connected_return_via_count=connected_via_count,
                 nearby_return_via_ids=(
-                    nearby_vias if requirement.min_return_vias_within_distance is not None else ()
+                    nearby_vias
+                    if requirement.min_return_vias_within_distance is not None
+                    or requirement.min_distinct_bank_return_vias is not None
+                    else ()
                 ),
                 nearest_return_via_id=nearest_via_id,
                 return_via_distance_nm=return_via_distance_nm,
@@ -349,8 +352,22 @@ def pcb_decoupling_entries(
             capacitors_satisfied = len(selected) >= requirement.minimum_capacitors
         else:
             capacitors_satisfied = len(selected) == len(requirement.capacitors)
+        if requirement.min_distinct_bank_return_vias is not None:
+            distinct_vias = {
+                via
+                for candidate in observations
+                if candidate.reference in selected
+                for via in candidate.nearby_return_via_ids
+            }
+            if len(distinct_vias) < requirement.min_distinct_bank_return_vias:
+                capacitors_satisfied = False
         issues = list(common_issues)
         if not capacitors_satisfied:
+            if requirement.min_distinct_bank_return_vias is not None:
+                issues.append(
+                    f"The selected bank requires {requirement.min_distinct_bank_return_vias} "
+                    "distinct nearby connected return vias"
+                )
             if requirement.selection == "minimum":
                 issues.append(
                     f"{len(selected)} mapped capacitors meet all placement limits; "
@@ -415,6 +432,7 @@ def pcb_decoupling_entries(
                 max_distance_um=requirement.max_distance_um,
                 max_return_via_distance_um=requirement.max_return_via_distance_um,
                 min_return_vias_within_distance=requirement.min_return_vias_within_distance,
+                min_distinct_bank_return_vias=requirement.min_distinct_bank_return_vias,
                 return_via_kinds=requirement.return_via_kinds,
                 return_via_spans=requirement.return_via_spans,
                 max_return_pad_distance_um=requirement.max_return_pad_distance_um,

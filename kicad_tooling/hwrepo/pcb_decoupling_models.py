@@ -61,6 +61,7 @@ class PcbDecouplingRequirement(StrictModel):
     max_distance_um: PositiveCount | None = None
     max_return_via_distance_um: PositiveCount | None = None
     min_return_vias_within_distance: PositiveCount | None = None
+    min_distinct_bank_return_vias: PositiveCount | None = None
     return_via_kinds: Annotated[tuple[PcbDecouplingViaKind, ...], Field(min_length=1)] | None = None
     return_via_spans: (
         Annotated[tuple[tuple[NonEmptyText, NonEmptyText], ...], Field(min_length=1)] | None
@@ -71,6 +72,12 @@ class PcbDecouplingRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
+        if self.min_distinct_bank_return_vias is not None and (
+            self.selection != "all" or self.max_return_via_distance_um is None
+        ):
+            raise ValueError(
+                "A distinct bank via minimum requires all selection and a maximum via distance"
+            )
         if (self.selection == "minimum") != (self.minimum_capacitors is not None) or (
             self.minimum_capacitors is not None and self.minimum_capacitors > len(self.capacitors)
         ):
@@ -230,6 +237,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     max_distance_um: PositiveCount | None
     max_return_via_distance_um: PositiveCount | None = None
     min_return_vias_within_distance: PositiveCount | None = None
+    min_distinct_bank_return_vias: PositiveCount | None = None
     return_via_kinds: tuple[PcbDecouplingViaKind, ...] | None = None
     return_via_spans: tuple[tuple[NonEmptyText, NonEmptyText], ...] | None = None
     max_return_pad_distance_um: PositiveCount | None = None
@@ -279,6 +287,15 @@ class PcbDecouplingCoverageEntry(StrictModel):
             if self.selection == "minimum" and self.minimum_capacitors is not None
             else bool(candidates) and len(selected) == len(candidates)
         )
+        if self.min_distinct_bank_return_vias is not None:
+            if self.selection != "all" or self.max_return_via_distance_um is None:
+                raise ValueError(
+                    "A distinct bank via minimum requires all selection and a maximum via distance"
+                )
+            distinct = {
+                via for reference in selected for via in candidates[reference].nearby_return_via_ids
+            }
+            satisfied = satisfied and len(distinct) >= self.min_distinct_bank_return_vias
         if (self.status == "COMPLETE") != satisfied:
             raise ValueError("Decoupling coverage status must agree with the capacitor selection")
         return self

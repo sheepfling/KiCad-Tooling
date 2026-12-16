@@ -6948,6 +6948,9 @@ report keeps measured distances and emits a `REVIEW` finding.
 Use `selection: minimum` with `minimum_capacitors` to require a specified number
 of acceptable alternatives. Selection is ordered by supply distance, then
 reference. Each selected capacitor must satisfy every configured limit.
+For `selection: all`, `min_distinct_bank_return_vias` can require a minimum
+number of distinct connected via identities across the whole bank. It requires
+`max_return_via_distance_um`; a via shared by multiple capacitors counts once.
 
 When `max_return_via_distance_um` is configured, the same capacitor must also
 have a via in its native-connected return-pad component within that limit. The
