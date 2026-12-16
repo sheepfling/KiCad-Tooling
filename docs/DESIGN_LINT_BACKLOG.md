@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-662 — Verify oscillator fanout policy at project gates
+
+Both project gates retain the unlisted-pin evidence and source digest.
+Synthetic cases exercise REVIEW, BLOCK, OFF, exact ignore and explicitly
+permitted fanout.
+
 ## LINT-661 — Review unlisted oscillator fanout
 
 An opt-in path inventory flags unexpected fitted pins on mapped clock nets.
