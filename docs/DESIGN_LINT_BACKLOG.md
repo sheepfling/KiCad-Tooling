@@ -28805,6 +28805,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-569 — Require the authored shared connector inventory
+
+- **Change:** Optional expected connector references keep a shared-return
+  group incomplete when a required member is absent. Findings retain the
+  missing references.
+- **Verification:** Synthetic present and missing inventory controls exercise
+  the group comparison; the native fixture declares its four expected members.
+
 ## LINT-567 — Compare returns across authored interface groups
 
 - **Change:** A shared return group can span different interface identities.

@@ -82,7 +82,9 @@ def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
             observed=observed,
             netlist_sha256=ctx.netlist_hashes[case, "first"],
         )
-        verify_shared_return_export(coach, connector_coverage, split=case == "four-db9-neutral-fault")
+        verify_shared_return_export(
+            coach, connector_coverage, split=case == "four-db9-neutral-fault"
+        )
         mapped_report = evaluate(
             coach.project_id, coach, DesignLintPolicy(), connector_coverage=connector_coverage
         )

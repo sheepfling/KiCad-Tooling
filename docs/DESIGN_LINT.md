@@ -4455,6 +4455,8 @@ all in-scope connector instances of that interface. At least two complete
 in-scope instances are required; a single instance leaves review incomplete.
 Set the same `shared_return_group` on requirements for different interfaces to
 compare their qualifying return nets together.
+Set `expected_shared_connectors` to the required connector references to detect
+missing members of the group.
 This does not establish continuity to a board reference.
 Without a configured threshold, coverage
 is `NOT_REQUESTED`.

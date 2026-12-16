@@ -32,6 +32,7 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
     shared_return_group: Identifier | None = None
+    expected_shared_connectors: tuple[Identifier, ...] = ()
     basis: NonEmptyText
 
     @model_validator(mode="after")
@@ -46,6 +47,12 @@ class ConnectorReturnDistributionRequirement(StrictModel):
             raise ValueError("Shared return net review requires common return net review")
         if self.shared_return_group is not None and not self.require_shared_return_net:
             raise ValueError("A shared return group requires shared return net review")
+        if self.expected_shared_connectors and not self.require_shared_return_net:
+            raise ValueError("Expected shared connectors require shared return net review")
+        if len({ref.casefold() for ref in self.expected_shared_connectors}) != len(
+            self.expected_shared_connectors
+        ):
+            raise ValueError("Expected shared connectors must be unique")
         if self.allowed_return_nets and not self.minimum_connected_return_pins:
             raise ValueError("Allowed return nets require a positive connected-return minimum")
         return self
@@ -89,6 +96,8 @@ class ConnectorReturnDistributionEntry(StrictModel):
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
     shared_return_group: Identifier | None = None
+    expected_shared_connectors: tuple[Identifier, ...] = ()
+    missing_shared_connectors: tuple[Identifier, ...] = ()
     shared_return_nets: tuple[NetName, ...] = ()
     return_peer_connectors: tuple[Identifier, ...] = ()
     minimum_connected_return_pins: NonNegativeCount | None = None

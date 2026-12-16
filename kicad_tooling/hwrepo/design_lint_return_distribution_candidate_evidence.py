@@ -86,6 +86,9 @@ def project_return_distribution_evidence(
             evidence["shared_return_group"] = (entry.shared_return_group,)
         evidence["shared_return_nets"] = entry.shared_return_nets
         evidence["return_peer_connectors"] = entry.return_peer_connectors
+        if entry.expected_shared_connectors or entry.missing_shared_connectors:
+            evidence["expected_shared_connectors"] = entry.expected_shared_connectors
+            evidence["missing_shared_connectors"] = entry.missing_shared_connectors
     if entry.allowed_return_nets:
         evidence["allowed_return_nets"] = entry.allowed_return_nets
         evidence["matching_return_pins"] = entry.matching_return_pins

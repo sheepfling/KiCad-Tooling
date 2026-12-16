@@ -27,6 +27,7 @@ def verify_shared_return_export(
                     minimum_connected_return_pins=2,
                     require_common_return_net=True,
                     require_shared_return_net=True,
+                    expected_shared_connectors=("J1", "J2", "J3", "J4"),
                     basis="Synthetic native connector group requires a common return",
                 ),
             )

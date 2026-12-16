@@ -40,6 +40,7 @@ def _incomplete_entry(
         require_common_return_net=requirement.require_common_return_net,
         require_shared_return_net=requirement.require_shared_return_net,
         shared_return_group=requirement.shared_return_group,
+        expected_shared_connectors=requirement.expected_shared_connectors,
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,
         maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
         basis=requirement.basis,
@@ -108,6 +109,7 @@ def _entry(
             require_common_return_net=requirement.require_common_return_net,
             require_shared_return_net=requirement.require_shared_return_net,
             shared_return_group=requirement.shared_return_group,
+            expected_shared_connectors=requirement.expected_shared_connectors,
             minimum_signal_pin_count=requirement.minimum_signal_pin_count,
             maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
             basis=requirement.basis,
@@ -161,6 +163,7 @@ def _entry(
         require_common_return_net=requirement.require_common_return_net,
         require_shared_return_net=requirement.require_shared_return_net,
         shared_return_group=requirement.shared_return_group,
+        expected_shared_connectors=requirement.expected_shared_connectors,
         return_net_memberships={
             net: tuple(sorted(pins)) for net, pins in sorted(returns_by_net.items())
         }
@@ -266,9 +269,21 @@ def _shared_returns(
                 }
             )
         common = qualifying[0].intersection(*qualifying[1:])
-        incomplete = len(indices) < 2 or any(entries[i].status == "INCOMPLETE" for i in indices)
         peers = tuple(
             sorted(ref for i in indices if (ref := entries[i].connector_reference) is not None)
+        )
+        observed_refs = {ref.casefold() for ref in peers}
+        expected = {
+            ref
+            for i in indices
+            for ref in rows[i][0].expected_shared_connectors
+            if ref.casefold() not in observed_refs
+        }
+        missing = tuple(sorted(expected))
+        incomplete = (
+            bool(missing)
+            or len(indices) < 2
+            or any(entries[i].status == "INCOMPLETE" for i in indices)
         )
         for index in indices:
             entry = entries[index]
@@ -283,9 +298,13 @@ def _shared_returns(
                     ),
                     "shared_return_nets": tuple(sorted(common)) if not incomplete else (),
                     "return_peer_connectors": peers,
+                    "missing_shared_connectors": missing,
                     "issues": (
                         *entry.issues,
-                        "Shared return review requires at least two complete in-scope connectors",
+                        (
+                            "Shared return review requires all expected connectors and at least "
+                            "two complete in-scope connectors"
+                        ),
                     )
                     if incomplete
                     else entry.issues,
