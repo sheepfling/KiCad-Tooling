@@ -130,6 +130,13 @@ def review_ic_decoupling_requirement(
     power_type_issue = _pin_type_issue(observed, requirement.power_pin, "power_in")
     if power_type_issue is not None:
         issues.append(power_type_issue)
+    if requirement.expected_power_function is not None:
+        function = lookup_unique_casefold(observed.pin_functions, requirement.power_pin)
+        if function != requirement.expected_power_function:
+            issues.append(
+                f"{requirement.power_pin} function is {function or 'missing'}; "
+                f"expected {requirement.expected_power_function}"
+            )
     power_net_issue = _pin_assignment_issue(
         assignments,
         requirement.power_pin,
@@ -296,6 +303,8 @@ def ic_decoupling_map_sha256(requirements: IcDecouplingMap) -> str:
     for index, requirement in enumerate(requirements.requirements):
         if requirement.expected_ic_part_id is None:
             excluded["requirements"][index]["expected_ic_part_id"] = True
+        if requirement.expected_power_function is None:
+            excluded["requirements"][index]["expected_power_function"] = True
         for cap_index, cap in enumerate(requirement.capacitors):
             fields = excluded["requirements"][index]["capacitors"].setdefault(cap_index, set())
             if cap.capacitance_bounds is None:

@@ -9472,6 +9472,10 @@ to the stated operating envelope. A non-default combined retention fraction
 cannot be used with separate bounds. Each factor must be greater than zero
 and at most one. The basis should identify the part data and conditions.
 
+The requirement may specify `expected_power_function` to compare the exact
+native function of its mapped IC supply pin. Missing or changed functions
+prevent the capacitance comparison.
+
 The requirement may specify `expected_ic_part_id` to bind the IC supply
 requirement to the exact native `PART_ID`. A missing or different ID prevents
 the capacitance comparison.

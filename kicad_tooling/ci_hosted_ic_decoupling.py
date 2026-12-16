@@ -158,6 +158,19 @@ def verify_native_capacitor_identity(
                 "Native capacitor part identity did not match the reviewed requirement"
             )
 
+    for function, fault in (("VDD", False), ("VDDIO", True)):
+        mapped = requirement.model_copy(update={"expected_power_function": function})
+        report = evaluate(
+            project_id,
+            coach,
+            DesignLintPolicy(ic_decoupling_map=IcDecouplingMap(requirements=(mapped,))),
+        )
+        findings = [item for item in report.findings if item.rule_id == RULE_ID]
+        if len(findings) != int(fault) or (
+            fault and "U1.1 function" not in str(findings[0].evidence)
+        ):
+            raise ValueError("Native IC supply function differs from the reviewed requirement")
+
     mismatched = requirement.model_copy(update={"expected_ic_part_id": "synthetic-ic-other"})
     report = evaluate(
         project_id,

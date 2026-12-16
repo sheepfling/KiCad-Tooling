@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-639 — Bind mapped IC supply functions
+
+An optional expected native pin function prevents a renamed or missing IC
+supply function from inheriting a reviewed decoupling requirement. Synthetic,
+CLI/MCP and pinned native controls cover the comparison. Unset functions
+retain the previous map digest.
+
 ## LINT-638 — Review incomplete IC supply-pin metadata
 
 Configured IC decoupling coverage now requests review for missing or ambiguous

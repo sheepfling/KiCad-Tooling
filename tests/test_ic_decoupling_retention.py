@@ -76,6 +76,7 @@ def test_default_retention_preserves_legacy_digest() -> None:
             "requirements": {
                 0: {
                     "expected_ic_part_id": True,
+                    "expected_power_function": True,
                     "capacitors": {
                         0: {
                             "retained_capacitance_fraction",

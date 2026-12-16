@@ -62,6 +62,7 @@ class IcDecouplingRequirement(StrictModel):
     minimum_total_capacitance_pf: CapacitancePf
     capacitors: Annotated[tuple[IcDecouplingCapacitorRequirement, ...], Field(min_length=1)]
     expected_ic_part_id: Identifier | None = None
+    expected_power_function: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def exact_unique_power_pin_and_capacitors(self) -> IcDecouplingRequirement:
