@@ -207,6 +207,10 @@ class PcbThermalViaCoverageEntry(StrictModel):
         if self.status == "COMPLETE" and (
             self.issues
             or self.schematic_net != self.expected_net
+            or self.observed_net != self.expected_net
+            or self.observed_footprint != self.expected_footprint
+            or self.dnp is not False
+            or self.pad_position_nm is None
             or not self.copper_stack_matches
             or self.connected_via_count < self.minimum_connected_through_vias
         ):
