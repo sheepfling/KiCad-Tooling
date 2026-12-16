@@ -85,6 +85,22 @@ def project_regulator_feedback_evidence(
         evidence["calculated_output_range_v"] = evidence.pop(range_key)
         evidence["feedback_input_current_a"] = (f"{current.minimum_a:g}–{current.maximum_a:g} A",)
         evidence["feedback_input_current_basis"] = (current.basis,)
+    if entry.power_limits is not None:
+        limits = entry.power_limits
+        evidence["power_basis"] = (limits.basis,)
+        evidence["power_allowable_w"] = (
+            f"upper={limits.upper_allowable_w:g}",
+            f"lower={limits.lower_allowable_w:g}",
+        )
+        evidence["power_utilization_limit"] = (f"{limits.maximum_utilization_fraction:g}",)
+        evidence["calculated_power_maximum_w"] = tuple(
+            f"{role}={value:g}"
+            for role, value in (
+                ("upper", entry.calculated_upper_power_maximum_w),
+                ("lower", entry.calculated_lower_power_maximum_w),
+            )
+            if value is not None
+        )
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 

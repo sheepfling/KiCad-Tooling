@@ -18,6 +18,7 @@ from .model_primitives import (
     ResistorReference,
     StrictModel,
 )
+from .regulator_divider_power import RegulatorDividerPowerLimits
 
 
 class FeedbackInputCurrentBounds(StrictModel):
@@ -47,6 +48,9 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
         "Vref*(1+Rupper/Rlower)"
     )
     feedback_input_current: FeedbackInputCurrentBounds | None = None
+    power_limits: RegulatorDividerPowerLimits | None = None
+    calculated_upper_power_maximum_w: ElectricalPositive | None = None
+    calculated_lower_power_maximum_w: ElectricalPositive | None = None
     feedback_reference_minimum_v: ElectricalPositive
     feedback_reference_maximum_v: ElectricalPositive
     target_output_minimum_v: ElectricalPositive
@@ -146,10 +150,13 @@ class RegulatorFeedbackRequirement(StrictModel):
     minimum_target_output_voltage_v: ElectricalPositive
     maximum_target_output_voltage_v: ElectricalPositive
     feedback_input_current: FeedbackInputCurrentBounds | None = None
+    power_limits: RegulatorDividerPowerLimits | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def conventional_divider_is_complete(self) -> RegulatorFeedbackRequirement:
+        if self.power_limits is not None and self.upper_resistor.tolerance_percent is None:
+            raise ValueError("Regulator power limits require reviewed resistor tolerances")
         prefix = f"{self.regulator_reference}.".casefold()
         if any(
             not pin.casefold().startswith(prefix) for pin in (self.output_pin, self.feedback_pin)

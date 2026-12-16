@@ -4280,6 +4280,12 @@ PASS. The fixtures do not validate an actual regulator, datasheet, or analog
 performance. See the native fixture README and its case table:
 [README](../tests/fixtures/design_lint/regulator-feedback-native/README.md).
 
+An optional `power_limits` supplies upper and lower derated watt allowances,
+a maximum utilization fraction and a reviewed basis. Both resistor tolerance
+bounds are required. The DC calculation includes signed feedback current and
+bounds upper I²R and lower Vref²/R independently. It excludes thermal rise,
+transients and verification of the supplied ratings.
+
 ## Signal divider source resistance
 
 An optional `source_resistance` object on a divider supplies

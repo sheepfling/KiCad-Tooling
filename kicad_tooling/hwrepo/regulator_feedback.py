@@ -12,6 +12,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_source_identity import component_identity_issues
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
+from .regulator_divider_power import feedback_resistor_power_maxima
 from .regulator_feedback_models import (
     RegulatorFeedbackCoverageEntry,
     RegulatorFeedbackCoverageReport,
@@ -219,6 +220,7 @@ def _entry(
     calculated_minimum: float | None = None
     calculated_maximum: float | None = None
     calculation_valid = True
+    upper_power = lower_power = None
     current = requirement.feedback_input_current
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
@@ -259,13 +261,49 @@ def _entry(
                         f"{requirement.minimum_target_output_voltage_v:g}–"
                         f"{requirement.maximum_target_output_voltage_v:g} V"
                     )
+        if calculation_valid and requirement.power_limits is not None:
+            limits = requirement.power_limits
+            try:
+                upper_exact, lower_exact = feedback_resistor_power_maxima(
+                    requirement.minimum_feedback_reference_voltage_v,
+                    requirement.maximum_feedback_reference_voltage_v,
+                    exact_values[requirement.upper_resistor.reference],
+                    exact_values[requirement.lower_resistor.reference],
+                    requirement.upper_resistor.tolerance_percent or 0,
+                    requirement.lower_resistor.tolerance_percent or 0,
+                    current.minimum_a if current else 0,
+                    current.maximum_a if current else 0,
+                )
+                upper_power, lower_power = float(upper_exact), float(lower_exact)
+                if not all(
+                    math.isfinite(value) and value > 0 for value in (upper_power, lower_power)
+                ):
+                    raise ValueError("Unsupported feedback power")
+            except (OverflowError, ValueError, ZeroDivisionError):
+                upper_power = lower_power = None
+                calculation_valid = False
+            else:
+                for reference, power, allowance in (
+                    (requirement.upper_resistor.reference, upper_exact, limits.upper_allowable_w),
+                    (requirement.lower_resistor.reference, lower_exact, limits.lower_allowable_w),
+                ):
+                    if power > Fraction(str(allowance)) * Fraction(
+                        str(limits.maximum_utilization_fraction)
+                    ):
+                        issues.append(
+                            f"{reference} dissipation exceeds authored target {allowance:g} W × "
+                            f"{limits.maximum_utilization_fraction:g}"
+                        )
         if not calculation_valid:
             issues.append(
                 "Calculated output range is nonpositive or exceeds the supported finite numeric range"
             )
 
     value_out_of_range = any("authored nominal range" in issue for issue in issues)
-    output_out_of_range = any("outside authored target" in issue for issue in issues)
+    output_out_of_range = any(
+        "outside authored target" in issue or "dissipation exceeds authored target" in issue
+        for issue in issues
+    )
     if (
         not identity_valid
         or not pins_valid
@@ -288,6 +326,9 @@ def _entry(
         feedback_net=feedback_net,
         formula=("Vref*(1+Rupper/Rlower)+I_FB*Rupper" if current else "Vref*(1+Rupper/Rlower)"),
         feedback_input_current=current,
+        power_limits=requirement.power_limits,
+        calculated_upper_power_maximum_w=upper_power,
+        calculated_lower_power_maximum_w=lower_power,
         feedback_reference_minimum_v=requirement.minimum_feedback_reference_voltage_v,
         feedback_reference_maximum_v=requirement.maximum_feedback_reference_voltage_v,
         target_output_minimum_v=requirement.minimum_target_output_voltage_v,
