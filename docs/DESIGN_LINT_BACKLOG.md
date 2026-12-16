@@ -28805,11 +28805,22 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-553 — Check individual stages for resistive bypasses
+
+- **Change:** Extend the opt-in low-resistance review to the adjacent nets of
+  each mapped element as well as the full path endpoints. A bridge around
+  one fuse or bead in a multi-stage chain now produces a review.
+- **Limits:** This checks direct resistors only; it does not infer arbitrary
+  multi-component paths or electrical suitability.
+- **Verification:** Synthetic two-stage controls cover bridges around either
+  element and around the entire chain.
+
 ## LINT-552 — Review low-resistance bridges across mapped power paths
 
 - **Priority:** P1 opt-in extension of mapped series path review.
 - **Change:** `review_low_resistance_bypass` detects fitted exact `Device:R`
-  components of at most 1 ohm directly between the mapped endpoint nets.
+  components of at most 1 ohm directly between the mapped endpoint nets or
+  across the adjacent nets of any mapped element.
   The project enables the heuristic explicitly. Explicit forbidden references
   take precedence to avoid duplicate issues. Disabled maps retain old digests.
 - **Limits:** Requires native pins 1 and 2 with unique assignments; unknown

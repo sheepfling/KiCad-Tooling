@@ -4,7 +4,7 @@ import pytest
 
 from kicad_tooling.hwrepo.power_path_models import power_path_map_sha256
 from kicad_tooling.hwrepo.power_paths import power_path_mismatches
-from tests.design_lint_fixtures.power_paths import power_path_map
+from tests.design_lint_fixtures.power_paths import power_path_map, power_path_netlist
 from tests.test_power_path_forbidden_bypass import bypass_map, bypass_netlist
 
 RULE_ID = "power.mapped_series_path_mismatch"
@@ -66,3 +66,31 @@ def test_explicit_forbidden_reference_is_not_reported_twice():
 
 def test_opt_in_changes_digest():
     assert power_path_map_sha256(resistive_map()) != power_path_map_sha256(power_path_map())
+
+
+@pytest.mark.parametrize("span", ("VIN", "VPROTECTED", "VLOAD"))
+def test_multistage_bypass_checks_each_element_and_full_path(span):
+    path_map = power_path_map(two_elements=True)
+    path = path_map.paths[0].model_copy(update={"review_low_resistance_bypass": True})
+    path_map = path_map.model_copy(update={"paths": (path,)})
+    observed = power_path_netlist(two_elements=True)
+    bridge = resistive_netlist()
+    nets = dict(observed.nets)
+    first, second = {
+        "VIN": ("VIN", "VPROTECTED"),
+        "VPROTECTED": ("VPROTECTED", "VLOAD"),
+        "VLOAD": ("VIN", "VLOAD"),
+    }[span]
+    nets[first] = (*nets[first], "R9.1")
+    nets[second] = (*nets[second], "R9.2")
+    observed = observed.model_copy(
+        update={
+            "components": {**observed.components, "R9": bridge.components["R9"]},
+            "component_symbols": {**observed.component_symbols, "R9": "Device:R"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "R9": ("1", "2")},
+            "nets": nets,
+        }
+    )
+    (mismatch,) = power_path_mismatches(path_map, observed)
+    assert len(mismatch.issues) == 1
+    assert "R9 is a 0 ohm resistor" in mismatch.issues[0]
