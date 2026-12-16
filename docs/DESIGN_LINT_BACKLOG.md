@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-688 — Preserve exact crystal load boundaries
+
+The mapped crystal load estimate compares exact ratios of supported native
+capacitances, tolerances and stray bounds. A synthetic value beyond the former
+decimal context precision triggers review even when the displayed load rounds
+to the target.
+
 ## LINT-687 — Recognize custom-reference crystal capacitors
 
 The crystal scan recognizes native capacitor symbol families on nonstandard

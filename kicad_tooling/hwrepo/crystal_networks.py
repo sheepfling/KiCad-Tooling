@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from decimal import Decimal, DecimalException, localcontext
+from decimal import Decimal
+from fractions import Fraction
 
 from .capacitance_values import parse_capacitance_pf
 from .capacitor_symbols import is_capacitor_symbol
@@ -238,33 +239,27 @@ def _entry(
                 f"{minimum}–{maximum} pF"
             )
 
-    calculated_minimum: Decimal | None = None
-    calculated_maximum: Decimal | None = None
+    calculated_minimum: Fraction | None = None
+    calculated_maximum: Fraction | None = None
     if len(capacitance_values) == 2:
-        values = tuple(capacitance_values[cap.reference] for cap in requirement.load_capacitors)
-        try:
-            with localcontext() as context:
-                context.prec = 50
-                tolerances = tuple(
-                    Decimal(str(cap.tolerance_percent or 0)) / 100
-                    for cap in requirement.load_capacitors
-                )
-                low = tuple(
-                    value * (1 - tolerance)
-                    for value, tolerance in zip(values, tolerances, strict=True)
-                )
-                high = tuple(
-                    value * (1 + tolerance)
-                    for value, tolerance in zip(values, tolerances, strict=True)
-                )
-                calculated_minimum = low[0] * low[1] / (low[0] + low[1]) + Decimal(
-                    str(requirement.minimum_stray_capacitance_pf)
-                )
-                calculated_maximum = high[0] * high[1] / (high[0] + high[1]) + Decimal(
-                    str(requirement.maximum_stray_capacitance_pf)
-                )
-        except DecimalException:
-            issues.append("Could not calculate the mapped crystal network nominal load range")
+        values = tuple(
+            Fraction(capacitance_values[cap.reference]) for cap in requirement.load_capacitors
+        )
+        tolerances = tuple(
+            Fraction(str(cap.tolerance_percent or 0)) / 100 for cap in requirement.load_capacitors
+        )
+        low = tuple(
+            value * (1 - tolerance) for value, tolerance in zip(values, tolerances, strict=True)
+        )
+        high = tuple(
+            value * (1 + tolerance) for value, tolerance in zip(values, tolerances, strict=True)
+        )
+        calculated_minimum = low[0] * low[1] / (low[0] + low[1]) + Fraction(
+            str(requirement.minimum_stray_capacitance_pf)
+        )
+        calculated_maximum = high[0] * high[1] / (high[0] + high[1]) + Fraction(
+            str(requirement.maximum_stray_capacitance_pf)
+        )
 
     if issues:
         status = "INCOMPLETE"
@@ -273,12 +268,12 @@ def _entry(
         issues.append(
             "Both mapped load-capacitor nominal values are required for the load estimate"
         )
-    elif calculated_minimum < Decimal(
+    elif calculated_minimum < Fraction(
         str(requirement.minimum_target_load_pf)
-    ) or calculated_maximum > Decimal(str(requirement.maximum_target_load_pf)):
+    ) or calculated_maximum > Fraction(str(requirement.maximum_target_load_pf)):
         status = "OUT_OF_RANGE"
         issues.append(
-            f"Calculated nominal load range {calculated_minimum}–{calculated_maximum} pF is "
+            f"Calculated nominal load range {float(calculated_minimum):g}–{float(calculated_maximum):g} pF is "
             f"outside the reviewed target {requirement.minimum_target_load_pf}–"
             f"{requirement.maximum_target_load_pf} pF"
         )

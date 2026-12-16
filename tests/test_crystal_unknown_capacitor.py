@@ -60,3 +60,23 @@ def test_custom_reference_crystal_capacitor_symbol(case: str) -> None:
     (entry,) = report(observed, crystal_map()).crystal_network_coverage.entries
     assert entry.status == ("INCOMPLETE" if case in ("bridge", "reference") else "COMPLETE")
     assert entry.extra_capacitor_references == (("X3",) if case in ("bridge", "reference") else ())
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), (("18pF", "COMPLETE"), ("18." + "0" * 65 + "1pF", "OUT_OF_RANGE"))
+)
+def test_crystal_load_boundary_uses_exact_capacitance(value: str, expected: str) -> None:
+    mapping = crystal_map()
+    (network,) = mapping.networks
+    network = network.model_copy(
+        update={
+            "minimum_stray_capacitance_pf": 0,
+            "maximum_stray_capacitance_pf": 0,
+            "minimum_target_load_pf": 9,
+            "maximum_target_load_pf": 9,
+        }
+    )
+    mapping = mapping.model_copy(update={"networks": (network,)})
+    (entry,) = report(crystal_netlist(c1_value=value), mapping).crystal_network_coverage.entries
+    assert entry.status == expected
+    assert entry.calculated_minimum_load_pf == entry.calculated_maximum_load_pf == 9
