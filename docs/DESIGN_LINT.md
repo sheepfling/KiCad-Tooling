@@ -9504,6 +9504,8 @@ misassigned return prevents the capacitance comparison. The field is optional
 and does not infer which IC return pin should be used.
 Set `expected_return_function` to also bind the native return-pin function.
 This field requires `return_pin`.
+`expected_return_type` can additionally require the reviewed native electrical
+type (`power_in`, `power_out`, or `passive`). It also requires `return_pin`.
 
 The requirement may specify `expected_ic_part_id` to bind the IC supply
 requirement to the exact native `PART_ID`. A missing or different ID prevents

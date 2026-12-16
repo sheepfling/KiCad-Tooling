@@ -83,3 +83,35 @@ def test_return_function_requires_pin() -> None:
     data = ic_decoupling_map().requirements[0].model_dump()
     with pytest.raises(ValidationError, match="requires a return pin"):
         IcDecouplingRequirement.model_validate({**data, "expected_return_function": "GND"})
+
+
+@pytest.mark.parametrize("kind,valid", (("passive", True), ("input", False), (None, False)))
+def test_reviewed_return_electrical_type(kind: str | None, valid: bool) -> None:
+    mapping = ic_decoupling_map()
+    requirement = mapping.requirements[0].model_copy(
+        update={"return_pin": "U1.2", "expected_return_type": "passive"}
+    )
+    observed = ic_decoupling_netlist(("100nF",))
+    types = dict(observed.pin_electrical_types)
+    if kind is None:
+        types.pop("U1.2")
+    else:
+        types["U1.2"] = kind
+    observed = observed.model_copy(update={"pin_electrical_types": types})
+    report = evaluate(
+        "synthetic",
+        coach(observed),
+        DesignLintPolicy(
+            ic_decoupling_map=mapping.model_copy(update={"requirements": (requirement,)})
+        ),
+    )
+    findings = [item for item in report.findings if item.rule_id == RULE]
+    assert len(findings) == int(not valid)
+    if findings:
+        assert "U1.2 electrical type" in findings[0].message
+
+
+def test_return_type_requires_pin() -> None:
+    data = ic_decoupling_map().requirements[0].model_dump()
+    with pytest.raises(ValidationError, match="requires a return pin"):
+        IcDecouplingRequirement.model_validate({**data, "expected_return_type": "passive"})

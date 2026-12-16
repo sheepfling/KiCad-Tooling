@@ -67,10 +67,13 @@ class IcDecouplingRequirement(StrictModel):
     expected_power_function: NonEmptyText | None = None
     return_pin: Reference | None = None
     expected_return_function: NonEmptyText | None = None
+    expected_return_type: Literal["power_in", "power_out", "passive"] | None = None
 
     @model_validator(mode="after")
     def exact_unique_power_pin_and_capacitors(self) -> IcDecouplingRequirement:
-        if self.expected_return_function is not None and self.return_pin is None:
+        if (
+            self.expected_return_function is not None or self.expected_return_type is not None
+        ) and self.return_pin is None:
             raise ValueError("A reviewed IC return function requires a return pin")
         if self.return_pin is not None and (
             not self.return_pin.casefold().startswith(f"{self.ic_reference}.".casefold())
