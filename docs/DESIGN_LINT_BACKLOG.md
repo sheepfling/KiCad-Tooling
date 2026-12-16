@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-588 — Verify crystal load networks against native exports
+
+The mapped crystal rule now has source-hash-pinned native control, capacitor
+value fault and wrong-node fault schematics. KiCad 10.0.0 and 10.0.5 export
+each twice; the lane checks ERC, normalized repeatability and mapped evidence.
+The fixtures are synthetic and do not establish oscillator startup or layout.
+
 ## LINT-587 — Check loaded RC DC gain
 
 - **Change:** An optional authored DC gain window checks attenuation across

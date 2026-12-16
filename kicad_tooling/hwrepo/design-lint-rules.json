@@ -12630,12 +12630,14 @@
         "The calculation uses nominal capacitor values and the authored stray range, plus optional authored capacitor tolerances. It does not prove startup, frequency accuracy, drive level, ESR margin, parasitics, layout quality, or environmental performance."
       ],
       "fault_fixtures": [
+        "tests.test_crystal_network_native_fixture_lane.test_native_crystal_network_faults_and_control_are_source_bound",
         "tests.test_crystal_load_tolerance.test_capacitor_tolerance_exposes_load_range_fault",
         "tests.test_crystal_networks.test_wrong_node_assignment_is_reported",
         "tests.test_crystal_networks.test_nominal_load_outside_target_is_reported_and_can_block",
         "tests.test_crystal_networks.test_unmapped_load_capacitor_is_reported_for_review"
       ],
       "valid_control_fixtures": [
+        "tests.test_crystal_network_native_fixture_lane.test_native_crystal_network_faults_and_control_are_source_bound",
         "tests.test_crystal_networks.test_exact_network_and_inclusive_target_boundaries_pass",
         "tests.test_crystal_networks.test_reversed_resonator_pins_are_valid_when_explicitly_mapped",
         "tests.test_crystal_networks.test_unmapped_internal_oscillator_is_not_inferred"
@@ -12645,6 +12647,7 @@
         "tests.test_crystal_networks.test_load_mismatch_is_order_stable_and_corrected_values_clear_it",
         "tests.test_design_lint_determinism_analog.test_mapped_analog_reports_remain_source_bound_and_deterministic"
       ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_CRYSTAL_NETWORK_FIXTURES"],
       "implementation_refs": [
         "kicad_tooling/hwrepo/crystal_networks.py#scan_crystal_network_map",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
