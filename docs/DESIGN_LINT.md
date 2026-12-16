@@ -6873,6 +6873,9 @@ Set `pad_distance_mode` to `farthest` to screen the maximum distance across
 physical centers sharing each mapped pin number. The default `nearest` uses
 the closest pair. The combined screen sums the selected supply and return
 measurements for each capacitor.
+Set `pad_distance_mode` to `single` to require exactly one distinct native
+center for each mapped pad number. Missing or ambiguous centers leave the
+candidate incomplete. Coincident physical pads share one recorded center.
 
 Add exact component pad numbers, footprints, nets, and any reviewed distance
 limits to the project's `design_lint` policy. This example uses synthetic

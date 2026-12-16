@@ -25,9 +25,11 @@ from .pcb_pad_union_find import PcbPadUnionFind
 def _pad_center_distance_squared(
     first: PcbPadConnectivityObservation | None,
     second: PcbPadConnectivityObservation | None,
-    mode: Literal["nearest", "farthest"] = "nearest",
+    mode: Literal["nearest", "farthest", "single"] = "nearest",
 ) -> int | None:
     if first is None or second is None or not first.positions_nm or not second.positions_nm:
+        return None
+    if mode == "single" and (len(first.positions_nm) != 1 or len(second.positions_nm) != 1):
         return None
     distances = (
         (x1 - x2) ** 2 + (y1 - y2) ** 2
@@ -203,7 +205,21 @@ def pcb_decoupling_entries(
                 and supply_connected
                 and return_connected
             )
-            geometrically_mapped = distance_squared is not None
+            if requirement.pad_distance_mode == "single":
+                for role, pad in (
+                    ("IC supply", ic_supply),
+                    ("IC return", ic_return),
+                    ("capacitor supply", cap_supply),
+                    ("capacitor return", cap_return),
+                ):
+                    if pad is not None and len(pad.positions_nm) != 1:
+                        issues.append(
+                            f"{role} {pad.pad} has {len(pad.positions_nm)} native centers; "
+                            "single-center placement requires exactly one"
+                        )
+            geometrically_mapped = distance_squared is not None and (
+                requirement.pad_distance_mode != "single" or return_pad_distance_squared is not None
+            )
             eligible = electrically_mapped and geometrically_mapped
             if eligible:
                 assert distance_squared is not None

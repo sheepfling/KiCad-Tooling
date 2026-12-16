@@ -116,3 +116,27 @@ def test_candidate_reports_each_failed_authored_limit() -> None:
     accepted = pcb_decoupling_entries(mapping(control), observed)[0]
     assert accepted.status == "COMPLETE"
     assert accepted.candidates[0].issues == ()
+
+
+@pytest.mark.parametrize("endpoint", ("U1.1", "U1.2", "C1.1", "C1.2"))
+def test_single_center_mode_rejects_ambiguous_or_missing_centers(endpoint: str) -> None:
+    req = requirement().model_copy(update={"pad_distance_mode": "single"})
+    observed = snapshot()
+    assert pcb_decoupling_entries(mapping(req), observed)[0].status == "COMPLETE"
+    for positions in ((), ((0, 0), (500000, 0))):
+        altered = observed.model_copy(
+            update={
+                "pads": tuple(
+                    pad.model_copy(update={"positions_nm": positions})
+                    if pad.pad == endpoint
+                    else pad
+                    for pad in observed.pads
+                )
+            }
+        )
+        entry = pcb_decoupling_entries(mapping(req), altered)[0]
+        assert entry.status == "INCOMPLETE"
+        assert not entry.candidates[0].eligible
+        assert any(
+            endpoint in issue and "exactly one" in issue for issue in entry.candidates[0].issues
+        )

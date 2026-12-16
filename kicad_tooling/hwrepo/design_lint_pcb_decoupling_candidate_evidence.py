@@ -105,6 +105,8 @@ def project_pcb_decoupling_evidence(
             "distance_basis": (
                 "Maximum Euclidean distance across native physical centers for the mapped pad numbers"
                 if entry.pad_distance_mode == "farthest"
+                else "Euclidean distance between exactly one distinct native center per mapped pad number"
+                if entry.pad_distance_mode == "single"
                 else "Euclidean distance between native IC supply-pad center and native capacitor supply-pad center",
             ),
             "return_via_distance_basis": (
