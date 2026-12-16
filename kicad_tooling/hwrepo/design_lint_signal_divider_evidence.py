@@ -128,6 +128,8 @@ def project_signal_divider_evidence(
             if entry.calculated_acquisition_required_ns is None
             else f"{entry.calculated_acquisition_required_ns:g}",
         )
+    if entry.unmodeled_capacitors:
+        evidence["unmodeled_input_capacitors"] = entry.unmodeled_capacitors
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 

@@ -28805,6 +28805,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-594 — Guard acquisition estimates against unmodeled capacitors
+
+A recognized fitted two pin capacitor touching a mapped ADC tap makes the
+single pole acquisition estimate incomplete. DNP and unmapped budget controls
+remain quiet. The guard does not identify hidden or unrecognized capacitance.
+
 ## LINT-593 — Carry acquisition budgets through project gates
 
 Both project gates retain source-bound acquisition evidence for valid and

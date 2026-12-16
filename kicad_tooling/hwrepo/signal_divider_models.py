@@ -84,6 +84,7 @@ class SignalDividerCoverageEntry(StrictModel):
     acquisition_budget: SignalDividerAcquisitionBudget | None = None
     calculated_driving_resistance_maximum_ohms: ElectricalPositive | None = None
     calculated_acquisition_required_ns: ElectricalPositive | None = None
+    unmodeled_capacitors: tuple[Identifier, ...] = ()
     calculated_loaded_input_minimum_v: FiniteMeasure | None = None
     calculated_loaded_input_maximum_v: FiniteMeasure | None = None
     nominal_resistance_ohms: Mapping[Identifier, ElectricalPositive] = Field(default_factory=dict)

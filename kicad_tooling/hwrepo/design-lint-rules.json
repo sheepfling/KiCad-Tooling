@@ -12832,10 +12832,11 @@
       ],
       "limitations": [
         "The rule runs only for project-authored single-ended positive-source two-resistor maps; it does not infer dividers from resistor values, reference prefixes, net names, or symbol descriptions.",
-        "The nominal calculation assumes an unloaded input and ideal source. Optional signed receiver-current and resistive source bounds support a loaded DC interval. Tolerance-aware calculation requires explicit bounds and bases for both resistors. The tool does not independently verify authored inputs or model reactive source impedance, separate protection leakage, or full transient behavior. The optional acquisition budget uses authored capacitance, switch resistance and time constants for a single pole estimate.",
+        "The nominal calculation assumes an unloaded input and ideal source. Optional signed receiver-current and resistive source bounds support a loaded DC interval. Tolerance-aware calculation requires explicit bounds and bases for both resistors. The tool does not independently verify authored inputs or model reactive source impedance, separate protection leakage, or full transient behavior. The optional acquisition budget uses authored capacitance, switch resistance and time constants for a single pole estimate. Recognized fitted two pin capacitors touching the tap make this estimate incomplete.",
         "Only recognized direct fitted resistor branches on the mapped tap are treated as additional loading. Resistor arrays, alternate topologies, and unseen paths remain outside coverage; schematic net assignments do not prove PCB copper continuity."
       ],
       "fault_fixtures": [
+        "tests.test_signal_divider_acquisition_capacitors.test_input_capacitor_requires_a_separate_acquisition_model",
         "tests.test_signal_divider_acquisition_gates.test_acquisition_budget_reaches_project_gates",
         "tests.test_signal_divider_acquisition.test_acquisition_budget_checks_worst_case_time",
         "tests.test_signal_divider_driving_resistance.test_driving_limit_uses_worst_case_thevenin_resistance",
@@ -12849,6 +12850,7 @@
         "tests.test_signal_divider_native_fixture_lane.test_native_signal_divider_faults_and_control_are_source_bound"
       ],
       "valid_control_fixtures": [
+        "tests.test_signal_divider_acquisition_capacitors.test_input_capacitor_requires_a_separate_acquisition_model",
         "tests.test_signal_divider_acquisition_gates.test_acquisition_budget_reaches_project_gates",
         "tests.test_signal_divider_contract.test_exact_project_map_reports_valid_signal_divider_control",
         "tests.test_signal_divider_contract.test_authored_tolerance_bounds_keep_a_valid_input_range_inside_target",

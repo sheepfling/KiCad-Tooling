@@ -4223,8 +4223,9 @@ An optional `acquisition_budget` supplies maximum sampling capacitance in pF,
 maximum switch resistance in ohms, required time constants, available time in
 ns, and a reviewed basis. It requires source resistance bounds. The checker
 compares `(Rthevenin + Rswitch) * Csample * k` with the available time.
-This single pole estimate excludes charge kickback, external capacitance and
-amplifier dynamics. See [TI SBAA256B][sar-settling] for an example of the
+A recognized fitted two pin capacitor touching the tap makes the estimate
+incomplete. This single pole estimate excludes charge kickback and amplifier
+dynamics. See [TI SBAA256B][sar-settling] for an example of the
 related settling model; project requirements must supply the actual bounds.
 
 [sar-settling]: https://www.ti.com/lit/an/sbaa256b/sbaa256b.pdf

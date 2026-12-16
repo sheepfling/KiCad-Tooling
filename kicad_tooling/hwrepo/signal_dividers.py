@@ -12,6 +12,7 @@ from .component_source_identity import component_identity_issues
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
 from .resistor_paths import direct_resistors, resistance_ohms
+from .signal_divider_capacitors import unmodeled_divider_capacitors
 from .signal_divider_models import (
     SignalDividerCoverageEntry,
     SignalDividerCoverageReport,
@@ -154,6 +155,18 @@ def evaluate_signal_divider_requirement(
         issues.append(
             "Unmapped fitted resistors touch the divider input net and may load its nominal "
             "voltage: " + ", ".join(extra_input_resistors)
+        )
+        nets_valid = False
+
+    unmodeled_capacitors = (
+        unmodeled_divider_capacitors(requirement.input_net, observed, pins_by_net)
+        if requirement.acquisition_budget is not None
+        else ()
+    )
+    if unmodeled_capacitors:
+        issues.append(
+            "Unmodeled fitted capacitors touch the divider input; acquisition model "
+            "does not cover their effect: " + ", ".join(unmodeled_capacitors)
         )
         nets_valid = False
 
@@ -396,6 +409,7 @@ def evaluate_signal_divider_requirement(
         ),
         acquisition_budget=requirement.acquisition_budget,
         calculated_acquisition_required_ns=calculated_acquisition_ns,
+        unmodeled_capacitors=tuple(unmodeled_capacitors),
         calculated_loaded_input_minimum_v=calculated_loaded_minimum,
         calculated_loaded_input_maximum_v=calculated_loaded_maximum,
         source_minimum_v=requirement.minimum_source_voltage_v,

@@ -286,6 +286,8 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
         lines.append(f"    Source range: {entry.source_minimum_v:g}–{entry.source_maximum_v:g} V")
         lines.append(f"    Formula: {entry.formula}")
         lines.append(f"    Basis: {entry.basis}")
+        if entry.unmodeled_capacitors:
+            lines.append("    Unmodeled input capacitors: " + ", ".join(entry.unmodeled_capacitors))
         if entry.acquisition_budget is not None:
             budget = entry.acquisition_budget
             lines.append(
