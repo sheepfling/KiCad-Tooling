@@ -9502,6 +9502,8 @@ Set `return_pin` to check the exact IC return pin against `return_net`.
 The pin must belong to the IC and differ from the supply pin. A missing or
 misassigned return prevents the capacitance comparison. The field is optional
 and does not infer which IC return pin should be used.
+Set `expected_return_function` to also bind the native return-pin function.
+This field requires `return_pin`.
 
 The requirement may specify `expected_ic_part_id` to bind the IC supply
 requirement to the exact native `PART_ID`. A missing or different ID prevents

@@ -155,6 +155,13 @@ def review_ic_decoupling_requirement(
         )
         if return_issue is not None:
             issues.append(return_issue)
+        if requirement.expected_return_function is not None:
+            function = lookup_unique_casefold(observed.pin_functions, requirement.return_pin)
+            if function != requirement.expected_return_function:
+                issues.append(
+                    f"{requirement.return_pin} function is {function or 'missing'}; "
+                    f"expected {requirement.expected_return_function}"
+                )
 
     dnp = {reference.casefold() for reference in observed.dnp_components}
     if requirement.ic_reference.casefold() in dnp:
@@ -341,6 +348,8 @@ def ic_decoupling_map_sha256(requirements: IcDecouplingMap) -> str:
             excluded["requirements"][index]["expected_power_function"] = True
         if requirement.return_pin is None:
             excluded["requirements"][index]["return_pin"] = True
+        if requirement.expected_return_function is None:
+            excluded["requirements"][index]["expected_return_function"] = True
         for cap_index, cap in enumerate(requirement.capacitors):
             fields = excluded["requirements"][index]["capacitors"].setdefault(cap_index, set())
             if cap.capacitance_bounds is None:
