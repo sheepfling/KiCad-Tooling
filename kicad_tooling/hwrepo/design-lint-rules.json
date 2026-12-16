@@ -16063,6 +16063,7 @@
         "A named supply pin does not establish a decoupling requirement. Review the device documentation and record a requirement or an exclusion."
       ],
       "fault_fixtures": [
+        "tests.test_verify_ic_decoupling_project_minimum.test_unreviewed_supply_pin_project_policy",
         "tests.test_ic_decoupling_coverage.test_named_supply_pin_requires_review",
         "tests.test_ic_decoupling_coverage_native.test_native_ic_decoupling_coverage"
       ],

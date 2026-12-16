@@ -242,3 +242,71 @@ def test_unverifiable_authored_minimum_remains_reviewable(
     finding = _finding(report)
     assert finding.mode == "review"
     assert expected_issue in " ".join(finding.evidence["mapping_issues"])
+
+
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize("expected_function, fault", (("VDD", False), ("VDDIO", True)))
+def test_reviewed_supply_function_reaches_project_gates(
+    synthetic_project: Path, gate: ProjectGate, expected_function: str, fault: bool
+) -> None:
+    mapping = ic_decoupling_map()
+    requirement = mapping.requirements[0].model_copy(
+        update={"expected_power_function": expected_function}
+    )
+    _set_decoupling_map(
+        synthetic_project, mapping.model_copy(update={"requirements": (requirement,)})
+    )
+    report = _run_gate(
+        synthetic_project,
+        gate=gate,
+        observed=ic_decoupling_netlist(("100nF",)),
+        output_name=f"ic-function-{gate}-{expected_function}",
+    )
+    findings = [item for item in report.findings if item.rule_id == RULE_ID]
+    assert len(findings) == int(fault)
+    receipt = next(item for item in report.mapped_check_runs if item.rule_id == RULE_ID)
+    assert receipt.status == "EVALUATED"
+    assert receipt.netlist_sha256 == report.netlist_sha256
+    assert receipt.finding_count == int(fault)
+    if fault:
+        assert "U1.1 function" in " ".join(findings[0].evidence["mapping_issues"])
+
+
+@pytest.mark.design_lint_rule(rule_id="power.ic_decoupling_pin_unreviewed")
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize("decision", ("review", "block", "off", "ignore"))
+def test_unreviewed_supply_pin_project_policy(
+    synthetic_project: Path, gate: ProjectGate, decision: PolicyDecision
+) -> None:
+    from tests.design_lint_fixtures.ic_decoupling_coverage import ic_decoupling_supply_netlist
+
+    rule = "power.ic_decoupling_pin_unreviewed"
+    observed = ic_decoupling_supply_netlist()
+    ignores: tuple[DesignLintIgnore, ...] = ()
+    if decision == "ignore":
+        baseline = _run_gate(
+            synthetic_project, gate="verify", observed=observed, output_name="coverage-baseline"
+        )
+        finding = next(item for item in baseline.findings if item.rule_id == rule)
+        ignores = (
+            DesignLintIgnore(
+                rule_id=rule, fingerprint=finding.fingerprint, reason="Synthetic reviewed exception"
+            ),
+        )
+    set_component_peer_rule_policy(
+        synthetic_project,
+        rule_id=rule,
+        mode=None if decision == "ignore" else decision,
+        ignores=ignores,
+        reason="Synthetic supply coverage disposition",
+    )
+    report = _run_gate(
+        synthetic_project, gate=gate, observed=observed, output_name=f"coverage-{gate}-{decision}"
+    )
+    finding = next(item for item in report.findings if item.rule_id == rule)
+    assert finding.mode == ("review" if decision == "ignore" else decision)
+    assert finding.disposition == (
+        "IGNORED" if decision == "ignore" else "RULE_OFF" if decision == "off" else "OPEN"
+    )
+    if decision == "block":
+        assert report.status == "FAIL"

@@ -28809,6 +28809,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-641 — Verify IC decoupling policy at project gates
+
+Exercise reviewed IC supply functions and unreviewed supply-pin decisions
+through project verify and check_all. Verify source-bound execution receipts
+and review, block, off and exact-ignore dispositions using synthetic netlists.
+
 ## LINT-640 — Check reviewed capacitor pin orientation
 
 Optional native power-side and return-side function constraints detect a
