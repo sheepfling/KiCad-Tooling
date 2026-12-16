@@ -81,7 +81,8 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
                     return_pad="C1.2",
                 ),
             ),
-            selection="any",
+            selection="minimum",
+            minimum_capacitors=1,
             max_distance_um=1000,
             max_return_via_distance_um=1000,
             min_return_vias_within_distance=1,
@@ -283,6 +284,7 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
         )
         decoupling_entry = mcp.pcb_decoupling.entries[0]
         self.assertEqual(decoupling_entry.pad_distance_mode, "single")
+        self.assertEqual(decoupling_entry.minimum_capacitors, 1)
         self.assertEqual(decoupling_entry.return_via_kinds, ("through",))
         self.assertEqual(decoupling_entry.return_via_spans, (("B.Cu", "F.Cu"),))
         self.assertEqual(decoupling_entry.candidates[0].nearby_return_via_ids, ("e" * 64,))
