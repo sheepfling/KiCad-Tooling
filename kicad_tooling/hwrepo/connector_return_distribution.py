@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
+from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageEntry, ConnectorCoverageReport
 from .connector_peer_pin_models import ConnectorPinRole
 from .connector_return_distribution_models import (
@@ -207,6 +208,7 @@ def scan_connector_return_distribution_map(
         )
 
     dnp = {ref.casefold() for ref in observed.dnp_components}
+    current = source_matched_connector_pin_evidence(observed, connector_coverage)
     rows: list[tuple[ConnectorReturnDistributionRequirement, ConnectorReturnDistributionEntry]] = []
     for requirement in requirement_map.requirements:
         matching = tuple(
@@ -237,6 +239,16 @@ def scan_connector_return_distribution_map(
                     ("A required connector is marked DNP in the native netlist",),
                 )
                 if connector.reference.casefold() in dnp
+                else _incomplete_entry(
+                    requirement,
+                    connector,
+                    ("Connector mapping does not match the current native netlist",),
+                )
+                if connector.status == "COVERED"
+                and (
+                    not connector.mapped_pins
+                    or any(current.get(pin.component_pin) != pin for pin in connector.mapped_pins)
+                )
                 else _entry(requirement, connector)
             )
             rows.append((requirement, entry))

@@ -9,12 +9,32 @@ from kicad_tooling.hwrepo.connector_return_distribution_models import (
     ConnectorReturnDistributionMap,
     ConnectorReturnDistributionRequirement,
 )
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from tests.design_lint_fixtures.connector_return_distribution import (
     connector_coverage,
     observed_link,
 )
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.return_path_lint]
+
+
+def _two_connector_source(second_return: str) -> NetlistContract:
+    first = observed_link(("signal", "return"))
+    nets = dict(first.nets)
+    nets["NET_01"] = (*nets["NET_01"], "J2.1")
+    nets[second_return] = (*nets.get(second_return, ()), "J2.2")
+    return first.model_copy(
+        update={
+            "nets": nets,
+            "component_symbols": {**first.component_symbols, "J2": first.component_symbols["J1"]},
+            "component_pin_numbers": {**first.component_pin_numbers, "J2": ("1", "2")},
+            "pin_functions": {
+                **first.pin_functions,
+                "J2.1": first.pin_functions["J1.1"],
+                "J2.2": first.pin_functions["J1.2"],
+            },
+        }
+    )
 
 
 @pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
@@ -60,7 +80,7 @@ def test_different_interfaces_share_only_when_grouped(shared: bool, grouped: boo
         requirements,
         coverage.model_copy(update={"entries": (first, second)}),
         "e" * 64,
-        observed_link(("signal", "return")),
+        _two_connector_source("NET_02" if shared else "SERIAL_RETURN"),
     )
     expected = "INCOMPLETE" if not grouped else "COMPLETE" if shared else "OUT_OF_RANGE"
     assert tuple(entry.status for entry in report.entries) == (expected, expected)
@@ -100,7 +120,7 @@ def test_expected_shared_connector_inventory(expected: tuple[str, ...]) -> None:
         ConnectorReturnDistributionMap(requirements=(requirement,)),
         coverage.model_copy(update={"entries": (first, second)}),
         "e" * 64,
-        observed_link(("signal", "return")),
+        _two_connector_source("NET_02"),
     )
     missing = ("J3",) if "J3" in expected else ()
     assert all(entry.missing_shared_connectors == missing for entry in report.entries)

@@ -42,3 +42,17 @@ def test_required_connector_population_controls_return_coverage(dnp: bool) -> No
         observed_override=observed,
     )
     assert any(item.rule_id == "connector.return_distribution" for item in report.findings) == dnp
+
+
+def test_stale_connector_map_cannot_satisfy_return_requirement() -> None:
+    roles = ("signal", "return")
+    observed = observed_link(roles)
+    coverage = connector_coverage(roles, observed=observed)
+    changed = observed.model_copy(update={"nets": {"NET_01": ("J1.1",), "NEW": ("J1.2",)}})
+    scan = scan_connector_return_distribution_map(
+        distribution_map(minimum_signal_pin_count=1), coverage, "e" * 64, changed
+    )
+    (entry,) = scan.entries
+    assert entry.status == "INCOMPLETE"
+    assert "current native netlist" in entry.issues[0]
+    assert not entry.connected_return_pins

@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-611 — Revalidate return mappings before counting contacts
+
+Return distribution now compares each covered connector's pin evidence with
+the current native netlist before counting contacts. A stale symbol, pin
+function, electrical type or assignment leaves the requirement incomplete.
+Synthetic controls exercise changed assignments and current shared groups.
+
 ## LINT-610 — Exclude unpopulated connectors from required return paths
 
 The authored return-distribution check now marks a required DNP connector
