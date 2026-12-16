@@ -16054,12 +16054,12 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For fitted ICs named in a configured decoupling map, report each native power_in pin with a recognized supply function that has neither a mapped requirement nor a reasoned exclusion.",
+      "predicate": "For fitted ICs named in a configured decoupling map, report missing or ambiguous pin inventory, incomplete supply metadata, stale exclusions, and recognized native power_in pins without a mapped requirement or reasoned exclusion.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
-        "Only ICs already present in the project map and explicitly recognized supply functions are examined. Unmapped ICs and missing metadata remain outside this check.",
+        "Only ICs already present in the project map are examined. Supply recognition is limited to supported function names and native power-input types.",
         "A named supply pin does not establish a decoupling requirement. Review the device documentation and record a requirement or an exclusion."
       ],
       "fault_fixtures": [

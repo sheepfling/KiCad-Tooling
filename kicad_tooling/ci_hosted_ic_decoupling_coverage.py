@@ -68,3 +68,14 @@ def verify_native_ic_decoupling_coverage(observed: NetlistContract, netlist_sha2
         ]
         if len(findings) != count or (count and findings[0].evidence["power_pin"] != ("U1.2",)):
             raise ValueError("Native IC supply-pin coverage differs from the authored control")
+
+    missing_types = dict(observed.pin_electrical_types)
+    missing_types.pop("U1.2", None)
+    missing = observed.model_copy(update={"pin_electrical_types": missing_types})
+    incomplete_coach = coach.model_copy(update={"observed": missing})
+    report = evaluate("synthetic", incomplete_coach, DesignLintPolicy(ic_decoupling_map=mapping))
+    findings = [
+        item for item in report.findings if item.rule_id == "power.ic_decoupling_pin_unreviewed"
+    ]
+    if len(findings) != 1 or "electrical-type" not in findings[0].evidence["coverage_reason"][0]:
+        raise ValueError("Native supply function without electrical type must request review")

@@ -77,3 +77,44 @@ def test_exclusion_does_not_hide_changed_native_function() -> None:
         DesignLintPolicy(ic_decoupling_map=mapping),
     )
     assert any(item.rule_id == RULE for item in report.findings)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+@pytest.mark.parametrize("missing", ("function", "type"))
+def test_missing_supply_metadata_requests_review(missing: str) -> None:
+    observed = ic_decoupling_supply_netlist()
+    functions = dict(observed.pin_functions)
+    kinds = dict(observed.pin_electrical_types)
+    if missing == "function":
+        functions.pop("U1.2")
+    else:
+        kinds.pop("U1.2")
+    observed = observed.model_copy(
+        update={"pin_functions": functions, "pin_electrical_types": kinds}
+    )
+    report = evaluate(
+        "synthetic", coach(observed), DesignLintPolicy(ic_decoupling_map=ic_decoupling_map())
+    )
+    finding = next(item for item in report.findings if item.rule_id == RULE)
+    assert finding.evidence["power_pin"] == ("U1.2",)
+    assert "native" in finding.evidence["coverage_reason"][0].casefold()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+@pytest.mark.parametrize("inventory", ((), ("1", "1"), ("1", "2")))
+def test_missing_or_ambiguous_inventory_requests_review(inventory: tuple[str, ...]) -> None:
+    observed = ic_decoupling_supply_netlist().model_copy(
+        update={
+            "component_pin_numbers": {"U1": inventory}
+            if not inventory
+            else {"U1": inventory}
+            if inventory == ("1", "1")
+            else {"U1": inventory, "u1": ("1", "2")}
+        }
+    )
+    report = evaluate(
+        "synthetic", coach(observed), DesignLintPolicy(ic_decoupling_map=ic_decoupling_map())
+    )
+    findings = [item for item in report.findings if item.rule_id == RULE]
+    assert len(findings) == 1
+    assert "inventory" in findings[0].evidence["coverage_reason"][0]

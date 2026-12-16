@@ -9453,8 +9453,11 @@ For ICs already named in the map, `power.ic_decoupling_pin_unreviewed`
 reviews additional native power-input pins with recognized supply functions.
 Record a requirement for each applicable pin or add an `excluded_pins` entry
 with `pin`, `expected_function`, and a reviewed `basis`. A changed function
-reopens review. Unmapped ICs and unrecognized or missing metadata are outside
-this heuristic. A supply name alone cannot establish a decoupling requirement.
+reopens review. Missing or ambiguous IC pin inventories, missing function names on native
+power inputs, and missing electrical types
+on recognized supply functions also request review. Unmapped ICs and
+unrecognized functions remain outside this heuristic. A supply name alone cannot
+establish a decoupling requirement.
 
 Each capacitor may specify `retained_capacitance_fraction` between 0 and 1
 (exclusive of 0). The check multiplies its nominal value by that authored

@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-638 — Review incomplete IC supply-pin metadata
+
+Configured IC decoupling coverage now requests review for missing or ambiguous
+IC pin inventories, when an unmapped native
+power input lacks a usable function, or a recognized supply function lacks
+electrical-type evidence. No electrical requirement is inferred.
+
 ## LINT-637 — Review omitted mapped IC supply pins
 
 Review recognized native power-input functions on already mapped ICs when no

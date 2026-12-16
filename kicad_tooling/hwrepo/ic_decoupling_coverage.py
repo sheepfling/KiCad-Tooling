@@ -33,13 +33,26 @@ def unmapped_ic_decoupling_pins(
     mapped = {item.power_pin.casefold() for item in mapping.requirements}
     exclusions = {item.pin.casefold(): item.expected_function for item in mapping.excluded_pins}
     references = {item.ic_reference for item in mapping.requirements}
+    mapped_pin_by_reference: dict[str, str] = {}
+    for item in sorted(mapping.requirements, key=lambda item: item.power_pin.casefold()):
+        mapped_pin_by_reference.setdefault(item.ic_reference.casefold(), item.power_pin)
+    missing_inventory: set[str] = set()
     dnp = {reference.casefold() for reference in observed.dnp_components}
     found: list[UnmappedIcSupplyPin] = []
     for reference in sorted(references, key=str.casefold):
         if reference.casefold() in dnp:
             continue
         inventory = lookup_unique_casefold(observed.component_pin_numbers, reference)
-        if inventory is None:
+        if not inventory or len({number.casefold() for number in inventory}) != len(inventory):
+            missing_inventory.add(reference.casefold())
+            found.append(
+                UnmappedIcSupplyPin(
+                    reference,
+                    mapped_pin_by_reference[reference.casefold()],
+                    "unknown",
+                    "Native IC pin inventory is missing or ambiguous",
+                )
+            )
             continue
         for number in sorted(inventory, key=str.casefold):
             pin = f"{reference}.{number}"
@@ -47,7 +60,28 @@ def unmapped_ic_decoupling_pins(
                 continue
             kind = lookup_unique_casefold(observed.pin_electrical_types, pin)
             function = lookup_unique_casefold(observed.pin_functions, pin)
-            if kind is None or kind.casefold() != "power_in" or function is None:
+            if kind is None:
+                if function is not None and (
+                    power_function_key(function) is not None
+                    or power_function_key(re.sub(r"[0-9]+$", "", function)) is not None
+                ):
+                    found.append(
+                        UnmappedIcSupplyPin(
+                            reference,
+                            pin,
+                            function,
+                            "Supply function lacks native electrical-type evidence",
+                        )
+                    )
+                continue
+            if kind.casefold() != "power_in":
+                continue
+            if function is None or not function.strip() or function == "~":
+                found.append(
+                    UnmappedIcSupplyPin(
+                        reference, pin, "unknown", "Native power input lacks a usable function name"
+                    )
+                )
                 continue
             if exclusions.get(pin.casefold()) == function:
                 continue
@@ -59,7 +93,7 @@ def unmapped_ic_decoupling_pins(
     for exclusion in mapping.excluded_pins:
         pin = exclusion.pin
         reference, _, number = pin.rpartition(".")
-        if reference.casefold() in dnp:
+        if reference.casefold() in dnp or reference.casefold() in missing_inventory:
             continue
         inventory = lookup_unique_casefold(observed.component_pin_numbers, reference)
         function = lookup_unique_casefold(observed.pin_functions, pin)
