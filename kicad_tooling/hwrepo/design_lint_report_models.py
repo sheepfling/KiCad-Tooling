@@ -177,6 +177,7 @@ class DesignLintReport(StrictModel):
                 else self.connector_coverage.interface_catalog_sha256
             ),
             pcb_component_inventory=self.pcb_component_inventory,
+            pcb_thermal_via_coverage=self.pcb_thermal_via_coverage,
             control_input_bias_coverage=self.control_input_bias_coverage,
             i2c_pullup_heuristic_coverage=self.i2c_pullup_heuristic_coverage,
             pcb_rf_module_antenna_coverage=self.pcb_rf_module_antenna_coverage,

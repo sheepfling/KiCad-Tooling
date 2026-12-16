@@ -12,6 +12,7 @@ from .design_lint_pcb_required_fitted_reference_report import (
     validate_required_fitted_reference_findings,
 )
 from .design_lint_report_return_distribution_validation import validate_return_distribution_findings
+from .design_lint_thermal_via_report import validate_thermal_via_findings
 from .external_protection_models import (
     ExternalProtectionCoverageReport,
     external_protection_netlist_binding_issue,
@@ -21,6 +22,7 @@ from .i2c_pullup_models import I2cPullupHeuristicCoverage
 from .model_primitives import Digest, Identifier, RepositoryPath
 from .pcb_component_inventory_models import PcbComponentInventoryCoverageReport
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
+from .pcb_thermal_via_models import PcbThermalViaCoverageReport
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 from .rc_filter_models import RcFilterCoverageReport
 from .regulator_feedback_models import RegulatorFeedbackCoverageReport
@@ -47,6 +49,7 @@ def validate_source_bound_evidence(
     i2c_pullup_heuristic_coverage: I2cPullupHeuristicCoverage,
     pcb_rf_module_antenna_coverage: PcbRfModuleAntennaCoverageReport,
     pcb_touch_pad_clearance_coverage: PcbTouchPadClearanceCoverageReport,
+    pcb_thermal_via_coverage: PcbThermalViaCoverageReport,
     mapped_check_runs: tuple[DesignLintMappedCheckRun, ...],
     signal_divider_coverage: SignalDividerCoverageReport | None = None,
 ) -> None:
@@ -217,6 +220,8 @@ def validate_source_bound_evidence(
         )
         if actual_touch_clearance_findings != expected_touch_clearance_findings:
             raise ValueError("Touch-pad clearance findings must match source-bound coverage rows")
+    if findings_complete:
+        validate_thermal_via_findings(pcb_thermal_via_coverage, findings)
     run_ids = [item.rule_id for item in mapped_check_runs]
     if len(run_ids) != len(set(run_ids)):
         raise ValueError("Mapped-check execution entries must use unique rule IDs")
