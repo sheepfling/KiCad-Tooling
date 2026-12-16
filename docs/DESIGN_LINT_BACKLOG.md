@@ -28805,6 +28805,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-595 — Verify the acquisition capacitor guard in native KiCad
+
+The signal divider native lane now includes a fitted tap capacitor fault.
+Repeated exports must retain its identity and mark the acquisition estimate
+incomplete on both supported KiCad versions.
+
 ## LINT-594 — Guard acquisition estimates against unmodeled capacitors
 
 A recognized fitted two pin capacitor touching a mapped ADC tap makes the

@@ -34,6 +34,7 @@ FIXTURES = MappingProxyType(
         "control": "signal-divider-native/control.kicad_sch",
         "value-fault": "signal-divider-native/value-fault.kicad_sch",
         "split-tap-fault": "signal-divider-native/split-tap-fault.kicad_sch",
+        "tap-capacitor-fault": "signal-divider-native/tap-capacitor-fault.kicad_sch",
     }
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
@@ -41,6 +42,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
         "control": "d3d6187c851d42f8df539f2d31e285a6e134bb1207b1adf87d69e4efe7000202",
         "value-fault": "927bd13fd05e173f6e2d2e11550a1abe0eec25ec551cbc21669079c9b209e1ff",
         "split-tap-fault": "ef0e1dab588b49abaf79eaa4ca6614869c01ba2079c231e93fd0c7ea7e3d7f61",
+        "tap-capacitor-fault": "9788fb89c1b55c1dc81bcd95e556a01a64f3fababd3523db36b2ce3473017dca",
     }
 )
 EXPECTED_SUBJECTS = MappingProxyType(
@@ -48,6 +50,7 @@ EXPECTED_SUBJECTS = MappingProxyType(
         "control": None,
         "value-fault": "U1: mapped signal-input divider",
         "split-tap-fault": "U1: mapped signal-input divider",
+        "tap-capacitor-fault": "U1: mapped signal-input divider",
     }
 )
 
@@ -133,6 +136,7 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
         "signal-divider-fixture/control",
         "signal-divider-fixture/value-fault",
         "signal-divider-fixture/split-tap-fault",
+        "signal-divider-fixture/tap-capacitor-fault",
     }
     native = results["signal-divider-fixture/native-export"]
     assert native["status"] == "PASS"
@@ -176,6 +180,11 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     split_fault = reports["split-tap-fault"].signal_divider_coverage.entries[0]
     assert split_fault.status == "INCOMPLETE"
     assert split_fault.pin_nets["R2.1"] == ("ADC_OTHER",)
+
+    cap_fault = reports["tap-capacitor-fault"].signal_divider_coverage.entries[0]
+    assert cap_fault.status == "INCOMPLETE"
+    assert cap_fault.unmodeled_capacitors == ("C1",)
+    assert cap_fault.calculated_acquisition_required_ns is None
 
     for case in FIXTURES:
         result = results[f"signal-divider-fixture/{case}"]

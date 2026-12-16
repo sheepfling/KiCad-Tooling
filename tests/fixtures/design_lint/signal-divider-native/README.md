@@ -24,3 +24,6 @@ KICAD_RUN_NATIVE_SIGNAL_DIVIDER_FIXTURES=1 \
   tests/test_signal_divider_native_fixture_lane.py \
   -m 'design_lint and interface_lint and native_kicad'
 ```
+
+The tap-capacitor fault adds a fitted 1 nF capacitor at the ADC input.
+The single pole acquisition model must report incomplete coverage.
