@@ -28805,6 +28805,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-593 — Carry acquisition budgets through project gates
+
+Both project gates retain source-bound acquisition evidence for valid and
+exceeded budgets. The focused project cases exercise the same reviewed
+parameters used by the mapped divider calculation.
+
 ## LINT-592 — Check a reviewed acquisition budget
 
 An optional single pole acquisition model combines maximum Thevenin and

@@ -12836,6 +12836,7 @@
         "Only recognized direct fitted resistor branches on the mapped tap are treated as additional loading. Resistor arrays, alternate topologies, and unseen paths remain outside coverage; schematic net assignments do not prove PCB copper continuity."
       ],
       "fault_fixtures": [
+        "tests.test_signal_divider_acquisition_gates.test_acquisition_budget_reaches_project_gates",
         "tests.test_signal_divider_acquisition.test_acquisition_budget_checks_worst_case_time",
         "tests.test_signal_divider_driving_resistance.test_driving_limit_uses_worst_case_thevenin_resistance",
         "tests.test_signal_divider_source_resistance.test_source_resistance_changes_the_reviewed_voltage",
@@ -12848,6 +12849,7 @@
         "tests.test_signal_divider_native_fixture_lane.test_native_signal_divider_faults_and_control_are_source_bound"
       ],
       "valid_control_fixtures": [
+        "tests.test_signal_divider_acquisition_gates.test_acquisition_budget_reaches_project_gates",
         "tests.test_signal_divider_contract.test_exact_project_map_reports_valid_signal_divider_control",
         "tests.test_signal_divider_contract.test_authored_tolerance_bounds_keep_a_valid_input_range_inside_target",
         "tests.test_signal_divider_contract.test_tolerance_range_with_outward_rounded_authored_bounds_is_inclusive",
