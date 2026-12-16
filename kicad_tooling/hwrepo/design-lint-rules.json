@@ -16130,6 +16130,7 @@
         "tests.test_ic_rail_capacitor_native_fixture_lane.test_missing_capacitor_and_controls_export_repeatably"
       ],
       "valid_control_fixtures": [
+        "tests.test_ic_decoupling_return_parity.test_return_pin_parity",
         "tests.test_ic_decoupling_return_pin.test_reviewed_ic_return_assignment",
         "tests.test_ic_decoupling_polarity.test_reviewed_capacitor_polarity",
         "tests.test_ic_decoupling_pin_function.test_reviewed_supply_function",
