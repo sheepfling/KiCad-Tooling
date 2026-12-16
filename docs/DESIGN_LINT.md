@@ -10527,3 +10527,14 @@ Power symbols and DNP components do not count. Unknown or ambiguous peer
 metadata suppresses the prompt. Connector-only distribution and off-board
 connections can be intentional. The rule defaults to REVIEW and cannot prove
 voltage, copper continuity, or required electrical intent.
+
+## Review power-input-only nets
+
+`component.power_inputs_without_source_peer` requests review when a native
+net contains at least two fitted internal `power_in` pins and no other fitted
+physical endpoint. DNP parts and power symbols do not count. Unknown metadata,
+ambiguous assignments and connector peers suppress the prompt. An external
+supply or an intentionally isolated reference may be valid. The default is
+REVIEW and the project can override the rule or ignore an exact fingerprint.
+
+[Power input-only native control](../tests/fixtures/design_lint/power-input-only-net-native/README.md)

@@ -2,6 +2,40 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "component.power_inputs_without_source_peer",
+      "title": "Power-input-only net lacks another fitted endpoint",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "theme": "components",
+      "evidence_adapter": "Native KiCad XML netlist and fitted pin inventory",
+      "predicate": "A net contains at least two fitted internal native power_in pins and no other fitted physical pin. DNP and power symbols are ignored; unknown, connector, or ambiguous peers prevent the prompt.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "External supplies and intentionally isolated references can be valid. This check does not establish source intent or copper continuity."
+      ],
+      "fault_fixtures": [
+        "tests.test_component_power_input_groups.test_power_input_only_net_requests_review",
+    "tests.test_component_power_input_groups_native.test_native_power_input_group_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_component_power_input_groups.test_fitted_source_or_passive_peer_is_quiet",
+    "tests.test_component_power_input_groups_native.test_native_power_input_group_fault_and_control"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_component_power_input_groups.test_order_and_net_names_do_not_change_grouping"
+      ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_power_input_groups.py#power_input_only_nets"
+      ],
+      "implementation_owner": "kicad_tooling/hwrepo/component_power_input_groups.py#power_input_only_nets"
+    },
+    {
       "rule_id": "component.power_input_without_physical_peer",
       "title": "Assigned internal power input lacks a fitted physical peer",
       "status": "active",
