@@ -29306,6 +29306,11 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-675 — Review unknown LED resistor branches
+
+An unparsed fitted resistor on a mapped LED path makes the current estimate
+incomplete. Synthetic controls distinguish DNP and unrelated branches.
+
 ## LINT-674 — Review unknown oscillator resistor bypasses
 
 An unparsed fitted two-pin resistor directly across the mapped series

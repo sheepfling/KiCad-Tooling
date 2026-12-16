@@ -16,6 +16,7 @@ from .led_current_models import (
 )
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
+from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
 
 
@@ -188,6 +189,26 @@ def evaluate_led_current_requirement(
             or {item.first_net.casefold(), item.second_net.casefold()} <= tracked_nets
         )
     )
+    unknown_resistors = tuple(
+        sorted(
+            {
+                reference
+                for net in (
+                    requirement.source_net,
+                    requirement.led_side_net,
+                    requirement.return_net,
+                )
+                for reference in unparsed_resistors_on_net(
+                    observed,
+                    net,
+                    other_nets=None if net == requirement.led_side_net else frozenset(tracked_nets),
+                )
+                if reference.casefold() != mapped_resistor
+            },
+            key=str.casefold,
+        )
+    )
+    extra_resistors = tuple(sorted(set(extra_resistors) | set(unknown_resistors), key=str.casefold))
     if extra_resistors:
         issues.append(
             "Unmapped fitted resistors touch the mapped LED path and can change its current: "
