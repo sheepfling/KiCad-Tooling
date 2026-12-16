@@ -304,6 +304,12 @@ def test_unreviewed_supply_pin_project_policy(
         synthetic_project, gate=gate, observed=observed, output_name=f"coverage-{gate}-{decision}"
     )
     finding = next(item for item in report.findings if item.rule_id == rule)
+    receipt = next(item for item in report.mapped_check_runs if item.rule_id == rule)
+    assert receipt.status == "EVALUATED"
+    assert receipt.netlist_sha256 == report.netlist_sha256
+    assert receipt.map_sha256 is not None
+    assert receipt.finding_count == 1
+    assert receipt.mode == finding.mode
     assert finding.mode == ("review" if decision == "ignore" else decision)
     assert finding.disposition == (
         "IGNORED" if decision == "ignore" else "RULE_OFF" if decision == "off" else "OPEN"
