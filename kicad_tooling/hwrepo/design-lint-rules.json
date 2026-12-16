@@ -266,12 +266,16 @@
         "A mapped contact pair intentionally unused by the design should not be included in the active stateful-contact requirement. This check does not infer that every mechanical switch contact must be wired."
       ],
       "fault_fixtures": [
+        "tests.test_verify_connector_stateful_contacts.test_shorted_stateful_contacts_reach_project_gates",
+        "tests.test_verify_connector_stateful_contacts.test_stateful_contact_project_policy",
         "tests.test_connector_stateful_contacts.test_hardwired_stateful_contacts_are_reviewed",
         "tests.test_connector_stateful_contacts.test_unassigned_mapped_stateful_contact_is_reviewed",
         "tests.test_connector_stateful_contacts.test_exact_part_identity_mismatch_is_visible_as_stale_map_evidence",
         "tests.test_connector_stateful_contacts.test_native_stateful_contact_fault_and_control_are_repeatable"
       ],
       "valid_control_fixtures": [
+        "tests.test_verify_connector_stateful_contacts.test_stateful_contact_controls_are_quiet",
+        "tests.test_verify_connector_stateful_contacts.test_stateful_contact_project_policy",
         "tests.test_connector_stateful_contacts.test_distinct_assigned_stateful_contacts_are_quiet",
         "tests.test_connector_stateful_contacts.test_audio_jack_like_symbol_is_not_inferred_without_a_project_map",
         "tests.test_connector_stateful_contacts.test_dnp_connector_is_not_treated_as_a_fitted_contact_fault",

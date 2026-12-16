@@ -9918,3 +9918,16 @@ KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest -q \
 [lint-463-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-power-output-unanchored-open-native/README.md
 [lint-466-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-power-output-unanchored-divergence-native/README.md
 [lint-464-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-signal-unanchored-open-native/README.md
+
+### Stateful connector contacts in project gates
+
+The project-authored contact map is read from the design lint policy. Both
+project gates retain its source-bound finding and policy disposition. A
+separate net for each contact is a schematic condition; review the exact
+part's contact table to establish the physical behavior.
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test python -I -m pytest \
+  tests/test_verify_connector_stateful_contacts.py \
+  -m 'design_lint and connector_lint and interface_lint and design_lint_rule(rule_id="connector.stateful_contact_topology_mismatch")'
+```

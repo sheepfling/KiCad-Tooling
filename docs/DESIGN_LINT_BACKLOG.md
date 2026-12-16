@@ -28786,6 +28786,26 @@ acceptance threads while new lint features proceed:
   Set `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the digest-pinned Docker
   lane.
 
+## LINT-545 — Carry stateful connector contact maps through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  default-REVIEW `connector.stateful_contact_topology_mismatch` rule.
+- **Gap and change:** Exercise `verify` and `check_all` with a project-authored
+  synthetic contact map. Check a permanently shorted pair, distinct-contact
+  and DNP controls, exact policy and netlist digests, and REVIEW/BLOCK/OFF
+  and exact-ignore decisions.
+- **Limits:** The project must independently verify the exact part identity
+  and contact states. Distinct schematic nets do not prove mechanical
+  operation, physical wiring, or PCB continuity.
+- **Verification (local):** The direct, gate, selector and architecture slice
+  passed 51 tests with two native tests skipped; the two native Docker cases
+  then passed on KiCad 10.0.0 and 10.0.5. The predicate and default are unchanged.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.stateful_contact_topology_mismatch")`
+  with `design_lint`, `connector_lint`, `interface_lint`, and `evidence_lint`.
+  Set `KICAD_TEMPLATE_ROOT` for project gates and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the native lane.
+
 ## LINT-544 — Carry connector comparison-scope review through project gates
 
 - **Priority and status:** P1 source-bound project-gate coverage for the existing

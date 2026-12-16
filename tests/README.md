@@ -526,6 +526,15 @@ KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -B -m pytest -q \
   -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.unconnected_power_output")'
 ```
 
+Stateful connector contact project gates exercise shorted contacts, distinct
+contacts, DNP and project policy:
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -B -m pytest -q \
+  tests/test_verify_connector_stateful_contacts.py \
+  -m 'design_lint and connector_lint and interface_lint and design_lint_rule(rule_id="connector.stateful_contact_topology_mismatch")'
+```
+
 Connector comparison-scope project gates exercise reviewed singleton scopes,
 shared scopes, incomplete scopes and project policy:
 
