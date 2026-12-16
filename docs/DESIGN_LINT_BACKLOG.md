@@ -28805,6 +28805,15 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-565 — Require a common net for a configured return minimum
+
+- **Change:** Optionally require the connected-return minimum on one exact
+  schematic net. Retain per-net contact membership in findings.
+- **Limits:** This applies within each connector and does not establish PCB
+  continuity. The option requires a positive connected-return minimum.
+- **Verification:** Synthetic split/shared controls and project gates cover
+  the option and its evidence.
+
 ## LINT-564 — Restrict connected returns to reviewed nets
 
 - **Change:** An optional list of exact allowed net names restricts which

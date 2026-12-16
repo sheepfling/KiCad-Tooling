@@ -131,3 +131,23 @@ def test_allowed_return_net_reaches_project_gates(tmp_path, gate, allowed):
     if findings:
         assert findings[0].evidence["allowed_return_nets"] == (allowed,)
         assert findings[0].evidence["matching_return_pins"] == ()
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize("split", (False, True), ids=("shared", "split"))
+def test_common_return_requirement_reaches_project_gates(tmp_path, gate, split):
+    root = create_project(
+        tmp_path / "repository",
+        maximum_ratio=2.0,
+        split_return=split,
+        minimum_connected_return_pins=1,
+        require_common_return_net=True,
+    )
+    report = _gate_report(gate, root, f"common-{gate}-{split}")
+    # Each fixture connector has one return, so each meets the common-net minimum.
+    assert not any(f.rule_id == "connector.return_distribution" for f in report.findings)
+    assert all(e.require_common_return_net for e in report.connector_return_distribution.entries)
+    assert all(
+        len(e.return_net_memberships) == 1 for e in report.connector_return_distribution.entries
+    )

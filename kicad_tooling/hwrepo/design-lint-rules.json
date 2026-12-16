@@ -12905,7 +12905,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Project-authored connector interface pin-role catalog and return-distribution threshold compared with source-bound KiCad 10 native XML netlist evidence",
-      "predicate": "For each explicitly mapped connector whose interface is configured with a minimum signal-contact scope and maximum signal-to-return contact ratio, count pins explicitly classified as signal or return and report an undefined or greater-than-allowed ratio. An optional minimum counts return contacts with exactly one assigned net and no intentional-open reason, optionally restricted to exact allowed net names. Require explicit roles for every mapped interface pin; exclude supply, shield, and other roles from the ratio.",
+      "predicate": "For each explicitly mapped connector whose interface is configured with a minimum signal-contact scope and maximum signal-to-return contact ratio, count pins explicitly classified as signal or return and report an undefined or greater-than-allowed ratio. An optional minimum counts return contacts with exactly one assigned net and no intentional-open reason, optionally restricted to exact allowed net names and a single common net. Require explicit roles for every mapped interface pin; exclude supply, shield, and other roles from the ratio.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -12915,6 +12915,8 @@
         "Contact counts do not prove return-current capacity, PCB copper continuity, shield termination, chassis bonding, isolation, off-board wiring, or physical connector assembly."
       ],
       "fault_fixtures": [
+        "tests.test_connector_return_distribution.test_common_return_minimum_is_per_net",
+        "tests.test_verify_connector_return_distribution.test_common_return_requirement_reaches_project_gates",
         "tests.test_connector_return_distribution.test_connected_return_must_match_authored_net",
         "tests.test_verify_connector_return_distribution.test_allowed_return_net_reaches_project_gates",
         "tests.test_verify_connector_return_distribution.test_connected_return_minimum_reaches_project_gates",
@@ -12930,6 +12932,8 @@
         "tests.test_verify_connector_return_distribution.test_project_can_block_out_of_range_ratio"
       ],
       "valid_control_fixtures": [
+        "tests.test_connector_return_distribution.test_common_return_minimum_is_per_net",
+        "tests.test_verify_connector_return_distribution.test_common_return_requirement_reaches_project_gates",
         "tests.test_connector_return_distribution.test_connected_return_must_match_authored_net",
         "tests.test_verify_connector_return_distribution.test_allowed_return_net_reaches_project_gates",
         "tests.test_verify_connector_return_distribution.test_connected_return_minimum_reaches_project_gates",

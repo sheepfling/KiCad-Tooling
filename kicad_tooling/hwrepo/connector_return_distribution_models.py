@@ -29,12 +29,17 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     maximum_signal_to_return_ratio: ElectricalPositive
     minimum_connected_return_pins: NonNegativeCount | None = None
     allowed_return_nets: tuple[NetName, ...] = ()
+    require_common_return_net: bool = False
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def valid_return_nets(self) -> ConnectorReturnDistributionRequirement:
         if len(set(self.allowed_return_nets)) != len(self.allowed_return_nets):
             raise ValueError("Allowed return nets must be unique")
+        if self.require_common_return_net and not self.minimum_connected_return_pins:
+            raise ValueError(
+                "Common return net review requires a positive connected-return minimum"
+            )
         if self.allowed_return_nets and not self.minimum_connected_return_pins:
             raise ValueError("Allowed return nets require a positive connected-return minimum")
         return self
@@ -74,12 +79,27 @@ class ConnectorReturnDistributionEntry(StrictModel):
     connected_return_pins: tuple[Reference, ...] = ()
     allowed_return_nets: tuple[NetName, ...] = ()
     matching_return_pins: tuple[Reference, ...] = ()
+    return_net_memberships: Mapping[NetName, tuple[Reference, ...]] = Field(default_factory=dict)
+    require_common_return_net: bool = False
     minimum_connected_return_pins: NonNegativeCount | None = None
     signal_to_return_ratio: ElectricalPositive | None = None
     minimum_signal_pin_count: Annotated[int, Field(ge=1)]
     maximum_signal_to_return_ratio: ElectricalPositive
     basis: NonEmptyText
     issues: tuple[NonEmptyText, ...] = ()
+
+    @field_validator("return_net_memberships")
+    @classmethod
+    def freeze_net_memberships(
+        cls, memberships: Mapping[NetName, tuple[Reference, ...]]
+    ) -> Mapping[NetName, tuple[Reference, ...]]:
+        return MappingProxyType(dict(memberships))
+
+    @field_serializer("return_net_memberships")
+    def serialize_net_memberships(
+        self, memberships: Mapping[NetName, tuple[Reference, ...]]
+    ) -> dict[NetName, tuple[Reference, ...]]:
+        return dict(memberships)
 
     @field_validator(
         "signal_pin_map",

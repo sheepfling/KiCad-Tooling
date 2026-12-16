@@ -407,6 +407,7 @@ class _DesignLintMcpParityConnectorReturnsCases(McpParityHarness):
                         maximum_signal_to_return_ratio=3.0,
                         minimum_connected_return_pins=2,
                         allowed_return_nets=("SYNTHETIC_RETURN",),
+                        require_common_return_net=True,
                         basis="Synthetic authored signal/return contact threshold",
                     ),
                 )
@@ -446,6 +447,7 @@ class _DesignLintMcpParityConnectorReturnsCases(McpParityHarness):
             mcp.connector_return_distribution.entries[0].allowed_return_nets, ("SYNTHETIC_RETURN",)
         )
         self.assertEqual(mcp.connector_return_distribution.entries[0].matching_return_pins, ())
+        self.assertTrue(mcp.connector_return_distribution.entries[0].require_common_return_net)
         self.assertTrue(
             any(item.rule_id == "connector.return_distribution" for item in mcp.findings)
         )

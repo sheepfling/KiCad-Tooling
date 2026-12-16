@@ -42,6 +42,7 @@ def _distribution_map(
     maximum_ratio: float,
     minimum_connected_return_pins: int | None = None,
     allowed_return_nets: tuple[str, ...] = (),
+    require_common_return_net: bool = False,
 ) -> ConnectorReturnDistributionMap:
     return ConnectorReturnDistributionMap(
         requirements=(
@@ -52,6 +53,7 @@ def _distribution_map(
                 maximum_signal_to_return_ratio=maximum_ratio,
                 minimum_connected_return_pins=minimum_connected_return_pins,
                 allowed_return_nets=allowed_return_nets,
+                require_common_return_net=require_common_return_net,
                 basis="Synthetic authored USB contact allocation threshold",
             ),
         )
@@ -125,6 +127,7 @@ def create_project(
     split_return: bool = True,
     minimum_connected_return_pins: int | None = None,
     allowed_return_nets: tuple[str, ...] = (),
+    require_common_return_net: bool = False,
     open_return: bool = False,
 ) -> Path:
     """Create a public-template checkout with authored USB roles and a threshold."""
@@ -164,7 +167,10 @@ def create_project(
                 None
                 if maximum_ratio is None
                 else _distribution_map(
-                    maximum_ratio, minimum_connected_return_pins, allowed_return_nets
+                    maximum_ratio,
+                    minimum_connected_return_pins,
+                    allowed_return_nets,
+                    require_common_return_net,
                 )
             ),
         }

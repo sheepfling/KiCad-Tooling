@@ -74,6 +74,12 @@ def project_return_distribution_evidence(
     if entry.minimum_connected_return_pins is not None:
         evidence["minimum_connected_return_pins"] = (str(entry.minimum_connected_return_pins),)
         evidence["connected_return_pins"] = entry.connected_return_pins
+    if entry.require_common_return_net:
+        evidence["require_common_return_net"] = ("true",)
+        evidence["return_net_memberships"] = tuple(
+            f"{net}: {', '.join(pins)}"
+            for net, pins in sorted(entry.return_net_memberships.items())
+        )
     if entry.allowed_return_nets:
         evidence["allowed_return_nets"] = entry.allowed_return_nets
         evidence["matching_return_pins"] = entry.matching_return_pins

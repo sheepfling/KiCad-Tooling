@@ -411,3 +411,27 @@ def test_allowed_return_nets_require_unique_names_and_positive_minimum(minimum, 
             allowed_return_nets=nets,
             basis="Synthetic reviewed allocation",
         )
+
+
+@pytest.mark.parametrize("shared", (False, True), ids=("split", "shared"))
+def test_common_return_minimum_is_per_net(shared: bool) -> None:
+    roles = ("signal", "return", "return")
+    mapping = distribution_map(minimum_signal_pin_count=1)
+    requirement = mapping.requirements[0].model_copy(
+        update={
+            "minimum_connected_return_pins": 2,
+            "require_common_return_net": True,
+        }
+    )
+    mapping = mapping.model_copy(update={"requirements": (requirement,)})
+    report = lint_report(
+        roles,
+        policy=DesignLintPolicy(connector_return_distribution_map=mapping),
+        shared_returns=shared,
+    )
+    (entry,) = report.connector_return_distribution.entries
+    assert entry.status == ("COMPLETE" if shared else "OUT_OF_RANGE")
+    assert len(entry.return_net_memberships) == (1 if shared else 2)
+    if not shared:
+        finding = next(f for f in report.findings if f.rule_id == "connector.return_distribution")
+        assert finding.evidence["require_common_return_net"] == ("true",)

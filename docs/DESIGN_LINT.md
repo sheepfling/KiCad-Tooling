@@ -4448,8 +4448,9 @@ role. Supply, shield, and other contacts are reported but excluded from the
 ratio. An optional `minimum_connected_return_pins` also requires that many
 return contacts have exactly one assigned schematic net. Intentionally open
 contacts do not count. Set `allowed_return_nets` alongside a positive minimum
-to count only contacts on one of the exact named nets. This does not establish
-continuity to a board reference.
+to count only contacts on one of the exact named nets. Set
+`require_common_return_net` to require the minimum on one single net.
+This does not establish continuity to a board reference.
 Without a configured threshold, coverage
 is `NOT_REQUESTED`.
 
