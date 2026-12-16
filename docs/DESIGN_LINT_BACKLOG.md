@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-660 — Carry oscillator pin roles through project gates
+
+Synthetic project regressions verify that both `verify` and `check_all`
+retain output and receiver function mismatches, REVIEW policy, and the
+source-bound mapped-check digest.
+
 ## LINT-659 — Bind oscillator receiver pin functions
 
 Each mapped load can bind its native pin-function name. Synthetic matching,
