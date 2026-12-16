@@ -1,0 +1,35 @@
+"""Unknown fitted capacitor values remain visible in crystal networks."""
+
+import pytest
+
+from kicad_tooling.hwrepo.models import ComponentContract
+from tests.test_crystal_networks import crystal_map, crystal_netlist, report
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.component_lint,
+    pytest.mark.design_lint_rule(rule_id="oscillator.crystal_load_network_mismatch"),
+]
+
+
+@pytest.mark.parametrize("case", ("reference", "bridge", "dnp", "unrelated"))
+def test_unknown_crystal_capacitor_branch_is_reviewed(case: str) -> None:
+    observed = crystal_netlist()
+    nets = dict(observed.nets)
+    nets["OSC_IN"] = (*nets["OSC_IN"], "C3.1")
+    target = "GND" if case == "reference" else "OTHER" if case == "unrelated" else "OSC_OUT"
+    nets[target] = (*nets.get(target, ()), "C3.2")
+    observed = observed.model_copy(
+        update={
+            "nets": nets,
+            "components": {
+                **observed.components,
+                "C3": ComponentContract(value="unknown", footprint="Synthetic:0603"),
+            },
+            "component_pin_numbers": {**observed.component_pin_numbers, "C3": ("1", "2")},
+            "dnp_components": ("C3",) if case == "dnp" else (),
+        }
+    )
+    (entry,) = report(observed, crystal_map()).crystal_network_coverage.entries
+    assert entry.status == ("INCOMPLETE" if case in ("reference", "bridge") else "COMPLETE")
+    assert entry.extra_capacitor_references == (("C3",) if case in ("reference", "bridge") else ())

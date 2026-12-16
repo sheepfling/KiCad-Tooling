@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-673 — Review unknown crystal capacitor branches
+
+Recognized fitted capacitors directly across oscillator nodes or from a
+node to the reference remain reviewable when their value is unsupported.
+Synthetic controls cover unrelated and DNP branches.
+
 ## LINT-672 — Review unknown RC capacitor branches
 
 Recognized fitted two-pin capacitors across mapped RC nodes remain visible

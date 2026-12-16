@@ -6,6 +6,7 @@ from decimal import Decimal, DecimalException, localcontext
 
 from .capacitance_values import parse_capacitance_pf
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
+from .component_references import is_capacitor_reference
 from .crystal_network_models import (
     CrystalNetworkCoverageEntry,
     CrystalNetworkCoverageReport,
@@ -182,7 +183,12 @@ def _entry(
         for reference, component in observed.components.items():
             if reference.casefold() in mapped_references or reference.casefold() in dnp_references:
                 continue
-            if parse_capacitance_pf(component.value) is None:
+            if (
+                not is_capacitor_reference(reference)
+                and _lookup(observed.component_symbols, reference)
+                not in {"Device:C", "Device:C_Polarized"}
+                and parse_capacitance_pf(component.value) is None
+            ):
                 continue
             inventory = _lookup(observed.component_pin_numbers, reference)
             if inventory is None or len(inventory) != 2:

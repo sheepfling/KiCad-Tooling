@@ -12891,6 +12891,7 @@
         "The calculation uses nominal capacitor values and the authored stray range, plus optional authored capacitor tolerances. It does not prove startup, frequency accuracy, drive level, ESR margin, parasitics, layout quality, or environmental performance."
       ],
       "fault_fixtures": [
+        "tests.test_crystal_unknown_capacitor.test_unknown_crystal_capacitor_branch_is_reviewed",
         "tests.test_crystal_network_native_fixture_lane.test_native_crystal_network_faults_and_control_are_source_bound",
         "tests.test_crystal_load_tolerance.test_capacitor_tolerance_exposes_load_range_fault",
         "tests.test_crystal_networks.test_wrong_node_assignment_is_reported",
