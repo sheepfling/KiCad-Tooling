@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-605 — Reject stale explicit return comparison scopes
+
+If any declared return comparison scope no longer matches its source, discard
+the scope partition for the whole comparison. The broad comparison remains
+available so stale evidence cannot hide a split return. The regression covers
+a changed signal on an otherwise scoped connector.
+
 ## LINT-604 — Compare distinct native supply categories in mapped domains
 
 A reviewed supply domain can contain native functions such as VIN and VCC

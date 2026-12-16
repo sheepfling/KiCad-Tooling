@@ -138,7 +138,7 @@ def test_missing_or_stale_group_evidence_restores_global_comparison() -> None:
     del changed_nets["USB2_D+"]
     changed_nets["USB2_D+_REVISED"] = ("J3.1",)
     changed = split.model_copy(update={"nets": changed_nets})
-    assert "J3" not in source_matched_connector_return_comparison_groups(changed, stale_coverage)
+    assert source_matched_connector_return_comparison_groups(changed, stale_coverage) == {}
     stale_finding = _return_findings(_lint(changed, stale_coverage))[0]
     assert {"J1.3", "J2.3", "J3.3"} <= set(stale_finding.evidence)
     assert "return_comparison_group" not in stale_finding.evidence

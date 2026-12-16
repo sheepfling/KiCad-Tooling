@@ -405,19 +405,21 @@ def source_matched_connector_return_comparison_groups(
     pin_evidence = source_matched_connector_pin_evidence(observed, coverage)
     result: dict[str, ConnectorComparisonScope] = {}
     for entry in coverage.entries:
+        if entry.return_comparison_group is None:
+            continue
         if (
             entry.status != "COVERED"
             or entry.interface_id is None
-            or entry.return_comparison_group is None
             or entry.return_comparison_basis is None
             or not any(pin.role == "return" for pin in entry.mapped_pins)
+            or not all(pin_evidence.get(pin.component_pin) == pin for pin in entry.mapped_pins)
         ):
-            continue
-        if all(pin_evidence.get(pin.component_pin) == pin for pin in entry.mapped_pins):
-            result[entry.reference] = ConnectorComparisonScope(
-                group=entry.return_comparison_group,
-                basis=entry.return_comparison_basis,
-            )
+            # A stale explicit scope must not partition the remaining current peers.
+            return MappingProxyType({})
+        result[entry.reference] = ConnectorComparisonScope(
+            group=entry.return_comparison_group,
+            basis=entry.return_comparison_basis,
+        )
     return MappingProxyType(result)
 
 
