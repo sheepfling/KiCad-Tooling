@@ -203,6 +203,48 @@ def verify_component_voltage_rating_fixture(
             reverse_allowance_v=0.1,
             reverse_status=reverse.status,
         )
+    for case, stress, expected in (
+        ("derated-control", 10.0, "PASS"),
+        ("derated-fault", 10.01, "FAIL"),
+    ):
+        derated_requirement = ComponentVoltageRatingRequirement(
+            id="derated-control",
+            reference="C1",
+            expected_symbol="Device:C",
+            expected_footprint="Synthetic:0603",
+            expected_part_id="CAP-0603-16V",
+            pins=("C1.1", "C1.2"),
+            nets=("VLOAD", "GND"),
+            rated_working_voltage_v=24,
+            maximum_expected_voltage_v=stress,
+            maximum_utilization_fraction=0.8,
+            rating_source="Synthetic datasheet",
+            rating_conditions="Synthetic conditions",
+            stress_basis="Synthetic forward envelope",
+            derated_allowable_voltage_v=12.5,
+            voltage_derating_basis="Synthetic temperature curve",
+        )
+        checks = component_voltage_rating_checks(
+            ComponentVoltageRatingAnalysis(
+                basis="Synthetic derating review", requirements=(derated_requirement,)
+            ),
+            observed,
+        )
+        result = next(item for item in checks if item.id.endswith("/derated-utilization"))
+        if result.status != expected:
+            raise ValueError("Native derated voltage limit did not match the expected result")
+        log.event(
+            f"component-voltage-rating-fixture/{case}",
+            "PASS",
+            project=project,
+            kicad_version=config.kicad_version,
+            image=pinned,
+            fixture_sha256=fixture_sha256,
+            normalized_netlist_sha256=normalized_hashes["first"],
+            derated_status=result.status,
+            stress_v=stress,
+            derated_allowance_v=12.5,
+        )
     log.event(
         "component-voltage-rating-fixture/native-export",
         "PASS",

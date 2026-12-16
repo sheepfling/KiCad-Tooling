@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-623 — Compare reviewed derated component voltage
+
+An optional paired voltage allowance and derating basis add a second limit
+to the exact component voltage check. The allowance cannot exceed the source
+working rating. Native and synthetic boundary/fault tests and CLI/MCP parity
+cover the comparison; the project supplies the derating conditions.
+
 ## LINT-622 — Compare reviewed connector contact-group current
 
 Allow an exact connector requirement to declare a total-current limit for a

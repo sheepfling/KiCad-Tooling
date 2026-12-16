@@ -33,12 +33,21 @@ class ComponentVoltageRatingRequirement(StrictModel):
     rating_source: NonEmptyText
     rating_conditions: NonEmptyText
     stress_basis: NonEmptyText
+    derated_allowable_voltage_v: ElectricalPositive | None = None
+    voltage_derating_basis: NonEmptyText | None = None
     maximum_expected_reverse_voltage_v: NonNegativeMeasure | None = None
     allowable_reverse_voltage_v: NonNegativeMeasure | None = None
     reverse_voltage_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentVoltageRatingRequirement:
+        if (self.derated_allowable_voltage_v is None) != (self.voltage_derating_basis is None):
+            raise ValueError("Voltage derating requires an allowable voltage and basis")
+        if (
+            self.derated_allowable_voltage_v is not None
+            and self.derated_allowable_voltage_v > self.rated_working_voltage_v
+        ):
+            raise ValueError("Derated voltage cannot exceed the source-rated working voltage")
         reverse_fields = (
             self.maximum_expected_reverse_voltage_v,
             self.allowable_reverse_voltage_v,

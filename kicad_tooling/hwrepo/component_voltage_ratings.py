@@ -142,6 +142,36 @@ def component_voltage_rating_checks(
                     ),
                 )
             )
+        derated = requirement.derated_allowable_voltage_v
+        if derated is not None:
+            if identity_ok and pins_ok:
+                utilization, passed = rating_utilization(
+                    requirement.maximum_expected_voltage_v,
+                    derated,
+                    requirement.maximum_utilization_fraction,
+                )
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{base}/derated-utilization",
+                        status="PASS" if passed else "FAIL",
+                        detail=(
+                            f"{requirement.maximum_expected_voltage_v:g} V stress uses "
+                            f"{utilization_text(utilization)} of {derated:g} V reviewed derated "
+                            f"allowance; limit {requirement.maximum_utilization_fraction:g}. "
+                            f"Derating basis: {requirement.voltage_derating_basis}."
+                        ),
+                        observed=utilization,
+                        unit="fraction",
+                    )
+                )
+            else:
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{base}/derated-utilization",
+                        status="NOT_APPLICABLE",
+                        detail="Derated voltage was not compared because native identity or pin/net evidence differs.",
+                    )
+                )
         reverse_stress = requirement.maximum_expected_reverse_voltage_v
         reverse_allowance = requirement.allowable_reverse_voltage_v
         if reverse_stress is not None and reverse_allowance is not None:

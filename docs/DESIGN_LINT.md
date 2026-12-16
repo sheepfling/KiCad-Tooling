@@ -8668,6 +8668,12 @@ including equality, only when the exact part and pin assignments match.
 The project supplies polarity and operating conditions in the basis; net names
 do not establish reverse stress.
 
+For a reviewed temperature or assembly derating, provide both
+`derated_allowable_voltage_v` and `voltage_derating_basis`. The allowance must
+not exceed the source-rated working voltage. An additional check compares the
+same maximum stress against the derated allowance using the same project
+utilization fraction. Both comparisons require matching native identity and pins.
+
 The checker does not calculate the expected stress from rail names, infer the
 part's rating from its value, or validate the datasheet, operating conditions,
 source envelope, transient/ripple stress, temperature derating, lifetime, or
