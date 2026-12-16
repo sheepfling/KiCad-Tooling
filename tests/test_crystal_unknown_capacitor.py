@@ -33,3 +33,30 @@ def test_unknown_crystal_capacitor_branch_is_reviewed(case: str) -> None:
     (entry,) = report(observed, crystal_map()).crystal_network_coverage.entries
     assert entry.status == ("INCOMPLETE" if case in ("reference", "bridge") else "COMPLETE")
     assert entry.extra_capacitor_references == (("C3",) if case in ("reference", "bridge") else ())
+
+
+@pytest.mark.parametrize("case", ("bridge", "reference", "dnp", "unrelated", "other-symbol"))
+def test_custom_reference_crystal_capacitor_symbol(case: str) -> None:
+    observed = crystal_netlist()
+    nets = dict(observed.nets)
+    nets["OSC_IN"] = (*nets["OSC_IN"], "X3.1")
+    target = "GND" if case == "reference" else "OTHER" if case == "unrelated" else "OSC_OUT"
+    nets[target] = (*nets.get(target, ()), "X3.2")
+    observed = observed.model_copy(
+        update={
+            "nets": nets,
+            "components": {
+                **observed.components,
+                "X3": ComponentContract(value="unknown", footprint="Synthetic:0603"),
+            },
+            "component_symbols": {
+                **observed.component_symbols,
+                "X3": "Synthetic:Block" if case == "other-symbol" else "Synthetic:Capacitor",
+            },
+            "component_pin_numbers": {**observed.component_pin_numbers, "X3": ("1", "2")},
+            "dnp_components": ("X3",) if case == "dnp" else (),
+        }
+    )
+    (entry,) = report(observed, crystal_map()).crystal_network_coverage.entries
+    assert entry.status == ("INCOMPLETE" if case in ("bridge", "reference") else "COMPLETE")
+    assert entry.extra_capacitor_references == (("X3",) if case in ("bridge", "reference") else ())

@@ -26,6 +26,7 @@ RULE_ID = "oscillator.crystal_load_network_mismatch"
 FIXTURES = MappingProxyType(
     {
         "control": "crystal-network-native/control.kicad_sch",
+        "custom-reference-fault": "crystal-network-native/custom-reference-fault.kicad_sch",
         "value-fault": "crystal-network-native/value-fault.kicad_sch",
         "node-fault": "crystal-network-native/node-fault.kicad_sch",
         "bridge-fault": "crystal-network-native/bridge-fault.kicad_sch",
@@ -34,6 +35,7 @@ FIXTURES = MappingProxyType(
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
+        "custom-reference-fault": "b99817056b4a59de6615ec03237bd84a3cfa892d4e0210399ea96b0ae4f077b4",
         "control": "464c0f6bb339045a2fe3ed4aab486d21413f11feb2ea4eabf3e8c88812dd7411",
         "value-fault": "88b5b65a69a379418ac5f8913b5e049293776e94b96c064a03db38d5dc29d007",
         "node-fault": "46d85dfb093de017acf86b0dd6cf3fd91f4414b0ddafd7cc2792724492bf55b4",
@@ -44,6 +46,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
 EXPECTED_SUBJECTS = MappingProxyType(
     {
         "control": None,
+        "custom-reference-fault": "U1: mapped crystal load network",
         "value-fault": "U1: mapped crystal load network",
         "node-fault": "U1: mapped crystal load network",
         "unknown-bridge-fault": "U1: mapped crystal load network",
@@ -124,6 +127,7 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
     assert set(results) == {
         "crystal-network-fixture/native-export",
         "crystal-network-fixture/control",
+        "crystal-network-fixture/custom-reference-fault",
         "crystal-network-fixture/value-fault",
         "crystal-network-fixture/node-fault",
         "crystal-network-fixture/bridge-fault",
@@ -174,6 +178,10 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
     assert unknown.status == "INCOMPLETE"
     assert unknown.extra_capacitor_references == ("C3",)
     assert unknown.extra_capacitor_pin_nets == bridge_fault.extra_capacitor_pin_nets
+
+    custom = reports["custom-reference-fault"].crystal_network_coverage.entries[0]
+    assert custom.status == "INCOMPLETE"
+    assert custom.extra_capacitor_references == ("X3",)
 
     for case in FIXTURES:
         result = results[f"crystal-network-fixture/{case}"]

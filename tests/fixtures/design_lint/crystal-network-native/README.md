@@ -12,3 +12,5 @@ load and stray range independently of the schematic.
 
 The unknown-bridge fault retains the fitted C3 bridge with an unsupported
 value. Coverage must remain incomplete with the same observed pin nets.
+
+The custom-reference fault retains the unknown-value capacitor bridge under X3.

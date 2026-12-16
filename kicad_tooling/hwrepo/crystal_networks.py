@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal, DecimalException, localcontext
 
 from .capacitance_values import parse_capacitance_pf
+from .capacitor_symbols import is_capacitor_symbol
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_references import is_capacitor_reference
 from .crystal_network_models import (
@@ -185,8 +186,7 @@ def _entry(
                 continue
             if (
                 not is_capacitor_reference(reference)
-                and _lookup(observed.component_symbols, reference)
-                not in {"Device:C", "Device:C_Polarized"}
+                and not is_capacitor_symbol(_lookup(observed.component_symbols, reference) or "")
                 and parse_capacitance_pf(component.value) is None
             ):
                 continue

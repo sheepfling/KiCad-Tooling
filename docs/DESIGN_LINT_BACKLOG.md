@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-687 — Recognize custom-reference crystal capacitors
+
+The crystal scan recognizes native capacitor symbol families on nonstandard
+references. Unknown-value bridges and reference branches remain reviewable.
+Synthetic controls cover DNP, unrelated paths and other symbols.
+
 ## LINT-686 — Preserve known custom-reference resistor identity
 
 The direct resistor inventory recognizes case-insensitive Device:R identity
