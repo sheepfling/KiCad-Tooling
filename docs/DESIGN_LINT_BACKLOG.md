@@ -16,7 +16,7 @@ See [current design lint rules](DESIGN_LINT.md) for implemented behavior and
 configuration. Items below are proposed work unless explicitly marked
 implemented.
 
-### Reviewed series-capacitor envelopes
+## Reviewed series-capacitor envelopes
 
 The electrical analysis contract supports an ordered, project-authored series
 stack with effective capacitance bounds and an optional fitted resistor across
