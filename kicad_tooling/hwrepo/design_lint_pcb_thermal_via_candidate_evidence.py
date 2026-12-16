@@ -83,10 +83,15 @@ def project_pcb_thermal_via_evidence(
             "minimum_via_annular_ring_um",
             "minimum_via_spread_um2",
             "via_spread_area_twice_nm2",
+            "maximum_via_centroid_offset_um",
         ):
             value = getattr(entry, name)
             if value is not None:
                 evidence[name] = (str(value),)
+        if entry.via_centroid_offset_squared is not None:
+            evidence["via_centroid_offset_squared"] = tuple(
+                map(str, entry.via_centroid_offset_squared)
+            )
         if entry.minimum_via_spacing_um is not None:
             evidence["minimum_via_spacing_um"] = (str(entry.minimum_via_spacing_um),)
         if entry.minimum_radius_um is not None:

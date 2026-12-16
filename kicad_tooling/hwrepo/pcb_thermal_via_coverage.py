@@ -20,7 +20,10 @@ from .pcb_thermal_via_models import (
     PcbThermalViaObservation,
     PcbThermalViaRequirement,
 )
-from .pcb_thermal_via_spread import via_center_hull_area_twice_nm2
+from .pcb_thermal_via_spread import (
+    via_center_centroid_offset_squared,
+    via_center_hull_area_twice_nm2,
+)
 from .pcb_via_center_spacing import via_center_spacing_satisfied
 
 
@@ -198,6 +201,21 @@ def evaluate_pcb_thermal_via_requirement(
                 f"{requirement.pad} counted via centers do not meet the authored "
                 f"{requirement.minimum_via_spread_um2} um² spread area limit."
             )
+    centroid_offset = None
+    if requirement.maximum_via_centroid_offset_um is not None:
+        if pad_position is not None:
+            centroid_offset = via_center_centroid_offset_squared(
+                tuple(item.position_nm for item in observations if item.counted), pad_position
+            )
+        if (
+            centroid_offset is None
+            or centroid_offset[0]
+            > centroid_offset[1] * (requirement.maximum_via_centroid_offset_um * 1000) ** 2
+        ):
+            issues.append(
+                f"{requirement.pad} counted via centers do not meet the authored "
+                f"{requirement.maximum_via_centroid_offset_um} um centroid offset limit."
+            )
     return PcbThermalViaCoverageEntry(
         id=requirement.id,
         status="COMPLETE" if not issues else "INCOMPLETE",
@@ -222,6 +240,8 @@ def evaluate_pcb_thermal_via_requirement(
         minimum_via_annular_ring_um=requirement.minimum_via_annular_ring_um,
         minimum_via_spread_um2=requirement.minimum_via_spread_um2,
         via_spread_area_twice_nm2=spread_area,
+        maximum_via_centroid_offset_um=requirement.maximum_via_centroid_offset_um,
+        via_centroid_offset_squared=centroid_offset,
         connected_via_count=connected_via_count,
         vias=observations,
         issues=tuple(issues),

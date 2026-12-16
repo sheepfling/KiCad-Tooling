@@ -19,7 +19,10 @@ from .model_primitives import (
     StrictModel,
 )
 from .pcb_thermal_via_dimensions import thermal_via_dimension_failure
-from .pcb_thermal_via_spread import via_center_hull_area_twice_nm2
+from .pcb_thermal_via_spread import (
+    via_center_centroid_offset_squared,
+    via_center_hull_area_twice_nm2,
+)
 from .pcb_via_center_spacing import via_center_spacing_satisfied
 
 
@@ -40,6 +43,7 @@ class PcbThermalViaRequirement(StrictModel):
     minimum_via_drill_um: PositiveCount | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
     minimum_via_spread_um2: PositiveCount | None = None
+    maximum_via_centroid_offset_um: PositiveCount | None = None
     copper_stack: Annotated[tuple[NonEmptyText, ...], Field(min_length=2)]
 
     @model_validator(mode="after")
@@ -127,7 +131,9 @@ class PcbThermalViaCoverageEntry(StrictModel):
     minimum_via_drill_um: PositiveCount | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
     minimum_via_spread_um2: PositiveCount | None = None
+    maximum_via_centroid_offset_um: PositiveCount | None = None
     via_spread_area_twice_nm2: NonNegativeCount | None = None
+    via_centroid_offset_squared: tuple[NonNegativeCount, PositiveCount] | None = None
     connected_via_count: NonNegativeCount
     vias: tuple[PcbThermalViaObservation, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
@@ -208,6 +214,30 @@ class PcbThermalViaCoverageEntry(StrictModel):
             ):
                 raise ValueError(
                     "Complete thermal-via coverage must meet the authored spread limit"
+                )
+        if (
+            self.via_centroid_offset_squared is not None
+            or self.maximum_via_centroid_offset_um is not None
+        ):
+            if self.pad_position_nm is None:
+                offset = None
+            else:
+                offset = via_center_centroid_offset_squared(
+                    tuple(item.position_nm for item in self.vias if item.counted),
+                    self.pad_position_nm,
+                )
+            if self.via_centroid_offset_squared != offset:
+                raise ValueError("Thermal-via centroid offset must match retained centers")
+            if (
+                self.status == "COMPLETE"
+                and self.maximum_via_centroid_offset_um is not None
+                and (
+                    offset is None
+                    or offset[0] > offset[1] * (self.maximum_via_centroid_offset_um * 1000) ** 2
+                )
+            ):
+                raise ValueError(
+                    "Complete thermal-via coverage must meet the authored centroid limit"
                 )
         if self.connected_via_count != len(
             {item.position_nm for item in self.vias if item.counted}

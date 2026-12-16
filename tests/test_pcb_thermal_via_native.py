@@ -172,6 +172,24 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
         assert report.status == expected_status
         assert report.entries[0].connected_via_count == expected_vias
         if case == "control":
+            for limit, status in ((1250, "COMPLETE"), (1249, "INCOMPLETE")):
+                centroid_map = authored.model_copy(
+                    update={
+                        "requirements": (
+                            authored.requirements[0].model_copy(
+                                update={"maximum_via_centroid_offset_um": limit}
+                            ),
+                        ),
+                    }
+                )
+                centroid_report = pcb_thermal_via_coverage(
+                    centroid_map,
+                    evidence=evidence,
+                    netlist_sha256=report.netlist_sha256,
+                    netlist=netlist,
+                    mode="review",
+                )
+                assert centroid_report.status == status
             spread_map = authored.model_copy(
                 update={
                     "requirements": (

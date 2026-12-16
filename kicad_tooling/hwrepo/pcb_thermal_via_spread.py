@@ -28,3 +28,17 @@ def via_center_hull_area_twice_nm2(points: tuple[tuple[int, int], ...]) -> int:
             for index, (x, y) in enumerate(hull)
         )
     )
+
+
+def via_center_centroid_offset_squared(
+    points: tuple[tuple[int, int], ...],
+    pad_center: tuple[int, int],
+) -> tuple[int, int] | None:
+    """Return squared offset as an exact numerator and denominator, or no centers."""
+    centers = set(points)
+    count = len(centers)
+    if not count:
+        return None
+    dx = sum(x - pad_center[0] for x, _ in centers)
+    dy = sum(y - pad_center[1] for _, y in centers)
+    return dx * dx + dy * dy, count * count

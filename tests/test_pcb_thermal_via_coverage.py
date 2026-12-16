@@ -130,6 +130,7 @@ def test_default_thermal_map_digest_preserves_legacy_encoding() -> None:
                     "minimum_via_drill_um",
                     "minimum_via_annular_ring_um",
                     "minimum_via_spread_um2",
+                    "maximum_via_centroid_offset_um",
                 }
             }
         }
@@ -375,3 +376,26 @@ def test_thermal_via_spread_rejects_collinear_centers_and_checks_exact_area() ->
     assert candidate.evidence["minimum_via_spread_um2"] == ("500000",)
     with pytest.raises(ValidationError, match="spread area"):
         type(entry).model_validate({**entry.model_dump(), "via_spread_area_twice_nm2": 1})
+
+
+def test_thermal_via_centroid_offset_is_inclusive_and_uses_distinct_centers() -> None:
+    req = requirement(minimum=2).model_copy(update={"maximum_via_centroid_offset_um": 500})
+    observed = snapshot(connected_offsets_nm=((0, 0), (1000000, 0), (1000000, 0)))
+    control = _coverage(thermal_map(req), observed)
+    assert control.status == "COMPLETE"
+    assert control.entries[0].via_centroid_offset_squared == (1000000000000, 4)
+    fault = req.model_copy(update={"maximum_via_centroid_offset_um": 499})
+    failed = _coverage(thermal_map(fault), observed)
+    assert failed.status == "INCOMPLETE"
+    (candidate,) = pcb_thermal_via_coverage_candidates(failed)
+    assert candidate.evidence["maximum_via_centroid_offset_um"] == ("499",)
+    entry = control.entries[0]
+    with pytest.raises(ValidationError, match="centroid offset"):
+        type(entry).model_validate({**entry.model_dump(), "via_centroid_offset_squared": (1, 1)})
+
+
+def test_thermal_via_centroid_cannot_pass_without_counted_centers() -> None:
+    req = requirement(minimum=1).model_copy(update={"maximum_via_centroid_offset_um": 500})
+    report = _coverage(thermal_map(req), snapshot(connected_offsets_nm=()))
+    assert report.status == "INCOMPLETE"
+    assert report.entries[0].via_centroid_offset_squared is None
