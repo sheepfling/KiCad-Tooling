@@ -12832,10 +12832,11 @@
       ],
       "limitations": [
         "The rule runs only for project-authored single-ended positive-source two-resistor maps; it does not infer dividers from resistor values, reference prefixes, net names, or symbol descriptions.",
-        "The nominal calculation assumes an unloaded input. Optional signed receiver-current bounds support a loaded DC interval. Tolerance-aware calculation requires explicit bounds and bases for both resistors. The tool does not independently verify authored inputs or model source impedance, separate protection leakage, transients, or analog accuracy.",
+        "The nominal calculation assumes an unloaded input and ideal source. Optional signed receiver-current and resistive source bounds support a loaded DC interval. Tolerance-aware calculation requires explicit bounds and bases for both resistors. The tool does not independently verify authored inputs or model reactive source impedance, separate protection leakage, transients, or analog accuracy.",
         "Only recognized direct fitted resistor branches on the mapped tap are treated as additional loading. Resistor arrays, alternate topologies, and unseen paths remain outside coverage; schematic net assignments do not prove PCB copper continuity."
       ],
       "fault_fixtures": [
+        "tests.test_signal_divider_source_resistance.test_source_resistance_changes_the_reviewed_voltage",
         "tests.test_signal_divider_current.test_receiver_current_reaches_source_bound_finding",
         "tests.test_signal_divider_contract.test_wrong_nominal_divider_value_reports_source_bound_overrange",
         "tests.test_signal_divider_contract.test_tolerance_envelope_catches_range_failure_missed_by_nominal_calculation",

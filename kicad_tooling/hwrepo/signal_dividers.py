@@ -212,9 +212,13 @@ def evaluate_signal_divider_requirement(
         else:
             if not (math.isfinite(calculated_minimum) and math.isfinite(calculated_maximum)):
                 calculation_valid = False
-            elif requirement.input_current is None and (
-                nominal_low < Fraction(str(requirement.minimum_input_voltage_v))
-                or nominal_high > Fraction(str(requirement.maximum_input_voltage_v))
+            elif (
+                requirement.input_current is None
+                and requirement.source_resistance is None
+                and (
+                    nominal_low < Fraction(str(requirement.minimum_input_voltage_v))
+                    or nominal_high > Fraction(str(requirement.maximum_input_voltage_v))
+                )
             ):
                 issues.append(
                     f"Calculated nominal input range {calculated_minimum:g}–"
@@ -244,9 +248,13 @@ def evaluate_signal_divider_requirement(
                 except (KeyError, OverflowError, ValueError):
                     calculation_valid = False
                 else:
-                    if requirement.input_current is None and (
-                        tolerance_low < Fraction(str(requirement.minimum_input_voltage_v))
-                        or tolerance_high > Fraction(str(requirement.maximum_input_voltage_v))
+                    if (
+                        requirement.input_current is None
+                        and requirement.source_resistance is None
+                        and (
+                            tolerance_low < Fraction(str(requirement.minimum_input_voltage_v))
+                            or tolerance_high > Fraction(str(requirement.maximum_input_voltage_v))
+                        )
                     ):
                         issues.append(
                             "Calculated worst-case tolerance input range "
@@ -255,8 +263,9 @@ def evaluate_signal_divider_requirement(
                             f"{requirement.minimum_input_voltage_v:g}–"
                             f"{requirement.maximum_input_voltage_v:g} V"
                         )
-        if requirement.input_current is not None:
+        if requirement.input_current is not None or requirement.source_resistance is not None:
             current = requirement.input_current
+            source_resistance = requirement.source_resistance
             try:
                 exact_low, exact_high = loaded_divider_exact_range(
                     requirement.minimum_source_voltage_v,
@@ -265,8 +274,10 @@ def evaluate_signal_divider_requirement(
                     nominal_values[requirement.lower_resistor.reference],
                     tolerance_percents.get(requirement.upper_resistor.reference, 0),
                     tolerance_percents.get(requirement.lower_resistor.reference, 0),
-                    current.minimum_a,
-                    current.maximum_a,
+                    0 if current is None else current.minimum_a,
+                    0 if current is None else current.maximum_a,
+                    0 if source_resistance is None else source_resistance.minimum_ohms,
+                    0 if source_resistance is None else source_resistance.maximum_ohms,
                 )
                 loaded_low, loaded_high = float(exact_low), float(exact_high)
                 if not math.isfinite(loaded_low) or not math.isfinite(loaded_high):
@@ -315,6 +326,7 @@ def evaluate_signal_divider_requirement(
         calculated_tolerance_input_minimum_v=calculated_tolerance_minimum,
         calculated_tolerance_input_maximum_v=calculated_tolerance_maximum,
         input_current=requirement.input_current,
+        source_resistance=requirement.source_resistance,
         calculated_loaded_input_minimum_v=calculated_loaded_minimum,
         calculated_loaded_input_maximum_v=calculated_loaded_maximum,
         source_minimum_v=requirement.minimum_source_voltage_v,

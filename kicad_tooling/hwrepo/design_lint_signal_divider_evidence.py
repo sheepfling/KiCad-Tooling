@@ -80,12 +80,29 @@ def project_signal_divider_evidence(
         current = entry.input_current
         evidence["input_current_a"] = (f"{current.minimum_a:g}–{current.maximum_a:g} A",)
         evidence["input_current_basis"] = (current.basis,)
-        evidence["loaded_formula"] = ("Vsource*Rbottom/(Rtop+Rbottom)-Iin*(Rtop||Rbottom)",)
+        if entry.source_resistance is None:
+            evidence["loaded_formula"] = ("Vsource*Rbottom/(Rtop+Rbottom)-Iin*(Rtop||Rbottom)",)
         evidence["calculated_loaded_input_range_v"] = (
             "unavailable"
             if entry.calculated_loaded_input_minimum_v is None
             or entry.calculated_loaded_input_maximum_v is None
             else f"{entry.calculated_loaded_input_minimum_v:g}–{entry.calculated_loaded_input_maximum_v:g} V",
+        )
+    if entry.source_resistance is not None:
+        source_resistance = entry.source_resistance
+        evidence["source_resistance_ohms"] = (
+            f"{source_resistance.minimum_ohms:g}–{source_resistance.maximum_ohms:g} Ω",
+        )
+        evidence["source_resistance_basis"] = (source_resistance.basis,)
+        evidence["loaded_formula"] = (
+            "Vsource*Rbottom/(Rsource+Rtop+Rbottom)-Iin*((Rsource+Rtop)||Rbottom)",
+        )
+        evidence["calculated_loaded_input_range_v"] = (
+            "unavailable"
+            if entry.calculated_loaded_input_minimum_v is None
+            or entry.calculated_loaded_input_maximum_v is None
+            else f"{entry.calculated_loaded_input_minimum_v:g}–"
+            f"{entry.calculated_loaded_input_maximum_v:g} V",
         )
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 

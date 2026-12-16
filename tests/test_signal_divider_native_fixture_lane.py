@@ -13,7 +13,10 @@ import pytest
 from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
-from kicad_tooling.hwrepo.signal_divider_models import SignalDividerInputCurrent
+from kicad_tooling.hwrepo.signal_divider_models import (
+    SignalDividerInputCurrent,
+    SignalDividerSourceResistance,
+)
 from tests.design_lint_fixtures.signal_divider import signal_divider_map
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
@@ -73,9 +76,12 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
             "dividers": (
                 divider.model_copy(
                     update={
+                        "source_resistance": SignalDividerSourceResistance(
+                            minimum_ohms=0, maximum_ohms=1000, basis="Synthetic source impedance"
+                        ),
                         "input_current": SignalDividerInputCurrent(
                             minimum_a=0, maximum_a=1e-8, basis="Synthetic receiver leakage"
-                        )
+                        ),
                     }
                 ),
             )
@@ -137,6 +143,7 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     }
     assert control.entries[0].nominal_resistance_ohms == {"R1": 220000.0, "R2": 33000.0}
     assert control.entries[0].maximum_tolerance_percent == {"R1": 1.0, "R2": 1.0}
+    assert control.entries[0].source_resistance is not None
     assert control.entries[0].input_current is not None
     assert control.entries[0].input_current.maximum_a == 1e-8
     assert control.entries[0].calculated_loaded_input_minimum_v is not None

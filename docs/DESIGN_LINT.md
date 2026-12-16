@@ -4204,6 +4204,15 @@ PASS. The fixtures do not validate an actual regulator, datasheet, or analog
 performance. See the native fixture README and its case table:
 [README](../tests/fixtures/design_lint/regulator-feedback-native/README.md).
 
+## Signal divider source resistance
+
+An optional `source_resistance` object on a divider supplies
+`minimum_ohms`, `maximum_ohms`, and a reviewed `basis`. The loaded DC
+calculation treats this as a series Thevenin resistance and includes the
+authored receiver current and resistor tolerances when present. Source voltage
+is the open circuit voltage. Reactive impedance and transients are outside
+this model.
+
 ## Review a mapped signal-input divider
 
 `interface.signal_divider_input_range_mismatch` evaluates only entries in the

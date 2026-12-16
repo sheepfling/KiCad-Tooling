@@ -26,7 +26,10 @@ from kicad_tooling.hwrepo.models import (
     ProjectTestContract,
     ValidationSummary,
 )
-from kicad_tooling.hwrepo.signal_divider_models import SignalDividerInputCurrent
+from kicad_tooling.hwrepo.signal_divider_models import (
+    SignalDividerInputCurrent,
+    SignalDividerSourceResistance,
+)
 from tests.design_lint_fixtures.signal_divider import signal_divider_map
 from tests.mcp_parity_support import McpParityHarness, run_mcp_parity
 
@@ -106,9 +109,14 @@ class _SignalDividerParityCases(McpParityHarness):
                 "dividers": (
                     divider.model_copy(
                         update={
+                            "source_resistance": SignalDividerSourceResistance(
+                                minimum_ohms=0,
+                                maximum_ohms=1000,
+                                basis="Synthetic source impedance",
+                            ),
                             "input_current": SignalDividerInputCurrent(
                                 minimum_a=0, maximum_a=1e-8, basis="Synthetic receiver leakage"
-                            )
+                            ),
                         }
                     ),
                 )
@@ -152,6 +160,7 @@ class _SignalDividerParityCases(McpParityHarness):
                 control_coverage.entries[0].maximum_tolerance_percent,
                 {"R1": 1.0, "R2": 2.0},
             )
+            self.assertIsNotNone(control_coverage.entries[0].source_resistance)
             self.assertIsNotNone(control_coverage.entries[0].calculated_tolerance_input_minimum_v)
             self.assertIsNotNone(control_coverage.entries[0].calculated_loaded_input_minimum_v)
 

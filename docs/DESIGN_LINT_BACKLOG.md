@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-590 — Include resistive signal source impedance
+
+Optional reviewed source resistance bounds participate in the loaded divider
+calculation alongside signed receiver current and resistor tolerances. The
+report retains the source basis. Synthetic controls, native fixtures and
+CLI/MCP parity exercise the model; reactive impedance remains outside scope.
+
 ## LINT-589 — Compare signal-divider limits with exact arithmetic
 
 Nominal and tolerance decisions now compare decimal input values as rational

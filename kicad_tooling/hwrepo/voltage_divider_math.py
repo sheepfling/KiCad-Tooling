@@ -70,8 +70,10 @@ def loaded_divider_exact_range(
     bottom_percent: float,
     current_minimum_a: float,
     current_maximum_a: float,
+    source_minimum_ohms: float = 0,
+    source_maximum_ohms: float = 0,
 ) -> tuple[Fraction, Fraction]:
-    """Bound a divider with signed current flowing into its receiver."""
+    """Bound a divider with signed receiver current and series source resistance."""
     values = (
         source_minimum_v,
         source_maximum_v,
@@ -81,6 +83,8 @@ def loaded_divider_exact_range(
         bottom_percent,
         current_minimum_a,
         current_maximum_a,
+        source_minimum_ohms,
+        source_maximum_ohms,
     )
     if not all(math.isfinite(value) for value in values):
         raise ValueError("Loaded divider inputs must be finite")
@@ -91,14 +95,18 @@ def loaded_divider_exact_range(
         and 0 <= top_percent < 100
         and 0 <= bottom_percent < 100
         and current_minimum_a <= current_maximum_a
+        and 0 <= source_minimum_ohms <= source_maximum_ohms
     ):
         raise ValueError("Invalid loaded divider bounds")
-    lo, hi, top, bottom, tt, bt, imin, imax = (Fraction(str(value)) for value in values)
+    lo, hi, top, bottom, tt, bt, imin, imax, rs_min, rs_max = (
+        Fraction(str(value)) for value in values
+    )
     corners = [
-        (source * rb - current * rt * rb) / (rt + rb)
-        for source, rt, rb, current in product(
+        (source * rb - current * (top_bound + rs) * rb) / (top_bound + rs + rb)
+        for source, top_bound, rs, rb, current in product(
             (lo, hi),
             (top * (1 - tt / 100), top * (1 + tt / 100)),
+            (rs_min, rs_max),
             (bottom * (1 - bt / 100), bottom * (1 + bt / 100)),
             (imin, imax),
         )

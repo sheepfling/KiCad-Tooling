@@ -286,9 +286,26 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
         lines.append(f"    Source range: {entry.source_minimum_v:g}–{entry.source_maximum_v:g} V")
         lines.append(f"    Formula: {entry.formula}")
         lines.append(f"    Basis: {entry.basis}")
+        if entry.source_resistance is not None:
+            source = entry.source_resistance
+            lines.append(
+                f"    Source resistance: {source.minimum_ohms:g}–{source.maximum_ohms:g} Ω; "
+                f"basis: {source.basis}"
+            )
+            if (
+                entry.calculated_loaded_input_minimum_v is not None
+                and entry.calculated_loaded_input_maximum_v is not None
+            ):
+                lines.append(
+                    f"    Calculated source loaded input: {entry.calculated_loaded_input_minimum_v:g}–"
+                    f"{entry.calculated_loaded_input_maximum_v:g} V"
+                )
         if entry.input_current is not None:
             current = entry.input_current
-            lines.append("    Loaded formula: Vsource*Rbottom/(Rtop+Rbottom)-Iin*(Rtop||Rbottom)")
+            if entry.source_resistance is None:
+                lines.append(
+                    "    Loaded formula: Vsource*Rbottom/(Rtop+Rbottom)-Iin*(Rtop||Rbottom)"
+                )
             lines.append(
                 f"    Receiver current (into pin): {current.minimum_a:g}–{current.maximum_a:g} A; "
                 f"basis: {current.basis}"
