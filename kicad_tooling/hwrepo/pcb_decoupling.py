@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from math import isqrt
+from typing import Literal
 
 from .pcb_connectivity_observations import (
     PcbPadConnectivityObservation,
@@ -20,23 +21,19 @@ from .pcb_pad_review import pcb_pad_endpoint_issues
 from .pcb_pad_union_find import PcbPadUnionFind
 
 
-def _nearest_centers(
+def _pad_center_distance_squared(
     first: PcbPadConnectivityObservation | None,
     second: PcbPadConnectivityObservation | None,
+    mode: Literal["nearest", "farthest"] = "nearest",
 ) -> int | None:
     if first is None or second is None or not first.positions_nm or not second.positions_nm:
         return None
-    return min(
-        (
-            (x1 - x2) ** 2 + (y1 - y2) ** 2,
-            x1,
-            y1,
-            x2,
-            y2,
-        )
+    distances = (
+        (x1 - x2) ** 2 + (y1 - y2) ** 2
         for x1, y1 in first.positions_nm
         for x2, y2 in second.positions_nm
-    )[0]
+    )
+    return min(distances) if mode == "nearest" else max(distances)
 
 
 def _nearest_connected_via(
@@ -144,8 +141,10 @@ def pcb_decoupling_entries(
                 issues.append(
                     f"Return path {requirement.return_pad} to {candidate.return_pad} is not connected"
                 )
-            measured = _nearest_centers(ic_supply, cap_supply)
-            return_pad_distance_squared = _nearest_centers(ic_return, cap_return)
+            measured = _pad_center_distance_squared(ic_supply, cap_supply, requirement.pad_distance_mode)
+            return_pad_distance_squared = _pad_center_distance_squared(
+                ic_return, cap_return, requirement.pad_distance_mode
+            )
             return_pad_distance_nm = (
                 None if return_pad_distance_squared is None else isqrt(return_pad_distance_squared)
             )
@@ -351,6 +350,7 @@ def pcb_decoupling_entries(
                 max_return_via_distance_um=requirement.max_return_via_distance_um,
                 max_return_pad_distance_um=requirement.max_return_pad_distance_um,
                 max_combined_pad_distance_um=requirement.max_combined_pad_distance_um,
+                pad_distance_mode=requirement.pad_distance_mode,
                 selection=requirement.selection,
                 candidates=tuple(observations),
                 selected_capacitors=tuple(selected),

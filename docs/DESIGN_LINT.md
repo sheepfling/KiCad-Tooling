@@ -6869,6 +6869,10 @@ screen does not measure routed loop length or inductance.
 An optional `max_combined_pad_distance_um` limits the sum of the supply and
 return center distances for the same candidate. The inclusive comparison uses
 integer squared distances. It remains a placement screen.
+Set `pad_distance_mode` to `farthest` to screen the maximum distance across
+physical centers sharing each mapped pin number. The default `nearest` uses
+the closest pair. The combined screen sums the selected supply and return
+measurements for each capacitor.
 
 Add exact component pad numbers, footprints, nets, and any reviewed distance
 limits to the project's `design_lint` policy. This example uses synthetic

@@ -13278,6 +13278,7 @@
         "A passing configured threshold is only a project-selected placement screen. It is not a universal limit and does not prove electrical adequacy or manufacturing quality."
       ],
       "fault_fixtures": [
+        "tests.test_pcb_decoupling_return_pad.test_farthest_mode_detects_distant_physical_pad_on_same_pin",
         "tests.test_pcb_decoupling_return_pad.test_combined_distance_requires_both_sides_of_same_capacitor",
         "tests.test_pcb_decoupling_return_pad.test_return_pad_distance_boundary",
         "tests.test_ic_decoupling_map_consistency.test_contradictory_maps_are_rejected",

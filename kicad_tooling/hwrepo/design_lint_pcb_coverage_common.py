@@ -56,6 +56,7 @@ def map_sha256(requirements: BaseModel) -> str:
                 for name in ("max_return_pad_distance_um", "max_combined_pad_distance_um")
                 if getattr(item, name) is None
             }
+            | ({"pad_distance_mode"} if item.pad_distance_mode == "nearest" else set())
             for index, item in enumerate(requirements.requirements)
         }
         excluded = fields

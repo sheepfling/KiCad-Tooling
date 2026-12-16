@@ -146,6 +146,15 @@ def decoupling_placement_fixture_lane(
             )
             if combined_entries[0].status != "INCOMPLETE":
                 raise ValueError("Native combined pad-distance limit did not reject the fault")
+            farthest = requirement.model_copy(update={"pad_distance_mode": "farthest"})
+            farthest_entries = pcb_decoupling_entries(
+                PcbDecouplingMap(basis=placement_map.basis, requirements=(farthest,)), snapshot
+            )
+            if (
+                farthest_entries[0].status != "COMPLETE"
+                or farthest_entries[0].candidates[0].return_pad_distance_nm != 1_000_000
+            ):
+                raise ValueError("Native single-pad farthest-distance control changed")
             all_entries = pcb_decoupling_entries(
                 PcbDecouplingMap(
                     basis=placement_map.basis,

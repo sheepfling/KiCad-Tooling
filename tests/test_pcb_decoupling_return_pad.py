@@ -74,3 +74,20 @@ def test_combined_distance_requires_both_sides_of_same_capacitor() -> None:
     assert any("combined center-distance" in issue for issue in entry.issues)
     relaxed = req.model_copy(update={"max_combined_pad_distance_um": 160})
     assert pcb_decoupling_entries(mapping(relaxed), observed)[0].status == "COMPLETE"
+
+
+def test_farthest_mode_detects_distant_physical_pad_on_same_pin() -> None:
+    observed = snapshot(distances_nm={"C1": 80000})
+    pads = tuple(
+        pad.model_copy(update={"positions_nm": (*pad.positions_nm, (500000, 20000))})
+        if pad.pad == "C1.2"
+        else pad
+        for pad in observed.pads
+    )
+    observed = observed.model_copy(update={"pads": pads})
+    req = requirement().model_copy(update={"max_return_pad_distance_um": 100})
+    assert pcb_decoupling_entries(mapping(req), observed)[0].status == "COMPLETE"
+    strict = req.model_copy(update={"pad_distance_mode": "farthest"})
+    entry = pcb_decoupling_entries(mapping(strict), observed)[0]
+    assert entry.status == "INCOMPLETE"
+    assert entry.candidates[0].return_pad_distance_squared_nm2 == 500000**2
