@@ -273,6 +273,13 @@ def verify_capacitor_balancing(
         dc = next(c for c in checks if c.id == "capacitor-series/stack/upper/dc-voltage")
         if screen.status != expected or (expected == "FAIL" and dc.status != "NOT_APPLICABLE"):
             raise ValueError("Native leakage screen did not match the expected limit")
+        adjusted = next(
+            c for c in checks if c.id == "capacitor-series/stack/upper/leakage-adjusted-voltage"
+        )
+        if expected == "FAIL" and adjusted.status != "NOT_APPLICABLE":
+            raise ValueError("Native leakage-adjusted voltage must require a passing screen")
+        if expected == "PASS" and adjusted.observed != 16.08:
+            raise ValueError("Native leakage-adjusted voltage bound differs")
         log.event(
             f"capacitor-leakage-screen-fixture/{case}",
             "PASS",
@@ -282,6 +289,7 @@ def verify_capacitor_balancing(
             fixture_sha256=fixture_hash,
             normalized_netlist_sha256=normalized,
             leakage_status=screen.status,
+            adjusted_status=adjusted.status,
         )
     if digest(fixture) != fixture_hash:
         raise ValueError("Native balancing fixture changed during export")

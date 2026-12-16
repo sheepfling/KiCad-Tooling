@@ -8751,6 +8751,10 @@ It compares leakage with the minimum ideal divider current and suppresses DC
 divider checks when the screen fails. This is an assumption screen, not a
 leakage-adjusted voltage calculation. The project must justify the bound and
 the operating range, especially near zero voltage.
+When the screen passes, a separate conservative voltage check adds the total
+leakage bound times each stage's maximum resistance to its ideal DC voltage
+bound. This assumes nonnegative parallel leakage and an unloaded series chain.
+The bound can be pessimistic and does not establish transient behavior.
 
 ```json
 {

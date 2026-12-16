@@ -181,3 +181,20 @@ def test_leakage_screen_uses_minimum_divider_current(leakage, expected):
     assert checks["capacitor-series/stack/upper/dc-voltage"].status == (
         "PASS" if expected == "PASS" else "NOT_APPLICABLE"
     )
+
+
+@pytest.mark.parametrize(("rating", "expected"), ((20.1, "PASS"), (20, "FAIL")))
+def test_leakage_adjusted_voltage_includes_conservative_margin(rating, expected):
+    spec, observed = leakage_screen_stack(0.0004)
+    requirements = tuple(
+        item.model_copy(update={"rated_working_voltage_v": rating}) for item in spec.requirements
+    )
+    checks = {
+        c.id: c
+        for c in component_voltage_rating_checks(
+            spec.model_copy(update={"requirements": requirements}), observed
+        )
+    }
+    check = checks["capacitor-series/stack/upper/leakage-adjusted-voltage"]
+    assert check.status == expected
+    assert check.observed == pytest.approx(16.08)
