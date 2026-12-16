@@ -28805,6 +28805,11 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-598 — Carry divider power limits through project gates
+
+Both project gates retain source-bound dissipation evidence for valid and
+exceeded derated allowances.
+
 ## LINT-597 — Check unloaded divider resistor dissipation
 
 Reviewed derated allowances and utilization limits bound each resistor's
