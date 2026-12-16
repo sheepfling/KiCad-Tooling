@@ -51,3 +51,25 @@ def assert_capacitor_initial_voltage_events(events, balancing, version, image):
         )
         assert row["kicad_version"] == version
         assert row["image"] == image
+
+
+def assert_capacitor_discharge_events(events, balancing, version, image):
+    rows = {
+        item["stage"]: item
+        for item in events
+        if item.get("stage", "").startswith("capacitor-discharge-fixture/")
+    }
+    assert set(rows) == {"capacitor-discharge-fixture/control", "capacitor-discharge-fixture/fault"}
+    for case, expected in (("control", "PASS"), ("fault", "FAIL")):
+        row = rows[f"capacitor-discharge-fixture/{case}"]
+        assert row["bound_status"] == expected
+        assert (
+            row["fixture_sha256"]
+            == balancing["capacitor-balancing-fixture/control"]["fixture_sha256"]
+        )
+        assert (
+            row["normalized_netlist_sha256"]
+            == balancing["capacitor-balancing-fixture/control"]["normalized_netlist_sha256"]
+        )
+        assert row["kicad_version"] == version
+        assert row["image"] == image

@@ -22,6 +22,7 @@ from tests.test_capacitor_dc_balancing import (
     short_resistor_stack,
 )
 from tests.test_capacitor_series_sharing import (
+    discharge_stack,
     initial_voltage_stack,
     series_netlist,
     series_spec,
@@ -425,6 +426,24 @@ def test_capacitor_initial_voltage_is_replayed(
     )
     workspace.verify()
     ids = ("capacitor-series/stack/upper/initial-voltage-bound",)
+    checks = {check.id: check for check in report.checks}
+    assert all(checks[check_id].status == "PASS" for check_id in ids)
+    reject_omitted_electrical_checks(workspace, ids)
+
+
+def test_capacitor_discharge_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    spec, observed = discharge_stack(4)
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec,
+        netlist_xml=contract_netlist_xml(observed),
+        output_name="discharge-replay",
+    )
+    workspace.verify()
+    ids = ("capacitor-series/stack/upper/discharge-reverse-voltage",)
     checks = {check.id: check for check in report.checks}
     assert all(checks[check_id].status == "PASS" for check_id in ids)
     reject_omitted_electrical_checks(workspace, ids)

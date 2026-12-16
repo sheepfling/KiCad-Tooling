@@ -65,11 +65,22 @@ class SeriesCapacitorSharing(StrictModel):
     dc_balancing: tuple["SeriesCapacitorBalanceResistor", ...] = ()
     leakage_screen: SeriesCapacitorLeakageScreen | None = None
     single_short_fault_basis: NonEmptyText | None = None
+    minimum_discharge_stack_voltage_v: NonNegativeMeasure | None = None
+    discharge_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def unique_members(self) -> "SeriesCapacitorSharing":
         ids = [member.requirement_id.casefold() for member in self.members]
         initial = [member.initial_voltage_max_v for member in self.members]
+        if (self.minimum_discharge_stack_voltage_v is None) != (self.discharge_basis is None):
+            raise ValueError("Discharge review requires minimum stack voltage and basis")
+        if self.minimum_discharge_stack_voltage_v is not None:
+            if any(value is None for value in initial):
+                raise ValueError(
+                    "Discharge review requires initial voltage bounds for every member"
+                )
+            if self.minimum_discharge_stack_voltage_v > self.maximum_stack_voltage_v:
+                raise ValueError("Discharge voltage exceeds maximum stack voltage")
         if any(value is not None for value in initial):
             if any(value is None for value in initial):
                 raise ValueError("Initial voltage review requires every stack member")

@@ -31,6 +31,13 @@ def validate_series_sharing(
                 raise ValueError(
                     "Series sharing members must reference declared capacitor requirements"
                 )
+            if (
+                group.discharge_basis is not None
+                and requirement.allowable_reverse_voltage_v is None
+            ):
+                raise ValueError(
+                    "Discharge review requires a reverse-voltage allowance for every member"
+                )
             start, end = requirement.nets
             if group.dc_balancing:
                 resistor = next(

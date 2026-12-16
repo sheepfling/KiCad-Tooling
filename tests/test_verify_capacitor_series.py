@@ -17,6 +17,7 @@ from tests.electrical_contract_consistency_support import electrical_analysis_co
 from tests.electrical_parity_support import contract_netlist_xml
 from tests.test_capacitor_dc_balancing import leakage_voltage_stack, short_resistor_stack
 from tests.test_capacitor_series_sharing import (
+    discharge_stack,
     initial_voltage_stack,
     series_netlist,
     series_spec,
@@ -51,6 +52,8 @@ pytestmark = [
         ("resistor-short-fault", "FAIL"),
         ("initial-control", "PASS"),
         ("initial-fault", "FAIL"),
+        ("discharge-control", "PASS"),
+        ("discharge-fault", "FAIL"),
     ),
 )
 def test_series_stack_reaches_electrical_gate(
@@ -70,6 +73,8 @@ def test_series_stack_reaches_electrical_gate(
         spec, observed = short_resistor_stack(24 if case.endswith("control") else 23)
     if case.startswith("initial-"):
         spec, observed = initial_voltage_stack(21 if case.endswith("control") else 20)
+    if case.startswith("discharge-"):
+        spec, observed = discharge_stack(4 if case.endswith("control") else 3.9)
     na = AnalysisNotApplicable(mode="not_applicable", reason="Outside synthetic stack review.")
     contract = electrical_analysis_contract(
         grounding=na,
@@ -123,7 +128,9 @@ def test_series_stack_reaches_electrical_gate(
         root / ELECTRICAL_PATH
     )
     check_id = (
-        "capacitor-series/stack/upper/initial-voltage-bound"
+        "capacitor-series/stack/upper/discharge-reverse-voltage"
+        if case.startswith("discharge-")
+        else "capacitor-series/stack/upper/initial-voltage-bound"
         if case.startswith("initial-")
         else "capacitor-series/stack/upper/single-short-resistor-voltage"
         if case.startswith("resistor-short-")

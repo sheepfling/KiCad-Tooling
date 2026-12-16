@@ -124,6 +124,41 @@ def test_initial_voltage_bounds_include_precharge(rating, expected):
     assert check.observed == pytest.approx(6 + 16 * 2 / 3)
 
 
+def discharge_stack(allowance):
+    spec, observed = initial_voltage_stack(40)
+    group = spec.series_sharing[0].model_copy(
+        update={
+            "minimum_discharge_stack_voltage_v": 0,
+            "discharge_basis": "Synthetic monotonic discharge",
+        }
+    )
+    requirements = tuple(
+        item.model_copy(
+            update={
+                "maximum_expected_reverse_voltage_v": 0,
+                "allowable_reverse_voltage_v": allowance,
+                "reverse_voltage_basis": "Synthetic reverse rating",
+            }
+        )
+        for item in spec.requirements
+    )
+    return spec.model_copy(
+        update={"series_sharing": (group,), "requirements": requirements}
+    ), observed
+
+
+@pytest.mark.parametrize(("allowance", "expected"), ((4, "PASS"), (3.9, "FAIL")))
+def test_discharge_reverse_voltage(allowance, expected):
+    spec, observed = discharge_stack(allowance)
+    check = next(
+        c
+        for c in component_voltage_rating_checks(spec, observed)
+        if c.id == "capacitor-series/stack/upper/discharge-reverse-voltage"
+    )
+    assert check.status == expected
+    assert check.observed == pytest.approx(4)
+
+
 @pytest.mark.parametrize(("voltage", "expected"), ((19.2, "PASS"), (24, "FAIL")))
 def test_series_worst_case_uses_unequal_capacitance_bounds(voltage, expected):
     checks = {

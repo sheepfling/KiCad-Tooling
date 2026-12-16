@@ -8772,6 +8772,11 @@ initial member voltage to its worst capacitive share of the increase from
 the minimum initial stack voltage. This assumes a monotonic increase, ideal
 capacitors and no midpoint loads. It excludes discharge, reverse voltage,
 resistive redistribution and transient overshoot.
+An optional minimum discharge stack voltage and basis enable a conservative
+reverse-voltage check using the maximum initial stack voltage, worst capacitive
+share of the drop, and minimum initial member voltage. Every member requires
+an authored reverse-voltage allowance. This models a monotonic ideal discharge
+and excludes leakage, resistive redistribution and ringing.
 
 ```json
 {

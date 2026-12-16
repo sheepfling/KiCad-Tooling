@@ -404,5 +404,56 @@ def verify_capacitor_balancing(
             normalized_netlist_sha256=normalized,
             bound_status=bound.status,
         )
+    for case, allowance, expected in (("control", 4, "PASS"), ("fault", 3.9, "FAIL")):
+        precharged = tuple(
+            member.model_copy(
+                update={
+                    "initial_voltage_min_v": 0,
+                    "initial_voltage_max_v": 3,
+                    "initial_voltage_basis": "Synthetic precharge range",
+                }
+            )
+            for member in members
+        )
+        reverse_ratings = tuple(
+            item.model_copy(
+                update={
+                    "maximum_expected_reverse_voltage_v": 0,
+                    "allowable_reverse_voltage_v": allowance,
+                    "reverse_voltage_basis": "Synthetic reverse rating",
+                }
+            )
+            for item in requirements
+        )
+        group = SeriesCapacitorSharing(
+            id="stack",
+            members=precharged,
+            maximum_stack_voltage_v=10,
+            basis="Synthetic stack",
+            dc_balancing=resistors,
+            minimum_discharge_stack_voltage_v=0,
+            discharge_basis="Synthetic monotonic discharge",
+        )
+        checks = component_voltage_rating_checks(
+            ComponentVoltageRatingAnalysis(
+                basis="Synthetic discharge", requirements=reverse_ratings, series_sharing=(group,)
+            ),
+            observed,
+        )
+        bound = next(
+            c for c in checks if c.id == "capacitor-series/stack/upper/discharge-reverse-voltage"
+        )
+        if bound.status != expected or bound.observed != 4:
+            raise ValueError("Native discharge reverse voltage bound differs")
+        log.event(
+            f"capacitor-discharge-fixture/{case}",
+            "PASS",
+            project=context.project,
+            kicad_version=context.config.kicad_version,
+            image=context.pinned,
+            fixture_sha256=fixture_hash,
+            normalized_netlist_sha256=normalized,
+            bound_status=bound.status,
+        )
     if digest(fixture) != fixture_hash:
         raise ValueError("Native balancing fixture changed during export")

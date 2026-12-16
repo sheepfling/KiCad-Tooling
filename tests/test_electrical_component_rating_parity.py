@@ -21,6 +21,7 @@ from tests.test_capacitor_dc_balancing import (
     short_resistor_stack,
 )
 from tests.test_capacitor_series_sharing import (
+    discharge_stack,
     initial_voltage_stack,
     series_netlist,
     series_spec,
@@ -370,6 +371,25 @@ def test_capacitor_initial_voltage_matches_cli_and_mcp(parity) -> None:
                     c
                     for c in report.checks
                     if c.id == "capacitor-series/stack/upper/initial-voltage-bound"
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
+def test_capacitor_discharge_matches_cli_and_mcp(parity) -> None:
+    async def run():
+        parity.configured()
+        for allowance, expected in ((4, "PASS"), (3.9, "FAIL")):
+            spec, observed = discharge_stack(allowance)
+            parity.install_netlist_contract(observed, {"component_voltage_ratings": spec})
+            report, _, _ = await parity.analyze_electrical(f"discharge-{expected.lower()}")
+            assert (
+                next(
+                    c
+                    for c in report.checks
+                    if c.id == "capacitor-series/stack/upper/discharge-reverse-voltage"
                 ).status
                 == expected
             )
