@@ -114,6 +114,19 @@ def project_led_current_range_evidence(
         ),
         "issues": entry.issues,
     }
+    if entry.power_limit is not None:
+        limit = entry.power_limit
+        evidence = {
+            **evidence,
+            "resistor_power_basis": (limit.basis,),
+            "resistor_power_allowable_w": (f"{limit.allowable_w:g}",),
+            "resistor_power_utilization_limit": (f"{limit.maximum_utilization_fraction:g}",),
+            "calculated_resistor_power_maximum_w": (
+                "unavailable"
+                if entry.calculated_resistor_power_maximum_w is None
+                else f"{entry.calculated_resistor_power_maximum_w:g}",
+            ),
+        }
     return CandidateEvidenceProjection(rule_id=_RULE_ID, evidence=evidence)
 
 

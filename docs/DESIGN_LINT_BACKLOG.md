@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-689 — Check mapped LED series-resistor dissipation
+
+An optional reviewed derated power allowance and utilization limit bound
+ideal DC resistor dissipation using maximum voltage drop and minimum
+resistance. Synthetic and pinned native controls retain the source basis.
+Pulse and thermal behavior remain outside scope.
+
 ## LINT-688 — Preserve exact crystal load boundaries
 
 The mapped crystal load estimate compares exact ratios of supported native

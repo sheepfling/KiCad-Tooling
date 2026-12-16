@@ -4500,6 +4500,13 @@ KICAD_RUN_NATIVE_LED_CURRENT_RANGE_FIXTURES=1 \
   -m 'design_lint and component_lint and native_kicad and design_lint_rule(rule_id="component.mapped_led_current_range_mismatch")'
 ```
 
+An optional `power_limit` on an LED entry supplies `allowable_w`,
+`maximum_utilization_fraction` and a reviewed `basis`. The ideal DC check
+compares maximum source-minus-forward voltage squared divided by minimum
+resistance against the derated allowance times utilization. The result and
+basis are retained in finding evidence. This excludes pulses, temperature
+rise and actual component derating verification.
+
 ## Review a mapped first-order RC filter
 
 The `filter.rc_corner_mismatch` rule runs only when the project supplies

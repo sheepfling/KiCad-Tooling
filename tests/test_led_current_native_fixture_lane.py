@@ -12,6 +12,7 @@ import pytest
 
 from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
+from kicad_tooling.hwrepo.led_resistor_power import LedResistorPowerLimit
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.design_lint_fixtures.led_current import led_current_map
 from tests.native_fixture_support import assert_native_fixture_mounts
@@ -66,12 +67,24 @@ def test_native_led_current_envelope_fault_and_control_are_source_bound(
         actual = hashlib.sha256((fixture_root / relative).read_bytes()).hexdigest()
         assert actual == EXPECTED_SOURCE_HASHES[case]
 
-    policy = DesignLintPolicy(
-        led_current_map=led_current_map(
-            resistor_outer_pin="R1.2",
-            resistor_led_side_pin="R1.1",
-        )
+    mapping = led_current_map(resistor_outer_pin="R1.2", resistor_led_side_pin="R1.1")
+    (item,) = mapping.leds
+    mapping = mapping.model_copy(
+        update={
+            "leds": (
+                item.model_copy(
+                    update={
+                        "power_limit": LedResistorPowerLimit(
+                            allowable_w=0.01,
+                            maximum_utilization_fraction=0.8,
+                            basis="Synthetic derated rating",
+                        ),
+                    }
+                ),
+            )
+        }
     )
+    policy = DesignLintPolicy(led_current_map=mapping)
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     root, _ = synthetic_design_lint_project(
         tmp_path,
@@ -122,10 +135,19 @@ def test_native_led_current_envelope_fault_and_control_are_source_bound(
     assert control_run.netlist_sha256 == control.netlist_sha256
     assert control_run.requirement_count == 1
     assert control_run.finding_count == 0
+    from kicad_tooling.hwrepo.led_current_range import scan_led_current_map
+    from kicad_tooling.hwrepo.native_report_parsing import read_netlist
+
+    export = next(
+        log.directory.glob("led-current-range-fixture-*/output/control.first.netlist.xml")
+    )
+    (native_entry,) = scan_led_current_map(mapping, read_netlist(export), control.netlist_sha256)
+    assert native_entry.calculated_resistor_power_maximum_w is not None
 
     fault = reports["value-fault"]
     assert fault.status == "REVIEW"
     finding = next(item for item in fault.findings if item.rule_id == RULE_ID)
+    assert finding.evidence["resistor_power_basis"] == ("Synthetic derated rating",)
     assert finding.evidence["resistor_nominal_ohms"] == ("100",)
     assert finding.evidence["calculated_current_ma"] == ("10.4762–15.7895",)
     assert finding.evidence["netlist_sha256"] == (fault.netlist_sha256,)

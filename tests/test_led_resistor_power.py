@@ -1,0 +1,56 @@
+"""Reviewed LED resistor dissipation bounds and controls."""
+
+import pytest
+
+from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.led_current_range import scan_led_current_map
+from kicad_tooling.hwrepo.led_resistor_power import LedResistorPowerLimit
+from kicad_tooling.hwrepo.models import ContractCoachReport, DesignLintPolicy
+from tests.design_lint_fixtures.led_current import led_current_map, led_current_netlist
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.component_lint,
+    pytest.mark.power_lint,
+    pytest.mark.design_lint_rule(rule_id="component.mapped_led_current_range_mismatch"),
+]
+
+
+@pytest.mark.parametrize(("allowance", "status"), ((0.01, "MATCHED"), (0.005, "OUT_OF_RANGE")))
+def test_led_resistor_dissipation_is_optional_and_source_bound(
+    allowance: float, status: str
+) -> None:
+    mapping = led_current_map()
+    (item,) = mapping.leds
+    limit = LedResistorPowerLimit(
+        allowable_w=allowance, maximum_utilization_fraction=0.8, basis="Synthetic derated rating"
+    )
+    mapping = mapping.model_copy(update={"leds": (item.model_copy(update={"power_limit": limit}),)})
+    observed = led_current_netlist()
+    (entry,) = scan_led_current_map(mapping, observed, "a" * 64)
+    assert entry.status == status
+    assert entry.calculated_resistor_power_maximum_w == pytest.approx(1.5**2 / (470 * 0.95))
+    assert entry.power_limit == limit
+    result = evaluate(
+        "synthetic-led",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-led",
+            observed=observed,
+            netlist_sha256="a" * 64,
+        ),
+        DesignLintPolicy(led_current_map=mapping),
+    )
+    if status == "OUT_OF_RANGE":
+        finding = next(
+            f for f in result.findings if f.rule_id == "component.mapped_led_current_range_mismatch"
+        )
+        assert finding.evidence["resistor_power_basis"] == ("Synthetic derated rating",)
+    else:
+        assert not result.findings
+
+
+def test_unrequested_power_limit_keeps_legacy_evidence() -> None:
+    (entry,) = scan_led_current_map(led_current_map(), led_current_netlist(), "a" * 64)
+    assert entry.power_limit is None
+    assert entry.calculated_resistor_power_maximum_w is None
