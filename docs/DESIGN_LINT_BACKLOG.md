@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-696 — Check terminated RC resistor dissipation
+
+An optional reviewed voltage and derated watt allowance bound the series
+resistor DC power using source/load bounds and resistor tolerance. The
+calculation includes the interior resistance maximum. Synthetic and native
+controls retain the reviewed basis.
+
 ## LINT-695 — Verify regulator power limits through project surfaces
 
 Both project gates and CLI/MCP parity retain reviewed regulator resistor

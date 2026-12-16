@@ -19,6 +19,7 @@ from .model_primitives import (
     ResistorReference,
     StrictModel,
 )
+from .rc_resistor_power import RcResistorPowerLimit
 
 
 class RcFilterTerminations(StrictModel):
@@ -62,6 +63,8 @@ class RcFilterCoverageEntry(StrictModel):
     terminations: RcFilterTerminations | None = None
     loaded_corner_minimum_hz: ElectricalPositive | None = None
     loaded_corner_maximum_hz: ElectricalPositive | None = None
+    power_limit: RcResistorPowerLimit | None = None
+    calculated_resistor_power_maximum_w: ElectricalPositive | None = None
     loaded_dc_gain_minimum: ElectricalPositive | None = None
     loaded_dc_gain_maximum: ElectricalPositive | None = None
     minimum_dc_gain: ElectricalPositive | None = None
@@ -153,6 +156,7 @@ class RcFilterRequirement(StrictModel):
     ) = None
     tolerance_basis: NonEmptyText | None = None
     terminations: RcFilterTerminations | None = None
+    power_limit: RcResistorPowerLimit | None = None
     minimum_dc_gain: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] | None = None
     maximum_dc_gain: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] | None = None
     dc_gain_basis: NonEmptyText | None = None
@@ -160,6 +164,10 @@ class RcFilterRequirement(StrictModel):
 
     @model_validator(mode="after")
     def complete_first_order_map(self) -> RcFilterRequirement:
+        if self.power_limit is not None and (
+            self.terminations is None or self.resistor_tolerance_percent is None
+        ):
+            raise ValueError("RC power limit requires terminations and resistor tolerance")
         if (self.expected_capacitor_signal_function is None) != (
             self.expected_capacitor_reference_function is None
         ):

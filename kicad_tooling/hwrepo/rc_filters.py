@@ -18,6 +18,7 @@ from .rc_filter_models import (
     RcFilterMap,
     RcFilterRequirement,
 )
+from .rc_resistor_power import evaluate_rc_power_for_filter
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
     direct_resistors,
@@ -407,6 +408,12 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         except (DecimalException, OverflowError, ValueError):
             structural_issues.append("Could not calculate the loaded RC corner")
 
+    resistor_power, power_issues, power_valid = evaluate_rc_power_for_filter(
+        requirement, exact_resistance, bool(structural_issues)
+    )
+    if power_issues:
+        (range_issues if power_valid else structural_issues).append(power_issues)
+
     status = "INCOMPLETE" if structural_issues else "OUT_OF_RANGE" if range_issues else "COMPLETE"
     return RcFilterCoverageEntry(
         id=requirement.id,
@@ -427,6 +434,8 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         terminations=requirement.terminations,
         loaded_corner_minimum_hz=loaded_minimum,
         loaded_corner_maximum_hz=loaded_maximum,
+        power_limit=requirement.power_limit,
+        calculated_resistor_power_maximum_w=resistor_power,
         loaded_dc_gain_minimum=gain_minimum,
         loaded_dc_gain_maximum=gain_maximum,
         minimum_dc_gain=requirement.minimum_dc_gain,

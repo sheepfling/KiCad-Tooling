@@ -4611,6 +4611,12 @@ tolerance, transient response, analog safety, or PCB copper. Extra-part
 recognition is limited to supported two-pin passive reference patterns. These
 synthetic checks use no private board fixtures.
 
+An optional `power_limit` supplies the maximum absolute input voltage,
+derated resistor watt allowance, utilization fraction and reviewed basis.
+Source/load terminations and component tolerances are required. The ideal DC
+screen maximizes resistor dissipation over its tolerance interval, including
+an interior maximum when the series resistance matches the other resistance.
+
 ## Review connector return-contact distribution
 
 `connector.return_distribution` runs only for an interface that has an

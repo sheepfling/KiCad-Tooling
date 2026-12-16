@@ -124,6 +124,17 @@ def project_rc_filter_evidence(
         evidence["calculated_dc_gain"] = (
             f"{entry.loaded_dc_gain_minimum}–{entry.loaded_dc_gain_maximum}",
         )
+    if entry.power_limit is not None:
+        limit = entry.power_limit
+        evidence["resistor_power_basis"] = (limit.basis,)
+        evidence["resistor_power_allowable_w"] = (f"{limit.allowable_w:g}",)
+        evidence["resistor_power_utilization_limit"] = (f"{limit.maximum_utilization_fraction:g}",)
+        evidence["maximum_input_voltage_v"] = (f"{limit.maximum_input_voltage_v:g}",)
+        evidence["calculated_resistor_power_maximum_w"] = (
+            "unavailable"
+            if entry.calculated_resistor_power_maximum_w is None
+            else f"{entry.calculated_resistor_power_maximum_w:g}",
+        )
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 
