@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-654 — Bind crystal load capacitors to oscillator nodes
+
+Optional paired input/output assignments detect swapped load capacitors when
+the project requires asymmetric placement in the schematic. Synthetic, native,
+project-gate and CLI/MCP cases cover the source-bound comparison. Unspecified
+assignments retain the previous interchangeable-node behavior.
+
 ## LINT-653 — Bind exact RC component part identities
 
 Optional resistor and capacitor part IDs require matching native `PART_ID`

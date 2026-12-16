@@ -93,9 +93,13 @@ class _DesignLintMcpParityCrystalCases(McpParityHarness):
         (network,) = mapping.networks
         caps = tuple(
             cap.model_copy(
-                update={"tolerance_percent": 1.0, "tolerance_basis": "Synthetic capacitor limits"}
+                update={
+                    "tolerance_percent": 1.0,
+                    "tolerance_basis": "Synthetic capacitor limits",
+                    "oscillator_node": node,
+                }
             )
-            for cap in network.load_capacitors
+            for cap, node in zip(network.load_capacitors, ("input", "output"), strict=True)
         )
         mapping = mapping.model_copy(
             update={
