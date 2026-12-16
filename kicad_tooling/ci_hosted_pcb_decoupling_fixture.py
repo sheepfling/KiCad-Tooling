@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from typing import Literal, cast
 
 from .ci_hosted_pcb_fixture_support import (
     HostedPcbFixtureFailure,
@@ -170,6 +171,39 @@ def decoupling_placement_fixture_lane(
                 raise ValueError("Repeated native pad centers changed for identical board inputs")
 
         fixture_text = source.read_text(encoding="utf-8")
+        marker = '(property "Reference" "C1")'
+        if fixture_text.count(marker) != 1:
+            raise ValueError("Native stacked-pad fixture requires one C1 reference")
+        extra_pad = (
+            '\n    (pad "2" smd rect (at 0 3) (size 0.6 0.6)'
+            '\n      (layers "F.Cu" "F.Paste" "F.Mask") (net 2 "GND"))'
+        )
+        board.write_text(fixture_text.replace(marker, marker + extra_pad, 1), encoding="utf-8")
+        stacked_hash = digest(board)
+        stacked = capture_verified_pcb_snapshot(
+            context,
+            fixture_config,
+            context.scratch / "stacked-pad",
+            expected_board_sha256=stacked_hash,
+            purpose="PCB duplicate-pad-center fixture",
+            require_outer_copper=True,
+        )
+        stacked_pads = {item.pad.casefold(): item for item in stacked.pads}
+        if len(stacked_pads["c1.2"].positions_nm) != 2:
+            raise ValueError("Native stacked-pad fixture did not retain both centers")
+        for mode, expected in (
+            ("nearest", "COMPLETE"),
+            ("farthest", "INCOMPLETE"),
+            ("single", "INCOMPLETE"),
+        ):
+            scoped = requirement.model_copy(
+                update={"pad_distance_mode": cast(Literal["nearest", "farthest", "single"], mode)}
+            )
+            result = pcb_decoupling_entries(
+                PcbDecouplingMap(basis=placement_map.basis, requirements=(scoped,)), stacked
+            )
+            if result[0].status != expected:
+                raise ValueError(f"Native stacked-pad {mode} policy failed: {result}")
         if fixture_text.count("(at 12 11)") != 1:
             raise ValueError("Native return-via fixture no longer has its unique test coordinate")
         board.write_text(fixture_text.replace("(at 12 11)", "(at 13 11)", 1), encoding="utf-8")
