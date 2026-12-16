@@ -526,6 +526,15 @@ KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -B -m pytest -q \
   -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.unconnected_power_output")'
 ```
 
+Mapped connector supply-domain gates use the synthetic interface catalog and
+review map to check shared-node and separate-node controls:
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -B -m pytest -q \
+  tests/test_verify_connector_mapped_supply_domains.py \
+  -m 'design_lint and connector_lint and evidence_lint and design_lint_rule(rule_id="connector.mapped_supply_domains_share_net")'
+```
+
 For component return pins, select the split-return gate regressions without
 running the full return-path suite. Set `KICAD_TEMPLATE_ROOT` to the public
 KiCad-Test checkout for the project-gate scaffolding; add the native fixture

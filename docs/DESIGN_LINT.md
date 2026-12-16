@@ -2106,6 +2106,16 @@ is a valid control. Incomplete, stale, open, ambiguous, and DNP pin evidence is
 excluded. The rule can be promoted, disabled, or ignored per project using the
 normal `design_lint` policy.
 
+The project-gate regression checks current netlist, policy and interface catalog
+digests in both `verify` and `check_all`, including common-domain and
+separate-net controls and exact-fingerprint policy decisions.
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -m pytest -q \
+  tests/test_verify_connector_mapped_supply_domains.py \
+  -m 'design_lint and connector_lint and evidence_lint and design_lint_rule(rule_id="connector.mapped_supply_domains_share_net")'
+```
+
 Select the synthetic regression slice with:
 
 ```sh

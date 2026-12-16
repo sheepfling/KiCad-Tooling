@@ -28786,6 +28786,30 @@ acceptance threads while new lint features proceed:
   Set `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the digest-pinned Docker
   lane.
 
+## LINT-543 — Carry mapped connector supply-domain review through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  default-REVIEW `connector.mapped_supply_domains_share_net` heuristic.
+- **Gap and change:** Direct, source-projection, policy, and exact-native
+  regressions existed. Add `verify` and `check_all` coverage using two synthetic
+  reviewed connector interfaces with distinct supply-domain identifiers on one
+  net. Assert current netlist, policy, and interface-catalog digests. Exercise
+  common-domain and separate-net controls plus REVIEW/BLOCK/OFF and exact ignore.
+- **Limits:** Domain identifiers do not prove incompatible voltages. A shared
+  node can be intentional; the rule does not infer mandatory separation or
+  establish PCB continuity. Incomplete or stale mappings remain outside the
+  predicate. All inputs are tooling-owned synthetic data.
+- **Local verification:** The focused rule and gate selection passed **24
+  tests**; catalog, marker, theme, and module-size checks passed **14 tests**.
+  The shared digest-pinned Docker lane passed **4 selected cases** on KiCad
+  10.0.0 and 10.0.5. Ruff, formatting, Rumdl, `mdrepo`, catalog JSON parsing,
+  and `git diff --check` passed.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.mapped_supply_domains_share_net")` with
+  `design_lint`, `connector_lint`, and `evidence_lint`. Set `KICAD_TEMPLATE_ROOT`
+  for project gates and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the native
+  lane.
+
 ## LINT-542 — Carry generic connector power-output review through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing
@@ -28811,6 +28835,11 @@ acceptance threads while new lint features proceed:
   `mdrepo`, catalog JSON parsing, and `git diff --check` passed. The parity
   fixture now explicitly disables four unrelated schematic property conflicts
   already covered by their own checks, matching the other focused parity suites.
+- **Hosted acceptance:** Tag `v0.5.3rc1408` at `f7813050` passed GitHub
+  Actions run **#1884**, including scoped unit and native checks and
+  installed-wheel verification against the separate public project. Evidence
+  artifact: `tooling-lint-gate-49729144671-1`. Package and preview jobs were
+  skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.unconnected_power_output")` with
   `design_lint`, `connector_lint`, and `power_lint`. Set `KICAD_TEMPLATE_ROOT`
