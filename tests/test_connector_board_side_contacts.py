@@ -95,3 +95,23 @@ def test_unknown_peer_and_stale_mapping_do_not_infer_missing_endpoint() -> None:
     }
     stale = observed.model_copy(update={"nets": {"OTHER": ("J1.2",)}})
     assert connector_board_side_candidates(stale, coverage) == ()
+
+
+def test_candidate_fields_cannot_disagree_with_native_source() -> None:
+    from dataclasses import replace
+
+    observed, coverage = _source()
+    candidate = connector_board_side_candidates(observed, coverage)[0]
+    with pytest.raises(ValueError, match="must match source evidence"):
+        replace(candidate, evidence={"contact": ("J99.1",)})
+
+
+def test_source_evidence_rejects_a_now_connected_contact() -> None:
+    from kicad_tooling.hwrepo.connector_board_side_contacts import ConnectorBoardSideEvidence
+
+    observed, coverage = _source()
+    candidate = connector_board_side_candidates(observed, coverage)[0]
+    connected, connected_coverage = _source(board=True)
+    assert candidate.source_evidence.contact.component_pin == "J1.2"
+    with pytest.raises(ValueError, match="must match the current source"):
+        ConnectorBoardSideEvidence(connected, connected_coverage, candidate.source_evidence.contact)

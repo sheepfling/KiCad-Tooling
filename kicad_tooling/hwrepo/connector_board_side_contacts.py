@@ -95,24 +95,44 @@ def project_connector_board_side_evidence(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class ConnectorBoardSideCandidate(Candidate):
+    """A candidate whose projected fields remain bound to the native source."""
+
+    source_evidence: ConnectorBoardSideEvidence
+
+    @classmethod
+    def from_source(cls, source: ConnectorBoardSideEvidence) -> ConnectorBoardSideCandidate:
+        contact = source.contact
+        projection = project_connector_board_side_evidence(source)
+        return cls(
+            rule_id=projection.rule_id,
+            subject=f"{contact.component_pin}: no fitted board-side endpoint on {contact.nets[0]}",
+            message=(
+                "The mapped supply or return contact has no other fitted non-connector, "
+                "non-power-symbol endpoint on its native net. Review whether an external "
+                "connection, test point, isolation, or missing board connection is intended."
+            ),
+            evidence=projection.evidence,
+            source_evidence=source,
+        )
+
+    def __post_init__(self) -> None:
+        Candidate.__post_init__(self)
+        projection = project_connector_board_side_evidence(self.source_evidence)
+        if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
+            raise ValueError("Board-side candidate fields must match source evidence")
+
+
 def connector_board_side_candidates(
     observed: NetlistContract, coverage: ConnectorCoverageReport | None
 ) -> tuple[Candidate, ...]:
     """Ask whether a mapped supply/return net needs a board-side endpoint."""
     if coverage is None:
         return ()
-    candidates: list[Candidate] = []
-    for contact in _unbacked_contacts(observed, coverage):
-        source = ConnectorBoardSideEvidence(observed, coverage, contact)
-        projection = project_connector_board_side_evidence(source)
-        candidates.append(
-            Candidate(
-                RULE_ID,
-                f"{contact.component_pin}: no fitted board-side endpoint on {contact.nets[0]}",
-                "The mapped supply or return contact has no other fitted non-connector, non-power-symbol "
-                "endpoint on its native net. Review whether an external connection, test point, "
-                "isolation, or missing board connection is intended.",
-                projection.evidence,
-            )
+    return tuple(
+        ConnectorBoardSideCandidate.from_source(
+            ConnectorBoardSideEvidence(observed, coverage, contact)
         )
-    return tuple(candidates)
+        for contact in _unbacked_contacts(observed, coverage)
+    )
