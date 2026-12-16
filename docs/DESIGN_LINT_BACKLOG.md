@@ -28820,6 +28820,11 @@ acceptance threads while new lint features proceed:
   passed on KiCad **10.0.0** and **10.0.5** (**2 tests**). Ruff check/format,
   Rumdl on the changed documentation, `mdrepo`, rule-catalog JSON parsing,
   and `git diff --check` passed.
+- **Hosted acceptance:** Tag `v0.5.3rc1407` at `cf9366c2` passed GitHub
+  Actions run **#1883**, including the scoped unit and native lanes, type
+  checks, package builds, and installed-wheel verification against the
+  separate public project. Evidence artifact: `tooling-lint-gate-49727853152-1`.
+  Package and preview jobs were skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="component.repeated_return_pin_function")` with
   `design_lint`, `component_lint`, and `return_path_lint`. Project-gate tests
