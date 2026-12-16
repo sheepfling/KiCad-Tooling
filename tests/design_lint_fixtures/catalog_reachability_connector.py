@@ -109,3 +109,17 @@ def mapped_named_supply_rule_ids() -> set[str]:
         source, roles=("supply", "supply"), voltage_domains=("external-5v", "external-5v")
     )
     return {item.rule_id for item in candidates(source, connector_coverage=coverage)}
+
+
+def mapped_named_return_rule_ids() -> set[str]:
+    """Reach the named return split rule with an independent synthetic map."""
+    source = signal_sharing_netlist(
+        first_net="RETURN_A",
+        second_net="RETURN_B",
+        first_function="RETURN_A",
+        second_function="RETURN_B",
+    )
+    coverage = signal_sharing_coverage(
+        source, roles=("return", "return"), voltage_domains=("signal-return", "signal-return")
+    )
+    return {item.rule_id for item in candidates(source, connector_coverage=coverage)}

@@ -205,6 +205,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.mapped_signal_return_share_net": {
             "tests.test_connector_mapped_signals_share_net_native_fixture_lane.test_native_shared_net_is_reviewed_only_for_distinct_mapped_signals",
         },
+        "connector.mapped_return_contacts_split_nets": {
+            "tests.test_connector_mapped_return_split_nets_native_fixture_lane.test_native_named_return_split_fault_and_controls",
+        },
         "connector.mapped_supply_contacts_split_nets": {
             "tests.test_connector_mapped_supply_split_nets_native_fixture_lane.test_native_named_supply_split_fault_and_controls",
         },

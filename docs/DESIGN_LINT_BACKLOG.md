@@ -28805,6 +28805,21 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-600 — Review named connector returns on split nets
+
+Within one connector, compare assigned return contacts in the same reviewed
+domain even when native pin names differ. Complete source-matched maps are
+required. The native fixture checks repeated exports on both pinned versions;
+a distinct-domain map is the control. The rule requests review of bonding or
+isolation and does not establish copper continuity.
+
+## LINT-599 — Review named connector supplies on split nets
+
+Within one connector, compare assigned supply contacts in the same reviewed
+voltage domain when native names bypass generic role grouping. Separate sources,
+switching and isolation may be intentional. The rule defaults to review;
+project connectivity requirements establish mandatory connections.
+
 ## LINT-598 — Carry divider power limits through project gates
 
 Both project gates retain source-bound dissipation evidence for valid and

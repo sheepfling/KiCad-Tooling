@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
 from .connector_identity import pin_function_is_generic
+from .connector_mapped_role_contacts import source_matched_role_contacts
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
@@ -18,18 +18,7 @@ def source_matched_supply_contacts(
     observed: NetlistContract, coverage: ConnectorCoverageReport
 ) -> tuple[ConnectorMappedPinEvidence, ...]:
     """Return fitted, assigned supply contacts with current mapped domain evidence."""
-    if coverage.status != "COMPLETE" or not coverage.interface_catalog_sha256:
-        return ()
-    dnp = {reference.casefold() for reference in observed.dnp_components}
-    return tuple(
-        item
-        for pin, item in sorted(source_matched_connector_pin_evidence(observed, coverage).items())
-        if pin.rpartition(".")[0].casefold() not in dnp
-        and item.role == "supply"
-        and item.voltage_domain
-        and item.unconnected_reason is None
-        and len(item.nets) == 1
-    )
+    return source_matched_role_contacts(observed, coverage, "supply")
 
 
 @dataclass(frozen=True, slots=True)

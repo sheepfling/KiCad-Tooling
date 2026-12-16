@@ -5557,6 +5557,49 @@
       "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_signal_sharing.py#mapped_distinct_signal_contacts_sharing_net"
     },
     {
+      "rule_id": "connector.mapped_return_contacts_split_nets",
+      "title": "Named mapped connector return contacts span separate native nets",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-matched project connector interface roles and KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Within a fitted connector with complete current mapped evidence, review return contacts in the same authored domain on multiple native nets when at least one contact has a named native function.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "A shared return domain does not require direct commoning; bonding and isolation can be intentional.",
+        "Generic-only contacts use the existing repeated-pin role comparison. DNP, reasoned opens, stale mappings and multiply assigned pins are excluded.",
+        "This check does not establish PCB copper continuity or a required electrical relationship."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_mapped_return_split_nets.test_named_mapped_return_split_requests_review",
+        "tests.test_connector_mapped_return_split_nets_native_fixture_lane.test_native_named_return_split_fault_and_controls"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_mapped_return_split_nets.test_common_generic_and_unmapped_controls_are_quiet",
+        "tests.test_connector_mapped_return_split_nets.test_stale_incomplete_dnp_and_reasoned_open_are_quiet",
+        "tests.test_connector_mapped_return_split_nets.test_policy_and_exact_ignore",
+        "tests.test_connector_mapped_return_split_nets_native_fixture_lane.test_native_named_return_split_fault_and_controls"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_mapped_return_split_nets.test_net_order_is_stable"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_mapped_return_split_nets.py#mapped_return_contacts_split_nets",
+        "kicad_tooling/hwrepo/connector_mapped_role_contacts.py#source_matched_role_contacts",
+        "kicad_tooling/hwrepo/design_lint_connector_mapped_role_split_evidence.py#MappedRoleSplitEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_mapped_role_split_evidence.py#MappedReturnSplitCandidate",
+        "kicad_tooling/hwrepo/design_lint_connector_pin_candidates.py#connector_pin_candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_return_split_nets.py#mapped_return_contacts_split_nets"
+    },
+    {
       "rule_id": "connector.mapped_supply_contacts_split_nets",
       "title": "Named mapped connector supply contacts span separate native nets",
       "status": "active",
