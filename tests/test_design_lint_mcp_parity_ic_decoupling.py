@@ -114,15 +114,31 @@ class _DesignLintMcpParityIcDecouplingCases(McpParityHarness):
         )
         contract_path = self.island / "tests/contract.json"
         contract = read_model(contract_path, ProjectTestContract)
+        mapping = ic_decoupling_map()
+        (requirement,) = mapping.requirements
+        (capacitor,) = requirement.capacitors
+        mapping = mapping.model_copy(
+            update={
+                "requirements": (
+                    requirement.model_copy(
+                        update={
+                            "capacitors": (
+                                capacitor.model_copy(update={"retained_capacitance_fraction": 0.5}),
+                            )
+                        }
+                    ),
+                )
+            }
+        )
         write_model(
             contract_path,
             contract.model_copy(
-                update={"design_lint": DesignLintPolicy(ic_decoupling_map=ic_decoupling_map())}
+                update={"design_lint": DesignLintPolicy(ic_decoupling_map=mapping)}
             ),
         )
 
         async with Client(create_server(self.root), mode="legacy") as client:
-            for value, is_fault in (("100nF", False), ("47nF", True)):
+            for value, is_fault in (("200nF", False), ("100nF", True)):
                 with self.subTest(value=value):
                     write_netlist(value)
                     cli = await self.cli(
@@ -146,6 +162,8 @@ class _DesignLintMcpParityIcDecouplingCases(McpParityHarness):
                     self.assertEqual(cli, mcp)
                     findings = [item for item in mcp.findings if item.rule_id == RULE_ID]
                     self.assertEqual(len(findings), int(is_fault))
+                    if is_fault:
+                        self.assertIn("effective_total_capacitance_pf", findings[0].evidence)
                     self.assertEqual(mcp.status, "REVIEW")
 
 
