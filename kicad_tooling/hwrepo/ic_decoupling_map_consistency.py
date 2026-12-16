@@ -35,3 +35,32 @@ def validate_decoupling_map_consistency(
             record(footprints, cap.reference, cap.footprint, "footprint")
             record(nets, cap.supply_pad, placement.supply_net, "net")
             record(nets, cap.return_pad, placement.return_net, "net")
+    if pcb is not None and pcb.require_schematic_match:
+        if schematic is None:
+            raise ValueError("PCB decoupling requires a schematic decoupling map")
+        by_supply = {item.power_pin.casefold(): item for item in schematic.requirements}
+        for placement in pcb.requirements:
+            match = by_supply.get(placement.supply_pad.casefold())
+            if match is None:
+                raise ValueError(f"PCB supply {placement.supply_pad} has no schematic requirement")
+            if (
+                match.return_pin is None
+                or match.return_pin.casefold() != placement.return_pad.casefold()
+            ):
+                raise ValueError(
+                    f"PCB return {placement.return_pad} must match the authored IC return pin"
+                )
+            if (match.power_net, match.return_net) != (placement.supply_net, placement.return_net):
+                raise ValueError(f"PCB nets for {placement.supply_pad} must match the schematic")
+            caps = {
+                cap.reference.casefold(): (cap.power_pin.casefold(), cap.return_pin.casefold())
+                for cap in match.capacitors
+            }
+            for cap in placement.capacitors:
+                if caps.get(cap.reference.casefold()) != (
+                    cap.supply_pad.casefold(),
+                    cap.return_pad.casefold(),
+                ):
+                    raise ValueError(
+                        f"PCB capacitor {cap.reference} must match the schematic requirement"
+                    )

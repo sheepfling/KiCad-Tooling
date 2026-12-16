@@ -3,6 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
+from kicad_tooling.hwrepo.design_lint_pcb_coverage_common import map_sha256
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.pcb_decoupling_models import PcbDecouplingMap
 from tests.design_lint_fixtures.ic_decoupling import ic_decoupling_map
@@ -80,3 +81,33 @@ def test_shared_pcb_capacitor_on_same_rail_is_valid() -> None:
     first = pcb.requirements[0]
     second = first.model_copy(update={"id": "second", "supply_pad": "U1.3"})
     assert DesignLintPolicy(pcb_decoupling_map=mapping(first, second))
+
+
+def test_required_schematic_match_checks_supply_return_and_capacitors() -> None:
+    schematic = ic_decoupling_map()
+    requirement = schematic.requirements[0].model_copy(update={"return_pin": "U1.2"})
+    schematic = schematic.model_copy(update={"requirements": (requirement,)})
+    pcb = _matching_pcb_map().model_copy(update={"require_schematic_match": True})
+    assert DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=pcb)
+    with pytest.raises(ValidationError, match="requires a schematic"):
+        DesignLintPolicy(pcb_decoupling_map=pcb)
+    with pytest.raises(ValidationError, match="return pin"):
+        DesignLintPolicy(ic_decoupling_map=ic_decoupling_map(), pcb_decoupling_map=pcb)
+    placement = pcb.requirements[0]
+    cap = placement.capacitors[0].model_copy(
+        update={"reference": "C2", "supply_pad": "C2.1", "return_pad": "C2.2"}
+    )
+    changed = pcb.model_copy(
+        update={"requirements": (placement.model_copy(update={"capacitors": (cap,)}),)}
+    )
+    with pytest.raises(ValidationError, match="capacitor C2"):
+        DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=changed)
+
+
+def test_default_pcb_map_digest_keeps_legacy_encoding() -> None:
+    import hashlib
+
+    pcb = _matching_pcb_map()
+    legacy = pcb.model_dump_json(exclude={"require_schematic_match"})
+    assert map_sha256(pcb) == hashlib.sha256(legacy.encode()).hexdigest()
+    assert map_sha256(pcb.model_copy(update={"require_schematic_match": True})) != map_sha256(pcb)

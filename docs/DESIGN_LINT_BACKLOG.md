@@ -28819,6 +28819,13 @@ The source-bound execution receipt includes the coverage rule and its finding
 count. Synthetic, CLI/MCP, project-gate and pinned native controls cover the
 behavior. Tags `v0.5.3rc1515` through `v0.5.3rc1520` contain these increments.
 
+## LINT-644 — Require PCB decoupling scope to match schematic requirements
+
+The opt-in `require_schematic_match` policy checks supply, return and capacitor
+pad pairs against the authored schematic requirement. Different subsets remain
+permitted. Missing maps or unmatched pairs invalidate the policy. Legacy PCB
+map hashes remain unchanged when the option is off.
+
 ## LINT-643 — Reconcile schematic and PCB decoupling declarations
 
 When both maps are configured, reject conflicting shared component footprints

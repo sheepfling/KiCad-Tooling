@@ -9465,6 +9465,11 @@ establish a decoupling requirement.
 When schematic and PCB decoupling maps are both configured, shared component
 footprints and pad-to-net declarations must agree. Contradictions are rejected
 as invalid policy. The maps may cover different subsets of components.
+Set `pcb_decoupling_map.require_schematic_match` to require each PCB supply
+and return pad and each capacitor pad pair to appear in the same schematic
+requirement. The schematic map must then specify `return_pin`. This is an
+opt-in policy validation of the authored maps; native copper checks still run
+independently. The default is false.
 
 Set `review_all_ics` on the map to also review fitted numeric U/IC references
 absent from the map. Add `excluded_ics` entries with `reference`,

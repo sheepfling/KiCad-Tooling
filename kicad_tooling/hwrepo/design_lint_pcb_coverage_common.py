@@ -41,7 +41,16 @@ class PcbGeometrySourceEvidence:
 
 def map_sha256(requirements: BaseModel) -> str:
     """Hash the normalized project-authored requirements for report binding."""
-    return hashlib.sha256(requirements.model_dump_json().encode("utf-8")).hexdigest()
+    from .pcb_decoupling_models import PcbDecouplingMap
+
+    excluded: set[str] = (
+        {"require_schematic_match"}
+        if isinstance(requirements, PcbDecouplingMap) and not requirements.require_schematic_match
+        else set()
+    )
+    return hashlib.sha256(
+        requirements.model_dump_json(exclude=excluded).encode("utf-8")
+    ).hexdigest()
 
 
 def geometry_coverage_report(
