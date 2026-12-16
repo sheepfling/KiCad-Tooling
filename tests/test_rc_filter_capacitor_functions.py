@@ -55,3 +55,34 @@ def test_capacitor_functions_require_both_terminals() -> None:
     item = rc_filter_map().filters[0]
     with pytest.raises(ValidationError, match="functions must be supplied together"):
         type(item).model_validate({**item.model_dump(), "expected_capacitor_signal_function": "+"})
+
+
+def test_reversed_capacitor_connections_are_incomplete() -> None:
+    mapping = rc_filter_map()
+    (item,) = mapping.filters
+    item = item.model_copy(
+        update={
+            "expected_capacitor_signal_function": "+",
+            "expected_capacitor_reference_function": "-",
+        }
+    )
+    observed = rc_filter_netlist().model_copy(
+        update={
+            "pin_functions": {"C1.1": "+", "C1.2": "-"},
+            "nets": {"FILTER_IN": ("R1.1",), "FILTER_OUT": ("R1.2", "C1.2"), "GND": ("C1.1",)},
+        }
+    )
+    coach = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id="synthetic-rc",
+        observed=observed,
+        netlist_sha256="a" * 64,
+    )
+    report = evaluate(
+        "synthetic-rc",
+        coach,
+        DesignLintPolicy(rc_filter_map=mapping.model_copy(update={"filters": (item,)})),
+    )
+    (entry,) = report.rc_filter_coverage.entries
+    assert entry.status == "INCOMPLETE"
+    assert any("C1.1 must connect to FILTER_OUT" in issue for issue in entry.issues)

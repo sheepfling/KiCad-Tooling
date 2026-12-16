@@ -152,6 +152,15 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
                     f"{pin} function is {actual or '<unknown>'}; expected {expected}"
                 )
 
+    if requirement.expected_capacitor_signal_function is not None:
+        for pin, net in (
+            (requirement.capacitor_signal_pin, requirement.filtered_net),
+            (requirement.capacitor_reference_pin, requirement.reference_net),
+        ):
+            assigned = _pin_nets(observed, pin)
+            if len(assigned) != 1 or assigned[0].casefold() != net.casefold():
+                structural_issues.append(f"{pin} must connect to {net} for the reviewed polarity")
+
     mapped_pins = (
         requirement.resistor_first_pin,
         requirement.resistor_second_pin,

@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-652 — Bind polarized RC terminals to their intended nets
+
+When terminal functions are authored, require the signal terminal on the
+filtered net and the reference terminal on the reference net. Reversed
+assignments make coverage incomplete even when the unordered topology matches.
+Synthetic reversal and repeated native function fixtures pass.
+
 ## LINT-651 — Verify RC capacitor functions at project gates
 
 Both project gates preserve the expected and observed terminal functions and

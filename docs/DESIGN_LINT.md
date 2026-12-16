@@ -4536,7 +4536,9 @@ are tied to the evidence fingerprint.
 For a polarized capacitor, supply both `expected_capacitor_signal_function` and
 `expected_capacitor_reference_function` using the exact native symbol function
 names. The check compares each mapped terminal with its authored function and
-marks missing or changed functions incomplete. Omit both for nonpolar parts.
+requires the signal terminal on the filtered net and the reference terminal on
+the reference net. Missing or changed functions and reversed assignments make
+coverage incomplete. Omit both for nonpolar parts.
 This checks symbol metadata and does not establish physical assembly polarity.
 
 Optionally supply `resistor_tolerance_percent`, `capacitor_tolerance_percent`,
