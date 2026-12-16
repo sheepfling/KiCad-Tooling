@@ -53,5 +53,25 @@ def source_backed_ic_decoupling_result(
         ),
         DesignLintPolicy(ic_decoupling_map=IcDecouplingMap(requirements=(requirement,))),
     )
+    if report.status == "PASS":
+        capacitor = requirement.capacitors[0].model_copy(
+            update={"retained_capacitance_fraction": 0.5}
+        )
+        retained = requirement.model_copy(update={"capacitors": (capacitor,)})
+        derated = evaluate(
+            project_id,
+            ContractCoachReport(
+                status="READY_FOR_REVIEW",
+                project_id=project_id,
+                observed=observed,
+                netlist_sha256=netlist_sha256,
+            ),
+            DesignLintPolicy(ic_decoupling_map=IcDecouplingMap(requirements=(retained,))),
+        )
+        if not any(
+            item.rule_id == RULE_ID and "effective_total_capacitance_pf" in item.evidence
+            for item in derated.findings
+        ):
+            raise ValueError("Native capacitor retention did not produce effective-value evidence")
     subjects = tuple(sorted(item.subject for item in report.findings if item.rule_id == RULE_ID))
     return report.status, subjects

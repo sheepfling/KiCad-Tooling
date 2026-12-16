@@ -28805,6 +28805,17 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-570 — Apply authored capacitor retention factors
+
+- **Change:** A project may supply a retained capacitance fraction for each
+  mapped IC decoupling capacitor. The check compares the summed effective
+  capacitance with the authored minimum. Default retention is one.
+- **Limits:** The project supplies the factor from reviewed conditions; the
+  tool does not derive bias, temperature or tolerance behavior.
+- **Verification:** Synthetic boundary and invalid-factor controls cover the
+  calculation and legacy digest. The pinned native lane checks effective-value
+  evidence against an exported control.
+
 ## LINT-569 — Require the authored shared connector inventory
 
 - **Change:** Optional expected connector references keep a shared-return

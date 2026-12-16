@@ -34,7 +34,8 @@ def ic_decoupling_candidates(
             continue
         if below_minimum:
             message = (
-                f"The mapped fitted capacitor set totals {total_pf} pF, below the project-authored "
+                f"The mapped fitted capacitor set totals {total_pf} pF after authored retention "
+                f"factors, below the project-authored "
                 f"minimum {minimum_pf} pF. Review the cited requirement and component network. "
                 "Nominal schematic values do not establish tolerance, bias derating, placement, "
                 "transient response, or physical return-path adequacy."

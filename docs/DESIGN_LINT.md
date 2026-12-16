@@ -9290,9 +9290,15 @@ inclusive minimum. Stale identity or topology also produces a review before a
 capacitance comparison can be relied on. Findings default to `REVIEW`; the
 normal rule override and exact-fingerprint ignore lifecycle applies.
 
+Each capacitor may specify `retained_capacitance_fraction` between 0 and 1
+(exclusive of 0). The check multiplies its nominal value by that authored
+fraction before summing. The default is 1. Use a reviewed worst-case factor
+for the applicable bias, tolerance and temperature conditions; the tool does
+not derive it from a part number or datasheet.
+
 The example values are synthetic and are not design guidance. The check does
 not choose a universal capacitor value, discover missing map entries, validate
-the source requirement, apply tolerance or DC-bias derating, evaluate voltage
+the source requirement, derive tolerance or DC-bias derating, evaluate voltage
 rating or transient response, check PCB placement, or prove copper/return-path
 continuity. Pair it with the separate PCB decoupling and return-path checks
 where those requirements apply.

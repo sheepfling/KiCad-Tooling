@@ -21,6 +21,7 @@ class IcDecouplingCapacitorValue:
 
     reference: str
     capacitance_pf: Decimal | None
+    retained_fraction: Decimal = Decimal(1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,6 +182,11 @@ def review_ic_decoupling_requirement(
             IcDecouplingCapacitorValue(
                 reference=capacitor.reference,
                 capacitance_pf=parsed_value,
+                retained_fraction=(
+                    Decimal(1)
+                    if capacitor.retained_capacitance_fraction == 1
+                    else Decimal(str(capacitor.retained_capacitance_fraction))
+                ),
             )
         )
 
@@ -191,12 +197,12 @@ def review_ic_decoupling_requirement(
 
 
 def ic_decoupling_total_pf(review: IcDecouplingRequirementReview) -> Decimal | None:
-    """Return a nominal total only when the exact mapped network has no issues."""
+    """Return the authored retained capacitance total for a valid mapped network."""
     if review.issues or any(item.capacitance_pf is None for item in review.capacitor_values):
         return None
     return sum(
         (
-            item.capacitance_pf
+            item.capacitance_pf * item.retained_fraction
             for item in review.capacitor_values
             if item.capacitance_pf is not None
         ),
@@ -245,4 +251,18 @@ class IcDecouplingFindingEvidence:
     @property
     def requirement_sha256(self) -> str:
         """Return the digest of the complete authored map used by the scan."""
-        return hashlib.sha256(self.requirements.model_dump_json().encode("utf-8")).hexdigest()
+        excluded = {
+            "requirements": {
+                index: {
+                    "capacitors": {
+                        cap_index: {"retained_capacitance_fraction"}
+                        for cap_index, cap in enumerate(requirement.capacitors)
+                        if cap.retained_capacitance_fraction == 1
+                    }
+                }
+                for index, requirement in enumerate(self.requirements.requirements)
+            }
+        }
+        return hashlib.sha256(
+            self.requirements.model_dump_json(exclude=excluded).encode("utf-8")
+        ).hexdigest()

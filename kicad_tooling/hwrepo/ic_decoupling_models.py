@@ -24,6 +24,7 @@ class IcDecouplingCapacitorRequirement(StrictModel):
     expected_footprint: NonEmptyText
     power_pin: Reference
     return_pin: Reference
+    retained_capacitance_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] = 1.0
 
     @model_validator(mode="after")
     def pins_belong_to_capacitor(self) -> IcDecouplingCapacitorRequirement:

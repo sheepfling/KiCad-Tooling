@@ -181,6 +181,14 @@ def project_power_candidate_evidence(
             "requirement_sha256": (source.requirement_sha256,),
             "mapping_issues": source.review.issues,
         }
+        if any(item.retained_fraction != 1 for item in source.review.capacitor_values):
+            evidence["retained_capacitance_fractions"] = tuple(
+                f"{item.reference}={item.retained_fraction}"
+                for item in source.review.capacitor_values
+            )
+            evidence["effective_total_capacitance_pf"] = evidence.pop(
+                "observed_total_capacitance_pf"
+            )
         return CandidateEvidenceProjection(rule_id=_IC_DECOUPLING_BELOW_MINIMUM, evidence=evidence)
     if isinstance(source, RegulatorPassiveTopologyFindingEvidence):
         requirement = source.requirement
