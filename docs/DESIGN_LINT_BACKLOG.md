@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-681 — Preserve exact loaded RC gain decisions
+
+The DC gain comparison uses exact ratios of native resistance and reviewed
+termination bounds. A synthetic resistance beyond decimal calculation
+precision remains detectable even when the displayed gain rounds to 0.5.
+
 ## LINT-680 — Compare LED current envelopes as exact ratios
 
 The mapped ideal DC LED current calculation compares rational values before

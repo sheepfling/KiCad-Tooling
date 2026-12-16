@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Set as AbstractSet
 from decimal import Decimal, DecimalException, localcontext
+from fractions import Fraction
 
 from .capacitance_values import parse_capacitance_pf
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
@@ -358,8 +359,18 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
                 )
                 low = (1 / series_high + 1 / load_high) / (_TAU * c * (1 + ct))
                 high = (1 / series_low + 1 / load_low) / (_TAU * c * (1 - ct))
-                gain_low = load_low / (series_high + load_low)
-                gain_high = load_high / (series_low + load_high)
+                exact_r = Fraction(exact_resistance)
+                exact_rt = Fraction(str(requirement.resistor_tolerance_percent or 0)) / 100
+                exact_series_low = exact_r * (1 - exact_rt) + Fraction(
+                    str(term.source_minimum_ohms)
+                )
+                exact_series_high = exact_r * (1 + exact_rt) + Fraction(
+                    str(term.source_maximum_ohms)
+                )
+                exact_load_low = Fraction(str(term.load_minimum_ohms))
+                exact_load_high = Fraction(str(term.load_maximum_ohms))
+                gain_low = exact_load_low / (exact_series_high + exact_load_low)
+                gain_high = exact_load_high / (exact_series_low + exact_load_high)
             loaded_minimum, loaded_maximum = float(low), float(high)
             gain_minimum, gain_maximum = float(gain_low), float(gain_high)
             if gain_minimum <= 0 or not math.isfinite(gain_maximum):
@@ -368,7 +379,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
             elif (
                 requirement.minimum_dc_gain is not None and requirement.maximum_dc_gain is not None
             ):
-                if gain_low < Decimal(str(requirement.minimum_dc_gain)) or gain_high > Decimal(
+                if gain_low < Fraction(str(requirement.minimum_dc_gain)) or gain_high > Fraction(
                     str(requirement.maximum_dc_gain)
                 ):
                     range_issues.append(
