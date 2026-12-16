@@ -6,6 +6,7 @@ from .casefold_mapping_lookup import casefolded_unique_index
 from .component_rating_models import ComponentPowerRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_assignments
 from .rating_utilization import rating_utilization, utilization_text
 
 
@@ -13,10 +14,7 @@ def component_power_rating_checks(
     spec: ComponentPowerRatingAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare ratings only when exact native component and pin evidence match."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_assignments(observed)
 
     known_pins = {
         f"{reference}.{number}".casefold()
@@ -89,11 +87,11 @@ def component_power_rating_checks(
             zip(requirement.pins, requirement.nets, strict=True), start=1
         ):
             pin_key = pin.casefold()
-            actual_nets = pin_nets.get(pin_key, set())
+            actual_nets = pin_nets.get(pin_key, ())
             if pin_key not in known_pins:
                 detail = f"{pin} is absent from the native symbol pin inventory"
                 pin_ok = False
-            elif actual_nets != {expected_net}:
+            elif actual_nets != (expected_net,):
                 assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
                 detail = f"{pin} is assigned to {assigned}; expected {expected_net}"
                 pin_ok = False

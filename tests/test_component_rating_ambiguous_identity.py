@@ -40,3 +40,18 @@ def test_duplicate_native_pin_number_cannot_satisfy_inventory(kind: str) -> None
     )
     assert checks[0].status == "FAIL"
     assert checks[-1].status == "NOT_APPLICABLE"
+
+
+@pytest.mark.parametrize("kind", ("voltage", "power"))
+def test_duplicate_native_pin_assignment_cannot_satisfy_rating(kind: str) -> None:
+    observed = voltage_netlist() if kind == "voltage" else power_netlist()
+    net = "VINPUT" if kind == "voltage" else "SENSE"
+    pin = "C1.1" if kind == "voltage" else "R1.1"
+    observed = observed.model_copy(update={"nets": {**observed.nets, net: (pin, pin)}})
+    checks = (
+        component_voltage_rating_checks(voltage_requirement(), observed)
+        if kind == "voltage"
+        else component_power_rating_checks(power_requirement(), observed)
+    )
+    assert checks[1].status == "FAIL"
+    assert checks[-1].status == "NOT_APPLICABLE"

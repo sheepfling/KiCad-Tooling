@@ -28809,6 +28809,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-620 — Reject repeated native pin assignments in rating checks
+
+Component voltage and power checks preserve native assignment multiplicity.
+A repeated pin on the same net cannot satisfy an exact single assignment.
+Synthetic controls cover both rating types.
+
 ## LINT-619 — Reject contradictory voltage envelopes
 
 An exact component voltage requirement cannot declare nonzero forward or
