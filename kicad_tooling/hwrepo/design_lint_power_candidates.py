@@ -13,9 +13,9 @@ from .component_roles import resolve_component_role_map
 from .design_lint_component_unconnected_pin_candidate_evidence import (
     UnconnectedComponentPinCandidate,
 )
-from .design_lint_ic_decoupling_coverage import ic_decoupling_coverage_candidates
 from .design_lint_power_candidate_evidence import NumberedPowerRailEvidence, PowerCandidate
 from .design_lint_power_decoupling import ic_decoupling_candidates
+from .design_lint_power_ic_decoupling_coverage import ic_decoupling_coverage_candidates
 from .design_lint_power_inputs import PowerCandidateInputs
 from .design_lint_power_regulator_passives import regulator_required_passive_candidates
 from .design_lint_types import Candidate
