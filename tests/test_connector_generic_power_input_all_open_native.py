@@ -25,6 +25,7 @@ from tests.synthetic_design_lint_project import (
 )
 
 RULE_ID = "connector.generic_peer_power_input_all_open"
+UNCONNECTED_RULE_ID = "connector.unconnected_power_input"
 FAULT_CASE = "generic-power-input-all-open-fault"
 CONTROL_CASE = "generic-power-input-all-open-control"
 FIXTURE_CASES = (FAULT_CASE, CONTROL_CASE)
@@ -59,6 +60,7 @@ def test_fixture_sources_are_registered_and_digest_pinned() -> None:
     ("project", "version"),
     (("controller", "10.0.0"), ("raspberry-pi-status-led", "10.0.5")),
 )
+@pytest.mark.design_lint_rule(rule_id=UNCONNECTED_RULE_ID)
 def test_native_generic_power_input_fault_and_control_repeat(
     tmp_path: Path,
     project: str,
@@ -106,8 +108,35 @@ def test_native_generic_power_input_fault_and_control_repeat(
     assert observed.pin_functions["J1.1"] == "Pin_1"
     assert observed.pin_electrical_types["J1.1"] == "power_in"
 
+    generic_input_findings = tuple(
+        item for item in fault.findings if item.rule_id == UNCONNECTED_RULE_ID
+    )
+    assert len(generic_input_findings) == 2
+    assert {item.subject for item in generic_input_findings} == {
+        "J1.1: generic native power-input pin is unassigned",
+        "J2.1: generic native power-input pin is unassigned",
+    }
+    assert all(
+        (item.mode, item.disposition) == ("review", "OPEN") for item in generic_input_findings
+    )
+    for finding in generic_input_findings:
+        pin = finding.subject.split(":", maxsplit=1)[0]
+        assert finding.evidence["pin_electrical_type"] == ("power_in",)
+        assert finding.evidence[pin] == ()
+    repeated_fault = context.reports[FAULT_CASE, "repeat"]
+    assert tuple(
+        (item.fingerprint, item.evidence)
+        for item in repeated_fault.findings
+        if item.rule_id == UNCONNECTED_RULE_ID
+    ) == tuple((item.fingerprint, item.evidence) for item in generic_input_findings)
+
     control = context.reports[CONTROL_CASE, "first"]
     assert not tuple(item for item in control.findings if item.rule_id == RULE_ID)
+    assert not tuple(item for item in control.findings if item.rule_id == UNCONNECTED_RULE_ID)
+    repeated_control = context.reports[CONTROL_CASE, "repeat"]
+    assert not tuple(
+        item for item in repeated_control.findings if item.rule_id == UNCONNECTED_RULE_ID
+    )
     for case in FIXTURE_CASES:
         assert (
             context.normalized_netlist_hashes[case, "first"]

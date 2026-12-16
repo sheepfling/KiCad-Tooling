@@ -88,6 +88,7 @@ class TestDesignLintPowerPinPatterns:
             "connector.unconnected_return_pin": "RULE_OFF",
         }
 
+    @pytest.mark.design_lint_rule(rule_id="connector.unconnected_power_input")
     def test_generic_power_input_report_includes_native_evidence(self) -> None:
         source = generic_connector_power_input_netlist(references=("J1",))
         report = evaluate("synthetic-generic-power-input", coach(source), DesignLintPolicy())
@@ -204,6 +205,7 @@ class TestDesignLintPowerPinPatterns:
             ),
         ),
     )
+    @pytest.mark.design_lint_rule(rule_id="connector.unconnected_power_input")
     def test_generic_connector_power_input_valid_controls_are_suppressed(
         self, control: NetlistContract
     ) -> None:
@@ -216,6 +218,7 @@ class TestDesignLintPowerPinPatterns:
             item.rule_id for item in control_report.findings
         }
 
+    @pytest.mark.design_lint_rule(rule_id="connector.unconnected_power_input")
     def test_named_generic_connector_power_pins_keep_specific_rules(self) -> None:
         named_supply = evaluate(
             "synthetic-named-supply-stays-specific",
@@ -234,6 +237,7 @@ class TestDesignLintPowerPinPatterns:
             "connector.unconnected_return_pin"
         }
 
+    @pytest.mark.design_lint_rule(rule_id="connector.unconnected_power_input")
     def test_generic_connector_power_input_supports_policy_block_ignore_and_off(self) -> None:
         source = generic_connector_power_input_netlist(references=("J1",))
         initial = evaluate("synthetic-generic-power-input", coach(source), DesignLintPolicy())
@@ -284,6 +288,7 @@ class TestDesignLintPowerPinPatterns:
         )
         assert disabled.findings[0].disposition == "RULE_OFF"
 
+    @pytest.mark.design_lint_rule(rule_id="connector.unconnected_power_input")
     def test_generic_power_input_type_is_order_stable(self) -> None:
         source = generic_connector_power_input_netlist()
         reordered = source.model_copy(
@@ -314,6 +319,7 @@ class TestDesignLintPowerPinPatterns:
             == original_findings
         )
 
+    @pytest.mark.design_lint_rule(rule_id="connector.unconnected_power_input")
     def test_connected_generic_power_input_clears_the_candidate(self) -> None:
         connected = generic_connector_power_input_netlist(connected=True)
         connected_report = evaluate(

@@ -237,6 +237,18 @@ KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -B -m pytest -q \
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -B -m pytest -q \
   -m 'design_lint_rule(rule_id="connector.unconnected_return_pin")' \
   tests/test_ci_hosted_connector_returns.py
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -B -m pytest -q \
+  tests/test_verify_connector_unconnected_power_input.py \
+  tests/test_design_lint_power_pin_patterns.py \
+  tests/test_design_lint_mcp_parity_connector_coverage.py \
+  tests/test_connector_generic_power_input_all_open_native.py \
+  tests/test_lint_tag_selection_connector_unconnected_power_input.py \
+  tests/test_design_lint_architecture_unconnected_connector_power_input_gate_selectors.py \
+  -m 'design_lint and connector_lint and power_lint and (design_lint_rule(rule_id="connector.unconnected_power_input") or rule_gate_integrity) and not native_kicad and not slow'
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 \
+  .venv/bin/python -I -B -m pytest -q \
+  -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.unconnected_power_input")' \
+  tests/test_connector_generic_power_input_all_open_native.py
 KICAD_RUN_NATIVE_COMPONENT_NAMED_SUPPLY_PIN_FIXTURES=1 \
   .venv/bin/python -I -B -m pytest -q \
   -m 'design_lint_rule(rule_id="component.unconnected_supply_pin")' \

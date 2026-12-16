@@ -248,7 +248,7 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
             "tests.test_connector_footprint_peer_metadata_open_native_fixture_lane.test_native_metadata_open_fault_and_control_are_repeatable",
         },
         "connector.unconnected_power_input": {
-            "tests.test_ci_hosted_connector_returns.test_power_pin_and_reviewed_role_cases",
+            "tests.test_connector_generic_power_input_all_open_native.test_native_generic_power_input_fault_and_control_repeat",
         },
         "connector.unconnected_named_power_input": {
             "tests.test_connector_unconnected_named_power_input_native.test_native_custom_named_power_input_fault_and_assigned_control_repeatably",

@@ -28735,6 +28735,47 @@ acceptance threads while new lint features proceed:
   included. Gate netlists are synthetic, and the public template is only
   disposable scaffolding.
 
+## LINT-540 — Carry generic connector power-input review through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  `connector.unconnected_power_input` heuristic. Its predicate and default
+  REVIEW policy are unchanged.
+- **Coverage gap:** Synthetic regressions, CLI/MCP evidence, and exact-version
+  native fault/control exports already covered the rule, but no project-gate
+  test showed that it reached `verify` and `check_all` with the authored
+  policy and current native-netlist evidence.
+- **Change:** Exercise two open generic `power_in` connector contacts through
+  both gates and confirm the default REVIEW findings remain visible. Exercise
+  a common `+5V` assignment as a quiet control. Verify project BLOCK, OFF, and
+  exact-fingerprint ignore decisions, with the exact ignore scoped to one
+  contact while its peer remains open. Assert each report's public project
+  contract digest and the synthetic netlist digest. Tag the direct fault and
+  control, project-gate suite, existing exact-native fault/control pair, and
+  rule-tag check for focused pytest selection.
+- **Interpretation and limits:** KiCad's `power_in` type does not say whether
+  an open connector contact is positive supply, a reference, optional, or
+  intentionally unused. The heuristic asks for REVIEW; it does not require a
+  connection or determine whether peer pins should share a net. Use an
+  approved connector pinout and project-authored connectivity requirement for
+  required relationships. It does not prove PCB copper continuity or
+  off-board wiring.
+- **Fixtures:** Project-gate tests use generated typed netlists and the public
+  KiCad-Test checkout as disposable scaffolding. The native lane reuses the
+  tooling-owned, digest-pinned generic connector power-input fault/control
+  schematics at exact KiCad 10.0.0 and 10.0.5. No private project source,
+  fixture, or expectation is used.
+- **Verification (local, 2026-12-15):** The project-gate suite passed **10
+  tests**. The focused rule, parity, and selector slice passed **24 tests**
+  with **7 native/slow cases deselected**; catalog integrity and native fixture
+  registry checks passed **4 tests**. The focused Docker native pair passed
+  **2 tests** on KiCad **10.0.0** and **10.0.5**. Ruff, formatting, `mdrepo`,
+  Rumdl, JSON parsing, and `git diff --check` passed.
+- **Selection:** Point `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout.
+  Run `design_lint_rule(rule_id="connector.unconnected_power_input")` with
+  `design_lint`, `connector_lint`, and `power_lint` for the focused gate.
+  Set `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the digest-pinned Docker
+  lane.
+
 ## LINT-539 — Carry open-drain alert pull-up review through project gates
 
 - **Priority and status:** P1 source-bound project-gate coverage for the

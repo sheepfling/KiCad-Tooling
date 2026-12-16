@@ -410,10 +410,26 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
                 + _refs(
                     "tests.test_design_lint_power_pin_patterns.TestDesignLintPowerPinPatterns",
                     "test_power_input_aliases_use_typed_rule_instead_of_generic_all_open_hint",
+                )
+                + _refs(
+                    "tests.test_connector_generic_power_input_all_open_native",
+                    "test_native_generic_power_input_fault_and_control_repeat",
+                )
+                + _refs(
+                    "tests.test_verify_connector_unconnected_power_input",
+                    "test_generic_unconnected_power_input_fault_reaches_project_gates",
                 ),
                 "valid_control_fixtures": _refs(
                     "tests.test_design_lint_power_pin_patterns.TestDesignLintPowerPinPatterns",
                     "test_power_input_aliases_use_typed_rule_instead_of_generic_all_open_hint",
+                )
+                + _refs(
+                    "tests.test_verify_connector_unconnected_power_input",
+                    "test_assigned_generic_power_inputs_are_quiet_gate_controls",
+                )
+                + _refs(
+                    "tests.test_connector_generic_power_input_all_open_native",
+                    "test_native_generic_power_input_fault_and_control_repeat",
                 ),
             }
         ),
