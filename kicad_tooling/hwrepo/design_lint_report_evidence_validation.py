@@ -15,6 +15,7 @@ from .design_lint_report_crystal_validation import validate_crystal_network_find
 from .design_lint_report_rc_filter_validation import validate_rc_filter_findings
 from .design_lint_report_regulator_validation import validate_regulator_feedback_findings
 from .design_lint_report_return_distribution_validation import validate_return_distribution_findings
+from .design_lint_report_signal_divider_validation import validate_signal_divider_findings
 from .design_lint_thermal_via_report import validate_thermal_via_findings
 from .external_protection_models import (
     ExternalProtectionCoverageReport,
@@ -98,17 +99,7 @@ def validate_source_bound_evidence(
             allow_blocked_source_identity=True,
         )
     if findings_complete:
-        for name, coverage, rule_id in (
-            (
-                "Signal divider",
-                signal_divider_coverage,
-                "interface.signal_divider_input_range_mismatch",
-            ),
-        ):
-            if coverage.status in {"COMPLETE", "INCOMPLETE"}:
-                expected_count = sum(entry.status != "COMPLETE" for entry in coverage.entries)
-                _require_coverage_finding_count(name, rule_id, expected_count, findings)
-    if findings_complete:
+        validate_signal_divider_findings(signal_divider_coverage, findings)
         validate_crystal_network_findings(crystal_network_coverage, findings)
         validate_rc_filter_findings(rc_filter_coverage, findings)
         validate_regulator_feedback_findings(regulator_feedback_coverage, findings)
