@@ -28801,6 +28801,19 @@ acceptance threads while new lint features proceed:
   The exact native contact fixture was run for LINT-545 on both supported
   KiCad versions. No predicate or default changed.
 
+## LINT-547 — Verify connector comparison-scope parity across CLI and MCP
+
+- **Priority and status:** P1 surface coverage for the existing
+  `connector.return_supply_scope_singleton` review.
+- **Change:** Compare complete semantic reports for a singleton, shared scope,
+  and incomplete scope using a synthetic catalog and project review map.
+  Assert the source-matched coverage and the exact isolated reference.
+- **Limits:** Scope membership is authored by the project. The finding
+  does not require the interfaces to share a net.
+- **Verification:** Three CLI/MCP cases passed. The native mixed-interface
+  fixture passed on both supported KiCad versions for LINT-544. The rule
+  predicate and default remain unchanged.
+
 ## LINT-545 — Carry stateful connector contact maps through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing
