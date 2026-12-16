@@ -4,6 +4,7 @@ import pytest
 
 from kicad_tooling.hwrepo.component_power_ratings import component_power_rating_checks
 from kicad_tooling.hwrepo.component_voltage_ratings import component_voltage_rating_checks
+from kicad_tooling.hwrepo.rating_utilization import rating_utilization, utilization_text
 from tests.test_component_power_ratings import requirement as power_requirement
 from tests.test_component_voltage_ratings import netlist, requirement
 
@@ -38,3 +39,10 @@ def test_shared_power_utilization_boundary() -> None:
         )[-1].status
         == "PASS"
     )
+
+
+def test_unrepresentable_utilization_still_fails_without_nonfinite_report() -> None:
+    utilization, passed = rating_utilization(1e308, 1e-308, 1.0)
+    assert utilization is None
+    assert not passed
+    assert utilization_text(utilization) == "more than the report range"

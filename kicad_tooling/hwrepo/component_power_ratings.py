@@ -5,7 +5,7 @@ from __future__ import annotations
 from .component_rating_models import ComponentPowerRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .rating_utilization import rating_utilization
+from .rating_utilization import rating_utilization, utilization_text
 
 
 def component_power_rating_checks(
@@ -122,7 +122,7 @@ def component_power_rating_checks(
                     status="PASS" if passed else "FAIL",
                     detail=(
                         f"{requirement.maximum_expected_power_w:g} W maximum expected dissipation "
-                        f"uses {utilization:.6g} of the {requirement.derated_allowable_power_w:g} W "
+                        f"uses {utilization_text(utilization)} of the {requirement.derated_allowable_power_w:g} W "
                         f"reviewed allowable power; project limit is "
                         f"{requirement.maximum_utilization_fraction:.6g}. "
                         f"Source rating: {requirement.rated_power_w:g} W from "

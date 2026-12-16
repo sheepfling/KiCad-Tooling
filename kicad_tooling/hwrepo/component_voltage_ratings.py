@@ -5,7 +5,7 @@ from __future__ import annotations
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .rating_utilization import rating_utilization
+from .rating_utilization import rating_utilization, utilization_text
 
 
 def component_voltage_rating_checks(
@@ -122,7 +122,7 @@ def component_voltage_rating_checks(
                     status="PASS" if passed else "FAIL",
                     detail=(
                         f"{requirement.maximum_expected_voltage_v:g} V maximum expected stress "
-                        f"uses {utilization:.6g} of the {requirement.rated_working_voltage_v:g} V "
+                        f"uses {utilization_text(utilization)} of the {requirement.rated_working_voltage_v:g} V "
                         f"working rating; project limit is "
                         f"{requirement.maximum_utilization_fraction:.6g}. "
                         f"Rating: {requirement.rating_source} ({requirement.rating_conditions}). "
