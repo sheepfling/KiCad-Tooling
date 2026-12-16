@@ -786,6 +786,16 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-529 local gate acceptance passed (2026-12-15) — Carry generic
+  component peer assignment-outlier review through project gates.** The
+  existing `component.generic_peer_pin_assignment_outlier` heuristic remains
+  OFF by default. Its 26 project-gate cases cover `verify` and `check_all`,
+  report evidence and source digest, strict-majority and anchor controls,
+  unsupported pin classes, and REVIEW/BLOCK/OFF/exact-ignore policy. The
+  focused rule plus `rule_gate_integrity` selector passed **123 tests** with
+  **9,631 deselected**. Both exact native Docker cases passed on KiCad 10.0.0
+  and 10.0.5. Hosted tagged acceptance is pending; the predicate and default
+  are unchanged.
 - **LINT-528 local gate acceptance passed (2026-12-15) — Carry mixed-open
   generic component peer review through project gates.** The existing
   `component.generic_peer_pin_mixed_open` heuristic remains OFF by default.
@@ -28510,6 +28520,41 @@ acceptance threads while new lint features proceed:
   `design_lint` and `component_lint`; set `KICAD_TEMPLATE_ROOT` to the public
   KiCad-Test checkout for project-gate regressions. The native fixture uses
   `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1`.
+- **No proprietary sources:** Regressions use tooling-owned synthetic
+  netlists and the separate public template checkout.
+
+## LINT-529 — Carry generic component peer assignment outlier review through project gates
+
+- **Priority and status:** P1 project-gate coverage for the existing
+  default-OFF `component.generic_peer_pin_assignment_outlier` heuristic. No
+  predicate or default-policy changes.
+- **Coverage gap:** The rule already had deterministic typed-netlist cases,
+  CLI/MCP parity, hash-seed stability, and digest-bound exact-version native
+  fixtures, but no regression proving that project-authored policy reaches
+  both `verify` and `check_all`.
+- **Change:** Add source-bound synthetic project-gate checks for catalog-default
+  OFF, explicit REVIEW, quiet valid controls, project BLOCK/OFF, and exact-
+  fingerprint ignore. Assert majority-net, outlier-pin, shared-anchor, coverage,
+  and netlist-hash evidence. Register fault/control references in the catalog
+  and protect rule-tag fixture selection and focused collection with dedicated
+  architecture tests.
+- **Interpretation and limits:** A strict unique majority and shared anchor
+  establish comparison context only. They do not identify the pin's intended
+  role, prove that the outlier is wrong, or require pins to share a net. The
+  heuristic remains OFF by default; use reviewed project-authored requirements
+  to state mandatory connectivity. Schematic evidence does not establish PCB
+  copper continuity, off-board wiring, or physical population.
+- **Verification:** The project-gate suite passed **26 tests**. Existing
+  predicate regressions passed **4 tests** in the combined focused run. The
+  rule plus `rule_gate_integrity` selector passed **123 tests** with **9,631
+  deselected**. The exact native fault/control fixture passed in Docker for
+  KiCad 10.0.0 and 10.0.5. Ruff, formatting, Rumdl, Markdown checks, and
+  `git diff --check` passed. Hosted tagged acceptance is pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="component.generic_peer_pin_assignment_outlier")`
+  with `design_lint` and `component_lint`; set `KICAD_TEMPLATE_ROOT` to the
+  public KiCad-Test checkout for project-gate regressions. The native fixtures
+  use `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1`.
 - **No proprietary sources:** Regressions use tooling-owned synthetic
   netlists and the separate public template checkout.
 
