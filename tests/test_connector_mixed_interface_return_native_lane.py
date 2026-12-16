@@ -23,6 +23,7 @@ pytestmark = [
 
 
 @pytest.mark.design_lint_rule(rule_id="connector.repeated_pin_function")
+@pytest.mark.design_lint_rule(rule_id="connector.return_supply_scope_singleton")
 @pytest.mark.native_kicad
 @pytest.mark.slow
 @pytest.mark.skipif(

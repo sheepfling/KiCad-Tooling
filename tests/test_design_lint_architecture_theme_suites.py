@@ -33,6 +33,8 @@ PCB_REFERENCE_PLANE_THEME_SUITES = (
     "test_ci_hosted_pcb_reference_planes.py",
 )
 CONNECTOR_COVERAGE_THEME_SUITES = (
+    "test_verify_connector_scope_singleton.py",
+    "test_lint_tag_selection_connector_scope_singleton.py",
     "test_verify_connector_mapped_supply_domains.py",
     "test_lint_tag_selection_connector_supply_domains.py",
     "test_connector_split_return_peers_native.py",

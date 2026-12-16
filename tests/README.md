@@ -526,6 +526,15 @@ KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -B -m pytest -q \
   -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.unconnected_power_output")'
 ```
 
+Connector comparison-scope project gates exercise reviewed singleton scopes,
+shared scopes, incomplete scopes and project policy:
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -B -m pytest -q \
+  tests/test_verify_connector_scope_singleton.py \
+  -m 'design_lint and connector_lint and return_path_lint and evidence_lint and design_lint_rule(rule_id="connector.return_supply_scope_singleton")'
+```
+
 Mapped connector supply-domain gates use the synthetic interface catalog and
 review map to check shared-node and separate-node controls:
 

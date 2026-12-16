@@ -2148,10 +2148,11 @@ scope can be intentional for a separate or isolated interface; the finding does
 not require common nets or prove isolation. Stale or incomplete scope evidence
 keeps the existing broad comparison and does not create this finding.
 
-Select the synthetic regression slice with:
+Project gates also preserve this review and its policy, catalog and netlist
+digests. Select the project-gate slice with:
 
 ```sh
-python -I -m pytest tests/test_connector_peer_comparison_scope_singleton.py \
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test python -I -m pytest tests/test_verify_connector_scope_singleton.py \
   -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.return_supply_scope_singleton")'
 ```
 

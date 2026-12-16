@@ -207,6 +207,8 @@
         "Native schematic assignments do not establish PCB copper geometry, external wiring, physical continuity, or manufacturing correctness."
       ],
       "fault_fixtures": [
+        "tests.test_verify_connector_scope_singleton.test_singleton_scope_reaches_project_gates",
+        "tests.test_verify_connector_scope_singleton.test_project_policy_controls_scope_review",
         "tests.test_connector_peer_comparison_scope_singleton.test_scoped_return_peer_without_comparison_partner_is_reviewed",
         "tests.test_connector_peer_comparison_scope_singleton.test_singleton_supply_scopes_are_reviewed_with_common_scope_control",
         "tests.test_connector_peer_comparison_scope_singleton.test_project_policy_can_block_disable_or_ignore_scope_review",
@@ -214,6 +216,8 @@
         "tests.test_design_lint_mcp_parity_connector_supply_domains.test_singleton_supply_scope_finding_matches_between_cli_and_mcp"
       ],
       "valid_control_fixtures": [
+        "tests.test_verify_connector_scope_singleton.test_scope_controls_are_quiet",
+        "tests.test_verify_connector_scope_singleton.test_project_policy_controls_scope_review",
         "tests.test_connector_peer_comparison_scope_singleton.test_one_shared_scope_keeps_common_return_control_quiet",
         "tests.test_connector_peer_comparison_scope_singleton.test_singleton_supply_scopes_are_reviewed_with_common_scope_control",
         "tests.test_connector_peer_comparison_scope_singleton.test_distinct_scopes_with_multiple_peers_each_are_quiet",

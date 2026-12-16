@@ -28786,6 +28786,29 @@ acceptance threads while new lint features proceed:
   Set `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the digest-pinned Docker
   lane.
 
+## LINT-544 — Carry connector comparison-scope review through project gates
+
+- **Priority and status:** P1 source-bound project-gate coverage for the existing
+  default-REVIEW `connector.return_supply_scope_singleton` heuristic.
+- **Gap and change:** Add `verify` and `check_all` cases for a reviewed return
+  scope with one connector lacking a comparison partner. Bind the finding to
+  the current synthetic interface catalog, netlist and policy digests. Exercise
+  shared and incomplete scope controls and REVIEW/BLOCK/OFF/exact ignore.
+- **Limits:** A singleton can be intentional for an isolated interface.
+  The finding describes comparison coverage and does not require a common net.
+  Incomplete scope evidence retains the broad comparison. Schematic evidence
+  does not establish physical continuity or isolation.
+- **Verification (local):** The focused project-gate, direct-rule, and tag
+  selection cases passed; the selector architecture check passed after
+  accounting for the native fixture's image-based parameter ID. Catalog,
+  marker and theme architecture checks passed. The digest-pinned Docker
+  mixed-interface lane passed on KiCad 10.0.0 and 10.0.5.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.return_supply_scope_singleton")` with
+  `design_lint`, `connector_lint`, `return_path_lint`, and `evidence_lint`.
+  Set `KICAD_TEMPLATE_ROOT` for project gates and
+  `KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES=1` for the native lane.
+
 ## LINT-543 — Carry mapped connector supply-domain review through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing
