@@ -162,7 +162,19 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             "component-power-rating-fixture/resistive-fault",
             "component-power-rating-fixture/pulse-control",
             "component-power-rating-fixture/pulse-fault",
+            "component-power-rating-fixture/average-control",
+            "component-power-rating-fixture/average-fault",
         }
+        for case, expected in (("average-control", "PASS"), ("average-fault", "FAIL")):
+            row = power_results[f"component-power-rating-fixture/{case}"]
+            assert row["average_status"] == expected
+            assert (
+                row["normalized_netlist_sha256"]
+                == power_results["component-power-rating-fixture/native-export"][
+                    "normalized_netlist_sha256"
+                ]
+            )
+            assert row["kicad_version"] == version
         for case, expected in (("pulse-control", "PASS"), ("pulse-fault", "FAIL")):
             row = power_results[f"component-power-rating-fixture/{case}"]
             assert row["pulse_duration_status"] == expected

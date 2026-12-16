@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from .ci_hosted_component_pulse import log_pulse_controls
+from .ci_hosted_component_pulse import log_pulse_average_controls, log_pulse_controls
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_component_thermal import log_thermal_controls
 from .ci_hosted_resistive_stress import log_resistive_stress_controls
@@ -131,6 +131,15 @@ def verify_component_power_rating_fixture(
     if power_fault_status != "FAIL" or len(power_fault_open) != 1:
         raise ValueError("Native over-utilization power fault was not detected")
 
+    log_pulse_average_controls(
+        power_observed,
+        log,
+        project,
+        config.kicad_version,
+        pinned,
+        power_fixture_sha256,
+        power_normalized_hashes["first"],
+    )
     log_pulse_controls(
         power_observed,
         log,

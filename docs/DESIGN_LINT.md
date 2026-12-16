@@ -8761,6 +8761,13 @@ energy with the stated limits. Power and energy are left unassessed when the
 duration exceeds the rated duration. The project must establish applicability
 to the waveform, repetition rate, temperature and mounting conditions.
 
+For repetitive rectangular pulses, also supply `minimum_repetition_period_s`
+and `repetition_basis`. The additional check compares peak power times duration
+divided by minimum period with the declared average power envelope. Include
+other dissipation in the reviewed envelope separately. The period must be at
+least the pulse duration. Repetitive pulse rating applicability still requires
+review of the component specification.
+
 The project owns the accuracy of rated and allowable power, temperature
 conditions, derating basis, and worst-case dissipation calculation. The
 analyzer does not derive power from rail names, net topology, current, duty

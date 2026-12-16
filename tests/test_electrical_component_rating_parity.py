@@ -17,6 +17,7 @@ from tests.test_component_power_ratings import (
 from tests.test_component_power_ratings import (
     requirement as component_power_requirement,
 )
+from tests.test_component_pulse_average import average_spec
 from tests.test_component_pulse_budget import pulse_spec
 from tests.test_component_resistive_stress import resistive_spec
 from tests.test_component_reverse_voltage import reverse_voltage_spec
@@ -186,6 +187,22 @@ async def _run_pulse_parity(parity) -> None:
 
 def test_pulse_budget_requirement_matches_cli_and_mcp(parity) -> None:
     asyncio.run(_run_pulse_parity(parity))
+
+
+async def _run_pulse_average_parity(parity) -> None:
+    parity.configured()
+    for period, expected, code in ((0.8, "PASS", 0), (0.79, "FAIL", 1)):
+        parity.install_netlist_contract(
+            component_power_netlist(), {"component_power_ratings": average_spec(period)}
+        )
+        report, _, returncode = await parity.analyze_electrical(f"pulse-average-{period}")
+        checks = {row.id: row for row in report.checks}
+        assert returncode == code
+        assert checks["component-power-rating/sense-resistor/pulse-average"].status == expected
+
+
+def test_pulse_average_requirement_matches_cli_and_mcp(parity) -> None:
+    asyncio.run(_run_pulse_average_parity(parity))
 
 
 async def _run_mosfet_stress_parity(parity) -> None:

@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-629 — Check repetitive pulse average power
+
+An optional minimum repetition period bounds rectangular pulse average power.
+Compare it with the declared power envelope and reject overlapping pulses or
+missing repetition basis. Synthetic, native and CLI/MCP controls exercise the
+inclusive boundary and exceeded envelope.
+
 ## LINT-628 — Compare reviewed rectangular pulse limits
 
 Add optional pulse duration, peak power and energy comparisons to exact-part
