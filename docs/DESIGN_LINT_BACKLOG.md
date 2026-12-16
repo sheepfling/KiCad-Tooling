@@ -29312,6 +29312,12 @@ A synthetic fitted resistor with an unsupported value bridges the mapped
 LED series element. Both pinned KiCad versions must retain repeatable
 source-bound evidence and report incomplete current coverage.
 
+## LINT-678 — Exercise unknown oscillator bridges in native exports
+
+The synthetic oscillator fixture adds a fitted resistor with an unsupported
+value across the mapped series path. Both pinned versions must produce REVIEW
+with the bridge reference in the source-bound evidence.
+
 ## LINT-676 — Exercise unknown divider branches in native exports
 
 A synthetic fitted resistor with an unsupported value connects the mapped

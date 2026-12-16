@@ -86,8 +86,8 @@ def _library_symbol(library_id: str) -> str:
  ))'''
 
 
-def _parts(resistor_value: str) -> tuple[Part, ...]:
-    return (
+def _parts(case_name: str, resistor_value: str) -> tuple[Part, ...]:
+    parts = (
         Part(
             "X1",
             "Synthetic:ClockModule",
@@ -125,11 +125,24 @@ def _parts(resistor_value: str) -> tuple[Part, ...]:
             ("CLK_LOAD",),
         ),
     )
+    if case_name == "unknown-bridge-fault":
+        parts += (
+            Part(
+                "R2",
+                "Device:R",
+                "unknown",
+                "Synthetic:R_0603",
+                121.92,
+                152.4,
+                ("CLK_SOURCE", "CLK_LOAD"),
+            ),
+        )
+    return parts
 
 
 def render_case(case_name: str, resistor_value: str) -> str:
     """Render a label-connected series path with a controlled resistor value."""
-    parts = _parts(resistor_value)
+    parts = _parts(case_name, resistor_value)
     sheet_uuid = _uid(case_name, "sheet")
     libraries = "\n".join(
         _library_symbol(library_id) for library_id in sorted({part.library_id for part in parts})
@@ -188,6 +201,7 @@ CASES = MappingProxyType(
     {
         "series-boundary-control": "47R",
         "wrong-value-fault": "1k",
+        "unknown-bridge-fault": "47R",
     }
 )
 

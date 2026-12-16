@@ -26,3 +26,6 @@ KICAD_RUN_NATIVE_OSCILLATOR_OUTPUT_PATH_FIXTURES=1 \
   tests/test_oscillator_output_paths_native_fixture_lane.py \
   -m 'design_lint and component_lint and native_kicad'
 ```
+
+The unknown-bridge fault adds a fitted resistor across the series element
+with an unsupported value. It must produce REVIEW with the R2 evidence.

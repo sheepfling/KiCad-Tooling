@@ -27,11 +27,13 @@ _CASE_FILES: Mapping[str, str] = MappingProxyType(
     {
         "series-boundary-control": "series-boundary-control.kicad_sch",
         "wrong-value-fault": "wrong-value-fault.kicad_sch",
+        "unknown-bridge-fault": "unknown-bridge-fault.kicad_sch",
     }
 )
 _SOURCE_SHA256: Mapping[str, str] = MappingProxyType(
     {
         "series-boundary-control.kicad_sch": "4fadcabb12a2bbedc396e707abf0bf1247df3a921674b5236cc993c9d54445b9",
+        "unknown-bridge-fault.kicad_sch": "d4bfd9a1c2908bdddf411c1f484f36ddcbe22d0238194f7c559459be10c5e5b2",
         "wrong-value-fault.kicad_sch": "9225ef72ca1e7922003672085bc69531a33f67b0acc1acbde2b9554d350239d8",
     }
 )
@@ -78,7 +80,11 @@ def _evaluate_case(
         "R1 nominal resistance is 1000 ohms" in issue for issue in issues
     ):
         raise ValueError("Native oscillator wrong-value fault omitted parsed 1 kOhm evidence")
-    if case == "wrong-value-fault" and (
+    if case == "unknown-bridge-fault" and not any(
+        "R2 with unsupported value also bridges" in issue for issue in issues
+    ):
+        raise ValueError("Native oscillator bridge fault omitted unsupported resistor evidence")
+    if case != "series-boundary-control" and (
         report.status != "REVIEW"
         or findings[0].mode != "review"
         or findings[0].disposition != "OPEN"

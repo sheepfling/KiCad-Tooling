@@ -28,6 +28,7 @@ FIXTURE_ROOT = Path(__file__).parent / "fixtures" / "design_lint" / "oscillator-
 SOURCE_SHA256 = MappingProxyType(
     {
         "series-boundary-control.kicad_sch": "4fadcabb12a2bbedc396e707abf0bf1247df3a921674b5236cc993c9d54445b9",
+        "unknown-bridge-fault.kicad_sch": "d4bfd9a1c2908bdddf411c1f484f36ddcbe22d0238194f7c559459be10c5e5b2",
         "wrong-value-fault.kicad_sch": "9225ef72ca1e7922003672085bc69531a33f67b0acc1acbde2b9554d350239d8",
     }
 )
@@ -35,7 +36,7 @@ SOURCE_SHA256 = MappingProxyType(
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_native_fixture_sources_match_their_generator() -> None:
-    assert set(CASES) == {"series-boundary-control", "wrong-value-fault"}
+    assert set(CASES) == {"series-boundary-control", "wrong-value-fault", "unknown-bridge-fault"}
     assert {path.name for path in FIXTURE_ROOT.glob("*.kicad_sch")} == set(SOURCE_SHA256)
     for filename, expected_sha256 in SOURCE_SHA256.items():
         source = FIXTURE_ROOT / filename
@@ -105,6 +106,7 @@ def test_native_oscillator_output_path_fault_and_control_are_version_pinned_and_
         "oscillator-output-path-fixture/native-export",
         "oscillator-output-path-fixture/series-boundary-control",
         "oscillator-output-path-fixture/wrong-value-fault",
+        "oscillator-output-path-fixture/unknown-bridge-fault",
     }
     export = results["oscillator-output-path-fixture/native-export"]
     assert export["status"] == "PASS"
@@ -118,3 +120,7 @@ def test_native_oscillator_output_path_fault_and_control_are_version_pinned_and_
     fault = results["oscillator-output-path-fixture/wrong-value-fault"]
     assert fault["lint_status"] == "REVIEW"
     assert "nominal resistance is 1000 ohms" in fault["issues"]
+
+    bridge = results["oscillator-output-path-fixture/unknown-bridge-fault"]
+    assert bridge["lint_status"] == "REVIEW"
+    assert "R2 with unsupported value also bridges" in bridge["issues"]
