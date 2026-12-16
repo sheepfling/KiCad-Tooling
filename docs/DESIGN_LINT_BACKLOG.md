@@ -28770,6 +28770,16 @@ acceptance threads while new lint features proceed:
   Docker native pair passed **2 tests** on KiCad **10.0.0** and **10.0.5**.
   Ruff, formatting, `mdrepo`, Rumdl, JSON parsing, and `git diff --check`
   passed.
+- **Hosted acceptance:** The first push, tag `v0.5.3rc1405`, failed run
+  **#1881**: the catalog fixture test module exceeded its 500-line limit, and
+  a broad connector parity expectation was stale at 28 findings instead of
+  the current 32. The correction extracted the connector gate fixture map
+  into its own test-support module and asserted the four additional current
+  I²C, SPI, and USB-C findings. Corrected tag `v0.5.3rc1406` passed hosted run
+  **#1882**, including the scoped unit stage, exact-native fixtures, package
+  checks, and installed-wheel verification against the separate public
+  project checkout. Evidence artifact: `tooling-lint-gate-49725343182-1`.
+  Package and preview publication jobs were skipped by the prerelease policy.
 - **Selection:** Point `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout.
   Run `design_lint_rule(rule_id="connector.unconnected_power_input")` with
   `design_lint`, `connector_lint`, and `power_lint` for the focused gate.
