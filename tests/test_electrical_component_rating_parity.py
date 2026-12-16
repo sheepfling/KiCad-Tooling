@@ -31,6 +31,7 @@ from tests.test_component_voltage_ratings import (
 from tests.test_component_voltage_ratings import (
     requirement as component_voltage_requirement,
 )
+from tests.test_component_voltage_transients import transient
 from tests.test_mosfet_stress import multi_device_netlist, multi_device_requirement
 
 pytestmark = [
@@ -82,6 +83,22 @@ async def _run_component_voltage_rating_parity(parity) -> None:
         assert code == (0 if expected == "PASS" else 1)
         checks = {row.id: row for row in report.checks}
         assert checks["component-voltage-rating/input-capacitor/pin-1-function"].status == expected
+
+    for voltage, expected in ((18.0, "PASS"), (18.01, "FAIL")):
+        spec = component_voltage_requirement()
+        entry = spec.requirements[0].model_copy(
+            update={"voltage_transient": transient(maximum_voltage_v=voltage)}
+        )
+        parity.install_netlist_contract(
+            observed,
+            {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+        )
+        report, _, code = await parity.analyze_electrical(f"voltage-transient-{expected.lower()}")
+        assert code == (0 if expected == "PASS" else 1)
+        checks = {row.id: row for row in report.checks}
+        assert (
+            checks["component-voltage-rating/input-capacitor/transient-voltage"].status == expected
+        )
 
 
 def test_component_voltage_rating_requirement_matches_cli_and_mcp(parity) -> None:

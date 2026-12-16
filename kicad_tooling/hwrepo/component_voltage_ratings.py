@@ -9,6 +9,7 @@ from .component_rating_models import ComponentVoltageRatingAnalysis
 from .component_ripple_current import ripple_current_check
 from .component_ripple_loss import ripple_loss_check
 from .component_voltage_pin_functions import voltage_rating_pin_function_checks
+from .component_voltage_transient_checks import voltage_transient_checks
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
@@ -210,4 +211,5 @@ def component_voltage_rating_checks(
         loss = ripple_loss_check(requirement, base, identity_ok and pins_ok)
         if loss is not None:
             checks.append(loss)
+        checks.extend(voltage_transient_checks(requirement, base, identity_ok and pins_ok))
     return tuple(checks)

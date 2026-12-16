@@ -8698,6 +8698,11 @@ Optionally set `expected_pin_functions` to the two native terminal function
 names in pin order. A missing or changed function fails the binding and leaves
 the voltage assessment unassessed. This is useful for polarized parts whose
 terminal orientation is part of the reviewed stress envelope.
+An optional `voltage_transient` records a reviewed rectangular voltage,
+duration, allowance, rated duration, and stress and rating bases. Repetitive
+events also require the actual and rated minimum periods and a repetition
+basis. The voltage comparison is unassessed when duration or repetition is
+outside the reviewed scope. The contract does not model arbitrary waveforms.
 
 ```json
 {

@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 from .component_pulse_models import ComponentPulseBudget
 from .component_resistive_stress_models import ComponentResistiveStress
 from .component_thermal_models import ComponentThermalBudget
+from .component_voltage_transient_models import ComponentVoltageTransient
 from .model_primitives import (
     ElectricalPositive,
     Identifier,
@@ -33,6 +34,7 @@ class ComponentVoltageRatingRequirement(StrictModel):
     expected_pin_functions: (
         Annotated[tuple[NonEmptyText, NonEmptyText], Field(min_length=2, max_length=2)] | None
     ) = None
+    voltage_transient: ComponentVoltageTransient | None = None
     rated_working_voltage_v: ElectricalPositive
     maximum_expected_voltage_v: NonNegativeMeasure
     maximum_utilization_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
