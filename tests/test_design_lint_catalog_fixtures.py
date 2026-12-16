@@ -207,6 +207,18 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
                 ),
             }
         ),
+        "component.same_voltage_power_inputs_split": MappingProxyType(
+            {
+                "fault_fixtures": _refs(
+                    "tests.test_verify_component_same_voltage_power_inputs_split",
+                    "test_project_review_exposes_split_same_voltage_ic_supply_inputs",
+                ),
+                "valid_control_fixtures": _refs(
+                    "tests.test_verify_component_same_voltage_power_inputs_split",
+                    "test_same_voltage_ic_supply_controls_stay_quiet_at_project_gates",
+                ),
+            }
+        ),
         "connector.footprint_peer_pin_all_open": MappingProxyType(
             {
                 "fault_fixtures": _refs(

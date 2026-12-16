@@ -154,15 +154,27 @@ def lint_report(
     return evaluate(coach.project_id, coach, policy or DesignLintPolicy())
 
 
-def peer_pin_netlist_xml(observed: NetlistContract) -> str:
+def peer_pin_netlist_xml(
+    observed: NetlistContract,
+    *,
+    preserve_contract_metadata: bool = False,
+) -> str:
+    """Serialize test evidence, optionally retaining absent contract metadata."""
     root = ET.Element("export")
     components = ET.SubElement(root, "components")
-    libparts: dict[tuple[str, str], dict[str, tuple[str, str]]] = {}
+    libparts: dict[tuple[str, str], dict[str, tuple[str | None, str | None]]] = {}
+    dnp_references = (
+        {reference.casefold() for reference in observed.dnp_components}
+        if preserve_contract_metadata
+        else set()
+    )
     for reference, component in sorted(observed.components.items()):
         library, part = observed.component_symbols[reference].split(":", maxsplit=1)
         entry = ET.SubElement(components, "comp", ref=reference)
         ET.SubElement(entry, "value").text = component.value
         ET.SubElement(entry, "footprint").text = component.footprint
+        if reference.casefold() in dnp_references:
+            ET.SubElement(entry, "property", name="dnp", value="true")
         if component.part_id is not None:
             fields = ET.SubElement(entry, "fields")
             ET.SubElement(fields, "field", name="PART_ID").text = component.part_id
@@ -172,23 +184,25 @@ def peer_pin_netlist_xml(observed: NetlistContract) -> str:
         for number in observed.component_pin_numbers[reference]:
             ET.SubElement(pins, "pin", num=number)
             pin = f"{reference}.{number}"
-            libpart[number] = (
-                observed.pin_functions.get(pin, number),
-                observed.pin_electrical_types.get(pin, "passive"),
-            )
+            function = observed.pin_functions.get(pin)
+            electrical_type = observed.pin_electrical_types.get(pin)
+            if not preserve_contract_metadata:
+                function = function or number
+                electrical_type = electrical_type or "passive"
+            if function is not None or electrical_type is not None:
+                libpart[number] = (function, electrical_type)
 
     libparts_element = ET.SubElement(root, "libparts")
     for (library, part), pins in sorted(libparts.items()):
         libpart = ET.SubElement(libparts_element, "libpart", lib=library, part=part)
         pin_elements = ET.SubElement(libpart, "pins")
         for number, (function, electrical_type) in sorted(pins.items()):
-            ET.SubElement(
-                pin_elements,
-                "pin",
-                num=number,
-                name=function,
-                type=electrical_type,
-            )
+            attributes = {"num": number}
+            if function is not None:
+                attributes["name"] = function
+            if electrical_type is not None:
+                attributes["type"] = electrical_type
+            ET.SubElement(pin_elements, "pin", **attributes)
 
     nets = ET.SubElement(root, "nets")
     for net_name, assignments in sorted(observed.nets.items()):

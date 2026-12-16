@@ -786,6 +786,17 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-530 local gate acceptance passed (2026-12-15) — Carry same-voltage
+  IC supply-input review through project gates.** The existing opt-in
+  `component.same_voltage_power_inputs_split` rule remains OFF by default.
+  Both `verify` and `check_all` now cover source-bound REVIEW and BLOCK
+  behavior, exact ignore/OFF policy, default-OFF behavior, and eight valid or
+  inapplicable controls. The focused rule plus `rule_gate_integrity` selector
+  passed **131 tests** with **9,653 deselected**. Exact native Docker fault and
+  control cases passed on KiCad 10.0.0 and 10.0.5. The synthetic netlist
+  adapter now preserves DNP and missing pin metadata so project-gate evidence
+  exercises the same controls as the typed predicate. Hosted acceptance is
+  pending tag publication.
 - **LINT-529 local gate acceptance passed (2026-12-15) — Carry generic
   component peer assignment-outlier review through project gates.** The
   existing `component.generic_peer_pin_assignment_outlier` heuristic remains
@@ -28561,6 +28572,45 @@ acceptance threads while new lint features proceed:
   with `design_lint` and `component_lint`; set `KICAD_TEMPLATE_ROOT` to the
   public KiCad-Test checkout for project-gate regressions. The native fixtures
   use `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1`.
+- **No proprietary sources:** Regressions use tooling-owned synthetic
+  netlists and the separate public template checkout.
+
+## LINT-530 — Carry same-voltage IC supply-input review through project gates
+
+- **Priority and status:** P1 project-gate coverage for the existing opt-in
+  `component.same_voltage_power_inputs_split` heuristic. The predicate and its
+  default-OFF policy are unchanged.
+- **Coverage gap:** Synthetic predicate, CLI/MCP parity, mapping-order
+  stability, and exact-version native fixtures already existed, but neither
+  `verify` nor `check_all` had regressions proving that project policy carries
+  this observation into source-bound project reports.
+- **Change:** Add fault, default-OFF, REVIEW, BLOCK, OFF, exact-fingerprint
+  ignore, and eight valid/inapplicable controls through both project gates.
+  The report checks the exact netlist digest and the two split supply-pin
+  assignments. Catalog fixture reachability, focused marker selection, and
+  lint-theme suite size now cover the new gate tests. The shared synthetic
+  netlist adapter preserves explicit DNP state and incomplete pin function or
+  electrical-type metadata instead of filling missing facts with defaults.
+- **Interpretation and limits:** The rule requires an IC reference, complete
+  pin inventory metadata, at least two distinct recognized power-input
+  functions, separate net names, and supported equal positive voltage-label
+  clues. It does not infer actual voltage or require supplies to be joined;
+  ferrites, filters, power sequencing, isolated domains, and independent
+  supplies can be intentional. Keep the heuristic OFF unless the project
+  explicitly requests review. A reviewed connectivity contract is needed to
+  make a required connection blocking. Schematic assignments do not prove
+  PCB copper continuity or off-board wiring.
+- **Verification (local, 2026-12-15):** The focused project-gate, tag,
+  architecture, and catalog slice passed **30 tests**. The rule plus
+  `rule_gate_integrity` selector passed **131 tests** with **9,653
+  deselected**, including exact native fault/control fixtures on KiCad 10.0.0
+  and 10.0.5. Hosted acceptance is pending tag publication.
+- **Selection:** Use
+  `design_lint_rule(rule_id="component.same_voltage_power_inputs_split")`
+  with `design_lint`, `component_lint`, and `power_lint`; set
+  `KICAD_TEMPLATE_ROOT` to the separate public KiCad-Test checkout for the
+  project-gate regressions. The exact native fixture uses
+  `KICAD_RUN_NATIVE_COMPONENT_SAME_VOLTAGE_POWER_INPUT_FIXTURES=1`.
 - **No proprietary sources:** Regressions use tooling-owned synthetic
   netlists and the separate public template checkout.
 

@@ -67,15 +67,26 @@ def run_component_peer_lint_gate(
     gate: ProjectGate,
     observed: NetlistContract,
     output_name: str,
+    require_peer_pin_coverage: bool = True,
+    preserve_contract_metadata: bool = False,
 ) -> DesignLintReport:
     """Run verify or check_all using source-bound synthetic native netlist evidence."""
     if gate == "verify":
-        result = verify_component_power_pin_evidence(project, observed)
+        result = verify_component_power_pin_evidence(
+            project,
+            observed,
+            preserve_contract_metadata=preserve_contract_metadata,
+        )
         assert result.status == "FAIL", result.error
         assert result.design_lint is not None
         report = result.design_lint
     else:
-        summary = check_all_component_power_pin_evidence(project, output_name, observed)
+        summary = check_all_component_power_pin_evidence(
+            project,
+            output_name,
+            observed,
+            preserve_contract_metadata=preserve_contract_metadata,
+        )
         assert summary.status == "FAIL"
         output = project / "build" / output_name / "controller"
         persisted_summary = read_model(output / "summary.json", ValidationSummary)
@@ -83,8 +94,12 @@ def run_component_peer_lint_gate(
         report = read_model(output / "design-lint.json", DesignLintReport)
 
     expected_netlist_digest = hashlib.sha256(
-        peer_pin_netlist_xml(observed).encode("utf-8")
+        peer_pin_netlist_xml(
+            observed,
+            preserve_contract_metadata=preserve_contract_metadata,
+        ).encode("utf-8")
     ).hexdigest()
     assert report.netlist_sha256 == expected_netlist_digest
-    assert any(item.rule_id == rule_id for item in report.component_peer_pin_coverage)
+    if require_peer_pin_coverage:
+        assert any(item.rule_id == rule_id for item in report.component_peer_pin_coverage)
     return report

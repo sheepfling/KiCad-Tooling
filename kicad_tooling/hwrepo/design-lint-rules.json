@@ -3501,12 +3501,14 @@
       "fault_fixtures": [
         "tests.test_component_same_voltage_power_input_domains.test_split_distinct_supply_functions_on_equal_voltage_labels_are_reviewed",
         "tests.test_component_same_voltage_power_input_native_fixture_lane.test_native_same_voltage_power_input_fault_and_control_are_focused_and_repeatable",
-        "tests.test_design_lint_mcp_parity_same_voltage_power_input.test_same_voltage_power_input_review_matches_between_cli_and_mcp"
+        "tests.test_design_lint_mcp_parity_same_voltage_power_input.test_same_voltage_power_input_review_matches_between_cli_and_mcp",
+        "tests.test_verify_component_same_voltage_power_inputs_split.test_project_review_exposes_split_same_voltage_ic_supply_inputs"
       ],
       "valid_control_fixtures": [
         "tests.test_component_same_voltage_power_input_domains.test_inapplicable_or_intentional_supply_domains_stay_quiet",
         "tests.test_component_same_voltage_power_input_native_fixture_lane.test_native_same_voltage_power_input_fault_and_control_are_focused_and_repeatable",
-        "tests.test_design_lint_mcp_parity_same_voltage_power_input.test_same_voltage_power_input_review_matches_between_cli_and_mcp"
+        "tests.test_design_lint_mcp_parity_same_voltage_power_input.test_same_voltage_power_input_review_matches_between_cli_and_mcp",
+        "tests.test_verify_component_same_voltage_power_inputs_split.test_same_voltage_ic_supply_controls_stay_quiet_at_project_gates"
       ],
       "metamorphic_fixtures": [
         "tests.test_component_same_voltage_power_input_domains.test_same_voltage_split_fingerprint_is_stable_under_mapping_reordering"

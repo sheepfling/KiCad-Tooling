@@ -31,19 +31,25 @@ def _write_synthetic_native_evidence(
     cli: str,
     projects: tuple[str, ...],
     observed: NetlistContract,
+    preserve_contract_metadata: bool,
 ) -> CheckAllSummary:
     return synthetic_native_netlist(
         root,
         output,
         cli,
         projects,
-        peer_pin_netlist_xml(observed).encode("utf-8"),
+        peer_pin_netlist_xml(
+            observed,
+            preserve_contract_metadata=preserve_contract_metadata,
+        ).encode("utf-8"),
     )
 
 
 def verify_component_power_pin_evidence(
     root: Path,
     observed: NetlistContract,
+    *,
+    preserve_contract_metadata: bool = False,
 ) -> ProjectVerificationReport:
     """Run native-depth verify using tooling-owned synthetic typed evidence."""
 
@@ -54,6 +60,7 @@ def verify_component_power_pin_evidence(
             request.cli,
             request.project_ids or (),
             observed,
+            preserve_contract_metadata,
         )
 
     with (
@@ -70,6 +77,7 @@ def _synthetic_component_power_pin_validation(
     root: Path,
     request: NativeProjectValidationRequest,
     observed: NetlistContract,
+    preserve_contract_metadata: bool,
 ) -> ValidationSummary:
     _write_synthetic_native_evidence(
         root,
@@ -77,6 +85,7 @@ def _synthetic_component_power_pin_validation(
         request.cli,
         ("controller",),
         observed,
+        preserve_contract_metadata,
     )
     return read_model(request.output / "summary.json", ValidationSummary)
 
@@ -85,6 +94,8 @@ def check_all_component_power_pin_evidence(
     root: Path,
     output_name: str,
     observed: NetlistContract,
+    *,
+    preserve_contract_metadata: bool = False,
 ) -> CheckAllSummary:
     """Run check-all with the same deterministic synthetic native evidence."""
     with patch(
@@ -93,6 +104,7 @@ def check_all_component_power_pin_evidence(
             project_root,
             request,
             observed,
+            preserve_contract_metadata,
         ),
     ):
         return check_all(

@@ -173,6 +173,9 @@ COMPONENT_POWER_DOMAIN_THEME_SUITES = (
     "test_component_same_voltage_power_input_native_fixture_lane.py",
     "test_design_lint_mcp_parity_same_voltage_power_input.py",
     "test_design_lint_architecture_same_voltage_power_inputs.py",
+    "test_verify_component_same_voltage_power_inputs_split.py",
+    "test_lint_tag_selection_component_same_voltage_power_inputs.py",
+    "test_design_lint_architecture_same_voltage_power_input_gate_selectors.py",
 )
 RETURN_PATH_COMPONENT_THEME_SUITES = ("test_verify_component_unconnected_return_pin.py",)
 THEME_CANDIDATE_INPUT_ARCHITECTURE_SUITES = (
