@@ -66,6 +66,16 @@ def project_pcb_decoupling_evidence(
             ),
             **(
                 {
+                    "candidate_combined_pad_distance_terms_nm2": tuple(
+                        f"{candidate.reference}: supply={candidate.distance_squared_nm2}, return={candidate.return_pad_distance_squared_nm2}"
+                        for candidate in entry.candidates
+                    ),
+                }
+                if entry.max_combined_pad_distance_um is not None
+                else {}
+            ),
+            **(
+                {
                     "maximum_return_pad_distance_um": (str(entry.max_return_pad_distance_um),),
                     "candidate_return_pad_distances_nm2": tuple(
                         f"{candidate.reference}: {candidate.return_pad_distance_squared_nm2 if candidate.return_pad_distance_squared_nm2 is not None else 'unavailable'}"
@@ -93,7 +103,9 @@ def project_pcb_decoupling_evidence(
             "issues": entry.issues
             + tuple(issue for candidate in entry.candidates for issue in candidate.issues),
             "distance_basis": (
-                "Euclidean distance between native IC supply-pad center and native capacitor supply-pad center",
+                "Maximum Euclidean distance across native physical centers for the mapped pad numbers"
+                if entry.pad_distance_mode == "farthest"
+                else "Euclidean distance between native IC supply-pad center and native capacitor supply-pad center",
             ),
             "return_via_distance_basis": (
                 "Euclidean distance from the native capacitor return-pad center to a via listed in that pad's native copper-connectivity component",

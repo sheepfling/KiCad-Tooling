@@ -7,6 +7,8 @@ import pytest
 from kicad_tooling.hwrepo.design_lint_candidate_aggregation import fingerprint
 from kicad_tooling.hwrepo.design_lint_pcb_decoupling_candidate_evidence import (
     PcbDecouplingCandidate,
+    PcbDecouplingFindingEvidence,
+    project_pcb_decoupling_evidence,
 )
 from kicad_tooling.hwrepo.design_lint_pcb_measurement_candidates import (
     pcb_measurement_coverage_candidates,
@@ -109,3 +111,21 @@ def test_measurement_findings_retain_source_reports_and_stable_wire_identity() -
             evidence=candidate.evidence,
         )
         assert fingerprint(candidate) == fingerprint(legacy_projection)
+
+
+def test_decoupling_projection_retains_combined_terms_and_distance_mode() -> None:
+    requirement = decoupling.requirement().model_copy(
+        update={"max_combined_pad_distance_um": 100, "pad_distance_mode": "farthest"}
+    )
+    report = decoupling.coverage_report(
+        decoupling.mapping(requirement), decoupling.snapshot(), netlist_sha256="f" * 64
+    )
+    projection = project_pcb_decoupling_evidence(
+        PcbDecouplingFindingEvidence(report, report.entries[0])
+    )
+    assert projection.evidence["pad_distance_mode"] == ("farthest",)
+    assert projection.evidence["maximum_combined_center_distance_um"] == ("100",)
+    assert projection.evidence["candidate_combined_pad_distance_terms_nm2"] == (
+        "C1: supply=6400000000, return=6400000000",
+    )
+    assert "Maximum" in projection.evidence["distance_basis"][0]
