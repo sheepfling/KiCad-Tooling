@@ -28805,6 +28805,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-567 — Compare returns across authored interface groups
+
+- **Change:** A shared return group can span different interface identities.
+  Each interface retains its own minimum and allowed-net constraints.
+- **Verification:** Synthetic cross-interface shared, split and ungrouped
+  controls exercise the comparison. Unrelated groups remain independent.
+- **Limits:** A shared schematic net does not prove physical continuity.
+
 ## LINT-566 — Require shared returns across mapped connectors
 
 - **Change:** Optionally require one qualifying return net across every

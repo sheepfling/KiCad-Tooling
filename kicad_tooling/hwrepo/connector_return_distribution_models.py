@@ -31,6 +31,7 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     allowed_return_nets: tuple[NetName, ...] = ()
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
+    shared_return_group: Identifier | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
@@ -43,6 +44,8 @@ class ConnectorReturnDistributionRequirement(StrictModel):
             )
         if self.require_shared_return_net and not self.require_common_return_net:
             raise ValueError("Shared return net review requires common return net review")
+        if self.shared_return_group is not None and not self.require_shared_return_net:
+            raise ValueError("A shared return group requires shared return net review")
         if self.allowed_return_nets and not self.minimum_connected_return_pins:
             raise ValueError("Allowed return nets require a positive connected-return minimum")
         return self
@@ -85,6 +88,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
     return_net_memberships: Mapping[NetName, tuple[Reference, ...]] = Field(default_factory=dict)
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
+    shared_return_group: Identifier | None = None
     shared_return_nets: tuple[NetName, ...] = ()
     return_peer_connectors: tuple[Identifier, ...] = ()
     minimum_connected_return_pins: NonNegativeCount | None = None

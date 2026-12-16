@@ -4453,6 +4453,8 @@ to count only contacts on one of the exact named nets. Set
 Set `require_shared_return_net` as well to require a qualifying net common to
 all in-scope connector instances of that interface. At least two complete
 in-scope instances are required; a single instance leaves review incomplete.
+Set the same `shared_return_group` on requirements for different interfaces to
+compare their qualifying return nets together.
 This does not establish continuity to a board reference.
 Without a configured threshold, coverage
 is `NOT_REQUESTED`.

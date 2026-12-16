@@ -82,6 +82,8 @@ def project_return_distribution_evidence(
         )
     if entry.require_shared_return_net:
         evidence["require_shared_return_net"] = ("true",)
+        if entry.shared_return_group is not None:
+            evidence["shared_return_group"] = (entry.shared_return_group,)
         evidence["shared_return_nets"] = entry.shared_return_nets
         evidence["return_peer_connectors"] = entry.return_peer_connectors
     if entry.allowed_return_nets:
