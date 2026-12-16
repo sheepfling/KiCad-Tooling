@@ -110,7 +110,31 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
         )
         contract_path = self.island / "tests/contract.json"
         contract = read_model(contract_path, ProjectTestContract)
-        policy = DesignLintPolicy(regulator_feedback_map=synthetic_regulator_feedback_map())
+        mapping = synthetic_regulator_feedback_map()
+        (requirement,) = mapping.regulators
+        mapping = mapping.model_copy(
+            update={
+                "regulators": (
+                    requirement.model_copy(
+                        update={
+                            "upper_resistor": requirement.upper_resistor.model_copy(
+                                update={
+                                    "tolerance_percent": 1.0,
+                                    "tolerance_basis": "Synthetic upper",
+                                }
+                            ),
+                            "lower_resistor": requirement.lower_resistor.model_copy(
+                                update={
+                                    "tolerance_percent": 1.0,
+                                    "tolerance_basis": "Synthetic lower",
+                                }
+                            ),
+                        }
+                    ),
+                )
+            }
+        )
+        policy = DesignLintPolicy(regulator_feedback_map=mapping)
         write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
 
         async with Client(create_server(self.root), mode="legacy") as client:
@@ -142,6 +166,7 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
             entry = out_of_range.regulator_feedback_coverage.entries[0]
             self.assertEqual(entry.status, "OUT_OF_RANGE")
             self.assertEqual(entry.nominal_resistance_ohms["R1"], 220000.0)
+            self.assertEqual(entry.resistor_tolerance_percent, {"R1": 1.0, "R2": 1.0})
             self.assertIn(
                 "formula",
                 next(
