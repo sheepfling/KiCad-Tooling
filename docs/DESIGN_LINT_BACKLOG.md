@@ -28672,6 +28672,52 @@ acceptance threads while new lint features proceed:
   netlists are synthetic tooling-owned fixtures; project-gate tests use the
   separate public template checkout.
 
+## LINT-533 — Carry authored IC decoupling minima through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  `power.ic_decoupling_below_project_minimum` contract check. Its predicate
+  and default REVIEW policy remain unchanged.
+- **Coverage gap:** The project-authored IC identity, capacitor roster, and
+  nominal capacitance minimum already had direct, CLI/MCP, and exact-native
+  fault/control coverage. No source-bound `verify` or `check_all` regression
+  showed that the authored comparison and its policy decisions reach project
+  gates.
+- **Change:** Add synthetic project-gate regressions for a 47 nF total against
+  the explicitly authored 100 nF minimum through both gates. Verify exact
+  minimum and parallel-capacitor controls; REVIEW, BLOCK, OFF, and exact
+  fingerprint ignore; and DNP, wrong-return, and unsupported-value mapping
+  prompts. The gate adapter asserts the normalized native-netlist digest.
+- **Interpretation and limits:** The minimum is project-authored, not inferred
+  from an IC name or cohort. A below-minimum result is REVIEW by default and
+  may be made blocking by project policy. A pass establishes only the nominal
+  schematic sum against that authored threshold; it does not validate the
+  requirement source, tolerance, DC-bias derating, voltage rating, placement,
+  transient behavior, or PCB return path.
+- **Fixtures:** Project-gate netlists and the capacitance map are tooling-owned
+  synthetic inputs from `tests/design_lint_fixtures/ic_decoupling.py`. The
+  disposable project scaffold comes from the separate public KiCad-Test
+  checkout. Existing exact-native fault/control schematics remain under
+  `tests/fixtures/design_lint/cohort-power-pin-dc/`.
+- **Verification (local, 2026-12-15):** The focused rule and gate-integrity
+  selector passed **147 tests**, with **9,701 deselected**. Its native lane
+  passed for exact KiCad **10.0.0** and **10.0.5**, with repeated exports of
+  the digest-pinned synthetic fault/control set. The new gate module passed
+  **20 tests** through `verify` and `check_all`; the rule selector, catalog
+  fixture reachability, marker ownership, and module-size checks passed in the
+  focused slice. Ruff and format, Rumdl, `mdrepo`, JSON parsing, and
+  `git diff --check` passed. The new regression module is 244 lines; the
+  catalog-fixture suite remains below its 500-line review limit at 489 lines.
+- **Hosted acceptance:** Pending the tagged focused run.
+- **Selection:** Use
+  `design_lint_rule(rule_id="power.ic_decoupling_below_project_minimum")`
+  with `design_lint`, `component_lint`, and `power_lint`. Set
+  `KICAD_TEMPLATE_ROOT` to the separate public KiCad-Test checkout and
+  `KICAD_RUN_NATIVE_IC_RAIL_CAPACITOR_FIXTURES=1` to require exact native
+  fixture execution.
+- **No proprietary sources:** No proprietary project source or expectation is
+  included. Project-gate regressions use synthetic typed netlists and the
+  separate public template only as disposable test scaffolding.
+
 ## LINT-532 — Carry IC rail capacitor-presence review through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing

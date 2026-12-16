@@ -16,7 +16,10 @@ from tests.design_lint_connector_unanchored_fixture_refs import (
 from tests.design_lint_footprint_peer_fixture_refs import (
     FOOTPRINT_PEER_PARITY_FIXTURES,
 )
-from tests.design_lint_power_fixture_refs import OPEN_DRAIN_CONTROL_PARITY_FIXTURES
+from tests.design_lint_power_fixture_refs import (
+    IC_DECOUPLING_PROJECT_MINIMUM_FIXTURES,
+    OPEN_DRAIN_CONTROL_PARITY_FIXTURES,
+)
 
 pytestmark = pytest.mark.design_lint
 
@@ -29,6 +32,7 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
     {
         **FOOTPRINT_PEER_PARITY_FIXTURES,
         **OPEN_DRAIN_CONTROL_PARITY_FIXTURES,
+        **IC_DECOUPLING_PROJECT_MINIMUM_FIXTURES,
         **CONNECTOR_RETURN_PARITY_FIXTURES,
         **CONNECTOR_POWER_FIXTURE_REFS,
         **CONNECTOR_UNANCHORED_PARITY_FIXTURES,
@@ -420,18 +424,6 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
                 "valid_control_fixtures": _refs(
                     "tests.test_design_lint_mcp_parity_power_pin_roles",
                     "test_named_supply_pin_on_negative_rail_cli_mcp_parity",
-                ),
-            }
-        ),
-        "power.ic_decoupling_below_project_minimum": MappingProxyType(
-            {
-                "fault_fixtures": _refs(
-                    "tests.test_design_lint_mcp_parity_ic_decoupling",
-                    "test_ic_decoupling_review_matches_between_cli_and_mcp",
-                ),
-                "valid_control_fixtures": _refs(
-                    "tests.test_design_lint_mcp_parity_ic_decoupling",
-                    "test_ic_decoupling_review_matches_between_cli_and_mcp",
                 ),
             }
         ),

@@ -154,6 +154,7 @@ POWER_LINT_TEST_MODULES = frozenset(
         "tests/test_power_sequence_cycles.py",
         "tests/test_ic_rail_capacitor_native_fixture_lane.py",
         "tests/test_verify_ic_rail_without_fitted_capacitor.py",
+        "tests/test_verify_ic_decoupling_project_minimum.py",
         "tests/test_design_lint_architecture_ic_rail_capacitor_gate_selectors.py",
         "tests/test_lint_tag_selection_ic_rail_capacitors.py",
         "tests/test_power_sequences.py",

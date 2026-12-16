@@ -15741,11 +15741,15 @@
         "tests.test_design_lint_ic_decoupling.test_project_minimum_reports_below_range_with_source_bound_evidence",
         "tests.test_design_lint_ic_decoupling.test_mapped_identity_topology_dnp_and_unknown_value_faults_are_reviewed",
         "tests.test_design_lint_mcp_parity_ic_decoupling.test_ic_decoupling_review_matches_between_cli_and_mcp",
+        "tests.test_verify_ic_decoupling_project_minimum.test_project_minimum_fault_reaches_native_depth_gates",
+        "tests.test_verify_ic_decoupling_project_minimum.test_project_policy_controls_authored_minimum_finding",
+        "tests.test_verify_ic_decoupling_project_minimum.test_unverifiable_authored_minimum_remains_reviewable",
         "tests.test_ic_rail_capacitor_native_fixture_lane.test_missing_capacitor_and_controls_export_repeatably"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_ic_decoupling.test_exact_minimum_and_parallel_caps_are_valid_controls",
         "tests.test_design_lint_mcp_parity_ic_decoupling.test_ic_decoupling_review_matches_between_cli_and_mcp",
+        "tests.test_verify_ic_decoupling_project_minimum.test_sufficient_capacitance_controls_remain_quiet",
         "tests.test_ic_rail_capacitor_native_fixture_lane.test_missing_capacitor_and_controls_export_repeatably"
       ],
       "metamorphic_status": "covered",

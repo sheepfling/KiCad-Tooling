@@ -26,3 +26,21 @@ OPEN_DRAIN_CONTROL_PARITY_FIXTURES = MappingProxyType(
         ),
     }
 )
+
+IC_DECOUPLING_PROJECT_MINIMUM_FIXTURES = MappingProxyType(
+    {
+        "power.ic_decoupling_below_project_minimum": MappingProxyType(
+            {
+                "fault_fixtures": (
+                    "tests.test_design_lint_mcp_parity_ic_decoupling.test_ic_decoupling_review_matches_between_cli_and_mcp",
+                    "tests.test_verify_ic_decoupling_project_minimum.test_project_minimum_fault_reaches_native_depth_gates",
+                    "tests.test_verify_ic_decoupling_project_minimum.test_unverifiable_authored_minimum_remains_reviewable",
+                ),
+                "valid_control_fixtures": (
+                    "tests.test_design_lint_mcp_parity_ic_decoupling.test_ic_decoupling_review_matches_between_cli_and_mcp",
+                    "tests.test_verify_ic_decoupling_project_minimum.test_sufficient_capacitance_controls_remain_quiet",
+                ),
+            }
+        ),
+    }
+)

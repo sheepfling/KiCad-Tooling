@@ -476,6 +476,11 @@ These notes identify the separate fixture inputs used by focused suites:
 - [PCB access probe snapshot](fixtures/pcb-access-probe/README.md)
 - [Pinned STM32 cohort parser comparison](fixtures/design_lint/cohort-stm32-pin-checker/README.md)
 
+The project-authored IC decoupling minimum gate uses the synthetic contract and
+netlist builders in `design_lint_fixtures/ic_decoupling.py`; its fault, policy,
+and sufficient-capacitance controls run through both `verify` and `check_all`
+in `test_verify_ic_decoupling_project_minimum.py`.
+
 The first command runs the portable, non-slow design-lint group that is
 self-contained. Tests that need the public template checkout carry the
 `template_checkout` marker and use the separate command after setting

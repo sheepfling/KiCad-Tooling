@@ -119,6 +119,7 @@ POWER_PATH_HOSTED_THEME_SUITES = (
 IC_RAIL_DECOUPLING_THEME_SUITES = (
     "test_ic_rail_capacitor_native_fixture_lane.py",
     "test_verify_ic_rail_without_fitted_capacitor.py",
+    "test_verify_ic_decoupling_project_minimum.py",
     "test_design_lint_architecture_ic_rail_capacitor_gate_selectors.py",
     "test_lint_tag_selection_ic_rail_capacitors.py",
 )

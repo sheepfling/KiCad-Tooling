@@ -18,6 +18,7 @@ COMPONENT_LINT_TEST_MODULES = frozenset(
         "tests/test_verify_component_repeated_supply_pin_function.py",
         "tests/test_design_lint_architecture_repeated_supply_pin_gate_selectors.py",
         "tests/test_verify_ic_rail_without_fitted_capacitor.py",
+        "tests/test_verify_ic_decoupling_project_minimum.py",
         "tests/test_design_lint_architecture_ic_rail_capacitor_gate_selectors.py",
         "tests/test_component_same_voltage_power_input_native_fixture_lane.py",
         "tests/test_lint_tag_selection_component_same_voltage_power_inputs.py",
