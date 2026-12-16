@@ -1,0 +1,83 @@
+"""Check ideal DC resistor-divider sharing across a capacitor stack."""
+
+from math import isfinite
+
+from .capacitor_series_models import SeriesCapacitorSharing
+from .component_rating_models import ComponentVoltageRatingRequirement
+from .electrical_report_models import ElectricalCheck
+from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_assignments
+from .rating_utilization import exact_measure
+
+
+def balancing_evidence_matches(group: SeriesCapacitorSharing, observed: NetlistContract) -> bool:
+    """Require exact fitted resistor identities, inventories and net assignments."""
+    pin_nets = netlist_pin_net_assignments(observed)
+    dnp = {ref.casefold() for ref in observed.dnp_components}
+    for resistor in group.dc_balancing:
+        ref = resistor.reference
+        part = observed.components.get(ref)
+        if (
+            part is None
+            or ref.casefold() in dnp
+            or part.footprint != resistor.expected_footprint
+            or part.part_id != resistor.expected_part_id
+            or observed.component_symbols.get(ref) != resistor.expected_symbol
+            or set(observed.component_pin_numbers.get(ref, ()))
+            != {pin.rsplit(".", 1)[1] for pin in resistor.pins}
+        ):
+            return False
+        if any(
+            pin_nets.get(pin.casefold()) != (net,)
+            for pin, net in zip(resistor.pins, resistor.nets, strict=True)
+        ):
+            return False
+    return True
+
+
+def dc_balancing_checks(
+    group: SeriesCapacitorSharing,
+    requirements: dict[str, ComponentVoltageRatingRequirement],
+    applicable: bool,
+) -> tuple[ElectricalCheck, ...]:
+    """Bound DC voltage using maximum own resistance and minimum other resistances."""
+    checks: list[ElectricalCheck] = []
+    for resistor in group.dc_balancing:
+        check_id = f"capacitor-series/{group.id}/{resistor.requirement_id}/dc-voltage"
+        if not applicable:
+            checks.append(
+                ElectricalCheck(
+                    id=check_id,
+                    status="NOT_APPLICABLE",
+                    detail="Native balancing evidence differs.",
+                )
+            )
+            continue
+        own = exact_measure(resistor.maximum_ohms)
+        others = sum(
+            exact_measure(item.minimum_ohms)
+            for item in group.dc_balancing
+            if item.reference != resistor.reference
+        )
+        stress = exact_measure(group.maximum_stack_voltage_v) * own / (own + others)
+        rating = requirements[resistor.requirement_id.casefold()]
+        limit = exact_measure(
+            rating.derated_allowable_voltage_v or rating.rated_working_voltage_v
+        ) * exact_measure(rating.maximum_utilization_fraction)
+        try:
+            display = float(stress)
+        except OverflowError:
+            display = float("inf")
+        checks.append(
+            ElectricalCheck(
+                id=check_id,
+                status="PASS" if stress <= limit else "FAIL",
+                detail=(
+                    f"Ideal DC sharing bounds {rating.reference} at {display:.6g} V. "
+                    f"Resistance: {resistor.basis}. Negligible leakage: {resistor.negligible_leakage_basis}."
+                ),
+                observed=display if isfinite(display) else None,
+                unit="V",
+            )
+        )
+    return tuple(checks)

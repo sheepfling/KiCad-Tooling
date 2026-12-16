@@ -4,7 +4,14 @@ from typing import Annotated
 
 from pydantic import Field, model_validator
 
-from .model_primitives import ElectricalPositive, Identifier, NonEmptyText, StrictModel
+from .model_primitives import (
+    ElectricalPositive,
+    Identifier,
+    NetName,
+    NonEmptyText,
+    Reference,
+    StrictModel,
+)
 
 
 class SeriesCapacitorMember(StrictModel):
@@ -29,10 +36,52 @@ class SeriesCapacitorSharing(StrictModel):
     members: Annotated[tuple[SeriesCapacitorMember, ...], Field(min_length=2)]
     maximum_stack_voltage_v: ElectricalPositive
     basis: NonEmptyText
+    dc_balancing: tuple["SeriesCapacitorBalanceResistor", ...] = ()
 
     @model_validator(mode="after")
     def unique_members(self) -> "SeriesCapacitorSharing":
         ids = [member.requirement_id.casefold() for member in self.members]
         if len(set(ids)) != len(ids):
             raise ValueError("Series capacitor members must be unique")
+        if self.dc_balancing:
+            if {item.requirement_id.casefold() for item in self.dc_balancing} != set(ids) or len(
+                self.dc_balancing
+            ) != len(ids):
+                raise ValueError("DC balancing requires one resistor per capacitor member")
+            if len({item.reference.casefold() for item in self.dc_balancing}) != len(ids):
+                raise ValueError("DC balancing resistor references must be unique")
         return self
+
+
+class SeriesCapacitorBalanceResistor(StrictModel):
+    """Exact resistor identity and effective bounds across one capacitor."""
+
+    requirement_id: Identifier
+    reference: Identifier
+    expected_symbol: NonEmptyText
+    expected_footprint: NonEmptyText
+    expected_part_id: Identifier
+    pins: Annotated[tuple[Reference, Reference], Field(min_length=2, max_length=2)]
+    nets: Annotated[tuple[NetName, NetName], Field(min_length=2, max_length=2)]
+    minimum_ohms: ElectricalPositive
+    maximum_ohms: ElectricalPositive
+    basis: NonEmptyText
+    negligible_leakage_basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def valid_resistor(self) -> "SeriesCapacitorBalanceResistor":
+        if self.expected_symbol.casefold() != "device:r":
+            raise ValueError("DC balancing requires the exact Device:R symbol")
+        if self.nets[0] == self.nets[1]:
+            raise ValueError("Balancing resistor must span distinct nets")
+        if self.minimum_ohms > self.maximum_ohms:
+            raise ValueError("Minimum resistance cannot exceed maximum resistance")
+        if len({pin.casefold() for pin in self.pins}) != 2 or any(
+            "." not in pin or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
+            for pin in self.pins
+        ):
+            raise ValueError("Balancing pins must be distinct and belong to the resistor")
+        return self
+
+
+SeriesCapacitorSharing.model_rebuild()

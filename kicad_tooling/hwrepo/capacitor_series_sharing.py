@@ -2,6 +2,7 @@
 
 from math import isfinite
 
+from .capacitor_dc_balancing import balancing_evidence_matches, dc_balancing_checks
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -21,8 +22,17 @@ def series_sharing_checks(
             second = by_id[right.requirement_id.casefold()]
             actual = {pin.casefold() for pin in observed.nets.get(first.nets[1], ())}
             expected = {first.pins[1].casefold(), second.pins[0].casefold()}
+            if group.dc_balancing:
+                for member in group.dc_balancing:
+                    expected.update(
+                        pin.casefold()
+                        for pin, net in zip(member.pins, member.nets, strict=True)
+                        if net == first.nets[1]
+                    )
             unbranched = unbranched and actual == expected
         members_verified = all(item.requirement_id.casefold() in verified for item in group.members)
+        if group.dc_balancing:
+            members_verified = members_verified and balancing_evidence_matches(group, observed)
         checks.append(
             ElectricalCheck(
                 id=f"capacitor-series/{group.id}/topology",
@@ -34,6 +44,7 @@ def series_sharing_checks(
                 ),
             )
         )
+        checks.extend(dc_balancing_checks(group, by_id, unbranched and members_verified))
         for member in group.members:
             check_id = f"capacitor-series/{group.id}/{member.requirement_id}/voltage"
             if not unbranched or not members_verified:

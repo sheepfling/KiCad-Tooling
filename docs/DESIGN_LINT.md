@@ -8730,6 +8730,12 @@ worst-case voltage against its reviewed working limit and utilization. Native
 intermediate nets must contain only the two adjacent capacitor pins. This
 assumes an initially uncharged ideal series stack and no midpoint loads.
 Leakage, balancing resistors and DC steady-state sharing require separate review.
+For a DC divider review, `dc_balancing` may declare one exact `Device:R`
+resistor across each capacitor, with pin/net pairs, resistance bounds and a
+reviewed negligible-leakage basis. The DC check uses the member's maximum
+resistance and the other members' minimum resistances. This model assumes
+negligible leakage and no midpoint loads. It does not assess resistor power,
+voltage rating, or transient interaction with the balancing network.
 
 ```json
 {

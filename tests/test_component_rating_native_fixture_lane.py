@@ -133,6 +133,24 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
         assert native["normalized_erc_sha256"] == native["repeat_normalized_erc_sha256"]
         assert native["native_erc_error_types"] == "none"
         normalized_hashes[project] = native["normalized_netlist_sha256"]
+        balancing = {
+            item["stage"]: item
+            for item in events
+            if item.get("stage", "").startswith("capacitor-balancing-fixture/")
+        }
+        assert set(balancing) == {
+            "capacitor-balancing-fixture/control",
+            "capacitor-balancing-fixture/fault",
+        }
+        for case, expected in (("control", "PASS"), ("fault", "FAIL")):
+            row = balancing[f"capacitor-balancing-fixture/{case}"]
+            assert row["sharing_status"] == expected
+            assert (
+                row["fixture_sha256"]
+                == "a14055924b5a745b0505b803e52b17b0f1e6bf26cd7486131f3c911009e40ed2"
+            )
+            assert row["kicad_version"] == version
+            assert row["image"] == expected_images[project]
         for case, expected in (
             ("constant-power-control", "PASS"),
             ("constant-power-fault", "FAIL"),

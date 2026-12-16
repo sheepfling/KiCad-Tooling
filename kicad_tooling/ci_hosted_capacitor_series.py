@@ -5,7 +5,11 @@ import json
 
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_support import HostedLog
-from .hwrepo.capacitor_series_models import SeriesCapacitorMember, SeriesCapacitorSharing
+from .hwrepo.capacitor_series_models import (
+    SeriesCapacitorBalanceResistor,
+    SeriesCapacitorMember,
+    SeriesCapacitorSharing,
+)
 from .hwrepo.component_rating_models import (
     ComponentVoltageRatingAnalysis,
     ComponentVoltageRatingRequirement,
@@ -99,3 +103,82 @@ def verify_capacitor_series(context: ComponentRatingFixtureContext, log: HostedL
         )
     if digest(fixture) != fixture_hash:
         raise ValueError("Native series capacitor fixture changed during export")
+    verify_capacitor_balancing(context, log, requirements, members)
+
+
+def verify_capacitor_balancing(
+    context: ComponentRatingFixtureContext,
+    log: HostedLog,
+    requirements: tuple[ComponentVoltageRatingRequirement, ...],
+    members: tuple[SeriesCapacitorMember, ...],
+) -> None:
+    fixture = context.fixture_root / "series-balanced-control.kicad_sch"
+    fixture_hash = digest(fixture)
+    if fixture_hash != "a14055924b5a745b0505b803e52b17b0f1e6bf26cd7486131f3c911009e40ed2":
+        raise ValueError("Native balancing fixture differs from its reviewed source")
+    observed = read_netlist(context.output / "series-balanced.first.netlist.xml")
+    if observed != read_netlist(context.output / "series-balanced.repeat.netlist.xml"):
+        raise ValueError("Native balancing exports differ")
+    normalized = hashlib.sha256(
+        json.dumps(
+            observed.model_dump(mode="json"),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode()
+    ).hexdigest()
+    resistors = tuple(
+        SeriesCapacitorBalanceResistor(
+            requirement_id=name,
+            reference=ref,
+            expected_symbol="Device:R",
+            expected_footprint="Synthetic:R",
+            expected_part_id="RES-SYNTHETIC",
+            pins=(f"{ref}.1", f"{ref}.2"),
+            nets=nets,
+            minimum_ohms=100,
+            maximum_ohms=maximum,
+            basis="Synthetic resistance bounds",
+            negligible_leakage_basis="Synthetic negligible leakage",
+        )
+        for name, ref, nets, maximum in (
+            ("upper", "R1", ("VINPUT", "MID"), 200),
+            ("lower", "R2", ("MID", "GND"), 100),
+        )
+    )
+    for case, voltage, expected in (("control", 19.2, "PASS"), ("fault", 24, "FAIL")):
+        group = SeriesCapacitorSharing(
+            id="stack",
+            members=members,
+            maximum_stack_voltage_v=voltage,
+            basis="Synthetic ideal stack",
+            dc_balancing=resistors,
+        )
+        checks = component_voltage_rating_checks(
+            ComponentVoltageRatingAnalysis(
+                basis="Synthetic DC sharing", requirements=requirements, series_sharing=(group,)
+            ),
+            observed,
+        )
+        status = next(
+            check.status
+            for check in checks
+            if check.id == "capacitor-series/stack/upper/dc-voltage"
+        )
+        topology = next(
+            check.status for check in checks if check.id == "capacitor-series/stack/topology"
+        )
+        if status != expected or topology != "PASS":
+            raise ValueError("Native DC balancing did not match the expected limit")
+        log.event(
+            f"capacitor-balancing-fixture/{case}",
+            "PASS",
+            project=context.project,
+            kicad_version=context.config.kicad_version,
+            image=context.pinned,
+            fixture_sha256=fixture_hash,
+            normalized_netlist_sha256=normalized,
+            sharing_status=status,
+        )
+    if digest(fixture) != fixture_hash:
+        raise ValueError("Native balancing fixture changed during export")

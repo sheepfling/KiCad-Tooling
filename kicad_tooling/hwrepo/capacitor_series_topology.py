@@ -20,6 +20,10 @@ def validate_series_sharing(
         raise ValueError("Series sharing group IDs must be unique")
     by_id = {item.id.casefold(): item for item in requirements}
     for group in groups:
+        if {item.reference.casefold() for item in group.dc_balancing} & {
+            item.reference.casefold() for item in requirements
+        }:
+            raise ValueError("Balancing resistors cannot reuse capacitor references")
         nets: list[str] = []
         for member in group.members:
             requirement = by_id.get(member.requirement_id.casefold())
@@ -28,6 +32,14 @@ def validate_series_sharing(
                     "Series sharing members must reference declared capacitor requirements"
                 )
             start, end = requirement.nets
+            if group.dc_balancing:
+                resistor = next(
+                    item
+                    for item in group.dc_balancing
+                    if item.requirement_id.casefold() == member.requirement_id.casefold()
+                )
+                if set(resistor.nets) != {start, end}:
+                    raise ValueError("Balancing resistor must span its capacitor's exact nets")
             if start == end or (nets and nets[-1] != start):
                 raise ValueError("Series sharing members must form an ordered net chain")
             if not nets:

@@ -57,6 +57,11 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
             f'test "$actual" = "{config.kicad_version}"\n',
             (
                 "for run in first repeat; do kicad-cli sch export netlist "
+                '--format kicadxml --output "/output/series-balanced.${run}.netlist.xml" '
+                '"/fixtures/series-balanced-control.kicad_sch"; done\n'
+            ),
+            (
+                "for run in first repeat; do kicad-cli sch export netlist "
                 '--format kicadxml --output "/output/series.${run}.netlist.xml" '
                 '"/fixtures/series-control.kicad_sch"; done\n'
             ),
