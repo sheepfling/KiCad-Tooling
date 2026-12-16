@@ -28809,6 +28809,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-633 — Bind mapped decoupling to reviewed capacitor identity
+
+An optional expected part ID prevents a same-value, same-footprint substitute
+from inheriting reviewed capacitance bounds. Missing or mismatched native
+PART_ID produces review and prevents the total from being assessed. Existing
+contracts retain their digest encoding when the field is absent. Synthetic and
+pinned native controls exercise the identity comparison.
+
 ## LINT-632 — Compare reviewed capacitor operating bounds
 
 Mapped IC decoupling now accepts separate tolerance, bias and temperature

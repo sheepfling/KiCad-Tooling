@@ -147,6 +147,14 @@ def review_ic_decoupling_requirement(
             ]
             parsed_value = None
         else:
+            if (
+                capacitor.expected_part_id is not None
+                and component.part_id != capacitor.expected_part_id
+            ):
+                capacitor_issues.append(
+                    f"{capacitor.reference} PART_ID is {component.part_id or 'missing'}; "
+                    f"expected {capacitor.expected_part_id}"
+                )
             parsed_value = parse_capacitance_pf(component.value)
             if parsed_value is None:
                 capacitor_issues.append(
@@ -264,11 +272,11 @@ class IcDecouplingFindingEvidence:
         }
         for index, requirement in enumerate(self.requirements.requirements):
             for cap_index, cap in enumerate(requirement.capacitors):
+                fields = excluded["requirements"][index]["capacitors"].setdefault(cap_index, set())
                 if cap.capacitance_bounds is None:
-                    fields = excluded["requirements"][index]["capacitors"].setdefault(
-                        cap_index, set()
-                    )
                     fields.add("capacitance_bounds")
+                if cap.expected_part_id is None:
+                    fields.add("expected_part_id")
         return hashlib.sha256(
             self.requirements.model_dump_json(exclude=excluded).encode()
         ).hexdigest()

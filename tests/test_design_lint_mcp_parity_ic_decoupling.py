@@ -42,7 +42,7 @@ class _DesignLintMcpParityIcDecouplingCases(McpParityHarness):
         native = self.native_evidence()
         netlist = native.parent / "netlist.xml"
 
-        def write_netlist(capacitor_value: str) -> None:
+        def write_netlist(capacitor_value: str, part_id: str | None = None) -> None:
             root = ET.Element("export")
             components = ET.SubElement(root, "components")
             for reference, value, footprint, library, part in (
@@ -53,6 +53,9 @@ class _DesignLintMcpParityIcDecouplingCases(McpParityHarness):
                 ET.SubElement(component, "value").text = value
                 ET.SubElement(component, "footprint").text = footprint
                 ET.SubElement(component, "libsource", lib=library, part=part)
+                if reference == "C1" and part_id is not None:
+                    fields = ET.SubElement(component, "fields")
+                    ET.SubElement(fields, "field", name="PART_ID").text = part_id
 
             libparts = ET.SubElement(root, "libparts")
             for library, part, pins in (
@@ -220,6 +223,49 @@ class _DesignLintMcpParityIcDecouplingCases(McpParityHarness):
                 self.assertEqual(len(findings), int(fault))
                 if fault:
                     self.assertIn("capacitance_bounds_C1", findings[0].evidence)
+
+            identified = requirement.model_copy(
+                update={
+                    "capacitors": (capacitor.model_copy(update={"expected_part_id": "CAP-100N"}),)
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={
+                        "design_lint": DesignLintPolicy(
+                            ic_decoupling_map=mapping.model_copy(
+                                update={"requirements": (identified,)}
+                            )
+                        )
+                    }
+                ),
+            )
+            for part_id, fault in (("CAP-100N", False), ("CAP-OTHER", True), (None, True)):
+                write_netlist("200nF", part_id)
+                cli = await self.cli(
+                    "kicad_tooling.design_lint",
+                    DesignLintReport,
+                    "--project",
+                    "controller",
+                    "--native-summary",
+                    str(native),
+                    expected_exit=1,
+                )
+                mcp = await self.call(
+                    client,
+                    "inspect_design_lint",
+                    DesignLintReport,
+                    {
+                        "project_id": "controller",
+                        "native_summary": native.relative_to(self.root).as_posix(),
+                    },
+                )
+                self.assertEqual(cli, mcp)
+                findings = [item for item in mcp.findings if item.rule_id == RULE_ID]
+                self.assertEqual(len(findings), int(fault))
+                if fault:
+                    self.assertIn("PART_ID", str(findings[0].evidence))
 
 
 def test_ic_decoupling_review_matches_between_cli_and_mcp() -> None:

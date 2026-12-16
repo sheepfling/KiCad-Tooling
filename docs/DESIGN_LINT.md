@@ -9455,6 +9455,11 @@ to the stated operating envelope. A non-default combined retention fraction
 cannot be used with separate bounds. Each factor must be greater than zero
 and at most one. The basis should identify the part data and conditions.
 
+A mapped capacitor may also specify `expected_part_id`. When set, the native
+component `PART_ID` must match exactly before its capacitance counts. This
+keeps reviewed operating bounds tied to the intended part. The tool does not
+verify the part data or approve a substitute.
+
 The example values are synthetic and are not design guidance. The check does
 not choose a universal capacitor value, discover missing map entries, validate
 the source requirement, derive tolerance or DC-bias derating, evaluate voltage

@@ -102,3 +102,53 @@ def source_backed_ic_decoupling_result(
             raise ValueError("Native capacitance bounds did not produce review evidence")
     subjects = tuple(sorted(item.subject for item in report.findings if item.rule_id == RULE_ID))
     return report.status, subjects
+
+
+def verify_native_capacitor_identity(
+    observed: NetlistContract, *, project_id: str, netlist_sha256: str
+) -> None:
+    """Check exact reviewed part identity using the custom native capacitor fixture."""
+    requirement = IcDecouplingRequirement(
+        id="synthetic-u1-vdd-identity",
+        basis="Synthetic exact-part decoupling requirement",
+        ic_reference="U1",
+        expected_ic_value="Synthetic IC",
+        expected_ic_symbol="Lint:PowerInput",
+        expected_ic_footprint="Synthetic:QFN",
+        power_pin="U1.1",
+        power_net="+3V3",
+        return_net="GND",
+        minimum_total_capacitance_pf=100_000,
+        capacitors=(
+            IcDecouplingCapacitorRequirement(
+                reference="C1",
+                expected_symbol="Vendor:CAP123",
+                expected_footprint="Synthetic:CAP123_0603",
+                expected_part_id="synthetic-decoupling-capacitor",
+                power_pin="C1.1",
+                return_pin="C1.2",
+            ),
+        ),
+    )
+    coach = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id=project_id,
+        observed=observed,
+        netlist_sha256=netlist_sha256,
+    )
+    for part_id, expected in (
+        ("synthetic-decoupling-capacitor", False),
+        ("synthetic-other-capacitor", True),
+    ):
+        cap = requirement.capacitors[0].model_copy(update={"expected_part_id": part_id})
+        mapped = requirement.model_copy(update={"capacitors": (cap,)})
+        report = evaluate(
+            project_id,
+            coach,
+            DesignLintPolicy(ic_decoupling_map=IcDecouplingMap(requirements=(mapped,))),
+        )
+        findings = [item for item in report.findings if item.rule_id == RULE_ID]
+        if bool(findings) != expected:
+            raise ValueError(
+                "Native capacitor part identity did not match the reviewed requirement"
+            )

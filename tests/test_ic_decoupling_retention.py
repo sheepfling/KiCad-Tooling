@@ -73,7 +73,15 @@ def test_default_retention_preserves_legacy_digest() -> None:
     legacy = mapping.model_dump_json(
         exclude={
             "requirements": {
-                0: {"capacitors": {0: {"retained_capacitance_fraction", "capacitance_bounds"}}}
+                0: {
+                    "capacitors": {
+                        0: {
+                            "retained_capacitance_fraction",
+                            "capacitance_bounds",
+                            "expected_part_id",
+                        }
+                    }
+                }
             }
         }
     )

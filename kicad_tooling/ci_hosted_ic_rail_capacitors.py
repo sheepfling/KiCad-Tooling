@@ -9,7 +9,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .ci_hosted_ic_decoupling import source_backed_ic_decoupling_result
+from .ci_hosted_ic_decoupling import (
+    source_backed_ic_decoupling_result,
+    verify_native_capacitor_identity,
+)
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.component_role_models import (
     ComponentRoleBinding,
@@ -368,6 +371,10 @@ def ic_rail_capacitor_fixture_lane(root: Path, *, project: str, image: str, log:
                 netlist_sha256=raw_hashes[(case, run)],
             )
             reports[(case, run)] = evaluate(project_id, coach, policy)
+            if case == "custom-capacitor-role-control":
+                verify_native_capacitor_identity(
+                    observed, project_id=project_id, netlist_sha256=raw_hashes[(case, run)]
+                )
             if case in {
                 "source-backed-minimum-control",
                 "source-backed-below-minimum",

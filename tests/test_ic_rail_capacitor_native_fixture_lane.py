@@ -51,7 +51,7 @@ def test_missing_capacitor_and_controls_export_repeatably(
         "source-backed-no-cap": "5db3396470f1e3b8101e428dc25b41c4166f1748e4a68ad88a3ac2757173952a",
         "source-backed-dnp-capacitor": "8184bd9c297b40d0192af1e446206939ec7d5466bc8e306a0292472da7424b6c",
         "source-backed-dnp-ic": "2c2604a13e52edd20b2e41beab5504a5f8380a59d3f6f95a52907e21cb796bd6",
-        "custom-capacitor-role-control": "338b39009694575fae172d6691ddd8d17804d74503ad73c374a53661373e789d",
+        "custom-capacitor-role-control": "292282c06693d3f9d5a49ebd90131f21bba4e9e9078d8757175ae44a67fa91a4",
         "custom-capacitor-role-wrong-return": "52edf68703b6fc4052fbb7197778108fc52c0a4ac4195bd533a1d1aaead8669a",
     }
     expected_findings: dict[str, tuple[str, set[str]]] = {
