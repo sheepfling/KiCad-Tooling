@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-621 — Bound connector contact rating evidence and arithmetic
+
+Connector contact current checks reject ambiguous native identities, functions,
+inventories and repeated assignments. Decimal utilization limits use the shared
+rating comparator, including finite report values for extreme ratios. Synthetic
+fault and inclusive-boundary controls cover these cases.
+
 ## LINT-620 — Reject repeated native pin assignments in rating checks
 
 Component voltage and power checks preserve native assignment multiplicity.

@@ -18,6 +18,8 @@ from kicad_tooling.hwrepo.models import (
 )
 from kicad_tooling.validate import read_netlist
 
+pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.power_lint]
+
 
 def contact(
     *,

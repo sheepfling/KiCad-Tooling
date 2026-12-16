@@ -2,20 +2,23 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import netlist_pin_net_assignments
+from .rating_utilization import rating_utilization, utilization_text
 
 
 def connector_contact_rating_checks(
     spec: ConnectorContactRatingAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Check contact current only when native identity and pin mapping match."""
-    pin_nets = netlist_pin_net_index(observed)
+    pin_nets = netlist_pin_net_assignments(observed)
 
     pin_functions = {
-        pin.casefold(): function.casefold() for pin, function in observed.pin_functions.items()
+        pin: function.casefold()
+        for pin, function in casefolded_unique_index(observed.pin_functions).items()
     }
     known_pins = {
         f"{reference}.{number}".casefold()
@@ -24,15 +27,12 @@ def connector_contact_rating_checks(
     }
     known_pins.update(pin.casefold() for pin in observed.pin_functions)
     known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
-    components = {
-        reference.casefold(): component for reference, component in observed.components.items()
-    }
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
+    components = casefolded_unique_index(observed.components)
+    symbols = casefolded_unique_index(observed.component_symbols)
     pin_numbers = {
-        reference.casefold(): {number.casefold() for number in numbers}
-        for reference, numbers in observed.component_pin_numbers.items()
+        reference: {number.casefold() for number in numbers}
+        for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
+        if len({number.casefold() for number in numbers}) == len(numbers)
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
 
@@ -96,8 +96,8 @@ def connector_contact_rating_checks(
                     f"pin function is {actual_function or 'unknown'}; "
                     f"expected {contact.expected_function}"
                 )
-            actual_nets = pin_nets.get(pin_key, set())
-            if actual_nets != {contact.expected_net}:
+            actual_nets = pin_nets.get(pin_key, ())
+            if actual_nets != (contact.expected_net,):
                 assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
                 assignment_issues.append(
                     f"net assignment is {assigned}; expected {contact.expected_net}"
@@ -119,17 +119,18 @@ def connector_contact_rating_checks(
 
             current_id = f"{base}/contact-{contact.id}/utilization"
             if identity_ok and assignment_ok:
-                utilization = (
-                    contact.maximum_expected_current_a / contact.derated_allowable_current_a
+                utilization, passed = rating_utilization(
+                    contact.maximum_expected_current_a,
+                    contact.derated_allowable_current_a,
+                    contact.maximum_utilization_fraction,
                 )
-                passed = utilization <= contact.maximum_utilization_fraction
                 checks.append(
                     ElectricalCheck(
                         id=current_id,
                         status="PASS" if passed else "FAIL",
                         detail=(
                             f"{contact.maximum_expected_current_a:g} A maximum expected current on "
-                            f"{pin} uses {utilization:.6g} of the "
+                            f"{pin} uses {utilization_text(utilization)} of the "
                             f"{contact.derated_allowable_current_a:g} A reviewed allowable "
                             f"contact current; project limit is "
                             f"{contact.maximum_utilization_fraction:.6g}. Source rating: "
