@@ -70,11 +70,21 @@ def test_series_requires_all_native_members_and_ordered_topology():
     spec = series_spec()
     observed = series_netlist().model_copy(update={"dnp_components": ("C2",)})
     checks = component_voltage_rating_checks(spec, observed)
-    assert all(c.status == "NOT_APPLICABLE" for c in checks if c.id.startswith("capacitor-series/"))
+    assert all(
+        c.status == "NOT_APPLICABLE"
+        for c in checks
+        if c.id.startswith("capacitor-series/") and c.id.endswith("/voltage")
+    )
+    assert next(c for c in checks if c.id == "capacitor-series/stack/topology").status == "FAIL"
     source = series_netlist()
     branched = source.model_copy(update={"nets": {**source.nets, "MID": ("C1.2", "C2.1", "R1.1")}})
     checks = component_voltage_rating_checks(spec, branched)
-    assert all(c.status == "NOT_APPLICABLE" for c in checks if c.id.startswith("capacitor-series/"))
+    assert all(
+        c.status == "NOT_APPLICABLE"
+        for c in checks
+        if c.id.startswith("capacitor-series/") and c.id.endswith("/voltage")
+    )
+    assert next(c for c in checks if c.id == "capacitor-series/stack/topology").status == "FAIL"
     group = spec.series_sharing[0]
     with pytest.raises(ValidationError, match="ordered net chain"):
         type(spec).model_validate(

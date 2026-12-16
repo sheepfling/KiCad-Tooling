@@ -22,11 +22,21 @@ def series_sharing_checks(
             actual = {pin.casefold() for pin in observed.nets.get(first.nets[1], ())}
             expected = {first.pins[1].casefold(), second.pins[0].casefold()}
             unbranched = unbranched and actual == expected
+        members_verified = all(item.requirement_id.casefold() in verified for item in group.members)
+        checks.append(
+            ElectricalCheck(
+                id=f"capacitor-series/{group.id}/topology",
+                status="PASS" if unbranched and members_verified else "FAIL",
+                detail=(
+                    "All reviewed capacitors form an unbranched native series chain."
+                    if unbranched and members_verified
+                    else "A native member differs or an intermediate net contains other connections."
+                ),
+            )
+        )
         for member in group.members:
             check_id = f"capacitor-series/{group.id}/{member.requirement_id}/voltage"
-            if not unbranched or any(
-                item.requirement_id.casefold() not in verified for item in group.members
-            ):
+            if not unbranched or not members_verified:
                 checks.append(
                     ElectricalCheck(
                         id=check_id,

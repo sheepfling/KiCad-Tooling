@@ -235,7 +235,11 @@ def test_series_capacitor_sharing_is_replayed(
         output_name="series-capacitor-replay",
     )
     workspace.verify()
-    ids = ("capacitor-series/stack/upper/voltage", "capacitor-series/stack/lower/voltage")
+    ids = (
+        "capacitor-series/stack/topology",
+        "capacitor-series/stack/upper/voltage",
+        "capacitor-series/stack/lower/voltage",
+    )
     checks = {check.id: check for check in report.checks}
     assert all(checks[check_id].status == "PASS" for check_id in ids)
     reject_omitted_electrical_checks(workspace, ids)
