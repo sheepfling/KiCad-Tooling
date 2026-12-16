@@ -205,6 +205,7 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_return_scope.py",
         "tests/test_connector_supply_scope.py",
         "tests/test_connector_supply_domain_net_sharing.py",
+        "tests/test_design_lint_mcp_parity_connector_stateful_contacts.py",
         "tests/test_verify_connector_stateful_contacts.py",
         "tests/test_lint_tag_selection_connector_stateful_contacts.py",
         "tests/test_design_lint_architecture_stateful_contact_gate_selectors.py",

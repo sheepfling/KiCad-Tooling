@@ -266,6 +266,7 @@
         "A mapped contact pair intentionally unused by the design should not be included in the active stateful-contact requirement. This check does not infer that every mechanical switch contact must be wired."
       ],
       "fault_fixtures": [
+        "tests.test_design_lint_mcp_parity_connector_stateful_contacts.test_stateful_contact_rule_matches_between_cli_and_mcp",
         "tests.test_verify_connector_stateful_contacts.test_shorted_stateful_contacts_reach_project_gates",
         "tests.test_verify_connector_stateful_contacts.test_stateful_contact_project_policy",
         "tests.test_connector_stateful_contacts.test_hardwired_stateful_contacts_are_reviewed",
@@ -274,6 +275,7 @@
         "tests.test_connector_stateful_contacts.test_native_stateful_contact_fault_and_control_are_repeatable"
       ],
       "valid_control_fixtures": [
+        "tests.test_design_lint_mcp_parity_connector_stateful_contacts.test_stateful_contact_rule_matches_between_cli_and_mcp",
         "tests.test_verify_connector_stateful_contacts.test_stateful_contact_controls_are_quiet",
         "tests.test_verify_connector_stateful_contacts.test_stateful_contact_project_policy",
         "tests.test_connector_stateful_contacts.test_distinct_assigned_stateful_contacts_are_quiet",

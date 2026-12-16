@@ -28786,6 +28786,21 @@ acceptance threads while new lint features proceed:
   Set `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the digest-pinned Docker
   lane.
 
+## LINT-546 — Verify stateful contact map parity across CLI and MCP
+
+- **Priority and status:** P1 surface coverage for the existing
+  `connector.stateful_contact_topology_mismatch` rule.
+- **Change:** Compare complete semantic reports for shorted contacts, distinct
+  contacts and a stale part identity through both surfaces. Assert the catalog
+  owner and the specific review evidence. Register the parity fixture and
+  focused selector.
+- **Limits:** The map and part identity are project authored. A quiet report
+  does not establish the mechanical state or physical continuity.
+- **Verification:** Three CLI/MCP parity cases passed, together with catalog
+  and selector architecture checks (27 tests in the combined selection).
+  The exact native contact fixture was run for LINT-545 on both supported
+  KiCad versions. No predicate or default changed.
+
 ## LINT-545 — Carry stateful connector contact maps through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing
