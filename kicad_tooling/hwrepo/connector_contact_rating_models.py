@@ -80,6 +80,12 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
         members = {item.casefold() for item in self.contact_ids}
         opened: set[str] = set()
         for scenario in self.open_contact_scenarios:
+            if (
+                self.required_parallel_current_a is not None
+                and scenario.required_current_a < self.required_parallel_current_a
+                and scenario.load_shedding_basis is None
+            ):
+                raise ValueError("Reduced open-contact demand requires a load-shedding basis")
             key = scenario.open_contact_id.casefold()
             if key not in members or key in opened:
                 raise ValueError("Open-contact scenarios must identify distinct group contacts")

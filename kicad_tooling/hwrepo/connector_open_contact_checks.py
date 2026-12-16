@@ -63,6 +63,11 @@ def open_contact_checks(
             result.model_copy(
                 update={
                     "detail": f"With {scenario.open_contact_id} open. {result.detail} Scenario basis: {scenario.basis}."
+                    + (
+                        f" Load-shedding basis: {scenario.load_shedding_basis}."
+                        if scenario.load_shedding_basis
+                        else ""
+                    )
                 }
             )
         )

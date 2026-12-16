@@ -8949,7 +8949,8 @@ to the group. Each entry names an `open_contact_id`, a `required_current_a`, a
 scenario `basis`, and an `allocation` with its own basis and surviving contacts.
 The allocation must cover every other group contact exactly once. The checker
 compares the surviving currents and the group allowance against the scenario
-demand. A reduced demand requires a reviewed operating or load-shedding basis.
+demand. A reduced demand requires `load_shedding_basis` describing the reviewed
+load-shedding decision.
 Only explicitly listed scenarios are checked. The result does not establish
 that the circuit maintains operation after a contact opens.
 Set `require_all_single_open_scenarios` to `true` to require a scenario for

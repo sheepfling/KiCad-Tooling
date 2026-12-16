@@ -43,3 +43,4 @@ class ConnectorOpenContactScenario(StrictModel):
     required_current_a: ElectricalPositive
     basis: NonEmptyText
     allocation: ConnectorCurrentAllocation
+    load_shedding_basis: NonEmptyText | None = None

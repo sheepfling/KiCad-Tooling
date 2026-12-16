@@ -17,6 +17,7 @@ def scenario(opened: str, survivor: str, current: float) -> ConnectorOpenContact
             "open_contact_id": opened,
             "required_current_a": current,
             "basis": "Synthetic single-open operating requirement",
+            "load_shedding_basis": "Synthetic reviewed fault-state load reduction",
             "allocation": {
                 "basis": "Synthetic surviving-contact current evidence",
                 "contacts": ({"contact_id": survivor, "current_a": current},),
@@ -73,3 +74,15 @@ def test_required_single_open_coverage(complete, expected):
     assert checks["test/group-bank/single-open-coverage"].status == expected
     if not complete:
         assert "b" in checks["test/group-bank/single-open-coverage"].detail
+
+
+def test_reduced_fault_demand_requires_shedding_basis():
+    group = _requirement(1.4).current_groups[0]
+    reduced = scenario("a", "b", 0.8).model_copy(update={"load_shedding_basis": None})
+    data = {**group.model_dump(), "open_contact_scenarios": (reduced,)}
+    with pytest.raises(ValidationError, match="load-shedding basis"):
+        ConnectorContactGroupCurrentLimit.model_validate(data)
+    data["open_contact_scenarios"] = (
+        reduced.model_copy(update={"load_shedding_basis": "Synthetic load shed"}),
+    )
+    assert ConnectorContactGroupCurrentLimit.model_validate(data).open_contact_scenarios
