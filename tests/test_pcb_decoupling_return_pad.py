@@ -91,3 +91,28 @@ def test_farthest_mode_detects_distant_physical_pad_on_same_pin() -> None:
     entry = pcb_decoupling_entries(mapping(strict), observed)[0]
     assert entry.status == "INCOMPLETE"
     assert entry.candidates[0].return_pad_distance_squared_nm2 == 500000**2
+
+
+def test_candidate_reports_each_failed_authored_limit() -> None:
+    req = requirement(maximum_um=70, maximum_return_via_um=10).model_copy(
+        update={"max_return_pad_distance_um": 70, "max_combined_pad_distance_um": 150}
+    )
+    observed = snapshot(distances_nm={"C1": 80000}, return_vias_nm={"C1": ((180000, 20000),)})
+    entry = pcb_decoupling_entries(mapping(req), observed)[0]
+    assert entry.status == "INCOMPLETE"
+    issues = entry.candidates[0].issues
+    assert any("C1 supply-pad" in issue for issue in issues)
+    assert any("C1 return-pad" in issue for issue in issues)
+    assert any("C1 return-via" in issue for issue in issues)
+    assert any("C1 combined" in issue for issue in issues)
+    control = req.model_copy(
+        update={
+            "max_distance_um": 80,
+            "max_return_pad_distance_um": 80,
+            "max_return_via_distance_um": 100,
+            "max_combined_pad_distance_um": 160,
+        }
+    )
+    accepted = pcb_decoupling_entries(mapping(control), observed)[0]
+    assert accepted.status == "COMPLETE"
+    assert accepted.candidates[0].issues == ()

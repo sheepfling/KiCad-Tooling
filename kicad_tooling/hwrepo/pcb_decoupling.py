@@ -12,6 +12,7 @@ from .pcb_connectivity_observations import (
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_decoupling_distance import combined_center_distance_within
+from .pcb_decoupling_limit_review import capacitor_limit_issues
 from .pcb_decoupling_models import (
     PcbDecouplingCandidateObservation,
     PcbDecouplingCoverageEntry,
@@ -207,35 +208,43 @@ def pcb_decoupling_entries(
             if eligible:
                 assert distance_squared is not None
                 eligible_distances.append((distance_squared, candidate.reference))
+            observation = PcbDecouplingCandidateObservation(
+                reference=candidate.reference,
+                expected_footprint=candidate.footprint,
+                observed_footprint=(
+                    cap_supply.footprint
+                    if cap_supply is not None
+                    and cap_return is not None
+                    and cap_supply.footprint == cap_return.footprint
+                    else None
+                ),
+                supply_pad=candidate.supply_pad,
+                return_pad=candidate.return_pad,
+                observed_supply_net=None if cap_supply is None else cap_supply.net,
+                observed_return_net=None if cap_return is None else cap_return.net,
+                fitted=fitted,
+                identity_matches=identity_matches,
+                supply_connected=supply_connected,
+                return_connected=return_connected,
+                distance_nm=distance_nm,
+                distance_squared_nm2=distance_squared,
+                return_pad_distance_nm=return_pad_distance_nm,
+                return_pad_distance_squared_nm2=return_pad_distance_squared,
+                connected_return_via_count=connected_via_count,
+                nearest_return_via_id=nearest_via_id,
+                return_via_distance_nm=return_via_distance_nm,
+                return_via_distance_squared_nm2=return_via_distance_squared,
+                eligible=eligible,
+                issues=tuple(issues),
+            )
             observations.append(
-                PcbDecouplingCandidateObservation(
-                    reference=candidate.reference,
-                    expected_footprint=candidate.footprint,
-                    observed_footprint=(
-                        cap_supply.footprint
-                        if cap_supply is not None
-                        and cap_return is not None
-                        and cap_supply.footprint == cap_return.footprint
-                        else None
-                    ),
-                    supply_pad=candidate.supply_pad,
-                    return_pad=candidate.return_pad,
-                    observed_supply_net=None if cap_supply is None else cap_supply.net,
-                    observed_return_net=None if cap_return is None else cap_return.net,
-                    fitted=fitted,
-                    identity_matches=identity_matches,
-                    supply_connected=supply_connected,
-                    return_connected=return_connected,
-                    distance_nm=distance_nm,
-                    distance_squared_nm2=distance_squared,
-                    return_pad_distance_nm=return_pad_distance_nm,
-                    return_pad_distance_squared_nm2=return_pad_distance_squared,
-                    connected_return_via_count=connected_via_count,
-                    nearest_return_via_id=nearest_via_id,
-                    return_via_distance_nm=return_via_distance_nm,
-                    return_via_distance_squared_nm2=return_via_distance_squared,
-                    eligible=eligible,
-                    issues=tuple(issues),
+                observation.model_copy(
+                    update={
+                        "issues": (
+                            *observation.issues,
+                            *capacitor_limit_issues(observation, requirement),
+                        )
+                    }
                 )
             )
 
