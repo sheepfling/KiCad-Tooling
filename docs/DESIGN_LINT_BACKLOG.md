@@ -28655,9 +28655,13 @@ acceptance threads while new lint features proceed:
 - **Hosted follow-up:** Initial tagged acceptance run **49690582732** stopped
   at `mdrepo` because the synthetic fixture README was not linked into the
   document graph. The backlog now links the fixture notes; `mdrepo` reports
-  zero diagnostics locally. The two exact-native Docker fixture cases also
-  passed on rerun after the sandbox denied the Docker socket on the first
-  attempt. A hosted rerun is pending.
+  zero diagnostics locally. The two exact-native Docker fixture cases passed
+  on rerun after the sandbox denied the Docker socket on the first attempt.
+  Corrected tagged acceptance run **1872** for `v0.5.3rc1396` passed the
+  focused unit selector, `mdrepo`, type checks,
+  wheel/sdist builds and installs, and external-template verify/playtest.
+  The tag declared the native fixture switch, so the hosted focused suite
+  exercised the Docker fixture lane as part of its unit stage.
 - **Selection:** Use
   `design_lint_rule(rule_id="component.repeated_supply_pin_function")`
   with `design_lint`, `component_lint`, and `power_lint`; set
