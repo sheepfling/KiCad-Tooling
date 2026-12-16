@@ -29306,6 +29306,11 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-679 — Exercise unknown crystal bridges in native exports
+
+The synthetic fitted bridge has an unsupported capacitance value. Both pinned
+KiCad versions must retain its pin nets and report incomplete coverage.
+
 ## LINT-677 — Exercise unknown LED branches in native exports
 
 A synthetic fitted resistor with an unsupported value bridges the mapped
