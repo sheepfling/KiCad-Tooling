@@ -13168,6 +13168,7 @@
         "Optional authored R and C tolerances and resistive source/load bounds support a loaded cutoff interval and DC gain window. The estimate does not model reactive terminations, transient behavior, anti-alias performance, PCB copper, or analog-front-end safety."
       ],
       "fault_fixtures": [
+        "tests.test_rc_unknown_capacitor.test_rc_capacitor_branch_population_and_value",
         "tests.test_rc_unknown_resistor.test_rc_extra_resistor_branches_remain_visible",
         "tests.test_rc_resistance_precision.test_resistance_bound_compares_before_float_rounding",
         "tests.test_rc_resistance_precision.test_cutoff_uses_exact_resistance",

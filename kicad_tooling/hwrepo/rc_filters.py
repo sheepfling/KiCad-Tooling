@@ -115,12 +115,11 @@ def _unlisted_parallel_components(
             if reference.casefold() not in mapped
         )
 
-    for reference, component in observed.components.items():
+    for reference in observed.components:
         if (
             reference.casefold() in mapped
             or reference.casefold() in dnp
             or not is_capacitor_reference(reference)
-            or parse_capacitance_pf(component.value) is None
         ):
             continue
         inventory = _lookup(observed.component_pin_numbers, reference)

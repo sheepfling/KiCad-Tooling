@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-672 — Review unknown RC capacitor branches
+
+Recognized fitted two-pin capacitors across mapped RC nodes remain visible
+even when their nominal value cannot be parsed. DNP and unrelated branches
+remain outside this check.
+
 ## LINT-671 — Review unknown and zero-ohm RC branches
 
 Mapped RC filters now include fitted zero-ohm and unsupported-value
