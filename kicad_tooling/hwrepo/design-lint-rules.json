@@ -13156,7 +13156,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Project-authored connector interface pin-role catalog and return-distribution threshold compared with source-bound KiCad 10 native XML netlist evidence",
-      "predicate": "For each explicitly mapped connector whose interface is configured with a minimum signal-contact scope and maximum signal-to-return contact ratio, count pins explicitly classified as signal or return and report an undefined or greater-than-allowed ratio. An optional minimum counts return contacts with exactly one assigned net and no intentional-open reason, optionally restricted to exact allowed net names and a single common net. An optional shared-net requirement compares qualifying nets across all in-scope instances of the interface. Require explicit roles for every mapped interface pin; exclude supply, shield, and other roles from the ratio.",
+      "predicate": "For each explicitly mapped connector whose interface is configured with a minimum signal-contact scope and maximum signal-to-return contact ratio, count pins explicitly classified as signal or return and report an undefined or greater-than-allowed ratio. An optional minimum counts return contacts with exactly one assigned net and no intentional-open reason, optionally restricted to exact allowed net names and a single common net. An optional shared-net requirement compares qualifying nets across all in-scope instances of the interface. Require explicit roles for every mapped interface pin; exclude supply, shield, and other roles from the ratio. A required connector marked DNP in the native netlist leaves its return coverage incomplete.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -13183,7 +13183,8 @@
         "tests.test_connector_return_distribution.test_ratio_adds_a_distinct_finding_with_explicit_pin_evidence",
         "tests.test_connector_return_distribution.test_missing_role_or_incomplete_pin_mapping_keeps_coverage_at_review",
         "tests.test_verify_connector_return_distribution.test_authored_ratio_fault_is_review_in_both_project_gates",
-        "tests.test_verify_connector_return_distribution.test_project_can_block_out_of_range_ratio"
+        "tests.test_verify_connector_return_distribution.test_project_can_block_out_of_range_ratio",
+        "tests.test_verify_connector_return_population.test_required_return_connector_population_reaches_gates"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_shared_return_groups.test_expected_shared_connector_inventory",
@@ -13203,7 +13204,8 @@
         "tests.test_connector_return_distribution.test_exact_boundary_passes_and_net_grouping_does_not_change_the_ratio",
         "tests.test_connector_return_distribution.test_below_scope_power_connector_does_not_trigger_the_signal_ratio",
         "tests.test_connector_return_distribution.test_no_threshold_is_not_requested",
-        "tests.test_verify_connector_return_distribution.test_boundary_and_unconfigured_controls_are_quiet"
+        "tests.test_verify_connector_return_distribution.test_boundary_and_unconfigured_controls_are_quiet",
+        "tests.test_connector_return_distribution_population.test_required_connector_population_controls_return_coverage"
       ],
       "metamorphic_fixtures": [
         "tests.test_connector_return_distribution.test_mapping_order_preserves_findings_and_ratio_threshold_is_causal",

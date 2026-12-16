@@ -28809,6 +28809,17 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-610 — Exclude unpopulated connectors from required return paths
+
+The authored return-distribution check now marks a required DNP connector
+incomplete. Its contacts cannot satisfy a connected or shared return
+requirement. Other members of a shared group retain incomplete coverage when
+a required member is unpopulated.
+
+Synthetic fitted and DNP controls exercise direct scanning and both project
+gates. The check uses the native netlist population flag and does not establish
+physical assembly or PCB continuity.
+
 ## LINT-609 — Require complete mapped power and return evidence
 
 The shared-net finding now validates that its retained contacts include every

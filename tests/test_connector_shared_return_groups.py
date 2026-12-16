@@ -9,7 +9,10 @@ from kicad_tooling.hwrepo.connector_return_distribution_models import (
     ConnectorReturnDistributionMap,
     ConnectorReturnDistributionRequirement,
 )
-from tests.design_lint_fixtures.connector_return_distribution import connector_coverage
+from tests.design_lint_fixtures.connector_return_distribution import (
+    connector_coverage,
+    observed_link,
+)
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.return_path_lint]
 
@@ -54,7 +57,10 @@ def test_different_interfaces_share_only_when_grouped(shared: bool, grouped: boo
         )
     )
     report = scan_connector_return_distribution_map(
-        requirements, coverage.model_copy(update={"entries": (first, second)}), "e" * 64
+        requirements,
+        coverage.model_copy(update={"entries": (first, second)}),
+        "e" * 64,
+        observed_link(("signal", "return")),
     )
     expected = "INCOMPLETE" if not grouped else "COMPLETE" if shared else "OUT_OF_RANGE"
     assert tuple(entry.status for entry in report.entries) == (expected, expected)
@@ -94,6 +100,7 @@ def test_expected_shared_connector_inventory(expected: tuple[str, ...]) -> None:
         ConnectorReturnDistributionMap(requirements=(requirement,)),
         coverage.model_copy(update={"entries": (first, second)}),
         "e" * 64,
+        observed_link(("signal", "return")),
     )
     missing = ("J3",) if "J3" in expected else ()
     assert all(entry.missing_shared_connectors == missing for entry in report.entries)

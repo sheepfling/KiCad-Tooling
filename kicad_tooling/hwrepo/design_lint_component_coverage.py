@@ -241,6 +241,7 @@ def resolve_component_map_coverage(request: ComponentMapCoverageRequest) -> Comp
                     distribution_map,
                     connector_coverage,
                     netlist_sha256,
+                    observed,
                 )
             except (OSError, ValueError, TypeError) as exc:
                 connector_return_distribution_coverage = ConnectorReturnDistributionCoverageReport(

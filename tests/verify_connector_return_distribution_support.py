@@ -62,7 +62,9 @@ def _distribution_map(
     )
 
 
-def _netlist_xml(*, split_return: bool = True, open_return: bool = False) -> bytes:
+def _netlist_xml(
+    *, split_return: bool = True, open_return: bool = False, dnp_connector: bool = False
+) -> bytes:
     export = ET.Element("export")
     components = ET.SubElement(export, "components")
     for reference, library, part, value, footprint in (
@@ -75,6 +77,8 @@ def _netlist_xml(*, split_return: bool = True, open_return: bool = False) -> byt
         ET.SubElement(component, "value").text = value
         ET.SubElement(component, "footprint").text = f"Synthetic:{footprint}"
         ET.SubElement(component, "libsource", lib=library, part=part)
+        if dnp_connector and reference == "J3":
+            ET.SubElement(component, "property", name="dnp", value="true")
 
     libparts = ET.SubElement(export, "libparts")
     definitions = {
@@ -132,6 +136,7 @@ def create_project(
     require_common_return_net: bool = False,
     require_shared_return_net: bool = False,
     open_return: bool = False,
+    dnp_connector: bool = False,
 ) -> Path:
     """Create a public-template checkout with authored USB roles and a threshold."""
     root = create_connector_lint_project(path)
@@ -202,7 +207,9 @@ def create_project(
     )
     root.joinpath("build").mkdir(exist_ok=True)
     (root / "build" / "connector-return-distribution.xml").write_bytes(
-        _netlist_xml(split_return=split_return, open_return=open_return)
+        _netlist_xml(
+            split_return=split_return, open_return=open_return, dnp_connector=dnp_connector
+        )
     )
     return root
 

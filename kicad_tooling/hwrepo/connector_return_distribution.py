@@ -12,6 +12,7 @@ from .connector_return_distribution_models import (
     ConnectorReturnDistributionMap,
     ConnectorReturnDistributionRequirement,
 )
+from .netlist_contract_models import NetlistContract
 
 
 def _required_returns(signal_count: int, maximum_ratio: float) -> int:
@@ -185,6 +186,7 @@ def scan_connector_return_distribution_map(
     requirement_map: ConnectorReturnDistributionMap,
     connector_coverage: ConnectorCoverageReport | None,
     netlist_sha256: str | None,
+    observed: NetlistContract,
 ) -> ConnectorReturnDistributionCoverageReport:
     """Compare authored ratios with explicitly mapped interface pin roles."""
     if connector_coverage is None:
@@ -204,6 +206,7 @@ def scan_connector_return_distribution_map(
             issue="Hash-bound interface catalog is unavailable for role-based contact review",
         )
 
+    dnp = {ref.casefold() for ref in observed.dnp_components}
     rows: list[tuple[ConnectorReturnDistributionRequirement, ConnectorReturnDistributionEntry]] = []
     for requirement in requirement_map.requirements:
         matching = tuple(
@@ -226,7 +229,17 @@ def scan_connector_return_distribution_map(
                 )
             )
             continue
-        rows.extend((requirement, _entry(requirement, connector)) for connector in matching)
+        for connector in matching:
+            entry = (
+                _incomplete_entry(
+                    requirement,
+                    connector,
+                    ("A required connector is marked DNP in the native netlist",),
+                )
+                if connector.reference.casefold() in dnp
+                else _entry(requirement, connector)
+            )
+            rows.append((requirement, entry))
     entries = _shared_returns(rows)
 
     return ConnectorReturnDistributionCoverageReport(
