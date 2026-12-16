@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-630 — Replay component rating limits in retained evidence
+
+Exercise release-evidence verification for thermal, resistive, pulse, voltage
+derating, ripple and connector group checks. Removing individual results or
+altering a retained thermal observation must fail replay against the bound
+requirements and native netlist. The test uses synthetic component evidence.
+
 ## LINT-629 — Check repetitive pulse average power
 
 An optional minimum repetition period bounds rectangular pulse average power.
