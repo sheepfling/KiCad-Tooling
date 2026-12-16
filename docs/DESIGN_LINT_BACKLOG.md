@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-627 — Check resistive dissipation envelope consistency
+
+Compare reviewed RMS current squared times maximum resistance against the
+declared power envelope for an exact mapped component. This catches an
+understated power bound before using it for thermal review. Synthetic, native
+and CLI/MCP controls cover the inclusive boundary and an understated envelope.
+
 ## LINT-626 — Compare reviewed steady-state thermal budgets
 
 Add an optional mounted thermal model to exact component power requirements.

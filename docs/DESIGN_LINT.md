@@ -8747,6 +8747,13 @@ identify the applicable mounted thermal path and operating conditions. Equality
 passes. This model excludes transient heating and thermal coupling unless the
 project's reviewed bounds already account for them.
 
+An optional `resistive_stress` checks that the declared power envelope covers
+the square of `maximum_current_a_rms` times `maximum_resistance_ohm`.
+Supply `current_basis` and `resistance_basis` with the bounds. Include
+tolerance and temperature in the resistance review where applicable. This
+conservative comparison covers resistive dissipation for the stated RMS
+current and resistance model. It does not establish pulse-energy capability.
+
 The project owns the accuracy of rated and allowable power, temperature
 conditions, derating basis, and worst-case dissipation calculation. The
 analyzer does not derive power from rail names, net topology, current, duty

@@ -17,6 +17,7 @@ from tests.test_component_power_ratings import (
 from tests.test_component_power_ratings import (
     requirement as component_power_requirement,
 )
+from tests.test_component_resistive_stress import resistive_spec
 from tests.test_component_reverse_voltage import reverse_voltage_spec
 from tests.test_component_ripple_current import ripple_spec
 from tests.test_component_ripple_loss import loss_spec
@@ -152,6 +153,22 @@ async def _run_thermal_parity(parity) -> None:
 
 def test_thermal_budget_requirement_matches_cli_and_mcp(parity) -> None:
     asyncio.run(_run_thermal_parity(parity))
+
+
+async def _run_resistive_stress_parity(parity) -> None:
+    parity.configured()
+    for power, expected, code in ((0.1, "PASS", 0), (0.099, "FAIL", 1)):
+        parity.install_netlist_contract(
+            component_power_netlist(), {"component_power_ratings": resistive_spec(power)}
+        )
+        report, _, returncode = await parity.analyze_electrical(f"resistive-stress-{power}")
+        checks = {row.id: row for row in report.checks}
+        assert returncode == code
+        assert checks["component-power-rating/sense-resistor/resistive-stress"].status == expected
+
+
+def test_resistive_stress_requirement_matches_cli_and_mcp(parity) -> None:
+    asyncio.run(_run_resistive_stress_parity(parity))
 
 
 async def _run_mosfet_stress_parity(parity) -> None:

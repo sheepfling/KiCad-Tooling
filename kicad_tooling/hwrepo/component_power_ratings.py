@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_rating_models import ComponentPowerRatingAnalysis
+from .component_resistive_stress import resistive_stress_check
 from .component_thermal_budget import component_thermal_check
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -146,4 +147,7 @@ def component_power_rating_checks(
         thermal = component_thermal_check(requirement, base, identity_ok and pins_ok)
         if thermal is not None:
             checks.append(thermal)
+        resistive = resistive_stress_check(requirement, base, identity_ok and pins_ok)
+        if resistive is not None:
+            checks.append(resistive)
     return tuple(checks)
