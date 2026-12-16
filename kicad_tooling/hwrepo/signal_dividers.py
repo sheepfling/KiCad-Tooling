@@ -12,6 +12,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_source_identity import component_identity_issues
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
+from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
 from .signal_divider_capacitors import unmodeled_divider_capacitors
 from .signal_divider_models import (
@@ -157,6 +158,17 @@ def evaluate_signal_divider_requirement(
         issues.append(
             "Unmapped fitted resistors touch the divider input net and may load its nominal "
             "voltage: " + ", ".join(extra_input_resistors)
+        )
+        nets_valid = False
+    unknown_input_resistors = tuple(
+        reference
+        for reference in unparsed_resistors_on_net(observed, requirement.input_net)
+        if reference.casefold() not in mapped_resistors
+    )
+    if unknown_input_resistors:
+        issues.append(
+            "Unmapped fitted resistors with unsupported values touch the divider input: "
+            + ", ".join(unknown_input_resistors)
         )
         nets_valid = False
 

@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-669 — Review unknown resistor branches on divider taps
+
+Fitted recognized two-pin resistors with unsupported values remain visible
+when connected to a mapped divider tap. The calculation becomes incomplete
+until the branch is reviewed. DNP, unrelated and zero-ohm controls distinguish
+the population and topology cases.
+
 ## LINT-668 — Preserve signal-divider resistance precision
 
 Native resistor values remain decimal through the exact voltage, loading,
