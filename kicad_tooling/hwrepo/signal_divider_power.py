@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
+from decimal import Decimal
 from fractions import Fraction
 from typing import TYPE_CHECKING, Annotated
 
@@ -26,8 +27,8 @@ class SignalDividerPowerLimits(StrictModel):
 
 def divider_unloaded_power_maxima(
     source_maximum_v: float,
-    top_ohms: float,
-    bottom_ohms: float,
+    top_ohms: float | Decimal,
+    bottom_ohms: float | Decimal,
     top_percent: float,
     bottom_percent: float,
     source_minimum_ohms: float,
@@ -69,7 +70,7 @@ def divider_unloaded_power_maxima(
 
 def evaluate_divider_power(
     requirement: SignalDividerRequirement,
-    nominal: Mapping[str, float],
+    nominal: Mapping[str, float | Decimal],
     tolerances: Mapping[str, float],
 ) -> tuple[float, float, tuple[str, ...]]:
     """Compare unloaded dissipation with the reviewed derated allowances."""

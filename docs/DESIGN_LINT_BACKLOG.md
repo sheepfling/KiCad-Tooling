@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-668 — Preserve signal-divider resistance precision
+
+Native resistor values remain decimal through the exact voltage, loading,
+driving resistance and power calculations. A synthetic divider whose displayed
+voltage rounds to the target still reports a boundary violation.
+
 ## LINT-667 — Preserve regulator feedback resistance precision
 
 Mapped feedback resistor limits and the exact voltage-range calculation use

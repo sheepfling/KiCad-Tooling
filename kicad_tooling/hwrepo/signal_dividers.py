@@ -5,13 +5,14 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
+from decimal import Decimal
 from fractions import Fraction
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_source_identity import component_identity_issues
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
-from .resistor_paths import direct_resistors, resistance_ohms
+from .resistor_paths import direct_resistors, resistance_decimal_ohms
 from .signal_divider_capacitors import unmodeled_divider_capacitors
 from .signal_divider_models import (
     SignalDividerCoverageEntry,
@@ -172,6 +173,7 @@ def evaluate_signal_divider_requirement(
         nets_valid = False
 
     nominal_values: dict[str, float] = {}
+    exact_values: dict[str, Decimal] = {}
     tolerance_percents: dict[str, float] = {}
     tolerance_bases: dict[str, str] = {}
     values_valid = True
@@ -181,7 +183,7 @@ def evaluate_signal_divider_requirement(
             tolerance_percents[resistor.reference] = resistor.maximum_tolerance_percent
             tolerance_bases[resistor.reference] = resistor.tolerance_basis
         component = lookup_unique_casefold(observed.components, resistor.reference)
-        parsed = None if component is None else resistance_ohms(component.value)
+        parsed = None if component is None else resistance_decimal_ohms(component.value)
         if parsed is None or not math.isfinite(parsed) or parsed <= 0:
             issues.append(
                 f"{resistor.reference} value {getattr(component, 'value', '<missing>')} "
@@ -189,14 +191,15 @@ def evaluate_signal_divider_requirement(
             )
             values_valid = False
             continue
-        nominal_values[resistor.reference] = parsed
+        nominal_values[resistor.reference] = float(parsed)
+        exact_values[resistor.reference] = parsed
         if not (
-            resistor.minimum_nominal_resistance_ohms
+            Decimal(str(resistor.minimum_nominal_resistance_ohms))
             <= parsed
-            <= resistor.maximum_nominal_resistance_ohms
+            <= Decimal(str(resistor.maximum_nominal_resistance_ohms))
         ):
             issues.append(
-                f"{resistor.reference} is {parsed:g} Ω; authored nominal range is "
+                f"{resistor.reference} is {parsed} Ω; authored nominal range is "
                 f"{resistor.minimum_nominal_resistance_ohms:g}–"
                 f"{resistor.maximum_nominal_resistance_ohms:g} Ω"
             )
@@ -218,8 +221,8 @@ def evaluate_signal_divider_requirement(
             nominal_low, nominal_high = loaded_divider_exact_range(
                 requirement.minimum_source_voltage_v,
                 requirement.maximum_source_voltage_v,
-                nominal_values[requirement.upper_resistor.reference],
-                nominal_values[requirement.lower_resistor.reference],
+                exact_values[requirement.upper_resistor.reference],
+                exact_values[requirement.lower_resistor.reference],
                 0,
                 0,
                 0,
@@ -251,8 +254,8 @@ def evaluate_signal_divider_requirement(
                     tolerance_low, tolerance_high = loaded_divider_exact_range(
                         requirement.minimum_source_voltage_v,
                         requirement.maximum_source_voltage_v,
-                        nominal_values[requirement.upper_resistor.reference],
-                        nominal_values[requirement.lower_resistor.reference],
+                        exact_values[requirement.upper_resistor.reference],
+                        exact_values[requirement.lower_resistor.reference],
                         tolerance_percents[requirement.upper_resistor.reference],
                         tolerance_percents[requirement.lower_resistor.reference],
                         0,
@@ -290,8 +293,8 @@ def evaluate_signal_divider_requirement(
                 exact_low, exact_high = loaded_divider_exact_range(
                     requirement.minimum_source_voltage_v,
                     requirement.maximum_source_voltage_v,
-                    nominal_values[requirement.upper_resistor.reference],
-                    nominal_values[requirement.lower_resistor.reference],
+                    exact_values[requirement.upper_resistor.reference],
+                    exact_values[requirement.lower_resistor.reference],
                     tolerance_percents.get(requirement.upper_resistor.reference, 0),
                     tolerance_percents.get(requirement.lower_resistor.reference, 0),
                     0 if current is None else current.minimum_a,
@@ -327,8 +330,8 @@ def evaluate_signal_divider_requirement(
         ):
             try:
                 driving_exact = divider_maximum_driving_resistance(
-                    nominal_values[requirement.upper_resistor.reference],
-                    nominal_values[requirement.lower_resistor.reference],
+                    exact_values[requirement.upper_resistor.reference],
+                    exact_values[requirement.lower_resistor.reference],
                     tolerance_percents.get(requirement.upper_resistor.reference, 0),
                     tolerance_percents.get(requirement.lower_resistor.reference, 0),
                     requirement.source_resistance.maximum_ohms,
@@ -380,7 +383,7 @@ def evaluate_signal_divider_requirement(
         ):
             try:
                 calculated_upper_power, calculated_lower_power, power_issues = (
-                    evaluate_divider_power(requirement, nominal_values, tolerance_percents)
+                    evaluate_divider_power(requirement, exact_values, tolerance_percents)
                 )
                 issues.extend(power_issues)
             except (KeyError, OverflowError, ValueError):

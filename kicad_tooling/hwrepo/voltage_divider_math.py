@@ -65,8 +65,8 @@ def divider_tap_fraction(top_resistance_ohms: float, bottom_resistance_ohms: flo
 def loaded_divider_exact_range(
     source_minimum_v: float,
     source_maximum_v: float,
-    top_ohms: float,
-    bottom_ohms: float,
+    top_ohms: float | Decimal,
+    bottom_ohms: float | Decimal,
     top_percent: float,
     bottom_percent: float,
     current_minimum_a: float,
@@ -116,8 +116,8 @@ def loaded_divider_exact_range(
 
 
 def divider_maximum_driving_resistance(
-    top_ohms: float,
-    bottom_ohms: float,
+    top_ohms: float | Decimal,
+    bottom_ohms: float | Decimal,
     top_percent: float,
     bottom_percent: float,
     source_maximum_ohms: float,
