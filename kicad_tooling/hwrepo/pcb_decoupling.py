@@ -330,6 +330,12 @@ def pcb_decoupling_entries(
         ]
         if requirement.selection == "any":
             selected = (min(eligible_within_limit)[1],) if eligible_within_limit else ()
+        elif requirement.selection == "minimum":
+            assert requirement.minimum_capacitors is not None
+            selected = tuple(
+                reference
+                for _, reference in sorted(eligible_within_limit)[: requirement.minimum_capacitors]
+            )
         else:
             selected = tuple(
                 candidate.reference
@@ -338,6 +344,9 @@ def pcb_decoupling_entries(
             )
         if requirement.selection == "any":
             capacitors_satisfied = bool(selected)
+        elif requirement.selection == "minimum":
+            assert requirement.minimum_capacitors is not None
+            capacitors_satisfied = len(selected) >= requirement.minimum_capacitors
         else:
             capacitors_satisfied = len(selected) == len(requirement.capacitors)
         issues = list(common_issues)
@@ -407,6 +416,7 @@ def pcb_decoupling_entries(
                 max_combined_pad_distance_um=requirement.max_combined_pad_distance_um,
                 pad_distance_mode=requirement.pad_distance_mode,
                 selection=requirement.selection,
+                minimum_capacitors=requirement.minimum_capacitors,
                 candidates=tuple(observations),
                 selected_capacitors=tuple(selected),
                 issues=tuple(issues),

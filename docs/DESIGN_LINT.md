@@ -6945,6 +6945,9 @@ mapped candidate to meet it. An eligible candidate must match both expected
 nets and footprints, be fitted, and share the native copper connectivity of
 the mapped IC supply and return pins. If no distance limit is authored, the
 report keeps measured distances and emits a `REVIEW` finding.
+Use `selection: minimum` with `minimum_capacitors` to require a specified number
+of acceptable alternatives. Selection is ordered by supply distance, then
+reference. Each selected capacitor must satisfy every configured limit.
 
 When `max_return_via_distance_um` is configured, the same capacitor must also
 have a via in its native-connected return-pad component within that limit. The

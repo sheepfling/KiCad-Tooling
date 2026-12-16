@@ -119,6 +119,7 @@ def test_default_pcb_map_digest_keeps_legacy_encoding() -> None:
                     "min_return_vias_within_distance",
                     "return_via_kinds",
                     "return_via_spans",
+                    "minimum_capacitors",
                     "pad_distance_mode",
                 }
             },
@@ -167,6 +168,23 @@ def test_required_schematic_coverage_accepts_all_pairs() -> None:
         }
     )
     assert DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=pcb)
+    minimum = pcb.model_copy(
+        update={
+            "requirements": (
+                pcb.requirements[0].model_copy(
+                    update={"selection": "minimum", "minimum_capacitors": 2}
+                ),
+            )
+        }
+    )
+    assert DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=minimum)
+    insufficient = minimum.model_copy(
+        update={
+            "requirements": (minimum.requirements[0].model_copy(update={"minimum_capacitors": 1}),)
+        }
+    )
+    with pytest.raises(ValidationError, match="selection.*must be all"):
+        DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=insufficient)
     optional = pcb.model_copy(
         update={"requirements": (pcb.requirements[0].model_copy(update={"selection": "any"}),)}
     )

@@ -56,7 +56,8 @@ class PcbDecouplingRequirement(StrictModel):
     supply_net: NetName
     return_net: NetName
     capacitors: Annotated[tuple[PcbDecouplingCapacitor, ...], Field(min_length=1)]
-    selection: Literal["any", "all"] = "any"
+    selection: Literal["any", "all", "minimum"] = "any"
+    minimum_capacitors: PositiveCount | None = None
     max_distance_um: PositiveCount | None = None
     max_return_via_distance_um: PositiveCount | None = None
     min_return_vias_within_distance: PositiveCount | None = None
@@ -70,6 +71,12 @@ class PcbDecouplingRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
+        if (self.selection == "minimum") != (self.minimum_capacitors is not None) or (
+            self.minimum_capacitors is not None and self.minimum_capacitors > len(self.capacitors)
+        ):
+            raise ValueError(
+                "Minimum selection requires a count within the mapped capacitor inventory"
+            )
         if self.return_via_spans is not None:
             spans = [
                 frozenset(layer.casefold() for layer in span) for span in self.return_via_spans
@@ -228,7 +235,8 @@ class PcbDecouplingCoverageEntry(StrictModel):
     max_return_pad_distance_um: PositiveCount | None = None
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"
-    selection: Literal["any", "all"]
+    selection: Literal["any", "all", "minimum"]
+    minimum_capacitors: PositiveCount | None = None
     candidates: tuple[PcbDecouplingCandidateObservation, ...]
     selected_capacitors: tuple[Identifier, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
@@ -260,9 +268,15 @@ class PcbDecouplingCoverageEntry(StrictModel):
                 raise ValueError("Selected decoupling capacitors must meet all authored limits")
         if self.selection == "any" and len(selected) > 1:
             raise ValueError("Any-selection decoupling coverage can select at most one capacitor")
+        if (self.selection == "minimum") != (self.minimum_capacitors is not None) or (
+            self.minimum_capacitors is not None and self.minimum_capacitors > len(candidates)
+        ):
+            raise ValueError("Minimum selection requires a count within the candidate inventory")
         satisfied = (
             bool(selected)
             if self.selection == "any"
+            else len(selected) >= self.minimum_capacitors
+            if self.selection == "minimum" and self.minimum_capacitors is not None
             else bool(candidates) and len(selected) == len(candidates)
         )
         if (self.status == "COMPLETE") != satisfied:

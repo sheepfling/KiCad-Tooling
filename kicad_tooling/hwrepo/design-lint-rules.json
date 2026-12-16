@@ -13279,6 +13279,7 @@
         "A passing configured threshold is only a project-selected placement screen. It is not a universal limit and does not prove electrical adequacy or manufacturing quality."
       ],
       "fault_fixtures": [
+        "tests.test_pcb_decoupling_minimum.test_minimum_count_must_be_authored_and_within_inventory",
         "tests.test_pcb_decoupling_return_pad.test_farthest_mode_detects_distant_physical_pad_on_same_pin",
         "tests.test_pcb_decoupling_report_integrity.test_selected_capacitors_must_agree_with_retained_evidence",
         "tests.test_pcb_decoupling_report_integrity.test_report_status_and_inventory_must_agree",
@@ -13291,6 +13292,7 @@
         "tests.test_pcb_decoupling.test_wrong_net_disconnected_wrong_footprint_and_dnp_candidates_do_not_satisfy_requirement"
       ],
       "valid_control_fixtures": [
+        "tests.test_pcb_decoupling_minimum.test_minimum_selects_nearest_acceptable_candidates_deterministically",
         "tests.test_pcb_decoupling_return_pad.test_combined_center_distance_exact_integer_boundary",
         "tests.test_pcb_decoupling_return_pad.test_return_pad_distance_boundary",
         "tests.test_ic_decoupling_map_consistency.test_matching_maps_and_independent_configuration_are_valid",

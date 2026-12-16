@@ -59,6 +59,7 @@ def map_sha256(requirements: BaseModel) -> str:
                     "min_return_vias_within_distance",
                     "return_via_kinds",
                     "return_via_spans",
+                    "minimum_capacitors",
                 )
                 if getattr(item, name) is None
             }

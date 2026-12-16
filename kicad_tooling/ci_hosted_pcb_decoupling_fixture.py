@@ -194,6 +194,15 @@ def decoupling_placement_fixture_lane(
             )
             if all_entries[0].status != "INCOMPLETE":
                 raise ValueError("Native all-candidate control missed the distant capacitor")
+            for count, expected in ((1, "COMPLETE"), (2, "INCOMPLETE")):
+                minimum = requirement.model_copy(
+                    update={"selection": "minimum", "minimum_capacitors": count}
+                )
+                result = pcb_decoupling_entries(
+                    PcbDecouplingMap(basis=placement_map.basis, requirements=(minimum,)), snapshot
+                )
+                if result[0].status != expected or result[0].selected_capacitors != ("C1",):
+                    raise ValueError("Native minimum-capacitor selection control changed")
             if retained_snapshot is None:
                 retained_snapshot = snapshot
             elif retained_snapshot != snapshot:

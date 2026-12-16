@@ -60,6 +60,11 @@ def project_pcb_decoupling_evidence(
                 else {}
             ),
             **(
+                {"minimum_capacitors": (str(entry.minimum_capacitors),)}
+                if entry.minimum_capacitors is not None
+                else {}
+            ),
+            **(
                 {"return_via_spans": tuple(f"{a}–{b}" for a, b in entry.return_via_spans)}
                 if entry.return_via_spans is not None
                 else {}
