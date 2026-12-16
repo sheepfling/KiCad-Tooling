@@ -19,7 +19,7 @@ from tests.test_capacitor_dc_balancing import (
     leakage_screen_stack,
     leakage_voltage_stack,
 )
-from tests.test_capacitor_series_sharing import series_netlist, series_spec
+from tests.test_capacitor_series_sharing import series_netlist, series_spec, single_short_stack
 from tests.test_component_charging_envelope import charging
 from tests.test_component_constant_power_hold_up import constant_power
 from tests.test_component_hold_up import hold_up
@@ -307,6 +307,25 @@ def test_capacitor_leakage_resistor_voltage_matches_cli_and_mcp(parity) -> None:
                     c
                     for c in report.checks
                     if c.id == "capacitor-series/stack/upper/leakage-adjusted-resistor-voltage"
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
+def test_capacitor_single_short_matches_cli_and_mcp(parity) -> None:
+    async def run():
+        parity.configured()
+        for rating, expected in ((24, "PASS"), (23, "FAIL")):
+            spec, observed = single_short_stack(rating)
+            parity.install_netlist_contract(observed, {"component_voltage_ratings": spec})
+            report, _, _ = await parity.analyze_electrical(f"single-short-{expected.lower()}")
+            assert (
+                next(
+                    c
+                    for c in report.checks
+                    if c.id == "capacitor-series/stack/upper/single-short-voltage"
                 ).status
                 == expected
             )

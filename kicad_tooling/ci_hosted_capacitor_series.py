@@ -315,5 +315,33 @@ def verify_capacitor_balancing(
             power_status=power.status,
             resistor_voltage_status=resistor_voltage.status,
         )
+    for case, voltage, expected in (("control", 12.8, "PASS"), ("fault", 12.9, "FAIL")):
+        group = SeriesCapacitorSharing(
+            id="stack",
+            members=members,
+            maximum_stack_voltage_v=voltage,
+            basis="Synthetic stack",
+            single_short_fault_basis="Synthetic single short",
+            dc_balancing=resistors,
+        )
+        checks = component_voltage_rating_checks(
+            ComponentVoltageRatingAnalysis(
+                basis="Synthetic fault", requirements=requirements, series_sharing=(group,)
+            ),
+            observed,
+        )
+        shorts = [c for c in checks if c.id.endswith("/single-short-voltage")]
+        if len(shorts) != 2 or any(c.status != expected for c in shorts):
+            raise ValueError("Native single-short voltage bound differs")
+        log.event(
+            f"capacitor-single-short-fixture/{case}",
+            "PASS",
+            project=context.project,
+            kicad_version=context.config.kicad_version,
+            image=context.pinned,
+            fixture_sha256=fixture_hash,
+            normalized_netlist_sha256=normalized,
+            short_status=expected,
+        )
     if digest(fixture) != fixture_hash:
         raise ValueError("Native balancing fixture changed during export")

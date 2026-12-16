@@ -13,6 +13,7 @@ import pytest
 from kicad_tooling.ci_hosted import HostedLog, component_rating_fixtures_lane
 from kicad_tooling.hwrepo.electrical import selected_config
 from tests.capacitor_leakage_native_support import assert_capacitor_leakage_events
+from tests.capacitor_short_native_support import assert_capacitor_short_events
 from tests.support import reference_root
 
 pytestmark = [
@@ -197,6 +198,7 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             assert row["kicad_version"] == version
             assert row["image"] == expected_images[project]
         assert_capacitor_leakage_events(events, balancing, version, expected_images[project])
+        assert_capacitor_short_events(events, balancing, version, expected_images[project])
         for case, expected in (
             ("constant-power-control", "PASS"),
             ("constant-power-fault", "FAIL"),

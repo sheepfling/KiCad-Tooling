@@ -8760,6 +8760,9 @@ check uses the conservative voltage bound squared divided by minimum resistance.
 The independent extrema can make this bound pessimistic.
 For resistors with a reviewed working-voltage rating, the same conservative
 leakage-adjusted voltage bound is checked against the resistor's limit.
+For a two-capacitor stack, an optional `single_short_fault_basis` checks each
+surviving capacitor against the full maximum stack voltage when its partner
+shorts. This steady fault bound excludes surge energy and fault transients.
 
 ```json
 {

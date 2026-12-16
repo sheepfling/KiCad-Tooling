@@ -55,6 +55,41 @@ def series_netlist():
     )
 
 
+def single_short_stack(rating):
+    spec = series_spec(19.2)
+    group = spec.series_sharing[0].model_copy(
+        update={"single_short_fault_basis": "Synthetic single short"}
+    )
+    requirements = tuple(
+        item.model_copy(update={"rated_working_voltage_v": rating}) for item in spec.requirements
+    )
+    return spec.model_copy(
+        update={"series_sharing": (group,), "requirements": requirements}
+    ), series_netlist()
+
+
+@pytest.mark.parametrize(("rating", "expected"), ((24, "PASS"), (23, "FAIL")))
+def test_single_short_requires_full_stack_voltage(rating, expected):
+    spec, observed = single_short_stack(rating)
+    checks = component_voltage_rating_checks(spec, observed)
+    faults = [c for c in checks if c.id.endswith("/single-short-voltage")]
+    assert len(faults) == 2
+    assert all(c.status == expected and c.observed == 19.2 for c in faults)
+
+
+def test_single_short_requires_exactly_two_members():
+    spec = series_spec()
+    group = spec.series_sharing[0]
+    with pytest.raises(ValidationError, match="exactly two"):
+        type(group).model_validate(
+            {
+                **group.model_dump(),
+                "members": (*group.members, group.members[0]),
+                "single_short_fault_basis": "Synthetic",
+            }
+        )
+
+
 @pytest.mark.parametrize(("voltage", "expected"), ((19.2, "PASS"), (24, "FAIL")))
 def test_series_worst_case_uses_unequal_capacitance_bounds(voltage, expected):
     checks = {

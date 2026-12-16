@@ -48,10 +48,13 @@ class SeriesCapacitorSharing(StrictModel):
     basis: NonEmptyText
     dc_balancing: tuple["SeriesCapacitorBalanceResistor", ...] = ()
     leakage_screen: SeriesCapacitorLeakageScreen | None = None
+    single_short_fault_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def unique_members(self) -> "SeriesCapacitorSharing":
         ids = [member.requirement_id.casefold() for member in self.members]
+        if self.single_short_fault_basis is not None and len(self.members) != 2:
+            raise ValueError("Single-short voltage review requires exactly two capacitors")
         if self.leakage_screen is not None:
             if not self.dc_balancing:
                 raise ValueError("Leakage screening requires DC balancing resistors")
