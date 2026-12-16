@@ -19,6 +19,7 @@ from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerInputCurrent,
     SignalDividerSourceResistance,
 )
+from kicad_tooling.hwrepo.signal_divider_power import SignalDividerPowerLimits
 from tests.design_lint_fixtures.signal_divider import signal_divider_map
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
@@ -125,6 +126,27 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
         policy=policy,
     )
 
+    # The power model explicitly assumes an unloaded receiver.
+    (power_divider,) = mapping.dividers
+    power_policy = DesignLintPolicy(
+        signal_divider_map=mapping.model_copy(
+            update={
+                "dividers": (
+                    power_divider.model_copy(
+                        update={
+                            "input_current": None,
+                            "power_limits": SignalDividerPowerLimits(
+                                upper_allowable_w=0.1,
+                                lower_allowable_w=0.1,
+                                maximum_utilization_fraction=0.8,
+                                basis="Synthetic derating",
+                            ),
+                        }
+                    ),
+                ),
+            }
+        )
+    )
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
     results = {
         event["stage"]: event
@@ -171,6 +193,26 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     assert (control.entries[0].calculated_tolerance_input_maximum_v or 0) <= (
         control.entries[0].target_input_maximum_v
     )
+
+    from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
+    from kicad_tooling.hwrepo.design_lint import evaluate
+    from kicad_tooling.hwrepo.native_report_parsing import read_netlist
+
+    export = next(log.directory.glob("signal-divider-fixture-*/output/control.first.netlist.xml"))
+    power_report = evaluate(
+        "synthetic-native-power",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-native-power",
+            observed=read_netlist(export),
+            netlist_sha256=control.netlist_sha256,
+        ),
+        power_policy,
+    )
+    power_entry = power_report.signal_divider_coverage.entries[0]
+    assert power_entry.status == "COMPLETE"
+    assert power_entry.calculated_upper_power_maximum_w is not None
+    assert power_entry.calculated_lower_power_maximum_w is not None
 
     value_fault = reports["value-fault"].signal_divider_coverage.entries[0]
     assert value_fault.status == "OUT_OF_RANGE"

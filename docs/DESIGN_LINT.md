@@ -4230,6 +4230,13 @@ related settling model; project requirements must supply the actual bounds.
 
 [sar-settling]: https://www.ti.com/lit/an/sbaa256b/sbaa256b.pdf
 
+An optional `power_limits` object supplies reviewed derated upper and lower
+allowances in watts, a maximum utilization fraction, and a basis. It requires
+source resistance and both resistor tolerances; receiver current must be
+omitted. The unloaded DC calculation checks each resistor at its maximum
+dissipation, including possible interior resistance extrema. It does not
+model transient or loaded dissipation.
+
 ## Review a mapped signal-input divider
 
 `interface.signal_divider_input_range_mismatch` evaluates only entries in the

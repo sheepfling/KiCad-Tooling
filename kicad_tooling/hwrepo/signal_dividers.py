@@ -19,6 +19,7 @@ from .signal_divider_models import (
     SignalDividerMap,
     SignalDividerRequirement,
 )
+from .signal_divider_power import evaluate_divider_power
 from .voltage_divider_math import (
     divider_acquisition_required_ns,
     divider_maximum_driving_resistance,
@@ -205,6 +206,8 @@ def evaluate_signal_divider_requirement(
     calculated_maximum: float | None = None
     calculated_tolerance_minimum: float | None = None
     calculated_tolerance_maximum: float | None = None
+    calculated_upper_power: float | None = None
+    calculated_lower_power: float | None = None
     calculated_acquisition_ns: float | None = None
     calculated_driving_maximum: float | None = None
     calculated_loaded_minimum: float | None = None
@@ -368,6 +371,20 @@ def evaluate_signal_divider_requirement(
                                 f"Calculated acquisition requirement {calculated_acquisition_ns:g} ns "
                                 f"exceeds authored target {budget.available_acquisition_ns:g} ns"
                             )
+        if (
+            requirement.power_limits is not None
+            and identity_valid
+            and pins_valid
+            and nets_valid
+            and values_valid
+        ):
+            try:
+                calculated_upper_power, calculated_lower_power, power_issues = (
+                    evaluate_divider_power(requirement, nominal_values, tolerance_percents)
+                )
+                issues.extend(power_issues)
+            except (KeyError, OverflowError, ValueError):
+                calculation_valid = False
         if not calculation_valid:
             issues.append("Calculated divider output exceeds the supported finite numeric range")
 
@@ -408,6 +425,9 @@ def evaluate_signal_divider_requirement(
             calculated_driving_maximum if requirement.driving_resistance is not None else None
         ),
         acquisition_budget=requirement.acquisition_budget,
+        power_limits=requirement.power_limits,
+        calculated_upper_power_maximum_w=calculated_upper_power,
+        calculated_lower_power_maximum_w=calculated_lower_power,
         calculated_acquisition_required_ns=calculated_acquisition_ns,
         unmodeled_capacitors=tuple(unmodeled_capacitors),
         calculated_loaded_input_minimum_v=calculated_loaded_minimum,

@@ -19,6 +19,7 @@ from .model_primitives import (
     ResistorReference,
     StrictModel,
 )
+from .signal_divider_power import SignalDividerPowerLimits
 
 SignalDividerTolerancePercent = Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)]
 
@@ -82,8 +83,11 @@ class SignalDividerCoverageEntry(StrictModel):
     source_resistance: SignalDividerSourceResistance | None = None
     driving_resistance: SignalDividerDrivingResistance | None = None
     acquisition_budget: SignalDividerAcquisitionBudget | None = None
+    power_limits: SignalDividerPowerLimits | None = None
     calculated_driving_resistance_maximum_ohms: ElectricalPositive | None = None
     calculated_acquisition_required_ns: ElectricalPositive | None = None
+    calculated_upper_power_maximum_w: NonNegativeMeasure | None = None
+    calculated_lower_power_maximum_w: NonNegativeMeasure | None = None
     unmodeled_capacitors: tuple[Identifier, ...] = ()
     calculated_loaded_input_minimum_v: FiniteMeasure | None = None
     calculated_loaded_input_maximum_v: FiniteMeasure | None = None
@@ -224,10 +228,20 @@ class SignalDividerRequirement(StrictModel):
     source_resistance: SignalDividerSourceResistance | None = None
     driving_resistance: SignalDividerDrivingResistance | None = None
     acquisition_budget: SignalDividerAcquisitionBudget | None = None
+    power_limits: SignalDividerPowerLimits | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def mapped_topology_is_unique(self) -> SignalDividerRequirement:
+        if self.power_limits is not None and (
+            self.source_resistance is None
+            or self.input_current is not None
+            or self.upper_resistor.maximum_tolerance_percent is None
+            or self.lower_resistor.maximum_tolerance_percent is None
+        ):
+            raise ValueError(
+                "Divider power requires source resistance, both tolerances and no receiver current"
+            )
         if self.acquisition_budget is not None and self.source_resistance is None:
             raise ValueError("Acquisition budget requires an explicit source resistance bound")
         if self.driving_resistance is not None and self.source_resistance is None:

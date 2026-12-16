@@ -28805,6 +28805,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-597 — Check unloaded divider resistor dissipation
+
+Reviewed derated allowances and utilization limits bound each resistor's
+maximum DC dissipation across source and resistor tolerances. The calculation
+includes interior extrema. Receiver current must be absent.
+
 ## LINT-595 — Verify the acquisition capacitor guard in native KiCad
 
 The signal divider native lane now includes a fitted tap capacitor fault.

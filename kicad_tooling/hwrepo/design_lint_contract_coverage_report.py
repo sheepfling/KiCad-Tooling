@@ -288,6 +288,21 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
         lines.append(f"    Basis: {entry.basis}")
         if entry.unmodeled_capacitors:
             lines.append("    Unmodeled input capacitors: " + ", ".join(entry.unmodeled_capacitors))
+        if entry.power_limits is not None:
+            limits = entry.power_limits
+            lines.append(
+                f"    Power allowances: upper={limits.upper_allowable_w:g} W, "
+                f"lower={limits.lower_allowable_w:g} W; utilization "
+                f"{limits.maximum_utilization_fraction:g}; basis: {limits.basis}"
+            )
+            if (
+                entry.calculated_upper_power_maximum_w is not None
+                and entry.calculated_lower_power_maximum_w is not None
+            ):
+                lines.append(
+                    f"    Maximum dissipation: upper={entry.calculated_upper_power_maximum_w:g} W, "
+                    f"lower={entry.calculated_lower_power_maximum_w:g} W"
+                )
         if entry.acquisition_budget is not None:
             budget = entry.acquisition_budget
             lines.append(

@@ -130,6 +130,20 @@ def project_signal_divider_evidence(
         )
     if entry.unmodeled_capacitors:
         evidence["unmodeled_input_capacitors"] = entry.unmodeled_capacitors
+    if entry.power_limits is not None:
+        limits = entry.power_limits
+        evidence["power_limits_w"] = (
+            f"upper={limits.upper_allowable_w:g}; lower={limits.lower_allowable_w:g}",
+        )
+        evidence["power_utilization_fraction"] = (f"{limits.maximum_utilization_fraction:g}",)
+        evidence["power_basis"] = (limits.basis,)
+        evidence["calculated_power_maximum_w"] = (
+            "unavailable"
+            if entry.calculated_upper_power_maximum_w is None
+            or entry.calculated_lower_power_maximum_w is None
+            else f"upper={entry.calculated_upper_power_maximum_w:g}; "
+            f"lower={entry.calculated_lower_power_maximum_w:g}",
+        )
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 
