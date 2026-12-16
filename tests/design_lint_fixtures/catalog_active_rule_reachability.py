@@ -76,6 +76,7 @@ from tests.design_lint_fixtures.catalog_reachability import (
 from tests.design_lint_fixtures.catalog_reachability_connector import (
     connector_peer_rule_ids,
     mapped_cross_return_rule_ids,
+    mapped_cross_supply_rule_ids,
     mapped_named_return_rule_ids,
     mapped_named_supply_rule_ids,
 )
@@ -182,6 +183,7 @@ def reachable_active_rule_ids() -> set[str]:
     emitted.update(mapped_named_supply_rule_ids())
     emitted.update(mapped_named_return_rule_ids())
     emitted.update(mapped_cross_return_rule_ids())
+    emitted.update(mapped_cross_supply_rule_ids())
     emitted.update(schematic_property_rule_ids())
     mapped_supply_source = _mapped_supply_return_net.mapped_supply_return_net_netlist()
     mapped_supply_report, _ = _mapped_supply_return_net.mapped_supply_return_net_report(

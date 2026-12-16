@@ -137,3 +137,17 @@ def mapped_cross_return_rule_ids() -> set[str]:
         item.rule_id
         for item in candidates(source, connector_coverage=cross_return_coverage(source))
     }
+
+
+def mapped_cross_supply_rule_ids() -> set[str]:
+    """Reach the cross-connector mapped return rule."""
+    from tests.design_lint_fixtures.mapped_cross_supply import (
+        cross_supply_coverage,
+        cross_supply_source,
+    )
+
+    source = cross_supply_source()
+    return {
+        item.rule_id
+        for item in candidates(source, connector_coverage=cross_supply_coverage(source))
+    }

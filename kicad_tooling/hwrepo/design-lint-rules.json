@@ -5557,6 +5557,48 @@
       "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_signal_sharing.py#mapped_distinct_signal_contacts_sharing_net"
     },
     {
+      "rule_id": "connector.mapped_cross_supply_domain_split",
+      "title": "Mapped supply domain spans connector references and native nets",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-matched project connector interface roles and KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Review fitted mapped supply contacts across at least two connector references in one exact authored domain on distinct native nets when at least one named function escapes native supply recognition. Honor complete source-matched supply comparison scopes.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "A shared domain does not prove a required connection; switching, independent sources and isolation may be intentional.",
+        "Incomplete or stale comparison scopes retain broad comparisons. DNP, reasoned open and ambiguous assignments are excluded.",
+        "Recognized native supplies and generic-only roles use existing comparisons. PCB copper continuity is not evaluated."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_mapped_cross_supply_domains.test_cross_named_supply_domain_requests_review",
+        "tests.test_connector_mapped_cross_supply_native.test_native_cross_supply_domain_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_mapped_cross_supply_domains.test_distinct_domains_scopes_and_common_net_are_quiet",
+        "tests.test_connector_mapped_cross_supply_domains.test_stale_and_incomplete_sources_are_quiet",
+        "tests.test_connector_mapped_cross_supply_native.test_native_cross_supply_domain_fault_and_control"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_mapped_cross_supply_domains.test_reordered_source_is_stable"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_mapped_cross_supply_domains.py#mapped_cross_supply_domain_candidates",
+        "kicad_tooling/hwrepo/design_lint_connector_mapped_cross_supply_evidence.py#MappedCrossSupplyEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_mapped_cross_supply_evidence.py#MappedCrossSupplyCandidate",
+        "kicad_tooling/hwrepo/connector_mapped_role_contacts.py#source_matched_role_contacts",
+        "kicad_tooling/hwrepo/design_lint_connector_pin_candidates.py#connector_pin_candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_cross_supply_domains.py#mapped_cross_supply_domain_candidates"
+    },
+    {
       "rule_id": "connector.mapped_cross_return_domain_split",
       "title": "Mapped return domain spans connector references and native nets",
       "status": "active",

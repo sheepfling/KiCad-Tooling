@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-602 — Review mapped supplies across connector identities
+
+Compare source-matched supply contacts in the same authored domain across
+connector references when a named function escapes the native role comparison.
+Complete supply comparison scopes partition the review. Distinct domains and
+common nets are controls; separate sources and switching may be intentional.
+
 ## LINT-601 — Review mapped returns across connector identities
 
 Compare source-matched return contacts in the same authored domain across

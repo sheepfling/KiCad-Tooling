@@ -22,6 +22,7 @@ EXPECTED_CONNECTOR_RETURN_STAGES = frozenset(
         "connector-return-fixture/cross-symbol-compound-fault",
         "connector-return-fixture/cross-symbol-compound-control",
         "connector-return-fixture/cross-symbol-open",
+        "connector-return-fixture/mapped-cross-supply",
         "connector-return-fixture/mapped-cross-return",
         "connector-return-fixture/mapped-named-return-split",
         "connector-return-fixture/mapped-named-supply-split",

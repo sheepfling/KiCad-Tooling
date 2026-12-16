@@ -72,6 +72,8 @@ REQUIRED_WHEEL_ASSETS = frozenset(
         "kicad_tooling/hwrepo/usb_data_path_component_models.py",
         "kicad_tooling/hwrepo/connector_return_distribution_models.py",
         "kicad_tooling/hwrepo/connector_mapped_signal_sharing.py",
+        "kicad_tooling/hwrepo/connector_mapped_cross_supply_domains.py",
+        "kicad_tooling/hwrepo/design_lint_connector_mapped_cross_supply_evidence.py",
         "kicad_tooling/hwrepo/connector_mapped_cross_return_domains.py",
         "kicad_tooling/hwrepo/design_lint_connector_mapped_cross_return_evidence.py",
         "kicad_tooling/hwrepo/connector_mapped_return_split_nets.py",
