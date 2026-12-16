@@ -38,6 +38,7 @@ from .pcb_silkscreen_text_height_minimum_models import PcbSilkscreenTextHeightMi
 from .pcb_silkscreen_text_thickness_minimum_models import PcbSilkscreenTextThicknessMinimumMap
 from .pcb_solder_mask_web_minimum_models import PcbSolderMaskWebMinimumMap
 from .pcb_switching_loop_models import PcbSwitchingLoopMap
+from .pcb_thermal_via_map_consistency import validate_thermal_via_map_consistency
 from .pcb_thermal_via_models import PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceMap
 from .pcb_track_width_models import PcbTrackWidthMap, PcbTrackWidthMinimumMap
@@ -111,6 +112,9 @@ class DesignLintPolicy(StrictModel):
     @model_validator(mode="after")
     def unique_decisions(self) -> DesignLintPolicy:
         validate_decoupling_map_consistency(self.ic_decoupling_map, self.pcb_decoupling_map)
+        validate_thermal_via_map_consistency(
+            self.pcb_thermal_via_map, self.ic_decoupling_map, self.pcb_decoupling_map
+        )
         if len({item.rule_id for item in self.rules}) != len(self.rules):
             raise ValueError("design_lint rule overrides must be unique")
         if len({item.fingerprint for item in self.ignores}) != len(self.ignores):
