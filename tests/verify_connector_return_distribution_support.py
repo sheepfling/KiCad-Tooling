@@ -62,7 +62,7 @@ def _distribution_map(
     )
 
 
-def _netlist_xml(
+def connector_return_netlist_xml(
     *, split_return: bool = True, open_return: bool = False, dnp_connector: bool = False
 ) -> bytes:
     export = ET.Element("export")
@@ -207,7 +207,7 @@ def create_project(
     )
     root.joinpath("build").mkdir(exist_ok=True)
     (root / "build" / "connector-return-distribution.xml").write_bytes(
-        _netlist_xml(
+        connector_return_netlist_xml(
             split_return=split_return, open_return=open_return, dnp_connector=dnp_connector
         )
     )
