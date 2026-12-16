@@ -12926,7 +12926,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "ProjectTestContract oscillator_output_path_map compared with the source-bound KiCad 10 native netlist; candidate evidence includes map SHA-256, exact module/output pin, fitted loads, topology, and series-resistor value bounds",
-      "predicate": "For each explicitly mapped oscillator module output, require the authored direct or single-series-resistor relationship to all named fitted load pins. Check exact oscillator and load identities, native pin inventory and assignments, optional output and load pin-function names, resistor population and identity, and its parsed nominal resistance against the authored inclusive range. For a series path, also review any other recognized fitted two-terminal resistor, including a zero-ohm bridge, across the mapped output and load nets. Emit one REVIEW candidate when any required observation differs.",
+      "predicate": "For each explicitly mapped oscillator module output, require the authored direct or single-series-resistor relationship to all named fitted load pins. Check exact oscillator and load identities, native pin inventory and assignments, optional output and load pin-function names, resistor population and identity, and its parsed nominal resistance against the authored inclusive range. For a series path, also review any other recognized fitted two-terminal resistor, including a zero-ohm bridge, across the mapped output and load nets. Optional unlisted-pin review checks the fitted path inventory against authored additional pins. Emit one REVIEW candidate when any required observation differs.",
       "supported_kicad_versions": [
         "10.0.0",
         "10.0.5"
@@ -12937,6 +12937,7 @@
         "A direct topology is valid when explicitly mapped. The series form supports exactly one mapped two-terminal resistor and the listed load pins; another recognized fitted resistor across those same nets is reviewable, but arbitrary non-resistor or multi-component branches, arrays, and hidden electrical paths are not enumerated. Other networks require a separate authored profile."
       ],
       "fault_fixtures": [
+        "tests.test_oscillator_unlisted_fanout.test_unlisted_clock_fanout_is_opt_in",
         "tests.test_verify_oscillator_output_functions.test_oscillator_pin_functions_reach_project_gates",
         "tests.test_oscillator_output_function.test_output_function_is_bound_only_when_authored",
         "tests.test_oscillator_output_function.test_load_function_is_bound_only_when_authored",

@@ -4111,6 +4111,10 @@ resistance range.
 The optional `expected_output_function` binds the native pin-function name
 on the module output. A missing or changed name produces a review finding.
 Each load may also specify `expected_function` to bind its native pin name.
+Set `review_unlisted_net_pins` to review unexpected fitted pins on either
+mapped path net. List permitted extra pins in `additional_net_pins`. Each
+listed pin must be fitted and connected to one of the path nets. This option
+is disabled by default.
 
 ```json
 {

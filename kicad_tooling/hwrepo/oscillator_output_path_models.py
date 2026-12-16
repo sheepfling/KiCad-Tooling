@@ -71,6 +71,8 @@ class OscillatorOutputPathRequirement(StrictModel):
     topology: Literal["direct", "series"]
     load_pins: Annotated[tuple[OscillatorOutputLoadRequirement, ...], Field(min_length=1)]
     series_resistor: OscillatorOutputSeriesResistorRequirement | None = None
+    review_unlisted_net_pins: bool = False
+    additional_net_pins: tuple[Reference, ...] = ()
 
     @model_validator(mode="after")
     def complete_exact_path(self) -> OscillatorOutputPathRequirement:
@@ -87,6 +89,13 @@ class OscillatorOutputPathRequirement(StrictModel):
                 raise ValueError("Oscillator module and series resistor references must differ")
         if len({pin.casefold() for pin in pins}) != len(pins):
             raise ValueError("Oscillator output path pins must be unique")
+        additional = {pin.casefold() for pin in self.additional_net_pins}
+        if len(additional) != len(self.additional_net_pins) or additional.intersection(
+            pin.casefold() for pin in pins
+        ):
+            raise ValueError("Additional oscillator path pins must be unique and unmapped")
+        if additional and not self.review_unlisted_net_pins:
+            raise ValueError("Additional oscillator path pins require unlisted-pin review")
         if len({item.pin.casefold() for item in self.load_pins}) != len(self.load_pins):
             raise ValueError("Oscillator output load pins must be unique")
         return self

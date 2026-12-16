@@ -160,6 +160,8 @@ def _path_issues(
         if len(nets) != 1:
             assignment = "unconnected" if not nets else f"assigned to multiple nets {nets}"
             issues.append(f"{pin} is {assignment}")
+    if requirement.review_unlisted_net_pins:
+        issues.extend(_unlisted_pin_issues(requirement, observed, pin_nets, dnp))
 
     if resistor is None:
         output_nets = pin_nets[requirement.output_pin]
@@ -227,6 +229,31 @@ def _path_issues(
                     f"{resistor.maximum_nominal_resistance_ohms:g} ohms"
                 )
     return tuple(dict.fromkeys(issues))
+
+
+def _unlisted_pin_issues(
+    requirement: OscillatorOutputPathRequirement,
+    observed: NetlistContract,
+    pin_nets: dict[str, tuple[str, ...]],
+    dnp: frozenset[str],
+) -> list[str]:
+    known = {pin.casefold() for pin in (*pin_nets, *requirement.additional_net_pins)}
+    path_nets = {net.casefold() for nets in pin_nets.values() for net in nets}
+    issues: list[str] = []
+    for pin in sorted(requirement.additional_net_pins, key=str.casefold):
+        nets = _pin_nets(observed, pin)
+        if len(nets) != 1 or nets[0].casefold() not in path_nets:
+            issues.append(f"additional reviewed pin {pin} is not on one mapped path net")
+        if pin.rsplit(".", 1)[0].casefold() in dnp:
+            issues.append(f"additional reviewed pin {pin} belongs to a DNP component")
+    for net, pins in sorted(observed.nets.items(), key=lambda item: item[0].casefold()):
+        if net.casefold() not in path_nets:
+            continue
+        for pin in sorted(pins, key=str.casefold):
+            reference = pin.rsplit(".", 1)[0].casefold()
+            if pin.casefold() not in known and reference not in dnp:
+                issues.append(f"unlisted fitted path pin {pin} on {net}")
+    return issues
 
 
 def oscillator_output_path_mismatches(

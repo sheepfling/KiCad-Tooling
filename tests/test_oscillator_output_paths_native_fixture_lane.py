@@ -71,6 +71,7 @@ def test_native_oscillator_output_path_fault_and_control_are_version_pinned_and_
                 path.model_copy(
                     update={
                         "expected_output_function": "OUT",
+                        "review_unlisted_net_pins": True,
                         "load_pins": tuple(
                             load.model_copy(update={"expected_function": "CLK"})
                             for load in path.load_pins
