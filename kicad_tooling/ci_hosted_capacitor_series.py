@@ -316,13 +316,23 @@ def verify_capacitor_balancing(
             resistor_voltage_status=resistor_voltage.status,
         )
     for case, voltage, expected in (("control", 12.8, "PASS"), ("fault", 12.9, "FAIL")):
+        upper = resistors[0].model_copy(
+            update={
+                "allowable_voltage_v": voltage,
+                "maximum_voltage_utilization": 1,
+                "voltage_rating_basis": "Synthetic voltage rating",
+                "allowable_power_w": 1.6384,
+                "maximum_power_utilization": 1,
+                "power_rating_basis": "Synthetic power rating",
+            }
+        )
         group = SeriesCapacitorSharing(
             id="stack",
             members=members,
             maximum_stack_voltage_v=voltage,
             basis="Synthetic stack",
             single_short_fault_basis="Synthetic single short",
-            dc_balancing=resistors,
+            dc_balancing=(upper, resistors[1]),
         )
         checks = component_voltage_rating_checks(
             ComponentVoltageRatingAnalysis(
@@ -333,6 +343,16 @@ def verify_capacitor_balancing(
         shorts = [c for c in checks if c.id.endswith("/single-short-voltage")]
         if len(shorts) != 2 or any(c.status != expected for c in shorts):
             raise ValueError("Native single-short voltage bound differs")
+        resistor_voltage = next(
+            c
+            for c in checks
+            if c.id == "capacitor-series/stack/upper/single-short-resistor-voltage"
+        )
+        power = next(
+            c for c in checks if c.id == "capacitor-series/stack/upper/single-short-resistor-power"
+        )
+        if resistor_voltage.status != "PASS" or power.status != expected:
+            raise ValueError("Native single-short resistor bound differs")
         log.event(
             f"capacitor-single-short-fixture/{case}",
             "PASS",
@@ -342,6 +362,8 @@ def verify_capacitor_balancing(
             fixture_sha256=fixture_hash,
             normalized_netlist_sha256=normalized,
             short_status=expected,
+            resistor_voltage_status=resistor_voltage.status,
+            power_status=power.status,
         )
     if digest(fixture) != fixture_hash:
         raise ValueError("Native balancing fixture changed during export")

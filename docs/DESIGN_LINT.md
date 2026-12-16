@@ -8763,6 +8763,9 @@ leakage-adjusted voltage bound is checked against the resistor's limit.
 For a two-capacitor stack, an optional `single_short_fault_basis` checks each
 surviving capacitor against the full maximum stack voltage when its partner
 shorts. This steady fault bound excludes surge energy and fault transients.
+If balancing resistor ratings are provided, the same fault checks the full
+stack voltage and its squared value divided by minimum resistance against
+the surviving resistor's voltage and power limits.
 
 ```json
 {

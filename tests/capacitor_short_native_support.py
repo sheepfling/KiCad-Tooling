@@ -14,6 +14,8 @@ def assert_capacitor_short_events(events, balancing, version, image):
     for case, expected in (("control", "PASS"), ("fault", "FAIL")):
         row = rows[f"capacitor-single-short-fixture/{case}"]
         assert row["short_status"] == expected
+        assert row["resistor_voltage_status"] == "PASS"
+        assert row["power_status"] == expected
         assert (
             row["fixture_sha256"]
             == balancing["capacitor-balancing-fixture/control"]["fixture_sha256"]

@@ -247,3 +247,40 @@ def test_leakage_adjusted_resistor_voltage(allowance, expected):
     )
     assert check.status == expected
     assert check.observed == pytest.approx(16.08)
+
+
+def short_resistor_stack(allowance):
+    spec, observed = balanced_stack(24)
+    group = spec.series_sharing[0]
+    upper = group.dc_balancing[0].model_copy(
+        update={
+            "allowable_voltage_v": allowance,
+            "maximum_voltage_utilization": 1,
+            "voltage_rating_basis": "Synthetic voltage rating",
+            "allowable_power_w": 5.76,
+            "maximum_power_utilization": 1,
+            "power_rating_basis": "Synthetic power rating",
+        }
+    )
+    group = group.model_copy(
+        update={
+            "single_short_fault_basis": "Synthetic short",
+            "dc_balancing": (upper, group.dc_balancing[1]),
+        }
+    )
+    requirements = tuple(
+        item.model_copy(update={"rated_working_voltage_v": 40}) for item in spec.requirements
+    )
+    return spec.model_copy(
+        update={"series_sharing": (group,), "requirements": requirements}
+    ), observed
+
+
+@pytest.mark.parametrize(("allowance", "expected"), ((24, "PASS"), (23, "FAIL")))
+def test_single_short_resistor_stress(allowance, expected):
+    spec, observed = short_resistor_stack(allowance)
+    checks = {c.id: c for c in component_voltage_rating_checks(spec, observed)}
+    assert checks["capacitor-series/stack/upper/single-short-resistor-voltage"].status == expected
+    power = checks["capacitor-series/stack/upper/single-short-resistor-power"]
+    assert power.status == "PASS"
+    assert power.observed == pytest.approx(5.76)

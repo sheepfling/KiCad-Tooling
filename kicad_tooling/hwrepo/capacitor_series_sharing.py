@@ -14,7 +14,7 @@ from .capacitor_leakage_screen import (
     leakage_adjusted_voltage_checks,
     leakage_screen_check,
 )
-from .capacitor_series_fault import single_short_voltage_checks
+from .capacitor_series_fault import single_short_resistor_checks, single_short_voltage_checks
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -46,6 +46,7 @@ def series_sharing_checks(
         if group.dc_balancing:
             members_verified = members_verified and balancing_evidence_matches(group, observed)
         checks.extend(single_short_voltage_checks(group, by_id, unbranched and members_verified))
+        checks.extend(single_short_resistor_checks(group, unbranched and members_verified))
         checks.append(
             ElectricalCheck(
                 id=f"capacitor-series/{group.id}/topology",
