@@ -4617,6 +4617,12 @@ Source/load terminations and component tolerances are required. The ideal DC
 screen maximizes resistor dissipation over its tolerance interval, including
 an interior maximum when the series resistance matches the other resistance.
 
+An optional `capacitor_voltage_limit` supplies `maximum_input_voltage_v`,
+`allowable_v`, `maximum_utilization_fraction`, and `basis`. It requires
+terminations and resistor tolerance. The check bounds absolute steady-state
+capacitor voltage using the minimum series resistance and maximum load.
+It excludes transients, ripple, polarity and frequency-dependent impedance.
+
 ## Review connector return-contact distribution
 
 `connector.return_distribution` runs only for an interface that has an

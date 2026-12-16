@@ -13167,9 +13167,11 @@
       "limitations": [
         "The rule checks only project-mapped first-order series-R/shunt-C networks. It does not infer filters from references, values, or signal names, and does not model active, higher-order, or alternate topologies.",
         "Only recognized two-pin resistor and capacitor references with supported nominal value spellings can be included in the extra-component scan; arrays, hidden paths, and unrecognized branches can evade it.",
-        "Optional authored R and C tolerances and resistive source/load bounds support a loaded cutoff interval and DC gain window. The estimate does not model reactive terminations, transient behavior, anti-alias performance, PCB copper, or analog-front-end safety."
+        "Optional authored R and C tolerances and resistive source/load bounds support a loaded cutoff interval and DC gain window. Optional reviewed input voltage and derated allowances bound resistor DC dissipation and capacitor DC voltage. The estimate does not model reactive terminations, transient behavior, ripple, anti-alias performance, PCB copper, or analog-front-end safety."
       ],
       "fault_fixtures": [
+        "tests.test_rc_capacitor_voltage.test_voltage_limit_is_source_bound",
+        "tests.test_rc_resistor_power.test_rc_power_limit_is_source_bound",
         "tests.test_rc_unknown_capacitor.test_rc_capacitor_branch_population_and_value",
         "tests.test_rc_unknown_resistor.test_rc_extra_resistor_branches_remain_visible",
         "tests.test_rc_resistance_precision.test_resistance_bound_compares_before_float_rounding",
@@ -13183,6 +13185,8 @@
         "tests.test_rc_filters.test_wrong_assignment_dnp_missing_inventory_and_extra_parts_need_review"
       ],
       "valid_control_fixtures": [
+        "tests.test_rc_capacitor_voltage.test_voltage_uses_minimum_series_and_maximum_load",
+        "tests.test_rc_resistor_power.test_power_maximum_includes_interior_resistance",
         "tests.test_rc_capacitor_functions_native.test_native_rc_capacitor_functions",
         "tests.test_rc_filter_native_fixture_lane.test_native_rc_filter_faults_and_control_are_source_bound",
         "tests.test_rc_filter_tolerance.test_tolerance_control_and_partial_configuration",
