@@ -7,6 +7,7 @@ from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_support import HostedLog
 from .hwrepo.capacitor_series_models import (
     SeriesCapacitorBalanceResistor,
+    SeriesCapacitorLeakageScreen,
     SeriesCapacitorMember,
     SeriesCapacitorSharing,
 )
@@ -247,6 +248,40 @@ def verify_capacitor_balancing(
             fixture_sha256=fixture_hash,
             normalized_netlist_sha256=normalized,
             voltage_status=voltage.status,
+        )
+    for case, leakage, expected in (("control", 0.0004, "PASS"), ("fault", 0.0005, "FAIL")):
+        group = SeriesCapacitorSharing(
+            id="stack",
+            members=members,
+            maximum_stack_voltage_v=24,
+            basis="Synthetic ideal stack",
+            dc_balancing=resistors,
+            leakage_screen=SeriesCapacitorLeakageScreen(
+                minimum_stack_voltage_v=12,
+                maximum_total_leakage_a=leakage,
+                maximum_leakage_fraction=0.01,
+                basis="Synthetic leakage bound",
+            ),
+        )
+        checks = component_voltage_rating_checks(
+            ComponentVoltageRatingAnalysis(
+                basis="Synthetic leakage screen", requirements=requirements, series_sharing=(group,)
+            ),
+            observed,
+        )
+        screen = next(c for c in checks if c.id == "capacitor-series/stack/leakage-screen")
+        dc = next(c for c in checks if c.id == "capacitor-series/stack/upper/dc-voltage")
+        if screen.status != expected or (expected == "FAIL" and dc.status != "NOT_APPLICABLE"):
+            raise ValueError("Native leakage screen did not match the expected limit")
+        log.event(
+            f"capacitor-leakage-screen-fixture/{case}",
+            "PASS",
+            project=context.project,
+            kicad_version=context.config.kicad_version,
+            image=context.pinned,
+            fixture_sha256=fixture_hash,
+            normalized_netlist_sha256=normalized,
+            leakage_status=screen.status,
         )
     if digest(fixture) != fixture_hash:
         raise ValueError("Native balancing fixture changed during export")

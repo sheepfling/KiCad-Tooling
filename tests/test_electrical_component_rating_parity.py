@@ -15,6 +15,7 @@ from tests.test_capacitor_dc_balancing import (
     balanced_power_stack,
     balanced_stack,
     balanced_voltage_stack,
+    leakage_screen_stack,
 )
 from tests.test_capacitor_series_sharing import series_netlist, series_spec
 from tests.test_component_charging_envelope import charging
@@ -247,6 +248,23 @@ def test_capacitor_balance_voltage_matches_cli_and_mcp(parity) -> None:
                     c
                     for c in report.checks
                     if c.id == "capacitor-series/stack/upper/balance-voltage"
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
+def test_capacitor_leakage_screen_matches_cli_and_mcp(parity) -> None:
+    async def run():
+        parity.configured()
+        for leakage, expected in ((0.0004, "PASS"), (0.0005, "FAIL")):
+            spec, observed = leakage_screen_stack(leakage)
+            parity.install_netlist_contract(observed, {"component_voltage_ratings": spec})
+            report, _, _ = await parity.analyze_electrical(f"leakage-screen-{expected.lower()}")
+            assert (
+                next(
+                    c for c in report.checks if c.id == "capacitor-series/stack/leakage-screen"
                 ).status
                 == expected
             )

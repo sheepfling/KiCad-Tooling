@@ -8,6 +8,7 @@ from .capacitor_dc_balancing import (
     balancing_voltage_checks,
     dc_balancing_checks,
 )
+from .capacitor_leakage_screen import leakage_screen_check
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -49,9 +50,15 @@ def series_sharing_checks(
                 ),
             )
         )
-        checks.extend(dc_balancing_checks(group, by_id, unbranched and members_verified))
-        checks.extend(balancing_power_checks(group, unbranched and members_verified))
-        checks.extend(balancing_voltage_checks(group, unbranched and members_verified))
+        screen = leakage_screen_check(group)
+        if screen is not None:
+            checks.append(screen)
+        dc_applicable = (
+            unbranched and members_verified and (screen is None or screen.status == "PASS")
+        )
+        checks.extend(dc_balancing_checks(group, by_id, dc_applicable))
+        checks.extend(balancing_power_checks(group, dc_applicable))
+        checks.extend(balancing_voltage_checks(group, dc_applicable))
         for member in group.members:
             check_id = f"capacitor-series/{group.id}/{member.requirement_id}/voltage"
             if not unbranched or not members_verified:

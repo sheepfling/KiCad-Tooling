@@ -9,9 +9,19 @@ from .model_primitives import (
     Identifier,
     NetName,
     NonEmptyText,
+    NonNegativeMeasure,
     Reference,
     StrictModel,
 )
+
+
+class SeriesCapacitorLeakageScreen(StrictModel):
+    """Authored bound for screening the negligible-leakage assumption."""
+
+    minimum_stack_voltage_v: ElectricalPositive
+    maximum_total_leakage_a: NonNegativeMeasure
+    maximum_leakage_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
+    basis: NonEmptyText
 
 
 class SeriesCapacitorMember(StrictModel):
@@ -37,10 +47,16 @@ class SeriesCapacitorSharing(StrictModel):
     maximum_stack_voltage_v: ElectricalPositive
     basis: NonEmptyText
     dc_balancing: tuple["SeriesCapacitorBalanceResistor", ...] = ()
+    leakage_screen: SeriesCapacitorLeakageScreen | None = None
 
     @model_validator(mode="after")
     def unique_members(self) -> "SeriesCapacitorSharing":
         ids = [member.requirement_id.casefold() for member in self.members]
+        if self.leakage_screen is not None:
+            if not self.dc_balancing:
+                raise ValueError("Leakage screening requires DC balancing resistors")
+            if self.leakage_screen.minimum_stack_voltage_v > self.maximum_stack_voltage_v:
+                raise ValueError("Minimum stack voltage exceeds maximum stack voltage")
         if len(set(ids)) != len(ids):
             raise ValueError("Series capacitor members must be unique")
         if self.dc_balancing:

@@ -8745,6 +8745,12 @@ Optionally provide `allowable_voltage_v`, `maximum_voltage_utilization` and
 `voltage_rating_basis` together to compare each resistor's worst-case DC
 voltage with its reviewed working-voltage limit. Transient resistor stress and
 manufacturer pulse ratings require separate evidence.
+An optional `leakage_screen` declares the minimum applicable stack voltage,
+maximum total leakage current, maximum leakage fraction and supporting basis.
+It compares leakage with the minimum ideal divider current and suppresses DC
+divider checks when the screen fails. This is an assumption screen, not a
+leakage-adjusted voltage calculation. The project must justify the bound and
+the operating range, especially near zero voltage.
 
 ```json
 {

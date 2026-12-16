@@ -3,7 +3,10 @@
 import pytest
 from pydantic import ValidationError
 
-from kicad_tooling.hwrepo.capacitor_series_models import SeriesCapacitorBalanceResistor
+from kicad_tooling.hwrepo.capacitor_series_models import (
+    SeriesCapacitorBalanceResistor,
+    SeriesCapacitorLeakageScreen,
+)
 from kicad_tooling.hwrepo.component_voltage_ratings import component_voltage_rating_checks
 from tests.test_capacitor_series_sharing import series_netlist, series_spec
 
@@ -148,3 +151,33 @@ def test_balance_voltage_requires_complete_rating():
     resistor = spec.series_sharing[0].dc_balancing[0]
     with pytest.raises(ValidationError, match="Balancing voltage requires"):
         type(resistor).model_validate({**resistor.model_dump(), "allowable_voltage_v": 20})
+
+
+def leakage_screen_stack(leakage):
+    spec, observed = balanced_stack(24)
+    group = spec.series_sharing[0].model_copy(
+        update={
+            "leakage_screen": SeriesCapacitorLeakageScreen(
+                minimum_stack_voltage_v=12,
+                maximum_total_leakage_a=leakage,
+                maximum_leakage_fraction=0.01,
+                basis="Synthetic leakage bound",
+            )
+        }
+    )
+    requirements = tuple(
+        item.model_copy(update={"rated_working_voltage_v": 24}) for item in spec.requirements
+    )
+    return spec.model_copy(
+        update={"series_sharing": (group,), "requirements": requirements}
+    ), observed
+
+
+@pytest.mark.parametrize(("leakage", "expected"), ((0.0004, "PASS"), (0.0005, "FAIL")))
+def test_leakage_screen_uses_minimum_divider_current(leakage, expected):
+    spec, observed = leakage_screen_stack(leakage)
+    checks = {c.id: c for c in component_voltage_rating_checks(spec, observed)}
+    assert checks["capacitor-series/stack/leakage-screen"].status == expected
+    assert checks["capacitor-series/stack/upper/dc-voltage"].status == (
+        "PASS" if expected == "PASS" else "NOT_APPLICABLE"
+    )
