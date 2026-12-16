@@ -91,7 +91,9 @@ def balanced_power_stack(allowance):
     requirements = tuple(
         item.model_copy(update={"rated_working_voltage_v": 24}) for item in spec.requirements
     )
-    return spec.model_copy(update={"series_sharing": (group,), "requirements": requirements}), observed
+    return spec.model_copy(
+        update={"series_sharing": (group,), "requirements": requirements}
+    ), observed
 
 
 @pytest.mark.parametrize(("allowance", "expected"), ((1.44, "PASS"), (1.43, "FAIL")))
@@ -108,3 +110,41 @@ def test_balance_power_requires_complete_rating():
     resistor = spec.series_sharing[0].dc_balancing[0]
     with pytest.raises(ValidationError, match="Balancing power requires"):
         type(resistor).model_validate({**resistor.model_dump(), "allowable_power_w": 1})
+
+
+def balanced_voltage_stack(allowance):
+    spec, observed = balanced_stack(24)
+    group = spec.series_sharing[0]
+    upper = group.dc_balancing[0].model_copy(
+        update={
+            "allowable_voltage_v": allowance,
+            "maximum_voltage_utilization": 0.8,
+            "voltage_rating_basis": "Synthetic working voltage",
+        }
+    )
+    group = group.model_copy(update={"dc_balancing": (upper, group.dc_balancing[1])})
+    requirements = tuple(
+        item.model_copy(update={"rated_working_voltage_v": 24}) for item in spec.requirements
+    )
+    return spec.model_copy(
+        update={"series_sharing": (group,), "requirements": requirements}
+    ), observed
+
+
+@pytest.mark.parametrize(("allowance", "expected"), ((20, "PASS"), (19, "FAIL")))
+def test_balance_voltage_uses_worst_case_resistance(allowance, expected):
+    spec, observed = balanced_voltage_stack(allowance)
+    check = next(
+        c
+        for c in component_voltage_rating_checks(spec, observed)
+        if c.id == "capacitor-series/stack/upper/balance-voltage"
+    )
+    assert check.status == expected
+    assert check.observed == pytest.approx(16)
+
+
+def test_balance_voltage_requires_complete_rating():
+    spec, _ = balanced_stack()
+    resistor = spec.series_sharing[0].dc_balancing[0]
+    with pytest.raises(ValidationError, match="Balancing voltage requires"):
+        type(resistor).model_validate({**resistor.model_dump(), "allowable_voltage_v": 20})

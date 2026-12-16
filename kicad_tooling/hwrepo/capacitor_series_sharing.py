@@ -5,6 +5,7 @@ from math import isfinite
 from .capacitor_dc_balancing import (
     balancing_evidence_matches,
     balancing_power_checks,
+    balancing_voltage_checks,
     dc_balancing_checks,
 )
 from .component_rating_models import ComponentVoltageRatingAnalysis
@@ -50,6 +51,7 @@ def series_sharing_checks(
         )
         checks.extend(dc_balancing_checks(group, by_id, unbranched and members_verified))
         checks.extend(balancing_power_checks(group, unbranched and members_verified))
+        checks.extend(balancing_voltage_checks(group, unbranched and members_verified))
         for member in group.members:
             check_id = f"capacitor-series/{group.id}/{member.requirement_id}/voltage"
             if not unbranched or not members_verified:

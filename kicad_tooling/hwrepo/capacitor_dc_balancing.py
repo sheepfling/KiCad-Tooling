@@ -3,12 +3,24 @@
 from fractions import Fraction
 from math import isfinite
 
-from .capacitor_series_models import SeriesCapacitorSharing
+from .capacitor_series_models import SeriesCapacitorBalanceResistor, SeriesCapacitorSharing
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
 from .rating_utilization import exact_measure
+
+
+def balance_voltage_bound(
+    group: SeriesCapacitorSharing, resistor: SeriesCapacitorBalanceResistor
+) -> Fraction:
+    own = exact_measure(resistor.maximum_ohms)
+    others = sum(
+        exact_measure(item.minimum_ohms)
+        for item in group.dc_balancing
+        if item.reference != resistor.reference
+    )
+    return exact_measure(group.maximum_stack_voltage_v) * own / (own + others)
 
 
 def balancing_evidence_matches(group: SeriesCapacitorSharing, observed: NetlistContract) -> bool:
@@ -54,13 +66,7 @@ def dc_balancing_checks(
                 )
             )
             continue
-        own = exact_measure(resistor.maximum_ohms)
-        others = sum(
-            exact_measure(item.minimum_ohms)
-            for item in group.dc_balancing
-            if item.reference != resistor.reference
-        )
-        stress = exact_measure(group.maximum_stack_voltage_v) * own / (own + others)
+        stress = balance_voltage_bound(group, resistor)
         rating = requirements[resistor.requirement_id.casefold()]
         limit = exact_measure(
             rating.derated_allowable_voltage_v or rating.rated_working_voltage_v
@@ -76,6 +82,47 @@ def dc_balancing_checks(
                 detail=(
                     f"Ideal DC sharing bounds {rating.reference} at {display:.6g} V. "
                     f"Resistance: {resistor.basis}. Negligible leakage: {resistor.negligible_leakage_basis}."
+                ),
+                observed=display if isfinite(display) else None,
+                unit="V",
+            )
+        )
+    return tuple(checks)
+
+
+def balancing_voltage_checks(
+    group: SeriesCapacitorSharing, applicable: bool
+) -> tuple[ElectricalCheck, ...]:
+    checks: list[ElectricalCheck] = []
+    for resistor in group.dc_balancing:
+        if resistor.allowable_voltage_v is None or resistor.maximum_voltage_utilization is None:
+            continue
+        check_id = f"capacitor-series/{group.id}/{resistor.requirement_id}/balance-voltage"
+        if not applicable:
+            checks.append(
+                ElectricalCheck(
+                    id=check_id,
+                    status="NOT_APPLICABLE",
+                    detail="Native balancing evidence differs.",
+                )
+            )
+            continue
+        stress = balance_voltage_bound(group, resistor)
+        limit = exact_measure(resistor.allowable_voltage_v) * exact_measure(
+            resistor.maximum_voltage_utilization
+        )
+        try:
+            display = float(stress)
+        except OverflowError:
+            display = float("inf")
+        checks.append(
+            ElectricalCheck(
+                id=check_id,
+                status="PASS" if stress <= limit else "FAIL",
+                detail=(
+                    f"DC balancing voltage for {resistor.reference} is {display:.6g} V versus reviewed "
+                    f"{resistor.allowable_voltage_v:g} V allowance at utilization {resistor.maximum_voltage_utilization:g}. "
+                    f"Basis: {resistor.voltage_rating_basis}."
                 ),
                 observed=display if isfinite(display) else None,
                 unit="V",

@@ -8734,13 +8734,17 @@ For a DC divider review, `dc_balancing` may declare one exact `Device:R`
 resistor across each capacitor, with pin/net pairs, resistance bounds and a
 reviewed negligible-leakage basis. The DC check uses the member's maximum
 resistance and the other members' minimum resistances. This model assumes
-negligible leakage and no midpoint loads. It does not assess resistor power,
-voltage rating, or transient interaction with the balancing network.
+negligible leakage and no midpoint loads. It does not assess transient
+interaction with the balancing network.
 Optionally provide `allowable_power_w`, `maximum_power_utilization` and
 `power_rating_basis` together for each balancing resistor. The DC power
 check maximizes dissipation over the reviewed resistance intervals, using
 the other resistors' minimum values. It assumes the same negligible leakage
 and unbranched divider conditions as the DC voltage check.
+Optionally provide `allowable_voltage_v`, `maximum_voltage_utilization` and
+`voltage_rating_basis` together to compare each resistor's worst-case DC
+voltage with its reviewed working-voltage limit. Transient resistor stress and
+manufacturer pulse ratings require separate evidence.
 
 ```json
 {

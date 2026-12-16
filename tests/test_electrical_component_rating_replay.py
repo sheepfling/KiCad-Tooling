@@ -12,7 +12,11 @@ from tests.electrical_evidence_support import (
     electrical_evidence_workspace as _electrical_evidence_workspace_fixture,  # noqa: F401
 )
 from tests.electrical_parity_support import contract_netlist_xml
-from tests.test_capacitor_dc_balancing import balanced_power_stack, balanced_stack
+from tests.test_capacitor_dc_balancing import (
+    balanced_power_stack,
+    balanced_stack,
+    balanced_voltage_stack,
+)
 from tests.test_capacitor_series_sharing import series_netlist, series_spec
 from tests.test_component_charging_envelope import charging
 from tests.test_component_constant_power_hold_up import constant_power
@@ -281,6 +285,24 @@ def test_capacitor_balance_power_is_replayed(
     )
     workspace.verify()
     ids = ("capacitor-series/stack/upper/balance-power",)
+    checks = {check.id: check for check in report.checks}
+    assert all(checks[check_id].status == "PASS" for check_id in ids)
+    reject_omitted_electrical_checks(workspace, ids)
+
+
+def test_capacitor_balance_voltage_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    spec, observed = balanced_voltage_stack(20)
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec,
+        netlist_xml=contract_netlist_xml(observed),
+        output_name="balance-voltage-replay",
+    )
+    workspace.verify()
+    ids = ("capacitor-series/stack/upper/balance-voltage",)
     checks = {check.id: check for check in report.checks}
     assert all(checks[check_id].status == "PASS" for check_id in ids)
     reject_omitted_electrical_checks(workspace, ids)
