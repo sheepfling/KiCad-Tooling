@@ -12,6 +12,7 @@ from .design_lint_pcb_required_fitted_reference_report import (
     validate_required_fitted_reference_findings,
 )
 from .design_lint_report_rc_filter_validation import validate_rc_filter_findings
+from .design_lint_report_regulator_validation import validate_regulator_feedback_findings
 from .design_lint_report_return_distribution_validation import validate_return_distribution_findings
 from .design_lint_thermal_via_report import validate_thermal_via_findings
 from .external_protection_models import (
@@ -103,11 +104,6 @@ def validate_source_bound_evidence(
                 "oscillator.crystal_load_network_mismatch",
             ),
             (
-                "Regulator feedback",
-                regulator_feedback_coverage,
-                "power.regulator_feedback_mismatch",
-            ),
-            (
                 "Signal divider",
                 signal_divider_coverage,
                 "interface.signal_divider_input_range_mismatch",
@@ -118,6 +114,7 @@ def validate_source_bound_evidence(
                 _require_coverage_finding_count(name, rule_id, expected_count, findings)
     if findings_complete:
         validate_rc_filter_findings(rc_filter_coverage, findings)
+        validate_regulator_feedback_findings(regulator_feedback_coverage, findings)
     distribution = connector_return_distribution
     if findings_complete:
         validate_return_distribution_findings(distribution, findings)

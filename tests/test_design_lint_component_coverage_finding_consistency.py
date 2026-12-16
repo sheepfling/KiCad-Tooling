@@ -11,7 +11,6 @@ from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from tests.design_lint_evidence_fixtures import (
     crystal_coverage,
     external_protection_coverage,
-    regulator_coverage,
 )
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
@@ -77,11 +76,6 @@ def test_external_protection_mismatch_rows_reconcile_with_a_complete_finding_lis
             "crystal_network_coverage",
             crystal_coverage(_REPORT_NETLIST_HASH),
             "oscillator.crystal_load_network_mismatch",
-        ),
-        (
-            "regulator_feedback_coverage",
-            regulator_coverage(_REPORT_NETLIST_HASH),
-            "power.regulator_feedback_mismatch",
         ),
     ),
 )
