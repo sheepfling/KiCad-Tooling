@@ -796,7 +796,10 @@ standalone parity work when it closes a demonstrated feature regression.
   control cases passed on KiCad 10.0.0 and 10.0.5. The synthetic netlist
   adapter now preserves DNP and missing pin metadata so project-gate evidence
   exercises the same controls as the typed predicate. Hosted acceptance is
-  pending tag publication.
+  passed: tag `v0.5.3rc1394` succeeded in GitHub Actions run **#1870** for tag
+  scope resolution, the focused gate, and installed-wheel verification
+  against a separate public project checkout. Package and preview jobs were
+  skipped under prerelease policy.
 - **LINT-529 local gate acceptance passed (2026-12-15) — Carry generic
   component peer assignment-outlier review through project gates.** The
   existing `component.generic_peer_pin_assignment_outlier` heuristic remains
@@ -28604,7 +28607,10 @@ acceptance threads while new lint features proceed:
   architecture, and catalog slice passed **30 tests**. The rule plus
   `rule_gate_integrity` selector passed **131 tests** with **9,653
   deselected**, including exact native fault/control fixtures on KiCad 10.0.0
-  and 10.0.5. Hosted acceptance is pending tag publication.
+  and 10.0.5. GitHub Actions tag `v0.5.3rc1394` passed in run **#1870**,
+  including scope resolution, the focused gate, and installed-wheel
+  verification against a separate public project checkout. Package and
+  preview jobs were skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="component.same_voltage_power_inputs_split")`
   with `design_lint`, `component_lint`, and `power_lint`; set
