@@ -28735,6 +28735,49 @@ acceptance threads while new lint features proceed:
   included. Gate netlists are synthetic, and the public template is only
   disposable scaffolding.
 
+## LINT-538 — Carry open-drain control pull-up review through project gates
+
+- **Priority and status:** P1 source-bound project-gate coverage for the
+  existing `power.open_drain_control_input_pullup_voltage_review` heuristic.
+  Its predicate and default REVIEW policy remain unchanged.
+- **Coverage gap:** The check already has synthetic fault/control, CLI/MCP
+  parity, and exact-version native fixtures, but no `verify` or `check_all`
+  regression showed that the project's policy and the current normalized
+  native netlist reached the project report together.
+- **Change:** Exercise both gates against a fitted open-collector output,
+  recognized reset input, visible fitted resistor path, and mismatched
+  positive voltage labels. Assert REVIEW by default and project REVIEW, BLOCK,
+  OFF, and exact-fingerprint ignore decisions. Keep equal-label, DNP pull-up,
+  ambiguous multiple-rail, open-emitter, unsupported input role, incomplete
+  pin-inventory, and unparsed-label controls quiet. Bind each report to the
+  exact public-template `contract.json` digest and the synthetic netlist digest.
+  Add native-fixture tag enforcement, catalog references, and selector
+  architecture coverage.
+- **Interpretation and limits:** Voltage tokens parsed from rail names are
+  review clues, not measurements or device limits. A mismatch does not prove
+  incompatibility or require level translation. The check does not validate
+  receiver VIH, absolute maximum, sequencing, transients, resistor adequacy,
+  internal or external bias, PCB continuity, or fitted hardware. Without the
+  bounded open-collector/control-input topology and visible single-rail
+  resistor evidence, it stays quiet.
+- **Fixtures:** Gate inputs reuse tooling-owned synthetic netlist builders.
+  Exact KiCad 10.0.0 and 10.0.5 schematic fault/control exports remain under
+  `tests/fixtures/design_lint/open-drain-control-voltage-native/`; the public
+  KiCad-Test checkout is disposable scaffolding. No proprietary project source
+  or expectation is used.
+- **Verification (local, 2026-12-15):** The new project-gate module passed
+  **26 tests**. The focused rule and `rule_gate_integrity` selector passed
+  **225 tests**, with **2 native tests skipped** and **9,741 deselected**; the
+  exact Docker native fault/control lane then passed **2 tests** on KiCad
+  **10.0.0** and **10.0.5**. Catalog/reachability, parity, and selector
+  architecture coverage were included. Ruff lint/format, `mdrepo`, Rumdl,
+  JSON parsing, and `git diff --check` passed.
+- **Selection:** Set `KICAD_TEMPLATE_ROOT` to the separate public KiCad-Test
+  checkout and `KICAD_RUN_NATIVE_OPEN_DRAIN_CONTROL_VOLTAGE_FIXTURES=1` for the
+  pinned Docker fixture lane. Select
+  `design_lint_rule(rule_id="power.open_drain_control_input_pullup_voltage_review")`
+  with `design_lint`, `interface_lint`, `power_lint`, and `rule_gate_integrity`.
+
 ## LINT-537 — Carry mapped regulator feedback requirements through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing
