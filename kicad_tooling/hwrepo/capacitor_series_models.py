@@ -67,9 +67,17 @@ class SeriesCapacitorBalanceResistor(StrictModel):
     maximum_ohms: ElectricalPositive
     basis: NonEmptyText
     negligible_leakage_basis: NonEmptyText
+    allowable_power_w: ElectricalPositive | None = None
+    power_rating_basis: NonEmptyText | None = None
+    maximum_power_utilization: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] | None = (
+        None
+    )
 
     @model_validator(mode="after")
     def valid_resistor(self) -> "SeriesCapacitorBalanceResistor":
+        power = (self.allowable_power_w, self.power_rating_basis, self.maximum_power_utilization)
+        if any(value is not None for value in power) and any(value is None for value in power):
+            raise ValueError("Balancing power requires allowance, utilization and rating basis")
         if self.expected_symbol.casefold() != "device:r":
             raise ValueError("DC balancing requires the exact Device:R symbol")
         if self.nets[0] == self.nets[1]:

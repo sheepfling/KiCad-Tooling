@@ -8736,6 +8736,11 @@ reviewed negligible-leakage basis. The DC check uses the member's maximum
 resistance and the other members' minimum resistances. This model assumes
 negligible leakage and no midpoint loads. It does not assess resistor power,
 voltage rating, or transient interaction with the balancing network.
+Optionally provide `allowable_power_w`, `maximum_power_utilization` and
+`power_rating_basis` together for each balancing resistor. The DC power
+check maximizes dissipation over the reviewed resistance intervals, using
+the other resistors' minimum values. It assumes the same negligible leakage
+and unbranched divider conditions as the DC voltage check.
 
 ```json
 {

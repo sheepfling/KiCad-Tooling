@@ -180,5 +180,39 @@ def verify_capacitor_balancing(
             normalized_netlist_sha256=normalized,
             sharing_status=status,
         )
+    for case, allowance, expected in (("control", 1.44, "PASS"), ("fault", 1.43, "FAIL")):
+        upper = resistors[0].model_copy(
+            update={
+                "allowable_power_w": allowance,
+                "maximum_power_utilization": 1,
+                "power_rating_basis": "Synthetic derated power",
+            }
+        )
+        group = SeriesCapacitorSharing(
+            id="stack",
+            members=members,
+            maximum_stack_voltage_v=24,
+            basis="Synthetic ideal stack",
+            dc_balancing=(upper, resistors[1]),
+        )
+        checks = component_voltage_rating_checks(
+            ComponentVoltageRatingAnalysis(
+                basis="Synthetic DC power", requirements=requirements, series_sharing=(group,)
+            ),
+            observed,
+        )
+        power = next(c for c in checks if c.id == "capacitor-series/stack/upper/balance-power")
+        if power.status != expected or power.observed != 1.44:
+            raise ValueError("Native balancing power did not match the expected limit")
+        log.event(
+            f"capacitor-balance-power-fixture/{case}",
+            "PASS",
+            project=context.project,
+            kicad_version=context.config.kicad_version,
+            image=context.pinned,
+            fixture_sha256=fixture_hash,
+            normalized_netlist_sha256=normalized,
+            power_status=power.status,
+        )
     if digest(fixture) != fixture_hash:
         raise ValueError("Native balancing fixture changed during export")

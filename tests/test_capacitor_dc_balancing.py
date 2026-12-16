@@ -75,3 +75,36 @@ def test_missing_or_changed_balance_resistor_blocks_topology():
     group = spec.series_sharing[0]
     with pytest.raises(ValidationError, match="one resistor per"):
         type(group).model_validate({**group.model_dump(), "dc_balancing": group.dc_balancing[:1]})
+
+
+def balanced_power_stack(allowance):
+    spec, observed = balanced_stack(24)
+    group = spec.series_sharing[0]
+    resistor = group.dc_balancing[0].model_copy(
+        update={
+            "allowable_power_w": allowance,
+            "maximum_power_utilization": 1,
+            "power_rating_basis": "Synthetic derated power",
+        }
+    )
+    group = group.model_copy(update={"dc_balancing": (resistor, group.dc_balancing[1])})
+    requirements = tuple(
+        item.model_copy(update={"rated_working_voltage_v": 24}) for item in spec.requirements
+    )
+    return spec.model_copy(update={"series_sharing": (group,), "requirements": requirements}), observed
+
+
+@pytest.mark.parametrize(("allowance", "expected"), ((1.44, "PASS"), (1.43, "FAIL")))
+def test_balance_power_uses_worst_case_resistance(allowance, expected):
+    spec, observed = balanced_power_stack(allowance)
+    checks = component_voltage_rating_checks(spec, observed)
+    check = next(c for c in checks if c.id.endswith("/upper/balance-power"))
+    assert check.status == expected
+    assert check.observed == pytest.approx(1.44)
+
+
+def test_balance_power_requires_complete_rating():
+    spec, _ = balanced_stack()
+    resistor = spec.series_sharing[0].dc_balancing[0]
+    with pytest.raises(ValidationError, match="Balancing power requires"):
+        type(resistor).model_validate({**resistor.model_dump(), "allowable_power_w": 1})

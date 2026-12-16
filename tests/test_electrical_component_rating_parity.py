@@ -11,7 +11,7 @@ from kicad_tooling.hwrepo.mosfet_stress_models import (
     MosfetVoltageInterval,
 )
 from tests.electrical_parity_support import parity_harness  # noqa: F401
-from tests.test_capacitor_dc_balancing import balanced_stack
+from tests.test_capacitor_dc_balancing import balanced_power_stack, balanced_stack
 from tests.test_capacitor_series_sharing import series_netlist, series_spec
 from tests.test_component_charging_envelope import charging
 from tests.test_component_constant_power_hold_up import constant_power
@@ -207,6 +207,23 @@ def test_capacitor_dc_balancing_matches_cli_and_mcp(parity) -> None:
             assert (
                 next(
                     c for c in report.checks if c.id == "capacitor-series/stack/upper/dc-voltage"
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
+def test_capacitor_balance_power_matches_cli_and_mcp(parity) -> None:
+    async def run():
+        parity.configured()
+        for allowance, expected in ((1.44, "PASS"), (1.43, "FAIL")):
+            spec, observed = balanced_power_stack(allowance)
+            parity.install_netlist_contract(observed, {"component_voltage_ratings": spec})
+            report, _, _ = await parity.analyze_electrical(f"balance-power-{expected.lower()}")
+            assert (
+                next(
+                    c for c in report.checks if c.id == "capacitor-series/stack/upper/balance-power"
                 ).status
                 == expected
             )

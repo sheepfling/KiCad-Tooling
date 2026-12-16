@@ -1,5 +1,6 @@
 """Check ideal DC resistor-divider sharing across a capacitor stack."""
 
+from fractions import Fraction
 from math import isfinite
 
 from .capacitor_series_models import SeriesCapacitorSharing
@@ -78,6 +79,58 @@ def dc_balancing_checks(
                 ),
                 observed=display if isfinite(display) else None,
                 unit="V",
+            )
+        )
+    return tuple(checks)
+
+
+def balancing_power_checks(
+    group: SeriesCapacitorSharing, applicable: bool
+) -> tuple[ElectricalCheck, ...]:
+    """Bound resistor dissipation over independent resistance intervals."""
+    checks: list[ElectricalCheck] = []
+    for resistor in group.dc_balancing:
+        if resistor.allowable_power_w is None or resistor.maximum_power_utilization is None:
+            continue
+        check_id = f"capacitor-series/{group.id}/{resistor.requirement_id}/balance-power"
+        if not applicable:
+            checks.append(
+                ElectricalCheck(
+                    id=check_id,
+                    status="NOT_APPLICABLE",
+                    detail="Native balancing evidence differs.",
+                )
+            )
+            continue
+        others = sum(
+            exact_measure(item.minimum_ohms)
+            for item in group.dc_balancing
+            if item.reference != resistor.reference
+        )
+        own = min(
+            max(others, exact_measure(resistor.minimum_ohms)), exact_measure(resistor.maximum_ohms)
+        )
+        power: Fraction = (
+            exact_measure(group.maximum_stack_voltage_v) ** 2 * own / (own + others) ** 2
+        )
+        limit = exact_measure(resistor.allowable_power_w) * exact_measure(
+            resistor.maximum_power_utilization
+        )
+        try:
+            display = float(power)
+        except OverflowError:
+            display = float("inf")
+        checks.append(
+            ElectricalCheck(
+                id=check_id,
+                status="PASS" if power <= limit else "FAIL",
+                detail=(
+                    f"DC balancing dissipation for {resistor.reference} at {display:.6g} W versus reviewed "
+                    f"{resistor.allowable_power_w:g} W allowance at utilization {resistor.maximum_power_utilization:g}. "
+                    f"Basis: {resistor.power_rating_basis}."
+                ),
+                observed=display if isfinite(display) else None,
+                unit="W",
             )
         )
     return tuple(checks)
