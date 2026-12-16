@@ -4,6 +4,7 @@ from decimal import Decimal
 from fractions import Fraction
 
 from .connector_contact_rating_models import ConnectorContactRatingRequirement
+from .connector_parallel_current import parallel_contact_current_check
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import fractional_rating_utilization, utilization_text
 
@@ -23,6 +24,14 @@ def contact_group_checks(
                     detail="Group current was not compared because a contact assignment differs.",
                 )
             )
+            if group.required_parallel_current_a is not None:
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{base}/group-{group.id}/parallel-demand",
+                        status="NOT_APPLICABLE",
+                        detail="Parallel demand was not compared because a contact assignment differs.",
+                    )
+                )
             continue
         total = sum(
             (
@@ -50,4 +59,12 @@ def contact_group_checks(
                 unit="fraction",
             )
         )
+        if group.required_parallel_current_a is not None:
+            checks.append(
+                parallel_contact_current_check(
+                    group,
+                    tuple(contacts[ref.casefold()] for ref in group.contact_ids),
+                    f"{base}/group-{group.id}/parallel-demand",
+                )
+            )
     return tuple(checks)

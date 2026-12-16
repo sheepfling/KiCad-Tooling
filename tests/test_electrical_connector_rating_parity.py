@@ -72,6 +72,40 @@ async def _run_connector_contact_rating_parity(parity) -> None:
             == expected
         )
 
+    for demand, expected in ((1.6, "PASS"), (1.61, "FAIL")):
+        spec = requirement(
+            contacts=(
+                contact(id="a", maximum_expected_current_a=0.8),
+                contact(
+                    id="b",
+                    pin_number="2",
+                    expected_function="GND",
+                    expected_net="VBUS",
+                    maximum_expected_current_a=0.8,
+                ),
+            )
+        )
+        # The second contact's native net must match the explicitly parallel rail.
+        parallel_observed = observed.model_copy(update={"nets": {"VBUS": ("J1.1", "J1.2")}})
+        limit = group().model_copy(
+            update={
+                "required_parallel_current_a": demand,
+                "parallel_current_basis": "Synthetic parallel rail load",
+            }
+        )
+        entry = spec.requirements[0].model_copy(update={"current_groups": (limit,)})
+        parity.install_netlist_contract(
+            parallel_observed,
+            {"connector_contact_ratings": spec.model_copy(update={"requirements": (entry,)})},
+        )
+        report, _, code = await parity.analyze_electrical(f"parallel-demand-{expected.lower()}")
+        assert code == (0 if expected == "PASS" else 1)
+        checks = {row.id: row for row in report.checks}
+        assert (
+            checks["connector-contact-rating/host-connector/group-bank/parallel-demand"].status
+            == expected
+        )
+
 
 def test_connector_contact_rating_requirement_matches_cli_and_mcp(parity) -> None:
     asyncio.run(_run_connector_contact_rating_parity(parity))

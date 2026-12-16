@@ -53,9 +53,13 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
     rating_conditions: NonEmptyText
     derating_basis: NonEmptyText
     load_basis: NonEmptyText
+    required_parallel_current_a: ElectricalPositive | None = None
+    parallel_current_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def unique_contacts(self) -> ConnectorContactGroupCurrentLimit:
+        if (self.required_parallel_current_a is None) != (self.parallel_current_basis is None):
+            raise ValueError("Parallel current and its reviewed basis must be supplied together")
         if self.allowable_total_current_a > self.rated_total_current_a:
             raise ValueError("Allowable group current cannot exceed the source-rated total current")
         if len({item.casefold() for item in self.contact_ids}) != len(self.contact_ids):
@@ -97,6 +101,14 @@ class ConnectorContactRatingRequirement(StrictModel):
             for contact in group.contact_ids
         ):
             raise ValueError("Current groups must reference declared contact IDs")
+        by_id = {contact.id.casefold(): contact for contact in self.contacts}
+        for group in self.current_groups:
+            if (
+                group.required_parallel_current_a is not None
+                and len({by_id[contact.casefold()].expected_net for contact in group.contact_ids})
+                != 1
+            ):
+                raise ValueError("Parallel current group contacts must share one exact net")
         return self
 
 

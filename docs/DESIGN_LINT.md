@@ -8927,6 +8927,13 @@ when individual maxima cannot occur simultaneously. Group membership and the
 applicable rating conditions require project review. A mismatched connector
 or group contact assignment leaves the group comparison `NOT_APPLICABLE`.
 
+For contacts explicitly assigned to the same net, a group can also declare
+`required_parallel_current_a` and `parallel_current_basis` together. The
+required load must fit the sum of each contact's smaller authored maximum
+current and derated allowance times its utilization limit. The check provides
+a necessary envelope only. Unequal current sharing and simultaneous loading
+require independent review.
+
 This contract does not calculate contact rating, derating, current sharing,
 wire or cable limits, PCB track/plane/via capacity, physical continuity, or
 temperature rise. It cannot prove the assembly follows the cited datasheet
