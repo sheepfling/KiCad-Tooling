@@ -9201,7 +9201,9 @@ It defaults to false and avoids duplicate findings for explicitly forbidden
 references. It requires two assigned native pins numbered 1 and 2. Unknown
 values and custom symbols are outside this check. Set
 `low_resistance_bypass_max_parts` to 2 or 3 to also review simple resistor
-chains with total resistance at most 1 ohm. The default is 1. Chains may use
+chains with total resistance at most 1 ohm. The default is one part. Set
+`low_resistance_bypass_max_ohms` to a stricter limit between 0 and 1 ohm.
+Chains may use
 intermediate nets; paths through mapped components are excluded. A named
 forbidden part can still appear in a multi-part chain; only duplicate direct
 findings are suppressed.

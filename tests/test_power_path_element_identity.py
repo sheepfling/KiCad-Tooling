@@ -62,6 +62,7 @@ def test_unconstrained_element_identity_preserves_legacy_digest_and_behavior():
         path.pop("forbidden_bypass_references")
         path.pop("review_low_resistance_bypass")
         path.pop("low_resistance_bypass_max_parts")
+        path.pop("low_resistance_bypass_max_ohms")
         path["start"].pop("value")
         path["end"].pop("value")
         for element in path["elements"]:

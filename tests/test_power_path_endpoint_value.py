@@ -46,6 +46,7 @@ def test_unset_endpoint_values_preserve_legacy_digest():
         path.pop("forbidden_bypass_references")
         path.pop("review_low_resistance_bypass")
         path.pop("low_resistance_bypass_max_parts")
+        path.pop("low_resistance_bypass_max_ohms")
         path["start"].pop("value")
         path["end"].pop("value")
         for element in path["elements"]:

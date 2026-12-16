@@ -31,12 +31,16 @@ def low_resistance_bypass_issues(
         if resistor.reference.casefold() not in excluded
         and observed.component_symbols.get(resistor.reference) == "Device:R"
         and set(observed.component_pin_numbers.get(resistor.reference, ())) == {"1", "2"}
-        and resistor.resistance_ohms <= 1.0
+        and resistor.resistance_ohms <= path.low_resistance_bypass_max_ohms
     )
     issues: list[str] = []
     for first, second in sorted(tuple(sorted(span)) for span in spans):
         for chain in low_resistance_chains(
-            eligible, first, second, path.low_resistance_bypass_max_parts
+            eligible,
+            first,
+            second,
+            path.low_resistance_bypass_max_parts,
+            path.low_resistance_bypass_max_ohms,
         ):
             if len(chain.references) == 1:
                 if chain.references[0].casefold() in explicitly_forbidden:

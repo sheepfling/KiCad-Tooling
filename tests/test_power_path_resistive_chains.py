@@ -73,3 +73,51 @@ def test_named_part_can_still_participate_in_a_multi_part_bypass():
     mapping = mapping.model_copy(update={"paths": (path,)})
     (mismatch,) = power_path_mismatches(mapping, chain_netlist())
     assert any("R9 → R10 is a 1 ohm resistor chain" in issue for issue in mismatch.issues)
+
+
+def test_three_part_chain_and_order_are_bounded():
+    observed = chain_netlist("0R4")
+    nets = dict(observed.nets)
+    nets["MID"] = ("R9.2", "R11.1")
+    nets["MID2"] = ("R11.2", "R10.1")
+    components = dict(observed.components)
+    components["R9"] = components["R9"].model_copy(update={"value": "0R3"})
+    components["R11"] = components["R9"]
+    observed = observed.model_copy(
+        update={
+            "nets": nets,
+            "components": components,
+            "component_symbols": {**observed.component_symbols, "R11": "Device:R"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "R11": ("1", "2")},
+        }
+    )
+    assert not power_path_mismatches(chain_map(2), observed)
+    (expected,) = power_path_mismatches(chain_map(3), observed)
+    assert expected.issues == (
+        "R9 → R11 → R10 is a 1 ohm resistor chain across VIN and VLOAD; review possible series-path bypass",
+    )
+    reordered = observed.model_copy(
+        update={
+            "nets": dict(reversed(tuple(nets.items()))),
+            "components": dict(reversed(tuple(components.items()))),
+        }
+    )
+    assert power_path_mismatches(chain_map(3), reordered) == (expected,)
+
+
+@pytest.mark.parametrize("limit, expected", ((0.9, False), (1.0, True), (0.0, False)))
+def test_project_resistance_limit_applies_to_total(limit, expected):
+    mapping = chain_map()
+    path = mapping.paths[0].model_copy(update={"low_resistance_bypass_max_ohms": limit})
+    mapping = mapping.model_copy(update={"paths": (path,)})
+    assert bool(power_path_mismatches(mapping, chain_netlist())) == expected
+
+
+def test_nonfinite_and_excessive_resistance_limits_rejected():
+    import json
+
+    raw = chain_map().model_dump(mode="json")
+    for value in (-1, 1.01, "NaN", "Infinity"):
+        raw["paths"][0]["low_resistance_bypass_max_ohms"] = value
+        with pytest.raises(ValidationError):
+            PowerPathMap.model_validate_json(json.dumps(raw))

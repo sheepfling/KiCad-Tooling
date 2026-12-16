@@ -13,7 +13,11 @@ class ResistiveChain:
 
 
 def low_resistance_chains(
-    resistors: tuple[DirectResistor, ...], first: str, second: str, max_parts: int
+    resistors: tuple[DirectResistor, ...],
+    first: str,
+    second: str,
+    max_parts: int,
+    max_ohms: float = 1.0,
 ) -> Iterator[ResistiveChain]:
     """Yield simple paths with total resistance at most one ohm, in stable order."""
     edges: dict[str, list[tuple[str, DirectResistor]]] = {}
@@ -30,7 +34,7 @@ def low_resistance_chains(
             return
         for neighbor, resistor in edges.get(net, ()):
             resistance = total + resistor.resistance_ohms
-            if neighbor in seen or resistance > 1.0:
+            if neighbor in seen or resistance > max_ohms:
                 continue
             next_refs = (*refs, resistor.reference)
             if neighbor == second:

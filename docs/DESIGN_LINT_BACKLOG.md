@@ -28805,6 +28805,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-558 — Configure the total resistance ceiling for bypass review
+
+- **Change:** Projects can tighten the opt-in chain's total resistance limit
+  from the default 1 ohm down to zero. Nonfinite, negative and higher limits
+  are rejected. Default maps retain their previous digest.
+- **Verification:** Synthetic three-part, ordering, threshold and validation
+  controls cover the bounded search. Existing native lanes cover the default.
+
 ## LINT-557 — Retain named parts in multi-part bypass searches
 
 - **Change:** Suppress duplicate direct reports for explicitly forbidden
