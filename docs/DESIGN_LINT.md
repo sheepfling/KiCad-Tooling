@@ -9462,6 +9462,10 @@ on recognized supply functions also request review. Unmapped ICs and
 unrecognized functions remain outside this heuristic. A supply name alone cannot
 establish a decoupling requirement.
 
+When schematic and PCB decoupling maps are both configured, shared component
+footprints and pad-to-net declarations must agree. Contradictions are rejected
+as invalid policy. The maps may cover different subsets of components.
+
 Set `review_all_ics` on the map to also review fitted numeric U/IC references
 absent from the map. Add `excluded_ics` entries with `reference`,
 `expected_symbol`, `expected_footprint`, at least one of `expected_value` and

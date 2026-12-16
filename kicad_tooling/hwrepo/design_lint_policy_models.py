@@ -14,6 +14,7 @@ from .crystal_network_models import CrystalNetworkMap
 from .design_lint_finding_models import DesignLintIgnore, DesignLintRuleOverride
 from .external_protection_models import ExternalProtectionMap
 from .i2c_address_models import I2cAddressMap
+from .ic_decoupling_map_consistency import validate_decoupling_map_consistency
 from .ic_decoupling_models import IcDecouplingMap
 from .led_current_models import LedCurrentMap
 from .model_primitives import StrictModel
@@ -109,6 +110,7 @@ class DesignLintPolicy(StrictModel):
 
     @model_validator(mode="after")
     def unique_decisions(self) -> DesignLintPolicy:
+        validate_decoupling_map_consistency(self.ic_decoupling_map, self.pcb_decoupling_map)
         if len({item.rule_id for item in self.rules}) != len(self.rules):
             raise ValueError("design_lint rule overrides must be unique")
         if len({item.fingerprint for item in self.ignores}) != len(self.ignores):
