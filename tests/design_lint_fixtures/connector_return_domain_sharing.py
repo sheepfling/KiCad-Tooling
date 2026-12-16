@@ -9,12 +9,11 @@ from tests.design_lint_fixtures.connector_coverage import (
 )
 
 
-def return_domain_fixture(common=True, same_domain=False):
-    observed = connector_supply_role_netlist(common_supply=common)
+def return_domain_catalog(same_domain=False):
     interfaces = connector_supply_role_catalog(
         serial_voltage_domain="signal-return" if same_domain else "chassis-return"
     )
-    interfaces = {
+    return {
         key: item.model_copy(
             update={
                 "pins": tuple(
@@ -32,6 +31,11 @@ def return_domain_fixture(common=True, same_domain=False):
         )
         for key, item in interfaces.items()
     }
+
+
+def return_domain_fixture(common=True, same_domain=False):
+    observed = connector_supply_role_netlist(common_supply=common)
+    interfaces = return_domain_catalog(same_domain=same_domain)
     coverage = evaluate(
         observed,
         tuple(interfaces),

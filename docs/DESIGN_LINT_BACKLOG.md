@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-583 — Carry mapped return-domain review through project gates
+
+- **Change:** Verify current netlist, policy and interface catalog digests in
+  both project gates. Exercise review, block, off and exact-fingerprint ignore.
+- **Verification:** Synthetic fault and valid controls cover both gate paths.
+
 ## LINT-581 — Review distinct mapped return domains on one net
 
 - **Change:** Review fitted, source-matched connector returns assigned to one

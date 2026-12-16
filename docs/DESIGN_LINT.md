@@ -2131,10 +2131,17 @@ separate nets, shield contacts, and incomplete or stale evidence are excluded.
 The domain labels express project intent and do not establish required isolation
 or copper continuity. Review intentional bonds using the project policy.
 The rule defaults to `review` and supports the normal per-project overrides.
+Project-gate regressions bind the netlist, catalog and policy digests and
+exercise review, block, off and exact-fingerprint ignore in `verify` and
+`check_all`.
 
 ```sh
 .venv/bin/python -I -m pytest tests/test_connector_return_domain_sharing.py \
   -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.mapped_return_domains_share_net")'
+
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -m pytest \
+  tests/test_verify_connector_mapped_return_domains.py \
+  -m 'design_lint and connector_lint and evidence_lint'
 
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_ci_hosted_connector_returns.py \
