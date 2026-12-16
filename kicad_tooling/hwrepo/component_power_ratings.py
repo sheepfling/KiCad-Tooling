@@ -5,6 +5,7 @@ from __future__ import annotations
 from .component_rating_models import ComponentPowerRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .rating_utilization import rating_utilization
 
 
 def component_power_rating_checks(
@@ -110,10 +111,11 @@ def component_power_rating_checks(
             )
 
         if identity_ok and pins_ok:
-            utilization = (
-                requirement.maximum_expected_power_w / requirement.derated_allowable_power_w
+            utilization, passed = rating_utilization(
+                requirement.maximum_expected_power_w,
+                requirement.derated_allowable_power_w,
+                requirement.maximum_utilization_fraction,
             )
-            passed = utilization <= requirement.maximum_utilization_fraction
             checks.append(
                 ElectricalCheck(
                     id=f"{base}/utilization",

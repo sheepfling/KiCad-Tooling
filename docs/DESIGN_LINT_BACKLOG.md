@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-572 — Compare rating utilization at decimal boundaries
+
+- **Change:** Voltage and power rating contracts compare authored decimal
+  stress against the allowance multiplied by the inclusive utilization limit.
+- **Verification:** Exact-boundary and adjacent-fault controls cover voltage;
+  power uses the same comparator. Native rating fixtures cover both versions.
+
 ## LINT-570 — Apply authored capacitor retention factors
 
 - **Change:** A project may supply a retained capacitance fraction for each
