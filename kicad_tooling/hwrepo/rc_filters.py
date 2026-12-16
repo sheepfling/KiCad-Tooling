@@ -41,6 +41,7 @@ def _component_issues(
     expected_footprint: str,
     expected_pins: tuple[str, str],
     dnp: AbstractSet[str],
+    expected_part_id: str | None = None,
 ) -> list[str]:
     issues: list[str] = []
     component: ComponentContract | None = _lookup(observed.components, reference)
@@ -54,6 +55,10 @@ def _component_issues(
         issues.append(
             f"{reference} footprint is {component.footprint or '<empty>'}; "
             f"expected {expected_footprint}"
+        )
+    if expected_part_id is not None and component.part_id != expected_part_id:
+        issues.append(
+            f"{reference} part ID is {component.part_id or '<unknown>'}; expected {expected_part_id}"
         )
     if reference.casefold() in dnp:
         issues.append(f"{reference} is marked DNP but the mapped filter requires it fitted")
@@ -128,6 +133,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
             requirement.expected_resistor_footprint,
             (requirement.resistor_first_pin, requirement.resistor_second_pin),
             dnp,
+            requirement.expected_resistor_part_id,
         )
     )
     structural_issues.extend(
@@ -138,6 +144,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
             requirement.expected_capacitor_footprint,
             (requirement.capacitor_signal_pin, requirement.capacitor_reference_pin),
             dnp,
+            requirement.expected_capacitor_part_id,
         )
     )
 
@@ -408,6 +415,18 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
             requirement.maximum_nominal_capacitance_pf,
         ),
         pin_nets=pin_nets,
+        expected_resistor_part_id=requirement.expected_resistor_part_id,
+        expected_capacitor_part_id=requirement.expected_capacitor_part_id,
+        resistor_part_id=(
+            None
+            if requirement.expected_resistor_part_id is None or resistor is None
+            else resistor.part_id
+        ),
+        capacitor_part_id=(
+            None
+            if requirement.expected_capacitor_part_id is None or capacitor is None
+            else capacitor.part_id
+        ),
         expected_capacitor_signal_function=requirement.expected_capacitor_signal_function,
         expected_capacitor_reference_function=requirement.expected_capacitor_reference_function,
         capacitor_signal_function=(

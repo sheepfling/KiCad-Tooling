@@ -102,6 +102,13 @@ def project_rc_filter_evidence(
             if entry.loaded_corner_minimum_hz is None or entry.loaded_corner_maximum_hz is None
             else f"{entry.loaded_corner_minimum_hz:g}–{entry.loaded_corner_maximum_hz:g} Hz",
         )
+    for label, expected, observed in (
+        ("resistor", entry.expected_resistor_part_id, entry.resistor_part_id),
+        ("capacitor", entry.expected_capacitor_part_id, entry.capacitor_part_id),
+    ):
+        if expected is not None:
+            evidence[f"expected_{label}_part_id"] = (expected,)
+            evidence[f"observed_{label}_part_id"] = (observed or "unknown",)
     if entry.expected_capacitor_signal_function is not None:
         evidence["expected_capacitor_functions"] = (
             entry.expected_capacitor_signal_function,

@@ -4541,6 +4541,11 @@ the reference net. Missing or changed functions and reversed assignments make
 coverage incomplete. Omit both for nonpolar parts.
 This checks symbol metadata and does not establish physical assembly polarity.
 
+Optional `expected_resistor_part_id` and `expected_capacitor_part_id` bind
+the mapped parts to exact native `PART_ID` fields. Missing or changed IDs
+make the mapping incomplete. Omit either field when the project permits
+substitution for that component.
+
 Optionally supply `resistor_tolerance_percent`, `capacitor_tolerance_percent`,
 and `tolerance_basis` together. The check evaluates the lowest and highest
 corner frequency from independent component tolerances against the target.

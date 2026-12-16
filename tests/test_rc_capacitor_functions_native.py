@@ -22,8 +22,8 @@ FIXTURES = {
     "fault": "rc-capacitor-functions-native/fault.kicad_sch",
 }
 HASHES = {
-    "control": "1a7f129e414ca3b2a78b7d491f14e73009e6d41df04c77b7efde974ee884873e",
-    "fault": "dc3f3e0cae70b67b3d90d14c5a6faf025d2678d8c8af9e63e218557a5a03b0c4",
+    "control": "9b448db4bca6f72efbc9e2f5b025c6b17db8aea34f3511697a8c87ef5b973ce8",
+    "fault": "e0fa9a08ae6600e7dc943d47dd6b5865e0a9f25a3038cfa64f9afa3236c3b756",
 }
 
 
@@ -47,6 +47,8 @@ def test_native_rc_capacitor_functions(tmp_path: Path, version: str) -> None:
             "expected_capacitor_footprint": "Synthetic:0603",
             "expected_capacitor_signal_function": "+",
             "expected_capacitor_reference_function": "-",
+            "expected_resistor_part_id": "RES-SYNTHETIC",
+            "expected_capacitor_part_id": "CAP-SYNTHETIC",
         }
     )
     policy = DesignLintPolicy(rc_filter_map=mapping.model_copy(update={"filters": (item,)}))

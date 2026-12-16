@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-653 — Bind exact RC component part identities
+
+Optional resistor and capacitor part IDs require matching native `PART_ID`
+fields. Changed or missing identities make the map incomplete. Synthetic
+identity controls and pinned native fixtures cover the comparison.
+
 ## LINT-652 — Bind polarized RC terminals to their intended nets
 
 When terminal functions are authored, require the signal terminal on the

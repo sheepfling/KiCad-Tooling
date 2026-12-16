@@ -72,6 +72,10 @@ class RcFilterCoverageEntry(StrictModel):
     nominal_resistance_range_ohms: tuple[ElectricalPositive, ElectricalPositive]
     nominal_capacitance_range_pf: tuple[CapacitancePf, CapacitancePf]
     pin_nets: Mapping[Reference, tuple[NetName, ...]] = Field(default_factory=dict)
+    expected_resistor_part_id: Identifier | None = None
+    expected_capacitor_part_id: Identifier | None = None
+    resistor_part_id: Identifier | None = None
+    capacitor_part_id: Identifier | None = None
     expected_capacitor_signal_function: NonEmptyText | None = None
     expected_capacitor_reference_function: NonEmptyText | None = None
     capacitor_signal_function: NonEmptyText | None = None
@@ -121,11 +125,13 @@ class RcFilterRequirement(StrictModel):
     resistor_reference: ResistorReference
     expected_resistor_symbol: NonEmptyText
     expected_resistor_footprint: NonEmptyText
+    expected_resistor_part_id: Identifier | None = None
     resistor_first_pin: Reference
     resistor_second_pin: Reference
     capacitor_reference: Identifier
     expected_capacitor_symbol: NonEmptyText
     expected_capacitor_footprint: NonEmptyText
+    expected_capacitor_part_id: Identifier | None = None
     capacitor_signal_pin: Reference
     capacitor_reference_pin: Reference
     expected_capacitor_signal_function: NonEmptyText | None = None
