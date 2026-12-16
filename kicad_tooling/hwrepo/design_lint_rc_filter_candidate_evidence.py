@@ -124,6 +124,16 @@ def project_rc_filter_evidence(
         evidence["calculated_dc_gain"] = (
             f"{entry.loaded_dc_gain_minimum}–{entry.loaded_dc_gain_maximum}",
         )
+    if entry.passband is not None:
+        passband = entry.passband
+        evidence["passband_basis"] = (passband.basis,)
+        evidence["passband_frequency_hz"] = (f"{passband.frequency_hz:g}",)
+        evidence["passband_minimum_gain"] = (f"{passband.minimum_gain:g}",)
+        evidence["calculated_passband_gain_minimum"] = (
+            "unavailable"
+            if entry.calculated_passband_gain_minimum is None
+            else f"{entry.calculated_passband_gain_minimum:g}",
+        )
     if entry.stopband is not None:
         stopband = entry.stopband
         evidence["stopband_basis"] = (stopband.basis,)

@@ -9,14 +9,12 @@ from typing import TYPE_CHECKING, Annotated
 from pydantic import Field
 
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
+from .rc_transfer import rc_transfer_gain_squared
 
 if TYPE_CHECKING:
     from decimal import Decimal
 
     from .rc_filter_models import RcFilterRequirement, RcFilterTerminations
-
-# Same precision as the mapped RC corner calculation.
-_TAU = Fraction("6.2831853071795864769252867665590057683943387987502")
 
 
 class RcStopbandRequirement(StrictModel):
@@ -41,14 +39,9 @@ def rc_stopband_gain_squared_maximum(
     )
     load = Fraction(str(term.load_maximum_ohms))
     capacitance = Fraction(capacitance_pf) * (1 - Fraction(str(capacitor_tolerance)) / 100)
-    omega = _TAU * Fraction(str(frequency_hz))
-    if not (
-        min(series, load, capacitance, omega) > 0
-        and 0 <= resistor_tolerance < 100
-        and 0 <= capacitor_tolerance < 100
-    ):
-        raise ValueError("Invalid RC stopband bounds")
-    return 1 / ((1 + series / load) ** 2 + (omega * capacitance / 10**12 * series) ** 2)
+    if not (0 <= resistor_tolerance < 100 and 0 <= capacitor_tolerance < 100):
+        raise ValueError("Invalid RC stopband tolerances")
+    return rc_transfer_gain_squared(series, load, capacitance, frequency_hz)
 
 
 def evaluate_rc_stopband(

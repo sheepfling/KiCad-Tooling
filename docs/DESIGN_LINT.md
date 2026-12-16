@@ -4636,6 +4636,11 @@ check bounds the ideal absolute gain at that frequency. It uses minimum
 series resistance and capacitance and maximum load. It does not establish
 broadband anti-alias performance or account for parasitics.
 
+An optional `passband` supplies `frequency_hz`, `minimum_gain` (absolute
+voltage ratio), and `basis`. It uses maximum series resistance and capacitance
+and minimum load to bound the ideal gain from below. Terminations and both
+component tolerances are required.
+
 ## Review connector return-contact distribution
 
 `connector.return_distribution` runs only for an interface that has an

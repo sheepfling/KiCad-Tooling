@@ -19,6 +19,7 @@ from .rc_filter_models import (
     RcFilterMap,
     RcFilterRequirement,
 )
+from .rc_passband import evaluate_rc_passband
 from .rc_resistor_power import evaluate_rc_power_for_filter
 from .rc_settling import evaluate_rc_settling
 from .rc_stopband import evaluate_rc_stopband
@@ -386,6 +387,11 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     )
     if stopband_issue:
         (range_issues if stopband_valid else structural_issues).append(stopband_issue)
+    passband_gain, passband_issue, passband_valid = evaluate_rc_passband(
+        requirement, exact_resistance, capacitance, bool(structural_issues)
+    )
+    if passband_issue:
+        (range_issues if passband_valid else structural_issues).append(passband_issue)
     status = "INCOMPLETE" if structural_issues else "OUT_OF_RANGE" if range_issues else "COMPLETE"
     return RcFilterCoverageEntry(
         id=requirement.id,
@@ -406,6 +412,8 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         terminations=requirement.terminations,
         loaded_corner_minimum_hz=loaded_minimum,
         loaded_corner_maximum_hz=loaded_maximum,
+        passband=requirement.passband,
+        calculated_passband_gain_minimum=passband_gain,
         stopband=requirement.stopband,
         calculated_stopband_gain_maximum=stopband_gain,
         settling_budget=requirement.settling_budget,

@@ -15,6 +15,7 @@ from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.rc_capacitor_voltage import RcCapacitorVoltageLimit
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
+from kicad_tooling.hwrepo.rc_passband import RcPassbandRequirement
 from kicad_tooling.hwrepo.rc_resistor_power import RcResistorPowerLimit
 from kicad_tooling.hwrepo.rc_settling import RcSettlingBudget
 from kicad_tooling.hwrepo.rc_stopband import RcStopbandRequirement
@@ -98,6 +99,11 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
                             load_minimum_ohms=1e9,
                             load_maximum_ohms=1e9,
                             basis="Synthetic terminations",
+                        ),
+                        "passband": RcPassbandRequirement(
+                            frequency_hz=100,
+                            minimum_gain=0.95,
+                            basis="Synthetic passband limit",
                         ),
                         "stopband": RcStopbandRequirement(
                             frequency_hz=10000,
@@ -185,6 +191,7 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
         "C1.1": ("FILTER_OUT",),
         "C1.2": ("GND",),
     }
+    assert entry.calculated_passband_gain_minimum is not None
     assert entry.calculated_stopband_gain_maximum is not None
     assert entry.calculated_settling_maximum_ns is not None
     assert entry.calculated_capacitor_dc_voltage_maximum_v is not None

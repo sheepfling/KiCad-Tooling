@@ -1,0 +1,18 @@
+"""Shared ideal first-order RC transfer calculation."""
+
+from fractions import Fraction
+
+# Same precision as the mapped RC corner calculation.
+_TAU = Fraction("6.2831853071795864769252867665590057683943387987502")
+
+
+def rc_transfer_gain_squared(
+    series_ohms: Fraction, load_ohms: Fraction, capacitance_pf: Fraction, frequency_hz: float
+) -> Fraction:
+    """Squared magnitude of the ideal resistively terminated RC transfer function."""
+    omega = _TAU * Fraction(str(frequency_hz))
+    if min(series_ohms, load_ohms, capacitance_pf, omega) <= 0:
+        raise ValueError("Invalid RC transfer bounds")
+    return 1 / (
+        (1 + series_ohms / load_ohms) ** 2 + (omega * capacitance_pf / 10**12 * series_ohms) ** 2
+    )

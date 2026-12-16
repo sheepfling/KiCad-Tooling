@@ -31,6 +31,7 @@ from kicad_tooling.hwrepo.models import (
 )
 from kicad_tooling.hwrepo.rc_capacitor_voltage import RcCapacitorVoltageLimit
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
+from kicad_tooling.hwrepo.rc_passband import RcPassbandRequirement
 from kicad_tooling.hwrepo.rc_resistor_power import RcResistorPowerLimit
 from kicad_tooling.hwrepo.rc_settling import RcSettlingBudget
 from kicad_tooling.hwrepo.rc_stopband import RcStopbandRequirement
@@ -311,6 +312,11 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                             "minimum_dc_gain": 0.99,
                             "maximum_dc_gain": 1.0,
                             "dc_gain_basis": "Synthetic gain window",
+                            "passband": RcPassbandRequirement(
+                                frequency_hz=100,
+                                minimum_gain=0.95,
+                                basis="Synthetic passband limit",
+                            ),
                             "stopband": RcStopbandRequirement(
                                 frequency_hz=10000,
                                 maximum_gain=0.3,
@@ -509,6 +515,35 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                 if item.rule_id == "filter.rc_corner_mismatch"
             )
             self.assertEqual(finding.evidence["stopband_basis"], ("Synthetic stopband limit",))
+            write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
+            passband_limited = mapping.model_copy(
+                update={
+                    "filters": (
+                        mapping.filters[0].model_copy(
+                            update={
+                                "passband": RcPassbandRequirement(
+                                    frequency_hz=100,
+                                    minimum_gain=1,
+                                    basis="Synthetic passband limit",
+                                )
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(rc_filter_map=passband_limited)}
+                ),
+            )
+            passband_fault = await compare("REVIEW", 1)
+            finding = next(
+                item
+                for item in passband_fault.findings
+                if item.rule_id == "filter.rc_corner_mismatch"
+            )
+            self.assertEqual(finding.evidence["passband_basis"], ("Synthetic passband limit",))
             write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
             write_netlist(capacitor_value="220nF")
             changed = await compare("REVIEW", 1)
