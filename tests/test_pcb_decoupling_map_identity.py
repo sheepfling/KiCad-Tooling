@@ -44,3 +44,13 @@ def test_ic_cannot_be_its_own_or_another_ics_capacitor() -> None:
     changed = first.model_copy(update={"capacitors": (cap,)})
     with pytest.raises(ValidationError, match="mapped IC cannot"):
         type(mapping()).model_validate({"basis": "Synthetic", "requirements": (changed,)})
+
+
+@pytest.mark.parametrize("endpoint", ("U1.1.extra", "U1"))
+def test_mapped_endpoints_require_one_component_and_one_pad_number(endpoint: str) -> None:
+    data = requirement().model_dump()
+    with pytest.raises(ValidationError, match="belong"):
+        type(requirement()).model_validate({**data, "supply_pad": endpoint})
+    cap = requirement().capacitors[0]
+    with pytest.raises(ValidationError, match="belong"):
+        type(cap).model_validate({**cap.model_dump(), "supply_pad": "C1.1.extra"})

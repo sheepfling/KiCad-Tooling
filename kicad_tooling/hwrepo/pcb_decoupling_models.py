@@ -34,7 +34,10 @@ class PcbDecouplingCapacitor(StrictModel):
     @model_validator(mode="after")
     def exact_capacitor_pads(self) -> PcbDecouplingCapacitor:
         prefix = f"{self.reference}.".casefold()
-        if any(not pad.casefold().startswith(prefix) for pad in (self.supply_pad, self.return_pad)):
+        if any(
+            not pad.casefold().startswith(prefix) or pad.count(".") != 1
+            for pad in (self.supply_pad, self.return_pad)
+        ):
             raise ValueError("Decoupling capacitor pads must belong to the declared component")
         if self.supply_pad.casefold() == self.return_pad.casefold():
             raise ValueError("Decoupling capacitor supply and return pads must differ")
@@ -90,7 +93,10 @@ class PcbDecouplingRequirement(StrictModel):
         ):
             raise ValueError("A minimum nearby return-via count requires a maximum via distance")
         prefix = f"{self.ic_reference}.".casefold()
-        if any(not pad.casefold().startswith(prefix) for pad in (self.supply_pad, self.return_pad)):
+        if any(
+            not pad.casefold().startswith(prefix) or pad.count(".") != 1
+            for pad in (self.supply_pad, self.return_pad)
+        ):
             raise ValueError("Decoupling IC pads must belong to the declared component")
         if self.supply_pad.casefold() == self.return_pad.casefold():
             raise ValueError("Decoupling IC supply and return pads must differ")
