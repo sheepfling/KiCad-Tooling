@@ -83,6 +83,9 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
                             load_maximum_ohms=1e9,
                             basis="Synthetic terminations",
                         ),
+                        "minimum_dc_gain": 0.99,
+                        "maximum_dc_gain": 1.0,
+                        "dc_gain_basis": "Synthetic gain window",
                     }
                 ),
             )
@@ -145,6 +148,7 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
     assert entry.calculated_corner_minimum_hz is not None
     assert entry.calculated_corner_maximum_hz is not None
     assert entry.loaded_corner_minimum_hz is not None
+    assert entry.loaded_dc_gain_minimum is not None
     value_fault = reports["value-fault"].rc_filter_coverage.entries[0]
     assert value_fault.status == "OUT_OF_RANGE"
     assert value_fault.capacitance_pf == 220000

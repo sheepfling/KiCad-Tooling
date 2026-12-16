@@ -12880,9 +12880,10 @@
       "limitations": [
         "The rule checks only project-mapped first-order series-R/shunt-C networks. It does not infer filters from references, values, or signal names, and does not model active, higher-order, or alternate topologies.",
         "Only recognized two-pin resistor and capacitor references with supported nominal value spellings can be included in the extra-component scan; arrays, hidden paths, and unrecognized branches can evade it.",
-        "Optional authored R and C tolerances and resistive source/load bounds support a loaded cutoff interval. The estimate does not model reactive terminations, transient behavior, anti-alias performance, PCB copper, or analog-front-end safety."
+        "Optional authored R and C tolerances and resistive source/load bounds support a loaded cutoff interval and DC gain window. The estimate does not model reactive terminations, transient behavior, anti-alias performance, PCB copper, or analog-front-end safety."
       ],
       "fault_fixtures": [
+        "tests.test_rc_filter_dc_gain.test_loaded_dc_gain_window",
         "tests.test_rc_filter_terminations.test_load_resistance_changes_cutoff",
         "tests.test_rc_filter_native_fixture_lane.test_native_rc_filter_faults_and_control_are_source_bound",
         "tests.test_rc_filter_tolerance.test_tolerance_detects_corner_fault_with_nominal_control",

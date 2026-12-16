@@ -212,6 +212,8 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     corner_maximum: float | None = None
     loaded_minimum: float | None = None
     loaded_maximum: float | None = None
+    gain_minimum: float | None = None
+    gain_maximum: float | None = None
     if resistance is not None and capacitance is not None and not structural_issues:
         try:
             with localcontext() as context:
@@ -313,7 +315,23 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
                 )
                 low = (1 / series_high + 1 / load_high) / (_TAU * c * (1 + ct))
                 high = (1 / series_low + 1 / load_low) / (_TAU * c * (1 - ct))
+                gain_low = load_low / (series_high + load_low)
+                gain_high = load_high / (series_low + load_high)
             loaded_minimum, loaded_maximum = float(low), float(high)
+            gain_minimum, gain_maximum = float(gain_low), float(gain_high)
+            if gain_minimum <= 0 or not math.isfinite(gain_maximum):
+                gain_minimum = gain_maximum = None
+                structural_issues.append("Loaded RC DC gain exceeds supported numeric range")
+            elif (
+                requirement.minimum_dc_gain is not None and requirement.maximum_dc_gain is not None
+            ):
+                if gain_low < Decimal(str(requirement.minimum_dc_gain)) or gain_high > Decimal(
+                    str(requirement.maximum_dc_gain)
+                ):
+                    range_issues.append(
+                        f"Calculated DC gain is {gain_minimum:g}–{gain_maximum:g}; target is "
+                        f"{requirement.minimum_dc_gain:g}–{requirement.maximum_dc_gain:g}"
+                    )
             if not (
                 math.isfinite(loaded_minimum)
                 and math.isfinite(loaded_maximum)
@@ -351,6 +369,11 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         terminations=requirement.terminations,
         loaded_corner_minimum_hz=loaded_minimum,
         loaded_corner_maximum_hz=loaded_maximum,
+        loaded_dc_gain_minimum=gain_minimum,
+        loaded_dc_gain_maximum=gain_maximum,
+        minimum_dc_gain=requirement.minimum_dc_gain,
+        maximum_dc_gain=requirement.maximum_dc_gain,
+        dc_gain_basis=requirement.dc_gain_basis,
         target_minimum_corner_hz=requirement.minimum_target_corner_hz,
         target_maximum_corner_hz=requirement.maximum_target_corner_hz,
         nominal_resistance_range_ohms=(

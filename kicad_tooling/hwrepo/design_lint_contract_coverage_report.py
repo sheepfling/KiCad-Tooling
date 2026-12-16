@@ -361,6 +361,11 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
                     f"    Calculated loaded corner: {entry.loaded_corner_minimum_hz:g}–"
                     f"{entry.loaded_corner_maximum_hz:g} Hz"
                 )
+        if entry.dc_gain_basis is not None:
+            lines.append(
+                f"    Calculated DC gain: {entry.loaded_dc_gain_minimum}–{entry.loaded_dc_gain_maximum}; "
+                f"target {entry.minimum_dc_gain}–{entry.maximum_dc_gain}; basis: {entry.dc_gain_basis}"
+            )
         if entry.unlisted_parallel_components:
             lines.append(
                 "    Unlisted parallel components: " + ", ".join(entry.unlisted_parallel_components)

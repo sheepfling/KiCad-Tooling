@@ -102,6 +102,12 @@ def project_rc_filter_evidence(
             if entry.loaded_corner_minimum_hz is None or entry.loaded_corner_maximum_hz is None
             else f"{entry.loaded_corner_minimum_hz:g}–{entry.loaded_corner_maximum_hz:g} Hz",
         )
+    if entry.dc_gain_basis is not None:
+        evidence["dc_gain_basis"] = (entry.dc_gain_basis,)
+        evidence["target_dc_gain"] = (f"{entry.minimum_dc_gain}–{entry.maximum_dc_gain}",)
+        evidence["calculated_dc_gain"] = (
+            f"{entry.loaded_dc_gain_minimum}–{entry.loaded_dc_gain_maximum}",
+        )
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 

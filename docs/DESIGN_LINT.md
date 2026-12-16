@@ -4451,6 +4451,9 @@ Optionally supply `terminations` with `source_minimum_ohms`,
 The loaded pole uses `1/(2*pi*((Rsource+R)||Rload)*C)` and includes any
 authored component tolerances. The model assumes resistive terminations and
 reports the pole relative to the loaded DC gain.
+With terminations configured, optionally supply `minimum_dc_gain`,
+`maximum_dc_gain`, and `dc_gain_basis` together to check the DC attenuation
+`Rload/(Rsource+R+Rload)` across the same resistance bounds.
 The [native RC fixture README](../tests/fixtures/design_lint/rc-filter-native/README.md)
 lists the synthetic fault and control cases.
 

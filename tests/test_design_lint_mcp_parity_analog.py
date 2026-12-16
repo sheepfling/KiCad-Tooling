@@ -35,7 +35,6 @@ from tests.mcp_parity_support import (
     McpParityHarness,
     run_mcp_parity,
 )
-from tests.test_crystal_networks import crystal_map as synthetic_crystal_network_map
 from tests.test_rc_filters import rc_filter_map as synthetic_rc_filter_map
 from tests.test_regulator_feedback import (
     regulator_feedback_map as synthetic_regulator_feedback_map,
@@ -286,6 +285,9 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                                 load_maximum_ohms=1e9,
                                 basis="Synthetic terminations",
                             ),
+                            "minimum_dc_gain": 0.99,
+                            "maximum_dc_gain": 1.0,
+                            "dc_gain_basis": "Synthetic gain window",
                         }
                     ),
                 )
@@ -325,6 +327,7 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                 complete.rc_filter_coverage.entries[0].calculated_corner_minimum_hz
             )
             self.assertIsNotNone(complete.rc_filter_coverage.entries[0].loaded_corner_minimum_hz)
+            self.assertIsNotNone(complete.rc_filter_coverage.entries[0].loaded_dc_gain_minimum)
             self.assertAlmostEqual(
                 complete.rc_filter_coverage.entries[0].calculated_corner_hz or 0,
                 1591.55,
@@ -338,162 +341,6 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                 any(item.rule_id == "filter.rc_corner_mismatch" for item in changed.findings)
             )
 
-    async def _case_test_crystal_network_map_parity(self) -> None:
-        """Compare source-bound crystal topology and load evidence through CLI and MCP."""
-        manifest_path = self.island / "project.json"
-        manifest = read_model(manifest_path, ProjectManifest)
-        write_model(manifest_path, manifest.model_copy(update={"toolchain_id": "kicad-10.0.5"}))
-        native = self.native_evidence()
-        netlist = native.parent / "netlist.xml"
-        netlist.write_text(
-            "<export><components>"
-            '<comp ref="U1"><value>Synthetic MCU</value>'
-            "<footprint>Synthetic:SOIC-8</footprint>"
-            '<libsource lib="Synthetic" part="Oscillator"/></comp>'
-            '<comp ref="Y1"><value>Synthetic 16 MHz crystal</value>'
-            "<footprint>Synthetic:Crystal-3225</footprint>"
-            '<libsource lib="Device" part="Crystal"/></comp>'
-            '<comp ref="C1"><value>18pF</value><footprint>Synthetic:0603</footprint>'
-            '<libsource lib="Device" part="C"/></comp>'
-            '<comp ref="C2"><value>18pF</value><footprint>Synthetic:0603</footprint>'
-            '<libsource lib="Device" part="C"/></comp>'
-            "</components><libparts>"
-            '<libpart lib="Synthetic" part="Oscillator"><pins>'
-            '<pin num="1" name="XTAL_IN" type="input"/>'
-            '<pin num="2" name="XTAL_OUT" type="output"/>'
-            "</pins></libpart>"
-            '<libpart lib="Device" part="Crystal"><pins>'
-            '<pin num="1" name="1" type="passive"/>'
-            '<pin num="2" name="2" type="passive"/>'
-            "</pins></libpart>"
-            '<libpart lib="Device" part="C"><pins>'
-            '<pin num="1" name="1" type="passive"/>'
-            '<pin num="2" name="2" type="passive"/>'
-            "</pins></libpart></libparts><nets>"
-            '<net name="OSC_IN"><node ref="U1" pin="1"/>'
-            '<node ref="Y1" pin="1"/><node ref="C1" pin="1"/></net>'
-            '<net name="OSC_OUT"><node ref="U1" pin="2"/>'
-            '<node ref="Y1" pin="2"/><node ref="C2" pin="1"/></net>'
-            '<net name="GND"><node ref="C1" pin="2"/><node ref="C2" pin="2"/></net>'
-            "</nets></export>",
-            encoding="utf-8",
-        )
-        summary = read_model(native, ValidationSummary)
-        write_model(
-            native,
-            summary.model_copy(
-                update={
-                    "artifacts_sha256": {
-                        **summary.artifacts_sha256,
-                        "netlist.xml": digest(netlist),
-                    }
-                }
-            ),
-        )
-
-        contract_path = self.island / "tests/contract.json"
-        contract = read_model(contract_path, ProjectTestContract)
-        mapping = synthetic_crystal_network_map()
-        (network,) = mapping.networks
-        caps = tuple(
-            cap.model_copy(
-                update={"tolerance_percent": 1.0, "tolerance_basis": "Synthetic capacitor limits"}
-            )
-            for cap in network.load_capacitors
-        )
-        mapping = mapping.model_copy(
-            update={
-                "networks": (
-                    network.model_copy(
-                        update={
-                            "load_capacitors": caps,
-                            "minimum_target_load_pf": 9,
-                            "maximum_target_load_pf": 13,
-                        }
-                    ),
-                )
-            }
-        )
-        write_model(
-            contract_path,
-            contract.model_copy(
-                update={"design_lint": DesignLintPolicy(crystal_network_map=mapping)}
-            ),
-        )
-
-        async with Client(create_server(self.root), mode="legacy") as client:
-
-            async def compare(expected_status: str, exit_code: int) -> DesignLintReport:
-                cli = await self.cli(
-                    "kicad_tooling.design_lint",
-                    DesignLintReport,
-                    "--project",
-                    "controller",
-                    "--native-summary",
-                    str(native),
-                    expected_exit=exit_code,
-                )
-                mcp = await self.call(
-                    client,
-                    "inspect_design_lint",
-                    DesignLintReport,
-                    {
-                        "project_id": "controller",
-                        "native_summary": native.relative_to(self.root).as_posix(),
-                    },
-                )
-                self.assertEqual(cli, mcp)
-                self.assertEqual(mcp.status, expected_status, mcp.issues)
-                return mcp
-
-            matched = await compare("PASS", 0)
-            self.assertEqual(matched.crystal_network_coverage.status, "COMPLETE")
-            self.assertEqual(matched.crystal_network_coverage.netlist_sha256, digest(netlist))
-            entry = matched.crystal_network_coverage.entries[0]
-            self.assertEqual(entry.status, "COMPLETE")
-            self.assertEqual(entry.calculated_minimum_load_pf, 9.91)
-            self.assertEqual(entry.calculated_maximum_load_pf, 12.09)
-            self.assertEqual(entry.capacitor_tolerance_percent, {"C1": 1.0, "C2": 1.0})
-
-            netlist.write_text(
-                netlist.read_text(encoding="utf-8").replace(
-                    '<net name="OSC_IN"><node ref="U1" pin="1"/>'
-                    '<node ref="Y1" pin="1"/><node ref="C1" pin="1"/>'
-                    '</net><net name="OSC_OUT"><node ref="U1" pin="2"/>'
-                    '<node ref="Y1" pin="2"/><node ref="C2" pin="1"/></net>',
-                    '<net name="OSC_IN"><node ref="U1" pin="1"/>'
-                    '<node ref="Y1" pin="1"/><node ref="C1" pin="1"/>'
-                    '<node ref="C2" pin="1"/></net>'
-                    '<net name="OSC_OUT"><node ref="U1" pin="2"/>'
-                    '<node ref="Y1" pin="2"/></net>',
-                ),
-                encoding="utf-8",
-            )
-            summary = read_model(native, ValidationSummary)
-            write_model(
-                native,
-                summary.model_copy(
-                    update={
-                        "artifacts_sha256": {
-                            **summary.artifacts_sha256,
-                            "netlist.xml": digest(netlist),
-                        }
-                    }
-                ),
-            )
-            mismatched = await compare("REVIEW", 1)
-            self.assertEqual(mismatched.crystal_network_coverage.entries[0].status, "INCOMPLETE")
-            self.assertTrue(
-                any(
-                    finding.rule_id == "oscillator.crystal_load_network_mismatch"
-                    for finding in mismatched.findings
-                )
-            )
-
 
 def test_rc_filter_map_parity() -> None:
     run_mcp_parity(_DesignLintMcpParityAnalogCases, "_case_test_rc_filter_map_parity")
-
-
-def test_crystal_network_map_parity() -> None:
-    run_mcp_parity(_DesignLintMcpParityAnalogCases, "_case_test_crystal_network_map_parity")

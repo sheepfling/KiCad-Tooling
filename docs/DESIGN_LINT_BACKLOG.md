@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-587 — Check loaded RC DC gain
+
+- **Change:** An optional authored DC gain window checks attenuation across
+  source, load and resistor tolerance bounds. The report records the basis.
+- **Verification:** Synthetic valid and failing gain windows, project gates,
+  CLI/MCP parity and native RC fixtures exercise the loaded model.
+
 ## LINT-586 — Bound RC filter source and load resistance
 
 - **Change:** Optional reviewed resistive source and load bounds calculate the

@@ -62,6 +62,11 @@ class RcFilterCoverageEntry(StrictModel):
     terminations: RcFilterTerminations | None = None
     loaded_corner_minimum_hz: ElectricalPositive | None = None
     loaded_corner_maximum_hz: ElectricalPositive | None = None
+    loaded_dc_gain_minimum: ElectricalPositive | None = None
+    loaded_dc_gain_maximum: ElectricalPositive | None = None
+    minimum_dc_gain: ElectricalPositive | None = None
+    maximum_dc_gain: ElectricalPositive | None = None
+    dc_gain_basis: NonEmptyText | None = None
     target_minimum_corner_hz: ElectricalPositive
     target_maximum_corner_hz: ElectricalPositive
     nominal_resistance_range_ohms: tuple[ElectricalPositive, ElectricalPositive]
@@ -136,10 +141,26 @@ class RcFilterRequirement(StrictModel):
     ) = None
     tolerance_basis: NonEmptyText | None = None
     terminations: RcFilterTerminations | None = None
+    minimum_dc_gain: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] | None = None
+    maximum_dc_gain: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] | None = None
+    dc_gain_basis: NonEmptyText | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def complete_first_order_map(self) -> RcFilterRequirement:
+        gain_fields = (
+            self.minimum_dc_gain is not None,
+            self.maximum_dc_gain is not None,
+            self.dc_gain_basis is not None,
+        )
+        if any(gain_fields) and (not all(gain_fields) or self.terminations is None):
+            raise ValueError("RC DC gain requires ordered bounds, basis and terminations")
+        if (
+            self.minimum_dc_gain is not None
+            and self.maximum_dc_gain is not None
+            and self.minimum_dc_gain > self.maximum_dc_gain
+        ):
+            raise ValueError("RC DC gain bounds are reversed")
         supplied = (
             self.resistor_tolerance_percent is not None,
             self.capacitor_tolerance_percent is not None,
