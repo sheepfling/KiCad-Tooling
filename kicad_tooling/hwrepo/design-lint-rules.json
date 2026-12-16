@@ -13047,6 +13047,8 @@
         "The calculation uses nominal schematic resistor values and authored reference-voltage bounds. Optional independent resistor tolerances and signed FB input-current bounds are project supplied; absent current is assumed zero. It does not model stability, compensation, startup, load response, device ratings, or PCB feedback routing."
       ],
       "fault_fixtures": [
+        "tests.test_regulator_resistance_precision.test_feedback_output_uses_exact_resistance",
+        "tests.test_regulator_resistance_precision.test_feedback_voltage_uses_exact_resistance",
         "tests.test_regulator_feedback_current.test_current_bounds_change_setpoint_and_project_evidence",
         "tests.test_regulator_feedback_tolerance.test_authored_tolerance_reaches_finding_evidence",
         "tests.test_regulator_feedback.test_divider_value_change_outside_target_is_reported_and_can_block",

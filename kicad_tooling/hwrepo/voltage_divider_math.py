@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from decimal import Decimal
 from fractions import Fraction
 from itertools import product
 
@@ -10,8 +11,8 @@ from itertools import product
 def feedback_exact_voltage_range(
     reference_minimum_v: float,
     reference_maximum_v: float,
-    upper_ohms: float,
-    lower_ohms: float,
+    upper_ohms: float | Decimal,
+    lower_ohms: float | Decimal,
     upper_percent: float = 0,
     lower_percent: float = 0,
     current_minimum_a: float = 0,

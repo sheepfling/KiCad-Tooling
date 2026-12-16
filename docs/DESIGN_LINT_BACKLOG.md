@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-667 — Preserve regulator feedback resistance precision
+
+Mapped feedback resistor limits and the exact voltage-range calculation use
+the native decimal resistance before conversion to report floats. Synthetic
+controls cover nominal limits and a voltage boundary hidden by rounding.
+
 ## LINT-666 — Preserve LED current-window precision
 
 The ideal DC current envelope uses decimal arithmetic for authored voltage,

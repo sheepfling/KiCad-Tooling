@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
+from decimal import Decimal
 from fractions import Fraction
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
@@ -19,7 +20,7 @@ from .regulator_feedback_models import (
 )
 from .resistor_paths import (
     direct_resistors,
-    resistance_ohms,
+    resistance_decimal_ohms,
 )
 from .voltage_divider_math import feedback_exact_voltage_range
 
@@ -154,10 +155,11 @@ def _entry(
         nets_valid = False
 
     nominal_values: dict[str, float] = {}
+    exact_values: dict[str, Decimal] = {}
     values_valid = True
     for resistor in (requirement.upper_resistor, requirement.lower_resistor):
         component = _lookup(observed.components, resistor.reference)
-        parsed = None if component is None else resistance_ohms(component.value)
+        parsed = None if component is None else resistance_decimal_ohms(component.value)
         if parsed is None or not math.isfinite(parsed) or parsed <= 0:
             issues.append(
                 f"{resistor.reference} value {getattr(component, 'value', '<missing>')} "
@@ -165,14 +167,15 @@ def _entry(
             )
             values_valid = False
             continue
-        nominal_values[resistor.reference] = parsed
+        nominal_values[resistor.reference] = float(parsed)
+        exact_values[resistor.reference] = parsed
         if not (
-            resistor.minimum_nominal_resistance_ohms
+            Decimal(str(resistor.minimum_nominal_resistance_ohms))
             <= parsed
-            <= resistor.maximum_nominal_resistance_ohms
+            <= Decimal(str(resistor.maximum_nominal_resistance_ohms))
         ):
             issues.append(
-                f"{resistor.reference} is {parsed:g} Ω; authored nominal range is "
+                f"{resistor.reference} is {parsed} Ω; authored nominal range is "
                 f"{resistor.minimum_nominal_resistance_ohms:g}–"
                 f"{resistor.maximum_nominal_resistance_ohms:g} Ω"
             )
@@ -201,8 +204,8 @@ def _entry(
     current = requirement.feedback_input_current
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
-            upper = nominal_values[requirement.upper_resistor.reference]
-            lower = nominal_values[requirement.lower_resistor.reference]
+            upper = exact_values[requirement.upper_resistor.reference]
+            lower = exact_values[requirement.lower_resistor.reference]
             upper_tolerance = requirement.upper_resistor.tolerance_percent
             lower_tolerance = requirement.lower_resistor.tolerance_percent
             exact_minimum, exact_maximum = feedback_exact_voltage_range(
