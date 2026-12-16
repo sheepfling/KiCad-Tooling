@@ -28776,6 +28776,11 @@ acceptance threads while new lint features proceed:
   and **10.0.5**. Rule-scoped Linux and Windows Pyright reported zero errors.
   Ruff lint and formatting, `mdrepo`, JSON parsing, and `git diff --check`
   passed.
+- **Hosted acceptance:** GitHub Actions push run **#1878** completed
+  successfully for commit `6e33230046418872cf1929c9d587a861e5af4b8f` tagged
+  `v0.5.3rc1402`. Its tagged-scope acceptance stage passed, including the
+  installed-wheel check against the separate public project checkout; retained
+  stage logs are available as workflow artifact `tooling-lint-gate-49714279850-1`.
 - **Selection:** Set `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout.
   Set `KICAD_RUN_NATIVE_REGULATOR_FEEDBACK_FIXTURES=1` for the pinned Docker
   fixtures. Use `design_lint_rule(rule_id="power.regulator_feedback_mismatch")`
