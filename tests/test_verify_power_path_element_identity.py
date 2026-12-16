@@ -64,3 +64,42 @@ def test_element_identity_reaches_project_gates(tmp_path: Path, gate: ProjectGat
     assert len(findings) == int(changed)
     if changed:
         assert "FB1 PART_ID is BEAD-002; expected BEAD-001" in findings[0].evidence["issues"]
+
+
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize("changed", (False, True), ids=("value-control", "changed-load-value"))
+def test_endpoint_value_reaches_project_gates(tmp_path: Path, gate: ProjectGate, changed: bool):
+    project = create_component_peer_lint_project(tmp_path / "repository")
+    path_map = power_path_map()
+    path = path_map.paths[0]
+    endpoint = path.end.model_copy(
+        update={"value": "Other controller" if changed else "Synthetic controller"}
+    )
+    path_map = path_map.model_copy(update={"paths": (path.model_copy(update={"end": endpoint}),)})
+    contract_path = project / "examples/projects/controller/tests/contract.json"
+    contract = read_model(contract_path, ProjectTestContract)
+    policy = contract.design_lint or DesignLintPolicy()
+    write_model(
+        contract_path,
+        contract.model_copy(
+            update={"design_lint": policy.model_copy(update={"power_path_map": path_map})}
+        ),
+    )
+    report = run_component_peer_lint_gate(
+        project,
+        rule_id=RULE_ID,
+        gate=gate,
+        observed=power_path_netlist(),
+        output_name=f"endpoint-{gate}-{changed}",
+        require_peer_pin_coverage=False,
+        preserve_contract_metadata=True,
+    )
+    run = next(item for item in report.mapped_check_runs if item.rule_id == RULE_ID)
+    assert run.map_sha256 == power_path_map_sha256(path_map)
+    findings = tuple(item for item in report.findings if item.rule_id == RULE_ID)
+    assert len(findings) == int(changed)
+    if changed:
+        assert (
+            "U1 value is Synthetic controller; expected Other controller"
+            in findings[0].evidence["issues"]
+        )

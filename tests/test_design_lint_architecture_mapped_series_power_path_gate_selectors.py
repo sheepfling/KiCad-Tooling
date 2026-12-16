@@ -50,5 +50,7 @@ def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> 
         f"{TAG_PATH}::test_mapped_power_path_tag_requires_its_native_fixture",
         f"{IDENTITY_PATH}::test_element_identity_reaches_project_gates[changed-part-check_all]",
         f"{PARITY_PATH}::test_power_element_identity_matches_between_cli_and_mcp[changed-part]",
+        f"{IDENTITY_PATH}::test_endpoint_value_reaches_project_gates[changed-load-value-check_all]",
+        f"{PARITY_PATH}::test_endpoint_value_matches_between_cli_and_mcp[changed-load-value]",
     ):
         assert expected_node in result.stdout

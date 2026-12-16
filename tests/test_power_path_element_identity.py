@@ -59,6 +59,8 @@ def test_unconstrained_element_identity_preserves_legacy_digest_and_behavior():
     path_map = power_path_map()
     legacy = path_map.model_dump(mode="json")
     for path in legacy["paths"]:
+        path["start"].pop("value")
+        path["end"].pop("value")
         for element in path["elements"]:
             element.pop("value")
             element.pop("part_id")

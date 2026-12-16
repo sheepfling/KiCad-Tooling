@@ -124,6 +124,7 @@ def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple
                 expected_part_id=endpoint.part_id,
                 expected_pin_function=endpoint.pin_function,
                 expected_pin_electrical_type=endpoint.pin_electrical_type,
+                expected_value=endpoint.value,
             )
         )
     for element in path.elements:

@@ -255,6 +255,15 @@ def power_path_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
                     "FB1 value is Ferrite bead; expected Different bead",
                 ):
                     raise ValueError("Native power-path element value evidence differs")
+                endpoint = path.end.model_copy(update={"value": "Different load"})
+                endpoint_map = path_map.model_copy(
+                    update={"paths": (path.model_copy(update={"end": endpoint}),)}
+                )
+                endpoint_faults = power_path_mismatches(endpoint_map, observed)
+                if len(endpoint_faults) != 1 or endpoint_faults[0].issues != (
+                    "U2 value is Synthetic load; expected Different load",
+                ):
+                    raise ValueError("Native power-path endpoint value evidence differs")
             coach = ContractCoachReport(
                 status="READY_FOR_REVIEW",
                 project_id=f"synthetic-power-path-{case}",

@@ -22,6 +22,7 @@ class PowerPathEndpointRequirement(StrictModel):
     part_id: Identifier | None = None
     pin_function: NonEmptyText | None = None
     pin_electrical_type: NonEmptyText | None = None
+    value: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def endpoint_pin_belongs_to_component(self) -> PowerPathEndpointRequirement:
@@ -152,12 +153,14 @@ def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
     exclude = {
         "paths": {
             path_index: {
+                **({"start": {"value"}} if path.start.value is None else {}),
+                **({"end": {"value"}} if path.end.value is None else {}),
                 "elements": {
                     element_index: {
                         field for field in ("value", "part_id") if getattr(element, field) is None
                     }
                     for element_index, element in enumerate(path.elements)
-                }
+                },
             }
             for path_index, path in enumerate(power_path_map.paths)
         }

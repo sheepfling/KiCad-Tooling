@@ -9193,9 +9193,9 @@ The map checks exact symbol and footprint identity, native pin inventory,
 fitted state, and every declared pin's net. Ordered elements must form a
 continuous chain with distinct nets. Optional element `value` and `part_id`
 compare the exact native value and the case insensitive PART_ID when supplied.
-Omitting them preserves the previous map digest and leaves those fields
-unconstrained. The check does not verify rating, infer whether the requirement
-applies, prove conduction or electrical
+Endpoints also accept an optional exact `value`. Omitting these fields preserves
+the previous map digest and leaves those fields unconstrained. The check does
+not verify rating, infer applicability, prove conduction or electrical
 suitability, discover additional paths, or validate PCB copper. A schematic
 pass is not proof of a physical supply path. Findings default to `review`; set
 `power.mapped_series_path_mismatch` to `block` or `off` only with a project

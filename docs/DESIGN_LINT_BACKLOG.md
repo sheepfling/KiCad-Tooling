@@ -28805,6 +28805,18 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-549 — Bind mapped power endpoints to optional values
+
+- **Priority and status:** P1 extension of the mapped series power-path rule.
+- **Change:** Allow an exact native value on either authored endpoint. A
+  substitution with the same symbol and footprint now produces a review when
+  the project specifies the value. Omitted values preserve legacy map digests.
+- **Limits:** A value match does not establish ratings, behavior or physical
+  assembly. The project owns the requirement and its applicability.
+- **Verification:** Synthetic source/load controls, both project gates, and
+  CLI/MCP parity cover changed and matching values. The native power-path lane
+  checks a changed load value against each pinned KiCad export.
+
 ## LINT-548 — Bind mapped power elements to optional value and part identity
 
 - **Priority and status:** P1 deterministic extension of

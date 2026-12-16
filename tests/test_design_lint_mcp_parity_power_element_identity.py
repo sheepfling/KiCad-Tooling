@@ -88,3 +88,42 @@ def test_power_element_identity_matches_between_cli_and_mcp(tmp_path: Path, chan
     (finding,) = findings
     assert finding.mode == "review"
     assert "FB1 PART_ID is BEAD-002; expected BEAD-001" in finding.evidence["issues"]
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("changed", (False, True), ids=("value-control", "changed-load-value"))
+def test_endpoint_value_matches_between_cli_and_mcp(tmp_path: Path, changed: bool) -> None:
+    path_map = power_path_map()
+    path = path_map.paths[0]
+    endpoint = path.end.model_copy(
+        update={"value": "Other controller" if changed else "Synthetic controller"}
+    )
+    path_map = path_map.model_copy(update={"paths": (path.model_copy(update={"end": endpoint}),)})
+    root, native = synthetic_design_lint_project(
+        tmp_path, parity_design_lint_policy(DesignLintPolicy(power_path_map=path_map))
+    )
+    install_synthetic_netlist(native, contract_netlist_xml(power_path_netlist()))
+    process = run_design_lint_cli(tmp_path, root, native)
+    assert process.returncode in {0, 1}, process.stderr + process.stdout
+    cli = DesignLintReport.model_validate_json(process.stdout)
+
+    async def inspect_mcp() -> DesignLintReport:
+        async with Client(create_server(root), mode="legacy") as client:
+            result = await client.call_tool(
+                "inspect_design_lint",
+                {"project_id": "controller", "native_summary": native.relative_to(root).as_posix()},
+            )
+            assert not result.is_error, result.content
+            assert result.structured_content is not None
+            return DesignLintReport.model_validate_json(json.dumps(result.structured_content))
+
+    assert semantic_design_lint_report(cli) == semantic_design_lint_report(
+        asyncio.run(inspect_mcp())
+    )
+    findings = tuple(item for item in cli.findings if item.rule_id == RULE_ID)
+    assert len(findings) == int(changed)
+    if changed:
+        assert (
+            "U1 value is Synthetic controller; expected Other controller"
+            in findings[0].evidence["issues"]
+        )

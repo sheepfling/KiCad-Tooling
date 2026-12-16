@@ -22,6 +22,7 @@ def power_path_requirement_map() -> PowerPathMap:
                     pin="U1.1",
                     symbol="Synthetic:PowerSource",
                     footprint="Synthetic:PowerSource",
+                    value="Synthetic source",
                     net="VIN",
                 ),
                 end=PowerPathEndpointRequirement(
@@ -29,6 +30,7 @@ def power_path_requirement_map() -> PowerPathMap:
                     pin="U2.1",
                     symbol="Synthetic:PowerLoad",
                     footprint="Synthetic:PowerLoad",
+                    value="Synthetic load",
                     net="VLOAD",
                 ),
                 elements=(

@@ -146,6 +146,7 @@ POWER_LINT_TEST_MODULES = frozenset(
         "tests/test_power_path_fixture_lane.py",
         "tests/test_power_path_native_fixture_lane.py",
         "tests/test_design_lint_mcp_parity_power_element_identity.py",
+        "tests/test_power_path_endpoint_value.py",
         "tests/test_power_path_element_identity.py",
         "tests/test_verify_power_path_element_identity.py",
         "tests/test_power_paths.py",
