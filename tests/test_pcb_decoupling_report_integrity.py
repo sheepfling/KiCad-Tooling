@@ -39,3 +39,19 @@ def test_report_status_and_inventory_must_agree() -> None:
     ):
         with pytest.raises(ValidationError):
             type(report).model_validate({**data, **changes})
+
+
+def test_selected_candidate_must_meet_every_retained_limit() -> None:
+    report = coverage_report(mapping(requirement()), snapshot(), netlist_sha256="f" * 64)
+    entry = report.entries[0]
+    data = entry.model_dump()
+    for changes in (
+        {"max_distance_um": 79},
+        {"max_return_pad_distance_um": 79},
+        {"max_return_via_distance_um": 10},
+        {"max_combined_pad_distance_um": 159},
+        {"max_return_via_distance_um": 10, "min_return_vias_within_distance": 2},
+    ):
+        with pytest.raises(ValidationError, match="meet all authored limits"):
+            type(entry).model_validate({**data, **changes})
+    assert type(entry).model_validate({**data, "max_combined_pad_distance_um": 160})

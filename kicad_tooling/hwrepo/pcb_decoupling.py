@@ -11,7 +11,7 @@ from .pcb_connectivity_observations import (
     PcbViaObservation,
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
-from .pcb_decoupling_distance import combined_center_distance_within
+from .pcb_decoupling_distance import placement_limits_satisfied
 from .pcb_decoupling_limit_review import capacitor_limit_issues
 from .pcb_decoupling_models import (
     PcbDecouplingCandidateObservation,
@@ -297,45 +297,21 @@ def pcb_decoupling_entries(
                 )
             )
 
-        acceptable: dict[str, bool] = {}
-        for candidate in observations:
-            within_supply_distance = threshold_nm is None or (
-                candidate.distance_squared_nm2 is not None
-                and candidate.distance_squared_nm2 <= threshold_nm**2
+        acceptable = {
+            candidate.reference.casefold(): candidate.eligible
+            and placement_limits_satisfied(
+                supply_squared=candidate.distance_squared_nm2,
+                return_squared=candidate.return_pad_distance_squared_nm2,
+                via_squared=candidate.return_via_distance_squared_nm2,
+                nearby_via_count=len(candidate.nearby_return_via_ids),
+                max_supply_um=requirement.max_distance_um,
+                max_return_um=requirement.max_return_pad_distance_um,
+                max_via_um=requirement.max_return_via_distance_um,
+                max_combined_um=requirement.max_combined_pad_distance_um,
+                min_vias=requirement.min_return_vias_within_distance,
             )
-            within_return_via_distance = return_via_threshold_nm is None or (
-                candidate.return_via_distance_squared_nm2 is not None
-                and candidate.return_via_distance_squared_nm2 <= return_via_threshold_nm**2
-            )
-            acceptable[candidate.reference.casefold()] = (
-                candidate.eligible
-                and within_supply_distance
-                and within_return_via_distance
-                and (
-                    requirement.min_return_vias_within_distance is None
-                    or len(candidate.nearby_return_via_ids)
-                    >= requirement.min_return_vias_within_distance
-                )
-                and (
-                    return_pad_threshold_nm is None
-                    or (
-                        candidate.return_pad_distance_squared_nm2 is not None
-                        and candidate.return_pad_distance_squared_nm2 <= return_pad_threshold_nm**2
-                    )
-                )
-                and (
-                    combined_threshold_nm is None
-                    or (
-                        candidate.distance_squared_nm2 is not None
-                        and candidate.return_pad_distance_squared_nm2 is not None
-                        and combined_center_distance_within(
-                            candidate.distance_squared_nm2,
-                            candidate.return_pad_distance_squared_nm2,
-                            combined_threshold_nm,
-                        )
-                    )
-                )
-            )
+            for candidate in observations
+        }
         eligible_within_limit = [
             (distance_squared, reference)
             for distance_squared, reference in eligible_distances

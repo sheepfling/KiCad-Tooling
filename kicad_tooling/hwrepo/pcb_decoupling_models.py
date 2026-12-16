@@ -17,6 +17,7 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .pcb_decoupling_distance import placement_limits_satisfied
 
 PcbDecouplingViaKind = Literal["through", "blind", "buried", "micro"]
 
@@ -191,6 +192,20 @@ class PcbDecouplingCoverageEntry(StrictModel):
             for reference in selected
         ):
             raise ValueError("Selected decoupling capacitors must be eligible candidates")
+        for reference in selected:
+            candidate = candidates[reference]
+            if not placement_limits_satisfied(
+                supply_squared=candidate.distance_squared_nm2,
+                return_squared=candidate.return_pad_distance_squared_nm2,
+                via_squared=candidate.return_via_distance_squared_nm2,
+                nearby_via_count=len(candidate.nearby_return_via_ids),
+                max_supply_um=self.max_distance_um,
+                max_return_um=self.max_return_pad_distance_um,
+                max_via_um=self.max_return_via_distance_um,
+                max_combined_um=self.max_combined_pad_distance_um,
+                min_vias=self.min_return_vias_within_distance,
+            ):
+                raise ValueError("Selected decoupling capacitors must meet all authored limits")
         if self.selection == "any" and len(selected) > 1:
             raise ValueError("Any-selection decoupling coverage can select at most one capacitor")
         satisfied = (
