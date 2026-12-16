@@ -59,8 +59,13 @@ def observed_power_path(
         "U2": "Synthetic:PowerLoad",
         "C1": capacitor_symbol,
     }
-    pin_functions = {"U1.1": "VOUT", "U2.1": "VIN"}
-    pin_electrical_types = {"U1.1": "power_out", "U2.1": "power_in"}
+    pin_functions = {"U1.1": "VOUT", "U2.1": "VIN", "FB1.1": "~", "FB1.2": "~"}
+    pin_electrical_types = {
+        "U1.1": "power_out",
+        "U2.1": "power_in",
+        "FB1.1": "passive",
+        "FB1.2": "passive",
+    }
     pin_numbers = {
         "U1": ("1",),
         "FB1": ("1", "2"),

@@ -39,6 +39,8 @@ def power_path_requirement_map() -> PowerPathMap:
                         symbol="Device:FerriteBead",
                         footprint="Synthetic:0603",
                         value="Ferrite bead",
+                        side_a_electrical_type="passive",
+                        side_b_electrical_type="passive",
                         side_a_pin="FB1.1",
                         side_b_pin="FB1.2",
                         side_a_net="VIN",

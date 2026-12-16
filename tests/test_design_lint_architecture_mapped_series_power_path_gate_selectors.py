@@ -52,5 +52,7 @@ def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> 
         f"{PARITY_PATH}::test_power_element_identity_matches_between_cli_and_mcp[changed-part]",
         f"{IDENTITY_PATH}::test_endpoint_value_reaches_project_gates[changed-load-value-check_all]",
         f"{PARITY_PATH}::test_endpoint_value_matches_between_cli_and_mcp[changed-load-value]",
+        f"{IDENTITY_PATH}::test_element_signature_reaches_project_gates[changed-function-check_all]",
+        f"{PARITY_PATH}::test_element_signature_matches_between_cli_and_mcp[changed-function]",
     ):
         assert expected_node in result.stdout

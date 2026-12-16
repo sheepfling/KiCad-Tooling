@@ -71,6 +71,10 @@ class PowerPathElementRequirement(StrictModel):
     side_b_net: NetName
     value: NonEmptyText | None = None
     part_id: Identifier | None = None
+    side_a_function: NonEmptyText | None = None
+    side_b_function: NonEmptyText | None = None
+    side_a_electrical_type: NonEmptyText | None = None
+    side_b_electrical_type: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def valid_component_sides(self) -> PowerPathElementRequirement:
@@ -157,7 +161,16 @@ def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
                 **({"end": {"value"}} if path.end.value is None else {}),
                 "elements": {
                     element_index: {
-                        field for field in ("value", "part_id") if getattr(element, field) is None
+                        field
+                        for field in (
+                            "value",
+                            "part_id",
+                            "side_a_function",
+                            "side_b_function",
+                            "side_a_electrical_type",
+                            "side_b_electrical_type",
+                        )
+                        if getattr(element, field) is None
                     }
                     for element_index, element in enumerate(path.elements)
                 },

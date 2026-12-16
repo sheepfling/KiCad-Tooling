@@ -9193,7 +9193,11 @@ The map checks exact symbol and footprint identity, native pin inventory,
 fitted state, and every declared pin's net. Ordered elements must form a
 continuous chain with distinct nets. Optional element `value` and `part_id`
 compare the exact native value and the case insensitive PART_ID when supplied.
-Endpoints also accept an optional exact `value`. Omitting these fields preserves
+Elements also accept `side_a_function`, `side_b_function`,
+`side_a_electrical_type`, and `side_b_electrical_type` to compare native pin
+metadata. This can distinguish reversed polarized contacts when the symbol
+provides distinct functions. Endpoints accept an optional exact `value`.
+Omitting these fields preserves
 the previous map digest and leaves those fields unconstrained. The check does
 not verify rating, infer applicability, prove conduction or electrical
 suitability, discover additional paths, or validate PCB copper. A schematic

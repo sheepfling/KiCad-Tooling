@@ -46,8 +46,15 @@ def test_unset_endpoint_values_preserve_legacy_digest():
         path["start"].pop("value")
         path["end"].pop("value")
         for element in path["elements"]:
-            element.pop("value")
-            element.pop("part_id")
+            for field in (
+                "value",
+                "part_id",
+                "side_a_function",
+                "side_b_function",
+                "side_a_electrical_type",
+                "side_b_electrical_type",
+            ):
+                element.pop(field)
     import json
 
     data = json.dumps(legacy, separators=(",", ":"), ensure_ascii=False).encode()

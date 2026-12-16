@@ -264,6 +264,17 @@ def power_path_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
                     "U2 value is Synthetic load; expected Different load",
                 ):
                     raise ValueError("Native power-path endpoint value evidence differs")
+                signature = path.elements[0].model_copy(
+                    update={"side_a_electrical_type": "power_in"}
+                )
+                signature_map = path_map.model_copy(
+                    update={"paths": (path.model_copy(update={"elements": (signature,)}),)}
+                )
+                signature_faults = power_path_mismatches(signature_map, observed)
+                if len(signature_faults) != 1 or signature_faults[0].issues != (
+                    "FB1.1 native pin electrical type is passive; expected power_in",
+                ):
+                    raise ValueError("Native power-path pin signature evidence differs")
             coach = ContractCoachReport(
                 status="READY_FOR_REVIEW",
                 project_id=f"synthetic-power-path-{case}",

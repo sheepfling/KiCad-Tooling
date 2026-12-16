@@ -91,23 +91,37 @@ def _component_issues(
             if actual_nets != (expected_net,):
                 assigned = ", ".join(actual_nets) if actual_nets else "unconnected"
                 issues.append(f"{pin} is assigned to {assigned}; expected {expected_net}")
-    if expected_pin_function is not None:
-        actual_function = _lookup(observed.pin_functions, pins[0][0])
-        if (
-            actual_function is None
-            or actual_function.casefold() != expected_pin_function.casefold()
-        ):
-            issues.append(
-                f"{pins[0][0]} native pin function is {actual_function or '<unknown>'}; "
-                f"expected {expected_pin_function}"
-            )
-    if expected_pin_electrical_type is not None:
-        actual_type = _lookup(observed.pin_electrical_types, pins[0][0])
-        if actual_type is None or actual_type.casefold() != expected_pin_electrical_type.casefold():
-            issues.append(
-                f"{pins[0][0]} native electrical type is {actual_type or '<unknown>'}; "
-                f"expected {expected_pin_electrical_type}"
-            )
+    issues.extend(
+        _pin_signature_issues(
+            observed,
+            pins[0][0],
+            expected_pin_function,
+            expected_pin_electrical_type,
+            endpoint=True,
+        )
+    )
+    return issues
+
+
+def _pin_signature_issues(
+    observed: NetlistContract,
+    pin: str,
+    function: str | None,
+    electrical_type: str | None,
+    *,
+    endpoint: bool = False,
+) -> list[str]:
+    issues: list[str] = []
+    for label, expected, mapping in (
+        ("function", function, observed.pin_functions),
+        ("electrical type", electrical_type, observed.pin_electrical_types),
+    ):
+        if expected is None:
+            continue
+        actual = _lookup(mapping, pin)
+        if actual is None or actual.casefold() != expected.casefold():
+            prefix = "native" if endpoint and label == "electrical type" else "native pin"
+            issues.append(f"{pin} {prefix} {label} is {actual or '<unknown>'}; expected {expected}")
     return issues
 
 
@@ -141,6 +155,22 @@ def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple
                 expected_pin_count=2,
                 expected_part_id=element.part_id,
                 expected_value=element.value,
+            )
+        )
+        issues.extend(
+            _pin_signature_issues(
+                observed,
+                element.side_a_pin,
+                element.side_a_function,
+                element.side_a_electrical_type,
+            )
+        )
+        issues.extend(
+            _pin_signature_issues(
+                observed,
+                element.side_b_pin,
+                element.side_b_function,
+                element.side_b_electrical_type,
             )
         )
     return tuple(issues)

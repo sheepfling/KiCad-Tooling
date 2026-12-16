@@ -28805,6 +28805,21 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-550 — Bind mapped power element pin signatures
+
+- **Priority and status:** P1 extension of the mapped series power-path rule.
+- **Change:** Each element side can independently constrain the native pin
+  function and electrical type. This detects changed or reversed named
+  contacts when the symbol supplies distinct functions. Missing required
+  metadata produces a review finding. Unspecified fields preserve existing
+  map digests.
+- **Limits:** Generic or identical pin names cannot establish polarity.
+  The map does not establish component conduction, ratings or physical wiring.
+- **Verification:** Synthetic function and type controls, project gates and
+  CLI/MCP parity cover the new fields. The native lane checks actual exported
+  bead pin metadata and a deliberately changed requirement on both pinned
+  KiCad versions.
+
 ## LINT-549 — Bind mapped power endpoints to optional values
 
 - **Priority and status:** P1 extension of the mapped series power-path rule.
