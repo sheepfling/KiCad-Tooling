@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-560 — Compare bypass resistance sums using decimal arithmetic
+
+- **Change:** Sum parsed resistor values as decimals before comparing with
+  the configured ceiling. This avoids binary addition rounding at the limit.
+- **Verification:** A 0.1 plus 0.2 ohm chain meets a 0.3 ohm ceiling in a
+  synthetic regression. Existing threshold and native controls remain applicable.
+
 ## LINT-558 — Configure the total resistance ceiling for bypass review
 
 - **Change:** Projects can tighten the opt-in chain's total resistance limit

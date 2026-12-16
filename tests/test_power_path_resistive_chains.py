@@ -121,3 +121,14 @@ def test_nonfinite_and_excessive_resistance_limits_rejected():
         raw["paths"][0]["low_resistance_bypass_max_ohms"] = value
         with pytest.raises(ValidationError):
             PowerPathMap.model_validate_json(json.dumps(raw))
+
+
+def test_decimal_resistance_sum_at_exact_limit():
+    mapping = chain_map()
+    path = mapping.paths[0].model_copy(update={"low_resistance_bypass_max_ohms": 0.3})
+    mapping = mapping.model_copy(update={"paths": (path,)})
+    observed = chain_netlist("0R2")
+    first = observed.components["R9"].model_copy(update={"value": "0R1"})
+    observed = observed.model_copy(update={"components": {**observed.components, "R9": first}})
+    (mismatch,) = power_path_mismatches(mapping, observed)
+    assert "R9 → R10 is a 0.3 ohm resistor chain" in mismatch.issues[0]
