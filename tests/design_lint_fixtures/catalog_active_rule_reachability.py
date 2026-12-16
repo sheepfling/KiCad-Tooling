@@ -75,6 +75,7 @@ from tests.design_lint_fixtures.catalog_reachability import (
 )
 from tests.design_lint_fixtures.catalog_reachability_connector import (
     connector_peer_rule_ids,
+    mapped_named_supply_rule_ids,
 )
 from tests.design_lint_fixtures.catalog_reachability_pcb import pcb_rule_ids
 from tests.design_lint_fixtures.catalog_reachability_pcb_drc_minimums import (
@@ -176,6 +177,7 @@ def reachable_active_rule_ids() -> set[str]:
         for item in return_domain_candidates(_connector_return_domains.connector_return_domains())
     )
     emitted.update(connector_peer_rule_ids())
+    emitted.update(mapped_named_supply_rule_ids())
     emitted.update(schematic_property_rule_ids())
     mapped_supply_source = _mapped_supply_return_net.mapped_supply_return_net_netlist()
     mapped_supply_report, _ = _mapped_supply_return_net.mapped_supply_return_net_report(

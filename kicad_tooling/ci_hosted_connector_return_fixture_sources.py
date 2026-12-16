@@ -36,6 +36,7 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "cohort-cross-symbol-connectors/cross-symbol-compound-control.kicad_sch",
         "cross-symbol-open": fixture_root
         / "cohort-cross-symbol-connectors/cross-symbol-open.kicad_sch",
+        "mapped-named-supply-split": fixture_root / "mapped-named-supply-split/split.kicad_sch",
         "mapped-supply-fault": fixture_root
         / "cohort-mapped-connector-supplies/split-supply-fault.kicad_sch",
         "mapped-supply-control": fixture_root
@@ -338,6 +339,7 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "cross-symbol-compound-fault": "2b652ee590c3f8b80d423fc6476842f7578c8c95cf39805c269fa7f2be8436ec",
         "cross-symbol-compound-control": "18764715954a9d3dfdce2d0e14828eacf5c3d2b78653fe3e1a6061432c238ed0",
         "cross-symbol-open": "180c28fd280b71febe0c636e799217f0d86a3659c45e280cb86a768b7a03533a",
+        "mapped-named-supply-split": "f8f6f2b685fa48ccf465cc3c7c0b0810ec4609a5b98f89ef7fcb6d6aa2f8ab55",
         "mapped-supply-fault": "0991c6df2403df88ff33d5c359b14487b6aa385023bd864573ce236478449213",
         "mapped-supply-control": "c45d390f138ebb9e440a1c6b0fea822f858ce9e31bfa229b28aaddc248adca3b",
         **power_fixtures.CONNECTOR_RETURN_POWER_FIXTURE_SOURCE_HASHES,

@@ -19,6 +19,10 @@ from tests.design_lint_fixtures.connector_footprint_named_return_divergence impo
 from tests.design_lint_fixtures.connector_footprint_named_signal_unanchored_open import (
     unanchored_named_signal_open_netlist,
 )
+from tests.design_lint_fixtures.connector_mapped_signal_sharing import (
+    signal_sharing_coverage,
+    signal_sharing_netlist,
+)
 from tests.design_lint_fixtures.connector_named_power_aliases import (
     named_connector_power_alias_netlist,
 )
@@ -91,3 +95,17 @@ def connector_peer_rule_ids() -> set[str]:
         generic_open_peer_netlist(anchor_nets=("+5V", "+3V3", "1V8")),
     )
     return {item.rule_id for source in sources for item in candidates(source)}
+
+
+def mapped_named_supply_rule_ids() -> set[str]:
+    """Reach the named supply split rule with an independent synthetic map."""
+    source = signal_sharing_netlist(
+        first_net="SUPPLY_A",
+        second_net="SUPPLY_B",
+        first_function="VIN_A",
+        second_function="VIN_B",
+    )
+    coverage = signal_sharing_coverage(
+        source, roles=("supply", "supply"), voltage_domains=("external-5v", "external-5v")
+    )
+    return {item.rule_id for item in candidates(source, connector_coverage=coverage)}

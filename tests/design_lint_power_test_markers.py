@@ -186,6 +186,8 @@ POWER_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_architecture_mapped_contact_sharing_candidate_evidence.py",
         "tests/test_design_lint_mcp_parity_mapped_contact_sharing.py",
         "tests/test_connector_mapped_shield_signal_sharing.py",
+        "tests/test_connector_mapped_supply_split_nets.py",
+        "tests/test_connector_mapped_supply_split_nets_native_fixture_lane.py",
         "tests/test_connector_mapped_signal_return_sharing.py",
         "tests/test_design_lint_architecture_power_candidate_evidence.py",
         "tests/test_power_candidate_evidence.py",

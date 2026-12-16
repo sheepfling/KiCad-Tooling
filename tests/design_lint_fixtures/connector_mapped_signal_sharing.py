@@ -56,6 +56,7 @@ def signal_sharing_coverage(
     signal_names: tuple[str, str] = ("CONTROL_A", "CONTROL_B"),
     roles: tuple[ConnectorPinRole, ConnectorPinRole] = ("signal", "signal"),
     unconnected_pin_reasons: Mapping[str, str] | None = None,
+    voltage_domains: tuple[str, str] | None = None,
 ) -> ConnectorCoverageReport:
     """Build complete project-authored connector coverage for the synthetic netlist."""
     pins = tuple(
@@ -64,7 +65,13 @@ def signal_sharing_coverage(
             signal=signal,
             role=roles[index - 1],
             direction="bidirectional" if roles[index - 1] == "signal" else "passive",
-            voltage_domain="logic-3v3" if roles[index - 1] == "signal" else "signal-return",
+            voltage_domain=(
+                voltage_domains[index - 1]
+                if voltage_domains is not None
+                else "logic-3v3"
+                if roles[index - 1] == "signal"
+                else "signal-return"
+            ),
             mating=signal,
             orientation="straight",
             mechanical_clearance="synthetic",

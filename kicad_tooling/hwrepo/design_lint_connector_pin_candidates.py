@@ -26,6 +26,7 @@ from .connector_mapped_shield_signal_sharing import (
 )
 from .connector_mapped_signal_sharing import mapped_distinct_signal_contacts_sharing_net
 from .connector_mapped_signal_split_nets import mapped_repeated_signal_contacts_split_nets
+from .connector_mapped_supply_split_nets import mapped_supply_contacts_split_nets
 from .connector_peer_candidate_evidence import (
     ConnectorPeerPinAssignmentCandidate,
     ConnectorPeerPinAssignmentFindingEvidence,
@@ -472,6 +473,7 @@ def connector_pin_candidates(
     found.extend(mapped_signal_contacts_on_named_rails(observed, connector_coverage))
     found.extend(mapped_distinct_signal_contacts_sharing_net(observed, connector_coverage))
     found.extend(mapped_repeated_signal_contacts_split_nets(observed, connector_coverage))
+    found.extend(mapped_supply_contacts_split_nets(observed, connector_coverage))
     found.extend(mapped_shield_contacts_on_return_nets(observed, connector_coverage))
     found.extend(mapped_shield_contacts_on_supply_rails(observed, connector_coverage))
     found.extend(mapped_shields_sharing_signal_nets(observed, connector_coverage))

@@ -54,6 +54,7 @@ def normalized_connector_return_patterns(results):
         "mapped-interface-signal-unassigned-fault",
         "mapped-interface-signal-unassigned-control",
         "mapped-distinct-signals-share-net",
+        "mapped-named-supply-split",
         "mapped-same-signal-split-nets",
         "mapped-interface-shield-unassigned-fault",
         "mapped-interface-shield-unassigned-control",
