@@ -155,6 +155,7 @@ def ic_power_decoupling_fixture(
         component_symbols=component_symbols,
         pin_functions=pin_functions,
         pin_electrical_types=pin_electrical_types,
+        component_pin_numbers={reference: ("1", "2") for reference in components},
     )
 
 

@@ -24,6 +24,7 @@ pytestmark = [
     reason="native IC rail-capacitor fixtures run in the digest-pinned package acceptance lane",
 )
 @pytest.mark.design_lint_rule(rule_id="power.ic_decoupling_below_project_minimum")
+@pytest.mark.design_lint_rule(rule_id="power.ic_rail_without_fitted_capacitor")
 @pytest.mark.parametrize(
     ("project", "version"),
     (("controller", "10.0.0"), ("raspberry-pi-status-led", "10.0.5")),

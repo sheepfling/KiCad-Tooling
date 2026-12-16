@@ -396,10 +396,6 @@ from scripts.lint_gate_scope import (
             "KICAD_RUN_NATIVE_COMPLEMENTARY_PAIR_FIXTURES",
         ),
         (
-            "power.ic_decoupling_below_project_minimum",
-            "KICAD_RUN_NATIVE_IC_RAIL_CAPACITOR_FIXTURES",
-        ),
-        (
             "component.diode_anode_below_cathode_on_named_rails",
             "KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES",
         ),

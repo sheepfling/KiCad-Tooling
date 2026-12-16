@@ -15550,18 +15550,26 @@
       "fault_fixtures": [
         "tests.test_design_lint_decoupling.test_ic_power_rail_without_fitted_capacitor_needs_review",
         "tests.test_design_lint_decoupling.test_ic_power_decoupling_enforces_capacitor_and_scope_boundaries",
-        "tests.test_design_lint_decoupling.test_custom_decoupling_capacitor_requires_exact_project_role"
+        "tests.test_design_lint_decoupling.test_custom_decoupling_capacitor_requires_exact_project_role",
+        "tests.test_verify_ic_rail_without_fitted_capacitor.test_project_gate_reviews_ic_rail_without_fitted_capacitor",
+        "tests.test_verify_ic_rail_without_fitted_capacitor.test_project_policy_controls_ic_rail_capacitor_review",
+        "tests.test_ic_rail_capacitor_native_fixture_lane.test_missing_capacitor_and_controls_export_repeatably"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_decoupling.test_fitted_capacitor_to_return_controls_review",
         "tests.test_design_lint_decoupling.test_custom_decoupling_capacitor_requires_exact_project_role",
         "tests.test_design_lint_decoupling.test_ic_power_decoupling_review_supports_rule_policy_and_exact_ignore",
-        "tests.test_design_lint_connector_roles.test_connector_identity_uses_standard_symbols_and_project_reviewed_custom_refs"
+        "tests.test_design_lint_connector_roles.test_connector_identity_uses_standard_symbols_and_project_reviewed_custom_refs",
+        "tests.test_verify_ic_rail_without_fitted_capacitor.test_fitted_population_and_return_controls_reach_project_gates",
+        "tests.test_ic_rail_capacitor_native_fixture_lane.test_missing_capacitor_and_controls_export_repeatably"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_design_lint_decoupling.test_ic_decoupling_prompt_is_order_stable_and_fitted_capacitor_clears_it",
         "tests.test_design_lint_decoupling.test_custom_decoupling_capacitor_suppression_is_input_order_stable"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_IC_RAIL_CAPACITOR_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/power_decoupling.py#ic_power_rails_without_fitted_capacitors",

@@ -28672,6 +28672,50 @@ acceptance threads while new lint features proceed:
   netlists are synthetic tooling-owned fixtures; project-gate tests use the
   separate public template checkout.
 
+## LINT-532 — Carry IC rail capacitor-presence review through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  `power.ic_rail_without_fitted_capacitor` review heuristic. Its predicate
+  remains unchanged and REVIEW-only by default.
+- **Coverage gap:** Predicate policy and exact-version schematic cases existed,
+  but `verify` and `check_all` did not have source-bound project regressions
+  for this rule. The native fixture lane was required by the under-minimum
+  decoupling rule, not by this capacitor-presence rule, so a rule-scoped tag
+  could omit the native lane.
+- **Change:** Add synthetic project-gate fault and control cases for default
+  REVIEW, fitted and DNP capacitors, DNP ICs, and an unrecognized return net.
+  Exercise explicit REVIEW, BLOCK, OFF, and exact-fingerprint ignore decisions
+  through both gates, asserting the normalized netlist digest. Attach the
+  existing digest-pinned native fault/control lane to this rule's catalog
+  record and make it required for focused tags.
+- **Interpretation and limits:** A missing fitted capacitor is a review prompt,
+  not proof that the IC requires local decoupling. A recognized capacitor
+  attached from the rail to a return-like net does not establish a suitable
+  value, datasheet requirement, PCB placement, physical return path, or
+  population. DNP capacitors do not satisfy presence; DNP ICs are excluded.
+  Project-authored, source-backed capacitance requirements remain the stronger
+  way to make an insufficiency blocking.
+- **Fixtures:** Synthetic gate netlists and exact-version schematics are
+  tooling-owned. See the
+  [IC rail and decoupling fixture record](../tests/fixtures/design_lint/cohort-power-pin-dc/README.md).
+- **Verification (local, 2026-12-15):** The focused rule and gate-integrity
+  selector passed **132 tests**, with **9,695 deselected**. It included both
+  source-bound project gates, rule/tag/marker/size architecture checks, and
+  repeated Docker exports for the 11 synthetic native cases on digest-pinned
+  KiCad **10.0.0** and **10.0.5**. The dedicated project-gate suite passed
+  **18 tests**. Ruff, Rumdl, `mdrepo`, JSON parsing, and `git diff --check`
+  passed for the change.
+- **Hosted acceptance:** Pending the tagged focused run.
+- **Selection:** Use
+  `design_lint_rule(rule_id="power.ic_rail_without_fitted_capacitor")` with
+  `design_lint`, `component_lint`, and `power_lint`. Set
+  `KICAD_TEMPLATE_ROOT` to the separate public KiCad-Test checkout for project
+  gates. The selected tag requires
+  `KICAD_RUN_NATIVE_IC_RAIL_CAPACITOR_FIXTURES=1`.
+- **No proprietary sources:** No proprietary project source or expectation is
+  included. The separate public template checkout is used only as disposable
+  test scaffolding; the lint inputs are synthetic tooling fixtures.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

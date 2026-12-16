@@ -11,6 +11,9 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
             {"component_lint", "native_kicad", "power_lint", "slow"}
         ),
         "test_design_lint_decoupling.py": frozenset({"component_lint", "power_lint"}),
+        "test_ic_rail_capacitor_native_fixture_lane.py": frozenset(
+            {"native_kicad", "power_lint", "slow"}
+        ),
         "test_design_lint_dc_reference.py": frozenset({"power_lint"}),
         "test_design_lint_determinism_power_connectivity.py": frozenset({"power_lint"}),
         "test_electrical_power_connectivity.py": frozenset({"power_lint"}),
