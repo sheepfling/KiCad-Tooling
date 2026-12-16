@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-703 — Reconcile RC finding evidence on report reload
+
+Complete reports require the exact RC finding evidence projected from each
+open coverage row. Missing or altered evidence is rejected. Blocked reports
+without a complete finding list retain their existing behavior.
+
 ## LINT-702 — Render configured RC limits in text reports
 
 The focused RC report renders passband, stopband, settling, capacitor voltage

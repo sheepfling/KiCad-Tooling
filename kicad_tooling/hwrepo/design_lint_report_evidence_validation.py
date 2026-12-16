@@ -11,6 +11,7 @@ from .design_lint_mapped_topology_models import DesignLintMappedCheckRun
 from .design_lint_pcb_required_fitted_reference_report import (
     validate_required_fitted_reference_findings,
 )
+from .design_lint_report_rc_filter_validation import validate_rc_filter_findings
 from .design_lint_report_return_distribution_validation import validate_return_distribution_findings
 from .design_lint_thermal_via_report import validate_thermal_via_findings
 from .external_protection_models import (
@@ -111,11 +112,12 @@ def validate_source_bound_evidence(
                 signal_divider_coverage,
                 "interface.signal_divider_input_range_mismatch",
             ),
-            ("RC filter", rc_filter_coverage, "filter.rc_corner_mismatch"),
         ):
             if coverage.status in {"COMPLETE", "INCOMPLETE"}:
                 expected_count = sum(entry.status != "COMPLETE" for entry in coverage.entries)
                 _require_coverage_finding_count(name, rule_id, expected_count, findings)
+    if findings_complete:
+        validate_rc_filter_findings(rc_filter_coverage, findings)
     distribution = connector_return_distribution
     if findings_complete:
         validate_return_distribution_findings(distribution, findings)

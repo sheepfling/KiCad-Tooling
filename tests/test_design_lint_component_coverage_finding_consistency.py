@@ -11,7 +11,6 @@ from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from tests.design_lint_evidence_fixtures import (
     crystal_coverage,
     external_protection_coverage,
-    rc_filter_coverage,
     regulator_coverage,
 )
 
@@ -83,11 +82,6 @@ def test_external_protection_mismatch_rows_reconcile_with_a_complete_finding_lis
             "regulator_feedback_coverage",
             regulator_coverage(_REPORT_NETLIST_HASH),
             "power.regulator_feedback_mismatch",
-        ),
-        (
-            "rc_filter_coverage",
-            rc_filter_coverage(_REPORT_NETLIST_HASH),
-            "filter.rc_corner_mismatch",
         ),
     ),
 )
