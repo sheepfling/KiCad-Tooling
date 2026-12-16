@@ -10538,3 +10538,14 @@ supply or an intentionally isolated reference may be valid. The default is
 REVIEW and the project can override the rule or ignore an exact fingerprint.
 
 [Power input-only native control](../tests/fixtures/design_lint/power-input-only-net-native/README.md)
+
+## Review shared power input and output nets
+
+`component.power_input_output_same_net` reviews an exact native net shared
+by explicitly named VIN/IN/INPUT power inputs and VOUT/OUT/OUTPUT power outputs
+on the same fitted non-connector component. Generic functions, ambiguous
+assignments and DNP parts are excluded. This can indicate an unintended
+regulator bypass, although the device and intended topology need review.
+The default is REVIEW and project policy can override or ignore the finding.
+
+[Power input/output native fixtures](../tests/fixtures/design_lint/power-input-output-native/README.md)

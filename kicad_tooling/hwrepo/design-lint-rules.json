@@ -2,6 +2,40 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "component.power_input_output_same_net",
+      "title": "Named power input and output share a net",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "theme": "components",
+      "evidence_adapter": "Native KiCad XML netlist and fitted pin metadata",
+      "predicate": "A fitted non-connector component has explicitly named VIN/IN/INPUT native power_in and VOUT/OUT/OUTPUT native power_out pins on the same exact net. Each pin requires a unique native assignment and inventory membership.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Some devices intentionally share input and output or use these names for other functions. This review cannot establish regulator identity or electrical intent."
+      ],
+      "fault_fixtures": [
+        "tests.test_component_power_input_output.test_shared_input_output_requests_review",
+    "tests.test_component_power_input_output_native.test_native_input_output_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_component_power_input_output.test_separate_nets_are_quiet",
+    "tests.test_component_power_input_output_native.test_native_input_output_fault_and_control"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_component_power_input_output.test_renamed_net_and_pin_order_are_stable"
+      ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_power_input_output.py#power_input_output_nets"
+      ],
+      "implementation_owner": "kicad_tooling/hwrepo/component_power_input_output.py#power_input_output_nets"
+    },
+    {
       "rule_id": "component.power_inputs_without_source_peer",
       "title": "Power-input-only net lacks another fitted endpoint",
       "status": "active",

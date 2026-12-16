@@ -8,6 +8,7 @@ from .component_pin_patterns import (
 )
 from .component_power_input_domains import same_voltage_power_inputs_on_different_nets
 from .component_power_input_groups import power_input_only_candidates
+from .component_power_input_output import power_input_output_candidates
 from .component_power_output_candidates import unconnected_power_output_candidates
 from .component_power_singleton import power_input_singleton_candidates
 from .component_role_models import ComponentRoleMap
@@ -72,6 +73,7 @@ def scan_power_candidates(
     found: list[Candidate] = list(
         power_input_singleton_candidates(observed, reviewed_connector_references)
     )
+    found.extend(power_input_output_candidates(observed, reviewed_connector_references))
     found.extend(power_input_only_candidates(observed, reviewed_connector_references))
     component_role_map = inputs.component_role_map
     power_path_map = inputs.power_path_map
