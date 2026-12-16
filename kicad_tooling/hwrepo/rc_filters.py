@@ -8,6 +8,7 @@ from decimal import Decimal, DecimalException, localcontext
 from fractions import Fraction
 
 from .capacitance_values import parse_capacitance_pf
+from .capacitor_symbols import is_capacitor_symbol
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_references import is_capacitor_reference
 from .netlist_contract_models import ComponentContract, NetlistContract
@@ -120,7 +121,10 @@ def _unlisted_parallel_components(
         if (
             reference.casefold() in mapped
             or reference.casefold() in dnp
-            or not is_capacitor_reference(reference)
+            or not (
+                is_capacitor_reference(reference)
+                or is_capacitor_symbol(_lookup(observed.component_symbols, reference) or "")
+            )
         ):
             continue
         inventory = _lookup(observed.component_pin_numbers, reference)

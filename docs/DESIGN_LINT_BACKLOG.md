@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-683 — Recognize RC capacitors by native symbol identity
+
+A fitted two-pin capacitor with a nonstandard reference is included when its
+native symbol identifies a capacitor. Direct mapped-node branches reopen
+coverage even with unsupported values. Synthetic and pinned native cases
+cover the custom reference; DNP and unrelated controls remain quiet.
+
 ## LINT-682 — Preserve supported capacitance digits
 
 The bounded shared capacitor parser retains all supported input digits during
