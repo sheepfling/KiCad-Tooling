@@ -134,7 +134,8 @@ async def _run_connector_contact_rating_parity(parity) -> None:
             update={
                 "required_parallel_current_a": 1.4,
                 "parallel_current_basis": "Synthetic parallel rail load",
-                "open_contact_scenarios": (scenario("a", "b", current),),
+                "require_all_single_open_scenarios": True,
+                "open_contact_scenarios": (scenario("a", "b", current), scenario("b", "a", 0.8)),
             }
         )
         entry = entry.model_copy(update={"current_groups": (limit,)})
@@ -147,6 +148,10 @@ async def _run_connector_contact_rating_parity(parity) -> None:
         checks = {row.id: row for row in report.checks}
         assert (
             checks["connector-contact-rating/host-connector/group-bank/open-a"].status == expected
+        )
+        assert (
+            checks["connector-contact-rating/host-connector/group-bank/single-open-coverage"].status
+            == "PASS"
         )
 
 
