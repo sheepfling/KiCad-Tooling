@@ -5232,6 +5232,7 @@
         "tests.test_connector_mapped_interface_signal_unassigned.test_connected_documented_open_and_ineligible_pins_are_controls",
         "tests.test_connector_mapped_interface_signal_unassigned.test_source_mismatched_or_digestless_coverage_cannot_trigger_review",
         "tests.test_connector_mapped_interface_candidate_evidence.test_replaced_symbol_invalidates_unchanged_pin_mapping",
+        "tests.test_connector_mapped_interface_candidate_evidence.test_changed_electrical_type_invalidates_unchanged_pin_mapping",
         "tests.test_connector_mapped_interface_signal_unassigned.test_review_obeys_project_policy_and_exact_ignore",
         "tests.test_connector_mapped_interface_signal_unassigned.test_native_mapped_signal_pin_fault_and_control_are_repeatable",
         "tests.test_design_lint_mcp_parity_mapped_interface_signal.test_mapped_interface_signal_review_cli_mcp_parity"

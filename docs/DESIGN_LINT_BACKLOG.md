@@ -28805,6 +28805,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-607 — Bind connector mapping evidence to native electrical types
+
+A changed native pin electrical type invalidates the previous mapping even
+when its symbol, pin function and net are unchanged. This prevents stale
+coverage from supporting a role review after the native type changes.
+
 ## LINT-606 — Bind connector maps to native symbol identity
 
 Mapped connector evidence now records the exact exported symbol identity.

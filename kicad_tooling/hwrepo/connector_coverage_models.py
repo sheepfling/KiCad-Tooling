@@ -26,6 +26,7 @@ class ConnectorMappedPinEvidence(StrictModel):
     role: ConnectorPinRole | None = None
     voltage_domain: NonEmptyText | None = None
     symbol_function: NonEmptyText | None = None
+    electrical_type: NonEmptyText | None = None
     unconnected_reason: NonEmptyText | None = None
     nets: tuple[NetName, ...] = ()
 

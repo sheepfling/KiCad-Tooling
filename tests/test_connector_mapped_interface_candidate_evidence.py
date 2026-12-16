@@ -112,6 +112,18 @@ def test_replaced_symbol_invalidates_unchanged_pin_mapping() -> None:
     assert not source_matched_connector_pin_evidence(replaced, coverage)
 
 
+@pytest.mark.design_lint_rule(rule_id="connector.mapped_interface_signal_unassigned")
+def test_changed_electrical_type_invalidates_unchanged_pin_mapping() -> None:
+    observed = mapped_interface_netlist()
+    coverage = interface_coverage(observed)
+    changed = observed.model_copy(
+        update={"pin_electrical_types": {**observed.pin_electrical_types, "J1.2": "power_in"}}
+    )
+
+    assert source_matched_connector_pin_evidence(observed, coverage)
+    assert not source_matched_connector_pin_evidence(changed, coverage)
+
+
 def test_rail_clue_must_match_the_single_source_net_and_rule() -> None:
     observed = mapped_interface_netlist(target_net="VCC")
     coverage = interface_coverage(observed)

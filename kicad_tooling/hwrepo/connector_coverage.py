@@ -201,6 +201,9 @@ def evaluate(
                 role=interface_pins[interface_pin_number].role,
                 voltage_domain=interface_pins[interface_pin_number].voltage_domain,
                 symbol_function=observed.pin_functions.get(f"{reference}.{component_pin_number}"),
+                electrical_type=observed.pin_electrical_types.get(
+                    f"{reference}.{component_pin_number}"
+                ),
                 unconnected_reason=review.unconnected_pin_reasons.get(component_pin_number),
                 nets=tuple(sorted(nets_by_pin.get(f"{reference}.{component_pin_number}", ()))),
             )
@@ -365,6 +368,7 @@ def source_matched_connector_pin_evidence(
                 or entry.interface_pin_map.get(item.interface_pin_number) != component_pin_number
                 or component_pin_number not in component_pin_set
                 or observed.pin_functions.get(item.component_pin) != item.symbol_function
+                or observed.pin_electrical_types.get(item.component_pin) != item.electrical_type
                 or tuple(sorted(nets_by_pin.get(item.component_pin, ()))) != item.nets
             ):
                 source_matches = False
