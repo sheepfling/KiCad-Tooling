@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from decimal import Decimal
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_source_identity import component_identity_issues
@@ -15,7 +16,7 @@ from .led_current_models import (
 )
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
-from .resistor_paths import direct_resistors, resistance_ohms
+from .resistor_paths import direct_resistors, resistance_decimal_ohms
 
 
 def led_current_map_sha256(led_map: LedCurrentMap) -> str:
@@ -195,7 +196,10 @@ def evaluate_led_current_requirement(
         incomplete = True
 
     resistor_component = lookup_unique_casefold(observed.components, requirement.resistor.reference)
-    measured = None if resistor_component is None else resistance_ohms(resistor_component.value)
+    exact_resistance = (
+        None if resistor_component is None else resistance_decimal_ohms(resistor_component.value)
+    )
+    measured = None if exact_resistance is None else float(exact_resistance)
     if measured is None or not math.isfinite(measured) or measured <= 0:
         issues.append(
             f"{requirement.resistor.reference} value "
@@ -206,13 +210,17 @@ def evaluate_led_current_requirement(
         measured = None
 
     out_of_range = False
-    if measured is not None and not (
-        requirement.resistor.minimum_nominal_resistance_ohms
-        <= measured
-        <= requirement.resistor.maximum_nominal_resistance_ohms
+    if (
+        exact_resistance is not None
+        and measured is not None
+        and not (
+            Decimal(str(requirement.resistor.minimum_nominal_resistance_ohms))
+            <= exact_resistance
+            <= Decimal(str(requirement.resistor.maximum_nominal_resistance_ohms))
+        )
     ):
         issues.append(
-            f"{requirement.resistor.reference} is {measured:g} Ω; authored nominal range is "
+            f"{requirement.resistor.reference} is {exact_resistance} Ω; authored nominal range is "
             f"{requirement.resistor.minimum_nominal_resistance_ohms:g}–"
             f"{requirement.resistor.maximum_nominal_resistance_ohms:g} Ω"
         )

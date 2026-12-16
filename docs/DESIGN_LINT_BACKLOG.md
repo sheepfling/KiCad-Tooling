@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-665 — Preserve LED series-resistor bounds
+
+Mapped LED current review compares the native resistor value to authored
+nominal limits using decimal precision. The displayed current estimate remains
+an ideal floating-point calculation. Synthetic controls cover values that
+round to the same displayed resistance.
+
 ## LINT-664 — Preserve oscillator resistance precision
 
 The mapped oscillator series-resistor check compares decimal values against
