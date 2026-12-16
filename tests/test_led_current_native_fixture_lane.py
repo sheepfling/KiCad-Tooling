@@ -31,11 +31,13 @@ RULE_ID = "component.mapped_led_current_range_mismatch"
 FIXTURES = MappingProxyType(
     {
         "control": "led-current-range/control.kicad_sch",
+        "unknown-resistor-fault": "led-current-range/unknown-resistor-fault.kicad_sch",
         "value-fault": "led-current-range/value-fault.kicad_sch",
     }
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
+        "unknown-resistor-fault": "0683bd9a3958ab72e119ab876c457908748ee41c0eb0abb632942236889ed042",
         "control": "a6be3691cf356ac8020d10341116d56a7cd9e36a6cb09b1c885c574d899ee17c",
         "value-fault": "ef95f66b22f00b3a23ab8db26a3a53c0f36d11dba1add141dc440449d0d1485f",
     }
@@ -43,6 +45,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
 EXPECTED_SUBJECTS = MappingProxyType(
     {
         "control": None,
+        "unknown-resistor-fault": "D1: mapped LED current range",
         "value-fault": "D1: mapped LED current range",
     }
 )
@@ -100,6 +103,7 @@ def test_native_led_current_envelope_fault_and_control_are_source_bound(
     assert set(results) == {
         "led-current-range-fixture/native-export",
         "led-current-range-fixture/control",
+        "led-current-range-fixture/unknown-resistor-fault",
         "led-current-range-fixture/value-fault",
     }
     native = results["led-current-range-fixture/native-export"]
@@ -128,6 +132,11 @@ def test_native_led_current_envelope_fault_and_control_are_source_bound(
     fault_run = next(item for item in fault.mapped_check_runs if item.rule_id == RULE_ID)
     assert fault_run.status == "EVALUATED"
     assert fault_run.finding_count == 1
+
+    unknown = reports["unknown-resistor-fault"]
+    finding = next(item for item in unknown.findings if item.rule_id == RULE_ID)
+    assert "R2" in " ".join(finding.evidence["issues"])
+    assert finding.evidence["netlist_sha256"] == (unknown.netlist_sha256,)
 
     for case in FIXTURES:
         result = results[f"led-current-range-fixture/{case}"]

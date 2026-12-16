@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-677 — Exercise unknown LED branches in native exports
+
+A synthetic fitted resistor with an unsupported value bridges the mapped
+LED series element. Both pinned KiCad versions must retain repeatable
+source-bound evidence and report incomplete current coverage.
+
 ## LINT-676 — Exercise unknown divider branches in native exports
 
 A synthetic fitted resistor with an unsupported value connects the mapped

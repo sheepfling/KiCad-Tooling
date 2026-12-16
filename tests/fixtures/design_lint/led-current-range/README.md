@@ -25,3 +25,6 @@ KICAD_RUN_NATIVE_LED_CURRENT_RANGE_FIXTURES=1 \
 The calculated interval is an ideal DC source-minus-forward-voltage estimate.
 It does not establish part ratings, LED brightness, dynamic behavior, power
 dissipation, source impedance, PCB continuity, or manufacturing readiness.
+
+The unknown-resistor fault adds a fitted resistor across the mapped LED series
+element with an unsupported value. The current estimate must remain incomplete.
