@@ -51,9 +51,12 @@ def map_sha256(requirements: BaseModel) -> str:
         if not requirements.require_schematic_coverage:
             fields["require_schematic_coverage"] = True
         fields["requirements"] = {
-            index: {"max_return_pad_distance_um"}
+            index: {
+                name
+                for name in ("max_return_pad_distance_um", "max_combined_pad_distance_um")
+                if getattr(item, name) is None
+            }
             for index, item in enumerate(requirements.requirements)
-            if item.max_return_pad_distance_um is None
         }
         excluded = fields
     return hashlib.sha256(

@@ -71,6 +71,7 @@ def decoupling_placement_fixture_lane(
         max_distance_um=1000,
         max_return_via_distance_um=1000,
         max_return_pad_distance_um=1000,
+        max_combined_pad_distance_um=2000,
     )
     placement_map = PcbDecouplingMap(
         basis="Synthetic native PCB geometry and connectivity regression",
@@ -138,6 +139,13 @@ def decoupling_placement_fixture_lane(
                 "return-pad limit" in issue for issue in return_fault[0].issues
             ):
                 raise ValueError("Native IC-to-capacitor return-pad limit did not reject the fault")
+            combined_fault = requirement.model_copy(update={"max_combined_pad_distance_um": 1999})
+            combined_entries = pcb_decoupling_entries(
+                PcbDecouplingMap(basis=placement_map.basis, requirements=(combined_fault,)),
+                snapshot,
+            )
+            if combined_entries[0].status != "INCOMPLETE":
+                raise ValueError("Native combined pad-distance limit did not reject the fault")
             all_entries = pcb_decoupling_entries(
                 PcbDecouplingMap(
                     basis=placement_map.basis,

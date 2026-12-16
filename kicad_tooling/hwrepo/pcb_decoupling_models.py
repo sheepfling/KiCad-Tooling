@@ -53,6 +53,7 @@ class PcbDecouplingRequirement(StrictModel):
     max_distance_um: PositiveCount | None = None
     max_return_via_distance_um: PositiveCount | None = None
     max_return_pad_distance_um: PositiveCount | None = None
+    max_combined_pad_distance_um: PositiveCount | None = None
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
@@ -147,6 +148,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     max_distance_um: PositiveCount | None
     max_return_via_distance_um: PositiveCount | None = None
     max_return_pad_distance_um: PositiveCount | None = None
+    max_combined_pad_distance_um: PositiveCount | None = None
     selection: Literal["any", "all"]
     candidates: tuple[PcbDecouplingCandidateObservation, ...]
     selected_capacitors: tuple[Identifier, ...] = ()

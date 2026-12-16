@@ -6866,6 +6866,9 @@ An optional `max_return_pad_distance_um` limits the Euclidean distance between
 the mapped IC and capacitor return-pad centers. The same selected capacitor
 must satisfy the supply, return-pad and configured return-via limits. This
 screen does not measure routed loop length or inductance.
+An optional `max_combined_pad_distance_um` limits the sum of the supply and
+return center distances for the same candidate. The inclusive comparison uses
+integer squared distances. It remains a placement screen.
 
 Add exact component pad numbers, footprints, nets, and any reviewed distance
 limits to the project's `design_lint` policy. This example uses synthetic

@@ -55,6 +55,11 @@ def project_pcb_decoupling_evidence(
         rule_id=RULE_ID,
         evidence={
             **(
+                {"maximum_combined_center_distance_um": (str(entry.max_combined_pad_distance_um),)}
+                if entry.max_combined_pad_distance_um is not None
+                else {}
+            ),
+            **(
                 {
                     "maximum_return_pad_distance_um": (str(entry.max_return_pad_distance_um),),
                     "candidate_return_pad_distances_nm2": tuple(

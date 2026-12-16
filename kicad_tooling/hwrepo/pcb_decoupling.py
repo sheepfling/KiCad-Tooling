@@ -10,6 +10,7 @@ from .pcb_connectivity_observations import (
     PcbViaObservation,
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_decoupling_distance import combined_center_distance_within
 from .pcb_decoupling_models import (
     PcbDecouplingCandidateObservation,
     PcbDecouplingCoverageEntry,
@@ -101,6 +102,11 @@ def pcb_decoupling_entries(
             None
             if requirement.max_return_pad_distance_um is None
             else requirement.max_return_pad_distance_um * 1000
+        )
+        combined_threshold_nm = (
+            None
+            if requirement.max_combined_pad_distance_um is None
+            else requirement.max_combined_pad_distance_um * 1000
         )
         for candidate in requirement.capacitors:
             cap_supply = pads.get(candidate.supply_pad.casefold())
@@ -253,6 +259,18 @@ def pcb_decoupling_entries(
                         and candidate.return_pad_distance_squared_nm2 <= return_pad_threshold_nm**2
                     )
                 )
+                and (
+                    combined_threshold_nm is None
+                    or (
+                        candidate.distance_squared_nm2 is not None
+                        and candidate.return_pad_distance_squared_nm2 is not None
+                        and combined_center_distance_within(
+                            candidate.distance_squared_nm2,
+                            candidate.return_pad_distance_squared_nm2,
+                            combined_threshold_nm,
+                        )
+                    )
+                )
             )
         eligible_within_limit = [
             (distance_squared, reference)
@@ -273,6 +291,10 @@ def pcb_decoupling_entries(
             capacitors_satisfied = len(selected) == len(requirement.capacitors)
         issues = list(common_issues)
         if not capacitors_satisfied:
+            if combined_threshold_nm is not None and not any(acceptable.values()):
+                issues.append(
+                    f"No capacitor meets the configured placement limits including the {requirement.max_combined_pad_distance_um} um combined center-distance limit"
+                )
             if return_pad_threshold_nm is not None and not any(
                 candidate.eligible
                 and candidate.return_pad_distance_squared_nm2 is not None
@@ -328,6 +350,7 @@ def pcb_decoupling_entries(
                 max_distance_um=requirement.max_distance_um,
                 max_return_via_distance_um=requirement.max_return_via_distance_um,
                 max_return_pad_distance_um=requirement.max_return_pad_distance_um,
+                max_combined_pad_distance_um=requirement.max_combined_pad_distance_um,
                 selection=requirement.selection,
                 candidates=tuple(observations),
                 selected_capacitors=tuple(selected),

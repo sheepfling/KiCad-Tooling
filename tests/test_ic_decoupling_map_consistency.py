@@ -112,7 +112,7 @@ def test_default_pcb_map_digest_keeps_legacy_encoding() -> None:
         exclude={
             "require_schematic_match": True,
             "require_schematic_coverage": True,
-            "requirements": {0: {"max_return_pad_distance_um"}},
+            "requirements": {0: {"max_return_pad_distance_um", "max_combined_pad_distance_um"}},
         }
     )
     assert map_sha256(pcb) == hashlib.sha256(legacy.encode()).hexdigest()

@@ -3,6 +3,7 @@
 import pytest
 
 from kicad_tooling.hwrepo.pcb_decoupling import pcb_decoupling_entries
+from kicad_tooling.hwrepo.pcb_decoupling_distance import combined_center_distance_within
 from tests.pcb_decoupling_support import coverage_report, mapping, requirement, snapshot
 
 pytestmark = [
@@ -53,3 +54,23 @@ def test_return_pad_evidence_is_reported_when_configured() -> None:
     report = coverage_report(mapping(req), snapshot(), netlist_sha256="f" * 64)
     assert report.entries[0].max_return_pad_distance_um == 10
     assert report.entries[0].status == "INCOMPLETE"
+
+
+@pytest.mark.parametrize(
+    "first,second,limit,expected",
+    ((9, 16, 7, True), (9, 16, 6, False), (2, 2, 2, False), (2, 2, 3, True), (0, 25, 5, True)),
+)
+def test_combined_center_distance_exact_integer_boundary(
+    first: int, second: int, limit: int, expected: bool
+) -> None:
+    assert combined_center_distance_within(first, second, limit) is expected
+
+
+def test_combined_distance_requires_both_sides_of_same_capacitor() -> None:
+    req = requirement(maximum_um=100).model_copy(update={"max_combined_pad_distance_um": 150})
+    observed = snapshot(distances_nm={"C1": 80000})
+    entry = pcb_decoupling_entries(mapping(req), observed)[0]
+    assert entry.status == "INCOMPLETE"
+    assert any("combined center-distance" in issue for issue in entry.issues)
+    relaxed = req.model_copy(update={"max_combined_pad_distance_um": 160})
+    assert pcb_decoupling_entries(mapping(relaxed), observed)[0].status == "COMPLETE"
