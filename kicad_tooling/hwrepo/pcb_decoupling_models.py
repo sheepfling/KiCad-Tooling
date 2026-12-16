@@ -180,6 +180,28 @@ class PcbDecouplingCoverageEntry(StrictModel):
     selected_capacitors: tuple[Identifier, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
 
+    @model_validator(mode="after")
+    def consistent_selection(self) -> PcbDecouplingCoverageEntry:
+        candidates = {item.reference.casefold(): item for item in self.candidates}
+        selected = tuple(reference.casefold() for reference in self.selected_capacitors)
+        if len(candidates) != len(self.candidates) or len(set(selected)) != len(selected):
+            raise ValueError("Decoupling candidate and selected references must be unique")
+        if any(
+            reference not in candidates or not candidates[reference].eligible
+            for reference in selected
+        ):
+            raise ValueError("Selected decoupling capacitors must be eligible candidates")
+        if self.selection == "any" and len(selected) > 1:
+            raise ValueError("Any-selection decoupling coverage can select at most one capacitor")
+        satisfied = (
+            bool(selected)
+            if self.selection == "any"
+            else bool(candidates) and len(selected) == len(candidates)
+        )
+        if (self.status == "COMPLETE") != satisfied:
+            raise ValueError("Decoupling coverage status must agree with the capacitor selection")
+        return self
+
 
 class PcbDecouplingCoverageReport(StrictModel):
     """Native PCB evidence for the explicitly mapped decoupling placement review."""
@@ -202,6 +224,16 @@ class PcbDecouplingCoverageReport(StrictModel):
 
     @model_validator(mode="after")
     def source_bound_when_scanned(self) -> PcbDecouplingCoverageReport:
+        if len({item.id.casefold() for item in self.entries}) != len(self.entries):
+            raise ValueError("PCB decoupling coverage entry IDs must be unique")
+        if self.status in {"COMPLETE", "INCOMPLETE"} and (
+            not self.entries
+            or (self.status == "COMPLETE")
+            != all(item.status == "COMPLETE" for item in self.entries)
+        ):
+            raise ValueError("PCB decoupling report status must agree with its entries")
+        if self.status not in {"COMPLETE", "INCOMPLETE"} and self.entries:
+            raise ValueError("Unscanned PCB decoupling reports cannot contain coverage entries")
         if self.status in {"COMPLETE", "INCOMPLETE"} and any(
             item is None
             for item in (

@@ -13280,6 +13280,8 @@
       ],
       "fault_fixtures": [
         "tests.test_pcb_decoupling_return_pad.test_farthest_mode_detects_distant_physical_pad_on_same_pin",
+        "tests.test_pcb_decoupling_report_integrity.test_selected_capacitors_must_agree_with_retained_evidence",
+        "tests.test_pcb_decoupling_report_integrity.test_report_status_and_inventory_must_agree",
         "tests.test_pcb_decoupling_return_pad.test_combined_distance_requires_both_sides_of_same_capacitor",
         "tests.test_pcb_decoupling_return_pad.test_return_pad_distance_boundary",
         "tests.test_ic_decoupling_map_consistency.test_contradictory_maps_are_rejected",
