@@ -21,6 +21,8 @@ def validate_decoupling_map_consistency(
     for requirement in () if schematic is None else schematic.requirements:
         record(footprints, requirement.ic_reference, requirement.expected_ic_footprint, "footprint")
         record(nets, requirement.power_pin, requirement.power_net, "net")
+        if requirement.return_pin is not None:
+            record(nets, requirement.return_pin, requirement.return_net, "net")
         for capacitor in requirement.capacitors:
             record(footprints, capacitor.reference, capacitor.expected_footprint, "footprint")
             record(nets, capacitor.power_pin, requirement.power_net, "net")

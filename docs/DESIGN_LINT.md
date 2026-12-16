@@ -9498,6 +9498,11 @@ The requirement may specify `expected_power_function` to compare the exact
 native function of its mapped IC supply pin. Missing or changed functions
 prevent the capacitance comparison.
 
+Set `return_pin` to check the exact IC return pin against `return_net`.
+The pin must belong to the IC and differ from the supply pin. A missing or
+misassigned return prevents the capacitance comparison. The field is optional
+and does not infer which IC return pin should be used.
+
 The requirement may specify `expected_ic_part_id` to bind the IC supply
 requirement to the exact native `PART_ID`. A missing or different ID prevents
 the capacitance comparison.

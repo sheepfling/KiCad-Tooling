@@ -59,6 +59,21 @@ def source_backed_ic_decoupling_result(
     if receipt.status != "EVALUATED" or receipt.netlist_sha256 != netlist_sha256:
         raise ValueError("Native IC decoupling receipt is not bound to the current netlist")
     if report.status == "PASS":
+        missing_return = requirement.model_copy(update={"return_pin": "U1.99"})
+        return_report = evaluate(
+            project_id,
+            ContractCoachReport(
+                status="READY_FOR_REVIEW",
+                project_id=project_id,
+                observed=observed,
+                netlist_sha256=netlist_sha256,
+            ),
+            DesignLintPolicy(ic_decoupling_map=IcDecouplingMap(requirements=(missing_return,))),
+        )
+        if not any(
+            item.rule_id == RULE_ID and "U1.99" in item.message for item in return_report.findings
+        ):
+            raise ValueError("Native missing IC return pin did not request review")
         capacitor = requirement.capacitors[0].model_copy(
             update={"retained_capacitance_fraction": 0.5}
         )

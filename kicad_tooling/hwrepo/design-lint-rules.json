@@ -16114,6 +16114,7 @@
         "A passing result establishes only the authored schematic comparisons. It does not establish that the source basis is correct, that the map covers every relevant IC pin, or that the physical design meets an electrical requirement."
       ],
       "fault_fixtures": [
+        "tests.test_ic_decoupling_return_pin.test_reviewed_ic_return_assignment",
         "tests.test_ic_decoupling_polarity.test_reviewed_capacitor_polarity",
         "tests.test_ic_decoupling_pin_function.test_reviewed_supply_function",
         "tests.test_ic_decoupling_voltage.test_mapped_capacitor_voltage_boundary",
@@ -16129,6 +16130,7 @@
         "tests.test_ic_rail_capacitor_native_fixture_lane.test_missing_capacitor_and_controls_export_repeatably"
       ],
       "valid_control_fixtures": [
+        "tests.test_ic_decoupling_return_pin.test_reviewed_ic_return_assignment",
         "tests.test_ic_decoupling_polarity.test_reviewed_capacitor_polarity",
         "tests.test_ic_decoupling_pin_function.test_reviewed_supply_function",
         "tests.test_ic_decoupling_voltage.test_mapped_capacitor_voltage_boundary",

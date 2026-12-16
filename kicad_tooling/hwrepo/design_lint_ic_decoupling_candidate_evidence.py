@@ -144,6 +144,17 @@ def review_ic_decoupling_requirement(
     )
     if power_net_issue is not None:
         issues.append(power_net_issue)
+    if requirement.return_pin is not None:
+        issues.extend(
+            _component_pin_inventory_issues(
+                observed, requirement.ic_reference, (requirement.return_pin,), exact=False
+            )
+        )
+        return_issue = _pin_assignment_issue(
+            assignments, requirement.return_pin, requirement.return_net
+        )
+        if return_issue is not None:
+            issues.append(return_issue)
 
     dnp = {reference.casefold() for reference in observed.dnp_components}
     if requirement.ic_reference.casefold() in dnp:
@@ -328,6 +339,8 @@ def ic_decoupling_map_sha256(requirements: IcDecouplingMap) -> str:
             excluded["requirements"][index]["expected_ic_part_id"] = True
         if requirement.expected_power_function is None:
             excluded["requirements"][index]["expected_power_function"] = True
+        if requirement.return_pin is None:
+            excluded["requirements"][index]["return_pin"] = True
         for cap_index, cap in enumerate(requirement.capacitors):
             fields = excluded["requirements"][index]["capacitors"].setdefault(cap_index, set())
             if cap.capacitance_bounds is None:

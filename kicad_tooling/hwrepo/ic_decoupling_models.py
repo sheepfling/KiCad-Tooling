@@ -65,9 +65,17 @@ class IcDecouplingRequirement(StrictModel):
     capacitors: Annotated[tuple[IcDecouplingCapacitorRequirement, ...], Field(min_length=1)]
     expected_ic_part_id: Identifier | None = None
     expected_power_function: NonEmptyText | None = None
+    return_pin: Reference | None = None
 
     @model_validator(mode="after")
     def exact_unique_power_pin_and_capacitors(self) -> IcDecouplingRequirement:
+        if self.return_pin is not None and (
+            not self.return_pin.casefold().startswith(f"{self.ic_reference}.".casefold())
+            or self.return_pin.casefold() == self.power_pin.casefold()
+        ):
+            raise ValueError(
+                "Mapped IC return pin must be a distinct pin of the declared component"
+            )
         if not self.power_pin.casefold().startswith(f"{self.ic_reference}.".casefold()):
             raise ValueError("Mapped IC power pin must belong to the declared component")
         if self.power_net.casefold() == self.return_net.casefold():
