@@ -1,6 +1,8 @@
 """Reviewed linear-ramp capacitor charging envelope."""
 
-from pydantic import model_validator
+from typing import Annotated
+
+from pydantic import Field, model_validator
 
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
 
@@ -36,6 +38,27 @@ class CapacitorHoldUpEnvelope(StrictModel):
     def descending_voltage(self) -> "CapacitorHoldUpEnvelope":
         if (self.maximum_series_resistance_ohm is None) != (self.series_resistance_basis is None):
             raise ValueError("Hold-up series resistance requires a value and basis")
+        if self.minimum_initial_voltage_v <= self.minimum_final_voltage_v:
+            raise ValueError("Hold-up initial voltage must exceed the final voltage")
+        return self
+
+
+class CapacitorConstantPowerHoldUp(StrictModel):
+    """Reviewed constant-power discharge with a conservative efficiency bound."""
+
+    minimum_effective_capacitance_f: ElectricalPositive
+    minimum_initial_voltage_v: ElectricalPositive
+    minimum_final_voltage_v: NonNegativeMeasure
+    maximum_load_power_w: ElectricalPositive
+    minimum_efficiency: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
+    required_duration_s: ElectricalPositive
+    capacitance_basis: NonEmptyText
+    load_basis: NonEmptyText
+    voltage_basis: NonEmptyText
+    efficiency_basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def descending_voltage(self) -> "CapacitorConstantPowerHoldUp":
         if self.minimum_initial_voltage_v <= self.minimum_final_voltage_v:
             raise ValueError("Hold-up initial voltage must exceed the final voltage")
         return self

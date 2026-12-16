@@ -7,6 +7,7 @@ import json
 
 from .ci_hosted_charging_events import log_charging_controls, log_hold_up_controls
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
+from .ci_hosted_constant_power_events import log_constant_power_controls
 from .ci_hosted_ripple_loss_events import log_ripple_loss_controls
 from .ci_hosted_support import HostedLog
 from .ci_hosted_voltage_transient_events import log_voltage_transient_controls
@@ -318,6 +319,15 @@ def verify_component_voltage_rating_fixture(
         normalized_hashes["first"],
     )
     log_hold_up_controls(
+        observed,
+        log,
+        project,
+        config.kicad_version,
+        pinned,
+        fixture_sha256,
+        normalized_hashes["first"],
+    )
+    log_constant_power_controls(
         observed,
         log,
         project,

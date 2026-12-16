@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_charging_checks import charging_current_check
+from .component_constant_power_hold_up import constant_power_hold_up_check
 from .component_hold_up_checks import hold_up_duration_check
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .component_ripple_current import ripple_current_check
@@ -220,4 +221,7 @@ def component_voltage_rating_checks(
         hold_up = hold_up_duration_check(requirement, base, identity_ok and pins_ok)
         if hold_up is not None:
             checks.append(hold_up)
+        constant_power = constant_power_hold_up_check(requirement, base, identity_ok and pins_ok)
+        if constant_power is not None:
+            checks.append(constant_power)
     return tuple(checks)

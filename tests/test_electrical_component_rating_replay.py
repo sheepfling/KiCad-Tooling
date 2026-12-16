@@ -13,6 +13,7 @@ from tests.electrical_evidence_support import (
 )
 from tests.electrical_parity_support import contract_netlist_xml
 from tests.test_component_charging_envelope import charging
+from tests.test_component_constant_power_hold_up import constant_power
 from tests.test_component_hold_up import hold_up
 from tests.test_component_power_ratings import netlist
 from tests.test_component_pulse_average import average_spec
@@ -198,5 +199,25 @@ def test_hold_up_duration_is_replayed(
     )
     workspace.verify()
     check_id = "component-voltage-rating/input-capacitor/hold-up-duration"
+    assert next(check for check in report.checks if check.id == check_id).status == "PASS"
+    reject_omitted_electrical_checks(workspace, (check_id,))
+
+
+def test_constant_power_hold_up_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    spec = voltage_requirement()
+    entry = spec.requirements[0].model_copy(
+        update={"constant_power_hold_up": constant_power(0.0072)}
+    )
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec.model_copy(update={"requirements": (entry,)}),
+        netlist_xml=contract_netlist_xml(voltage_netlist()),
+        output_name="constant-power-hold-up-replay",
+    )
+    workspace.verify()
+    check_id = "component-voltage-rating/input-capacitor/constant-power-hold-up"
     assert next(check for check in report.checks if check.id == check_id).status == "PASS"
     reject_omitted_electrical_checks(workspace, (check_id,))

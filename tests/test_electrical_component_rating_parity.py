@@ -12,6 +12,7 @@ from kicad_tooling.hwrepo.mosfet_stress_models import (
 )
 from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.test_component_charging_envelope import charging
+from tests.test_component_constant_power_hold_up import constant_power
 from tests.test_component_hold_up import hold_up
 from tests.test_component_power_ratings import (
     netlist as component_power_netlist,
@@ -148,6 +149,28 @@ async def _run_component_voltage_rating_parity(parity) -> None:
         assert (
             next(c for c in report.checks if c.id.endswith("/hold-up-duration")).status == expected
         )
+
+
+def test_constant_power_hold_up_matches_cli_and_mcp(parity) -> None:
+    async def run():
+        parity.configured()
+        for duration, expected in ((0.0072, "PASS"), (0.00721, "FAIL")):
+            spec = component_voltage_requirement()
+            entry = spec.requirements[0].model_copy(
+                update={"constant_power_hold_up": constant_power(duration)}
+            )
+            parity.install_netlist_contract(
+                component_voltage_netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"constant-power-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/constant-power-hold-up")).status
+                == expected
+            )
+
+    asyncio.run(run())
 
 
 def test_component_voltage_rating_requirement_matches_cli_and_mcp(parity) -> None:
