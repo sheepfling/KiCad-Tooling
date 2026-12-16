@@ -194,8 +194,10 @@ def evaluate_pcb_thermal_via_requirement(
         )
     direct_plane_islands = ()
     if requirement.required_direct_plane_layers is not None:
+        if not snapshot.zones_refilled:
+            issues.append("Direct thermal-plane coverage requires refilled native copper zones.")
         zones = {(zone.uuid.casefold(), zone.layer.casefold()): zone for zone in snapshot.zones}
-        if pad is not None:
+        if pad is not None and snapshot.zones_refilled:
             direct_plane_islands = tuple(
                 island
                 for island in pad.connected_islands
@@ -280,6 +282,9 @@ def evaluate_pcb_thermal_via_requirement(
         via_centroid_offset_squared=centroid_offset,
         required_direct_plane_layers=requirement.required_direct_plane_layers,
         direct_plane_islands=direct_plane_islands,
+        plane_zones_refilled=snapshot.zones_refilled
+        if requirement.required_direct_plane_layers is not None
+        else None,
         shared_plane_pads=requirement.shared_plane_pads,
         plane_peers=plane_peers,
         connected_via_count=connected_via_count,

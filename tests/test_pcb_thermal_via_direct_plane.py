@@ -75,6 +75,11 @@ def test_thermal_via_direct_plane_requires_matching_filled_island_on_each_layer(
     control = _coverage(thermal_map(req), observed)
     assert control.status == "COMPLETE"
     assert control.entries[0].direct_plane_islands == (island,)
+    stale = observed.model_copy(update={"zones_refilled": False})
+    assert _coverage(thermal_map(req), stale).status == "INCOMPLETE"
+    with pytest.raises(ValidationError, match="refilled zones"):
+        entry = control.entries[0]
+        type(entry).model_validate({**entry.model_dump(), "plane_zones_refilled": False})
     fault = req.model_copy(update={"required_direct_plane_layers": ("F.Cu", "B.Cu")})
     report = _coverage(thermal_map(fault), observed)
     assert report.status == "INCOMPLETE"

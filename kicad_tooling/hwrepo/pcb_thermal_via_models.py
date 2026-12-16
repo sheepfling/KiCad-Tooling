@@ -158,6 +158,7 @@ class PcbThermalViaCoverageEntry(StrictModel):
     via_centroid_offset_squared: tuple[NonNegativeCount, PositiveCount] | None = None
     required_direct_plane_layers: tuple[NonEmptyText, ...] | None = None
     direct_plane_islands: tuple[PcbZoneIslandIdentity, ...] = ()
+    plane_zones_refilled: bool | None = None
     shared_plane_pads: tuple[Reference, ...] | None = None
     plane_peers: tuple[ThermalPlanePeerObservation, ...] = ()
     connected_via_count: NonNegativeCount
@@ -276,6 +277,8 @@ class PcbThermalViaCoverageEntry(StrictModel):
         if len(island_keys) != len(self.direct_plane_islands):
             raise ValueError("Thermal-via direct plane islands must be unique")
         if self.status == "COMPLETE" and self.required_direct_plane_layers is not None:
+            if self.plane_zones_refilled is not True:
+                raise ValueError("Complete thermal-via plane coverage requires refilled zones")
             observed_layers = {item.layer.casefold() for item in self.direct_plane_islands}
             if (
                 not {layer.casefold() for layer in self.required_direct_plane_layers}

@@ -90,6 +90,7 @@ def project_pcb_thermal_via_evidence(
                 evidence[name] = (str(value),)
         if entry.required_direct_plane_layers is not None:
             evidence["required_direct_plane_layers"] = entry.required_direct_plane_layers
+            evidence["plane_zones_refilled"] = (str(entry.plane_zones_refilled),)
             evidence["direct_plane_islands"] = tuple(
                 f"{item.uuid}:{item.layer}:{item.island_index}"
                 for item in entry.direct_plane_islands
