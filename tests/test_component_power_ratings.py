@@ -17,6 +17,8 @@ from kicad_tooling.hwrepo.models import (
 )
 from kicad_tooling.validate import read_netlist
 
+pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
+
 
 def requirement(
     *,

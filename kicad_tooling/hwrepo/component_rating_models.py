@@ -48,7 +48,10 @@ class ComponentVoltageRatingRequirement(StrictModel):
             value is None for value in reverse_fields
         ):
             raise ValueError("Reverse-voltage review requires stress, allowance, and basis")
-        if any(pin.rsplit(".", 1)[0].casefold() != self.reference.casefold() for pin in self.pins):
+        if any(
+            "." not in pin or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
+            for pin in self.pins
+        ):
             raise ValueError("Component voltage-rating pins must belong to the declared reference")
         if len({pin.casefold() for pin in self.pins}) != 2:
             raise ValueError("Component voltage-rating pins must be unique")
@@ -92,7 +95,10 @@ class ComponentPowerRatingRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentPowerRatingRequirement:
-        if any(pin.rsplit(".", 1)[0].casefold() != self.reference.casefold() for pin in self.pins):
+        if any(
+            "." not in pin or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
+            for pin in self.pins
+        ):
             raise ValueError("Component power-rating pins must belong to the declared reference")
         if len({pin.casefold() for pin in self.pins}) != 2:
             raise ValueError("Component power-rating pins must be unique")

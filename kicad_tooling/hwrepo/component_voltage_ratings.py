@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -26,15 +27,13 @@ def component_voltage_rating_checks(
     }
     known_pins.update(pin.casefold() for pin in observed.pin_functions)
     known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
-    components = {
-        reference.casefold(): component for reference, component in observed.components.items()
-    }
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
+    components = casefolded_unique_index(observed.components)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
     pin_numbers = {
-        reference.casefold(): {number.casefold() for number in numbers}
-        for reference, numbers in observed.component_pin_numbers.items()
+        reference: {number.casefold() for number in numbers}
+        for reference, numbers in inventories.items()
+        if len({number.casefold() for number in numbers}) == len(numbers)
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
 

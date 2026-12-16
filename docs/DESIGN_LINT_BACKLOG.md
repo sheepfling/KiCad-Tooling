@@ -28809,6 +28809,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-618 — Reject ambiguous component rating identities
+
+Voltage and power rating checks now use the shared unique casefold index for
+component records, symbols and pin inventories. Conflicting reference spellings
+cannot satisfy identity checks. Synthetic controls cover each evidence source.
+
 ## LINT-617 — Exercise reverse-voltage limits with native evidence
 
 The pinned component-rating fixture checks inclusive reverse stress and an

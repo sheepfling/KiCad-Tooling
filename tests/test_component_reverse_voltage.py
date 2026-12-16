@@ -74,3 +74,11 @@ def test_unconfigured_reverse_voltage_preserves_existing_checks() -> None:
         check.id.endswith("/reverse-voltage")
         for check in component_voltage_rating_checks(requirement(), netlist())
     )
+
+
+def test_rating_pin_requires_a_component_and_pin_number() -> None:
+    (item,) = requirement().requirements
+    with pytest.raises(ValidationError, match="pins must belong"):
+        ComponentVoltageRatingRequirement.model_validate(
+            {**item.model_dump(), "pins": ("C1", "C1.2")}
+        )
