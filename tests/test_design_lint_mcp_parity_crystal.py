@@ -44,14 +44,18 @@ class _DesignLintMcpParityCrystalCases(McpParityHarness):
         netlist.write_text(
             "<export><components>"
             '<comp ref="U1"><value>Synthetic MCU</value>'
+            '<fields><field name="PART_ID">SYNTHETIC-U1</field></fields>'
             "<footprint>Synthetic:SOIC-8</footprint>"
             '<libsource lib="Synthetic" part="Oscillator"/></comp>'
             '<comp ref="Y1"><value>Synthetic 16 MHz crystal</value>'
+            '<fields><field name="PART_ID">SYNTHETIC-Y1</field></fields>'
             "<footprint>Synthetic:Crystal-3225</footprint>"
             '<libsource lib="Device" part="Crystal"/></comp>'
             '<comp ref="C1"><value>18pF</value><footprint>Synthetic:0603</footprint>'
+            '<fields><field name="PART_ID">SYNTHETIC-C1</field></fields>'
             '<libsource lib="Device" part="C"/></comp>'
             '<comp ref="C2"><value>18pF</value><footprint>Synthetic:0603</footprint>'
+            '<fields><field name="PART_ID">SYNTHETIC-C2</field></fields>'
             '<libsource lib="Device" part="C"/></comp>'
             "</components><libparts>"
             '<libpart lib="Synthetic" part="Oscillator"><pins>'
@@ -97,6 +101,7 @@ class _DesignLintMcpParityCrystalCases(McpParityHarness):
                     "tolerance_percent": 1.0,
                     "tolerance_basis": "Synthetic capacitor limits",
                     "oscillator_node": node,
+                    "expected_part_id": f"SYNTHETIC-{cap.reference}",
                 }
             )
             for cap, node in zip(network.load_capacitors, ("input", "output"), strict=True)
@@ -107,6 +112,8 @@ class _DesignLintMcpParityCrystalCases(McpParityHarness):
                     network.model_copy(
                         update={
                             "load_capacitors": caps,
+                            "expected_oscillator_part_id": "SYNTHETIC-U1",
+                            "expected_resonator_part_id": "SYNTHETIC-Y1",
                             "minimum_target_load_pf": 9,
                             "maximum_target_load_pf": 13,
                         }

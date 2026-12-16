@@ -25,8 +25,12 @@ def test_crystal_nodes_reach_project_gates(tmp_path, gate) -> None:
     project = create_component_peer_lint_project(tmp_path / "repository")
     path = project / "examples/projects/controller/tests/contract.json"
     contract = read_model(path, ProjectTestContract)
+    mapping = node_map()
+    (network,) = mapping.networks
+    network = network.model_copy(update={"expected_oscillator_part_id": "SYNTHETIC-U1"})
+    mapping = mapping.model_copy(update={"networks": (network,)})
     policy = (contract.design_lint or DesignLintPolicy()).model_copy(
-        update={"crystal_network_map": node_map()}
+        update={"crystal_network_map": mapping}
     )
     write_model(path, contract.model_copy(update={"design_lint": policy}))
     observed = crystal_netlist()
@@ -47,4 +51,6 @@ def test_crystal_nodes_reach_project_gates(tmp_path, gate) -> None:
         f for f in report.findings if f.rule_id == "oscillator.crystal_load_network_mismatch"
     )
     assert finding.evidence["capacitor_oscillator_nodes"] == ("C1=input", "C2=output")
+    assert finding.evidence["expected_part_ids"] == ("U1=SYNTHETIC-U1",)
+    assert finding.evidence["observed_part_ids"] == ("U1=unknown",)
     assert report.crystal_network_coverage.netlist_sha256 == report.netlist_sha256
