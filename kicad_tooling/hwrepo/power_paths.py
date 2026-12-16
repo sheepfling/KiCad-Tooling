@@ -8,6 +8,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathMap, PowerPathRequirement
 from .power_path_resistive_bypass import low_resistance_bypass_issues
+from .power_path_topology import mapped_power_spans
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +130,7 @@ def _pin_signature_issues(
 def _forbidden_bypass_issues(path: PowerPathRequirement, observed: NetlistContract) -> list[str]:
     issues: list[str] = []
     dnp = {reference.casefold() for reference in observed.dnp_components}
+    spans = mapped_power_spans(path)
     for reference in path.forbidden_bypass_references:
         if reference.casefold() in dnp:
             continue
@@ -148,11 +150,13 @@ def _forbidden_bypass_issues(path: PowerPathRequirement, observed: NetlistContra
         if any(len(nets) != 1 for nets in assignments):
             issues.append(f"{reference} bypass pin assignments are incomplete or ambiguous")
             continue
-        if {nets[0] for nets in assignments} == {path.start.net, path.end.net}:
-            issues.append(
-                f"{reference} bridges {path.start.net} and {path.end.net}; "
-                "the mapped series path is bypassed"
-            )
+        assigned = {nets[0] for nets in assignments}
+        for first, second in spans:
+            if assigned == {first, second}:
+                issues.append(
+                    f"{reference} bridges {first} and {second}; the mapped series path is bypassed"
+                )
+                break
     return issues
 
 

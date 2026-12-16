@@ -28805,6 +28805,21 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-555 — Check bridges spanning multiple intermediate stages
+
+- **Change:** Both named and opt-in resistive bridge checks consider every
+  contiguous span of the ordered path, including partial spans across multiple
+  elements. A shared topology helper defines the spans.
+- **Verification:** Three-stage synthetic controls exercise a bridge over two
+  stages and verify all six spans. Existing native checks cover the full span.
+
+## LINT-554 — Check named forbidden bridges around each stage
+
+- **Change:** Apply the explicit forbidden reference contract to each mapped
+  element as well as the full path. Report the actual bridged net pair.
+- **Verification:** Synthetic two-stage controls cover both individual stages
+  and the full chain. The existing native lane exercises the full path.
+
 ## LINT-553 — Check individual stages for resistive bypasses
 
 - **Change:** Extend the opt-in low-resistance review to the adjacent nets of

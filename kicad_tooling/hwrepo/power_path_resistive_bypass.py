@@ -2,6 +2,7 @@
 
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathRequirement
+from .power_path_topology import mapped_power_spans
 from .resistor_paths import direct_resistors
 
 
@@ -11,10 +12,7 @@ def low_resistance_bypass_issues(
     """Review direct fitted Device:R bridges of at most one ohm when requested."""
     if not path.review_low_resistance_bypass:
         return []
-    spans = {
-        frozenset((path.start.net, path.end.net)),
-        *(frozenset((element.side_a_net, element.side_b_net)) for element in path.elements),
-    }
+    spans = {frozenset(pair) for pair in mapped_power_spans(path)}
     excluded = {
         reference.casefold()
         for reference in (

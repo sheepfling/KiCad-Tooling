@@ -94,3 +94,55 @@ def test_multistage_bypass_checks_each_element_and_full_path(span):
     (mismatch,) = power_path_mismatches(path_map, observed)
     assert len(mismatch.issues) == 1
     assert "R9 is a 0 ohm resistor" in mismatch.issues[0]
+
+
+def test_three_stage_partial_span_is_reviewed():
+    path_map = power_path_map(two_elements=True)
+    path = path_map.paths[0]
+    second = path.elements[1].model_copy(update={"side_b_net": "VSWITCH"})
+    third = second.model_copy(
+        update={
+            "reference": "F2",
+            "side_a_pin": "F2.1",
+            "side_b_pin": "F2.2",
+            "side_a_net": "VSWITCH",
+            "side_b_net": "VLOAD",
+        }
+    )
+    path = path.model_copy(
+        update={
+            "elements": (path.elements[0], second, third),
+            "review_low_resistance_bypass": True,
+        }
+    )
+    observed = power_path_netlist(two_elements=True)
+    bridge = resistive_netlist()
+    nets = dict(observed.nets)
+    nets["VLOAD"] = tuple(pin for pin in nets["VLOAD"] if pin != "F1.2")
+    nets["VSWITCH"] = ("F1.2", "F2.1", "R9.2")
+    nets["VLOAD"] = (*nets["VLOAD"], "F2.2")
+    nets["VIN"] = (*nets["VIN"], "R9.1")
+    observed = observed.model_copy(
+        update={
+            "components": {
+                **observed.components,
+                "F2": observed.components["F1"],
+                "R9": bridge.components["R9"],
+            },
+            "component_symbols": {
+                **observed.component_symbols,
+                "F2": "Device:Fuse",
+                "R9": "Device:R",
+            },
+            "component_pin_numbers": {
+                **observed.component_pin_numbers,
+                "F2": ("1", "2"),
+                "R9": ("1", "2"),
+            },
+            "nets": nets,
+        }
+    )
+    (mismatch,) = power_path_mismatches(path_map.model_copy(update={"paths": (path,)}), observed)
+    assert mismatch.issues == (
+        "R9 is a 0 ohm resistor across VIN and VSWITCH; review possible series-path bypass",
+    )

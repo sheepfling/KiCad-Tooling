@@ -84,3 +84,49 @@ def test_ambiguous_reference_is_reported():
     )
     (mismatch,) = power_path_mismatches(bypass_map(), observed)
     assert "R9 bypass component identity is ambiguous" in mismatch.issues
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    (("VIN", "VPROTECTED"), ("VPROTECTED", "VLOAD"), ("VIN", "VLOAD")),
+)
+def test_forbidden_reference_covers_each_mapped_stage(first, second):
+    path_map = power_path_map(two_elements=True)
+    path = path_map.paths[0].model_copy(update={"forbidden_bypass_references": ("R9",)})
+    path_map = path_map.model_copy(update={"paths": (path,)})
+    observed = power_path_netlist(two_elements=True)
+    bridge = bypass_netlist()
+    nets = dict(observed.nets)
+    nets[first] = (*nets[first], "R9.1")
+    nets[second] = (*nets[second], "R9.2")
+    observed = observed.model_copy(
+        update={
+            "components": {**observed.components, "R9": bridge.components["R9"]},
+            "component_pin_numbers": {**observed.component_pin_numbers, "R9": ("1", "2")},
+            "nets": nets,
+        }
+    )
+    (mismatch,) = power_path_mismatches(path_map, observed)
+    assert mismatch.issues == (
+        f"R9 bridges {first} and {second}; the mapped series path is bypassed",
+    )
+
+
+def test_named_bridge_across_nonadjacent_partial_span():
+    from kicad_tooling.hwrepo.power_path_topology import mapped_power_spans
+
+    path = power_path_map(two_elements=True).paths[0]
+    second = path.elements[1].model_copy(update={"side_b_net": "VSWITCH"})
+    third = second.model_copy(
+        update={
+            "reference": "F2",
+            "side_a_pin": "F2.1",
+            "side_b_pin": "F2.2",
+            "side_a_net": "VSWITCH",
+            "side_b_net": "VLOAD",
+        }
+    )
+    path = path.model_copy(update={"elements": (path.elements[0], second, third)})
+    assert ("VIN", "VSWITCH") in mapped_power_spans(path)
+    assert ("VPROTECTED", "VLOAD") in mapped_power_spans(path)
+    assert len(mapped_power_spans(path)) == 6
