@@ -16084,6 +16084,7 @@
         "KICAD_RUN_NATIVE_COMPONENT_SAME_VOLTAGE_POWER_INPUT_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_mapped_topology_coverage.py#mapped_topology_coverage_runs",
         "kicad_tooling/hwrepo/design_lint_ic_decoupling_coverage.py#ic_decoupling_coverage_candidates",
         "kicad_tooling/hwrepo/design_lint_ic_decoupling_coverage_evidence.py#project_ic_decoupling_coverage_evidence",
         "kicad_tooling/hwrepo/ic_decoupling_coverage.py#unmapped_ic_decoupling_pins",

@@ -18,6 +18,7 @@ class MappedTopologyFindingCounts:
     oscillator_output_path_mismatch: int = 0
     led_current_range_mismatch: int = 0
     ic_decoupling_mismatch: int = 0
+    ic_decoupling_coverage: int = 0
 
     @classmethod
     def from_candidates(cls, candidates: Sequence[Candidate]) -> MappedTopologyFindingCounts:
@@ -37,6 +38,9 @@ class MappedTopologyFindingCounts:
             ),
             ic_decoupling_mismatch=sum(
                 item.rule_id == "power.ic_decoupling_below_project_minimum" for item in candidates
+            ),
+            ic_decoupling_coverage=sum(
+                item.rule_id == "power.ic_decoupling_pin_unreviewed" for item in candidates
             ),
             led_current_range_mismatch=sum(
                 item.rule_id == "component.mapped_led_current_range_mismatch" for item in candidates

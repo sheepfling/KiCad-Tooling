@@ -12,6 +12,7 @@ from kicad_tooling.hwrepo.design_lint_mapped_topology_results import (
 )
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.usb_data_path_models import usb_data_path_map_sha256
+from tests.design_lint_fixtures.ic_decoupling import ic_decoupling_map
 from tests.usb_data_path_support import usb_data_map
 
 pytestmark = [
@@ -29,6 +30,7 @@ _RULE_MODES = {
     "oscillator.output_load_path_mismatch": "review",
     "component.mapped_led_current_range_mismatch": "review",
     "power.ic_decoupling_below_project_minimum": "review",
+    "power.ic_decoupling_pin_unreviewed": "review",
 }
 
 
@@ -67,3 +69,21 @@ def test_usb_map_coverage_uses_canonical_map_digest() -> None:
     usb_run = next(run for run in runs if run.rule_id == "bus.usb_data_path_mismatch")
 
     assert usb_run.map_sha256 == usb_data_path_map_sha256(usb_map)
+
+
+@pytest.mark.parametrize("digest,status", (("a" * 64, "EVALUATED"), (None, "BLOCKED")))
+def test_ic_coverage_receipt_records_execution_and_findings(
+    digest: str | None, status: str
+) -> None:
+    runs = mapped_topology_coverage_runs(
+        DesignLintPolicy(ic_decoupling_map=ic_decoupling_map()),
+        _RULE_MODES,
+        MappedTopologyFindingCounts(ic_decoupling_coverage=2),
+        digest,
+    )
+    run = next(item for item in runs if item.rule_id == "power.ic_decoupling_pin_unreviewed")
+    assert run.status == status
+    assert run.netlist_sha256 == digest
+    assert run.map_sha256 is not None
+    assert run.requirement_count == 1
+    assert run.finding_count == 2

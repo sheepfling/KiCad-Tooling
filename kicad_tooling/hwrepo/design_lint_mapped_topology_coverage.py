@@ -135,6 +135,18 @@ def mapped_topology_coverage_runs(
             else overrides["power.ic_decoupling_below_project_minimum"].mode,
         ),
         _mapped_check_run(
+            "power.ic_decoupling_pin_unreviewed",
+            None
+            if policy.ic_decoupling_map is None
+            else ic_decoupling_map_sha256(policy.ic_decoupling_map),
+            0 if policy.ic_decoupling_map is None else len(policy.ic_decoupling_map.requirements),
+            netlist_sha256,
+            finding_counts.ic_decoupling_coverage,
+            default_modes["power.ic_decoupling_pin_unreviewed"]
+            if "power.ic_decoupling_pin_unreviewed" not in overrides
+            else overrides["power.ic_decoupling_pin_unreviewed"].mode,
+        ),
+        _mapped_check_run(
             "component.mapped_led_current_range_mismatch",
             None if led_current_map is None else led_current_map_sha256(led_current_map),
             0 if led_current_map is None else len(led_current_map.leds),

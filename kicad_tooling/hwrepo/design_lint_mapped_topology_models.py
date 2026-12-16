@@ -15,6 +15,7 @@ MappedTopologyRuleId = Literal[
     "oscillator.output_load_path_mismatch",
     "component.mapped_led_current_range_mismatch",
     "power.ic_decoupling_below_project_minimum",
+    "power.ic_decoupling_pin_unreviewed",
 ]
 MappedTopologyRuleMode = Literal["review", "block", "off"]
 

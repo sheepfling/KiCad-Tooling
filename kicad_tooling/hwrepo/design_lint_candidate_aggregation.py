@@ -326,6 +326,9 @@ def scan_candidate_result(
             ic_decoupling_mismatch=sum(
                 item.rule_id == "power.ic_decoupling_below_project_minimum" for item in items
             ),
+            ic_decoupling_coverage=sum(
+                item.rule_id == "power.ic_decoupling_pin_unreviewed" for item in items
+            ),
             led_current_range_mismatch=sum(
                 item.rule_id == "component.mapped_led_current_range_mismatch" for item in items
             ),
