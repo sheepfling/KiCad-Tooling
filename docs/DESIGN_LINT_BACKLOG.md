@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-606 — Bind connector maps to native symbol identity
+
+Mapped connector evidence now records the exact exported symbol identity.
+Replacing a symbol invalidates its old map even when the pin numbers, names
+and assignments happen to match. Re-export and review the new mapping before
+using it as evidence. This does not verify the physical part or library contents.
+
 ## LINT-605 — Reject stale explicit return comparison scopes
 
 If any declared return comparison scope no longer matches its source, discard

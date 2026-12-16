@@ -100,6 +100,18 @@ def test_stale_netlist_cannot_be_attached_to_a_current_mapped_pin_record() -> No
         )
 
 
+@pytest.mark.design_lint_rule(rule_id="connector.mapped_interface_signal_unassigned")
+def test_replaced_symbol_invalidates_unchanged_pin_mapping() -> None:
+    observed = mapped_interface_netlist()
+    coverage = interface_coverage(observed)
+    replaced = observed.model_copy(
+        update={"component_symbols": {**observed.component_symbols, "J1": "Synthetic:Replacement"}}
+    )
+
+    assert source_matched_connector_pin_evidence(observed, coverage)
+    assert not source_matched_connector_pin_evidence(replaced, coverage)
+
+
 def test_rail_clue_must_match_the_single_source_net_and_rule() -> None:
     observed = mapped_interface_netlist(target_net="VCC")
     coverage = interface_coverage(observed)

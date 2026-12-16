@@ -264,6 +264,7 @@ def evaluate(
             ConnectorCoverageEntry(
                 reference=reference,
                 status=entry_status,
+                native_symbol=observed.component_symbols[reference],
                 interface_id=interface_id,
                 basis=review.basis,
                 peer_assignment_group=review.peer_assignment_group,
@@ -327,6 +328,11 @@ def source_matched_connector_pin_evidence(
     result: dict[Reference, ConnectorMappedPinEvidence] = {}
     for entry in coverage.entries:
         if entry.status != "COVERED" or entry.interface_id is None:
+            continue
+        if (
+            entry.native_symbol is None
+            or observed.component_symbols.get(entry.reference) != entry.native_symbol
+        ):
             continue
         component_pin_numbers = observed.component_pin_numbers.get(entry.reference)
         if component_pin_numbers is None or len(component_pin_numbers) != len(

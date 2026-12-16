@@ -112,6 +112,7 @@ class ConnectorReviewsDocument(StrictModel):
 class ConnectorCoverageEntry(StrictModel):
     reference: Identifier
     status: Literal["COVERED", "NOT_APPLICABLE", "UNDECLARED", "INCOMPLETE", "STALE"]
+    native_symbol: NonEmptyText | None = None
     interface_id: Identifier | None = None
     basis: NonEmptyText | None = None
     peer_assignment_group: Identifier | None = None
