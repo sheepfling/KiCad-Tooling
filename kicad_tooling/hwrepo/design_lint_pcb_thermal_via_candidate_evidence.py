@@ -94,6 +94,11 @@ def project_pcb_thermal_via_evidence(
                 f"{item.uuid}:{item.layer}:{item.island_index}"
                 for item in entry.direct_plane_islands
             )
+        if entry.shared_plane_pads is not None:
+            evidence["shared_plane_pads"] = entry.shared_plane_pads
+            evidence["plane_peers"] = tuple(
+                f"{item.pad}:{','.join(item.shared_layers)}" for item in entry.plane_peers
+            )
         if entry.via_centroid_offset_squared is not None:
             evidence["via_centroid_offset_squared"] = tuple(
                 map(str, entry.via_centroid_offset_squared)

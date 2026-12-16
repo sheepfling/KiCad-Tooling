@@ -20,6 +20,7 @@ from .pcb_thermal_via_models import (
     PcbThermalViaObservation,
     PcbThermalViaRequirement,
 )
+from .pcb_thermal_via_shared_plane import shared_plane_peers
 from .pcb_thermal_via_spread import (
     via_center_centroid_offset_squared,
     via_center_hull_area_twice_nm2,
@@ -209,6 +210,23 @@ def evaluate_pcb_thermal_via_requirement(
                     f"{requirement.pad} does not directly touch filled {requirement.net} "
                     f"copper on required layer {layer}."
                 )
+    plane_peers = ()
+    if requirement.shared_plane_pads is not None:
+        plane_peers = shared_plane_peers(
+            requirement.shared_plane_pads,
+            direct_plane_islands,
+            snapshot,
+            schematic_nets,
+            requirement.net,
+        )
+        required_layers = {
+            layer.casefold() for layer in requirement.required_direct_plane_layers or ()
+        }
+        for peer in plane_peers:
+            if not required_layers <= {layer.casefold() for layer in peer.shared_layers}:
+                issues.append(
+                    f"{requirement.pad} and {peer.pad} do not share the required filled islands."
+                )
     spread_area = None
     if requirement.minimum_via_spread_um2 is not None:
         spread_area = via_center_hull_area_twice_nm2(
@@ -262,6 +280,8 @@ def evaluate_pcb_thermal_via_requirement(
         via_centroid_offset_squared=centroid_offset,
         required_direct_plane_layers=requirement.required_direct_plane_layers,
         direct_plane_islands=direct_plane_islands,
+        shared_plane_pads=requirement.shared_plane_pads,
+        plane_peers=plane_peers,
         connected_via_count=connected_via_count,
         vias=observations,
         issues=tuple(issues),

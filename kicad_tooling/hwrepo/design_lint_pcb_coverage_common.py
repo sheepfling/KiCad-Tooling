@@ -59,6 +59,7 @@ def map_sha256(requirements: BaseModel) -> str:
                         "minimum_via_spread_um2",
                         "maximum_via_centroid_offset_um",
                         "required_direct_plane_layers",
+                        "shared_plane_pads",
                     )
                     if getattr(item, name) is None
                 }

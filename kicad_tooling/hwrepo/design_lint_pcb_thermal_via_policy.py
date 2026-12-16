@@ -32,6 +32,7 @@ def _entries_match_map(authored: PcbThermalViaMap, coverage: PcbThermalViaCovera
             item.minimum_via_spread_um2,
             item.maximum_via_centroid_offset_um,
             item.required_direct_plane_layers,
+            item.shared_plane_pads,
         )
         for item in authored.requirements
     }
@@ -52,6 +53,7 @@ def _entries_match_map(authored: PcbThermalViaMap, coverage: PcbThermalViaCovera
             item.minimum_via_spread_um2,
             item.maximum_via_centroid_offset_um,
             item.required_direct_plane_layers,
+            item.shared_plane_pads,
         )
         for item in coverage.entries
     }

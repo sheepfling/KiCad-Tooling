@@ -82,3 +82,74 @@ def test_thermal_via_direct_plane_requires_matching_filled_island_on_each_layer(
     assert finding.evidence["required_direct_plane_layers"] == ("F.Cu", "B.Cu")
     with pytest.raises(ValidationError, match="belong to the copper stack"):
         type(req).model_validate({**req.model_dump(), "required_direct_plane_layers": ("In1.Cu",)})
+
+
+def test_thermal_plane_peers_require_same_island_not_just_same_net() -> None:
+    from kicad_tooling.hwrepo.pcb_connectivity_observations import (
+        PcbZoneFilledIslandObservation,
+        PcbZoneIslandIdentity,
+        PcbZoneObservation,
+    )
+    from kicad_tooling.hwrepo.pcb_thermal_via_shared_plane import shared_plane_peers
+
+    zone_id = "12345678-1234-5678-1234-567812345678"
+    first = PcbZoneIslandIdentity(uuid=zone_id, layer="B.Cu", island_index=0)
+    second = first.model_copy(update={"island_index": 1})
+    zone = PcbZoneObservation(
+        uuid=zone_id,
+        layer="B.Cu",
+        name="Synthetic plane",
+        net="PGND",
+        filled_island_count=2,
+        unanchored_pad_island_indexes=(),
+        filled_islands=tuple(
+            PcbZoneFilledIslandObservation(
+                island_index=i, outline_nm=((i * 2000, 0), (i * 2000 + 1000, 0), (i * 2000, 1000))
+            )
+            for i in range(2)
+        ),
+    )
+    observed = snapshot()
+    target = observed.pads[0].model_copy(
+        update={
+            "connected_zones": (first,),
+            "connected_islands": (first,),
+        }
+    )
+    peer = target.model_copy(
+        update={
+            "pad": "U2.1",
+            "connected_pads": ("U2.1",),
+            "connected_zones": (second,),
+            "connected_islands": (second,),
+        }
+    )
+    observed = type(observed).model_validate(
+        {
+            **observed.model_dump(),
+            "pads": (target, peer),
+            "footprints": (
+                observed.footprints[0],
+                observed.footprints[0].model_copy(update={"reference": "U2"}),
+            ),
+            "zones": (zone,),
+        }
+    )
+    nets = {("u2", "1"): "PGND"}
+    (separate,) = shared_plane_peers(("U2.1",), (first,), observed, nets, "PGND")
+    assert separate.shared_layers == ()
+    peer = peer.model_copy(update={"connected_zones": (first,), "connected_islands": (first,)})
+    observed = type(observed).model_validate(
+        {
+            **observed.model_dump(),
+            "pads": (target, peer),
+            "zones": (zone.model_copy(update={"unanchored_pad_island_indexes": (1,)}),),
+        }
+    )
+    (shared,) = shared_plane_peers(("U2.1",), (first,), observed, nets, "PGND")
+    assert shared.shared_layers == ("B.Cu",)
+    (stale,) = shared_plane_peers(("U2.1",), (first,), observed, {("u2", "1"): "OTHER"}, "PGND")
+    assert stale.shared_layers == ()
+    req = requirement().model_copy(update={"required_direct_plane_layers": ("B.Cu",)})
+    with pytest.raises(ValidationError, match="unique peers"):
+        type(req).model_validate({**req.model_dump(), "shared_plane_pads": ("U1.1",)})

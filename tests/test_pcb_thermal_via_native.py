@@ -173,6 +173,37 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
         assert report.status == expected_status
         assert report.entries[0].connected_via_count == expected_vias
         if case == "direct-plane":
+            peer_netlist = netlist.model_copy(
+                update={
+                    "components": {
+                        **netlist.components,
+                        "C1": ComponentContract(value="100nF", footprint="Synthetic:Cap_0603"),
+                    },
+                    "nets": {**netlist.nets, "GND": ("U1.2", "C1.2")},
+                    "component_pin_numbers": {**netlist.component_pin_numbers, "C1": ("1", "2")},
+                }
+            )
+            for peer, status in (("C1.2", "COMPLETE"), ("C2.2", "INCOMPLETE")):
+                peer_map = authored.model_copy(
+                    update={
+                        "requirements": (
+                            authored.requirements[0].model_copy(
+                                update={
+                                    "required_direct_plane_layers": ("F.Cu",),
+                                    "shared_plane_pads": (peer,),
+                                }
+                            ),
+                        ),
+                    }
+                )
+                peer_report = pcb_thermal_via_coverage(
+                    peer_map,
+                    evidence=evidence,
+                    netlist_sha256=report.netlist_sha256,
+                    netlist=peer_netlist,
+                    mode="review",
+                )
+                assert peer_report.status == status
             for layer, status in (("F.Cu", "COMPLETE"), ("B.Cu", "INCOMPLETE")):
                 plane_map = authored.model_copy(
                     update={

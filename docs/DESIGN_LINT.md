@@ -35,6 +35,9 @@ Set `required_direct_plane_layers` to require the mapped pad itself to touch
 filled copper on its exact net on each listed copper layer. This checks native
 pad-to-island contact, not a remote connection through a via or track. It does
 not establish the plane's area or thermal performance.
+Set `shared_plane_pads` to require each listed fitted pad to touch the same
+filled island as the target on every required layer. Matching net names alone
+cannot satisfy this check.
 
 This rule makes no universal assumption about via counts, radius, heat flow,
 current capacity, or thermal adequacy. Projects must state the requirement from
