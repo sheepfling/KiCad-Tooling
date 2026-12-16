@@ -93,3 +93,22 @@ def test_boundary_and_unconfigured_controls_are_quiet(
     assert not any(item.rule_id == "connector.return_distribution" for item in report.findings)
     expected_coverage = "COMPLETE" if configured else "NOT_REQUESTED"
     assert report.connector_return_distribution.status == expected_coverage
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize("open_return", (False, True), ids=("connected", "open"))
+def test_connected_return_minimum_reaches_project_gates(tmp_path, gate, open_return):
+    root = create_project(
+        tmp_path / "repository",
+        maximum_ratio=2.0,
+        split_return=False,
+        minimum_connected_return_pins=1,
+        open_return=open_return,
+    )
+    report = _gate_report(gate, root, f"connected-{gate}-{open_return}")
+    findings = tuple(f for f in report.findings if f.rule_id == "connector.return_distribution")
+    assert len(findings) == int(open_return)
+    if open_return:
+        assert findings[0].subject.startswith("J3:")
+        assert findings[0].evidence["connected_return_pins"] == ()

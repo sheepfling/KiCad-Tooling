@@ -26,6 +26,7 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     interface_id: Identifier
     minimum_signal_pin_count: Annotated[int, Field(ge=1)]
     maximum_signal_to_return_ratio: ElectricalPositive
+    minimum_connected_return_pins: NonNegativeCount | None = None
     basis: NonEmptyText
 
 
@@ -60,6 +61,8 @@ class ConnectorReturnDistributionEntry(StrictModel):
     signal_pin_count: NonNegativeCount
     return_pin_count: NonNegativeCount
     required_return_pin_count: NonNegativeCount
+    connected_return_pins: tuple[Reference, ...] = ()
+    minimum_connected_return_pins: NonNegativeCount | None = None
     signal_to_return_ratio: ElectricalPositive | None = None
     minimum_signal_pin_count: Annotated[int, Field(ge=1)]
     maximum_signal_to_return_ratio: ElectricalPositive

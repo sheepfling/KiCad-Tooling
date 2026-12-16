@@ -4445,7 +4445,11 @@ The interface catalog may assign each pin a role: `signal`, `return`,
 does not infer roles from pin names, symbol functions, net names, or connector
 type. When a threshold is configured, every mapped interface pin needs a
 role. Supply, shield, and other contacts are reported but excluded from the
-ratio. Without a configured threshold, coverage is `NOT_REQUESTED`.
+ratio. An optional `minimum_connected_return_pins` also requires that many
+return contacts have exactly one assigned schematic net. Intentionally open
+contacts do not count. This does not establish continuity to a board reference.
+Without a configured threshold, coverage
+is `NOT_REQUESTED`.
 
 For example, the shared interface record can classify its contacts this way:
 

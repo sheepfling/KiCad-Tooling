@@ -296,7 +296,9 @@ def test_rounded_display_ratio_cannot_override_required_return_count() -> None:
     assert entry.signal_to_return_ratio == entry.maximum_signal_to_return_ratio
     assert entry.required_return_pin_count == 4
     assert entry.status == "OUT_OF_RANGE"
-    assert any(finding.rule_id == "connector.return_distribution" for finding in report.findings)
+    finding = next(f for f in report.findings if f.rule_id == "connector.return_distribution")
+    assert finding.evidence["maximum_signal_to_return_ratio"] == ("0.3333333333333333",)
+    assert finding.evidence["required_return_contact_count"] == ("4",)
 
 
 def test_next_decimal_ratio_allows_three_returns() -> None:
@@ -320,4 +322,49 @@ def test_tiny_ratio_keeps_exact_required_count() -> None:
     )
     (entry,) = lint_report(roles, policy=policy).connector_return_distribution.entries
     assert entry.required_return_pin_count == (10**100 + 2) // 3
+    assert entry.status == "OUT_OF_RANGE"
+
+
+@pytest.mark.parametrize("open_return", (False, True), ids=("connected", "open"))
+def test_authored_connected_return_minimum(open_return: bool) -> None:
+    roles = ("signal", "return", "return", "shield")
+    mapping = distribution_map(minimum_signal_pin_count=1)
+    requirement = mapping.requirements[0].model_copy(update={"minimum_connected_return_pins": 2})
+    mapping = mapping.model_copy(update={"requirements": (requirement,)})
+    observed = observed_link(roles)
+    if open_return:
+        observed = observed.model_copy(
+            update={
+                "nets": {net: pins for net, pins in observed.nets.items() if "J1.3" not in pins}
+            }
+        )
+    report = lint_report(
+        roles,
+        policy=DesignLintPolicy(connector_return_distribution_map=mapping),
+        observed_override=observed,
+    )
+    (entry,) = report.connector_return_distribution.entries
+    assert entry.return_pin_count == 2
+    assert entry.connected_return_pins == (("J1.2",) if open_return else ("J1.2", "J1.3"))
+    assert entry.status == ("OUT_OF_RANGE" if open_return else "COMPLETE")
+    findings = tuple(f for f in report.findings if f.rule_id == "connector.return_distribution")
+    assert len(findings) == int(open_return)
+    if open_return:
+        assert findings[0].evidence["minimum_connected_return_pins"] == ("2",)
+        assert findings[0].evidence["connected_return_pins"] == ("J1.2",)
+
+
+def test_ambiguous_return_assignment_does_not_count_as_connected() -> None:
+    roles = ("signal", "return")
+    mapping = distribution_map(minimum_signal_pin_count=1)
+    requirement = mapping.requirements[0].model_copy(update={"minimum_connected_return_pins": 1})
+    mapping = mapping.model_copy(update={"requirements": (requirement,)})
+    observed = observed_link(roles)
+    observed = observed.model_copy(update={"nets": {**observed.nets, "SECOND": ("J1.2",)}})
+    (entry,) = lint_report(
+        roles,
+        policy=DesignLintPolicy(connector_return_distribution_map=mapping),
+        observed_override=observed,
+    ).connector_return_distribution.entries
+    assert entry.connected_return_pins == ()
     assert entry.status == "OUT_OF_RANGE"

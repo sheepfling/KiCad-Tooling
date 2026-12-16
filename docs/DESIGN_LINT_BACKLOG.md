@@ -28805,6 +28805,26 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-563 — Require connected return contacts when configured
+
+- **Change:** An optional connector allocation minimum counts only return
+  contacts assigned to exactly one schematic net, excluding intentional opens.
+  The existing signal-to-return scope applies. Findings include the connected
+  pin list and configured minimum.
+- **Limits:** A net assignment does not establish a common reference or copper
+  continuity. The project supplies the required count.
+- **Verification:** Synthetic connected, open and ambiguous controls exercise
+  the requirement independently of contact allocation. Both project gates and
+  CLI/MCP parity retain the configured minimum. The focused selector passed
+  271 tests with 9,926 deselected.
+
+## LINT-562 — Preserve exact return ratio limits in finding evidence
+
+- **Change:** Render the full authored decimal ratio in finding evidence
+  instead of six significant digits. This makes near-boundary reviews legible.
+- **Verification:** The one-third boundary regression checks the exact
+  threshold and required contact count in the finding.
+
 ## LINT-561 — Use exact contact counts for return-ratio decisions
 
 - **Change:** Compare the actual return count with the exact rational ceiling

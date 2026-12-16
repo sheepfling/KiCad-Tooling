@@ -35,6 +35,7 @@ def _incomplete_entry(
         signal_pin_count=0,
         return_pin_count=0,
         required_return_pin_count=0,
+        minimum_connected_return_pins=requirement.minimum_connected_return_pins,
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,
         maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
         basis=requirement.basis,
@@ -67,11 +68,14 @@ def _entry(
         "other": {},
     }
     unclassified: dict[str, str] = {}
+    connected_returns: list[str] = []
     for pin in connector.mapped_pins:
         if pin.role is None:
             unclassified[pin.interface_pin_number] = pin.component_pin
         else:
             role_maps[pin.role][pin.interface_pin_number] = pin.component_pin
+            if pin.role == "return" and len(pin.nets) == 1 and pin.unconnected_reason is None:
+                connected_returns.append(pin.component_pin)
     if unclassified:
         return ConnectorReturnDistributionEntry(
             id=requirement.id,
@@ -87,6 +91,7 @@ def _entry(
             signal_pin_count=len(role_maps["signal"]),
             return_pin_count=len(role_maps["return"]),
             required_return_pin_count=0,
+            minimum_connected_return_pins=requirement.minimum_connected_return_pins,
             minimum_signal_pin_count=requirement.minimum_signal_pin_count,
             maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
             basis=requirement.basis,
@@ -108,7 +113,10 @@ def _entry(
     ratio = None if return_count == 0 else signal_count / return_count
     if signal_count < requirement.minimum_signal_pin_count:
         status = "BELOW_SCOPE"
-    elif return_count < required_count:
+    elif return_count < required_count or (
+        requirement.minimum_connected_return_pins is not None
+        and len(connected_returns) < requirement.minimum_connected_return_pins
+    ):
         status = "OUT_OF_RANGE"
     else:
         status = "COMPLETE"
@@ -125,6 +133,8 @@ def _entry(
         signal_pin_count=signal_count,
         return_pin_count=return_count,
         required_return_pin_count=required_count,
+        connected_return_pins=tuple(sorted(connected_returns)),
+        minimum_connected_return_pins=requirement.minimum_connected_return_pins,
         signal_to_return_ratio=ratio,
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,
         maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,

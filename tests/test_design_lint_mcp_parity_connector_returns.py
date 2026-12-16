@@ -405,6 +405,7 @@ class _DesignLintMcpParityConnectorReturnsCases(McpParityHarness):
                         interface_id="synthetic-link",
                         minimum_signal_pin_count=4,
                         maximum_signal_to_return_ratio=3.0,
+                        minimum_connected_return_pins=2,
                         basis="Synthetic authored signal/return contact threshold",
                     ),
                 )
@@ -436,6 +437,10 @@ class _DesignLintMcpParityConnectorReturnsCases(McpParityHarness):
         self.assertEqual(mcp.connector_return_distribution.status, "COMPLETE")
         self.assertEqual(mcp.connector_return_distribution.entries[0].signal_pin_count, 6)
         self.assertEqual(mcp.connector_return_distribution.entries[0].return_pin_count, 1)
+        self.assertEqual(
+            mcp.connector_return_distribution.entries[0].minimum_connected_return_pins, 2
+        )
+        self.assertEqual(len(mcp.connector_return_distribution.entries[0].connected_return_pins), 1)
         self.assertTrue(
             any(item.rule_id == "connector.return_distribution" for item in mcp.findings)
         )

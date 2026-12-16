@@ -37,6 +37,11 @@ def _pin_assignments(pin_map: Mapping[NonEmptyText, Reference]) -> tuple[str, ..
     return tuple(f"interface {number} -> {pin}" for number, pin in sorted(pin_map.items()))
 
 
+def _ratio_text(value: float) -> str:
+    """Keep distinct authored decimal limits visible in review evidence."""
+    return str(int(value)) if value.is_integer() else str(value)
+
+
 def project_return_distribution_evidence(
     source: ConnectorReturnDistributionFindingEvidence,
 ) -> CandidateEvidenceProjection:
@@ -45,7 +50,7 @@ def project_return_distribution_evidence(
     ratio = (
         "undefined (no return contacts)"
         if entry.signal_to_return_ratio is None
-        else f"{entry.signal_to_return_ratio:g} signals per return"
+        else f"{_ratio_text(entry.signal_to_return_ratio)} signals per return"
     )
     evidence = {
         "profile": (entry.id,),
@@ -62,10 +67,13 @@ def project_return_distribution_evidence(
         "required_return_contact_count": (str(entry.required_return_pin_count),),
         "signal_to_return_ratio": (ratio,),
         "minimum_signal_pin_count": (str(entry.minimum_signal_pin_count),),
-        "maximum_signal_to_return_ratio": (f"{entry.maximum_signal_to_return_ratio:g}",),
+        "maximum_signal_to_return_ratio": (_ratio_text(entry.maximum_signal_to_return_ratio),),
         "basis": (entry.basis,),
         "issues": entry.issues,
     }
+    if entry.minimum_connected_return_pins is not None:
+        evidence["minimum_connected_return_pins"] = (str(entry.minimum_connected_return_pins),)
+        evidence["connected_return_pins"] = entry.connected_return_pins
     return CandidateEvidenceProjection(rule_id=_RULE_ID, evidence=evidence)
 
 

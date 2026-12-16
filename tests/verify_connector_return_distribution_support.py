@@ -38,7 +38,9 @@ FIXTURES = Path(__file__).parent / "fixtures/design_lint/connector-return-distri
 USB_FIXTURES = Path(__file__).parent / "fixtures/design_lint/usb-threeport-peer-reference-native"
 
 
-def _distribution_map(maximum_ratio: float) -> ConnectorReturnDistributionMap:
+def _distribution_map(
+    maximum_ratio: float, minimum_connected_return_pins: int | None = None
+) -> ConnectorReturnDistributionMap:
     return ConnectorReturnDistributionMap(
         requirements=(
             ConnectorReturnDistributionRequirement(
@@ -46,13 +48,14 @@ def _distribution_map(maximum_ratio: float) -> ConnectorReturnDistributionMap:
                 interface_id="synthetic-usb-port",
                 minimum_signal_pin_count=2,
                 maximum_signal_to_return_ratio=maximum_ratio,
+                minimum_connected_return_pins=minimum_connected_return_pins,
                 basis="Synthetic authored USB contact allocation threshold",
             ),
         )
     )
 
 
-def _netlist_xml(*, split_return: bool = True) -> bytes:
+def _netlist_xml(*, split_return: bool = True, open_return: bool = False) -> bytes:
     export = ET.Element("export")
     components = ET.SubElement(export, "components")
     for reference, library, part, value, footprint in (
@@ -93,7 +96,7 @@ def _netlist_xml(*, split_return: bool = True) -> bytes:
         ("USB3_DM", (("J3", "2"), ("U1", "7"))),
     )
     return_connections = (
-        (("BOARD_GND", (("J1", "4"), ("J2", "4"), ("U1", "3"))),)
+        (("BOARD_GND", (("J1", "4"), ("J2", "4"), ("J3", "4"), ("U1", "3"))),)
         if not split_return
         else (
             ("BOARD_GND", (("J1", "4"), ("J2", "4"), ("U1", "3"))),
@@ -104,6 +107,8 @@ def _netlist_xml(*, split_return: bool = True) -> bytes:
     for code, (name, members) in enumerate((*signal_connections, *return_connections), start=1):
         net = ET.SubElement(nets, "net", code=str(code), name=name)
         for reference, pin in members:
+            if open_return and (reference, pin) == ("J3", "4"):
+                continue
             ET.SubElement(net, "node", ref=reference, pin=pin)
     ET.indent(export, space="  ")
     return ET.tostring(export, encoding="utf-8", xml_declaration=True)
@@ -115,6 +120,8 @@ def create_project(
     maximum_ratio: float | None = 1.0,
     mode: str | None = None,
     split_return: bool = True,
+    minimum_connected_return_pins: int | None = None,
+    open_return: bool = False,
 ) -> Path:
     """Create a public-template checkout with authored USB roles and a threshold."""
     root = create_connector_lint_project(path)
@@ -150,7 +157,9 @@ def create_project(
         update={
             "rules": overrides,
             "connector_return_distribution_map": (
-                None if maximum_ratio is None else _distribution_map(maximum_ratio)
+                None
+                if maximum_ratio is None
+                else _distribution_map(maximum_ratio, minimum_connected_return_pins)
             ),
         }
     )
@@ -177,7 +186,7 @@ def create_project(
     )
     root.joinpath("build").mkdir(exist_ok=True)
     (root / "build" / "connector-return-distribution.xml").write_bytes(
-        _netlist_xml(split_return=split_return)
+        _netlist_xml(split_return=split_return, open_return=open_return)
     )
     return root
 
