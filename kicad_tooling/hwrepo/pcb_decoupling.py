@@ -97,6 +97,11 @@ def pcb_decoupling_entries(
             if requirement.max_return_via_distance_um is None
             else requirement.max_return_via_distance_um * 1000
         )
+        return_pad_threshold_nm = (
+            None
+            if requirement.max_return_pad_distance_um is None
+            else requirement.max_return_pad_distance_um * 1000
+        )
         for candidate in requirement.capacitors:
             cap_supply = pads.get(candidate.supply_pad.casefold())
             cap_return = pads.get(candidate.return_pad.casefold())
@@ -134,6 +139,10 @@ def pcb_decoupling_entries(
                     f"Return path {requirement.return_pad} to {candidate.return_pad} is not connected"
                 )
             measured = _nearest_centers(ic_supply, cap_supply)
+            return_pad_distance_squared = _nearest_centers(ic_return, cap_return)
+            return_pad_distance_nm = (
+                None if return_pad_distance_squared is None else isqrt(return_pad_distance_squared)
+            )
             distance_squared = measured
             distance_nm = None if distance_squared is None else isqrt(distance_squared)
             connected_via_count, nearest_via_id, return_via_distance_squared = (
@@ -212,6 +221,8 @@ def pcb_decoupling_entries(
                     return_connected=return_connected,
                     distance_nm=distance_nm,
                     distance_squared_nm2=distance_squared,
+                    return_pad_distance_nm=return_pad_distance_nm,
+                    return_pad_distance_squared_nm2=return_pad_distance_squared,
                     connected_return_via_count=connected_via_count,
                     nearest_return_via_id=nearest_via_id,
                     return_via_distance_nm=return_via_distance_nm,
@@ -232,7 +243,16 @@ def pcb_decoupling_entries(
                 and candidate.return_via_distance_squared_nm2 <= return_via_threshold_nm**2
             )
             acceptable[candidate.reference.casefold()] = (
-                candidate.eligible and within_supply_distance and within_return_via_distance
+                candidate.eligible
+                and within_supply_distance
+                and within_return_via_distance
+                and (
+                    return_pad_threshold_nm is None
+                    or (
+                        candidate.return_pad_distance_squared_nm2 is not None
+                        and candidate.return_pad_distance_squared_nm2 <= return_pad_threshold_nm**2
+                    )
+                )
             )
         eligible_within_limit = [
             (distance_squared, reference)
@@ -253,6 +273,15 @@ def pcb_decoupling_entries(
             capacitors_satisfied = len(selected) == len(requirement.capacitors)
         issues = list(common_issues)
         if not capacitors_satisfied:
+            if return_pad_threshold_nm is not None and not any(
+                candidate.eligible
+                and candidate.return_pad_distance_squared_nm2 is not None
+                and candidate.return_pad_distance_squared_nm2 <= return_pad_threshold_nm**2
+                for candidate in observations
+            ):
+                issues.append(
+                    f"No eligible capacitor meets the {requirement.max_return_pad_distance_um} um IC-to-capacitor return-pad limit"
+                )
             if not eligible_distances:
                 issues.append("No mapped capacitor has matching fitted pads and both copper paths")
             elif threshold_nm is not None and not any(
@@ -298,6 +327,7 @@ def pcb_decoupling_entries(
                 ic_return_net=requirement.return_net,
                 max_distance_um=requirement.max_distance_um,
                 max_return_via_distance_um=requirement.max_return_via_distance_um,
+                max_return_pad_distance_um=requirement.max_return_pad_distance_um,
                 selection=requirement.selection,
                 candidates=tuple(observations),
                 selected_capacitors=tuple(selected),

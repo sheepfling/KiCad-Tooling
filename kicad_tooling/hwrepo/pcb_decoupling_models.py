@@ -52,6 +52,7 @@ class PcbDecouplingRequirement(StrictModel):
     selection: Literal["any", "all"] = "any"
     max_distance_um: PositiveCount | None = None
     max_return_via_distance_um: PositiveCount | None = None
+    max_return_pad_distance_um: PositiveCount | None = None
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
@@ -103,6 +104,8 @@ class PcbDecouplingCandidateObservation(StrictModel):
     distance_nm: NonNegativeCount | None
     distance_squared_nm2: NonNegativeCount | None
     connected_return_via_count: NonNegativeCount = 0
+    return_pad_distance_nm: NonNegativeCount | None = None
+    return_pad_distance_squared_nm2: NonNegativeCount | None = None
     nearest_return_via_id: Digest | None = None
     return_via_distance_nm: NonNegativeCount | None = None
     return_via_distance_squared_nm2: NonNegativeCount | None = None
@@ -111,6 +114,8 @@ class PcbDecouplingCandidateObservation(StrictModel):
 
     @model_validator(mode="after")
     def complete_distance(self) -> PcbDecouplingCandidateObservation:
+        if (self.return_pad_distance_nm is None) != (self.return_pad_distance_squared_nm2 is None):
+            raise ValueError("Decoupling return-pad distance fields must be present together")
         if (self.distance_nm is None) != (self.distance_squared_nm2 is None):
             raise ValueError("Decoupling candidate distance fields must be present together")
         if (self.return_via_distance_nm is None) != (self.return_via_distance_squared_nm2 is None):
@@ -141,6 +146,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     ic_return_net: NetName
     max_distance_um: PositiveCount | None
     max_return_via_distance_um: PositiveCount | None = None
+    max_return_pad_distance_um: PositiveCount | None = None
     selection: Literal["any", "all"]
     candidates: tuple[PcbDecouplingCandidateObservation, ...]
     selected_capacitors: tuple[Identifier, ...] = ()

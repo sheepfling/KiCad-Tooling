@@ -46,5 +46,6 @@ def test_native_decoupling_controls_on_supported_kicad(
     assert result["near_distance_nm"] == 1_000_000
     assert result["distant_distance_nm"] == 15_000_000
     assert result["connected_return_via_distance_nm"] == 1_000_000
+    assert result["return_pad_distance_nm"] == 1_000_000
     assert result["distant_return_via_fault_distance_nm"] == 2_000_000
     assert result["repeatable"] == "true"

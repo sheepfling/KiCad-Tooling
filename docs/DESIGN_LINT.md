@@ -6862,6 +6862,11 @@ synthetic fixtures.
 
 ## Review mapped PCB decoupling placement
 
+An optional `max_return_pad_distance_um` limits the Euclidean distance between
+the mapped IC and capacitor return-pad centers. The same selected capacitor
+must satisfy the supply, return-pad and configured return-via limits. This
+screen does not measure routed loop length or inductance.
+
 Add exact component pad numbers, footprints, nets, and any reviewed distance
 limits to the project's `design_lint` policy. This example uses synthetic
 identities and test-only limits; choose project values from an independently

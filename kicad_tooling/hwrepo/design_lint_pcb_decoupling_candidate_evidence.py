@@ -54,6 +54,17 @@ def project_pcb_decoupling_evidence(
     return CandidateEvidenceProjection(
         rule_id=RULE_ID,
         evidence={
+            **(
+                {
+                    "maximum_return_pad_distance_um": (str(entry.max_return_pad_distance_um),),
+                    "candidate_return_pad_distances_nm2": tuple(
+                        f"{candidate.reference}: {candidate.return_pad_distance_squared_nm2 if candidate.return_pad_distance_squared_nm2 is not None else 'unavailable'}"
+                        for candidate in entry.candidates
+                    ),
+                }
+                if entry.max_return_pad_distance_um is not None
+                else {}
+            ),
             "ic_supply_pad": (entry.ic_supply_pad,),
             "ic_return_pad": (entry.ic_return_pad,),
             "supply_net": (entry.ic_supply_net,),

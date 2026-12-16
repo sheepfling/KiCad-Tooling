@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Protocol, TypeVar
+from typing import Any, Literal, Protocol, TypeVar
 
 from pydantic import BaseModel
 
@@ -43,12 +43,19 @@ def map_sha256(requirements: BaseModel) -> str:
     """Hash the normalized project-authored requirements for report binding."""
     from .pcb_decoupling_models import PcbDecouplingMap
 
-    excluded: set[str] = set()
+    excluded: Any = set[str]()
     if isinstance(requirements, PcbDecouplingMap):
+        fields: dict[str | int, Any] = {}
         if not requirements.require_schematic_match:
-            excluded.add("require_schematic_match")
+            fields["require_schematic_match"] = True
         if not requirements.require_schematic_coverage:
-            excluded.add("require_schematic_coverage")
+            fields["require_schematic_coverage"] = True
+        fields["requirements"] = {
+            index: {"max_return_pad_distance_um"}
+            for index, item in enumerate(requirements.requirements)
+            if item.max_return_pad_distance_um is None
+        }
+        excluded = fields
     return hashlib.sha256(
         requirements.model_dump_json(exclude=excluded).encode("utf-8")
     ).hexdigest()

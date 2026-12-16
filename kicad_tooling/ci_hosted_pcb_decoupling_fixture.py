@@ -70,6 +70,7 @@ def decoupling_placement_fixture_lane(
         selection="any",
         max_distance_um=1000,
         max_return_via_distance_um=1000,
+        max_return_pad_distance_um=1000,
     )
     placement_map = PcbDecouplingMap(
         basis="Synthetic native PCB geometry and connectivity regression",
@@ -125,9 +126,18 @@ def decoupling_placement_fixture_lane(
                 != (1_000_000, 15_000_000)
                 or entries[0].max_return_via_distance_um != 1000
                 or entries[0].candidates[0].return_via_distance_nm != 1_000_000
+                or entries[0].candidates[0].return_pad_distance_nm != 1_000_000
                 or entries[0].candidates[0].connected_return_via_count != 1
             ):
                 raise ValueError(f"Native placement fault/control result changed: {entries}")
+            tight_return = requirement.model_copy(update={"max_return_pad_distance_um": 999})
+            return_fault = pcb_decoupling_entries(
+                PcbDecouplingMap(basis=placement_map.basis, requirements=(tight_return,)), snapshot
+            )
+            if return_fault[0].status != "INCOMPLETE" or not any(
+                "return-pad limit" in issue for issue in return_fault[0].issues
+            ):
+                raise ValueError("Native IC-to-capacitor return-pad limit did not reject the fault")
             all_entries = pcb_decoupling_entries(
                 PcbDecouplingMap(
                     basis=placement_map.basis,
@@ -180,6 +190,7 @@ def decoupling_placement_fixture_lane(
             near_distance_nm=1_000_000,
             distant_distance_nm=15_000_000,
             connected_return_via_distance_nm=1_000_000,
+            return_pad_distance_nm=1_000_000,
             distant_return_via_fault_distance_nm=2_000_000,
             return_via_fault_sha256=fault_hash,
             rotated_pad="40.000,19.000 or 40.000,21.000 mm",

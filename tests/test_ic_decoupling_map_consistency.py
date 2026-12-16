@@ -108,7 +108,13 @@ def test_default_pcb_map_digest_keeps_legacy_encoding() -> None:
     import hashlib
 
     pcb = _matching_pcb_map()
-    legacy = pcb.model_dump_json(exclude={"require_schematic_match", "require_schematic_coverage"})
+    legacy = pcb.model_dump_json(
+        exclude={
+            "require_schematic_match": True,
+            "require_schematic_coverage": True,
+            "requirements": {0: {"max_return_pad_distance_um"}},
+        }
+    )
     assert map_sha256(pcb) == hashlib.sha256(legacy.encode()).hexdigest()
     assert map_sha256(pcb.model_copy(update={"require_schematic_match": True})) != map_sha256(pcb)
 
