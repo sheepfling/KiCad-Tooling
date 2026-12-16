@@ -1,0 +1,38 @@
+"""Evaluate project-authored native thermal-via dimension limits."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+DimensionFailure = Literal[
+    "VIA_DIAMETER_BELOW_MINIMUM",
+    "VIA_DRILL_BELOW_MINIMUM",
+    "VIA_ANNULAR_RING_BELOW_MINIMUM",
+]
+
+
+def thermal_via_dimension_failure(
+    diameter_nm: int | None,
+    drill_nm: int | None,
+    *,
+    minimum_diameter_um: int | None,
+    minimum_drill_um: int | None,
+    minimum_annular_ring_um: int | None,
+) -> DimensionFailure | None:
+    """Compare nominal dimensions with inclusive authored limits."""
+    if minimum_diameter_um is not None:
+        if diameter_nm is None:
+            raise ValueError("Thermal-via diameter evidence is required")
+        if diameter_nm < minimum_diameter_um * 1000:
+            return "VIA_DIAMETER_BELOW_MINIMUM"
+    if minimum_drill_um is not None:
+        if drill_nm is None:
+            raise ValueError("Thermal-via drill evidence is required")
+        if drill_nm < minimum_drill_um * 1000:
+            return "VIA_DRILL_BELOW_MINIMUM"
+    if minimum_annular_ring_um is not None:
+        if diameter_nm is None or drill_nm is None:
+            raise ValueError("Thermal-via annular-ring evidence is required")
+        if diameter_nm - drill_nm < 2 * minimum_annular_ring_um * 1000:
+            return "VIA_ANNULAR_RING_BELOW_MINIMUM"
+    return None

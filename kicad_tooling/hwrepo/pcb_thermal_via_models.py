@@ -18,6 +18,7 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .pcb_thermal_via_dimensions import thermal_via_dimension_failure
 from .pcb_via_center_spacing import via_center_spacing_satisfied
 
 
@@ -34,6 +35,9 @@ class PcbThermalViaRequirement(StrictModel):
     radius_um: PositiveCount
     minimum_radius_um: PositiveCount | None = None
     minimum_via_spacing_um: PositiveCount | None = None
+    minimum_via_diameter_um: PositiveCount | None = None
+    minimum_via_drill_um: PositiveCount | None = None
+    minimum_via_annular_ring_um: PositiveCount | None = None
     copper_stack: Annotated[tuple[NonEmptyText, ...], Field(min_length=2)]
 
     @model_validator(mode="after")
@@ -73,6 +77,8 @@ class PcbThermalViaObservation(StrictModel):
     start_layer: NonEmptyText
     end_layer: NonEmptyText
     distance_nm: NonNegativeCount
+    diameter_nm: PositiveCount | None = None
+    drill_nm: PositiveCount | None = None
     multiplicity: PositiveCount
     counted: bool
     disposition: Literal[
@@ -82,6 +88,9 @@ class PcbThermalViaObservation(StrictModel):
         "WRONG_NET",
         "NOT_THROUGH",
         "WRONG_LAYER_SPAN",
+        "VIA_DIAMETER_BELOW_MINIMUM",
+        "VIA_DRILL_BELOW_MINIMUM",
+        "VIA_ANNULAR_RING_BELOW_MINIMUM",
     ]
 
     @model_validator(mode="after")
@@ -112,6 +121,9 @@ class PcbThermalViaCoverageEntry(StrictModel):
     radius_um: PositiveCount
     minimum_radius_um: PositiveCount | None = None
     minimum_via_spacing_um: PositiveCount | None = None
+    minimum_via_diameter_um: PositiveCount | None = None
+    minimum_via_drill_um: PositiveCount | None = None
+    minimum_via_annular_ring_um: PositiveCount | None = None
     connected_via_count: NonNegativeCount
     vias: tuple[PcbThermalViaObservation, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
@@ -135,6 +147,18 @@ class PcbThermalViaCoverageEntry(StrictModel):
             squared = dx * dx + dy * dy
             if via.distance_nm != isqrt(squared):
                 raise ValueError("Thermal-via distance must match native centers")
+            if (
+                via.counted
+                and thermal_via_dimension_failure(
+                    via.diameter_nm,
+                    via.drill_nm,
+                    minimum_diameter_um=self.minimum_via_diameter_um,
+                    minimum_drill_um=self.minimum_via_drill_um,
+                    minimum_annular_ring_um=self.minimum_via_annular_ring_um,
+                )
+                is not None
+            ):
+                raise ValueError("Counted thermal vias must meet authored dimension limits")
             if via.counted and (
                 via.net != self.expected_net
                 or via.kind != "through"

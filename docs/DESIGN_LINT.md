@@ -20,6 +20,10 @@ an inclusive project-authored spacing limit. This screen uses center distances.
 Set `minimum_radius_um` to exclude vias closer than the authored inner radius
 from the pad center. The inner and outer boundaries are inclusive. This does
 not establish whether a via is inside the physical pad outline.
+Optional `minimum_via_diameter_um`, `minimum_via_drill_um`, and
+`minimum_via_annular_ring_um` screen nominal native dimensions against inclusive
+project limits. The annular ring is half the difference between the via diameter
+and drill diameter. These limits do not establish fabrication tolerances.
 
 This rule makes no universal assumption about via counts, radius, heat flow,
 current capacity, or thermal adequacy. Projects must state the requirement from

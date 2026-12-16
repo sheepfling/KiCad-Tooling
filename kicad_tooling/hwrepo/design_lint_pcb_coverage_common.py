@@ -50,7 +50,13 @@ def map_sha256(requirements: BaseModel) -> str:
             "requirements": {
                 index: {
                     name
-                    for name in ("minimum_via_spacing_um", "minimum_radius_um")
+                    for name in (
+                        "minimum_via_spacing_um",
+                        "minimum_radius_um",
+                        "minimum_via_diameter_um",
+                        "minimum_via_drill_um",
+                        "minimum_via_annular_ring_um",
+                    )
                     if getattr(item, name) is None
                 }
                 for index, item in enumerate(requirements.requirements)

@@ -77,6 +77,14 @@ def project_pcb_thermal_via_evidence(
                 "issues": entry.issues,
             }
         )
+        for name in (
+            "minimum_via_diameter_um",
+            "minimum_via_drill_um",
+            "minimum_via_annular_ring_um",
+        ):
+            value = getattr(entry, name)
+            if value is not None:
+                evidence[name] = (str(value),)
         if entry.minimum_via_spacing_um is not None:
             evidence["minimum_via_spacing_um"] = (str(entry.minimum_via_spacing_um),)
         if entry.minimum_radius_um is not None:

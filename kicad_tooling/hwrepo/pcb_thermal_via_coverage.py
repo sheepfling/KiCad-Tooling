@@ -12,6 +12,7 @@ from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_observations import PcbViaObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_net_comparison import schematic_pad_net_assignments
+from .pcb_thermal_via_dimensions import DimensionFailure, thermal_via_dimension_failure
 from .pcb_thermal_via_models import (
     PcbThermalViaCoverageEntry,
     PcbThermalViaCoverageReport,
@@ -38,6 +39,24 @@ def _observation(
     distance_squared = dx * dx + dy * dy
     distance_nm = isqrt(distance_squared)
     radius_nm = requirement.radius_um * 1000
+    dimension_failure = thermal_via_dimension_failure(
+        via.diameter_nm,
+        via.drill_nm,
+        minimum_diameter_um=requirement.minimum_via_diameter_um,
+        minimum_drill_um=requirement.minimum_via_drill_um,
+        minimum_annular_ring_um=requirement.minimum_via_annular_ring_um,
+    )
+    disposition: (
+        Literal[
+            "COUNTED",
+            "OUTSIDE_RADIUS",
+            "INSIDE_MINIMUM_RADIUS",
+            "WRONG_NET",
+            "NOT_THROUGH",
+            "WRONG_LAYER_SPAN",
+        ]
+        | DimensionFailure
+    )
     if via.net != requirement.net:
         disposition = "WRONG_NET"
     elif via.kind != "through":
@@ -57,6 +76,8 @@ def _observation(
         and distance_squared < (requirement.minimum_radius_um * 1000) ** 2
     ):
         disposition = "INSIDE_MINIMUM_RADIUS"
+    elif dimension_failure is not None:
+        disposition = dimension_failure
     else:
         disposition = "COUNTED"
     return PcbThermalViaObservation(
@@ -67,6 +88,8 @@ def _observation(
         start_layer=via.start_layer,
         end_layer=via.end_layer,
         distance_nm=distance_nm,
+        diameter_nm=via.diameter_nm,
+        drill_nm=via.drill_nm,
         multiplicity=via.multiplicity,
         counted=disposition == "COUNTED",
         disposition=disposition,
@@ -183,6 +206,9 @@ def evaluate_pcb_thermal_via_requirement(
         radius_um=requirement.radius_um,
         minimum_radius_um=requirement.minimum_radius_um,
         minimum_via_spacing_um=requirement.minimum_via_spacing_um,
+        minimum_via_diameter_um=requirement.minimum_via_diameter_um,
+        minimum_via_drill_um=requirement.minimum_via_drill_um,
+        minimum_via_annular_ring_um=requirement.minimum_via_annular_ring_um,
         connected_via_count=connected_via_count,
         vias=observations,
         issues=tuple(issues),

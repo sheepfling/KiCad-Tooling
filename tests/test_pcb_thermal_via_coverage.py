@@ -121,7 +121,17 @@ def test_default_thermal_map_digest_preserves_legacy_encoding() -> None:
 
     authored = thermal_map()
     legacy = authored.model_dump_json(
-        exclude={"requirements": {0: {"minimum_via_spacing_um", "minimum_radius_um"}}}
+        exclude={
+            "requirements": {
+                0: {
+                    "minimum_via_spacing_um",
+                    "minimum_radius_um",
+                    "minimum_via_diameter_um",
+                    "minimum_via_drill_um",
+                    "minimum_via_annular_ring_um",
+                }
+            }
+        }
     )
     assert map_sha256(authored) == hashlib.sha256(legacy.encode()).hexdigest()
 
@@ -311,3 +321,35 @@ def test_requirement_and_via_order_are_canonical() -> None:
     assert tuple(item.id for item in report.entries[1].vias) == tuple(
         sorted(item.id for item in report.entries[1].vias)
     )
+
+
+@pytest.mark.parametrize(
+    ("field", "limit", "failure"),
+    (
+        ("minimum_via_diameter_um", 600, "VIA_DIAMETER_BELOW_MINIMUM"),
+        ("minimum_via_drill_um", 300, "VIA_DRILL_BELOW_MINIMUM"),
+        ("minimum_via_annular_ring_um", 150, "VIA_ANNULAR_RING_BELOW_MINIMUM"),
+    ),
+)
+def test_thermal_via_dimensions_use_inclusive_authored_limits(field, limit, failure) -> None:
+    req = requirement(minimum=2)
+    control = type(req).model_validate({**req.model_dump(), field: limit})
+    fault = type(req).model_validate({**req.model_dump(), field: limit + 1})
+    observed = snapshot()
+    assert _coverage(thermal_map(control), observed).status == "COMPLETE"
+    report = _coverage(thermal_map(fault), observed)
+    assert report.status == "INCOMPLETE"
+    assert all(via.disposition == failure for via in report.entries[0].vias)
+    (candidate,) = pcb_thermal_via_coverage_candidates(report)
+    assert candidate.evidence[field] == (str(limit + 1),)
+
+
+def test_retained_counted_via_dimensions_cannot_violate_authored_limits() -> None:
+    req = requirement().model_copy(update={"minimum_via_annular_ring_um": 150})
+    entry = _coverage(thermal_map(req), snapshot()).entries[0]
+    data = entry.model_dump()
+    for changes in ({"diameter_nm": 599999}, {"drill_nm": 300001}, {"drill_nm": None}):
+        with pytest.raises(ValidationError):
+            type(entry).model_validate(
+                {**data, "vias": ({**data["vias"][0], **changes}, *data["vias"][1:])}
+            )
