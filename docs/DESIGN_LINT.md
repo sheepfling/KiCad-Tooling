@@ -4296,9 +4296,11 @@ with signed `minimum_a`, `maximum_a`, and `basis` to calculate the loaded
 interval. Positive current flows into the receiver; the calculation subtracts
 `I * (Rupper || Rlower)` from the unloaded tap voltage. Both resistor tolerance
 bounds are included when supplied. Without current bounds the input is assumed
-unloaded. The check does not model source impedance, separate protection leakage,
-transients, analog accuracy, or PCB copper
-connectivity. An ERC-clean schematic export cannot verify the physical return
+unloaded. When source resistance
+is supplied, add it to the upper resistor before calculating the loaded
+interval. The check does not model reactive source impedance, separate
+protection leakage, transients, analog accuracy, or PCB copper connectivity.
+An ERC-clean schematic export cannot verify the physical return
 path. The tooling-owned synthetic fault/control cases do not represent a
 product board. The native fixtures repeat with digest-pinned KiCad 10.0.0 and
 10.0.5; the CLI and MCP reports use the same typed service.
