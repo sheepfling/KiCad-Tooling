@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-699 — Bound terminated RC settling time
+
+An optional reviewed time-constant count and time budget bound the ideal
+first-order response using independent upper resistance and capacitance bounds.
+Synthetic controls and project gates retain the source basis. The model
+excludes nonideal and higher-order behavior.
+
 ## LINT-698 — Check terminated RC capacitor DC voltage
 
 An optional reviewed input bound and derated capacitor allowance check the

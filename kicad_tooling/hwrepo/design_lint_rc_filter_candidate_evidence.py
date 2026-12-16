@@ -124,6 +124,16 @@ def project_rc_filter_evidence(
         evidence["calculated_dc_gain"] = (
             f"{entry.loaded_dc_gain_minimum}–{entry.loaded_dc_gain_maximum}",
         )
+    if entry.settling_budget is not None:
+        budget = entry.settling_budget
+        evidence["settling_basis"] = (budget.basis,)
+        evidence["settling_time_constants"] = (f"{budget.required_time_constants:g}",)
+        evidence["settling_budget_ns"] = (f"{budget.maximum_settling_ns:g}",)
+        evidence["calculated_settling_maximum_ns"] = (
+            "unavailable"
+            if entry.calculated_settling_maximum_ns is None
+            else f"{entry.calculated_settling_maximum_ns:g}",
+        )
     if entry.capacitor_voltage_limit is not None:
         voltage_limit = entry.capacitor_voltage_limit
         evidence["capacitor_voltage_basis"] = (voltage_limit.basis,)

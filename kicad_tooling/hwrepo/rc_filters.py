@@ -20,6 +20,7 @@ from .rc_filter_models import (
     RcFilterRequirement,
 )
 from .rc_resistor_power import evaluate_rc_power_for_filter
+from .rc_settling import evaluate_rc_settling
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
     direct_resistors,
@@ -374,6 +375,11 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     )
     if cap_issue:
         (range_issues if cap_valid else structural_issues).append(cap_issue)
+    settling, settling_issue, settling_valid = evaluate_rc_settling(
+        requirement, exact_resistance, capacitance, bool(structural_issues)
+    )
+    if settling_issue:
+        (range_issues if settling_valid else structural_issues).append(settling_issue)
     status = "INCOMPLETE" if structural_issues else "OUT_OF_RANGE" if range_issues else "COMPLETE"
     return RcFilterCoverageEntry(
         id=requirement.id,
@@ -394,6 +400,8 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         terminations=requirement.terminations,
         loaded_corner_minimum_hz=loaded_minimum,
         loaded_corner_maximum_hz=loaded_maximum,
+        settling_budget=requirement.settling_budget,
+        calculated_settling_maximum_ns=settling,
         capacitor_voltage_limit=requirement.capacitor_voltage_limit,
         calculated_capacitor_dc_voltage_maximum_v=cap_voltage,
         power_limit=requirement.power_limit,

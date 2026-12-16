@@ -16,6 +16,7 @@ from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.rc_capacitor_voltage import RcCapacitorVoltageLimit
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_resistor_power import RcResistorPowerLimit
+from kicad_tooling.hwrepo.rc_settling import RcSettlingBudget
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
@@ -97,6 +98,11 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
                             load_maximum_ohms=1e9,
                             basis="Synthetic terminations",
                         ),
+                        "settling_budget": RcSettlingBudget(
+                            required_time_constants=5,
+                            maximum_settling_ns=1000000,
+                            basis="Synthetic settling budget",
+                        ),
                         "capacitor_voltage_limit": RcCapacitorVoltageLimit(
                             maximum_input_voltage_v=3.3,
                             allowable_v=6.3,
@@ -173,6 +179,7 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
         "C1.1": ("FILTER_OUT",),
         "C1.2": ("GND",),
     }
+    assert entry.calculated_settling_maximum_ns is not None
     assert entry.calculated_capacitor_dc_voltage_maximum_v is not None
     assert entry.calculated_resistor_power_maximum_w is not None
     assert entry.resistance_ohms == 1000

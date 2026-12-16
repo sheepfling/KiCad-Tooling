@@ -4623,6 +4623,13 @@ terminations and resistor tolerance. The check bounds absolute steady-state
 capacitor voltage using the minimum series resistance and maximum load.
 It excludes transients, ripple, polarity and frequency-dependent impedance.
 
+An optional `settling_budget` supplies `required_time_constants`,
+`maximum_settling_ns`, and `basis`. With terminations and both component
+tolerances, it bounds the ideal first-order time to the specified number of
+time constants using `((Rsource+R)||Rload)*C`. The project determines the
+required time constants and applicable step conditions. Higher-order and
+nonideal response are outside scope.
+
 ## Review connector return-contact distribution
 
 `connector.return_distribution` runs only for an interface that has an
