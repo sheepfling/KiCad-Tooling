@@ -12,6 +12,7 @@ from typing import Any
 from .capacitance_values import parse_capacitance_pf
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .ic_capacitance_retention import capacitor_retention
+from .ic_capacitor_voltage_checks import capacitor_voltage_issue
 from .ic_decoupling_models import IcDecouplingMap, IcDecouplingRequirement
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
@@ -171,6 +172,10 @@ def review_ic_decoupling_requirement(
                 capacitor_issues.append(
                     f"{capacitor.reference} value {component.value} is not a supported capacitance"
                 )
+        if not capacitor_issues:
+            voltage_issue = capacitor_voltage_issue(capacitor)
+            if voltage_issue is not None:
+                capacitor_issues.append(voltage_issue)
         if capacitor.reference.casefold() in dnp:
             capacitor_issues.append(
                 f"{capacitor.reference} is DNP and does not count as fitted capacitance"
@@ -290,6 +295,8 @@ class IcDecouplingFindingEvidence:
                     fields.add("capacitance_bounds")
                 if cap.expected_part_id is None:
                     fields.add("expected_part_id")
+                if cap.voltage_envelope is None:
+                    fields.add("voltage_envelope")
         return hashlib.sha256(
             self.requirements.model_dump_json(exclude=excluded).encode()
         ).hexdigest()

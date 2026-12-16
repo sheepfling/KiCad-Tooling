@@ -5,6 +5,7 @@ from __future__ import annotations
 from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.ic_capacitance_bounds import IcCapacitanceBounds
+from kicad_tooling.hwrepo.ic_capacitor_voltage_envelope import IcCapacitorVoltageEnvelope
 from kicad_tooling.hwrepo.ic_decoupling_models import (
     IcDecouplingCapacitorRequirement,
     IcDecouplingMap,
@@ -163,3 +164,24 @@ def verify_native_capacitor_identity(
     findings = [item for item in report.findings if item.rule_id == RULE_ID]
     if len(findings) != 1 or "U1 PART_ID" not in str(findings[0].evidence):
         raise ValueError("Native IC part substitution did not produce identity review")
+
+    for stress, fault in ((5.0, False), (5.01, True)):
+        envelope = IcCapacitorVoltageEnvelope(
+            rated_working_voltage_v=10,
+            maximum_expected_voltage_v=stress,
+            maximum_utilization_fraction=0.5,
+            rating_basis="Synthetic working rating",
+            stress_basis="Synthetic maximum differential voltage",
+        )
+        cap = requirement.capacitors[0].model_copy(update={"voltage_envelope": envelope})
+        mapped = requirement.model_copy(update={"capacitors": (cap,)})
+        report = evaluate(
+            project_id,
+            coach,
+            DesignLintPolicy(ic_decoupling_map=IcDecouplingMap(requirements=(mapped,))),
+        )
+        findings = [item for item in report.findings if item.rule_id == RULE_ID]
+        if len(findings) != int(fault) or (
+            fault and "voltage_envelope_C1" not in findings[0].evidence
+        ):
+            raise ValueError("Native capacitor voltage envelope did not match the reviewed limit")

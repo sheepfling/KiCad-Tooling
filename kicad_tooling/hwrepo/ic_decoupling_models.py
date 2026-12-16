@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .ic_capacitance_bounds import IcCapacitanceBounds
+from .ic_capacitor_voltage_envelope import IcCapacitorVoltageEnvelope
 from .model_primitives import (
     CapacitancePf,
     Identifier,
@@ -28,9 +29,12 @@ class IcDecouplingCapacitorRequirement(StrictModel):
     retained_capacitance_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] = 1.0
     capacitance_bounds: IcCapacitanceBounds | None = None
     expected_part_id: Identifier | None = None
+    voltage_envelope: IcCapacitorVoltageEnvelope | None = None
 
     @model_validator(mode="after")
     def pins_belong_to_capacitor(self) -> IcDecouplingCapacitorRequirement:
+        if self.voltage_envelope is not None and self.expected_part_id is None:
+            raise ValueError("A voltage envelope requires an exact capacitor part ID")
         if self.capacitance_bounds is not None and self.retained_capacitance_fraction != 1:
             raise ValueError(
                 "Use either a combined retention fraction or separate capacitance bounds"

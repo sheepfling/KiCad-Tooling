@@ -19,6 +19,7 @@ from mcp import Client
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.ic_capacitance_bounds import IcCapacitanceBounds
+from kicad_tooling.hwrepo.ic_capacitor_voltage_envelope import IcCapacitorVoltageEnvelope
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
     ComponentIdentity,
@@ -308,6 +309,55 @@ class _DesignLintMcpParityIcDecouplingCases(McpParityHarness):
                 self.assertEqual(len(findings), int(fault))
                 if fault:
                     self.assertIn("U1 PART_ID", str(findings[0].evidence))
+
+            for stress, fault in ((5.0, False), (5.01, True)):
+                envelope = IcCapacitorVoltageEnvelope(
+                    rated_working_voltage_v=10,
+                    maximum_expected_voltage_v=stress,
+                    maximum_utilization_fraction=0.5,
+                    rating_basis="Synthetic working rating",
+                    stress_basis="Synthetic maximum differential voltage",
+                )
+                cap = capacitor.model_copy(
+                    update={"expected_part_id": "CAP-100N", "voltage_envelope": envelope}
+                )
+                mapped = requirement.model_copy(update={"capacitors": (cap,)})
+                write_model(
+                    contract_path,
+                    contract.model_copy(
+                        update={
+                            "design_lint": DesignLintPolicy(
+                                ic_decoupling_map=mapping.model_copy(
+                                    update={"requirements": (mapped,)}
+                                )
+                            )
+                        }
+                    ),
+                )
+                write_netlist("200nF", "CAP-100N")
+                cli = await self.cli(
+                    "kicad_tooling.design_lint",
+                    DesignLintReport,
+                    "--project",
+                    "controller",
+                    "--native-summary",
+                    str(native),
+                    expected_exit=1,
+                )
+                mcp = await self.call(
+                    client,
+                    "inspect_design_lint",
+                    DesignLintReport,
+                    {
+                        "project_id": "controller",
+                        "native_summary": native.relative_to(self.root).as_posix(),
+                    },
+                )
+                self.assertEqual(cli, mcp)
+                findings = [item for item in mcp.findings if item.rule_id == RULE_ID]
+                self.assertEqual(len(findings), int(fault))
+                if fault:
+                    self.assertIn("voltage_envelope_C1", findings[0].evidence)
 
 
 def test_ic_decoupling_review_matches_between_cli_and_mcp() -> None:

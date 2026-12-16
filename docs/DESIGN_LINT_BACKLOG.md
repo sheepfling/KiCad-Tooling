@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-635 — Check mapped capacitor voltage utilization
+
+An optional exact-part voltage envelope compares reviewed maximum differential
+stress against the working rating and utilization limit. An exceeded limit
+produces review and leaves the capacitance total unassessed. Synthetic,
+CLI/MCP and pinned native controls cover the inclusive boundary.
+
 ## LINT-634 — Bind mapped decoupling to reviewed IC identity
 
 An optional expected IC part ID prevents a same-symbol substitution from

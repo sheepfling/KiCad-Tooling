@@ -80,6 +80,7 @@ def test_default_retention_preserves_legacy_digest() -> None:
                             "retained_capacitance_fraction",
                             "capacitance_bounds",
                             "expected_part_id",
+                            "voltage_envelope",
                         }
                     },
                 }

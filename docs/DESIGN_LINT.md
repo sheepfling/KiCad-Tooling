@@ -9464,6 +9464,14 @@ component `PART_ID` must match exactly before its capacitance counts. This
 keeps reviewed operating bounds tied to the intended part. The tool does not
 verify the part data or approve a substitute.
 
+For an exact capacitor part, optional `voltage_envelope` compares
+`maximum_expected_voltage_v` against `rated_working_voltage_v` times
+`maximum_utilization_fraction` (greater than zero and at most one). Supply
+`rating_basis` and `stress_basis` for the reviewed conditions. The expected
+part ID is required with this envelope. An exceeded limit produces review and
+prevents the total from being relied on. The tool does not derive transient
+stress or the rating from the schematic.
+
 The example values are synthetic and are not design guidance. The check does
 not choose a universal capacitor value, discover missing map entries, validate
 the source requirement, derive tolerance or DC-bias derating, evaluate voltage

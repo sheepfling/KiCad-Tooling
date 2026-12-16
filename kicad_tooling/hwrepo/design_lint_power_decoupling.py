@@ -44,7 +44,7 @@ def ic_decoupling_candidates(
             message = (
                 "The source-bound netlist does not match the project-authored IC decoupling map: "
                 + "; ".join(review.issues)
-                + ". Review the exact identities, fitted state, pin inventory, and pin-to-net "
+                + ". Review the exact identities, operating limits, fitted state, pin inventory, and pin-to-net "
                 "assignments before relying on the capacitance comparison."
             )
         source = IcDecouplingFindingEvidence(

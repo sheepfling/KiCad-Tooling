@@ -16049,22 +16049,25 @@
     },
     {
       "rule_id": "power.ic_decoupling_below_project_minimum",
-      "title": "Mapped IC decoupling capacitance is below the project minimum",
+      "title": "Mapped IC decoupling differs from reviewed requirements",
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each project-authored IC power-pin requirement, verify the exact fitted IC identity, mapped power-pin type and net, and every fitted two-pin capacitor identity, passive pin inventory, pin type, and power/return net assignment. Parse nominal capacitance values, multiply by each optional authored retention fraction, sum in pF, and report when the sum is below the independently authored inclusive minimum.",
+      "predicate": "For each project-authored IC power-pin requirement, verify the exact fitted IC identity, mapped power-pin type and net, and every fitted two-pin capacitor identity, passive pin inventory, pin type, and power/return net assignment. Check optional exact part IDs and reviewed capacitor voltage utilization limits. Parse nominal capacitance values, multiply by each optional authored retention fraction, sum in pF, and report when the sum is below the independently authored inclusive minimum.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "The project must explicitly map the IC identity, one power pin and net, one return net, every capacitor counted toward the requirement, a positive minimum, and the source basis. No IC, rail, capacitor, or threshold is inferred.",
         "A mapped IC marked DNP is a stale requirement and produces a REVIEW mapping finding; its capacitor total is not evaluated.",
-        "Only fitted, exact two-pin capacitors with supported nominal values count. Retention fractions are project authored; the tool does not derive tolerance, DC-bias or temperature effects, voltage rating, placement, current demand, transient response, or PCB return-path evidence.",
-        "A passing result establishes only the authored nominal schematic comparison. It does not establish that the source basis is correct, that the map covers every relevant IC pin, or that the physical design meets an electrical requirement."
+        "Only fitted, exact two-pin capacitors with supported nominal values count. Retention fractions and voltage envelopes are project authored; the tool does not derive tolerance, DC-bias or temperature effects, voltage rating, placement, current demand, transient response, or PCB return-path evidence.",
+        "A passing result establishes only the authored schematic comparisons. It does not establish that the source basis is correct, that the map covers every relevant IC pin, or that the physical design meets an electrical requirement."
       ],
       "fault_fixtures": [
+        "tests.test_ic_decoupling_voltage.test_mapped_capacitor_voltage_boundary",
+        "tests.test_ic_decoupling_part_identity.test_reviewed_ic_identity",
+        "tests.test_ic_decoupling_part_identity.test_reviewed_capacitor_identity",
         "tests.test_ic_decoupling_retention.test_authored_retention_changes_effective_total",
         "tests.test_design_lint_ic_decoupling.test_project_minimum_reports_below_range_with_source_bound_evidence",
         "tests.test_design_lint_ic_decoupling.test_mapped_identity_topology_dnp_and_unknown_value_faults_are_reviewed",
@@ -16075,6 +16078,7 @@
         "tests.test_ic_rail_capacitor_native_fixture_lane.test_missing_capacitor_and_controls_export_repeatably"
       ],
       "valid_control_fixtures": [
+        "tests.test_ic_decoupling_voltage.test_mapped_capacitor_voltage_boundary",
         "tests.test_ic_decoupling_retention.test_authored_retention_changes_effective_total",
         "tests.test_design_lint_ic_decoupling.test_exact_minimum_and_parallel_caps_are_valid_controls",
         "tests.test_design_lint_mcp_parity_ic_decoupling.test_ic_decoupling_review_matches_between_cli_and_mcp",
@@ -16090,6 +16094,8 @@
         "KICAD_RUN_NATIVE_IC_RAIL_CAPACITOR_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/ic_capacitor_voltage_checks.py#capacitor_voltage_issue",
+        "kicad_tooling/hwrepo/ic_capacitor_voltage_envelope.py#IcCapacitorVoltageEnvelope",
         "kicad_tooling/hwrepo/design_lint_power_decoupling.py#ic_decoupling_candidates",
         "kicad_tooling/hwrepo/design_lint_ic_decoupling_candidate_evidence.py#review_ic_decoupling_requirement",
         "kicad_tooling/hwrepo/design_lint_ic_decoupling_candidate_evidence.py#IcDecouplingFindingEvidence",

@@ -190,6 +190,15 @@ def project_power_candidate_evidence(
                 "observed_total_capacitance_pf"
             )
         for cap in requirement.capacitors:
+            if cap.voltage_envelope is not None:
+                envelope = cap.voltage_envelope
+                evidence[f"voltage_envelope_{cap.reference}"] = (
+                    f"rating_v={envelope.rated_working_voltage_v}",
+                    f"stress_v={envelope.maximum_expected_voltage_v}",
+                    f"maximum_utilization={envelope.maximum_utilization_fraction}",
+                    f"rating_basis={envelope.rating_basis}",
+                    f"stress_basis={envelope.stress_basis}",
+                )
             bounds = cap.capacitance_bounds
             if bounds is not None:
                 key = f"capacitance_bounds_{cap.reference}"
