@@ -40,3 +40,13 @@ def test_return_distribution_findings_match_coverage_on_reload(fault: bool) -> N
         ]
         with pytest.raises(ValidationError, match="Connector return-distribution findings"):
             DesignLintReport.model_validate_json(json.dumps(payload))
+
+        original = json.loads(report.model_dump_json())
+        finding = next(
+            item
+            for item in original["findings"]
+            if item["rule_id"] == "connector.return_distribution"
+        )
+        finding["evidence"]["profile"] = ["different-profile"]
+        with pytest.raises(ValidationError, match="Connector return-distribution findings"):
+            DesignLintReport.model_validate_json(json.dumps(original))

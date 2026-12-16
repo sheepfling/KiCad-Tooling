@@ -11,6 +11,7 @@ from .design_lint_mapped_topology_models import DesignLintMappedCheckRun
 from .design_lint_pcb_required_fitted_reference_report import (
     validate_required_fitted_reference_findings,
 )
+from .design_lint_report_return_distribution_validation import validate_return_distribution_findings
 from .external_protection_models import (
     ExternalProtectionCoverageReport,
     external_protection_netlist_binding_issue,
@@ -113,13 +114,8 @@ def validate_source_bound_evidence(
                 expected_count = sum(entry.status != "COMPLETE" for entry in coverage.entries)
                 _require_coverage_finding_count(name, rule_id, expected_count, findings)
     distribution = connector_return_distribution
-    if findings_complete and distribution.status in {"COMPLETE", "INCOMPLETE"}:
-        _require_coverage_finding_count(
-            "Connector return-distribution",
-            "connector.return_distribution",
-            sum(entry.status in {"OUT_OF_RANGE", "INCOMPLETE"} for entry in distribution.entries),
-            findings,
-        )
+    if findings_complete:
+        validate_return_distribution_findings(distribution, findings)
     if distribution.status in {"COMPLETE", "INCOMPLETE"} and (
         connector_interface_catalog_sha256 is None
         or distribution.interface_catalog_sha256 != connector_interface_catalog_sha256

@@ -28809,6 +28809,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-614 — Compare return finding evidence on reload
+
+Report validation compares the complete set of projected return-distribution
+evidence, including repeated rows, with retained findings. A finding with a
+changed profile or other evidence cannot replace the source projection.
+
 ## LINT-613 — Validate return findings against retained coverage
 
 Complete reports now require one return-distribution finding per incomplete or
