@@ -411,3 +411,22 @@ def test_thermal_via_report_cannot_hide_or_duplicate_incomplete_entries() -> Non
     ):
         with pytest.raises(ValidationError, match="thermal-via|Thermal-via"):
             type(report).model_validate({**payload, **changes})
+
+
+def test_thermal_via_normalization_rejects_missing_or_changed_authored_rows() -> None:
+    first = requirement(requirement_id="first")
+    second = requirement(requirement_id="second", reference="U2", pad="U2.1")
+    authored = thermal_map(first, second)
+    report = _coverage(authored)
+    policy = DesignLintPolicy(pcb_thermal_via_map=authored)
+    hashes = {"projects/synthetic/board.kicad_pcb": BOARD_SHA256}
+    assert normalize_thermal_via_coverage(policy, source_hashes=hashes, coverage=report) == report
+    first_entry = next(item for item in report.entries if item.id == "first")
+    for entries in (
+        (first_entry,),
+        (first_entry.model_copy(update={"minimum_via_diameter_um": 600}), report.entries[1]),
+    ):
+        altered = report.model_copy(update={"entries": entries})
+        normalized = normalize_thermal_via_coverage(policy, source_hashes=hashes, coverage=altered)
+        assert normalized.status == "BLOCKED"
+        assert "authored requirements" in (normalized.issue or "")

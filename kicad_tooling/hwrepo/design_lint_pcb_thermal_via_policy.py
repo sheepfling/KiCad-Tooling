@@ -7,8 +7,53 @@ from typing import Literal
 from .design_lint_pcb_coverage_common import map_sha256 as authored_map_sha256
 from .design_lint_policy_models import DesignLintPolicy
 from .pcb_board_source_binding import pcb_board_source_matches
-from .pcb_thermal_via_models import PcbThermalViaCoverageReport
+from .pcb_thermal_via_models import (
+    PcbThermalViaCoverageReport,
+    PcbThermalViaMap,
+)
 from .source_state_models import SourceHashInventory
+
+
+def _entries_match_map(authored: PcbThermalViaMap, coverage: PcbThermalViaCoverageReport) -> bool:
+    expected = {
+        item.id: (
+            item.reference,
+            item.footprint,
+            item.pad,
+            item.net,
+            item.copper_stack,
+            item.minimum_connected_through_vias,
+            item.radius_um,
+            item.minimum_radius_um,
+            item.minimum_via_spacing_um,
+            item.minimum_via_diameter_um,
+            item.minimum_via_drill_um,
+            item.minimum_via_annular_ring_um,
+            item.minimum_via_spread_um2,
+            item.maximum_via_centroid_offset_um,
+        )
+        for item in authored.requirements
+    }
+    observed = {
+        item.id: (
+            item.reference,
+            item.expected_footprint,
+            item.pad,
+            item.expected_net,
+            item.required_copper_stack,
+            item.minimum_connected_through_vias,
+            item.radius_um,
+            item.minimum_radius_um,
+            item.minimum_via_spacing_um,
+            item.minimum_via_diameter_um,
+            item.minimum_via_drill_um,
+            item.minimum_via_annular_ring_um,
+            item.minimum_via_spread_um2,
+            item.maximum_via_centroid_offset_um,
+        )
+        for item in coverage.entries
+    }
+    return len(coverage.entries) == len(expected) and observed == expected
 
 
 def normalize_thermal_via_coverage(
@@ -47,6 +92,13 @@ def normalize_thermal_via_coverage(
             mode=mode,
             map_sha256=map_digest,
             issue="Thermal-via coverage does not bind the current project-authored map",
+        )
+    if coverage.status in {"COMPLETE", "INCOMPLETE"} and not _entries_match_map(authored, coverage):
+        return PcbThermalViaCoverageReport(
+            status="BLOCKED",
+            mode=mode,
+            map_sha256=map_digest,
+            issue="Thermal-via coverage rows do not match the current authored requirements",
         )
     if coverage.status in {"COMPLETE", "INCOMPLETE"} and not pcb_board_source_matches(
         coverage.board_path,
