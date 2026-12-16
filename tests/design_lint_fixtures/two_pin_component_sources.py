@@ -19,7 +19,7 @@ TWO_PIN_COMPONENT_SOURCE_HASHES = MappingProxyType(
         "two-pin-thermistors/same-net-thermistor-ptc-us.kicad_sch": "c0be1a4de2ec6af321ac5cfbba968a510492bc2033dc4faf3a8781f1d6b664bd",
         "two-pin-thermistors/distinct-nets-thermistor-ptc-us.kicad_sch": "b0948f3d294c3510c18ea7f0e9142278e2988241b993c0a8234c380160505ed7",
         "two-pin-components/custom-capacitor-same-net.kicad_sch": "304c3eb9b979f807f99ee91fecec83e4688bb8d50207c298ff985688950e9fc2",
-        "cohort-power-pin-dc/custom-capacitor-role-control.kicad_sch": "292282c06693d3f9d5a49ebd90131f21bba4e9e9078d8757175ae44a67fa91a4",
+        "cohort-power-pin-dc/custom-capacitor-role-control.kicad_sch": "a19f0d411ef84e43074be6d07b954bac18803d210ab09fc02430c984e3f90818",
         "two-pin-components/same-net-diode.kicad_sch": "c7b34973f881f5c8d8e8ac26b07c03dec70b061f66b8338d61fb085583c2aa8b",
         "two-pin-components/distinct-nets-diode.kicad_sch": "74d19829e8dd9379a26cb6da9dd3cf10a48abce9d724661338f73ce0086bb928",
         "two-pin-leds/same-net-led.kicad_sch": "a5ff10fb374138ee4409dfd1e40d7652798497b35c41ed2b5f4c3be7744d3fc7",

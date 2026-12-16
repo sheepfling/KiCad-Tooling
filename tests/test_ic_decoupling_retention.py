@@ -74,13 +74,14 @@ def test_default_retention_preserves_legacy_digest() -> None:
         exclude={
             "requirements": {
                 0: {
+                    "expected_ic_part_id": True,
                     "capacitors": {
                         0: {
                             "retained_capacitance_fraction",
                             "capacitance_bounds",
                             "expected_part_id",
                         }
-                    }
+                    },
                 }
             }
         }

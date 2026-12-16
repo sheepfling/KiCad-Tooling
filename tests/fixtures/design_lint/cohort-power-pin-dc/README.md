@@ -29,7 +29,7 @@ They do not represent a product board and contain no proprietary source.
 | `source-backed-no-cap.kicad_sch`               | `5db3396470f1e3b8101e428dc25b41c4166f1748e4a68ad88a3ac2757173952a` |
 | `source-backed-dnp-capacitor.kicad_sch`        | `8184bd9c297b40d0192af1e446206939ec7d5466bc8e306a0292472da7424b6c` |
 | `source-backed-dnp-ic.kicad_sch`               | `2c2604a13e52edd20b2e41beab5504a5f8380a59d3f6f95a52907e21cb796bd6` |
-| `custom-capacitor-role-control.kicad_sch`      | `292282c06693d3f9d5a49ebd90131f21bba4e9e9078d8757175ae44a67fa91a4` |
+| `custom-capacitor-role-control.kicad_sch`      | `a19f0d411ef84e43074be6d07b954bac18803d210ab09fc02430c984e3f90818` |
 | `custom-capacitor-role-wrong-return.kicad_sch` | `52edf68703b6fc4052fbb7197778108fc52c0a4ac4195bd533a1d1aaead8669a` |
 
 The trial used the MIT-licensed kicad-happy checkout at commit

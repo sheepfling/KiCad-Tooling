@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from decimal import Decimal, localcontext
+from typing import Any
 
 from .capacitance_values import parse_capacitance_pf
 from .casefold_mapping_lookup import lookup_unique_casefold
@@ -107,6 +108,16 @@ def review_ic_decoupling_requirement(
         requirement.expected_ic_symbol,
         requirement.expected_ic_footprint,
     )
+    ic = lookup_unique_casefold(observed.components, requirement.ic_reference)
+    if (
+        requirement.expected_ic_part_id is not None
+        and ic is not None
+        and ic.part_id != requirement.expected_ic_part_id
+    ):
+        issues.append(
+            f"{requirement.ic_reference} PART_ID is {ic.part_id or 'missing'}; "
+            f"expected {requirement.expected_ic_part_id}"
+        )
     issues.extend(
         _component_pin_inventory_issues(
             observed,
@@ -258,7 +269,7 @@ class IcDecouplingFindingEvidence:
     @property
     def requirement_sha256(self) -> str:
         """Return the digest of the complete authored map used by the scan."""
-        excluded = {
+        excluded: dict[str, Any] = {
             "requirements": {
                 index: {
                     "capacitors": {
@@ -271,6 +282,8 @@ class IcDecouplingFindingEvidence:
             }
         }
         for index, requirement in enumerate(self.requirements.requirements):
+            if requirement.expected_ic_part_id is None:
+                excluded["requirements"][index]["expected_ic_part_id"] = True
             for cap_index, cap in enumerate(requirement.capacitors):
                 fields = excluded["requirements"][index]["capacitors"].setdefault(cap_index, set())
                 if cap.capacitance_bounds is None:

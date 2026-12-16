@@ -56,6 +56,7 @@
     (uuid "c1000000-0000-4000-8000-000000000020")
     (property "Reference" "U1" (at 63.50 48.26 0) (effects (font (size 1.27 1.27)) (justify left)))
     (property "Value" "Synthetic IC" (at 63.50 50.80 0) (effects (font (size 1.27 1.27)) (justify left)))
+    (property "PART_ID" "synthetic-ic-123" (at 63.50 53.34 0) (effects (font (size 1.27 1.27)) hide))
     (property "Footprint" "Synthetic:QFN" (at 63.50 63.50 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "" (at 63.50 63.50 0) (effects (font (size 1.27 1.27)) hide))
     (pin "1" (uuid "c1000000-0000-4000-8000-000000000021"))

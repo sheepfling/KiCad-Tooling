@@ -114,6 +114,7 @@ def verify_native_capacitor_identity(
         ic_reference="U1",
         expected_ic_value="Synthetic IC",
         expected_ic_symbol="Lint:PowerInput",
+        expected_ic_part_id="synthetic-ic-123",
         expected_ic_footprint="Synthetic:QFN",
         power_pin="U1.1",
         power_net="+3V3",
@@ -152,3 +153,13 @@ def verify_native_capacitor_identity(
             raise ValueError(
                 "Native capacitor part identity did not match the reviewed requirement"
             )
+
+    mismatched = requirement.model_copy(update={"expected_ic_part_id": "synthetic-ic-other"})
+    report = evaluate(
+        project_id,
+        coach,
+        DesignLintPolicy(ic_decoupling_map=IcDecouplingMap(requirements=(mismatched,))),
+    )
+    findings = [item for item in report.findings if item.rule_id == RULE_ID]
+    if len(findings) != 1 or "U1 PART_ID" not in str(findings[0].evidence):
+        raise ValueError("Native IC part substitution did not produce identity review")
