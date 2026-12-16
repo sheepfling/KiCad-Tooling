@@ -22,6 +22,7 @@ from .connector_mapped_interface_pins import (
     unassigned_mapped_interface_shield_pins,
     unassigned_mapped_interface_signal_pins,
 )
+from .connector_mapped_power_return_sharing import mapped_supply_return_shared_net_candidates
 from .connector_mapped_return_split_nets import mapped_return_contacts_split_nets
 from .connector_mapped_shield_signal_sharing import (
     mapped_shields_sharing_signal_nets,
@@ -476,6 +477,7 @@ def connector_pin_candidates(
     found.extend(mapped_signal_contacts_on_named_rails(observed, connector_coverage))
     found.extend(mapped_distinct_signal_contacts_sharing_net(observed, connector_coverage))
     found.extend(mapped_repeated_signal_contacts_split_nets(observed, connector_coverage))
+    found.extend(mapped_supply_return_shared_net_candidates(observed, connector_coverage))
     found.extend(mapped_supply_contacts_split_nets(observed, connector_coverage))
     found.extend(mapped_return_contacts_split_nets(observed, connector_coverage))
     found.extend(mapped_cross_return_domain_candidates(observed, connector_coverage))

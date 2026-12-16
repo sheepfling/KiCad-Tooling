@@ -28809,6 +28809,22 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-608 — Review mapped supply and return contacts on one unnamed rail
+
+Complete source-matched connector maps can identify supply and return contacts
+on the same native net even when its label gives no role clue. The new
+`connector.mapped_supply_return_share_net` rule defaults to REVIEW for this
+case. Existing checks own recognized rail labels. It excludes DNP, ambiguous,
+intentional-open, stale and incomplete evidence.
+
+Synthetic fault and control cases cover policy, exact ignores, both project
+gates and CLI/MCP parity. The existing pinned native connector fixture exercises
+the mapped role comparison on KiCad 10.0.0 and 10.0.5. A shared net and role
+mapping do not establish electrical potential or a physical defect.
+
+Select `design_lint_rule(rule_id="connector.mapped_supply_return_share_net")`.
+Native execution requires `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+
 ## LINT-607 — Bind connector mapping evidence to native electrical types
 
 A changed native pin electrical type invalidates the previous mapping even

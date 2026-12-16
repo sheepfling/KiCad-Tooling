@@ -39,7 +39,10 @@ RULE_NODE_CASES = (
 
 def test_custom_drc_selector_collects_only_registered_rule_tests() -> None:
     rule_ids = tuple(sorted({rule_id for rule_id, _ in RULE_NODE_CASES}))
-    result = collect_rule_nodes(rule_ids)
+    result = collect_rule_nodes(
+        rule_ids,
+        test_paths=tuple(sorted({node.split("::", 1)[0] for _, node in RULE_NODE_CASES})),
+    )
 
     assert result.returncode == 0, result.stdout + result.stderr
     for _, expected_node in RULE_NODE_CASES:

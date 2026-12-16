@@ -28,6 +28,8 @@ CONNECTOR_MAPPED_SIGNAL_MODULES = (
     "connector_mapped_shield_signal_sharing.py",
     "connector_mapped_supply_comparison.py",
     "connector_mapped_cross_supply_domains.py",
+    "connector_mapped_power_return_sharing.py",
+    "design_lint_connector_mapped_power_return_evidence.py",
     "design_lint_connector_mapped_cross_supply_evidence.py",
     "connector_mapped_cross_return_domains.py",
     "design_lint_connector_mapped_cross_return_evidence.py",

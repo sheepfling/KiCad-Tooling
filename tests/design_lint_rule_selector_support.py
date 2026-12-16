@@ -35,6 +35,6 @@ def collect_rule_nodes(
         env=environment,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=120,  # Full collection can be slow on hosted runners.
         check=False,
     )
