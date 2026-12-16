@@ -9455,7 +9455,8 @@ Its `mapped_check_runs` receipt records the map and netlist digests, policy
 mode, finding count, and execution state, including when no findings are emitted.
 Record a requirement for each applicable pin or add an `excluded_pins` entry
 with `pin`, `expected_function`, and a reviewed `basis`. A changed function
-reopens review. Missing or ambiguous IC pin inventories, missing function names on native
+reopens review. Pin exclusions also reopen when the mapped IC identity changes.
+Missing or ambiguous IC pin inventories, missing function names on native
 power inputs, and missing electrical types
 on recognized supply functions also request review. Unmapped ICs and
 unrecognized functions remain outside this heuristic. A supply name alone cannot

@@ -34,6 +34,23 @@ def unmapped_ic_decoupling_pins(
     mapped = {item.power_pin.casefold() for item in mapping.requirements}
     exclusions = {item.pin.casefold(): item.expected_function for item in mapping.excluded_pins}
     references = {item.ic_reference for item in mapping.requirements}
+    identities_match: dict[str, bool] = {}
+    for requirement in mapping.requirements:
+        reference = requirement.ic_reference
+        component = lookup_unique_casefold(observed.components, reference)
+        symbol = lookup_unique_casefold(observed.component_symbols, reference)
+        matches = (
+            component is not None
+            and symbol == requirement.expected_ic_symbol
+            and component.value == requirement.expected_ic_value
+            and component.footprint == requirement.expected_ic_footprint
+            and (
+                requirement.expected_ic_part_id is None
+                or component.part_id == requirement.expected_ic_part_id
+            )
+        )
+        key = reference.casefold()
+        identities_match[key] = identities_match.get(key, True) and matches
     mapped_pin_by_reference: dict[str, str] = {}
     for item in sorted(mapping.requirements, key=lambda item: item.power_pin.casefold()):
         mapped_pin_by_reference.setdefault(item.ic_reference.casefold(), item.power_pin)
@@ -84,7 +101,20 @@ def unmapped_ic_decoupling_pins(
                     )
                 )
                 continue
-            if exclusions.get(pin.casefold()) == function:
+            if (
+                exclusions.get(pin.casefold()) == function
+                and identities_match[reference.casefold()]
+            ):
+                continue
+            if pin.casefold() in exclusions and not identities_match[reference.casefold()]:
+                found.append(
+                    UnmappedIcSupplyPin(
+                        reference,
+                        pin,
+                        function,
+                        "Reviewed exclusion belongs to a changed IC identity",
+                    )
+                )
                 continue
             # Numbered supply functions such as VDD1 retain their base role.
             base = re.sub(r"[0-9]+$", "", function)

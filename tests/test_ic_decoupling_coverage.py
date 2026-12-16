@@ -80,6 +80,30 @@ def test_exclusion_does_not_hide_changed_native_function() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE)
+@pytest.mark.parametrize("changed", (False, True))
+def test_pin_exclusion_reopens_after_ic_substitution(changed: bool) -> None:
+    observed = ic_decoupling_supply_netlist()
+    if changed:
+        symbols = dict(observed.component_symbols)
+        symbols["U1"] = "Synthetic:Replacement"
+        observed = observed.model_copy(update={"component_symbols": symbols})
+    mapping = ic_decoupling_map().model_copy(
+        update={
+            "excluded_pins": (
+                IcDecouplingExclusion(
+                    pin="U1.2", expected_function="VDDIO", basis="Synthetic reviewed device"
+                ),
+            )
+        }
+    )
+    report = evaluate("synthetic", coach(observed), DesignLintPolicy(ic_decoupling_map=mapping))
+    findings = [item for item in report.findings if item.rule_id == RULE]
+    assert len(findings) == int(changed)
+    if findings:
+        assert "changed IC identity" in findings[0].evidence["coverage_reason"][0]
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
 @pytest.mark.parametrize("missing", ("function", "type"))
 def test_missing_supply_metadata_requests_review(missing: str) -> None:
     observed = ic_decoupling_supply_netlist()
