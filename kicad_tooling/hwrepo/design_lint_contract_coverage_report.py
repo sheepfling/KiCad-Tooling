@@ -286,6 +286,16 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
         lines.append(f"    Source range: {entry.source_minimum_v:g}–{entry.source_maximum_v:g} V")
         lines.append(f"    Formula: {entry.formula}")
         lines.append(f"    Basis: {entry.basis}")
+        if entry.driving_resistance is not None:
+            limit = entry.driving_resistance
+            lines.append(
+                f"    Maximum driving resistance: {limit.maximum_ohms:g} Ω; basis: {limit.basis}"
+            )
+            if entry.calculated_driving_resistance_maximum_ohms is not None:
+                lines.append(
+                    f"    Calculated maximum driving resistance: "
+                    f"{entry.calculated_driving_resistance_maximum_ohms:g} Ω"
+                )
         if entry.source_resistance is not None:
             source = entry.source_resistance
             lines.append(

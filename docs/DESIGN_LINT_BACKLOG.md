@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-591 — Check receiver driving resistance
+
+An optional reviewed receiver limit checks the worst case Thevenin
+resistance of the mapped divider, including source resistance and resistor
+tolerances. The model does not establish ADC acquisition or settling time.
+Synthetic boundary controls, native fixtures and CLI/MCP parity cover the rule.
+
 ## LINT-590 — Include resistive signal source impedance
 
 Optional reviewed source resistance bounds participate in the loaded divider

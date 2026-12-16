@@ -104,6 +104,15 @@ def project_signal_divider_evidence(
             else f"{entry.calculated_loaded_input_minimum_v:g}–"
             f"{entry.calculated_loaded_input_maximum_v:g} V",
         )
+    if entry.driving_resistance is not None:
+        limit = entry.driving_resistance
+        evidence["maximum_driving_resistance_ohms"] = (f"{limit.maximum_ohms:g}",)
+        evidence["driving_resistance_basis"] = (limit.basis,)
+        evidence["calculated_driving_resistance_ohms"] = (
+            "unavailable"
+            if entry.calculated_driving_resistance_maximum_ohms is None
+            else f"{entry.calculated_driving_resistance_maximum_ohms:g}",
+        )
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 

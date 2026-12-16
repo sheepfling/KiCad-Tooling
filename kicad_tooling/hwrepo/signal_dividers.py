@@ -19,6 +19,7 @@ from .signal_divider_models import (
     SignalDividerRequirement,
 )
 from .voltage_divider_math import (
+    divider_maximum_driving_resistance,
     loaded_divider_exact_range,
 )
 
@@ -190,6 +191,7 @@ def evaluate_signal_divider_requirement(
     calculated_maximum: float | None = None
     calculated_tolerance_minimum: float | None = None
     calculated_tolerance_maximum: float | None = None
+    calculated_driving_maximum: float | None = None
     calculated_loaded_minimum: float | None = None
     calculated_loaded_maximum: float | None = None
     calculation_valid = True
@@ -294,10 +296,40 @@ def evaluate_signal_divider_requirement(
                         f"is outside authored target {requirement.minimum_input_voltage_v:g}–"
                         f"{requirement.maximum_input_voltage_v:g} V"
                     )
+        if (
+            requirement.driving_resistance is not None
+            and requirement.source_resistance is not None
+            and identity_valid
+            and pins_valid
+            and nets_valid
+            and values_valid
+        ):
+            try:
+                driving_exact = divider_maximum_driving_resistance(
+                    nominal_values[requirement.upper_resistor.reference],
+                    nominal_values[requirement.lower_resistor.reference],
+                    tolerance_percents.get(requirement.upper_resistor.reference, 0),
+                    tolerance_percents.get(requirement.lower_resistor.reference, 0),
+                    requirement.source_resistance.maximum_ohms,
+                )
+                calculated_driving_maximum = float(driving_exact)
+                if not math.isfinite(calculated_driving_maximum) or calculated_driving_maximum <= 0:
+                    raise ValueError("Unsupported driving resistance")
+            except (OverflowError, ValueError):
+                calculation_valid = False
+                calculated_driving_maximum = None
+            else:
+                if driving_exact > Fraction(str(requirement.driving_resistance.maximum_ohms)):
+                    issues.append(
+                        f"Calculated maximum driving resistance {calculated_driving_maximum:g} Ω "
+                        f"exceeds authored target {requirement.driving_resistance.maximum_ohms:g} Ω"
+                    )
         if not calculation_valid:
             issues.append("Calculated divider output exceeds the supported finite numeric range")
 
-    output_out_of_range = any("outside authored target" in issue for issue in issues)
+    output_out_of_range = any(
+        "outside authored target" in issue or "exceeds authored target" in issue for issue in issues
+    )
     if (
         not identity_valid
         or not pins_valid
@@ -327,6 +359,8 @@ def evaluate_signal_divider_requirement(
         calculated_tolerance_input_maximum_v=calculated_tolerance_maximum,
         input_current=requirement.input_current,
         source_resistance=requirement.source_resistance,
+        driving_resistance=requirement.driving_resistance,
+        calculated_driving_resistance_maximum_ohms=calculated_driving_maximum,
         calculated_loaded_input_minimum_v=calculated_loaded_minimum,
         calculated_loaded_input_maximum_v=calculated_loaded_maximum,
         source_minimum_v=requirement.minimum_source_voltage_v,

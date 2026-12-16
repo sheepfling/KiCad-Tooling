@@ -4213,6 +4213,12 @@ authored receiver current and resistor tolerances when present. Source voltage
 is the open circuit voltage. Reactive impedance and transients are outside
 this model.
 
+An optional `driving_resistance` object supplies `maximum_ohms` and a
+reviewed `basis`. It requires explicit source resistance bounds. The check
+compares the maximum parallel resistance of the lower resistor and the sum
+of the source and upper resistor, including authored resistor tolerances.
+This is a DC resistance limit, not a sampling or settling simulation.
+
 ## Review a mapped signal-input divider
 
 `interface.signal_divider_input_range_mismatch` evaluates only entries in the

@@ -14,6 +14,7 @@ from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.signal_divider_models import (
+    SignalDividerDrivingResistance,
     SignalDividerInputCurrent,
     SignalDividerSourceResistance,
 )
@@ -76,6 +77,9 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
             "dividers": (
                 divider.model_copy(
                     update={
+                        "driving_resistance": SignalDividerDrivingResistance(
+                            maximum_ohms=30000, basis="Synthetic receiver driving limit"
+                        ),
                         "source_resistance": SignalDividerSourceResistance(
                             minimum_ohms=0, maximum_ohms=1000, basis="Synthetic source impedance"
                         ),
@@ -143,6 +147,7 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     }
     assert control.entries[0].nominal_resistance_ohms == {"R1": 220000.0, "R2": 33000.0}
     assert control.entries[0].maximum_tolerance_percent == {"R1": 1.0, "R2": 1.0}
+    assert control.entries[0].calculated_driving_resistance_maximum_ohms is not None
     assert control.entries[0].source_resistance is not None
     assert control.entries[0].input_current is not None
     assert control.entries[0].input_current.maximum_a == 1e-8

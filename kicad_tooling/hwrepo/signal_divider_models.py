@@ -51,6 +51,13 @@ class SignalDividerSourceResistance(StrictModel):
         return self
 
 
+class SignalDividerDrivingResistance(StrictModel):
+    """Reviewed maximum resistance allowed at the receiver input."""
+
+    maximum_ohms: ElectricalPositive
+    basis: NonEmptyText
+
+
 class SignalDividerCoverageEntry(StrictModel):
     """One mapped divider compared with the exact exported native netlist."""
 
@@ -63,6 +70,8 @@ class SignalDividerCoverageEntry(StrictModel):
     formula: Literal["Vsource*Rbottom/(Rtop+Rbottom)"] = "Vsource*Rbottom/(Rtop+Rbottom)"
     input_current: SignalDividerInputCurrent | None = None
     source_resistance: SignalDividerSourceResistance | None = None
+    driving_resistance: SignalDividerDrivingResistance | None = None
+    calculated_driving_resistance_maximum_ohms: ElectricalPositive | None = None
     calculated_loaded_input_minimum_v: FiniteMeasure | None = None
     calculated_loaded_input_maximum_v: FiniteMeasure | None = None
     nominal_resistance_ohms: Mapping[Identifier, ElectricalPositive] = Field(default_factory=dict)
@@ -98,6 +107,11 @@ class SignalDividerCoverageEntry(StrictModel):
             )
         if set(self.maximum_tolerance_percent) != set(self.tolerance_basis):
             raise ValueError("Signal-divider tolerance bounds must have matching source bases")
+        if (
+            self.driving_resistance is None
+            and self.calculated_driving_resistance_maximum_ohms is not None
+        ):
+            raise ValueError("Driving resistance results require an authored limit")
         if not self.maximum_tolerance_percent and (
             self.calculated_tolerance_input_minimum_v is not None
             or self.calculated_tolerance_input_maximum_v is not None
@@ -193,10 +207,13 @@ class SignalDividerRequirement(StrictModel):
     maximum_input_voltage_v: NonNegativeMeasure
     input_current: SignalDividerInputCurrent | None = None
     source_resistance: SignalDividerSourceResistance | None = None
+    driving_resistance: SignalDividerDrivingResistance | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def mapped_topology_is_unique(self) -> SignalDividerRequirement:
+        if self.driving_resistance is not None and self.source_resistance is None:
+            raise ValueError("Driving resistance requires an explicit source resistance bound")
         if not self.receiver_pin.casefold().startswith(f"{self.receiver_reference}.".casefold()):
             raise ValueError("Signal-divider receiver pin must belong to its declared component")
         components = (

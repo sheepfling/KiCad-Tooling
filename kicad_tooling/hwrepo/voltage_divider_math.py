@@ -114,6 +114,31 @@ def loaded_divider_exact_range(
     return min(corners), max(corners)
 
 
+def divider_maximum_driving_resistance(
+    top_ohms: float,
+    bottom_ohms: float,
+    top_percent: float,
+    bottom_percent: float,
+    source_maximum_ohms: float,
+) -> Fraction:
+    """Maximum Thevenin resistance for independent positive resistance bounds."""
+    values = (top_ohms, bottom_ohms, top_percent, bottom_percent, source_maximum_ohms)
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError("Driving resistance inputs must be finite")
+    if not (
+        top_ohms > 0
+        and bottom_ohms > 0
+        and 0 <= top_percent < 100
+        and 0 <= bottom_percent < 100
+        and source_maximum_ohms >= 0
+    ):
+        raise ValueError("Invalid driving resistance bounds")
+    top, bottom, tt, bt, source = (Fraction(str(value)) for value in values)
+    upper = source + top * (1 + tt / 100)
+    lower = bottom * (1 + bt / 100)
+    return upper * lower / (upper + lower)
+
+
 def divider_tolerance_voltage_range(
     source_minimum_v: float,
     source_maximum_v: float,

@@ -19,6 +19,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_signal_divider_contract.py",
         "tests/test_signal_divider_exact_boundaries.py",
         "tests/test_signal_divider_source_resistance.py",
+        "tests/test_signal_divider_driving_resistance.py",
         "tests/test_signal_divider_native_fixture_lane.py",
         "tests/test_design_lint_mcp_parity_signal_divider.py",
         "tests/test_connector_mapped_interface_signal_on_named_rail_native_fixture_lane.py",
