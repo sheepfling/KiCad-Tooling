@@ -28772,7 +28772,15 @@ acceptance threads while new lint features proceed:
   source-bound Docker fixture versions on KiCad **10.0.0** and **10.0.5**.
   Ruff lint and formatting, Linux and Windows Pyright for the rule's
   implementation and shared gate paths, Markdown document-graph validation,
-  JSON parsing, and `git diff --check` passed; hosted acceptance is pending.
+  JSON parsing, and `git diff --check` passed.
+- **Hosted acceptance:** Tag `v0.5.3rc1401` passed GitHub Actions run **#1877**
+  (`49709970884`). The annotated tag resolved to this rule and its required
+  native fixture; the hosted scoped unit stage ran with
+  `KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES=1`. Ruff, Rumdl,
+  `mdrepo`, Linux and Windows Pyright, wheel and sdist builds, installed-wheel
+  checks, and external/adapted public-project inventory, surface, verify, and
+  playtest stages passed. The package and preview jobs were skipped under
+  prerelease policy.
 - **Selection:** Set `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout.
   Set `KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES=1` to include the
   pinned Docker fixtures. The project-gate slice is
