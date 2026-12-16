@@ -28805,6 +28805,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-601 — Review mapped returns across connector identities
+
+Compare source-matched return contacts in the same authored domain across
+connector references when a named native function escapes the existing role
+comparison. Complete comparison scopes partition the review. Separate domains
+and common nets are controls. The native fixture is synthetic and does not
+establish a required bond or PCB continuity.
+
 ## LINT-600 — Review named connector returns on split nets
 
 Within one connector, compare assigned return contacts in the same reviewed

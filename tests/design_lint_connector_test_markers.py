@@ -59,6 +59,8 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_architecture_mapped_signal_candidate_evidence.py",
         "tests/test_design_lint_mcp_parity_mapped_power_return_splits.py",
         "tests/test_design_lint_mcp_parity_mapped_contact_sharing.py",
+        "tests/test_connector_mapped_cross_return_domains.py",
+        "tests/test_connector_mapped_cross_return_native.py",
         "tests/test_connector_mapped_return_split_nets.py",
         "tests/test_connector_mapped_return_split_nets_native_fixture_lane.py",
         "tests/test_verify_connector_mapped_role_splits.py",

@@ -9,6 +9,7 @@ from .connector_coverage import (
     source_matched_connector_supply_comparison_groups,
 )
 from .connector_coverage_models import ConnectorCoverageReport
+from .connector_mapped_cross_return_domains import mapped_cross_return_domain_candidates
 from .connector_mapped_interface_pins import (
     mapped_other_contacts_on_named_rails,
     mapped_shield_contacts_on_return_nets,
@@ -476,6 +477,7 @@ def connector_pin_candidates(
     found.extend(mapped_repeated_signal_contacts_split_nets(observed, connector_coverage))
     found.extend(mapped_supply_contacts_split_nets(observed, connector_coverage))
     found.extend(mapped_return_contacts_split_nets(observed, connector_coverage))
+    found.extend(mapped_cross_return_domain_candidates(observed, connector_coverage))
     found.extend(mapped_shield_contacts_on_return_nets(observed, connector_coverage))
     found.extend(mapped_shield_contacts_on_supply_rails(observed, connector_coverage))
     found.extend(mapped_shields_sharing_signal_nets(observed, connector_coverage))

@@ -123,3 +123,17 @@ def mapped_named_return_rule_ids() -> set[str]:
         source, roles=("return", "return"), voltage_domains=("signal-return", "signal-return")
     )
     return {item.rule_id for item in candidates(source, connector_coverage=coverage)}
+
+
+def mapped_cross_return_rule_ids() -> set[str]:
+    """Reach the cross-connector mapped return rule."""
+    from tests.design_lint_fixtures.mapped_cross_return import (
+        cross_return_coverage,
+        cross_return_source,
+    )
+
+    source = cross_return_source()
+    return {
+        item.rule_id
+        for item in candidates(source, connector_coverage=cross_return_coverage(source))
+    }
