@@ -18,6 +18,7 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .pcb_connectivity_observations import PcbZoneIslandIdentity
 from .pcb_thermal_via_dimensions import thermal_via_dimension_failure
 from .pcb_thermal_via_spread import (
     via_center_centroid_offset_squared,
@@ -44,6 +45,9 @@ class PcbThermalViaRequirement(StrictModel):
     minimum_via_annular_ring_um: PositiveCount | None = None
     minimum_via_spread_um2: PositiveCount | None = None
     maximum_via_centroid_offset_um: PositiveCount | None = None
+    required_direct_plane_layers: (
+        Annotated[tuple[NonEmptyText, ...], Field(min_length=1)] | None
+    ) = None
     copper_stack: Annotated[tuple[NonEmptyText, ...], Field(min_length=2)]
 
     @model_validator(mode="after")
@@ -52,6 +56,12 @@ class PcbThermalViaRequirement(StrictModel):
             raise ValueError("Thermal-via minimum radius cannot exceed the outer radius")
         if not self.pad.casefold().startswith(f"{self.reference}.".casefold()):
             raise ValueError("Thermal-via target pad must belong to its exact component reference")
+        if self.required_direct_plane_layers is not None:
+            layers = {layer.casefold() for layer in self.required_direct_plane_layers}
+            if len(layers) != len(self.required_direct_plane_layers):
+                raise ValueError("Thermal-via direct plane layers must be unique")
+            if not layers <= {layer.casefold() for layer in self.copper_stack}:
+                raise ValueError("Thermal-via direct plane layers must belong to the copper stack")
         if len({layer.casefold() for layer in self.copper_stack}) != len(self.copper_stack):
             raise ValueError("Thermal-via copper stack cannot repeat a layer")
         return self
@@ -134,6 +144,8 @@ class PcbThermalViaCoverageEntry(StrictModel):
     maximum_via_centroid_offset_um: PositiveCount | None = None
     via_spread_area_twice_nm2: NonNegativeCount | None = None
     via_centroid_offset_squared: tuple[NonNegativeCount, PositiveCount] | None = None
+    required_direct_plane_layers: tuple[NonEmptyText, ...] | None = None
+    direct_plane_islands: tuple[PcbZoneIslandIdentity, ...] = ()
     connected_via_count: NonNegativeCount
     vias: tuple[PcbThermalViaObservation, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
@@ -238,6 +250,21 @@ class PcbThermalViaCoverageEntry(StrictModel):
             ):
                 raise ValueError(
                     "Complete thermal-via coverage must meet the authored centroid limit"
+                )
+        island_keys = {
+            (item.uuid.casefold(), item.layer.casefold(), item.island_index)
+            for item in self.direct_plane_islands
+        }
+        if len(island_keys) != len(self.direct_plane_islands):
+            raise ValueError("Thermal-via direct plane islands must be unique")
+        if self.status == "COMPLETE" and self.required_direct_plane_layers is not None:
+            observed_layers = {item.layer.casefold() for item in self.direct_plane_islands}
+            if (
+                not {layer.casefold() for layer in self.required_direct_plane_layers}
+                <= observed_layers
+            ):
+                raise ValueError(
+                    "Complete thermal-via coverage must meet direct plane requirements"
                 )
         if self.connected_via_count != len(
             {item.position_nm for item in self.vias if item.counted}

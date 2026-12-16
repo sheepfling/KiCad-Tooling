@@ -31,6 +31,10 @@ Set `maximum_via_centroid_offset_um` to bound the distance between the pad
 center and the mean of distinct counted via centers. The comparison uses exact
 integer arithmetic and includes the limit. This measure does not weight vias by
 diameter or establish thermal balance.
+Set `required_direct_plane_layers` to require the mapped pad itself to touch
+filled copper on its exact net on each listed copper layer. This checks native
+pad-to-island contact, not a remote connection through a via or track. It does
+not establish the plane's area or thermal performance.
 
 This rule makes no universal assumption about via counts, radius, heat flow,
 current capacity, or thermal adequacy. Projects must state the requirement from

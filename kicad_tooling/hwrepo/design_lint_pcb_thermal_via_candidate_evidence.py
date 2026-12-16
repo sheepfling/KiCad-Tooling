@@ -88,6 +88,12 @@ def project_pcb_thermal_via_evidence(
             value = getattr(entry, name)
             if value is not None:
                 evidence[name] = (str(value),)
+        if entry.required_direct_plane_layers is not None:
+            evidence["required_direct_plane_layers"] = entry.required_direct_plane_layers
+            evidence["direct_plane_islands"] = tuple(
+                f"{item.uuid}:{item.layer}:{item.island_index}"
+                for item in entry.direct_plane_islands
+            )
         if entry.via_centroid_offset_squared is not None:
             evidence["via_centroid_offset_squared"] = tuple(
                 map(str, entry.via_centroid_offset_squared)

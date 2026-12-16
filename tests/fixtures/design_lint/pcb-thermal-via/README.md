@@ -16,3 +16,7 @@ board misses the authored minimum. The check does not infer a thermal minimum.
 The native lane uses digest-pinned KiCad 10.0.0 and 10.0.5 containers. The
 probe runs with Docker networking disabled and reads each board from a temporary
 synthetic project checkout.
+
+The additional `direct-plane.kicad_pcb` fixture adds a synthetic F.Cu ground
+zone and tests direct pad contact on F.Cu versus the absent B.Cu plane.
+Its SHA-256 is `c04939985f23a295487fa503e059d5b8e5656bf3b7cd17b7b83033a456c34bc7`.

@@ -191,6 +191,24 @@ def evaluate_pcb_thermal_via_requirement(
             f"{requirement.pad} connected via centers violate the authored "
             f"{requirement.minimum_via_spacing_um} um spacing limit."
         )
+    direct_plane_islands = ()
+    if requirement.required_direct_plane_layers is not None:
+        zones = {(zone.uuid.casefold(), zone.layer.casefold()): zone for zone in snapshot.zones}
+        if pad is not None:
+            direct_plane_islands = tuple(
+                island
+                for island in pad.connected_islands
+                if (zone := zones.get((island.uuid.casefold(), island.layer.casefold())))
+                is not None
+                and zone.net == requirement.net
+            )
+        observed_layers = {item.layer.casefold() for item in direct_plane_islands}
+        for layer in requirement.required_direct_plane_layers:
+            if layer.casefold() not in observed_layers:
+                issues.append(
+                    f"{requirement.pad} does not directly touch filled {requirement.net} "
+                    f"copper on required layer {layer}."
+                )
     spread_area = None
     if requirement.minimum_via_spread_um2 is not None:
         spread_area = via_center_hull_area_twice_nm2(
@@ -242,6 +260,8 @@ def evaluate_pcb_thermal_via_requirement(
         via_spread_area_twice_nm2=spread_area,
         maximum_via_centroid_offset_um=requirement.maximum_via_centroid_offset_um,
         via_centroid_offset_squared=centroid_offset,
+        required_direct_plane_layers=requirement.required_direct_plane_layers,
+        direct_plane_islands=direct_plane_islands,
         connected_via_count=connected_via_count,
         vias=observations,
         issues=tuple(issues),

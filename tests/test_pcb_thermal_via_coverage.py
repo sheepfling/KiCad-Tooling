@@ -131,6 +131,7 @@ def test_default_thermal_map_digest_preserves_legacy_encoding() -> None:
                     "minimum_via_annular_ring_um",
                     "minimum_via_spread_um2",
                     "maximum_via_centroid_offset_um",
+                    "required_direct_plane_layers",
                 }
             }
         }
