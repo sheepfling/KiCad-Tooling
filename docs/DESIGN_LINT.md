@@ -4545,6 +4545,8 @@ Optional `expected_resistor_part_id` and `expected_capacitor_part_id` bind
 the mapped parts to exact native `PART_ID` fields. Missing or changed IDs
 make the mapping incomplete. Omit either field when the project permits
 substitution for that component.
+The [native RC capacitor function fixtures][rc-capacitor-functions-fixture]
+exercise these fields against pinned KiCad exports.
 
 Optionally supply `resistor_tolerance_percent`, `capacitor_tolerance_percent`,
 and `tolerance_basis` together. The check evaluates the lowest and highest
@@ -10446,3 +10448,5 @@ on the supported pinned versions. It checks source hashes and ERC as well as
 the mapped result; it does not establish oscillator startup or layout.
 
 [crystal-native]: ../tests/fixtures/design_lint/crystal-network-native/README.md
+
+[rc-capacitor-functions-fixture]: ../tests/fixtures/design_lint/rc-capacitor-functions-native/README.md
