@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
-from .connector_identity import connector_power_function_key, pin_function_is_generic
 from .connector_mapped_role_contacts import source_matched_role_contacts
+from .connector_mapped_supply_comparison import cross_supply_pair_needs_review
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
@@ -37,11 +37,11 @@ class MappedCrossSupplyEvidence:
         if len({item.nets[0] for item in self.contacts}) < 2:
             raise ValueError("Cross supply contacts must span multiple native nets")
         if not any(
-            not pin_function_is_generic(item.symbol_function)
-            and connector_power_function_key(item.symbol_function or "") is None
-            for item in self.contacts
+            cross_supply_pair_needs_review(first, second)
+            for index, first in enumerate(self.contacts)
+            for second in self.contacts[index + 1 :]
         ):
-            raise ValueError("Native supply and generic roles use the existing comparison")
+            raise ValueError("Cross supply evidence requires a distinct native comparison")
 
     def project(self) -> CandidateEvidenceProjection:
         return CandidateEvidenceProjection(

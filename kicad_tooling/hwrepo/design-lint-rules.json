@@ -5571,7 +5571,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Source-matched project connector interface roles and KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "Review fitted mapped supply contacts across at least two connector references in one exact authored domain on distinct native nets when at least one named function escapes native supply recognition. Honor complete source-matched supply comparison scopes.",
+      "predicate": "Review fitted mapped supply contacts across at least two connector references in one exact authored domain on distinct native nets when named functions have different native supply categories or at least one escapes native supply recognition. Honor complete source-matched supply comparison scopes.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -5581,6 +5581,7 @@
         "Recognized native supplies and generic-only roles use existing comparisons. PCB copper continuity is not evaluated."
       ],
       "fault_fixtures": [
+        "tests.test_connector_mapped_cross_supply_domains.test_distinct_native_supply_categories_share_reviewed_domain",
         "tests.test_connector_mapped_cross_supply_domains.test_cross_named_supply_domain_requests_review",
         "tests.test_connector_mapped_cross_supply_native.test_native_cross_supply_domain_fault_and_control"
       ],
@@ -5597,6 +5598,7 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_mapped_cross_supply_domains.py#mapped_cross_supply_domain_candidates",
+        "kicad_tooling/hwrepo/connector_mapped_supply_comparison.py#cross_supply_pair_needs_review",
         "kicad_tooling/hwrepo/design_lint_connector_mapped_cross_supply_evidence.py#MappedCrossSupplyEvidence",
         "kicad_tooling/hwrepo/design_lint_connector_mapped_cross_supply_evidence.py#MappedCrossSupplyCandidate",
         "kicad_tooling/hwrepo/connector_mapped_role_contacts.py#source_matched_role_contacts",

@@ -28805,6 +28805,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-604 — Compare distinct native supply categories in mapped domains
+
+A reviewed supply domain can contain native functions such as VIN and VCC
+that belong to different native comparison groups. Compare those contacts
+across connectors when their nets differ, while preserving the existing
+same-category checks. The finding requests review of the source relationship.
+
 ## LINT-603 — Review unassigned named contacts with mapped power roles
 
 The mapped open-contact rule now includes named contacts whose native function

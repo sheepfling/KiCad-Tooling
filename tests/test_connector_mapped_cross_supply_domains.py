@@ -53,3 +53,17 @@ def test_reordered_source_is_stable():
     assert mapped_cross_supply_domain_candidates(
         source, cross_supply_coverage(source)
     ) == mapped_cross_supply_domain_candidates(reordered, cross_supply_coverage(reordered))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_distinct_native_supply_categories_share_reviewed_domain():
+    source = cross_supply_source().model_copy(
+        update={
+            "pin_functions": {"J1.1": "VIN", "J2.9": "VCC"},
+        }
+    )
+    assert len(mapped_cross_supply_domain_candidates(source, cross_supply_coverage(source))) == 1
+    same_category = source.model_copy(update={"pin_functions": {"J1.1": "VCC", "J2.9": "VCC"}})
+    assert not mapped_cross_supply_domain_candidates(
+        same_category, cross_supply_coverage(same_category)
+    )
