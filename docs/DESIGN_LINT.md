@@ -9461,7 +9461,7 @@ establish a decoupling requirement.
 
 Set `review_all_ics` on the map to also review fitted numeric U/IC references
 absent from the map. Add `excluded_ics` entries with `reference`,
-`expected_symbol`, `expected_footprint`, optional `expected_value` and
+`expected_symbol`, `expected_footprint`, at least one of `expected_value` and
 `expected_part_id`, and a
 reviewed `basis` for devices
 that do not require an external decoupling map. Exclusions reopen when the

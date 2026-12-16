@@ -121,6 +121,7 @@ def verify_native_ic_device_coverage(observed: NetlistContract, netlist_sha256: 
         reference="U1",
         expected_symbol="Lint:MultiSupplyIC",
         expected_footprint="Synthetic:MultiSupplyIC",
+        expected_value="Synthetic multi-supply IC",
         basis="Synthetic reviewed exclusion",
     )
     for policy_map, count in (

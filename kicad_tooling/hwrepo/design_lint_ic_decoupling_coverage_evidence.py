@@ -46,12 +46,13 @@ class IcDecouplingCoverageCandidate(Candidate):
     @classmethod
     def from_source(cls, source: IcDecouplingCoverageEvidence) -> "IcDecouplingCoverageCandidate":
         projection = project_ic_decoupling_coverage_evidence(source)
+        target = "IC" if source.pin.is_device else "supply pin"
         return cls(
             rule_id=projection.rule_id,
             subject=f"{source.pin.pin}: IC decoupling coverage",
             message=(
                 f"{source.pin.pin}: {source.pin.reason} (native identity {source.pin.function}). "
-                "Review whether this pin needs a mapped "
+                f"Review whether this {target} needs a mapped "
                 "requirement or a reasoned exclusion. A stale exclusion also requires review. "
                 "The name alone cannot establish a decoupling requirement."
             ),

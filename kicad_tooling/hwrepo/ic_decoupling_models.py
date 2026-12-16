@@ -103,6 +103,12 @@ class IcDecouplingDeviceExclusion(StrictModel):
     expected_part_id: Identifier | None = None
     expected_value: NonEmptyText | None = None
 
+    @model_validator(mode="after")
+    def require_device_identity(self) -> IcDecouplingDeviceExclusion:
+        if self.expected_part_id is None and self.expected_value is None:
+            raise ValueError("An IC exclusion requires an expected value or exact part ID")
+        return self
+
 
 class IcDecouplingMap(StrictModel):
     """Exact, source-backed IC decoupling minimums authored by the project."""

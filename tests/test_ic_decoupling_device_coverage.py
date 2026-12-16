@@ -14,6 +14,17 @@ RULE = "power.ic_decoupling_pin_unreviewed"
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE)
+def test_device_exclusion_requires_value_or_part_id() -> None:
+    with pytest.raises(ValidationError, match="expected value or exact part ID"):
+        IcDecouplingDeviceExclusion(
+            reference="U2",
+            expected_symbol="Synthetic:Other",
+            expected_footprint="Synthetic:QFN",
+            basis="Synthetic review",
+        )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
 @pytest.mark.parametrize(
     "review_all,excluded,expected",
     ((False, False, False), (True, False, True), (True, True, False)),
@@ -33,6 +44,7 @@ def test_unmapped_ic_inventory(review_all: bool, excluded: bool, expected: bool)
         reference="U2",
         expected_symbol="Synthetic:Other",
         expected_footprint="Synthetic:QFN",
+        expected_value="Synthetic other IC",
         basis="Synthetic reviewed internal decoupling",
     )
     mapping = ic_decoupling_map().model_copy(
@@ -68,6 +80,7 @@ def test_changed_excluded_ic_reopens_review() -> None:
                     reference="U2",
                     expected_symbol="Synthetic:Other",
                     expected_footprint="Synthetic:QFN",
+                    expected_value="Other",
                     basis="Synthetic reviewed exception",
                 ),
             ),
@@ -84,6 +97,7 @@ def test_device_exclusions_require_explicit_scope_and_unique_references() -> Non
         reference="U1",
         expected_symbol="Synthetic:Logic",
         expected_footprint="Synthetic:QFN",
+        expected_value="Synthetic Logic",
         basis="Synthetic review",
     )
     for review_all in (False, True):

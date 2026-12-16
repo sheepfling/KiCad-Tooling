@@ -65,6 +65,7 @@ def test_ic_device_inventory_parity(tmp_path: Path, excluded: bool) -> None:
                     reference="U2",
                     expected_symbol="Synthetic:Other",
                     expected_footprint="Synthetic:QFN",
+                    expected_value="Other",
                     basis="Synthetic reviewed internal decoupling",
                 ),
             )
