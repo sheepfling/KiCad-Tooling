@@ -28705,7 +28705,12 @@ acceptance threads while new lint features proceed:
   KiCad **10.0.0** and **10.0.5**. The dedicated project-gate suite passed
   **18 tests**. Ruff, Rumdl, `mdrepo`, JSON parsing, and `git diff --check`
   passed for the change.
-- **Hosted acceptance:** Pending the tagged focused run.
+- **Hosted acceptance:** Tag `v0.5.3rc1397` passed in GitHub Actions run
+  **#1873** (`49695863798`). Tag-scope resolution, the focused pytest gate,
+  scoped Pyright, Windows type checks, wheel and sdist builds, installed-wheel
+  checks, and external/adapted public-template verification all passed. The
+  configured native fixture lane was enabled; package and preview jobs were
+  skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="power.ic_rail_without_fitted_capacitor")` with
   `design_lint`, `component_lint`, and `power_lint`. Set
