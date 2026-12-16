@@ -20,6 +20,7 @@ from .pcb_thermal_via_models import (
     PcbThermalViaObservation,
     PcbThermalViaRequirement,
 )
+from .pcb_thermal_via_spread import via_center_hull_area_twice_nm2
 from .pcb_via_center_spacing import via_center_spacing_satisfied
 
 
@@ -187,6 +188,16 @@ def evaluate_pcb_thermal_via_requirement(
             f"{requirement.pad} connected via centers violate the authored "
             f"{requirement.minimum_via_spacing_um} um spacing limit."
         )
+    spread_area = None
+    if requirement.minimum_via_spread_um2 is not None:
+        spread_area = via_center_hull_area_twice_nm2(
+            tuple(item.position_nm for item in observations if item.counted)
+        )
+        if spread_area < 2 * requirement.minimum_via_spread_um2 * 1_000_000:
+            issues.append(
+                f"{requirement.pad} counted via centers do not meet the authored "
+                f"{requirement.minimum_via_spread_um2} um² spread area limit."
+            )
     return PcbThermalViaCoverageEntry(
         id=requirement.id,
         status="COMPLETE" if not issues else "INCOMPLETE",
@@ -209,6 +220,8 @@ def evaluate_pcb_thermal_via_requirement(
         minimum_via_diameter_um=requirement.minimum_via_diameter_um,
         minimum_via_drill_um=requirement.minimum_via_drill_um,
         minimum_via_annular_ring_um=requirement.minimum_via_annular_ring_um,
+        minimum_via_spread_um2=requirement.minimum_via_spread_um2,
+        via_spread_area_twice_nm2=spread_area,
         connected_via_count=connected_via_count,
         vias=observations,
         issues=tuple(issues),

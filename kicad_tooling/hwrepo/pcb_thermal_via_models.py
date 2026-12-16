@@ -19,6 +19,7 @@ from .model_primitives import (
     StrictModel,
 )
 from .pcb_thermal_via_dimensions import thermal_via_dimension_failure
+from .pcb_thermal_via_spread import via_center_hull_area_twice_nm2
 from .pcb_via_center_spacing import via_center_spacing_satisfied
 
 
@@ -38,6 +39,7 @@ class PcbThermalViaRequirement(StrictModel):
     minimum_via_diameter_um: PositiveCount | None = None
     minimum_via_drill_um: PositiveCount | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
+    minimum_via_spread_um2: PositiveCount | None = None
     copper_stack: Annotated[tuple[NonEmptyText, ...], Field(min_length=2)]
 
     @model_validator(mode="after")
@@ -124,6 +126,8 @@ class PcbThermalViaCoverageEntry(StrictModel):
     minimum_via_diameter_um: PositiveCount | None = None
     minimum_via_drill_um: PositiveCount | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
+    minimum_via_spread_um2: PositiveCount | None = None
+    via_spread_area_twice_nm2: NonNegativeCount | None = None
     connected_via_count: NonNegativeCount
     vias: tuple[PcbThermalViaObservation, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
@@ -191,6 +195,20 @@ class PcbThermalViaCoverageEntry(StrictModel):
             raise ValueError("Complete thermal-via coverage must satisfy the authored requirement")
         if self.status == "INCOMPLETE" and not self.issues:
             raise ValueError("Incomplete thermal-via coverage must explain the mismatch")
+        if self.via_spread_area_twice_nm2 is not None or self.minimum_via_spread_um2 is not None:
+            area = via_center_hull_area_twice_nm2(
+                tuple(item.position_nm for item in self.vias if item.counted)
+            )
+            if self.via_spread_area_twice_nm2 != area:
+                raise ValueError("Thermal-via spread area must match retained centers")
+            if (
+                self.status == "COMPLETE"
+                and self.minimum_via_spread_um2 is not None
+                and area < 2 * self.minimum_via_spread_um2 * 1_000_000
+            ):
+                raise ValueError(
+                    "Complete thermal-via coverage must meet the authored spread limit"
+                )
         if self.connected_via_count != len(
             {item.position_nm for item in self.vias if item.counted}
         ):

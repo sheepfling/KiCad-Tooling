@@ -24,6 +24,9 @@ Optional `minimum_via_diameter_um`, `minimum_via_drill_um`, and
 `minimum_via_annular_ring_um` screen nominal native dimensions against inclusive
 project limits. The annular ring is half the difference between the via diameter
 and drill diameter. These limits do not establish fabrication tolerances.
+Set `minimum_via_spread_um2` to require a minimum convex-hull area of the
+counted via centers. Collinear centers have zero area. A hull can cover empty
+space and does not establish uniform distribution or heat flow.
 
 This rule makes no universal assumption about via counts, radius, heat flow,
 current capacity, or thermal adequacy. Projects must state the requirement from

@@ -1,0 +1,30 @@
+"""Integer geometry for the spread of counted thermal-via centers."""
+
+from __future__ import annotations
+
+
+def _turn(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> int:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def via_center_hull_area_twice_nm2(points: tuple[tuple[int, int], ...]) -> int:
+    """Return twice the convex hull area of distinct centers in square nanometers."""
+    ordered = sorted(set(points))
+    if len(ordered) < 3:
+        return 0
+
+    def half_hull(sequence: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        hull: list[tuple[int, int]] = []
+        for point in sequence:
+            while len(hull) >= 2 and _turn(hull[-2], hull[-1], point) <= 0:
+                hull.pop()
+            hull.append(point)
+        return hull
+
+    hull = half_hull(ordered)[:-1] + half_hull(ordered[::-1])[:-1]
+    return abs(
+        sum(
+            x * hull[(index + 1) % len(hull)][1] - y * hull[(index + 1) % len(hull)][0]
+            for index, (x, y) in enumerate(hull)
+        )
+    )

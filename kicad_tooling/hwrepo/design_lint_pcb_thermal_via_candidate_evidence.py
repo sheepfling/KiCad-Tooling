@@ -81,6 +81,8 @@ def project_pcb_thermal_via_evidence(
             "minimum_via_diameter_um",
             "minimum_via_drill_um",
             "minimum_via_annular_ring_um",
+            "minimum_via_spread_um2",
+            "via_spread_area_twice_nm2",
         ):
             value = getattr(entry, name)
             if value is not None:

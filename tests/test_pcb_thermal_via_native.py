@@ -172,6 +172,22 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
         assert report.status == expected_status
         assert report.entries[0].connected_via_count == expected_vias
         if case == "control":
+            spread_map = authored.model_copy(
+                update={
+                    "requirements": (
+                        authored.requirements[0].model_copy(update={"minimum_via_spread_um2": 1}),
+                    ),
+                }
+            )
+            spread_report = pcb_thermal_via_coverage(
+                spread_map,
+                evidence=evidence,
+                netlist_sha256=report.netlist_sha256,
+                netlist=netlist,
+                mode="review",
+            )
+            assert spread_report.status == "INCOMPLETE"
+            assert spread_report.entries[0].via_spread_area_twice_nm2 == 0
             for field, limit in (
                 ("minimum_via_diameter_um", 600),
                 ("minimum_via_drill_um", 300),

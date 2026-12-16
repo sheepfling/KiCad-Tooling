@@ -129,6 +129,7 @@ def test_default_thermal_map_digest_preserves_legacy_encoding() -> None:
                     "minimum_via_diameter_um",
                     "minimum_via_drill_um",
                     "minimum_via_annular_ring_um",
+                    "minimum_via_spread_um2",
                 }
             }
         }
@@ -353,3 +354,24 @@ def test_retained_counted_via_dimensions_cannot_violate_authored_limits() -> Non
             type(entry).model_validate(
                 {**data, "vias": ({**data["vias"][0], **changes}, *data["vias"][1:])}
             )
+
+
+def test_thermal_via_spread_rejects_collinear_centers_and_checks_exact_area() -> None:
+    req = requirement(minimum=3, radius_um=2000).model_copy(
+        update={"minimum_via_spread_um2": 500000}
+    )
+    triangle = snapshot(connected_offsets_nm=((0, 0), (1000000, 0), (0, 1000000)))
+    report = _coverage(thermal_map(req), triangle)
+    entry = report.entries[0]
+    assert report.status == "COMPLETE"
+    assert entry.via_spread_area_twice_nm2 == 1_000_000_000_000
+    tighter = req.model_copy(update={"minimum_via_spread_um2": 500001})
+    assert _coverage(thermal_map(tighter), triangle).status == "INCOMPLETE"
+    line = snapshot(connected_offsets_nm=((0, 0), (500000, 0), (1000000, 0)))
+    failed = _coverage(thermal_map(req), line)
+    assert failed.status == "INCOMPLETE"
+    assert failed.entries[0].via_spread_area_twice_nm2 == 0
+    (candidate,) = pcb_thermal_via_coverage_candidates(failed)
+    assert candidate.evidence["minimum_via_spread_um2"] == ("500000",)
+    with pytest.raises(ValidationError, match="spread area"):
+        type(entry).model_validate({**entry.model_dump(), "via_spread_area_twice_nm2": 1})

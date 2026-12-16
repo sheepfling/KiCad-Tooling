@@ -56,6 +56,7 @@ def map_sha256(requirements: BaseModel) -> str:
                         "minimum_via_diameter_um",
                         "minimum_via_drill_um",
                         "minimum_via_annular_ring_um",
+                        "minimum_via_spread_um2",
                     )
                     if getattr(item, name) is None
                 }
