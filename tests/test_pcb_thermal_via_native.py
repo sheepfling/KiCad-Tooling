@@ -171,3 +171,38 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
 
         assert report.status == expected_status
         assert report.entries[0].connected_via_count == expected_vias
+        if case == "control":
+            scoped = authored.model_copy(
+                update={
+                    "requirements": (
+                        authored.requirements[0].model_copy(
+                            update={"minimum_via_spacing_um": 1000}
+                        ),
+                    )
+                }
+            )
+            spaced = pcb_thermal_via_coverage(
+                scoped,
+                evidence=evidence,
+                netlist_sha256=report.netlist_sha256,
+                netlist=netlist,
+                mode="review",
+            )
+            assert spaced.status == "COMPLETE"
+            tighter = scoped.model_copy(
+                update={
+                    "requirements": (
+                        scoped.requirements[0].model_copy(update={"minimum_via_spacing_um": 2001}),
+                    )
+                }
+            )
+            assert (
+                pcb_thermal_via_coverage(
+                    tighter,
+                    evidence=evidence,
+                    netlist_sha256=report.netlist_sha256,
+                    netlist=netlist,
+                    mode="review",
+                ).status
+                == "INCOMPLETE"
+            )

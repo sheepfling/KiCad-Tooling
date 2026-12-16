@@ -17,6 +17,7 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .pcb_via_center_spacing import via_center_spacing_satisfied
 
 
 class PcbThermalViaRequirement(StrictModel):
@@ -30,6 +31,7 @@ class PcbThermalViaRequirement(StrictModel):
     net: NetName
     minimum_connected_through_vias: PositiveCount
     radius_um: PositiveCount
+    minimum_via_spacing_um: PositiveCount | None = None
     copper_stack: Annotated[tuple[NonEmptyText, ...], Field(min_length=2)]
 
     @model_validator(mode="after")
@@ -103,12 +105,22 @@ class PcbThermalViaCoverageEntry(StrictModel):
     observed_copper_stack: tuple[NonEmptyText, ...]
     minimum_connected_through_vias: PositiveCount
     radius_um: PositiveCount
+    minimum_via_spacing_um: PositiveCount | None = None
     connected_via_count: NonNegativeCount
     vias: tuple[PcbThermalViaObservation, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
 
     @model_validator(mode="after")
     def consistent_result(self) -> PcbThermalViaCoverageEntry:
+        if (
+            self.status == "COMPLETE"
+            and self.minimum_via_spacing_um is not None
+            and not via_center_spacing_satisfied(
+                tuple(item.position_nm for item in self.vias if item.counted),
+                self.minimum_via_spacing_um,
+            )
+        ):
+            raise ValueError("Complete thermal-via coverage must meet the authored spacing limit")
         if self.status == "COMPLETE" and (
             self.issues
             or self.schematic_net != self.expected_net

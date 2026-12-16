@@ -19,6 +19,7 @@ from .pcb_thermal_via_models import (
     PcbThermalViaObservation,
     PcbThermalViaRequirement,
 )
+from .pcb_via_center_spacing import via_center_spacing_satisfied
 
 
 def _layer_key(layer: str) -> str:
@@ -150,6 +151,14 @@ def evaluate_pcb_thermal_via_requirement(
             f"{requirement.radius_um} um; at least "
             f"{requirement.minimum_connected_through_vias} are required."
         )
+    if requirement.minimum_via_spacing_um is not None and not via_center_spacing_satisfied(
+        tuple(item.position_nm for item in observations if item.counted),
+        requirement.minimum_via_spacing_um,
+    ):
+        issues.append(
+            f"{requirement.pad} connected via centers violate the authored "
+            f"{requirement.minimum_via_spacing_um} um spacing limit."
+        )
     return PcbThermalViaCoverageEntry(
         id=requirement.id,
         status="COMPLETE" if not issues else "INCOMPLETE",
@@ -167,6 +176,7 @@ def evaluate_pcb_thermal_via_requirement(
         observed_copper_stack=observed_stack,
         minimum_connected_through_vias=requirement.minimum_connected_through_vias,
         radius_um=requirement.radius_um,
+        minimum_via_spacing_um=requirement.minimum_via_spacing_um,
         connected_via_count=connected_via_count,
         vias=observations,
         issues=tuple(issues),

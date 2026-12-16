@@ -42,8 +42,17 @@ class PcbGeometrySourceEvidence:
 def map_sha256(requirements: BaseModel) -> str:
     """Hash the normalized project-authored requirements for report binding."""
     from .pcb_decoupling_models import PcbDecouplingMap
+    from .pcb_thermal_via_models import PcbThermalViaMap
 
     excluded: Any = set[str]()
+    if isinstance(requirements, PcbThermalViaMap):
+        excluded = {
+            "requirements": {
+                index: {"minimum_via_spacing_um"}
+                for index, item in enumerate(requirements.requirements)
+                if item.minimum_via_spacing_um is None
+            }
+        }
     if isinstance(requirements, PcbDecouplingMap):
         fields: dict[str | int, Any] = {}
         if not requirements.require_schematic_match:

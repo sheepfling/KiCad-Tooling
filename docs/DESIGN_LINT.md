@@ -15,6 +15,8 @@ default; project policy may select `block` or `off`. A matching native PCB net
 is insufficient if the current schematic assigns the pad to a different net.
 The minimum counts distinct native via centers. Coincident via records and
 their multiplicity cannot increase the count.
+Set `minimum_via_spacing_um` to screen all counted via-center pairs against
+an inclusive project-authored spacing limit. This screen uses center distances.
 
 This rule makes no universal assumption about via counts, radius, heat flow,
 current capacity, or thermal adequacy. Projects must state the requirement from

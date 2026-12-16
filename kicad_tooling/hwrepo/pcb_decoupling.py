@@ -11,7 +11,6 @@ from .pcb_connectivity_observations import (
     PcbViaObservation,
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
-from .pcb_decoupling_bank_geometry import bank_via_spacing_satisfied
 from .pcb_decoupling_distance import placement_limits_satisfied
 from .pcb_decoupling_limit_review import capacitor_limit_issues
 from .pcb_decoupling_models import (
@@ -23,6 +22,7 @@ from .pcb_decoupling_models import (
 from .pcb_decoupling_via_scope import via_in_scope
 from .pcb_pad_review import pcb_pad_endpoint_issues
 from .pcb_pad_union_find import PcbPadUnionFind
+from .pcb_via_center_spacing import via_center_spacing_satisfied
 
 
 def _pad_center_distance_squared(
@@ -369,7 +369,7 @@ def pcb_decoupling_entries(
                 capacitors_satisfied = False
             if (
                 requirement.min_bank_return_via_spacing_um is not None
-                and not bank_via_spacing_satisfied(
+                and not via_center_spacing_satisfied(
                     tuple(distinct_vias), requirement.min_bank_return_via_spacing_um
                 )
             ):

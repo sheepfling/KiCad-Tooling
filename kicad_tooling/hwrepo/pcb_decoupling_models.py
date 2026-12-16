@@ -18,8 +18,8 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
-from .pcb_decoupling_bank_geometry import bank_via_spacing_satisfied
 from .pcb_decoupling_distance import placement_limits_satisfied
+from .pcb_via_center_spacing import via_center_spacing_satisfied
 
 PcbDecouplingViaKind = Literal["through", "blind", "buried", "micro"]
 
@@ -318,7 +318,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
             }
             satisfied = satisfied and len(distinct) >= self.min_distinct_bank_return_vias
             if self.min_bank_return_via_spacing_um is not None:
-                satisfied = satisfied and bank_via_spacing_satisfied(
+                satisfied = satisfied and via_center_spacing_satisfied(
                     tuple(distinct), self.min_bank_return_via_spacing_um
                 )
         elif self.min_bank_return_via_spacing_um is not None:

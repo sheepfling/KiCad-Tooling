@@ -3,7 +3,7 @@
 from itertools import combinations
 
 
-def bank_via_spacing_satisfied(centers: tuple[tuple[int, int], ...], minimum_um: int) -> bool:
+def via_center_spacing_satisfied(centers: tuple[tuple[int, int], ...], minimum_um: int) -> bool:
     """Check all distinct physical centers against an inclusive spacing limit."""
     return all(
         (ax - bx) ** 2 + (ay - by) ** 2 >= (minimum_um * 1000) ** 2

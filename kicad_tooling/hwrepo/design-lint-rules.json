@@ -15211,6 +15211,7 @@
         "Missing, ambiguous, DNP, wrong-net, wrong-footprint, stack-mismatched, stale, or unsupported native evidence remains incomplete or blocked; it is never treated as a clean pass."
       ],
       "fault_fixtures": [
+        "tests.test_pcb_thermal_via_coverage.test_thermal_via_spacing_uses_inclusive_center_distance",
         "tests.test_pcb_thermal_via_coverage.test_coincident_native_vias_do_not_inflate_thermal_via_count",
         "tests.test_pcb_thermal_via_coverage.test_missing_connected_via_emits_source_bound_finding",
         "tests.test_pcb_thermal_via_coverage.test_nearby_vias_outside_the_authored_radius_are_not_counted",

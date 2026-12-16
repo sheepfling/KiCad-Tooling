@@ -104,6 +104,26 @@ def test_coincident_native_vias_do_not_inflate_thermal_via_count() -> None:
     assert report.status == "INCOMPLETE"
 
 
+def test_thermal_via_spacing_uses_inclusive_center_distance() -> None:
+    req = requirement(minimum=2).model_copy(update={"minimum_via_spacing_um": 1000})
+    observed = snapshot(connected_offsets_nm=((500000, 0), (-500000, 0)))
+    assert _coverage(thermal_map(req), observed).status == "COMPLETE"
+    tighter = req.model_copy(update={"minimum_via_spacing_um": 1001})
+    failed = _coverage(thermal_map(tighter), observed)
+    assert failed.status == "INCOMPLETE"
+    assert any("spacing limit" in issue for issue in failed.entries[0].issues)
+
+
+def test_default_thermal_map_digest_preserves_legacy_encoding() -> None:
+    import hashlib
+
+    from kicad_tooling.hwrepo.design_lint_pcb_coverage_common import map_sha256
+
+    authored = thermal_map()
+    legacy = authored.model_dump_json(exclude={"requirements": {0: {"minimum_via_spacing_um"}}})
+    assert map_sha256(authored) == hashlib.sha256(legacy.encode()).hexdigest()
+
+
 @pytest.mark.parametrize(
     ("via_kind", "start_layer", "end_layer", "expected_disposition"),
     (
