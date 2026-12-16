@@ -191,7 +191,12 @@ COMPONENT_POWER_DOMAIN_THEME_SUITES = (
     "test_lint_tag_selection_component_same_voltage_power_inputs.py",
     "test_design_lint_architecture_same_voltage_power_input_gate_selectors.py",
 )
-RETURN_PATH_COMPONENT_THEME_SUITES = ("test_verify_component_unconnected_return_pin.py",)
+RETURN_PATH_COMPONENT_THEME_SUITES = (
+    "test_verify_component_unconnected_return_pin.py",
+    "test_verify_component_return_pin_domains.py",
+    "test_lint_tag_selection_component_repeated_return_pins.py",
+    "test_design_lint_architecture_component_repeated_return_pin_gate_selectors.py",
+)
 THEME_CANDIDATE_INPUT_ARCHITECTURE_SUITES = (
     "test_design_lint_architecture_control_input_models.py",
     "test_design_lint_architecture_power_candidate_inputs.py",

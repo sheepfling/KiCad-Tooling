@@ -516,6 +516,21 @@ netlist builders in `design_lint_fixtures/ic_decoupling.py`; its fault, policy,
 and sufficient-capacitance controls run through both `verify` and `check_all`
 in `test_verify_ic_decoupling_project_minimum.py`.
 
+For component return pins, select the split-return gate regressions without
+running the full return-path suite. Set `KICAD_TEMPLATE_ROOT` to the public
+KiCad-Test checkout for the project-gate scaffolding; add the native fixture
+switch only when running the exact-version KiCad exports:
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -B -m pytest -q \
+  tests/test_verify_component_return_pin_domains.py \
+  -m 'design_lint and component_lint and return_path_lint and template_checkout and design_lint_rule(rule_id="component.repeated_return_pin_function")'
+KICAD_RUN_NATIVE_COMPONENT_NAMED_RETURN_PIN_FIXTURES=1 \
+  .venv/bin/python -I -B -m pytest -q \
+  tests/test_component_named_return_pin_native_fixture_lane.py \
+  -m 'design_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="component.repeated_return_pin_function")'
+```
+
 The first command runs the portable, non-slow design-lint group that is
 self-contained. Tests that need the public template checkout carry the
 `template_checkout` marker and use the separate command after setting

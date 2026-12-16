@@ -28786,6 +28786,46 @@ acceptance threads while new lint features proceed:
   Set `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the digest-pinned Docker
   lane.
 
+## LINT-541 — Carry split component-return review through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  default-REVIEW `component.repeated_return_pin_function` heuristic. Its
+  predicate and default disposition remain unchanged.
+- **Coverage gap:** The split-return predicate already had deterministic
+  fault/control cases, project-policy unit tests, source-projection checks,
+  CLI/MCP coverage, and digest-pinned KiCad exports. No regression proved that
+  its finding and authored policy reach both `verify` and `check_all`.
+- **Change:** Add project-gate coverage for two recognized return pins on one
+  fitted component assigned to separate nets, the default REVIEW disposition,
+  common-return and DNP controls, and project REVIEW/BLOCK/OFF plus an
+  exact-fingerprint ignore. Assert both the generated netlist digest and the
+  project policy path/digest. Register the gate fixtures in the catalog and
+  preserve focused rule, component, and return-path selection.
+- **Interpretation and limits:** Different nets may represent intentional
+  analog, digital, chassis, isolated-interface, or other return domains. This
+  heuristic asks for review; it never infers that the nets must be joined.
+  Project policy can change its disposition, while a reviewed connectivity
+  requirement is needed to assert that a specific bond is mandatory. The
+  schematic netlist does not establish PCB copper continuity, external bonds,
+  off-board wiring, component behavior, or physical isolation.
+- **Fixtures:** Project-gate regressions use the tooling-owned
+  `component_return_pin_domains` typed netlist and separate public template
+  only for disposable project scaffolding. The native lane reuses the
+  digest-pinned tooling-owned component return fault/control pair on KiCad
+  10.0.0 and 10.0.5. No proprietary project source or expectation is used.
+- **Verification (local, 2026-12-15):** The combined direct-rule, project-gate,
+  tag-selector, and selector-architecture slice passed **26 tests**. Catalog
+  fixture/integrity, native-registry, pytest-marker, theme-size, and module-size
+  checks passed **15 tests**. The digest-pinned Docker fault/control pair
+  passed on KiCad **10.0.0** and **10.0.5** (**2 tests**). Ruff check/format,
+  Rumdl on the changed documentation, `mdrepo`, rule-catalog JSON parsing,
+  and `git diff --check` passed.
+- **Selection:** Use
+  `design_lint_rule(rule_id="component.repeated_return_pin_function")` with
+  `design_lint`, `component_lint`, and `return_path_lint`. Project-gate tests
+  also need `template_checkout` and `KICAD_TEMPLATE_ROOT`; the native lane uses
+  `KICAD_RUN_NATIVE_COMPONENT_NAMED_RETURN_PIN_FIXTURES=1`.
+
 ## LINT-539 — Carry open-drain alert pull-up review through project gates
 
 - **Priority and status:** P1 source-bound project-gate coverage for the

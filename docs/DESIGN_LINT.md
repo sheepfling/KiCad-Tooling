@@ -685,7 +685,18 @@ PCB continuity, external bonding, or physical isolation. See the
 ```sh
 .venv/bin/python -I -m pytest tests/test_component_return_pin_domains.py \
   -m 'design_lint and return_path_lint and design_lint_rule(rule_id="component.repeated_return_pin_function")'
+
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -m pytest -q \
+  tests/test_verify_component_return_pin_domains.py \
+  -m 'design_lint and component_lint and return_path_lint and template_checkout and design_lint_rule(rule_id="component.repeated_return_pin_function")'
 ```
+
+The project-gate slice carries the same default REVIEW through `verify` and
+`check_all`, checks the synthetic netlist and project-policy digests, and
+covers common-return and DNP controls plus project REVIEW/BLOCK/OFF and an
+exact-fingerprint ignore. Its native schematic fault/control pair uses
+`KICAD_RUN_NATIVE_COMPONENT_NAMED_RETURN_PIN_FIXTURES=1`; this confirms the
+exported pin assignments on the pinned KiCad versions, not PCB continuity.
 
 ## Review split IC supply inputs with matching voltage labels
 

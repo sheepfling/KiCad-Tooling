@@ -3554,12 +3554,15 @@
       "fault_fixtures": [
         "tests.test_component_return_pin_domains.test_split_component_return_pins_request_review_with_exact_evidence",
         "tests.test_component_return_pin_domains.test_intentional_split_can_be_disabled_or_promoted_by_project_policy",
+        "tests.test_verify_component_return_pin_domains.test_project_gate_reviews_split_component_return_pins",
+        "tests.test_verify_component_return_pin_domains.test_project_policy_controls_split_component_return_review",
         "tests.test_component_named_return_pin_native_fixture_lane.test_native_named_component_return_pin_fault_and_control_are_focused_and_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_component_return_pin_domains.test_common_return_pins_are_a_quiet_control",
         "tests.test_component_return_pin_domains.test_dnp_open_and_ambiguous_assignments_stay_outside_the_predicate",
         "tests.test_component_return_pin_domains.test_connector_references_remain_with_connector_return_rules",
+        "tests.test_verify_component_return_pin_domains.test_common_and_dnp_returns_are_quiet_gate_controls",
         "tests.test_component_named_return_pin_native_fixture_lane.test_native_named_component_return_pin_fault_and_control_are_focused_and_repeatable"
       ],
       "metamorphic_fixtures": [
