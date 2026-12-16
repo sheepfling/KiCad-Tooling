@@ -127,3 +127,28 @@ def test_expected_shared_connector_inventory(expected: tuple[str, ...]) -> None:
     assert all(
         entry.status == ("INCOMPLETE" if missing else "COMPLETE") for entry in report.entries
     )
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+def test_duplicate_connector_records_cannot_establish_shared_return() -> None:
+    coverage = connector_coverage(("signal", "return"))
+    (first,) = coverage.entries
+    requirement = ConnectorReturnDistributionRequirement(
+        id="synthetic",
+        interface_id="synthetic-link",
+        minimum_signal_pin_count=1,
+        maximum_signal_to_return_ratio=1,
+        minimum_connected_return_pins=1,
+        require_common_return_net=True,
+        require_shared_return_net=True,
+        basis="Synthetic inventory",
+    )
+    report = scan_connector_return_distribution_map(
+        ConnectorReturnDistributionMap(requirements=(requirement,)),
+        coverage.model_copy(update={"entries": (first, first)}),
+        "e" * 64,
+        observed_link(("signal", "return")),
+    )
+    assert all(entry.status == "INCOMPLETE" for entry in report.entries)
+    assert all(entry.return_peer_connectors == ("J1",) for entry in report.entries)
+    assert all(not entry.shared_return_nets for entry in report.entries)

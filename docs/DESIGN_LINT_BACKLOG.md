@@ -28809,6 +28809,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-612 — Require distinct connectors in shared return groups
+
+Shared return groups now require distinct connector references. Duplicate
+coverage records cannot establish a shared return, and the peer list contains
+each reference once. The synthetic duplicate control leaves coverage incomplete.
+
 ## LINT-611 — Revalidate return mappings before counting contacts
 
 Return distribution now compares each covered connector's pin evidence with

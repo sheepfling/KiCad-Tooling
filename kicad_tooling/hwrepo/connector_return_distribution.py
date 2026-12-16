@@ -295,7 +295,7 @@ def _shared_returns(
             )
         common = qualifying[0].intersection(*qualifying[1:])
         peers = tuple(
-            sorted(ref for i in indices if (ref := entries[i].connector_reference) is not None)
+            sorted({ref for i in indices if (ref := entries[i].connector_reference) is not None})
         )
         observed_refs = {ref.casefold() for ref in peers}
         expected = {
@@ -308,6 +308,7 @@ def _shared_returns(
         incomplete = (
             bool(missing)
             or len(indices) < 2
+            or len(observed_refs) != len(indices)
             or any(entries[i].status == "INCOMPLETE" for i in indices)
         )
         for index in indices:
@@ -328,7 +329,7 @@ def _shared_returns(
                         *entry.issues,
                         (
                             "Shared return review requires all expected connectors and at least "
-                            "two complete in-scope connectors"
+                            "two distinct complete in-scope connectors"
                         ),
                     )
                     if incomplete
