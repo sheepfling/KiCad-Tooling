@@ -141,7 +141,9 @@ def pcb_decoupling_entries(
                 issues.append(
                     f"Return path {requirement.return_pad} to {candidate.return_pad} is not connected"
                 )
-            measured = _pad_center_distance_squared(ic_supply, cap_supply, requirement.pad_distance_mode)
+            measured = _pad_center_distance_squared(
+                ic_supply, cap_supply, requirement.pad_distance_mode
+            )
             return_pad_distance_squared = _pad_center_distance_squared(
                 ic_return, cap_return, requirement.pad_distance_mode
             )
