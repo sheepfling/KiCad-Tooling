@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-697 — Verify RC resistor power through project surfaces
+
+Both project gates and CLI/MCP reports retain the reviewed power basis and
+source-bound finding. A synthetic regression exercises an interior resistance
+maximum.
+
 ## LINT-696 — Check terminated RC resistor dissipation
 
 An optional reviewed voltage and derated watt allowance bound the series

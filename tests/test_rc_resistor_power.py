@@ -24,7 +24,9 @@ pytestmark = [
 ]
 
 
-@pytest.mark.parametrize(("load", "expected"), ((1000, "0.001"), (800, "0.00125")))
+@pytest.mark.parametrize(
+    ("load", "expected"), ((1000, "0.001"), (800, "0.00125"), (1200, "1/1200"))
+)
 def test_power_maximum_includes_interior_resistance(load: int, expected: str) -> None:
     # V=2, R=1000±50%, with the peak at R=Rs+RL.
     assert rc_resistor_dc_power_maximum(2, Decimal(1000), 50, 0, load) == Fraction(expected)
@@ -86,3 +88,56 @@ def test_power_requires_terminations_and_tolerance() -> None:
     }
     with pytest.raises(ValidationError, match="requires terminations"):
         type(item).model_validate(payload)
+
+
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+def test_power_limit_reaches_project_gates(tmp_path, gate: str) -> None:
+    from kicad_tooling.hwrepo.contracts import read_model, write_model
+    from kicad_tooling.hwrepo.project_models import ProjectTestContract
+    from tests.verify_component_peer_gate_support import (
+        create_component_peer_lint_project,
+        run_component_peer_lint_gate,
+    )
+
+    project = create_component_peer_lint_project(tmp_path / "repository")
+    path = project / "examples/projects/controller/tests/contract.json"
+    contract = read_model(path, ProjectTestContract)
+    mapping = rc_filter_map()
+    (item,) = mapping.filters
+    item = item.model_copy(
+        update={
+            "resistor_tolerance_percent": 1,
+            "capacitor_tolerance_percent": 1,
+            "tolerance_basis": "Synthetic tolerance",
+            "maximum_target_corner_hz": 4000,
+            "terminations": RcFilterTerminations(
+                source_minimum_ohms=0,
+                source_maximum_ohms=0,
+                load_minimum_ohms=1000,
+                load_maximum_ohms=1000,
+                basis="Synthetic load",
+            ),
+            "power_limit": RcResistorPowerLimit(
+                maximum_input_voltage_v=2,
+                allowable_w=0.0001,
+                maximum_utilization_fraction=0.8,
+                basis="Synthetic derating",
+            ),
+        }
+    )
+    policy = (contract.design_lint or DesignLintPolicy()).model_copy(
+        update={"rc_filter_map": mapping.model_copy(update={"filters": (item,)})}
+    )
+    write_model(path, contract.model_copy(update={"design_lint": policy}))
+    result = run_component_peer_lint_gate(
+        project,
+        rule_id="filter.rc_corner_mismatch",
+        gate=gate,
+        observed=rc_filter_netlist(),
+        output_name=f"power-{gate}",
+        require_peer_pin_coverage=False,
+        preserve_contract_metadata=True,
+    )
+    finding = next(f for f in result.findings if f.rule_id == "filter.rc_corner_mismatch")
+    assert finding.evidence["resistor_power_basis"] == ("Synthetic derating",)
+    assert result.rc_filter_coverage.netlist_sha256 == result.netlist_sha256

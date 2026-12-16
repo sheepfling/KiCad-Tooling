@@ -30,6 +30,7 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
+from kicad_tooling.hwrepo.rc_resistor_power import RcResistorPowerLimit
 from kicad_tooling.hwrepo.regulator_divider_power import RegulatorDividerPowerLimits
 from kicad_tooling.hwrepo.regulator_feedback_models import FeedbackInputCurrentBounds
 from tests.mcp_parity_support import (
@@ -307,6 +308,12 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                             "minimum_dc_gain": 0.99,
                             "maximum_dc_gain": 1.0,
                             "dc_gain_basis": "Synthetic gain window",
+                            "power_limit": RcResistorPowerLimit(
+                                maximum_input_voltage_v=2,
+                                allowable_w=0.01,
+                                maximum_utilization_fraction=0.8,
+                                basis="Synthetic power limit",
+                            ),
                             "expected_capacitor_signal_function": "1",
                             "expected_capacitor_reference_function": "2",
                             "expected_resistor_part_id": "RES-SYNTHETIC",
@@ -357,6 +364,37 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                 delta=0.02,
             )
 
+            self.assertIsNotNone(
+                complete.rc_filter_coverage.entries[0].calculated_resistor_power_maximum_w
+            )
+            limited = mapping.model_copy(
+                update={
+                    "filters": (
+                        mapping.filters[0].model_copy(
+                            update={
+                                "power_limit": RcResistorPowerLimit(
+                                    maximum_input_voltage_v=2,
+                                    allowable_w=1e-16,
+                                    maximum_utilization_fraction=0.8,
+                                    basis="Synthetic power limit",
+                                )
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(rc_filter_map=limited)}
+                ),
+            )
+            power_fault = await compare("REVIEW", 1)
+            finding = next(
+                item for item in power_fault.findings if item.rule_id == "filter.rc_corner_mismatch"
+            )
+            self.assertEqual(finding.evidence["resistor_power_basis"], ("Synthetic power limit",))
+            write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
             write_netlist(capacitor_value="220nF")
             changed = await compare("REVIEW", 1)
             self.assertEqual(changed.rc_filter_coverage.entries[0].status, "OUT_OF_RANGE")
