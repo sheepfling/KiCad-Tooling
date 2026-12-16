@@ -13,6 +13,7 @@ import pytest
 from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
+from kicad_tooling.hwrepo.rc_capacitor_voltage import RcCapacitorVoltageLimit
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_resistor_power import RcResistorPowerLimit
 from tests.native_fixture_support import assert_native_fixture_mounts
@@ -96,6 +97,12 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
                             load_maximum_ohms=1e9,
                             basis="Synthetic terminations",
                         ),
+                        "capacitor_voltage_limit": RcCapacitorVoltageLimit(
+                            maximum_input_voltage_v=3.3,
+                            allowable_v=6.3,
+                            maximum_utilization_fraction=0.8,
+                            basis="Synthetic capacitor derating",
+                        ),
                         "power_limit": RcResistorPowerLimit(
                             maximum_input_voltage_v=3.3,
                             allowable_w=0.1,
@@ -166,6 +173,7 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
         "C1.1": ("FILTER_OUT",),
         "C1.2": ("GND",),
     }
+    assert entry.calculated_capacitor_dc_voltage_maximum_v is not None
     assert entry.calculated_resistor_power_maximum_w is not None
     assert entry.resistance_ohms == 1000
     assert entry.capacitance_pf == 100000

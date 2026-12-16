@@ -29,6 +29,7 @@ from kicad_tooling.hwrepo.models import (
     ProjectTestContract,
     ValidationSummary,
 )
+from kicad_tooling.hwrepo.rc_capacitor_voltage import RcCapacitorVoltageLimit
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_resistor_power import RcResistorPowerLimit
 from kicad_tooling.hwrepo.regulator_divider_power import RegulatorDividerPowerLimits
@@ -308,6 +309,12 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                             "minimum_dc_gain": 0.99,
                             "maximum_dc_gain": 1.0,
                             "dc_gain_basis": "Synthetic gain window",
+                            "capacitor_voltage_limit": RcCapacitorVoltageLimit(
+                                maximum_input_voltage_v=2,
+                                allowable_v=3,
+                                maximum_utilization_fraction=0.8,
+                                basis="Synthetic capacitor limit",
+                            ),
                             "power_limit": RcResistorPowerLimit(
                                 maximum_input_voltage_v=2,
                                 allowable_w=0.01,
@@ -372,12 +379,18 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                     "filters": (
                         mapping.filters[0].model_copy(
                             update={
+                                "capacitor_voltage_limit": RcCapacitorVoltageLimit(
+                                    maximum_input_voltage_v=2,
+                                    allowable_v=3,
+                                    maximum_utilization_fraction=0.8,
+                                    basis="Synthetic capacitor limit",
+                                ),
                                 "power_limit": RcResistorPowerLimit(
                                     maximum_input_voltage_v=2,
                                     allowable_w=1e-16,
                                     maximum_utilization_fraction=0.8,
                                     basis="Synthetic power limit",
-                                )
+                                ),
                             }
                         ),
                     )
@@ -394,6 +407,38 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                 item for item in power_fault.findings if item.rule_id == "filter.rc_corner_mismatch"
             )
             self.assertEqual(finding.evidence["resistor_power_basis"], ("Synthetic power limit",))
+            write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
+            voltage_limited = mapping.model_copy(
+                update={
+                    "filters": (
+                        mapping.filters[0].model_copy(
+                            update={
+                                "capacitor_voltage_limit": RcCapacitorVoltageLimit(
+                                    maximum_input_voltage_v=2,
+                                    allowable_v=1,
+                                    maximum_utilization_fraction=0.8,
+                                    basis="Synthetic capacitor limit",
+                                )
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(rc_filter_map=voltage_limited)}
+                ),
+            )
+            voltage_fault = await compare("REVIEW", 1)
+            finding = next(
+                item
+                for item in voltage_fault.findings
+                if item.rule_id == "filter.rc_corner_mismatch"
+            )
+            self.assertEqual(
+                finding.evidence["capacitor_voltage_basis"], ("Synthetic capacitor limit",)
+            )
             write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
             write_netlist(capacitor_value="220nF")
             changed = await compare("REVIEW", 1)

@@ -19,6 +19,7 @@ from .model_primitives import (
     ResistorReference,
     StrictModel,
 )
+from .rc_capacitor_voltage import RcCapacitorVoltageLimit
 from .rc_resistor_power import RcResistorPowerLimit
 
 
@@ -63,6 +64,8 @@ class RcFilterCoverageEntry(StrictModel):
     terminations: RcFilterTerminations | None = None
     loaded_corner_minimum_hz: ElectricalPositive | None = None
     loaded_corner_maximum_hz: ElectricalPositive | None = None
+    capacitor_voltage_limit: RcCapacitorVoltageLimit | None = None
+    calculated_capacitor_dc_voltage_maximum_v: ElectricalPositive | None = None
     power_limit: RcResistorPowerLimit | None = None
     calculated_resistor_power_maximum_w: ElectricalPositive | None = None
     loaded_dc_gain_minimum: ElectricalPositive | None = None
@@ -156,6 +159,7 @@ class RcFilterRequirement(StrictModel):
     ) = None
     tolerance_basis: NonEmptyText | None = None
     terminations: RcFilterTerminations | None = None
+    capacitor_voltage_limit: RcCapacitorVoltageLimit | None = None
     power_limit: RcResistorPowerLimit | None = None
     minimum_dc_gain: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] | None = None
     maximum_dc_gain: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] | None = None
@@ -164,6 +168,12 @@ class RcFilterRequirement(StrictModel):
 
     @model_validator(mode="after")
     def complete_first_order_map(self) -> RcFilterRequirement:
+        if self.capacitor_voltage_limit is not None and (
+            self.terminations is None or self.resistor_tolerance_percent is None
+        ):
+            raise ValueError(
+                "RC capacitor voltage limit requires terminations and resistor tolerance"
+            )
         if self.power_limit is not None and (
             self.terminations is None or self.resistor_tolerance_percent is None
         ):

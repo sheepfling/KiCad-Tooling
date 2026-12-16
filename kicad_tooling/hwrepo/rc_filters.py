@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Set as AbstractSet
 from decimal import Decimal, DecimalException, localcontext
 from fractions import Fraction
 
@@ -12,6 +11,8 @@ from .capacitor_symbols import is_capacitor_symbol
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_references import is_capacitor_reference
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .rc_capacitor_voltage import evaluate_rc_capacitor_voltage
+from .rc_filter_components import rc_filter_component_issues
 from .rc_filter_models import (
     RcFilterCoverageEntry,
     RcFilterCoverageReport,
@@ -36,52 +37,6 @@ def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
             if any(candidate.casefold() == pin.casefold() for candidate in pins)
         )
     )
-
-
-def _component_issues(
-    observed: NetlistContract,
-    reference: str,
-    expected_symbol: str,
-    expected_footprint: str,
-    expected_pins: tuple[str, str],
-    dnp: AbstractSet[str],
-    expected_part_id: str | None = None,
-) -> list[str]:
-    issues: list[str] = []
-    component: ComponentContract | None = _lookup(observed.components, reference)
-    if component is None:
-        issues.append(f"Mapped component {reference} is missing or ambiguous in the native netlist")
-        return issues
-    symbol = _lookup(observed.component_symbols, reference)
-    if symbol != expected_symbol:
-        issues.append(f"{reference} symbol is {symbol or '<unknown>'}; expected {expected_symbol}")
-    if component.footprint != expected_footprint:
-        issues.append(
-            f"{reference} footprint is {component.footprint or '<empty>'}; "
-            f"expected {expected_footprint}"
-        )
-    if expected_part_id is not None and component.part_id != expected_part_id:
-        issues.append(
-            f"{reference} part ID is {component.part_id or '<unknown>'}; expected {expected_part_id}"
-        )
-    if reference.casefold() in dnp:
-        issues.append(f"{reference} is marked DNP but the mapped filter requires it fitted")
-    inventory = _lookup(observed.component_pin_numbers, reference)
-    if inventory is None:
-        issues.append(f"{reference} native symbol pin inventory is unavailable")
-    else:
-        expected = {pin.rsplit(".", 1)[1].casefold() for pin in expected_pins}
-        actual = {str(number).casefold() for number in inventory}
-        if actual != expected:
-            missing = sorted(expected - actual)
-            unlisted = sorted(actual - expected)
-            if missing:
-                issues.append(
-                    f"{reference} mapped pins are missing from native inventory: {missing}"
-                )
-            if unlisted:
-                issues.append(f"{reference} has unmapped native pins: {unlisted}")
-    return issues
 
 
 def _unlisted_parallel_components(
@@ -145,7 +100,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     range_issues: list[str] = []
     dnp = {reference.casefold() for reference in observed.dnp_components}
     structural_issues.extend(
-        _component_issues(
+        rc_filter_component_issues(
             observed,
             requirement.resistor_reference,
             requirement.expected_resistor_symbol,
@@ -156,7 +111,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         )
     )
     structural_issues.extend(
-        _component_issues(
+        rc_filter_component_issues(
             observed,
             requirement.capacitor_reference,
             requirement.expected_capacitor_symbol,
@@ -414,6 +369,11 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     if power_issues:
         (range_issues if power_valid else structural_issues).append(power_issues)
 
+    cap_voltage, cap_issue, cap_valid = evaluate_rc_capacitor_voltage(
+        requirement, exact_resistance, bool(structural_issues)
+    )
+    if cap_issue:
+        (range_issues if cap_valid else structural_issues).append(cap_issue)
     status = "INCOMPLETE" if structural_issues else "OUT_OF_RANGE" if range_issues else "COMPLETE"
     return RcFilterCoverageEntry(
         id=requirement.id,
@@ -434,6 +394,8 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         terminations=requirement.terminations,
         loaded_corner_minimum_hz=loaded_minimum,
         loaded_corner_maximum_hz=loaded_maximum,
+        capacitor_voltage_limit=requirement.capacitor_voltage_limit,
+        calculated_capacitor_dc_voltage_maximum_v=cap_voltage,
         power_limit=requirement.power_limit,
         calculated_resistor_power_maximum_w=resistor_power,
         loaded_dc_gain_minimum=gain_minimum,

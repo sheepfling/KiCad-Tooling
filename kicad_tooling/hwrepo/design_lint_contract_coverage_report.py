@@ -417,6 +417,13 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
                     f"    Calculated loaded corner: {entry.loaded_corner_minimum_hz:g}–"
                     f"{entry.loaded_corner_maximum_hz:g} Hz"
                 )
+        if entry.capacitor_voltage_limit is not None:
+            limit = entry.capacitor_voltage_limit
+            lines.append(
+                f"    Capacitor DC voltage maximum: {entry.calculated_capacitor_dc_voltage_maximum_v}; "
+                f"input bound: {limit.maximum_input_voltage_v:g} V; allowance: "
+                f"{limit.allowable_v:g} V × {limit.maximum_utilization_fraction:g}; basis: {limit.basis}"
+            )
         if entry.dc_gain_basis is not None:
             lines.append(
                 f"    Calculated DC gain: {entry.loaded_dc_gain_minimum}–{entry.loaded_dc_gain_maximum}; "

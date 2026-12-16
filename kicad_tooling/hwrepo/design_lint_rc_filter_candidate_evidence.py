@@ -124,6 +124,21 @@ def project_rc_filter_evidence(
         evidence["calculated_dc_gain"] = (
             f"{entry.loaded_dc_gain_minimum}–{entry.loaded_dc_gain_maximum}",
         )
+    if entry.capacitor_voltage_limit is not None:
+        voltage_limit = entry.capacitor_voltage_limit
+        evidence["capacitor_voltage_basis"] = (voltage_limit.basis,)
+        evidence["capacitor_voltage_allowable_v"] = (f"{voltage_limit.allowable_v:g}",)
+        evidence["capacitor_voltage_utilization_limit"] = (
+            f"{voltage_limit.maximum_utilization_fraction:g}",
+        )
+        evidence["capacitor_maximum_input_voltage_v"] = (
+            f"{voltage_limit.maximum_input_voltage_v:g}",
+        )
+        evidence["calculated_capacitor_dc_voltage_maximum_v"] = (
+            "unavailable"
+            if entry.calculated_capacitor_dc_voltage_maximum_v is None
+            else f"{entry.calculated_capacitor_dc_voltage_maximum_v:g}",
+        )
     if entry.power_limit is not None:
         limit = entry.power_limit
         evidence["resistor_power_basis"] = (limit.basis,)

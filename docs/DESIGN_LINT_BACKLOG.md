@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-698 — Check terminated RC capacitor DC voltage
+
+An optional reviewed input bound and derated capacitor allowance check the
+maximum steady-state voltage using independent resistor and termination bounds.
+Synthetic controls and project gates retain the basis. Transients and ripple
+are outside this calculation.
+
 ## LINT-697 — Verify RC resistor power through project surfaces
 
 Both project gates and CLI/MCP reports retain the reviewed power basis and
