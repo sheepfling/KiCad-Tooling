@@ -66,6 +66,7 @@ def _source_matched_pin_map() -> ConnectorCoverageReport:
             ConnectorCoverageEntry(
                 reference="J1",
                 status="COVERED",
+                native_symbol="Connector_Generic:Conn_01x04",
                 interface_id="synthetic-uart",
                 basis="Synthetic approved UART pin map",
                 interface_pin_map={signal: number for number, signal, _ in signals},
@@ -75,6 +76,7 @@ def _source_matched_pin_map() -> ConnectorCoverageReport:
                         interface_signal=signal,
                         component_pin=f"J1.{number}",
                         symbol_function=("Pin_1", "Pin_2", "GND", "3V3")[int(number) - 1],
+                        electrical_type="passive",
                         nets=(net,),
                     )
                     for number, signal, net in signals

@@ -67,6 +67,7 @@ def _source_matched_spi_pin_map() -> ConnectorCoverageReport:
             ConnectorCoverageEntry(
                 reference="J1",
                 status="COVERED",
+                native_symbol="Synthetic:GenericConnector",
                 interface_id="synthetic-spi",
                 basis="Synthetic approved SPI pin map",
                 interface_pin_map={signal: number for number, signal, _ in signals},
@@ -76,6 +77,7 @@ def _source_matched_spi_pin_map() -> ConnectorCoverageReport:
                         interface_signal=signal,
                         component_pin=f"J1.{number}",
                         symbol_function=f"Pin_{number}",
+                        electrical_type="passive",
                         nets=(net,),
                     )
                     for number, signal, net in signals
