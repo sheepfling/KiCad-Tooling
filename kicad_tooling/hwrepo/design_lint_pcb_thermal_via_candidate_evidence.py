@@ -95,6 +95,12 @@ def project_pcb_thermal_via_evidence(
                 f"{item.uuid}:{item.layer}:{item.island_index}"
                 for item in entry.direct_plane_islands
             )
+        if entry.minimum_direct_plane_area_um2 is not None:
+            evidence["minimum_direct_plane_area_um2"] = (str(entry.minimum_direct_plane_area_um2),)
+            evidence["direct_plane_areas_twice_nm2"] = tuple(
+                f"{layer}:{area}"
+                for layer, area in sorted(entry.direct_plane_areas_twice_nm2.items())
+            )
         if entry.shared_plane_pads is not None:
             evidence["shared_plane_pads"] = entry.shared_plane_pads
             evidence["plane_peers"] = tuple(

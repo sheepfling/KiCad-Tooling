@@ -158,3 +158,59 @@ def test_thermal_plane_peers_require_same_island_not_just_same_net() -> None:
     req = requirement().model_copy(update={"required_direct_plane_layers": ("B.Cu",)})
     with pytest.raises(ValidationError, match="unique peers"):
         type(req).model_validate({**req.model_dump(), "shared_plane_pads": ("U1.1",)})
+
+
+def test_thermal_plane_area_subtracts_holes_and_checks_retained_contours() -> None:
+    from kicad_tooling.hwrepo.pcb_connectivity_observations import (
+        PcbZoneFilledIslandObservation,
+        PcbZoneIdentity,
+        PcbZoneIslandIdentity,
+        PcbZoneObservation,
+    )
+
+    zone_id = "12345678-1234-5678-1234-567812345678"
+    island = PcbZoneIslandIdentity(uuid=zone_id, layer="B.Cu", island_index=0)
+    contour = PcbZoneFilledIslandObservation(
+        island_index=0,
+        outline_nm=((0, 0), (2000000, 0), (2000000, 2000000), (0, 2000000)),
+        holes_nm=(((0, 0), (1000000, 0), (1000000, 1000000), (0, 1000000)),),
+    )
+    zone = PcbZoneObservation(
+        uuid=zone_id,
+        layer="B.Cu",
+        name="Synthetic",
+        net="PGND",
+        filled_island_count=1,
+        unanchored_pad_island_indexes=(),
+        filled_islands=(contour,),
+    )
+    observed = snapshot()
+    pad = observed.pads[0].model_copy(
+        update={
+            "connected_zones": (PcbZoneIdentity(uuid=zone_id, layer="B.Cu"),),
+            "connected_islands": (island,),
+        }
+    )
+    observed = type(observed).model_validate(
+        {
+            **observed.model_dump(),
+            "pads": (pad,),
+            "zones": (zone,),
+        }
+    )
+    req = requirement().model_copy(
+        update={
+            "required_direct_plane_layers": ("B.Cu",),
+            "minimum_direct_plane_area_um2": 3_000_000,
+        }
+    )
+    control = _coverage(thermal_map(req), observed)
+    assert control.status == "COMPLETE"
+    entry = control.entries[0]
+    assert entry.direct_plane_areas_twice_nm2 == {"b.cu": 6_000_000_000_000}
+    fault = req.model_copy(update={"minimum_direct_plane_area_um2": 3_000_001})
+    assert _coverage(thermal_map(fault), observed).status == "INCOMPLETE"
+    with pytest.raises(ValidationError, match="match retained contours"):
+        type(entry).model_validate(
+            {**entry.model_dump(), "direct_plane_areas_twice_nm2": {"b.cu": 1}}
+        )

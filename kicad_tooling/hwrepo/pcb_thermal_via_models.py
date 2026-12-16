@@ -18,7 +18,8 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
-from .pcb_connectivity_observations import PcbZoneIslandIdentity
+from .pcb_connectivity_observations import PcbZoneFilledIslandObservation, PcbZoneIslandIdentity
+from .pcb_filled_island_area import filled_island_area_twice_nm2
 from .pcb_thermal_via_dimensions import thermal_via_dimension_failure
 from .pcb_thermal_via_shared_plane import ThermalPlanePeerObservation
 from .pcb_thermal_via_spread import (
@@ -50,6 +51,7 @@ class PcbThermalViaRequirement(StrictModel):
         Annotated[tuple[NonEmptyText, ...], Field(min_length=1)] | None
     ) = None
     shared_plane_pads: Annotated[tuple[Reference, ...], Field(min_length=1)] | None = None
+    minimum_direct_plane_area_um2: PositiveCount | None = None
     copper_stack: Annotated[tuple[NonEmptyText, ...], Field(min_length=2)]
 
     @model_validator(mode="after")
@@ -58,6 +60,11 @@ class PcbThermalViaRequirement(StrictModel):
             raise ValueError("Thermal-via minimum radius cannot exceed the outer radius")
         if not self.pad.casefold().startswith(f"{self.reference}.".casefold()):
             raise ValueError("Thermal-via target pad must belong to its exact component reference")
+        if (
+            self.minimum_direct_plane_area_um2 is not None
+            and self.required_direct_plane_layers is None
+        ):
+            raise ValueError("Thermal-via plane area requires direct plane layers")
         if self.shared_plane_pads is not None:
             peers = {pad.casefold() for pad in self.shared_plane_pads}
             if (
@@ -128,6 +135,19 @@ class PcbThermalViaObservation(StrictModel):
         return self
 
 
+class ThermalPlaneContour(StrictModel):
+    """A directly contacted filled island and its native contour."""
+
+    identity: PcbZoneIslandIdentity
+    contour: PcbZoneFilledIslandObservation
+
+    @model_validator(mode="after")
+    def matching_index(self) -> ThermalPlaneContour:
+        if self.identity.island_index != self.contour.island_index:
+            raise ValueError("Thermal plane contour must match its island identity")
+        return self
+
+
 class PcbThermalViaCoverageEntry(StrictModel):
     """Result for one exact project-authored thermal pad requirement."""
 
@@ -159,6 +179,9 @@ class PcbThermalViaCoverageEntry(StrictModel):
     required_direct_plane_layers: tuple[NonEmptyText, ...] | None = None
     direct_plane_islands: tuple[PcbZoneIslandIdentity, ...] = ()
     plane_zones_refilled: bool | None = None
+    minimum_direct_plane_area_um2: PositiveCount | None = None
+    direct_plane_areas_twice_nm2: dict[str, NonNegativeCount] = Field(default_factory=dict)
+    direct_plane_contours: tuple[ThermalPlaneContour, ...] = ()
     shared_plane_pads: tuple[Reference, ...] | None = None
     plane_peers: tuple[ThermalPlanePeerObservation, ...] = ()
     connected_via_count: NonNegativeCount
@@ -287,6 +310,27 @@ class PcbThermalViaCoverageEntry(StrictModel):
                 raise ValueError(
                     "Complete thermal-via coverage must meet direct plane requirements"
                 )
+        if self.minimum_direct_plane_area_um2 is not None:
+            expected_areas: dict[str, int] = {
+                layer.casefold(): 0 for layer in self.required_direct_plane_layers or ()
+            }
+            for item in self.direct_plane_contours:
+                if item.identity not in self.direct_plane_islands:
+                    raise ValueError(
+                        "Thermal plane contour must belong to a directly touched island"
+                    )
+                layer = item.identity.layer.casefold()
+                if layer in expected_areas:
+                    expected_areas[layer] = max(
+                        expected_areas[layer], filled_island_area_twice_nm2(item.contour) or 0
+                    )
+            if self.direct_plane_areas_twice_nm2 != expected_areas:
+                raise ValueError("Thermal plane areas must match retained contours")
+            if self.status == "COMPLETE" and any(
+                area < 2 * self.minimum_direct_plane_area_um2 * 1_000_000
+                for area in expected_areas.values()
+            ):
+                raise ValueError("Complete thermal-via coverage must meet direct plane area limits")
         if self.shared_plane_pads is not None:
             if tuple(item.pad for item in self.plane_peers) != self.shared_plane_pads:
                 raise ValueError("Thermal-via plane peer evidence must match authored pads")

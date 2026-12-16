@@ -11,6 +11,7 @@ from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_observations import PcbViaObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_filled_island_area import filled_island_area_twice_nm2
 from .pcb_pad_net_comparison import schematic_pad_net_assignments
 from .pcb_thermal_via_dimensions import DimensionFailure, thermal_via_dimension_failure
 from .pcb_thermal_via_models import (
@@ -19,6 +20,7 @@ from .pcb_thermal_via_models import (
     PcbThermalViaMap,
     PcbThermalViaObservation,
     PcbThermalViaRequirement,
+    ThermalPlaneContour,
 )
 from .pcb_thermal_via_shared_plane import shared_plane_peers
 from .pcb_thermal_via_spread import (
@@ -192,11 +194,11 @@ def evaluate_pcb_thermal_via_requirement(
             f"{requirement.pad} connected via centers violate the authored "
             f"{requirement.minimum_via_spacing_um} um spacing limit."
         )
+    zones = {(zone.uuid.casefold(), zone.layer.casefold()): zone for zone in snapshot.zones}
     direct_plane_islands = ()
     if requirement.required_direct_plane_layers is not None:
         if not snapshot.zones_refilled:
             issues.append("Direct thermal-plane coverage requires refilled native copper zones.")
-        zones = {(zone.uuid.casefold(), zone.layer.casefold()): zone for zone in snapshot.zones}
         if pad is not None and snapshot.zones_refilled:
             direct_plane_islands = tuple(
                 island
@@ -211,6 +213,30 @@ def evaluate_pcb_thermal_via_requirement(
                 issues.append(
                     f"{requirement.pad} does not directly touch filled {requirement.net} "
                     f"copper on required layer {layer}."
+                )
+    plane_areas: dict[str, int] = {}
+    plane_contours: list[ThermalPlaneContour] = []
+    if requirement.minimum_direct_plane_area_um2 is not None:
+        for layer in requirement.required_direct_plane_layers or ():
+            areas: list[int] = []
+            for island in direct_plane_islands:
+                if island.layer.casefold() != layer.casefold():
+                    continue
+                zone = zones.get((island.uuid.casefold(), island.layer.casefold()))
+                if zone is None:
+                    continue
+                for contour in zone.filled_islands:
+                    if contour.island_index == island.island_index:
+                        plane_contours.append(ThermalPlaneContour(identity=island, contour=contour))
+                        area = filled_island_area_twice_nm2(contour)
+                        if area is not None:
+                            areas.append(area)
+            # Each qualifying island touches the pad. Use the largest single island.
+            area = max(areas, default=0)
+            plane_areas[layer.casefold()] = area
+            if area < 2 * requirement.minimum_direct_plane_area_um2 * 1_000_000:
+                issues.append(
+                    f"{requirement.pad} has insufficient direct filled island area on {layer}."
                 )
     plane_peers = ()
     if requirement.shared_plane_pads is not None:
@@ -282,6 +308,9 @@ def evaluate_pcb_thermal_via_requirement(
         via_centroid_offset_squared=centroid_offset,
         required_direct_plane_layers=requirement.required_direct_plane_layers,
         direct_plane_islands=direct_plane_islands,
+        minimum_direct_plane_area_um2=requirement.minimum_direct_plane_area_um2,
+        direct_plane_areas_twice_nm2=plane_areas,
+        direct_plane_contours=tuple(plane_contours),
         plane_zones_refilled=snapshot.zones_refilled
         if requirement.required_direct_plane_layers is not None
         else None,

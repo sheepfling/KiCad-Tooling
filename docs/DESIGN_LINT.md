@@ -38,6 +38,9 @@ not establish the plane's area or thermal performance.
 Set `shared_plane_pads` to require each listed fitted pad to touch the same
 filled island as the target on every required layer. Matching net names alone
 cannot satisfy this check.
+Set `minimum_direct_plane_area_um2` to screen the largest directly touched
+filled island on each required layer. Hole areas are subtracted. The result
+measures the whole island, not its local neck width or thermal resistance.
 
 This rule makes no universal assumption about via counts, radius, heat flow,
 current capacity, or thermal adequacy. Projects must state the requirement from

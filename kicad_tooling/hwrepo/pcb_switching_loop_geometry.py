@@ -6,7 +6,6 @@ from collections.abc import Mapping
 
 from .pcb_connectivity_observations import (
     PcbPadConnectivityObservation,
-    PcbZoneFilledIslandObservation,
 )
 from .pcb_switching_loop_models import (
     PcbSwitchingLoopRequirement,
@@ -111,19 +110,3 @@ def loop_area_twice_nm2(
     if area_twice == 0:
         return None, ["Mapped switching-loop pad centers form a zero-area polygon"]
     return area_twice, issues
-
-
-def _ring_area_twice_nm2(ring: tuple[tuple[int, int], ...]) -> int:
-    return sum(
-        point[0] * ring[(index + 1) % len(ring)][1] - ring[(index + 1) % len(ring)][0] * point[1]
-        for index, point in enumerate(ring)
-    )
-
-
-def filled_island_area_twice_nm2(
-    island: PcbZoneFilledIslandObservation,
-) -> int | None:
-    area = abs(_ring_area_twice_nm2(island.outline_nm)) - sum(
-        abs(_ring_area_twice_nm2(hole)) for hole in island.holes_nm
-    )
-    return area if area > 0 else None

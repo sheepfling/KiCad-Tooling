@@ -7,7 +7,7 @@ from typing import Literal
 
 from .pcb_connectivity_observations import PcbPadConnectivityObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
-from .pcb_switching_loop_geometry import filled_island_area_twice_nm2
+from .pcb_filled_island_area import filled_island_area_twice_nm2
 from .pcb_switching_loop_models import (
     PcbSwitchingLoopEdge,
     PcbSwitchingLoopRequirement,

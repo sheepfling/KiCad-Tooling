@@ -49,6 +49,7 @@ def test_thermal_via_models_have_one_focused_pcb_owner() -> None:
         "PcbThermalViaObservation",
         "PcbThermalViaCoverageEntry",
         "PcbThermalViaCoverageReport",
+        "ThermalPlaneContour",
     } == definitions
     assert DesignLintPolicy.model_fields["pcb_thermal_via_map"].annotation in {
         PcbThermalViaMap | None,
