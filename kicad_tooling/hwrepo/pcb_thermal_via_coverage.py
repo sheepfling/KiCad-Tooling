@@ -143,7 +143,7 @@ def evaluate_pcb_thermal_via_requirement(
                 key=lambda item: (item.id, item.position_nm),
             )
         )
-    connected_via_count = sum(item.multiplicity for item in observations if item.counted)
+    connected_via_count = len({item.position_nm for item in observations if item.counted})
     if connected_via_count < requirement.minimum_connected_through_vias:
         issues.append(
             f"{requirement.pad} has {connected_via_count} connected through-vias within "

@@ -95,6 +95,15 @@ def test_nearby_vias_outside_the_authored_radius_are_not_counted() -> None:
     assert pcb_thermal_via_coverage_candidates(report)
 
 
+def test_coincident_native_vias_do_not_inflate_thermal_via_count() -> None:
+    observed = snapshot(connected_offsets_nm=((500000, 0),))
+    via = observed.vias[0].model_copy(update={"multiplicity": 2})
+    observed = observed.model_copy(update={"vias": (via,)})
+    report = _coverage(thermal_map(requirement(minimum=2)), observed)
+    assert report.entries[0].connected_via_count == 1
+    assert report.status == "INCOMPLETE"
+
+
 @pytest.mark.parametrize(
     ("via_kind", "start_layer", "end_layer", "expected_disposition"),
     (

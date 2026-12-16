@@ -118,8 +118,10 @@ class PcbThermalViaCoverageEntry(StrictModel):
             raise ValueError("Complete thermal-via coverage must satisfy the authored requirement")
         if self.status == "INCOMPLETE" and not self.issues:
             raise ValueError("Incomplete thermal-via coverage must explain the mismatch")
-        if self.connected_via_count != sum(item.multiplicity for item in self.vias if item.counted):
-            raise ValueError("Thermal-via count must equal the retained counted observations")
+        if self.connected_via_count != len(
+            {item.position_nm for item in self.vias if item.counted}
+        ):
+            raise ValueError("Thermal-via count must equal the distinct counted centers")
         return self
 
 

@@ -13,6 +13,8 @@ count of connected through-vias with the source-bound native PCB snapshot and
 the current schematic netlist. It reports incomplete coverage as `REVIEW` by
 default; project policy may select `block` or `off`. A matching native PCB net
 is insufficient if the current schematic assigns the pad to a different net.
+The minimum counts distinct native via centers. Coincident via records and
+their multiplicity cannot increase the count.
 
 This rule makes no universal assumption about via counts, radius, heat flow,
 current capacity, or thermal adequacy. Projects must state the requirement from
