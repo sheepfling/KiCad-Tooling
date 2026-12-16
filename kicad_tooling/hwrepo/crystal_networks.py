@@ -136,6 +136,12 @@ def _entry(
             issues.append(
                 "The two load-capacitor signal pins do not span oscillator input and output"
             )
+        for cap, net in zip(requirement.load_capacitors, capacitor_signal_nets, strict=True):
+            expected_node = input_net if cap.oscillator_node == "input" else output_net
+            if cap.oscillator_node is not None and net.casefold() != expected_node.casefold():
+                issues.append(
+                    f"{cap.reference} signal pin must connect to the oscillator {cap.oscillator_node}"
+                )
         if any(
             net.casefold() != requirement.reference_net.casefold()
             for net in capacitor_reference_nets
@@ -266,6 +272,11 @@ def _entry(
             cap.reference: cap.tolerance_basis
             for cap in requirement.load_capacitors
             if cap.tolerance_basis is not None
+        },
+        capacitor_oscillator_nodes={
+            cap.reference: cap.oscillator_node
+            for cap in requirement.load_capacitors
+            if cap.oscillator_node is not None
         },
         calculated_minimum_load_pf=(
             None if calculated_minimum is None else float(calculated_minimum)

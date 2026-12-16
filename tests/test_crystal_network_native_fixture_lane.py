@@ -65,7 +65,20 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
             == (EXPECTED_SOURCE_HASHES[case])
         )
 
-    policy = DesignLintPolicy(crystal_network_map=crystal_map())
+    mapping = crystal_map()
+    (network,) = mapping.networks
+    first, second = network.load_capacitors
+    network = network.model_copy(
+        update={
+            "load_capacitors": (
+                first.model_copy(update={"oscillator_node": "input"}),
+                second.model_copy(update={"oscillator_node": "output"}),
+            )
+        }
+    )
+    policy = DesignLintPolicy(
+        crystal_network_map=mapping.model_copy(update={"networks": (network,)})
+    )
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     root, _ = synthetic_design_lint_project(
         tmp_path,
@@ -122,6 +135,11 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
     node_fault = reports["node-fault"].crystal_network_coverage.entries[0]
     assert node_fault.status == "INCOMPLETE"
     assert node_fault.node_nets["C2.1"] == ("OSC_IN",)
+    assert node_fault.capacitor_oscillator_nodes == {"C1": "input", "C2": "output"}
+    assert any(
+        "C2 signal pin must connect to the oscillator output" in issue
+        for issue in node_fault.issues
+    )
 
     for case in FIXTURES:
         result = results[f"crystal-network-fixture/{case}"]

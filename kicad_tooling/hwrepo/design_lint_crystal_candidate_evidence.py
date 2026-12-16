@@ -64,6 +64,10 @@ def project_crystal_network_evidence(
         "basis": (entry.basis,),
         "issues": entry.issues,
     }
+    if entry.capacitor_oscillator_nodes:
+        evidence["capacitor_oscillator_nodes"] = tuple(
+            f"{ref}={node}" for ref, node in sorted(entry.capacitor_oscillator_nodes.items())
+        )
     if entry.capacitor_tolerance_percent:
         evidence["capacitor_tolerance_percent"] = tuple(
             f"{ref}={value:g}%" for ref, value in sorted(entry.capacitor_tolerance_percent.items())

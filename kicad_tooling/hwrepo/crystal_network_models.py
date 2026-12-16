@@ -28,6 +28,7 @@ class CrystalLoadCapRequirement(StrictModel):
     expected_footprint: NonEmptyText
     signal_pin: Reference
     reference_pin: Reference
+    oscillator_node: Literal["input", "output"] | None = None
     minimum_nominal_capacitance_pf: CapacitancePf
     maximum_nominal_capacitance_pf: CapacitancePf
     tolerance_percent: Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)] | None = None
@@ -116,6 +117,9 @@ class CrystalNetworkRequirement(StrictModel):
             self.load_capacitors[1].tolerance_percent is None
         ):
             raise ValueError("Both crystal load capacitor tolerances must be supplied together")
+        nodes = tuple(cap.oscillator_node for cap in self.load_capacitors)
+        if any(node is not None for node in nodes) and set(nodes) != {"input", "output"}:
+            raise ValueError("Crystal load capacitor nodes must identify input and output together")
         return self
 
 
@@ -169,6 +173,9 @@ class CrystalNetworkCoverageEntry(StrictModel):
         default_factory=dict
     )
     capacitor_tolerance_basis: Mapping[Identifier, NonEmptyText] = Field(default_factory=dict)
+    capacitor_oscillator_nodes: Mapping[Identifier, Literal["input", "output"]] = Field(
+        default_factory=dict
+    )
     issues: tuple[NonEmptyText, ...] = ()
 
 
