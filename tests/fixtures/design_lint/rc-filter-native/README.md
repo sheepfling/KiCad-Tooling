@@ -9,3 +9,6 @@ These are tooling fixtures, not a validated analog design.
 
 The custom-reference fault uses X2 for a fitted Device:C symbol on the
 filtered node and reference. Its unsupported value must retain incomplete coverage.
+
+The custom-resistor fault adds an unsupported Device:R value under reference
+X2 across the mapped resistor. The native export must retain the branch.

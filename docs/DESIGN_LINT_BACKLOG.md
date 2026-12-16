@@ -29306,6 +29306,17 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-685 — Verify custom-reference resistors in native exports
+
+The RC native lane includes a fitted Device:R under reference X2 with an
+unsupported value. Both pinned KiCad versions must retain the branch.
+
+## LINT-684 — Recognize custom-reference unknown resistors
+
+The shared unsupported-resistor inventory accepts case-insensitive native
+Device:R identity for nonstandard references. RC fault, DNP and unrelated
+controls cover the additional branch recognition.
+
 ## LINT-683 — Recognize RC capacitors by native symbol identity
 
 A fitted two-pin capacitor with a nonstandard reference is included when its

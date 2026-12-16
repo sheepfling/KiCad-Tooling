@@ -19,7 +19,10 @@ def unparsed_resistors_on_net(
         symbol = lookup_unique_casefold(observed.component_symbols, reference)
         if (
             reference.casefold() in dnp
-            or not (RESISTOR_REFERENCE_PATTERN.fullmatch(reference) or symbol == "Device:R")
+            or not (
+                RESISTOR_REFERENCE_PATTERN.fullmatch(reference)
+                or (symbol or "").casefold() == "device:r"
+            )
             or resistance_decimal_ohms(component.value) is not None
         ):
             continue

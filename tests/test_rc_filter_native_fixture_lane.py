@@ -27,6 +27,7 @@ RULE_ID = "filter.rc_corner_mismatch"
 FIXTURES = MappingProxyType(
     {
         "control": "rc-filter-native/control.kicad_sch",
+        "custom-resistor-fault": "rc-filter-native/custom-resistor-fault.kicad_sch",
         "custom-reference-fault": "rc-filter-native/custom-reference-fault.kicad_sch",
         "value-fault": "rc-filter-native/value-fault.kicad_sch",
         "split-fault": "rc-filter-native/split-fault.kicad_sch",
@@ -36,6 +37,7 @@ FIXTURES = MappingProxyType(
 EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
         "custom-reference-fault": "8aa994b9b35ab15003be368f324a38255939e9e91fdf5184f4920e2a6c4e5b96",
+        "custom-resistor-fault": "811796e0694a6300042f16238c744ac779b47327434fdae03ee7fbc7ffef9d81",
         "control": "33a94383628894231c5582b2a3d488f567b6fb4e4a64ebbe071c3a0981ce28d6",
         "value-fault": "6f33a63c714db4badb4a45003c692653236e2c23ff8a38ac1ba8ba06b61857b0",
         "split-fault": "3457aae4cefa31a77bff8979e27a44351ee2f1c8e15191a701207c857f9ec03a",
@@ -45,6 +47,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
 EXPECTED_SUBJECTS = MappingProxyType(
     {
         "control": None,
+        "custom-resistor-fault": "sensor-input: mapped first-order RC low-pass filter",
         "custom-reference-fault": "sensor-input: mapped first-order RC low-pass filter",
         "value-fault": "sensor-input: mapped first-order RC low-pass filter",
         "split-fault": "sensor-input: mapped first-order RC low-pass filter",
@@ -127,6 +130,7 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
     assert set(results) == {
         "rc-filter-fixture/native-export",
         "rc-filter-fixture/control",
+        "rc-filter-fixture/custom-resistor-fault",
         "rc-filter-fixture/custom-reference-fault",
         "rc-filter-fixture/value-fault",
         "rc-filter-fixture/split-fault",
@@ -168,6 +172,10 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
     assert unknown.unlisted_parallel_components == ("C2",)
 
     custom = reports["custom-reference-fault"].rc_filter_coverage.entries[0]
+    assert custom.status == "INCOMPLETE"
+    assert custom.unlisted_parallel_components == ("X2",)
+
+    custom = reports["custom-resistor-fault"].rc_filter_coverage.entries[0]
     assert custom.status == "INCOMPLETE"
     assert custom.unlisted_parallel_components == ("X2",)
 
