@@ -13166,6 +13166,7 @@
         "Contact counts do not prove return-current capacity, PCB copper continuity, shield termination, chassis bonding, isolation, off-board wiring, or physical connector assembly."
       ],
       "fault_fixtures": [
+        "tests.test_return_distribution_report_integrity.test_return_distribution_findings_match_coverage_on_reload",
         "tests.test_connector_shared_return_groups.test_expected_shared_connector_inventory",
         "tests.test_connector_shared_return_groups.test_different_interfaces_share_only_when_grouped",
         "tests.test_verify_connector_return_distribution.test_shared_return_across_connectors_reaches_project_gates",
@@ -13188,6 +13189,7 @@
         "tests.test_connector_return_distribution_population.test_stale_connector_map_cannot_satisfy_return_requirement"
       ],
       "valid_control_fixtures": [
+        "tests.test_return_distribution_report_integrity.test_return_distribution_findings_match_coverage_on_reload",
         "tests.test_connector_shared_return_groups.test_expected_shared_connector_inventory",
         "tests.test_connector_shared_return_groups.test_different_interfaces_share_only_when_grouped",
         "tests.test_verify_connector_return_distribution.test_shared_return_across_connectors_reaches_project_gates",

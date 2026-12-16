@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-613 — Validate return findings against retained coverage
+
+Complete reports now require one return-distribution finding per incomplete or
+out-of-range coverage entry. Reloading a report with a missing finding fails;
+ignored and disabled findings remain in the report and count toward coverage.
+Synthetic JSON round trips cover both a valid control and a removed finding.
+
 ## LINT-612 — Require distinct connectors in shared return groups
 
 Shared return groups now require distinct connector references. Duplicate

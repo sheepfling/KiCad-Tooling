@@ -113,6 +113,13 @@ def validate_source_bound_evidence(
                 expected_count = sum(entry.status != "COMPLETE" for entry in coverage.entries)
                 _require_coverage_finding_count(name, rule_id, expected_count, findings)
     distribution = connector_return_distribution
+    if findings_complete and distribution.status in {"COMPLETE", "INCOMPLETE"}:
+        _require_coverage_finding_count(
+            "Connector return-distribution",
+            "connector.return_distribution",
+            sum(entry.status in {"OUT_OF_RANGE", "INCOMPLETE"} for entry in distribution.entries),
+            findings,
+        )
     if distribution.status in {"COMPLETE", "INCOMPLETE"} and (
         connector_interface_catalog_sha256 is None
         or distribution.interface_catalog_sha256 != connector_interface_catalog_sha256
