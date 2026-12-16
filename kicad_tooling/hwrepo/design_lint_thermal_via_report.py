@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 
 from .design_lint_finding_models import DesignLintFinding
+from .design_lint_pcb_thermal_via_candidate_evidence import (
+    PcbThermalViaFindingEvidence,
+    project_pcb_thermal_via_evidence,
+)
 from .pcb_thermal_via_models import PcbThermalViaCoverageReport
 
 
@@ -12,13 +17,24 @@ def validate_thermal_via_findings(
     coverage: PcbThermalViaCoverageReport,
     findings: Sequence[DesignLintFinding],
 ) -> None:
-    """Require one finding per incomplete requirement or blocked scan."""
-    if coverage.status == "BLOCKED":
-        expected = 1
-    elif coverage.status in {"COMPLETE", "INCOMPLETE"}:
-        expected = sum(entry.status == "INCOMPLETE" for entry in coverage.entries)
-    else:
-        expected = 0
-    actual = sum(finding.rule_id == "pcb.thermal_via_coverage" for finding in findings)
+    """Require the full evidence projection for each incomplete or blocked result."""
+    sources = (
+        (PcbThermalViaFindingEvidence(coverage),)
+        if coverage.status == "BLOCKED"
+        else tuple(
+            PcbThermalViaFindingEvidence(coverage, entry)
+            for entry in coverage.entries
+            if coverage.status in {"COMPLETE", "INCOMPLETE"} and entry.status == "INCOMPLETE"
+        )
+    )
+    expected = Counter(
+        tuple(sorted(project_pcb_thermal_via_evidence(source).evidence.items()))
+        for source in sources
+    )
+    actual = Counter(
+        tuple(sorted(finding.evidence.items()))
+        for finding in findings
+        if finding.rule_id == "pcb.thermal_via_coverage"
+    )
     if actual != expected:
         raise ValueError("Thermal-via findings must match source-bound coverage rows")

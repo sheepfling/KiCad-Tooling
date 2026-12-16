@@ -172,3 +172,13 @@ def test_thermal_via_fault_control_and_policy_match_cli_and_mcp(
         )
         with pytest.raises(ValueError, match="Thermal-via findings"):
             DesignLintReport.model_validate(payload)
+
+    if expected_findings:
+        payload = mcp_payload.model_dump()
+        altered = []
+        for item in payload["findings"]:
+            if item["rule_id"] == "pcb.thermal_via_coverage":
+                item = {**item, "evidence": {**item["evidence"], "pad": ("U9.9",)}}
+            altered.append(item)
+        with pytest.raises(ValueError, match="Thermal-via findings"):
+            DesignLintReport.model_validate({**payload, "findings": tuple(altered)})
