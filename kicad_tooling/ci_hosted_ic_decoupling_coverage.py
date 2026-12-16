@@ -79,3 +79,62 @@ def verify_native_ic_decoupling_coverage(observed: NetlistContract, netlist_sha2
     ]
     if len(findings) != 1 or "electrical-type" not in findings[0].evidence["coverage_reason"][0]:
         raise ValueError("Native supply function without electrical type must request review")
+
+
+def verify_native_ic_device_coverage(observed: NetlistContract, netlist_sha256: str) -> None:
+    """Exercise opt-in IC inventory against the native multi-supply component."""
+    from .hwrepo.ic_decoupling_models import IcDecouplingDeviceExclusion
+
+    mapping = IcDecouplingMap(
+        review_all_ics=True,
+        requirements=(
+            IcDecouplingRequirement(
+                id="synthetic-u9",
+                basis="Synthetic inventory scope",
+                ic_reference="U9",
+                expected_ic_value="Synthetic IC",
+                expected_ic_symbol="Synthetic:Logic",
+                expected_ic_footprint="Synthetic:QFN",
+                power_pin="U9.1",
+                power_net="+3V3",
+                return_net="GND",
+                minimum_total_capacitance_pf=100_000,
+                capacitors=(
+                    IcDecouplingCapacitorRequirement(
+                        reference="C1",
+                        expected_symbol="Device:C",
+                        expected_footprint="Synthetic:0603",
+                        power_pin="C1.1",
+                        return_pin="C1.2",
+                    ),
+                ),
+            ),
+        ),
+    )
+    coach = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id="synthetic",
+        observed=observed,
+        netlist_sha256=netlist_sha256,
+    )
+    exclusion = IcDecouplingDeviceExclusion(
+        reference="U1",
+        expected_symbol="Lint:MultiSupplyIC",
+        expected_footprint="Synthetic:MultiSupplyIC",
+        basis="Synthetic reviewed exclusion",
+    )
+    for policy_map, count in (
+        (mapping, 1),
+        (mapping.model_copy(update={"excluded_ics": (exclusion,)}), 0),
+    ):
+        report = evaluate("synthetic", coach, DesignLintPolicy(ic_decoupling_map=policy_map))
+        findings = [
+            item
+            for item in report.findings
+            if item.rule_id == "power.ic_decoupling_pin_unreviewed"
+            and "ic_reference_review" in item.evidence
+        ]
+        if len(findings) != count or (
+            count and findings[0].evidence["ic_reference_review"] != ("U1",)
+        ):
+            raise ValueError("Native IC inventory does not match the reviewed scope")

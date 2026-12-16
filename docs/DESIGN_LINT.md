@@ -9459,6 +9459,14 @@ on recognized supply functions also request review. Unmapped ICs and
 unrecognized functions remain outside this heuristic. A supply name alone cannot
 establish a decoupling requirement.
 
+Set `review_all_ics` on the map to also review fitted numeric U/IC references
+absent from the map. Add `excluded_ics` entries with `reference`,
+`expected_symbol`, `expected_footprint`, an optional `expected_part_id`, and a
+reviewed `basis` for devices
+that do not require an external decoupling map. Exclusions reopen when the
+native identity changes or the component disappears. This inventory heuristic
+uses reference prefixes and can include non-IC components.
+
 Each capacitor may specify `retained_capacitance_fraction` between 0 and 1
 (exclusive of 0). The check multiplies its nominal value by that authored
 fraction before summing. The default is 1. Use a reviewed worst-case factor

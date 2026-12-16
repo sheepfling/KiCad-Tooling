@@ -27,7 +27,11 @@ def project_ic_decoupling_coverage_evidence(
         rule_id="power.ic_decoupling_pin_unreviewed",
         evidence={
             "ic_reference": (source.pin.reference,),
-            "power_pin": (source.pin.pin,),
+            **(
+                {"ic_reference_review": (source.pin.reference,)}
+                if source.pin.is_device
+                else {"power_pin": (source.pin.pin,)}
+            ),
             "native_function": (source.pin.function,),
             "coverage_reason": (source.pin.reason,),
             "requirement_sha256": (ic_decoupling_map_sha256(source.mapping),),
@@ -46,7 +50,7 @@ class IcDecouplingCoverageCandidate(Candidate):
             rule_id=projection.rule_id,
             subject=f"{source.pin.pin}: IC decoupling coverage",
             message=(
-                f"{source.pin.pin}: {source.pin.reason} (native function {source.pin.function}). "
+                f"{source.pin.pin}: {source.pin.reason} (native identity {source.pin.function}). "
                 "Review whether this pin needs a mapped "
                 "requirement or a reasoned exclusion. A stale exclusion also requires review. "
                 "The name alone cannot establish a decoupling requirement."

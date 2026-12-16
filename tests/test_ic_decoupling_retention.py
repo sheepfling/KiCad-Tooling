@@ -73,6 +73,8 @@ def test_default_retention_preserves_legacy_digest() -> None:
     legacy = mapping.model_dump_json(
         exclude={
             "excluded_pins": True,
+            "review_all_ics": True,
+            "excluded_ics": True,
             "requirements": {
                 0: {
                     "expected_ic_part_id": True,

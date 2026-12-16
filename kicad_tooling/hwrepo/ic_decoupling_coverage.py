@@ -19,6 +19,7 @@ class UnmappedIcSupplyPin:
     pin: str
     function: str
     reason: str = "No matching requirement or exclusion"
+    is_device: bool = False
 
 
 def unmapped_ic_decoupling_pins(
@@ -90,6 +91,47 @@ def unmapped_ic_decoupling_pins(
             if power_function_key(function) is None and power_function_key(base) is None:
                 continue
             found.append(UnmappedIcSupplyPin(reference, pin, function))
+    if mapping.review_all_ics:
+        mapped_ics = {reference.casefold() for reference in references}
+        excluded_ics = {item.reference.casefold(): item for item in mapping.excluded_ics}
+        dnp = {reference.casefold() for reference in observed.dnp_components}
+        for reference in sorted(observed.components, key=str.casefold):
+            key = reference.casefold()
+            if not re.fullmatch(r"(?:U|IC)[0-9]+", reference, re.IGNORECASE):
+                continue
+            if key in mapped_ics or key in dnp:
+                continue
+            component = lookup_unique_casefold(observed.components, reference)
+            symbol = lookup_unique_casefold(observed.component_symbols, reference)
+            exclusion = excluded_ics.get(key)
+            if exclusion is not None:
+                if (
+                    component is not None
+                    and symbol == exclusion.expected_symbol
+                    and component.footprint == exclusion.expected_footprint
+                    and (
+                        exclusion.expected_part_id is None
+                        or component.part_id == exclusion.expected_part_id
+                    )
+                ):
+                    continue
+                reason = "Reviewed IC exclusion no longer matches native identity"
+            else:
+                reason = "IC is absent from the configured decoupling map"
+            found.append(
+                UnmappedIcSupplyPin(reference, reference, symbol or "unknown", reason, True)
+            )
+        for key, exclusion in excluded_ics.items():
+            if key not in {reference.casefold() for reference in observed.components}:
+                found.append(
+                    UnmappedIcSupplyPin(
+                        exclusion.reference,
+                        exclusion.reference,
+                        "missing",
+                        "Reviewed IC exclusion has no native component",
+                        True,
+                    )
+                )
     for exclusion in mapping.excluded_pins:
         pin = exclusion.pin
         reference, _, number = pin.rpartition(".")

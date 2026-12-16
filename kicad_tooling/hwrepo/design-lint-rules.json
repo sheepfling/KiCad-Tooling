@@ -16049,25 +16049,29 @@
     },
     {
       "rule_id": "power.ic_decoupling_pin_unreviewed",
-      "title": "Named IC supply pin lacks a decoupling review decision",
+      "title": "IC decoupling inventory lacks a review decision",
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For fitted ICs named in a configured decoupling map, report missing or ambiguous pin inventory, incomplete supply metadata, stale exclusions, and recognized native power_in pins without a mapped requirement or reasoned exclusion.",
+      "predicate": "For mapped ICs, report missing or ambiguous pin inventory, incomplete supply metadata, stale exclusions, and recognized native power_in pins without a decision. An opt-in inventory review also reports fitted numeric U/IC references absent from the map or a matching device exclusion.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
-        "Only ICs already present in the project map are examined. Supply recognition is limited to supported function names and native power-input types.",
+        "Whole-device review is opt-in and uses numeric U/IC references. Supply recognition is limited to supported function names and native power-input types.",
         "A named supply pin does not establish a decoupling requirement. Review the device documentation and record a requirement or an exclusion."
       ],
       "fault_fixtures": [
+        "tests.test_ic_decoupling_device_coverage.test_unmapped_ic_inventory",
+        "tests.test_ic_decoupling_device_coverage.test_same_symbol_substitution_reopens_device_exclusion",
+        "tests.test_ic_decoupling_device_coverage.test_changed_excluded_ic_reopens_review",
         "tests.test_verify_ic_decoupling_project_minimum.test_unreviewed_supply_pin_project_policy",
         "tests.test_ic_decoupling_coverage.test_named_supply_pin_requires_review",
         "tests.test_ic_decoupling_coverage_native.test_native_ic_decoupling_coverage"
       ],
       "valid_control_fixtures": [
+        "tests.test_ic_decoupling_device_coverage.test_unmapped_ic_inventory",
         "tests.test_ic_decoupling_coverage.test_reviewed_exclusion_and_unconfigured_map_are_quiet",
         "tests.test_ic_decoupling_coverage_native.test_native_ic_decoupling_coverage",
         "tests.test_ic_decoupling_coverage_parity.test_ic_decoupling_coverage_parity"

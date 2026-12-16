@@ -308,6 +308,10 @@ def ic_decoupling_map_sha256(requirements: IcDecouplingMap) -> str:
             for index, requirement in enumerate(requirements.requirements)
         }
     }
+    if not requirements.review_all_ics:
+        excluded["review_all_ics"] = True
+    if not requirements.excluded_ics:
+        excluded["excluded_ics"] = True
     if not requirements.excluded_pins:
         excluded["excluded_pins"] = True
     for index, requirement in enumerate(requirements.requirements):
