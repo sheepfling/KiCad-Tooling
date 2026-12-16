@@ -8755,6 +8755,9 @@ When the screen passes, a separate conservative voltage check adds the total
 leakage bound times each stage's maximum resistance to its ideal DC voltage
 bound. This assumes nonnegative parallel leakage and an unloaded series chain.
 The bound can be pessimistic and does not establish transient behavior.
+For resistors with a reviewed power rating, a separate leakage-adjusted power
+check uses the conservative voltage bound squared divided by minimum resistance.
+The independent extrema can make this bound pessimistic.
 
 ```json
 {

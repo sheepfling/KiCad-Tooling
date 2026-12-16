@@ -16,6 +16,7 @@ from tests.test_capacitor_dc_balancing import (
     balanced_power_stack,
     balanced_stack,
     balanced_voltage_stack,
+    leakage_power_stack,
     leakage_screen_stack,
 )
 from tests.test_capacitor_series_sharing import series_netlist, series_spec
@@ -322,6 +323,24 @@ def test_capacitor_leakage_screen_is_replayed(
     )
     workspace.verify()
     ids = ("capacitor-series/stack/leakage-screen",)
+    checks = {check.id: check for check in report.checks}
+    assert all(checks[check_id].status == "PASS" for check_id in ids)
+    reject_omitted_electrical_checks(workspace, ids)
+
+
+def test_capacitor_leakage_power_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    spec, observed = leakage_power_stack(2.586)
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec,
+        netlist_xml=contract_netlist_xml(observed),
+        output_name="leakage-power-replay",
+    )
+    workspace.verify()
+    ids = ("capacitor-series/stack/upper/leakage-adjusted-power",)
     checks = {check.id: check for check in report.checks}
     assert all(checks[check_id].status == "PASS" for check_id in ids)
     reject_omitted_electrical_checks(workspace, ids)

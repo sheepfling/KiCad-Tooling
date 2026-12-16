@@ -79,3 +79,49 @@ def leakage_adjusted_voltage_checks(
             )
         )
     return tuple(checks)
+
+
+def leakage_adjusted_power_checks(
+    group: SeriesCapacitorSharing, applicable: bool
+) -> tuple[ElectricalCheck, ...]:
+    screen = group.leakage_screen
+    if screen is None:
+        return ()
+    checks: list[ElectricalCheck] = []
+    for resistor in group.dc_balancing:
+        if resistor.allowable_power_w is None or resistor.maximum_power_utilization is None:
+            continue
+        check_id = f"capacitor-series/{group.id}/{resistor.requirement_id}/leakage-adjusted-power"
+        if not applicable:
+            checks.append(
+                ElectricalCheck(
+                    id=check_id,
+                    status="NOT_APPLICABLE",
+                    detail="Leakage screen or native topology differs.",
+                )
+            )
+            continue
+        voltage = balance_voltage_bound(group, resistor) + exact_measure(
+            screen.maximum_total_leakage_a
+        ) * exact_measure(resistor.maximum_ohms)
+        power = voltage**2 / exact_measure(resistor.minimum_ohms)
+        limit = exact_measure(resistor.allowable_power_w) * exact_measure(
+            resistor.maximum_power_utilization
+        )
+        try:
+            display = float(power)
+        except OverflowError:
+            display = float("inf")
+        checks.append(
+            ElectricalCheck(
+                id=check_id,
+                status="PASS" if power <= limit else "FAIL",
+                detail=(
+                    f"Conservative leakage-adjusted power for {resistor.reference} is {display:.6g} W. "
+                    f"Rating basis: {resistor.power_rating_basis}. This bound uses minimum resistance."
+                ),
+                observed=display if isfinite(display) else None,
+                unit="W",
+            )
+        )
+    return tuple(checks)
