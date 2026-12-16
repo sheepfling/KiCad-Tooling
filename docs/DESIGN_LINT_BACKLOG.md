@@ -794,7 +794,10 @@ standalone parity work when it closes a demonstrated feature regression.
   unsupported pin classes, and REVIEW/BLOCK/OFF/exact-ignore policy. The
   focused rule plus `rule_gate_integrity` selector passed **123 tests** with
   **9,631 deselected**. Both exact native Docker cases passed on KiCad 10.0.0
-  and 10.0.5. Hosted tagged acceptance is pending; the predicate and default
+  and 10.0.5. Hosted tag `v0.5.3rc1393` passed in GitHub Actions run **#1869**:
+  scope resolution, the focused prerelease gate, and installed-wheel
+  verification against a separate public project checkout passed. Package and
+  preview jobs were skipped under prerelease policy. The predicate and default
   are unchanged.
 - **LINT-528 local gate acceptance passed (2026-12-15) — Carry mixed-open
   generic component peer review through project gates.** The existing
@@ -28549,7 +28552,10 @@ acceptance threads while new lint features proceed:
   rule plus `rule_gate_integrity` selector passed **123 tests** with **9,631
   deselected**. The exact native fault/control fixture passed in Docker for
   KiCad 10.0.0 and 10.0.5. Ruff, formatting, Rumdl, Markdown checks, and
-  `git diff --check` passed. Hosted tagged acceptance is pending.
+  `git diff --check` passed. Hosted tag `v0.5.3rc1393` passed in GitHub Actions
+  run **#1869**, including the focused prerelease gate and installed-wheel
+  verification against a separate public project checkout. Package and preview
+  jobs were skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="component.generic_peer_pin_assignment_outlier")`
   with `design_lint` and `component_lint`; set `KICAD_TEMPLATE_ROOT` to the
