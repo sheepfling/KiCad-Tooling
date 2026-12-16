@@ -267,6 +267,20 @@ class PcbThermalViaCoverageReport(StrictModel):
 
     @model_validator(mode="after")
     def source_bound_when_scanned(self) -> PcbThermalViaCoverageReport:
+        if self.status in {"COMPLETE", "INCOMPLETE"}:
+            if not self.entries:
+                raise ValueError("Scanned thermal-via coverage requires authored entries")
+            if len({entry.id.casefold() for entry in self.entries}) != len(self.entries):
+                raise ValueError("Thermal-via coverage requirement IDs must be unique")
+            if len({entry.pad.casefold() for entry in self.entries}) != len(self.entries):
+                raise ValueError("Thermal-via coverage pads must be unique")
+            expected_status = (
+                "COMPLETE"
+                if all(entry.status == "COMPLETE" for entry in self.entries)
+                else "INCOMPLETE"
+            )
+            if self.status != expected_status:
+                raise ValueError("Thermal-via coverage status must match its entries")
         if self.status in {"COMPLETE", "INCOMPLETE"} and any(
             item is None
             for item in (

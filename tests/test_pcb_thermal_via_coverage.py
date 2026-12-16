@@ -399,3 +399,15 @@ def test_thermal_via_centroid_cannot_pass_without_counted_centers() -> None:
     report = _coverage(thermal_map(req), snapshot(connected_offsets_nm=()))
     assert report.status == "INCOMPLETE"
     assert report.entries[0].via_centroid_offset_squared is None
+
+
+def test_thermal_via_report_cannot_hide_or_duplicate_incomplete_entries() -> None:
+    report = _coverage(thermal_map(requirement(minimum=3)), snapshot())
+    payload = report.model_dump()
+    for changes in (
+        {"status": "COMPLETE"},
+        {"entries": ()},
+        {"entries": (*payload["entries"], *payload["entries"])},
+    ):
+        with pytest.raises(ValidationError, match="thermal-via|Thermal-via"):
+            type(report).model_validate({**payload, **changes})
