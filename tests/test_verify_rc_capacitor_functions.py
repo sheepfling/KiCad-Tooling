@@ -30,6 +30,7 @@ def test_capacitor_functions_reach_project_gates(tmp_path, gate) -> None:
         update={
             "expected_capacitor_signal_function": "+",
             "expected_capacitor_reference_function": "-",
+            "expected_capacitor_part_id": "CAP-SYNTHETIC",
         }
     )
     policy = (contract.design_lint or DesignLintPolicy()).model_copy(
@@ -49,4 +50,6 @@ def test_capacitor_functions_reach_project_gates(tmp_path, gate) -> None:
     finding = next(f for f in report.findings if f.rule_id == "filter.rc_corner_mismatch")
     assert finding.evidence["expected_capacitor_functions"] == ("+", "-")
     assert finding.evidence["observed_capacitor_functions"] == ("-", "+")
+    assert finding.evidence["expected_capacitor_part_id"] == ("CAP-SYNTHETIC",)
+    assert finding.evidence["observed_capacitor_part_id"] == ("unknown",)
     assert report.rc_filter_coverage.netlist_sha256 == report.netlist_sha256

@@ -216,9 +216,11 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
             netlist.write_text(
                 "<export><components>"
                 '<comp ref="R1"><value>1k</value>'
+                '<fields><field name="PART_ID">RES-SYNTHETIC</field></fields>'
                 "<footprint>Synthetic:0603</footprint>"
                 '<libsource lib="Device" part="R"/></comp>'
                 f'<comp ref="C1"><value>{capacitor_value}</value>'
+                '<fields><field name="PART_ID">CAP-SYNTHETIC</field></fields>'
                 "<footprint>Synthetic:0603</footprint>"
                 '<libsource lib="Device" part="C"/></comp>'
                 "</components><libparts>"
@@ -290,6 +292,8 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                             "dc_gain_basis": "Synthetic gain window",
                             "expected_capacitor_signal_function": "1",
                             "expected_capacitor_reference_function": "2",
+                            "expected_resistor_part_id": "RES-SYNTHETIC",
+                            "expected_capacitor_part_id": "CAP-SYNTHETIC",
                         }
                     ),
                 )
@@ -344,5 +348,6 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
             )
 
 
+@pytest.mark.component_lint
 def test_rc_filter_map_parity() -> None:
     run_mcp_parity(_DesignLintMcpParityAnalogCases, "_case_test_rc_filter_map_parity")
