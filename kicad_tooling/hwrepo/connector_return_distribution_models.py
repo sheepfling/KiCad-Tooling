@@ -101,7 +101,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
     shared_return_nets: tuple[NetName, ...] = ()
     return_peer_connectors: tuple[Identifier, ...] = ()
     minimum_connected_return_pins: NonNegativeCount | None = None
-    signal_to_return_ratio: ElectricalPositive | None = None
+    signal_to_return_ratio: Annotated[float, Field(ge=0, allow_inf_nan=False)] | None = None
     minimum_signal_pin_count: Annotated[int, Field(ge=1)]
     maximum_signal_to_return_ratio: ElectricalPositive
     basis: NonEmptyText

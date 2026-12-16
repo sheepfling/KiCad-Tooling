@@ -56,3 +56,22 @@ def test_stale_connector_map_cannot_satisfy_return_requirement() -> None:
     assert entry.status == "INCOMPLETE"
     assert "current native netlist" in entry.issues[0]
     assert not entry.connected_return_pins
+
+
+def test_return_only_interface_is_below_signal_scope() -> None:
+    roles = ("return", "return")
+    observed = observed_link(roles)
+    coverage = connector_coverage(roles, observed=observed)
+    scan = scan_connector_return_distribution_map(
+        distribution_map(minimum_signal_pin_count=1), coverage, "e" * 64, observed
+    )
+    (entry,) = scan.entries
+    assert entry.status == "BELOW_SCOPE"
+    assert entry.signal_to_return_ratio == 0
+    report = lint_report(
+        roles,
+        policy=DesignLintPolicy(
+            connector_return_distribution_map=distribution_map(minimum_signal_pin_count=1)
+        ),
+    )
+    assert not any(item.rule_id == "connector.return_distribution" for item in report.findings)
