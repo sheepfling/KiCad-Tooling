@@ -17,6 +17,20 @@ def open_contact_checks(
 ) -> tuple[ElectricalCheck, ...]:
     """Evaluate only reviewed scenarios; no failure tolerance is inferred."""
     checks: list[ElectricalCheck] = []
+    if group.require_all_single_open_scenarios:
+        covered = {scenario.open_contact_id.casefold() for scenario in group.open_contact_scenarios}
+        missing = sorted(contact.id for contact in contacts if contact.id.casefold() not in covered)
+        checks.append(
+            ElectricalCheck(
+                id=f"{base}/single-open-coverage",
+                status="FAIL" if missing else "PASS",
+                detail=(
+                    f"Missing reviewed single-open scenarios for {', '.join(missing)}."
+                    if missing
+                    else "Every group contact has a reviewed single-open scenario."
+                ),
+            )
+        )
     for scenario in sorted(
         group.open_contact_scenarios, key=lambda item: item.open_contact_id.casefold()
     ):

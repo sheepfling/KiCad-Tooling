@@ -54,3 +54,22 @@ def test_single_open_rejects_invalid_membership(scenarios):
         ConnectorContactGroupCurrentLimit.model_validate(
             {**group.model_dump(), "open_contact_scenarios": scenarios}
         )
+
+
+@pytest.mark.parametrize("complete,expected", ((False, "FAIL"), (True, "PASS")))
+def test_required_single_open_coverage(complete, expected):
+    entry = _requirement(1.4)
+    scenarios = (scenario("a", "b", 0.8),)
+    if complete:
+        scenarios += (scenario("b", "a", 0.8),)
+    group = entry.current_groups[0].model_copy(
+        update={
+            "require_all_single_open_scenarios": True,
+            "open_contact_scenarios": scenarios,
+        }
+    )
+    entry = entry.model_copy(update={"current_groups": (group,)})
+    checks = {check.id: check for check in contact_group_checks(entry, {"a", "b"}, "test")}
+    assert checks["test/group-bank/single-open-coverage"].status == expected
+    if not complete:
+        assert "b" in checks["test/group-bank/single-open-coverage"].detail

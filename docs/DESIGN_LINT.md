@@ -8952,6 +8952,8 @@ compares the surviving currents and the group allowance against the scenario
 demand. A reduced demand requires a reviewed operating or load-shedding basis.
 Only explicitly listed scenarios are checked. The result does not establish
 that the circuit maintains operation after a contact opens.
+Set `require_all_single_open_scenarios` to `true` to require a scenario for
+every group contact. Missing scenarios then fail the coverage check.
 
 This contract does not calculate contact rating, derating, current sharing,
 wire or cable limits, PCB track/plane/via capacity, physical continuity, or

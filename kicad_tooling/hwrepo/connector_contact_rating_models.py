@@ -61,13 +61,16 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
     parallel_current_basis: NonEmptyText | None = None
     parallel_allocation: ConnectorCurrentAllocation | None = None
     open_contact_scenarios: tuple[ConnectorOpenContactScenario, ...] = ()
+    require_all_single_open_scenarios: bool = False
 
     @model_validator(mode="after")
     def unique_contacts(self) -> ConnectorContactGroupCurrentLimit:
         if (self.required_parallel_current_a is None) != (self.parallel_current_basis is None):
             raise ValueError("Parallel current and its reviewed basis must be supplied together")
         if (
-            self.parallel_allocation is not None or self.open_contact_scenarios
+            self.parallel_allocation is not None
+            or self.open_contact_scenarios
+            or self.require_all_single_open_scenarios
         ) and self.required_parallel_current_a is None:
             raise ValueError("Parallel allocation requires an authored parallel demand")
         if self.parallel_allocation is not None:
