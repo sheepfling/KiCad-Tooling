@@ -8708,6 +8708,11 @@ compares maximum capacitance times voltage change divided by minimum ramp
 time, plus concurrent load, against the source-current allowance. Record the
 capacitance, ramp and source bases. The check does not model nonlinear ramps,
 source current limiting or startup dynamics.
+The optional `hold_up_envelope` compares required duration with the ideal
+constant-current discharge time from minimum initial voltage to the final
+threshold using minimum effective capacitance and maximum load. Record the
+capacitance, load and voltage bases. ESR, leakage, conversion losses and
+constant-power loads require separate reviewed analysis.
 
 ```json
 {
