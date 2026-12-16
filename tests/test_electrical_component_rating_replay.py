@@ -21,7 +21,12 @@ from tests.test_capacitor_dc_balancing import (
     leakage_voltage_stack,
     short_resistor_stack,
 )
-from tests.test_capacitor_series_sharing import series_netlist, series_spec, single_short_stack
+from tests.test_capacitor_series_sharing import (
+    initial_voltage_stack,
+    series_netlist,
+    series_spec,
+    single_short_stack,
+)
 from tests.test_component_charging_envelope import charging
 from tests.test_component_constant_power_hold_up import constant_power
 from tests.test_component_hold_up import hold_up
@@ -402,6 +407,24 @@ def test_single_short_resistor_is_replayed(
         "capacitor-series/stack/upper/single-short-resistor-voltage",
         "capacitor-series/stack/upper/single-short-resistor-power",
     )
+    checks = {check.id: check for check in report.checks}
+    assert all(checks[check_id].status == "PASS" for check_id in ids)
+    reject_omitted_electrical_checks(workspace, ids)
+
+
+def test_capacitor_initial_voltage_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    spec, observed = initial_voltage_stack(21)
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec,
+        netlist_xml=contract_netlist_xml(observed),
+        output_name="initial-voltage-replay",
+    )
+    workspace.verify()
+    ids = ("capacitor-series/stack/upper/initial-voltage-bound",)
     checks = {check.id: check for check in report.checks}
     assert all(checks[check_id].status == "PASS" for check_id in ids)
     reject_omitted_electrical_checks(workspace, ids)

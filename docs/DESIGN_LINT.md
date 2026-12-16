@@ -8766,6 +8766,12 @@ shorts. This steady fault bound excludes surge energy and fault transients.
 If balancing resistor ratings are provided, the same fault checks the full
 stack voltage and its squared value divided by minimum resistance against
 the surviving resistor's voltage and power limits.
+Optional initial voltage bounds and a basis on every stack member enable a
+conservative positive voltage-increase calculation. It adds the maximum
+initial member voltage to its worst capacitive share of the increase from
+the minimum initial stack voltage. This assumes a monotonic increase, ideal
+capacitors and no midpoint loads. It excludes discharge, reverse voltage,
+resistive redistribution and transient overshoot.
 
 ```json
 {

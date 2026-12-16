@@ -90,6 +90,40 @@ def test_single_short_requires_exactly_two_members():
         )
 
 
+def initial_voltage_stack(rating):
+    spec = series_spec(24)
+    group = spec.series_sharing[0]
+    members = tuple(
+        member.model_copy(
+            update={
+                "initial_voltage_min_v": 4,
+                "initial_voltage_max_v": 6,
+                "initial_voltage_basis": "Synthetic precharge range",
+            }
+        )
+        for member in group.members
+    )
+    group = group.model_copy(update={"members": members})
+    requirements = tuple(
+        item.model_copy(update={"rated_working_voltage_v": rating}) for item in spec.requirements
+    )
+    return spec.model_copy(
+        update={"series_sharing": (group,), "requirements": requirements}
+    ), series_netlist()
+
+
+@pytest.mark.parametrize(("rating", "expected"), ((21, "PASS"), (20, "FAIL")))
+def test_initial_voltage_bounds_include_precharge(rating, expected):
+    spec, observed = initial_voltage_stack(rating)
+    check = next(
+        c
+        for c in component_voltage_rating_checks(spec, observed)
+        if c.id == "capacitor-series/stack/upper/initial-voltage-bound"
+    )
+    assert check.status == expected
+    assert check.observed == pytest.approx(6 + 16 * 2 / 3)
+
+
 @pytest.mark.parametrize(("voltage", "expected"), ((19.2, "PASS"), (24, "FAIL")))
 def test_series_worst_case_uses_unequal_capacitance_bounds(voltage, expected):
     checks = {

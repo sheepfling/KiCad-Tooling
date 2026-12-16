@@ -31,11 +31,27 @@ class SeriesCapacitorMember(StrictModel):
     minimum_capacitance_f: ElectricalPositive
     maximum_capacitance_f: ElectricalPositive
     basis: NonEmptyText
+    initial_voltage_min_v: NonNegativeMeasure | None = None
+    initial_voltage_max_v: NonNegativeMeasure | None = None
+    initial_voltage_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def ordered_bounds(self) -> "SeriesCapacitorMember":
         if self.minimum_capacitance_f > self.maximum_capacitance_f:
             raise ValueError("Minimum capacitance cannot exceed maximum capacitance")
+        initial = (
+            self.initial_voltage_min_v,
+            self.initial_voltage_max_v,
+            self.initial_voltage_basis,
+        )
+        if any(value is not None for value in initial) and any(value is None for value in initial):
+            raise ValueError("Initial voltage requires minimum, maximum and basis")
+        if (
+            self.initial_voltage_min_v is not None
+            and self.initial_voltage_max_v is not None
+            and self.initial_voltage_min_v > self.initial_voltage_max_v
+        ):
+            raise ValueError("Initial voltage minimum cannot exceed maximum")
         return self
 
 
@@ -53,6 +69,16 @@ class SeriesCapacitorSharing(StrictModel):
     @model_validator(mode="after")
     def unique_members(self) -> "SeriesCapacitorSharing":
         ids = [member.requirement_id.casefold() for member in self.members]
+        initial = [member.initial_voltage_max_v for member in self.members]
+        if any(value is not None for value in initial):
+            if any(value is None for value in initial):
+                raise ValueError("Initial voltage review requires every stack member")
+            from .rating_utilization import exact_measure
+
+            if sum(exact_measure(value) for value in initial if value is not None) > exact_measure(
+                self.maximum_stack_voltage_v
+            ):
+                raise ValueError("Initial voltage bounds exceed maximum stack voltage")
         if self.single_short_fault_basis is not None and len(self.members) != 2:
             raise ValueError("Single-short voltage review requires exactly two capacitors")
         if self.leakage_screen is not None:

@@ -365,5 +365,44 @@ def verify_capacitor_balancing(
             resistor_voltage_status=resistor_voltage.status,
             power_status=power.status,
         )
+    for case, voltage, expected in (("control", 12.8, "PASS"), ("fault", 20, "FAIL")):
+        precharged = tuple(
+            member.model_copy(
+                update={
+                    "initial_voltage_min_v": 2,
+                    "initial_voltage_max_v": 3,
+                    "initial_voltage_basis": "Synthetic precharge range",
+                }
+            )
+            for member in members
+        )
+        group = SeriesCapacitorSharing(
+            id="stack",
+            members=precharged,
+            maximum_stack_voltage_v=voltage,
+            basis="Synthetic stack",
+            dc_balancing=resistors,
+        )
+        checks = component_voltage_rating_checks(
+            ComponentVoltageRatingAnalysis(
+                basis="Synthetic precharge", requirements=requirements, series_sharing=(group,)
+            ),
+            observed,
+        )
+        bound = next(
+            c for c in checks if c.id == "capacitor-series/stack/upper/initial-voltage-bound"
+        )
+        if bound.status != expected:
+            raise ValueError("Native precharged voltage bound differs")
+        log.event(
+            f"capacitor-initial-voltage-fixture/{case}",
+            "PASS",
+            project=context.project,
+            kicad_version=context.config.kicad_version,
+            image=context.pinned,
+            fixture_sha256=fixture_hash,
+            normalized_netlist_sha256=normalized,
+            bound_status=bound.status,
+        )
     if digest(fixture) != fixture_hash:
         raise ValueError("Native balancing fixture changed during export")

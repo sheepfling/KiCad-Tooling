@@ -8,6 +8,7 @@ from .capacitor_dc_balancing import (
     balancing_voltage_checks,
     dc_balancing_checks,
 )
+from .capacitor_initial_voltage import initial_voltage_checks
 from .capacitor_leakage_screen import (
     leakage_adjusted_power_checks,
     leakage_adjusted_resistor_voltage_checks,
@@ -47,6 +48,7 @@ def series_sharing_checks(
             members_verified = members_verified and balancing_evidence_matches(group, observed)
         checks.extend(single_short_voltage_checks(group, by_id, unbranched and members_verified))
         checks.extend(single_short_resistor_checks(group, unbranched and members_verified))
+        checks.extend(initial_voltage_checks(group, by_id, unbranched and members_verified))
         checks.append(
             ElectricalCheck(
                 id=f"capacitor-series/{group.id}/topology",
