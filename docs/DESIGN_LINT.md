@@ -9199,7 +9199,10 @@ exact `Device:R` parts of at most 1 ohm directly across the endpoint nets
 or across any contiguous span of mapped elements.
 It defaults to false and avoids duplicate findings for explicitly forbidden
 references. It requires two assigned native pins numbered 1 and 2. Unknown
-values, custom symbols and multi-part bypass chains are outside this check.
+values and custom symbols are outside this check. Set
+`low_resistance_bypass_max_parts` to 2 or 3 to also review simple resistor
+chains with total resistance at most 1 ohm. The default is 1. Chains may use
+intermediate nets; paths through mapped components are excluded.
 Neither check establishes conduction through a part.
 
 The map checks exact symbol and footprint identity, native pin inventory,

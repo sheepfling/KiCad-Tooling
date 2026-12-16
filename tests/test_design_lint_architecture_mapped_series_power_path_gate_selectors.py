@@ -14,6 +14,8 @@ TAG_PATH = "tests/test_lint_tag_selection_mapped_power_path.py"
 IDENTITY_PATH = "tests/test_verify_power_path_element_identity.py"
 BYPASS_PATH = "tests/test_verify_power_path_forbidden_bypass.py"
 BYPASS_PARITY = "tests/test_design_lint_mcp_parity_power_forbidden_bypass.py"
+CHAIN_PATH = "tests/test_verify_power_path_resistive_chains.py"
+CHAIN_PARITY = "tests/test_design_lint_mcp_parity_power_resistive_chains.py"
 RESISTIVE_PATH = "tests/test_verify_power_path_resistive_bypass.py"
 RESISTIVE_PARITY = "tests/test_design_lint_mcp_parity_power_resistive_bypass.py"
 PARITY_PATH = "tests/test_design_lint_mcp_parity_power_element_identity.py"
@@ -41,6 +43,8 @@ def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> 
             BYPASS_PARITY,
             RESISTIVE_PATH,
             RESISTIVE_PARITY,
+            CHAIN_PATH,
+            CHAIN_PARITY,
         ),
     )
     assert result.returncode == 0, result.stdout + result.stderr
@@ -63,6 +67,8 @@ def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> 
             "open-element]"
         ),
         f"{TAG_PATH}::test_mapped_power_path_tag_requires_its_native_fixture",
+        f"{CHAIN_PATH}::test_resistive_chain_reaches_project_gates[two-part-check_all]",
+        f"{CHAIN_PARITY}::test_resistive_chain_matches_between_cli_and_mcp[two-part]",
         f"{RESISTIVE_PATH}::test_resistive_bypass_reaches_project_gates[low-resistance-check_all]",
         f"{RESISTIVE_PARITY}::test_resistive_bypass_matches_between_cli_and_mcp[low-resistance]",
         f"{BYPASS_PATH}::test_forbidden_bypass_reaches_project_gates[fitted-bypass-check_all]",

@@ -28805,6 +28805,17 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-556 — Review bounded chains of low-resistance bypass parts
+
+- **Change:** Opt-in power-path review can search simple chains of up to three
+  fitted exact `Device:R` parts with total resistance at most 1 ohm. The default
+  remains one part. Named mapped elements are excluded from alternate paths.
+- **Limits:** Unknown values, custom symbols, other component types and longer
+  chains are outside scope. A chain is a topology review, not proof of conduction.
+- **Verification:** Synthetic threshold, length, DNP and unknown-value controls,
+  project gates and CLI/MCP parity. The native lane checks a synthetic
+  post-export two-part mutation of an exported control.
+
 ## LINT-555 — Check bridges spanning multiple intermediate stages
 
 - **Change:** Both named and opt-in resistive bridge checks consider every

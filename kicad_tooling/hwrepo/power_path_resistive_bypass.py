@@ -2,6 +2,7 @@
 
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathRequirement
+from .power_path_resistive_chains import low_resistance_chains
 from .power_path_topology import mapped_power_spans
 from .resistor_paths import direct_resistors
 
@@ -22,18 +23,29 @@ def low_resistance_bypass_issues(
             *path.forbidden_bypass_references,
         )
     }
-    issues: list[str] = []
-    for resistor in direct_resistors(observed, include_zero_ohm=True, include_device_r_symbol=True):
-        if (
-            resistor.reference.casefold() in excluded
-            or observed.component_symbols.get(resistor.reference) != "Device:R"
-            or set(observed.component_pin_numbers.get(resistor.reference, ())) != {"1", "2"}
-            or resistor.resistance_ohms > 1.0
-            or frozenset((resistor.first_net, resistor.second_net)) not in spans
-        ):
-            continue
-        issues.append(
-            f"{resistor.reference} is a {resistor.resistance_ohms:g} ohm resistor "
-            f"across {resistor.first_net} and {resistor.second_net}; review possible series-path bypass"
+    eligible = tuple(
+        resistor
+        for resistor in direct_resistors(
+            observed, include_zero_ohm=True, include_device_r_symbol=True
         )
+        if resistor.reference.casefold() not in excluded
+        and observed.component_symbols.get(resistor.reference) == "Device:R"
+        and set(observed.component_pin_numbers.get(resistor.reference, ())) == {"1", "2"}
+        and resistor.resistance_ohms <= 1.0
+    )
+    issues: list[str] = []
+    for first, second in sorted(tuple(sorted(span)) for span in spans):
+        for chain in low_resistance_chains(
+            eligible, first, second, path.low_resistance_bypass_max_parts
+        ):
+            if len(chain.references) == 1:
+                issues.append(
+                    f"{chain.references[0]} is a {chain.resistance_ohms:g} ohm resistor "
+                    f"across {first} and {second}; review possible series-path bypass"
+                )
+            else:
+                issues.append(
+                    f"{' → '.join(chain.references)} is a {chain.resistance_ohms:g} ohm resistor chain "
+                    f"across {first} and {second}; review possible series-path bypass"
+                )
     return issues

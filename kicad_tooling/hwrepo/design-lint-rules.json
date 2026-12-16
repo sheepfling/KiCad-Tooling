@@ -15834,6 +15834,9 @@
         "The map is not a current-direction or power-source inference. Switching devices, multi-pin protection networks, alternate assembly states, and direct same-net paths need separate explicit requirements."
       ],
       "fault_fixtures": [
+        "tests.test_power_path_resistive_chains.test_bounded_resistive_chain",
+        "tests.test_verify_power_path_resistive_chains.test_resistive_chain_reaches_project_gates",
+        "tests.test_design_lint_mcp_parity_power_resistive_chains.test_resistive_chain_matches_between_cli_and_mcp",
         "tests.test_power_path_resistive_bypass.test_low_resistance_bypass_requires_opt_in",
         "tests.test_verify_power_path_resistive_bypass.test_resistive_bypass_reaches_project_gates",
         "tests.test_design_lint_mcp_parity_power_resistive_bypass.test_resistive_bypass_matches_between_cli_and_mcp",
@@ -15862,6 +15865,9 @@
         "tests.test_verify_mapped_series_power_path.test_populated_identity_and_ordering_faults_remain_visible"
       ],
       "valid_control_fixtures": [
+        "tests.test_power_path_resistive_chains.test_bounded_resistive_chain",
+        "tests.test_verify_power_path_resistive_chains.test_resistive_chain_reaches_project_gates",
+        "tests.test_design_lint_mcp_parity_power_resistive_chains.test_resistive_chain_matches_between_cli_and_mcp",
         "tests.test_power_path_resistive_bypass.test_low_resistance_bypass_requires_opt_in",
         "tests.test_verify_power_path_resistive_bypass.test_resistive_bypass_reaches_project_gates",
         "tests.test_design_lint_mcp_parity_power_resistive_bypass.test_resistive_bypass_matches_between_cli_and_mcp",
@@ -15895,6 +15901,7 @@
         "KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/power_path_resistive_chains.py#low_resistance_chains",
         "kicad_tooling/hwrepo/power_path_topology.py#mapped_power_spans",
         "kicad_tooling/hwrepo/power_path_resistive_bypass.py#low_resistance_bypass_issues",
         "kicad_tooling/hwrepo/power_path_models.py#PowerPathElementRequirement",
