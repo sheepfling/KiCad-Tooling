@@ -151,3 +151,28 @@ def test_common_return_requirement_reaches_project_gates(tmp_path, gate, split):
     assert all(
         len(e.return_net_memberships) == 1 for e in report.connector_return_distribution.entries
     )
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize("split", (False, True), ids=("shared", "split"))
+def test_shared_return_across_connectors_reaches_project_gates(tmp_path, gate, split):
+    root = create_project(
+        tmp_path / "repository",
+        maximum_ratio=2.0,
+        split_return=split,
+        minimum_connected_return_pins=1,
+        require_common_return_net=True,
+        require_shared_return_net=True,
+    )
+    report = _gate_report(gate, root, f"shared-{gate}-{split}")
+    findings = tuple(f for f in report.findings if f.rule_id == "connector.return_distribution")
+    assert len(findings) == (3 if split else 0)
+    for finding in findings:
+        assert finding.evidence["return_peer_connectors"] == ("J1", "J2", "J3")
+        assert finding.evidence["shared_return_nets"] == ()
+    if not split:
+        assert all(
+            entry.shared_return_nets == ("BOARD_GND",)
+            for entry in report.connector_return_distribution.entries
+        )

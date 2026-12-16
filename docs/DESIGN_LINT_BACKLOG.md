@@ -28805,6 +28805,16 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-566 — Require shared returns across mapped connectors
+
+- **Change:** Optionally require one qualifying return net across every
+  in-scope instance of an authored interface. Report the peer connectors and
+  shared nets. This requires the common-net option and a positive minimum.
+- **Limits:** Fewer than two in-scope connectors leaves review incomplete.
+  The check compares schematic net assignments, not copper or off-board bonds.
+- **Verification:** Shared and split synthetic connector groups exercise both
+  project gates and retain source-bound evidence.
+
 ## LINT-565 — Require a common net for a configured return minimum
 
 - **Change:** Optionally require the connected-return minimum on one exact

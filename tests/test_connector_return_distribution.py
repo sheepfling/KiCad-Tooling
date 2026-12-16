@@ -6,7 +6,10 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.connector_peer_pin_models import ConnectorPinRole
-from kicad_tooling.hwrepo.connector_return_distribution_models import ConnectorReturnDistributionMap
+from kicad_tooling.hwrepo.connector_return_distribution_models import (
+    ConnectorReturnDistributionMap,
+    ConnectorReturnDistributionRequirement,
+)
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate, text_report
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
@@ -435,3 +438,24 @@ def test_common_return_minimum_is_per_net(shared: bool) -> None:
     if not shared:
         finding = next(f for f in report.findings if f.rule_id == "connector.return_distribution")
         assert finding.evidence["require_common_return_net"] == ("true",)
+
+
+@pytest.mark.parametrize("common", (False, True))
+def test_shared_return_requires_common_review(common: bool) -> None:
+    values = {
+        "id": "synthetic",
+        "interface_id": "synthetic-link",
+        "minimum_signal_pin_count": 1,
+        "maximum_signal_to_return_ratio": 2.0,
+        "minimum_connected_return_pins": 1,
+        "require_common_return_net": common,
+        "require_shared_return_net": True,
+        "basis": "Synthetic shared return requirement",
+    }
+    if common:
+        assert ConnectorReturnDistributionRequirement.model_validate(
+            values
+        ).require_shared_return_net
+    else:
+        with pytest.raises(ValidationError, match="requires common return net review"):
+            ConnectorReturnDistributionRequirement.model_validate(values)

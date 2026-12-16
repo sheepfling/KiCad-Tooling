@@ -4450,6 +4450,9 @@ return contacts have exactly one assigned schematic net. Intentionally open
 contacts do not count. Set `allowed_return_nets` alongside a positive minimum
 to count only contacts on one of the exact named nets. Set
 `require_common_return_net` to require the minimum on one single net.
+Set `require_shared_return_net` as well to require a qualifying net common to
+all in-scope connector instances of that interface. At least two complete
+in-scope instances are required; a single instance leaves review incomplete.
 This does not establish continuity to a board reference.
 Without a configured threshold, coverage
 is `NOT_REQUESTED`.

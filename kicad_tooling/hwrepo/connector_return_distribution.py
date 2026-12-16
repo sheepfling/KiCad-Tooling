@@ -38,6 +38,7 @@ def _incomplete_entry(
         minimum_connected_return_pins=requirement.minimum_connected_return_pins,
         allowed_return_nets=requirement.allowed_return_nets,
         require_common_return_net=requirement.require_common_return_net,
+        require_shared_return_net=requirement.require_shared_return_net,
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,
         maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
         basis=requirement.basis,
@@ -104,6 +105,7 @@ def _entry(
             minimum_connected_return_pins=requirement.minimum_connected_return_pins,
             allowed_return_nets=requirement.allowed_return_nets,
             require_common_return_net=requirement.require_common_return_net,
+            require_shared_return_net=requirement.require_shared_return_net,
             minimum_signal_pin_count=requirement.minimum_signal_pin_count,
             maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
             basis=requirement.basis,
@@ -155,6 +157,7 @@ def _entry(
         required_return_pin_count=required_count,
         connected_return_pins=tuple(sorted(connected_returns)),
         require_common_return_net=requirement.require_common_return_net,
+        require_shared_return_net=requirement.require_shared_return_net,
         return_net_memberships={
             net: tuple(sorted(pins)) for net, pins in sorted(returns_by_net.items())
         }
@@ -212,11 +215,60 @@ def scan_connector_return_distribution_map(
                 )
             )
             continue
-        entries.extend(_entry(requirement, connector) for connector in matching)
+        group = tuple(_entry(requirement, connector) for connector in matching)
+        entries.extend(_shared_returns(requirement, group))
 
     return ConnectorReturnDistributionCoverageReport(
         status="INCOMPLETE" if any(item.status == "INCOMPLETE" for item in entries) else "COMPLETE",
         netlist_sha256=netlist_sha256,
         interface_catalog_sha256=connector_coverage.interface_catalog_sha256,
         entries=tuple(entries),
+    )
+
+
+def _shared_returns(
+    requirement: ConnectorReturnDistributionRequirement,
+    entries: tuple[ConnectorReturnDistributionEntry, ...],
+) -> tuple[ConnectorReturnDistributionEntry, ...]:
+    """Require a qualifying net shared by every in-scope instance of this interface."""
+    if not requirement.require_shared_return_net:
+        return entries
+    active = tuple(entry for entry in entries if entry.status != "BELOW_SCOPE")
+    if not active:
+        return entries
+    minimum = requirement.minimum_connected_return_pins
+    assert minimum is not None and minimum > 0
+    qualifying = [
+        {
+            net
+            for net, pins in entry.return_net_memberships.items()
+            if len(pins) >= minimum
+            and (not requirement.allowed_return_nets or net in requirement.allowed_return_nets)
+        }
+        for entry in active
+    ]
+    common = qualifying[0].intersection(*qualifying[1:])
+    incomplete = len(active) < 2 or any(entry.status == "INCOMPLETE" for entry in active)
+    peers = tuple(
+        sorted(entry.connector_reference for entry in active if entry.connector_reference)
+    )
+    return tuple(
+        entry.model_copy(
+            update={
+                "status": (
+                    "INCOMPLETE" if incomplete else "OUT_OF_RANGE" if not common else entry.status
+                ),
+                "shared_return_nets": tuple(sorted(common)) if not incomplete else (),
+                "return_peer_connectors": peers,
+                "issues": (
+                    *entry.issues,
+                    "Shared return review requires at least two complete in-scope connectors",
+                )
+                if incomplete
+                else entry.issues,
+            }
+        )
+        if entry.status != "BELOW_SCOPE"
+        else entry
+        for entry in entries
     )

@@ -36,7 +36,11 @@ def return_distribution_candidates(
                         "The explicitly role-classified interface is outside its project-authored "
                         "signal-to-return contact threshold or lacks complete role evidence. "
                         "Review the pin allocation and any configured connected-return minimum; "
-                        "this ratio does not require returns to share a net."
+                        + (
+                            "review the required shared return across connector instances."
+                            if entry.require_shared_return_net
+                            else "this ratio does not require returns to share a net."
+                        )
                     ),
                 )
             )
