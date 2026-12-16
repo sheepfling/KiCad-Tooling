@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo.project_models import ProjectTestContract
 from kicad_tooling.verify import verify
 from tests.electrical_contract_consistency_support import electrical_analysis_contract
 from tests.electrical_parity_support import contract_netlist_xml
+from tests.test_capacitor_dc_balancing import leakage_voltage_stack
 from tests.test_capacitor_series_sharing import series_netlist, series_spec
 from tests.test_verify_authored_pin_connectivity_gate import ELECTRICAL_PATH
 from tests.test_verify_authored_pin_connectivity_gate import (
@@ -32,7 +33,14 @@ pytestmark = [
 
 
 @pytest.mark.parametrize(
-    "case,expected", (("control", "PASS"), ("voltage", "FAIL"), ("branch", "FAIL"))
+    "case,expected",
+    (
+        ("control", "PASS"),
+        ("voltage", "FAIL"),
+        ("branch", "FAIL"),
+        ("leakage-control", "PASS"),
+        ("leakage-fault", "FAIL"),
+    ),
 )
 def test_series_stack_reaches_electrical_gate(
     request: pytest.FixtureRequest, case: str, expected: str
@@ -42,6 +50,9 @@ def test_series_stack_reaches_electrical_gate(
     test_contract = read_model(test_path, ProjectTestContract)
     write_model(test_path, test_contract.model_copy(update={"design_lint": None}))
     spec = series_spec(24 if case == "voltage" else 19.2)
+    observed = series_netlist()
+    if case in ("leakage-control", "leakage-fault"):
+        spec, observed = leakage_voltage_stack(16.08 if case == "leakage-control" else 16.07)
     na = AnalysisNotApplicable(mode="not_applicable", reason="Outside synthetic stack review.")
     contract = electrical_analysis_contract(
         grounding=na,
@@ -51,7 +62,6 @@ def test_series_stack_reaches_electrical_gate(
         test_access=na,
     ).model_copy(update={"project_id": "controller"})
     write_model(root / ELECTRICAL_PATH, contract)
-    observed = series_netlist()
     if case == "branch":
         observed = observed.model_copy(
             update={"nets": {**observed.nets, "MID": ("C1.2", "C2.1", "R1.1")}}
@@ -96,7 +106,9 @@ def test_series_stack_reaches_electrical_gate(
         root / ELECTRICAL_PATH
     )
     check_id = (
-        "capacitor-series/stack/topology"
+        "capacitor-series/stack/upper/leakage-adjusted-resistor-voltage"
+        if case.startswith("leakage-")
+        else "capacitor-series/stack/topology"
         if case == "branch"
         else "capacitor-series/stack/upper/voltage"
     )
