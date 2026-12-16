@@ -6876,6 +6876,10 @@ measurements for each capacitor.
 Set `pad_distance_mode` to `single` to require exactly one distinct native
 center for each mapped pad number. Missing or ambiguous centers leave the
 candidate incomplete. Coincident physical pads share one recorded center.
+The native snapshot groups physical pads by reference and number. Its copper
+membership is the union for that number, so `nearest` and `farthest` cannot
+prove that every physical pad is connected. Even `single` cannot distinguish
+coincident pads. Review individual pad copper and native DRC where that matters.
 
 Add exact component pad numbers, footprints, nets, and any reviewed distance
 limits to the project's `design_lint` policy. This example uses synthetic

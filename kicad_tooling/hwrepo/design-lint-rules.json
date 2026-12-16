@@ -13267,14 +13267,15 @@
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "review",
-      "evidence_adapter": "Project-authored IC and capacitor pad mapping compared with source-bound KiCad 10 pcbnew geometry/connectivity snapshot schema 10",
-      "predicate": "For each explicitly mapped IC supply/return pin pair, compare fitted exact-footprint capacitor pin pairs on the declared supply and return nets, verify native copper connectivity to the IC pins, and measure Euclidean center-to-center distance from IC supply pad to capacitor supply pad. When configured, also measure from the capacitor return-pad center to the nearest via listed in that pad's native copper-connectivity component. Apply only authored maximum distances and the any/all candidate policy.",
+      "evidence_adapter": "Project-authored IC and capacitor pad mapping compared with source-bound KiCad 10 pcbnew geometry/connectivity snapshot schema 17",
+      "predicate": "For each explicitly mapped IC supply/return pin pair, compare fitted exact-footprint capacitor pin pairs on the declared supply and return nets and verify native copper connectivity by pad number. Measure supply and return center distances using the selected nearest, farthest, or single-center policy. Apply authored individual and combined pad-distance limits, optional nearest connected return-via distance, and the any/all candidate policy.",
       "supported_kicad_versions": [
         "KiCad 10 native pcbnew API; each configured project's exact version and digest-pinned image are checked"
       ],
       "limitations": [
         "Only exact project-mapped IC and capacitor pins are checked. The rule does not infer decoupling components or power-pin roles from values, references, net names, or footprints.",
-        "The Euclidean supply-pad and optional return-via center distances do not model the complete supply/return loop, plane reference, trace inductance, capacitor value or bias derating, resonance, or transient performance.",
+        "The Euclidean pad and optional return-via center distances do not model the complete supply/return loop, plane reference, trace inductance, capacitor value or bias derating, resonance, or transient performance.",
+        "Native copper membership is grouped by pad number; multiple physical pads sharing that number cannot be individually proven connected by this screen.",
         "A passing configured threshold is only a project-selected placement screen. It is not a universal limit and does not prove electrical adequacy or manufacturing quality."
       ],
       "fault_fixtures": [
