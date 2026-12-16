@@ -28805,6 +28805,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-589 — Compare signal-divider limits with exact arithmetic
+
+Nominal and tolerance decisions now compare decimal input values as rational
+numbers, including exact inclusive limits. Adjacent representable target
+bounds are tested as faults. Report values remain floating point for display.
+
 ## LINT-588 — Verify crystal load networks against native exports
 
 The mapped crystal rule now has source-hash-pinned native control, capacitor

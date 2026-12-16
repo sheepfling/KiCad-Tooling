@@ -19,8 +19,6 @@ from .signal_divider_models import (
     SignalDividerRequirement,
 )
 from .voltage_divider_math import (
-    divider_tap_fraction,
-    divider_tolerance_voltage_range,
     loaded_divider_exact_range,
 )
 
@@ -197,20 +195,26 @@ def evaluate_signal_divider_requirement(
     calculation_valid = True
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
-            fraction = divider_tap_fraction(
+            nominal_low, nominal_high = loaded_divider_exact_range(
+                requirement.minimum_source_voltage_v,
+                requirement.maximum_source_voltage_v,
                 nominal_values[requirement.upper_resistor.reference],
                 nominal_values[requirement.lower_resistor.reference],
+                0,
+                0,
+                0,
+                0,
             )
-            calculated_minimum = requirement.minimum_source_voltage_v * fraction
-            calculated_maximum = requirement.maximum_source_voltage_v * fraction
+            calculated_minimum = float(nominal_low)
+            calculated_maximum = float(nominal_high)
         except (OverflowError, ValueError):
             calculation_valid = False
         else:
             if not (math.isfinite(calculated_minimum) and math.isfinite(calculated_maximum)):
                 calculation_valid = False
             elif requirement.input_current is None and (
-                calculated_minimum < requirement.minimum_input_voltage_v
-                or calculated_maximum > requirement.maximum_input_voltage_v
+                nominal_low < Fraction(str(requirement.minimum_input_voltage_v))
+                or nominal_high > Fraction(str(requirement.maximum_input_voltage_v))
             ):
                 issues.append(
                     f"Calculated nominal input range {calculated_minimum:g}–"
@@ -220,22 +224,29 @@ def evaluate_signal_divider_requirement(
                 )
             if tolerance_percents:
                 try:
-                    calculated_tolerance_minimum, calculated_tolerance_maximum = (
-                        divider_tolerance_voltage_range(
-                            requirement.minimum_source_voltage_v,
-                            requirement.maximum_source_voltage_v,
-                            nominal_values[requirement.upper_resistor.reference],
-                            nominal_values[requirement.lower_resistor.reference],
-                            tolerance_percents[requirement.upper_resistor.reference],
-                            tolerance_percents[requirement.lower_resistor.reference],
-                        )
+                    tolerance_low, tolerance_high = loaded_divider_exact_range(
+                        requirement.minimum_source_voltage_v,
+                        requirement.maximum_source_voltage_v,
+                        nominal_values[requirement.upper_resistor.reference],
+                        nominal_values[requirement.lower_resistor.reference],
+                        tolerance_percents[requirement.upper_resistor.reference],
+                        tolerance_percents[requirement.lower_resistor.reference],
+                        0,
+                        0,
                     )
+                    calculated_tolerance_minimum = float(tolerance_low)
+                    calculated_tolerance_maximum = float(tolerance_high)
+                    if not (
+                        math.isfinite(calculated_tolerance_minimum)
+                        and math.isfinite(calculated_tolerance_maximum)
+                    ):
+                        raise ValueError("Nonfinite divider tolerance result")
                 except (KeyError, OverflowError, ValueError):
                     calculation_valid = False
                 else:
                     if requirement.input_current is None and (
-                        calculated_tolerance_minimum < requirement.minimum_input_voltage_v
-                        or calculated_tolerance_maximum > requirement.maximum_input_voltage_v
+                        tolerance_low < Fraction(str(requirement.minimum_input_voltage_v))
+                        or tolerance_high > Fraction(str(requirement.maximum_input_voltage_v))
                     ):
                         issues.append(
                             "Calculated worst-case tolerance input range "

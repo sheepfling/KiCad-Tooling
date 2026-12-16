@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 from pydantic import ValidationError
 
@@ -99,7 +101,7 @@ def test_authored_tolerance_bounds_keep_a_valid_input_range_inside_target() -> N
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
-def test_tolerance_range_at_exact_authored_boundaries_is_inclusive() -> None:
+def test_tolerance_range_with_outward_rounded_authored_bounds_is_inclusive() -> None:
     specification = signal_divider_map(tolerance_percents=(5.0, 5.0))
     requirement = specification.dividers[0]
     minimum, maximum = divider_tolerance_voltage_range(
@@ -112,8 +114,8 @@ def test_tolerance_range_at_exact_authored_boundaries_is_inclusive() -> None:
     )
     bounded_requirement = requirement.model_copy(
         update={
-            "minimum_input_voltage_v": minimum,
-            "maximum_input_voltage_v": maximum,
+            "minimum_input_voltage_v": math.nextafter(minimum, -math.inf),
+            "maximum_input_voltage_v": math.nextafter(maximum, math.inf),
         }
     )
     bounded_map = specification.model_copy(update={"dividers": (bounded_requirement,)})

@@ -132,17 +132,25 @@ def divider_tolerance_voltage_range(
     if not 0 < top_tolerance_percent < 100 or not 0 < bottom_tolerance_percent < 100:
         raise ValueError("Divider resistor tolerances must be between 0% and 100%")
 
-    top_tolerance = top_tolerance_percent / 100
-    bottom_tolerance = bottom_tolerance_percent / 100
-    top_minimum = top_resistance_ohms * (1 - top_tolerance)
-    top_maximum = top_resistance_ohms * (1 + top_tolerance)
-    bottom_minimum = bottom_resistance_ohms * (1 - bottom_tolerance)
-    bottom_maximum = bottom_resistance_ohms * (1 + bottom_tolerance)
-    minimum = source_minimum_v * divider_tap_fraction(top_maximum, bottom_minimum)
-    maximum = source_maximum_v * divider_tap_fraction(top_minimum, bottom_maximum)
-    if not math.isfinite(minimum) or not math.isfinite(maximum):
+    minimum, maximum = loaded_divider_exact_range(
+        source_minimum_v,
+        source_maximum_v,
+        top_resistance_ohms,
+        bottom_resistance_ohms,
+        top_tolerance_percent,
+        bottom_tolerance_percent,
+        0,
+        0,
+    )
+    try:
+        bounds = float(minimum), float(maximum)
+    except OverflowError as exc:
+        raise ValueError(
+            "Divider tolerance voltage range exceeds the supported numeric range"
+        ) from exc
+    if not all(math.isfinite(value) for value in bounds):
         raise ValueError("Divider tolerance voltage range exceeds the supported numeric range")
-    return minimum, maximum
+    return bounds
 
 
 def feedback_tolerance_voltage_range(
