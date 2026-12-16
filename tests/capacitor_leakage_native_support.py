@@ -16,6 +16,9 @@ def assert_capacitor_leakage_events(events, balancing, version, image):
         assert row["leakage_status"] == expected
         assert row["adjusted_status"] == ("FAIL" if expected == "PASS" else "NOT_APPLICABLE")
         assert row["power_status"] == ("PASS" if expected == "PASS" else "NOT_APPLICABLE")
+        assert row["resistor_voltage_status"] == (
+            "PASS" if expected == "PASS" else "NOT_APPLICABLE"
+        )
         assert (
             row["fixture_sha256"]
             == balancing["capacitor-balancing-fixture/control"]["fixture_sha256"]

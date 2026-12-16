@@ -255,6 +255,9 @@ def verify_capacitor_balancing(
                 "allowable_power_w": 2.586,
                 "maximum_power_utilization": 1,
                 "power_rating_basis": "Synthetic power rating",
+                "allowable_voltage_v": 16.08,
+                "maximum_voltage_utilization": 1,
+                "voltage_rating_basis": "Synthetic voltage rating",
             }
         )
         group = SeriesCapacitorSharing(
@@ -292,6 +295,13 @@ def verify_capacitor_balancing(
         )
         if power.status != ("PASS" if expected == "PASS" else "NOT_APPLICABLE"):
             raise ValueError("Native leakage-adjusted power bound differs")
+        resistor_voltage = next(
+            c
+            for c in checks
+            if c.id == "capacitor-series/stack/upper/leakage-adjusted-resistor-voltage"
+        )
+        if resistor_voltage.status != ("PASS" if expected == "PASS" else "NOT_APPLICABLE"):
+            raise ValueError("Native leakage-adjusted resistor voltage bound differs")
         log.event(
             f"capacitor-leakage-screen-fixture/{case}",
             "PASS",
@@ -303,6 +313,7 @@ def verify_capacitor_balancing(
             leakage_status=screen.status,
             adjusted_status=adjusted.status,
             power_status=power.status,
+            resistor_voltage_status=resistor_voltage.status,
         )
     if digest(fixture) != fixture_hash:
         raise ValueError("Native balancing fixture changed during export")

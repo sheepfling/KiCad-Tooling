@@ -10,6 +10,7 @@ from .capacitor_dc_balancing import (
 )
 from .capacitor_leakage_screen import (
     leakage_adjusted_power_checks,
+    leakage_adjusted_resistor_voltage_checks,
     leakage_adjusted_voltage_checks,
     leakage_screen_check,
 )
@@ -65,6 +66,7 @@ def series_sharing_checks(
         checks.extend(balancing_voltage_checks(group, dc_applicable))
         checks.extend(leakage_adjusted_voltage_checks(group, by_id, dc_applicable))
         checks.extend(leakage_adjusted_power_checks(group, dc_applicable))
+        checks.extend(leakage_adjusted_resistor_voltage_checks(group, dc_applicable))
         for member in group.members:
             check_id = f"capacitor-series/{group.id}/{member.requirement_id}/voltage"
             if not unbranched or not members_verified:

@@ -221,3 +221,29 @@ def test_leakage_adjusted_power_uses_voltage_and_resistance_bounds(allowance, ex
     check = next(c for c in checks if c.id == "capacitor-series/stack/upper/leakage-adjusted-power")
     assert check.status == expected
     assert check.observed == pytest.approx(16.08**2 / 100)
+
+
+def leakage_voltage_stack(allowance):
+    spec, observed = leakage_screen_stack(0.0004)
+    group = spec.series_sharing[0]
+    upper = group.dc_balancing[0].model_copy(
+        update={
+            "allowable_voltage_v": allowance,
+            "maximum_voltage_utilization": 1,
+            "voltage_rating_basis": "Synthetic voltage rating",
+        }
+    )
+    group = group.model_copy(update={"dc_balancing": (upper, group.dc_balancing[1])})
+    return spec.model_copy(update={"series_sharing": (group,)}), observed
+
+
+@pytest.mark.parametrize(("allowance", "expected"), ((16.08, "PASS"), (16.07, "FAIL")))
+def test_leakage_adjusted_resistor_voltage(allowance, expected):
+    spec, observed = leakage_voltage_stack(allowance)
+    check = next(
+        c
+        for c in component_voltage_rating_checks(spec, observed)
+        if c.id == "capacitor-series/stack/upper/leakage-adjusted-resistor-voltage"
+    )
+    assert check.status == expected
+    assert check.observed == pytest.approx(16.08)

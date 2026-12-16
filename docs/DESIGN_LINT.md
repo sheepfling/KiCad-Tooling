@@ -8758,6 +8758,8 @@ The bound can be pessimistic and does not establish transient behavior.
 For resistors with a reviewed power rating, a separate leakage-adjusted power
 check uses the conservative voltage bound squared divided by minimum resistance.
 The independent extrema can make this bound pessimistic.
+For resistors with a reviewed working-voltage rating, the same conservative
+leakage-adjusted voltage bound is checked against the resistor's limit.
 
 ```json
 {
