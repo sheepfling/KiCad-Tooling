@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-680 — Compare LED current envelopes as exact ratios
+
+The mapped ideal DC LED current calculation compares rational values before
+converting to report floats. A resistance difference beyond the previous
+decimal context precision still triggers an out-of-range result. The synthetic
+control and native lane retain the existing model assumptions.
+
 ## LINT-679 — Exercise unknown crystal bridges in native exports
 
 The synthetic fitted bridge has an unsupported capacitance value. Both pinned

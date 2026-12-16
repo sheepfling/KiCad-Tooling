@@ -31,7 +31,12 @@ def test_led_nominal_resistance_bound_before_rounding(value: str, status: str) -
 
 
 @pytest.mark.parametrize(
-    ("value", "status"), (("1k", "MATCHED"), ("1000.00000000000001R", "OUT_OF_RANGE"))
+    ("value", "status"),
+    (
+        ("1k", "MATCHED"),
+        ("1000.00000000000001R", "OUT_OF_RANGE"),
+        ("1000." + "0" * 65 + "1R", "OUT_OF_RANGE"),
+    ),
 )
 def test_led_current_window_compares_before_rounding(value: str, status: str) -> None:
     mapping = led_current_map()

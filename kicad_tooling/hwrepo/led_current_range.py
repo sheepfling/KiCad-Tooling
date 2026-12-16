@@ -5,7 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from decimal import Decimal, DecimalException, localcontext
+from decimal import Decimal
+from fractions import Fraction
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_source_identity import component_identity_issues
@@ -251,31 +252,30 @@ def evaluate_led_current_requirement(
     current_maximum: float | None = None
     if exact_resistance is not None and measured is not None and not incomplete:
         try:
-            with localcontext() as context:
-                context.prec = 50
-                tolerance = Decimal(str(requirement.resistor.maximum_tolerance_percent)) / 100
-                resistance_minimum = exact_resistance * (1 - tolerance)
-                resistance_maximum = exact_resistance * (1 + tolerance)
-                minimum = max(
-                    Decimal(0),
-                    (
-                        Decimal(str(requirement.minimum_source_voltage_v))
-                        - Decimal(str(requirement.maximum_forward_voltage_v))
-                    )
-                    / resistance_maximum
-                    * 1000,
+            tolerance = Fraction(str(requirement.resistor.maximum_tolerance_percent)) / 100
+            resistance = Fraction(exact_resistance)
+            resistance_minimum = resistance * (1 - tolerance)
+            resistance_maximum = resistance * (1 + tolerance)
+            minimum = max(
+                Fraction(0),
+                (
+                    Fraction(str(requirement.minimum_source_voltage_v))
+                    - Fraction(str(requirement.maximum_forward_voltage_v))
                 )
-                maximum = max(
-                    Decimal(0),
-                    (
-                        Decimal(str(requirement.maximum_source_voltage_v))
-                        - Decimal(str(requirement.minimum_forward_voltage_v))
-                    )
-                    / resistance_minimum
-                    * 1000,
+                / resistance_maximum
+                * 1000,
+            )
+            maximum = max(
+                Fraction(0),
+                (
+                    Fraction(str(requirement.maximum_source_voltage_v))
+                    - Fraction(str(requirement.minimum_forward_voltage_v))
                 )
+                / resistance_minimum
+                * 1000,
+            )
             current_minimum, current_maximum = float(minimum), float(maximum)
-        except (DecimalException, OverflowError, ZeroDivisionError):
+        except (OverflowError, ZeroDivisionError):
             issues.append("Calculated LED current envelope is not finite")
             incomplete = True
         else:
@@ -284,9 +284,9 @@ def evaluate_led_current_requirement(
                 incomplete = True
                 current_minimum = None
                 current_maximum = None
-            elif minimum < Decimal(str(requirement.minimum_target_current_ma)) or maximum > Decimal(
-                str(requirement.maximum_target_current_ma)
-            ):
+            elif minimum < Fraction(
+                str(requirement.minimum_target_current_ma)
+            ) or maximum > Fraction(str(requirement.maximum_target_current_ma)):
                 issues.append(
                     f"Calculated LED current envelope {current_minimum:g}–{current_maximum:g} mA "
                     "is outside the authored target "
