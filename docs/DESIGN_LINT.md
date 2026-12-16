@@ -9472,6 +9472,12 @@ to the stated operating envelope. A non-default combined retention fraction
 cannot be used with separate bounds. Each factor must be greater than zero
 and at most one. The basis should identify the part data and conditions.
 
+A mapped capacitor may specify `expected_power_function` and
+`expected_return_function` to bind its native pin functions to the reviewed
+orientation. A missing or changed function prevents the total from being
+assessed. This checks authored pin labels and assignments, which must be
+verified against the part datasheet.
+
 The requirement may specify `expected_power_function` to compare the exact
 native function of its mapped IC supply pin. Missing or changed functions
 prevent the capacitance comparison.

@@ -30,6 +30,8 @@ class IcDecouplingCapacitorRequirement(StrictModel):
     capacitance_bounds: IcCapacitanceBounds | None = None
     expected_part_id: Identifier | None = None
     voltage_envelope: IcCapacitorVoltageEnvelope | None = None
+    expected_power_function: NonEmptyText | None = None
+    expected_return_function: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def pins_belong_to_capacitor(self) -> IcDecouplingCapacitorRequirement:

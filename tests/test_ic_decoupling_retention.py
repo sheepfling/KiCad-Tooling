@@ -83,6 +83,8 @@ def test_default_retention_preserves_legacy_digest() -> None:
                             "capacitance_bounds",
                             "expected_part_id",
                             "voltage_envelope",
+                            "expected_power_function",
+                            "expected_return_function",
                         }
                     },
                 }

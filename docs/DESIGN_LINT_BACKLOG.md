@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-640 — Check reviewed capacitor pin orientation
+
+Optional native power-side and return-side function constraints detect a
+reversed or renamed mapped capacitor. Missing functions also require review.
+Synthetic, CLI/MCP and pinned native controls exercise the orientation.
+Unset constraints preserve the earlier map digest.
+
 ## LINT-639 — Bind mapped IC supply functions
 
 An optional expected native pin function prevents a renamed or missing IC

@@ -195,6 +195,16 @@ def review_ic_decoupling_requirement(
                 exact=True,
             )
         )
+        for pin, expected_function in (
+            (capacitor.power_pin, capacitor.expected_power_function),
+            (capacitor.return_pin, capacitor.expected_return_function),
+        ):
+            if expected_function is not None:
+                function = lookup_unique_casefold(observed.pin_functions, pin)
+                if function != expected_function:
+                    capacitor_issues.append(
+                        f"{pin} function is {function or 'missing'}; expected {expected_function}"
+                    )
         for pin, expected_type in (
             (capacitor.power_pin, "passive"),
             (capacitor.return_pin, "passive"),
@@ -313,4 +323,8 @@ def ic_decoupling_map_sha256(requirements: IcDecouplingMap) -> str:
                 fields.add("expected_part_id")
             if cap.voltage_envelope is None:
                 fields.add("voltage_envelope")
+            if cap.expected_power_function is None:
+                fields.add("expected_power_function")
+            if cap.expected_return_function is None:
+                fields.add("expected_return_function")
     return hashlib.sha256(requirements.model_dump_json(exclude=excluded).encode()).hexdigest()

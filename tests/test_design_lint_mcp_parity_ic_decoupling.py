@@ -401,6 +401,51 @@ class _DesignLintMcpParityIcDecouplingCases(McpParityHarness):
                 if fault:
                     self.assertIn("U1.1 function", str(findings[0].evidence))
 
+            for power_function, return_function, fault in (("1", "2", False), ("2", "1", True)):
+                cap = capacitor.model_copy(
+                    update={
+                        "expected_power_function": power_function,
+                        "expected_return_function": return_function,
+                    }
+                )
+                mapped = requirement.model_copy(update={"capacitors": (cap,)})
+                write_model(
+                    contract_path,
+                    contract.model_copy(
+                        update={
+                            "design_lint": DesignLintPolicy(
+                                ic_decoupling_map=mapping.model_copy(
+                                    update={"requirements": (mapped,)}
+                                )
+                            )
+                        }
+                    ),
+                )
+                write_netlist("200nF")
+                cli = await self.cli(
+                    "kicad_tooling.design_lint",
+                    DesignLintReport,
+                    "--project",
+                    "controller",
+                    "--native-summary",
+                    str(native),
+                    expected_exit=1,
+                )
+                mcp = await self.call(
+                    client,
+                    "inspect_design_lint",
+                    DesignLintReport,
+                    {
+                        "project_id": "controller",
+                        "native_summary": native.relative_to(self.root).as_posix(),
+                    },
+                )
+                self.assertEqual(cli, mcp)
+                findings = [item for item in mcp.findings if item.rule_id == RULE_ID]
+                self.assertEqual(len(findings), int(fault))
+                if fault:
+                    self.assertIn("C1.1 function", str(findings[0].evidence))
+
 
 def test_ic_decoupling_review_matches_between_cli_and_mcp() -> None:
     run_mcp_parity(

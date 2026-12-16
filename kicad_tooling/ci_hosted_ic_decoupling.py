@@ -181,6 +181,25 @@ def verify_native_capacitor_identity(
     if len(findings) != 1 or "U1 PART_ID" not in str(findings[0].evidence):
         raise ValueError("Native IC part substitution did not produce identity review")
 
+    for power_function, return_function, fault in (("1", "2", False), ("2", "1", True)):
+        cap = requirement.capacitors[0].model_copy(
+            update={
+                "expected_power_function": power_function,
+                "expected_return_function": return_function,
+            }
+        )
+        mapped = requirement.model_copy(update={"capacitors": (cap,)})
+        report = evaluate(
+            project_id,
+            coach,
+            DesignLintPolicy(ic_decoupling_map=IcDecouplingMap(requirements=(mapped,))),
+        )
+        findings = [item for item in report.findings if item.rule_id == RULE_ID]
+        if len(findings) != int(fault) or (
+            fault and "C1.1 function" not in str(findings[0].evidence)
+        ):
+            raise ValueError("Native capacitor pin functions differ from the reviewed orientation")
+
     for stress, fault in ((5.0, False), (5.01, True)):
         envelope = IcCapacitorVoltageEnvelope(
             rated_working_voltage_v=10,
