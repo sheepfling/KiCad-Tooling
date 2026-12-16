@@ -29306,6 +29306,11 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-651 — Verify RC capacitor functions at project gates
+
+Both project gates preserve the expected and observed terminal functions and
+bind the finding to the current native netlist digest.
+
 ## LINT-650 — Verify RC capacitor functions in native exports
 
 Synthetic source-hashed polarized RC fixtures preserve matching and reversed
