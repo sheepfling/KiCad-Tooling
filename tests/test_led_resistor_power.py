@@ -111,3 +111,50 @@ def test_evaluated_power_evidence_cannot_omit_calculation() -> None:
     payload["calculated_resistor_power_maximum_w"] = None
     with pytest.raises(ValidationError, match="requires calculated evidence"):
         type(entry).model_validate(payload)
+
+
+@pytest.mark.parametrize(
+    ("source", "low", "high", "expected"),
+    ((4, 1, 3, 0.004), (4, 0.5, 1, 0.003), (4, 3, 4, 0.003), (1, 2, 3, 0)),
+)
+def test_led_device_power_includes_interior_peak(source, low, high, expected) -> None:
+    from fractions import Fraction
+
+    from kicad_tooling.hwrepo.led_resistor_power import led_device_power_maximum
+
+    assert float(led_device_power_maximum(source, low, high, Fraction(1000), 0)) == pytest.approx(
+        expected
+    )
+
+
+@pytest.mark.parametrize(("allowance", "status"), ((0.01, "MATCHED"), (0.001, "OUT_OF_RANGE")))
+def test_led_device_power_limit_is_independent(allowance: float, status: str) -> None:
+    from kicad_tooling.hwrepo.led_resistor_power import LedPowerLimit
+
+    mapping = led_current_map()
+    (item,) = mapping.leds
+    limit = LedPowerLimit(
+        allowable_w=allowance, maximum_utilization_fraction=0.8, basis="Synthetic LED rating"
+    )
+    mapping = mapping.model_copy(
+        update={"leds": (item.model_copy(update={"led_power_limit": limit}),)}
+    )
+    (entry,) = scan_led_current_map(mapping, led_current_netlist(), "a" * 64)
+    assert entry.status == status
+    assert entry.calculated_led_power_maximum_w == pytest.approx(1.8 * 1.5 / (470 * 0.95))
+    assert entry.calculated_resistor_power_maximum_w is None
+    result = evaluate(
+        "synthetic-led",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-led",
+            observed=led_current_netlist(),
+            netlist_sha256="a" * 64,
+        ),
+        DesignLintPolicy(led_current_map=mapping),
+    )
+    if status == "OUT_OF_RANGE":
+        finding = next(
+            f for f in result.findings if f.rule_id == "component.mapped_led_current_range_mismatch"
+        )
+        assert finding.evidence["led_power_basis"] == ("Synthetic LED rating",)

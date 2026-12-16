@@ -4505,7 +4505,10 @@ An optional `power_limit` on an LED entry supplies `allowable_w`,
 compares maximum source-minus-forward voltage squared divided by minimum
 resistance against the derated allowance times utilization. The result and
 basis are retained in finding evidence. This excludes pulses, temperature
-rise and actual component derating verification.
+rise and actual component derating verification. An independent
+`led_power_limit` uses the same allowance and utilization fields for the LED
+device. Its ideal DC maximum considers the forward-voltage interval, including
+the interior peak at half the maximum source voltage when applicable.
 
 ## Review a mapped first-order RC filter
 

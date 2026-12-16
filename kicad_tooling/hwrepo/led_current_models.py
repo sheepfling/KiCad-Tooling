@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
-from .led_resistor_power import LedResistorPowerLimit
+from .led_resistor_power import LedPowerLimit, LedResistorPowerLimit
 from .model_primitives import (
     Digest,
     ElectricalPositive,
@@ -77,6 +77,7 @@ class LedCurrentRequirement(StrictModel):
     forward_voltage_basis: NonEmptyText
     target_current_basis: NonEmptyText
     power_limit: LedResistorPowerLimit | None = None
+    led_power_limit: LedPowerLimit | None = None
 
     @model_validator(mode="after")
     def mapped_topology_and_ranges_are_valid(self) -> LedCurrentRequirement:
@@ -153,6 +154,8 @@ class LedCurrentRangeEntry(StrictModel):
     tolerance_basis: NonEmptyText
     resistance_ohms: ElectricalPositive | None = None
     power_limit: LedResistorPowerLimit | None = None
+    led_power_limit: LedPowerLimit | None = None
+    calculated_led_power_maximum_w: NonNegativeMeasure | None = None
     calculated_resistor_power_maximum_w: NonNegativeMeasure | None = None
     calculated_current_minimum_ma: NonNegativeMeasure | None = None
     calculated_current_maximum_ma: NonNegativeMeasure | None = None
@@ -161,6 +164,14 @@ class LedCurrentRangeEntry(StrictModel):
 
     @model_validator(mode="after")
     def status_matches_evidence(self) -> LedCurrentRangeEntry:
+        if self.led_power_limit is None and self.calculated_led_power_maximum_w is not None:
+            raise ValueError("LED device power evidence requires an authored limit")
+        if (
+            self.led_power_limit is not None
+            and self.calculated_led_power_maximum_w is None
+            and self.status != "INCOMPLETE"
+        ):
+            raise ValueError("Evaluated LED device power limit requires calculated evidence")
         if self.power_limit is None and self.calculated_resistor_power_maximum_w is not None:
             raise ValueError("LED resistor power evidence requires an authored limit")
         if (

@@ -127,6 +127,19 @@ def project_led_current_range_evidence(
                 else f"{entry.calculated_resistor_power_maximum_w:g}",
             ),
         }
+    if entry.led_power_limit is not None:
+        led_limit = entry.led_power_limit
+        evidence = {
+            **evidence,
+            "led_power_basis": (led_limit.basis,),
+            "led_power_allowable_w": (f"{led_limit.allowable_w:g}",),
+            "led_power_utilization_limit": (f"{led_limit.maximum_utilization_fraction:g}",),
+            "calculated_led_power_maximum_w": (
+                "unavailable"
+                if entry.calculated_led_power_maximum_w is None
+                else f"{entry.calculated_led_power_maximum_w:g}",
+            ),
+        }
     return CandidateEvidenceProjection(rule_id=_RULE_ID, evidence=evidence)
 
 

@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-692 — Check reviewed LED device dissipation
+
+An optional LED device power limit bounds ideal DC dissipation independently
+of the series resistor limit. The calculation considers the interior maximum
+of forward voltage times remaining voltage, including the half-source peak.
+Synthetic controls and pinned native exports retain the reviewed basis.
+
 ## LINT-691 — Require evaluated LED power evidence
 
 A configured LED power limit cannot be represented as evaluated without its

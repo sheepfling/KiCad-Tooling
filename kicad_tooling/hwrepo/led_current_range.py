@@ -15,7 +15,7 @@ from .led_current_models import (
     LedCurrentRangeEntry,
     LedCurrentRequirement,
 )
-from .led_resistor_power import led_resistor_power_maximum
+from .led_resistor_power import led_device_power_maximum, led_resistor_power_maximum
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
 from .resistor_inventory import unparsed_resistors_on_net
@@ -323,6 +323,34 @@ def evaluate_led_current_requirement(
                 )
                 out_of_range = True
 
+    led_power_maximum = None
+    if requirement.led_power_limit is not None and exact_resistance is not None and not incomplete:
+        limit = requirement.led_power_limit
+        try:
+            exact_led_power = led_device_power_maximum(
+                requirement.maximum_source_voltage_v,
+                requirement.minimum_forward_voltage_v,
+                requirement.maximum_forward_voltage_v,
+                Fraction(exact_resistance),
+                requirement.resistor.maximum_tolerance_percent,
+            )
+            led_power_maximum = float(exact_led_power)
+            if not math.isfinite(led_power_maximum):
+                raise ValueError("Nonfinite LED power")
+        except (ValueError, OverflowError):
+            led_power_maximum = None
+            issues.append("Calculated LED device dissipation is not finite")
+            incomplete = True
+        else:
+            if exact_led_power > Fraction(str(limit.allowable_w)) * Fraction(
+                str(limit.maximum_utilization_fraction)
+            ):
+                issues.append(
+                    f"{requirement.led_reference} dissipation exceeds authored target "
+                    f"{limit.allowable_w:g} W × {limit.maximum_utilization_fraction:g}"
+                )
+                out_of_range = True
+
     status = "INCOMPLETE" if incomplete else "OUT_OF_RANGE" if out_of_range else "MATCHED"
     return LedCurrentRangeEntry(
         id=requirement.id,
@@ -349,6 +377,8 @@ def evaluate_led_current_requirement(
         maximum_tolerance_percent=requirement.resistor.maximum_tolerance_percent,
         tolerance_basis=requirement.resistor.tolerance_basis,
         resistance_ohms=measured,
+        led_power_limit=requirement.led_power_limit,
+        calculated_led_power_maximum_w=led_power_maximum,
         power_limit=requirement.power_limit,
         calculated_resistor_power_maximum_w=power_maximum,
         calculated_current_minimum_ma=current_minimum,

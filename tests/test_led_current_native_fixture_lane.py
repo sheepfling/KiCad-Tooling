@@ -12,7 +12,7 @@ import pytest
 
 from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
-from kicad_tooling.hwrepo.led_resistor_power import LedResistorPowerLimit
+from kicad_tooling.hwrepo.led_resistor_power import LedPowerLimit, LedResistorPowerLimit
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.design_lint_fixtures.led_current import led_current_map
 from tests.native_fixture_support import assert_native_fixture_mounts
@@ -74,6 +74,11 @@ def test_native_led_current_envelope_fault_and_control_are_source_bound(
             "leds": (
                 item.model_copy(
                     update={
+                        "led_power_limit": LedPowerLimit(
+                            allowable_w=0.01,
+                            maximum_utilization_fraction=0.8,
+                            basis="Synthetic LED rating",
+                        ),
                         "power_limit": LedResistorPowerLimit(
                             allowable_w=0.01,
                             maximum_utilization_fraction=0.8,
@@ -143,10 +148,12 @@ def test_native_led_current_envelope_fault_and_control_are_source_bound(
     )
     (native_entry,) = scan_led_current_map(mapping, read_netlist(export), control.netlist_sha256)
     assert native_entry.calculated_resistor_power_maximum_w is not None
+    assert native_entry.calculated_led_power_maximum_w is not None
 
     fault = reports["value-fault"]
     assert fault.status == "REVIEW"
     finding = next(item for item in fault.findings if item.rule_id == RULE_ID)
+    assert finding.evidence["led_power_basis"] == ("Synthetic LED rating",)
     assert finding.evidence["resistor_power_basis"] == ("Synthetic derated rating",)
     assert finding.evidence["resistor_nominal_ohms"] == ("100",)
     assert finding.evidence["calculated_current_ma"] == ("10.4762–15.7895",)
