@@ -16,6 +16,7 @@ from .rc_filter_models import (
     RcFilterMap,
     RcFilterRequirement,
 )
+from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
     direct_resistors,
     resistance_decimal_ohms,
@@ -92,7 +93,7 @@ def _unlisted_parallel_components(
         frozenset((requirement.input_net.casefold(), requirement.reference_net.casefold())),
     }
     extras: set[str] = set()
-    for resistor in direct_resistors(observed):
+    for resistor in direct_resistors(observed, include_zero_ohm=True, include_device_r_symbol=True):
         if resistor.reference.casefold() in mapped:
             continue
         if (
@@ -100,6 +101,19 @@ def _unlisted_parallel_components(
             in relevant_pairs
         ):
             extras.add(resistor.reference)
+
+    for net in (requirement.input_net, requirement.filtered_net, requirement.reference_net):
+        extras.update(
+            reference
+            for reference in unparsed_resistors_on_net(
+                observed,
+                net,
+                other_nets=frozenset(
+                    (requirement.input_net, requirement.filtered_net, requirement.reference_net)
+                ),
+            )
+            if reference.casefold() not in mapped
+        )
 
     for reference, component in observed.components.items():
         if (

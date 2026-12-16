@@ -8,7 +8,9 @@ from .netlist_pin_assignments import netlist_pin_net_index
 from .resistor_paths import RESISTOR_REFERENCE_PATTERN, resistance_decimal_ohms
 
 
-def unparsed_resistors_on_net(observed: NetlistContract, net: str) -> tuple[str, ...]:
+def unparsed_resistors_on_net(
+    observed: NetlistContract, net: str, *, other_nets: frozenset[str] | None = None
+) -> tuple[str, ...]:
     """Return recognized fitted two-pin resistors with unsupported values on a net."""
     pins_by_net = netlist_pin_net_index(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -30,6 +32,13 @@ def unparsed_resistors_on_net(observed: NetlistContract, net: str) -> tuple[str,
         if any(len(nets) != 1 for nets in assignments):
             continue
         first, second = (next(iter(nets)).casefold() for nets in assignments)
-        if first != second and net.casefold() in (first, second):
+        if (
+            first != second
+            and net.casefold() in (first, second)
+            and (
+                other_nets is None
+                or {first, second} <= {item.casefold() for item in other_nets} | {net.casefold()}
+            )
+        ):
             found.append(reference)
     return tuple(sorted(found, key=str.casefold))

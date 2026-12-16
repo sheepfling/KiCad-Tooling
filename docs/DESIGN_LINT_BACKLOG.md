@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-671 — Review unknown and zero-ohm RC branches
+
+Mapped RC filters now include fitted zero-ohm and unsupported-value
+resistors directly across the mapped nodes. Unrelated and DNP controls
+remain quiet. The shared inventory preserves unsupported values as evidence.
+
 ## LINT-670 — Review unknown regulator feedback branches
 
 Feedback scans include fitted zero-ohm links and recognize unsupported values
