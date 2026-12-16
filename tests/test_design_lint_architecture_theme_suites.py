@@ -124,6 +124,8 @@ POWER_PATH_HOSTED_THEME_SUITES = (
     "test_power_path_fixture_lane.py",
     "test_power_path_native_fixture_lane.py",
     "test_verify_mapped_series_power_path.py",
+    "test_power_path_element_identity.py",
+    "test_verify_power_path_element_identity.py",
     "test_lint_tag_selection_mapped_power_path.py",
     "test_design_lint_architecture_mapped_series_power_path_gate_selectors.py",
 )

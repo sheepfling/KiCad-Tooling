@@ -9177,7 +9177,9 @@ power:
               "side_a_pin": "FB1.1",
               "side_b_pin": "FB1.2",
               "side_a_net": "VIN",
-              "side_b_net": "VIN_FILTERED"
+              "side_b_net": "VIN_FILTERED",
+              "value": "Reviewed bead value",
+              "part_id": "REVIEWED-BEAD-001"
             }
           ]
         }
@@ -9189,8 +9191,11 @@ power:
 
 The map checks exact symbol and footprint identity, native pin inventory,
 fitted state, and every declared pin's net. Ordered elements must form a
-continuous chain with distinct nets. It does not check component value or
-rating, infer whether the requirement applies, prove conduction or electrical
+continuous chain with distinct nets. Optional element `value` and `part_id`
+compare the exact native value and the case insensitive PART_ID when supplied.
+Omitting them preserves the previous map digest and leaves those fields
+unconstrained. The check does not verify rating, infer whether the requirement
+applies, prove conduction or electrical
 suitability, discover additional paths, or validate PCB copper. A schematic
 pass is not proof of a physical supply path. Findings default to `review`; set
 `power.mapped_series_path_mismatch` to `block` or `off` only with a project

@@ -71,9 +71,7 @@ def test_reviewed_ferrite_and_multistage_paths_pass(two_elements: bool) -> None:
     assert report.status == "PASS", report.issues
     assert RULE_ID not in {item.rule_id for item in report.findings}
     run = next(item for item in report.mapped_check_runs if item.rule_id == RULE_ID)
-    expected_map_sha = hashlib.sha256(
-        power_path_map(two_elements=two_elements).model_dump_json().encode("utf-8")
-    ).hexdigest()
+    expected_map_sha = power_path_map_sha256(power_path_map(two_elements=two_elements))
     assert run.status == "EVALUATED"
     assert run.map_sha256 == expected_map_sha
     assert run.netlist_sha256 == report.netlist_sha256
@@ -120,7 +118,7 @@ def test_candidate_retains_named_mismatch_map_identity_and_existing_fingerprint(
     result = lint_report(observed, path_map)
     candidate = power_path_candidates(observed, path_map)[0]
     finding = next(item for item in result.findings if item.rule_id == RULE_ID)
-    expected_map_sha256 = hashlib.sha256(path_map.model_dump_json().encode("utf-8")).hexdigest()
+    expected_map_sha256 = power_path_map_sha256(path_map)
 
     assert isinstance(candidate, PowerPathCandidate)
     assert candidate.source_evidence.mismatch == power_path_mismatches(path_map, observed)[0]

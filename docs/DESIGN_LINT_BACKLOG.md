@@ -28800,6 +28800,32 @@ acceptance threads while new lint features proceed:
   and selector architecture checks (27 tests in the combined selection).
   The exact native contact fixture was run for LINT-545 on both supported
   KiCad versions. No predicate or default changed.
+- **Hosted acceptance:** Tag `v0.5.3rc1412` at `ab16eee8` passed GitHub Actions
+  run **#1888**, including scoped verification and installed-wheel checks.
+  Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
+  skipped under prerelease policy.
+
+## LINT-548 — Bind mapped power elements to optional value and part identity
+
+- **Priority and status:** P1 deterministic extension of
+  `power.mapped_series_path_mismatch`.
+- **Gap:** Replacing a mapped fuse or bead with another value or part using
+  the same symbol and footprint previously passed the path comparison.
+- **Change:** Allow project-authored element `value` and `part_id` constraints.
+  Compare value exactly and part ID case insensitively. Unspecified fields
+  preserve the legacy map digest and behavior. Findings remain REVIEW by
+  default and retain the map digest.
+- **Limits:** These fields check native schematic identity only. They do not
+  establish electrical ratings, conduction, suitability, or physical assembly.
+- **Verification:** Direct fault/control and digest compatibility checks,
+  both project gates, and CLI/MCP parity passed. The digest-pinned native
+  power-path lane passed on KiCad 10.0.0 and 10.0.5, including a native
+  value-mismatch control. Scoped Pyright passed with the active interpreter.
+- **Selection:** Use
+  `design_lint_rule(rule_id="power.mapped_series_path_mismatch")` with
+  `design_lint`, `power_lint` and `evidence_lint`. Set
+  `KICAD_TEMPLATE_ROOT` for project gates and
+  `KICAD_RUN_NATIVE_POWER_PATH_FIXTURES=1` for the native lane.
 
 ## LINT-547 — Verify connector comparison-scope parity across CLI and MCP
 
@@ -28833,6 +28859,10 @@ acceptance threads while new lint features proceed:
   with `design_lint`, `connector_lint`, `interface_lint`, and `evidence_lint`.
   Set `KICAD_TEMPLATE_ROOT` for project gates and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` for the native lane.
+- **Hosted acceptance:** Tag `v0.5.3rc1411` at `316abdf9` passed GitHub Actions
+  run **#1887**, including scoped verification and installed-wheel checks.
+  Evidence artifact: `tooling-lint-gate-49731957709-1`. Package and preview jobs were
+  skipped under prerelease policy.
 
 ## LINT-544 — Carry connector comparison-scope review through project gates
 
@@ -28856,6 +28886,10 @@ acceptance threads while new lint features proceed:
   `design_lint`, `connector_lint`, `return_path_lint`, and `evidence_lint`.
   Set `KICAD_TEMPLATE_ROOT` for project gates and
   `KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES=1` for the native lane.
+- **Hosted acceptance:** Tag `v0.5.3rc1410` at `5aa92387` passed GitHub Actions
+  run **#1886**, including scoped verification and installed-wheel checks.
+  Evidence artifact: `tooling-lint-gate-49731525074-1`. Package and preview jobs were
+  skipped under prerelease policy.
 
 ## LINT-543 — Carry mapped connector supply-domain review through project gates
 

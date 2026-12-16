@@ -41,6 +41,7 @@ def _component_issues(
     expected_part_id: str | None = None,
     expected_pin_function: str | None = None,
     expected_pin_electrical_type: str | None = None,
+    expected_value: str | None = None,
 ) -> list[str]:
     issues: list[str] = []
     component = _lookup(observed.components, reference)
@@ -51,6 +52,12 @@ def _component_issues(
             f"{reference} footprint is {component.footprint or '<empty>'}; "
             f"expected {expected_footprint}"
         )
+    if expected_value is not None:
+        actual_value = None if component is None else component.value
+        if actual_value != expected_value:
+            issues.append(
+                f"{reference} value is {actual_value or '<missing>'}; expected {expected_value}"
+            )
     if expected_part_id is not None:
         actual_part_id = None if component is None else component.part_id
         if actual_part_id is None or actual_part_id.casefold() != expected_part_id.casefold():
@@ -131,6 +138,8 @@ def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple
                     (element.side_b_pin, element.side_b_net),
                 ),
                 expected_pin_count=2,
+                expected_part_id=element.part_id,
+                expected_value=element.value,
             )
         )
     return tuple(issues)

@@ -68,6 +68,8 @@ class PowerPathElementRequirement(StrictModel):
     side_b_pin: Reference
     side_a_net: NetName
     side_b_net: NetName
+    value: NonEmptyText | None = None
+    part_id: Identifier | None = None
 
     @model_validator(mode="after")
     def valid_component_sides(self) -> PowerPathElementRequirement:
@@ -146,4 +148,20 @@ class PowerPathMap(StrictModel):
 
 def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
     """Return the canonical digest used to bind power-path reports and findings."""
-    return hashlib.sha256(power_path_map.model_dump_json().encode("utf-8")).hexdigest()
+    # Preserve the existing digest for maps without optional element identities.
+    exclude = {
+        "paths": {
+            path_index: {
+                "elements": {
+                    element_index: {
+                        field for field in ("value", "part_id") if getattr(element, field) is None
+                    }
+                    for element_index, element in enumerate(path.elements)
+                }
+            }
+            for path_index, path in enumerate(power_path_map.paths)
+        }
+    }
+    return hashlib.sha256(
+        power_path_map.model_dump_json(exclude=exclude).encode("utf-8")
+    ).hexdigest()

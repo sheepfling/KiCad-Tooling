@@ -11,6 +11,8 @@ GATE_PATH = "tests/test_verify_mapped_series_power_path.py"
 DIRECT_PATH = "tests/test_power_paths.py"
 NATIVE_PATH = "tests/test_power_path_native_fixture_lane.py"
 TAG_PATH = "tests/test_lint_tag_selection_mapped_power_path.py"
+IDENTITY_PATH = "tests/test_verify_power_path_element_identity.py"
+PARITY_PATH = "tests/test_design_lint_mcp_parity_power_element_identity.py"
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -24,7 +26,7 @@ pytestmark = [
 def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> None:
     result = collect_rule_nodes(
         RULE_ID,
-        test_paths=(GATE_PATH, DIRECT_PATH, NATIVE_PATH, TAG_PATH),
+        test_paths=(GATE_PATH, DIRECT_PATH, NATIVE_PATH, TAG_PATH, IDENTITY_PATH, PARITY_PATH),
     )
     assert result.returncode == 0, result.stdout + result.stderr
     for expected_node in (
@@ -46,5 +48,7 @@ def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> 
             "open-element]"
         ),
         f"{TAG_PATH}::test_mapped_power_path_tag_requires_its_native_fixture",
+        f"{IDENTITY_PATH}::test_element_identity_reaches_project_gates[changed-part-check_all]",
+        f"{PARITY_PATH}::test_power_element_identity_matches_between_cli_and_mcp[changed-part]",
     ):
         assert expected_node in result.stdout

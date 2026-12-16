@@ -15823,7 +15823,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each project-authored path with exact endpoint and two-terminal component identities, report when an endpoint or required element is absent or ambiguous, marked DNP, has a different symbol or footprint, lacks its mapped pin in the native inventory, or assigns a mapped pin to a different net. Optional endpoint PART_ID, native pin function, and electrical type constraints are checked when supplied; a current_controlled_sink endpoint requires all three.",
+      "predicate": "For each project-authored path with exact endpoint and two-terminal component identities, report when an endpoint or required element is absent or ambiguous, marked DNP, has a different symbol or footprint, lacks its mapped pin in the native inventory, or assigns a mapped pin to a different net. Optional element value and PART_ID and endpoint PART_ID, native pin function, and electrical type constraints are checked when supplied; a current_controlled_sink endpoint requires all three.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -15834,6 +15834,9 @@
         "The map is not a current-direction or power-source inference. Switching devices, multi-pin protection networks, alternate assembly states, and direct same-net paths need separate explicit requirements."
       ],
       "fault_fixtures": [
+        "tests.test_design_lint_mcp_parity_power_element_identity.test_power_element_identity_matches_between_cli_and_mcp",
+        "tests.test_power_path_element_identity.test_mapped_element_identity_is_checked",
+        "tests.test_verify_power_path_element_identity.test_element_identity_reaches_project_gates",
         "tests.test_power_paths.test_missing_endpoint_element_dnp_identity_and_bypass_faults_are_reported",
         "tests.test_power_paths.test_two_stage_path_detects_open_fuse_and_dnp_fuse",
         "tests.test_power_path_fixture_lane.test_synthetic_lane_checks_read_only_export_fault_control_and_repeatability",
@@ -15847,6 +15850,9 @@
         "tests.test_verify_mapped_series_power_path.test_populated_identity_and_ordering_faults_remain_visible"
       ],
       "valid_control_fixtures": [
+        "tests.test_design_lint_mcp_parity_power_element_identity.test_power_element_identity_matches_between_cli_and_mcp",
+        "tests.test_power_path_element_identity.test_unconstrained_element_identity_preserves_legacy_digest_and_behavior",
+        "tests.test_verify_power_path_element_identity.test_element_identity_reaches_project_gates",
         "tests.test_power_paths.test_reviewed_ferrite_and_multistage_paths_pass",
         "tests.test_power_paths.test_rule_uses_review_block_off_and_exact_ignore_lifecycle",
         "tests.test_power_path_fixture_lane.test_synthetic_lane_checks_read_only_export_fault_control_and_repeatability",
@@ -15865,6 +15871,8 @@
         "KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/power_path_models.py#PowerPathElementRequirement",
+        "kicad_tooling/hwrepo/power_path_models.py#power_path_map_sha256",
         "kicad_tooling/hwrepo/power_paths.py#power_path_mismatches",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],

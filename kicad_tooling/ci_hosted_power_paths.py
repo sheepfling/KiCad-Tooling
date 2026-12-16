@@ -244,6 +244,17 @@ def power_path_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
             observed_return_names = validate_power_path_fixture_netlist(case, observed, mismatches)
             return_nets_by_case[(case, run)] = observed_return_names
             mismatches_by_case[(case, run)] = mismatches
+            if case == "control":
+                path = path_map.paths[0]
+                element = path.elements[0].model_copy(update={"value": "Different bead"})
+                changed_map = path_map.model_copy(
+                    update={"paths": (path.model_copy(update={"elements": (element,)}),)}
+                )
+                identity_faults = power_path_mismatches(changed_map, observed)
+                if len(identity_faults) != 1 or identity_faults[0].issues != (
+                    "FB1 value is Ferrite bead; expected Different bead",
+                ):
+                    raise ValueError("Native power-path element value evidence differs")
             coach = ContractCoachReport(
                 status="READY_FOR_REVIEW",
                 project_id=f"synthetic-power-path-{case}",
