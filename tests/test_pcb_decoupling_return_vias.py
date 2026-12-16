@@ -107,3 +107,30 @@ def test_return_via_order_is_stable_and_moving_it_past_limit_clears_candidate() 
     assert passing_entry.selected_capacitors == ("C1",)
     assert fault_entry.status == "INCOMPLETE"
     assert fault_entry.selected_capacitors == ()
+
+
+def test_nearby_via_count_requires_distinct_connected_vias_inside_limit() -> None:
+    req = requirement(maximum_return_via_um=40).model_copy(
+        update={"min_return_vias_within_distance": 2}
+    )
+    observed = snapshot(
+        distances_nm={"C1": 80000},
+        return_vias_nm={"C1": ((80000, 20000), (120000, 20000), (120001, 20000))},
+        unconnected_vias_nm=((80001, 20000),),
+    )
+    passed = pcb_decoupling_entries(mapping(req), observed)[0]
+    assert passed.status == "COMPLETE"
+    assert len(passed.candidates[0].nearby_return_via_ids) == 2
+    stricter = req.model_copy(update={"min_return_vias_within_distance": 3})
+    failed = pcb_decoupling_entries(mapping(stricter), observed)[0]
+    assert failed.status == "INCOMPLETE"
+    assert any("requires 3" in issue for issue in failed.candidates[0].issues)
+
+
+def test_nearby_via_count_requires_an_authored_distance() -> None:
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="requires a maximum via distance"):
+        type(requirement()).model_validate(
+            {**requirement().model_dump(), "min_return_vias_within_distance": 2}
+        )

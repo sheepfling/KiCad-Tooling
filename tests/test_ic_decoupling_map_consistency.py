@@ -116,6 +116,7 @@ def test_default_pcb_map_digest_keeps_legacy_encoding() -> None:
                 0: {
                     "max_return_pad_distance_um",
                     "max_combined_pad_distance_um",
+                    "min_return_vias_within_distance",
                     "pad_distance_mode",
                 }
             },

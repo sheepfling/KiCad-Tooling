@@ -60,6 +60,17 @@ def project_pcb_decoupling_evidence(
                 else {}
             ),
             **(
+                {
+                    "minimum_nearby_return_vias": (str(entry.min_return_vias_within_distance),),
+                    "candidate_nearby_return_via_ids": tuple(
+                        f"{candidate.reference}: {','.join(candidate.nearby_return_via_ids) or 'none'}"
+                        for candidate in entry.candidates
+                    ),
+                }
+                if entry.min_return_vias_within_distance is not None
+                else {}
+            ),
+            **(
                 {"maximum_combined_center_distance_um": (str(entry.max_combined_pad_distance_um),)}
                 if entry.max_combined_pad_distance_um is not None
                 else {}

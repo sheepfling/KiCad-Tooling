@@ -6949,6 +6949,9 @@ measurement uses the return pad center and the nearest connected via center;
 a physically close via on another net or outside that copper component does
 not count. Omitting the field does not require a via. A board that connects a
 return pad directly to a plane may be valid without one.
+Optionally set `min_return_vias_within_distance` to require that many distinct
+native-connected vias within the same distance limit. This counts via identities
+in the grouped pad copper component and does not establish via current capacity.
 
 The report names the board and native snapshot hashes, probe hash, exact KiCad
 version and image, the connected via identity/count, and both measured

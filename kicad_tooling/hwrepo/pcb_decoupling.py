@@ -42,11 +42,12 @@ def _pad_center_distance_squared(
 def _nearest_connected_via(
     pad: PcbPadConnectivityObservation | None,
     vias: Mapping[str, PcbViaObservation],
-) -> tuple[int, str | None, int | None]:
+    limit_nm: int | None,
+) -> tuple[int, str | None, int | None, tuple[str, ...]]:
     if pad is None:
-        return 0, None, None
+        return 0, None, None, ()
     if not pad.positions_nm:
-        return len(pad.connected_vias), None, None
+        return len(pad.connected_vias), None, None, ()
     measurements = [
         (
             min((x - via.x_nm) ** 2 + (y - via.y_nm) ** 2 for x, y in pad.positions_nm),
@@ -56,9 +57,16 @@ def _nearest_connected_via(
         if (via := vias.get(via_id)) is not None
     ]
     if not measurements:
-        return len(pad.connected_vias), None, None
+        return len(pad.connected_vias), None, None, ()
     distance_squared, via_id = min(measurements)
-    return len(pad.connected_vias), via_id, distance_squared
+    nearby = tuple(
+        sorted(
+            identity
+            for distance, identity in measurements
+            if limit_nm is not None and distance <= limit_nm**2
+        )
+    )
+    return len(pad.connected_vias), via_id, distance_squared, nearby
 
 
 def pcb_decoupling_entries(
@@ -155,8 +163,8 @@ def pcb_decoupling_entries(
             )
             distance_squared = measured
             distance_nm = None if distance_squared is None else isqrt(distance_squared)
-            connected_via_count, nearest_via_id, return_via_distance_squared = (
-                _nearest_connected_via(cap_return, vias)
+            connected_via_count, nearest_via_id, return_via_distance_squared, nearby_vias = (
+                _nearest_connected_via(cap_return, vias, return_via_threshold_nm)
             )
             return_via_distance_nm = (
                 None if return_via_distance_squared is None else isqrt(return_via_distance_squared)
@@ -221,6 +229,14 @@ def pcb_decoupling_entries(
                 requirement.pad_distance_mode != "single" or return_pad_distance_squared is not None
             )
             eligible = electrically_mapped and geometrically_mapped
+            if requirement.min_return_vias_within_distance is not None and (
+                len(nearby_vias) < requirement.min_return_vias_within_distance
+            ):
+                issues.append(
+                    f"{candidate.return_pad} has {len(nearby_vias)} connected vias within "
+                    f"{requirement.max_return_via_distance_um} um; "
+                    f"the project requires {requirement.min_return_vias_within_distance}"
+                )
             if eligible:
                 assert distance_squared is not None
                 eligible_distances.append((distance_squared, candidate.reference))
@@ -247,6 +263,9 @@ def pcb_decoupling_entries(
                 return_pad_distance_nm=return_pad_distance_nm,
                 return_pad_distance_squared_nm2=return_pad_distance_squared,
                 connected_return_via_count=connected_via_count,
+                nearby_return_via_ids=(
+                    nearby_vias if requirement.min_return_vias_within_distance is not None else ()
+                ),
                 nearest_return_via_id=nearest_via_id,
                 return_via_distance_nm=return_via_distance_nm,
                 return_via_distance_squared_nm2=return_via_distance_squared,
@@ -278,6 +297,11 @@ def pcb_decoupling_entries(
                 candidate.eligible
                 and within_supply_distance
                 and within_return_via_distance
+                and (
+                    requirement.min_return_vias_within_distance is None
+                    or len(candidate.nearby_return_via_ids)
+                    >= requirement.min_return_vias_within_distance
+                )
                 and (
                     return_pad_threshold_nm is None
                     or (
@@ -375,6 +399,7 @@ def pcb_decoupling_entries(
                 ic_return_net=requirement.return_net,
                 max_distance_um=requirement.max_distance_um,
                 max_return_via_distance_um=requirement.max_return_via_distance_um,
+                min_return_vias_within_distance=requirement.min_return_vias_within_distance,
                 max_return_pad_distance_um=requirement.max_return_pad_distance_um,
                 max_combined_pad_distance_um=requirement.max_combined_pad_distance_um,
                 pad_distance_mode=requirement.pad_distance_mode,

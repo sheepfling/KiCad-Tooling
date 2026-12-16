@@ -156,6 +156,18 @@ def decoupling_placement_fixture_lane(
                 or farthest_entries[0].candidates[0].return_pad_distance_nm != 1_000_000
             ):
                 raise ValueError("Native single-pad farthest-distance control changed")
+            for count, expected in ((1, "COMPLETE"), (2, "INCOMPLETE")):
+                via_scope = requirement.model_copy(
+                    update={"min_return_vias_within_distance": count}
+                )
+                via_entries = pcb_decoupling_entries(
+                    PcbDecouplingMap(basis=placement_map.basis, requirements=(via_scope,)), snapshot
+                )
+                if (
+                    via_entries[0].status != expected
+                    or len(via_entries[0].candidates[0].nearby_return_via_ids) != 1
+                ):
+                    raise ValueError("Native nearby return-via count control changed")
             all_entries = pcb_decoupling_entries(
                 PcbDecouplingMap(
                     basis=placement_map.basis,

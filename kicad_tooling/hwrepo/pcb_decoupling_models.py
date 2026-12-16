@@ -52,12 +52,18 @@ class PcbDecouplingRequirement(StrictModel):
     selection: Literal["any", "all"] = "any"
     max_distance_um: PositiveCount | None = None
     max_return_via_distance_um: PositiveCount | None = None
+    min_return_vias_within_distance: PositiveCount | None = None
     max_return_pad_distance_um: PositiveCount | None = None
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
+        if (
+            self.min_return_vias_within_distance is not None
+            and self.max_return_via_distance_um is None
+        ):
+            raise ValueError("A minimum nearby return-via count requires a maximum via distance")
         prefix = f"{self.ic_reference}.".casefold()
         if any(not pad.casefold().startswith(prefix) for pad in (self.supply_pad, self.return_pad)):
             raise ValueError("Decoupling IC pads must belong to the declared component")
@@ -106,6 +112,7 @@ class PcbDecouplingCandidateObservation(StrictModel):
     distance_nm: NonNegativeCount | None
     distance_squared_nm2: NonNegativeCount | None
     connected_return_via_count: NonNegativeCount = 0
+    nearby_return_via_ids: tuple[Digest, ...] = ()
     return_pad_distance_nm: NonNegativeCount | None = None
     return_pad_distance_squared_nm2: NonNegativeCount | None = None
     nearest_return_via_id: Digest | None = None
@@ -116,6 +123,13 @@ class PcbDecouplingCandidateObservation(StrictModel):
 
     @model_validator(mode="after")
     def complete_distance(self) -> PcbDecouplingCandidateObservation:
+        if len(set(self.nearby_return_via_ids)) != len(self.nearby_return_via_ids):
+            raise ValueError("Nearby return-via identities must be unique")
+        if len(self.nearby_return_via_ids) > self.connected_return_via_count or (
+            self.nearby_return_via_ids
+            and self.nearest_return_via_id not in self.nearby_return_via_ids
+        ):
+            raise ValueError("Nearby return vias must belong to the measured connected inventory")
         if (self.return_pad_distance_nm is None) != (self.return_pad_distance_squared_nm2 is None):
             raise ValueError("Decoupling return-pad distance fields must be present together")
         if (self.distance_nm is None) != (self.distance_squared_nm2 is None):
@@ -148,6 +162,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     ic_return_net: NetName
     max_distance_um: PositiveCount | None
     max_return_via_distance_um: PositiveCount | None = None
+    min_return_vias_within_distance: PositiveCount | None = None
     max_return_pad_distance_um: PositiveCount | None = None
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"

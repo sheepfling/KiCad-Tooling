@@ -53,7 +53,11 @@ def map_sha256(requirements: BaseModel) -> str:
         fields["requirements"] = {
             index: {
                 name
-                for name in ("max_return_pad_distance_um", "max_combined_pad_distance_um")
+                for name in (
+                    "max_return_pad_distance_um",
+                    "max_combined_pad_distance_um",
+                    "min_return_vias_within_distance",
+                )
                 if getattr(item, name) is None
             }
             | ({"pad_distance_mode"} if item.pad_distance_mode == "nearest" else set())
