@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .component_thermal_models import ComponentThermalBudget
 from .model_primitives import (
     ElectricalPositive,
     Identifier,
@@ -139,6 +140,7 @@ class ComponentPowerRatingRequirement(StrictModel):
     rating_conditions: NonEmptyText
     derating_basis: NonEmptyText
     stress_basis: NonEmptyText
+    thermal_budget: ComponentThermalBudget | None = None
 
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentPowerRatingRequirement:

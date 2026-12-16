@@ -28809,6 +28809,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-626 — Compare reviewed steady-state thermal budgets
+
+Add an optional mounted thermal model to exact component power requirements.
+Compare ambient plus maximum expected dissipation times reviewed thermal
+resistance with the component temperature limit. Synthetic, pinned native and
+CLI/MCP controls cover equality, exceedance and stale identity. The model
+requires project-owned thermal conditions and excludes transient heating.
+
 ## LINT-625 — Compare bounded ripple resistive loss
 
 An optional maximum ESR and reviewed power allowance compare the RMS ripple

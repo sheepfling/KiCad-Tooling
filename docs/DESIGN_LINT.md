@@ -8739,6 +8739,14 @@ assignment fails its identity or topology check and leaves utilization
 `NOT_APPLICABLE`. The current schema covers exact two-pin components; arrays
 and multi-pin packages need a separate per-element loss model.
 
+An optional `thermal_budget` compares steady-state component temperature with
+an authored limit. Supply `maximum_ambient_c`, `maximum_component_c`,
+`thermal_resistance_c_per_w`, and `thermal_model_basis`. The calculation uses
+ambient plus maximum expected power times thermal resistance. The basis must
+identify the applicable mounted thermal path and operating conditions. Equality
+passes. This model excludes transient heating and thermal coupling unless the
+project's reviewed bounds already account for them.
+
 The project owns the accuracy of rated and allowable power, temperature
 conditions, derating basis, and worst-case dissipation calculation. The
 analyzer does not derive power from rail names, net topology, current, duty

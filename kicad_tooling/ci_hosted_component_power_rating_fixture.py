@@ -6,6 +6,7 @@ import hashlib
 import json
 
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
+from .ci_hosted_component_thermal import log_thermal_controls
 from .ci_hosted_support import HostedLog
 from .hwrepo.component_power_ratings import component_power_rating_checks
 from .hwrepo.component_rating_models import (
@@ -128,6 +129,15 @@ def verify_component_power_rating_fixture(
     if power_fault_status != "FAIL" or len(power_fault_open) != 1:
         raise ValueError("Native over-utilization power fault was not detected")
 
+    log_thermal_controls(
+        power_observed,
+        log,
+        project,
+        config.kicad_version,
+        pinned,
+        power_fixture_sha256,
+        power_normalized_hashes["first"],
+    )
     power_receipt = (scratch / "native.command.json").relative_to(root).as_posix()
     log.event(
         "component-power-rating-fixture/native-export",

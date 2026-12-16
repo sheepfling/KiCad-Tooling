@@ -156,7 +156,19 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             "component-power-rating-fixture/native-export",
             "component-power-rating-fixture/control",
             "component-power-rating-fixture/over-limit-fault",
+            "component-power-rating-fixture/thermal-control",
+            "component-power-rating-fixture/thermal-fault",
         }
+        for case, expected in (("thermal-control", "PASS"), ("thermal-fault", "FAIL")):
+            row = power_results[f"component-power-rating-fixture/{case}"]
+            assert row["thermal_status"] == expected
+            assert (
+                row["normalized_netlist_sha256"]
+                == power_results["component-power-rating-fixture/native-export"][
+                    "normalized_netlist_sha256"
+                ]
+            )
+            assert row["kicad_version"] == version
         power_native = power_results["component-power-rating-fixture/native-export"]
         assert power_native["status"] == "PASS"
         assert power_native["fixture_sha256"] == expected_power_fixture_sha256
