@@ -13300,6 +13300,7 @@
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
+        "tests.test_design_lint_mcp_parity_pcb_layout.test_pcb_decoupling_track_width_and_switching_loop_map_parity",
         "tests.test_pcb_decoupling.test_pad_inventory_order_preserves_distance_finding_and_boundary_repair_clears_it",
         "tests.test_pcb_decoupling_return_vias.test_return_via_order_is_stable_and_moving_it_past_limit_clears_candidate",
         "tests.test_design_lint_determinism_pcb_power.test_pcb_and_power_map_reports_remain_deterministic"

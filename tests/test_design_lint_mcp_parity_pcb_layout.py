@@ -84,6 +84,11 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
             selection="any",
             max_distance_um=1000,
             max_return_via_distance_um=1000,
+            min_return_vias_within_distance=1,
+            return_via_kinds=("through",),
+            max_return_pad_distance_um=1000,
+            max_combined_pad_distance_um=1000,
+            pad_distance_mode="single",
         )
         policy = DesignLintPolicy(
             pcb_protection_path_map=PcbProtectionPathMap(
@@ -275,6 +280,10 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
             mcp.pcb_decoupling.entries[0].candidates[0].nearest_return_via_id,
             "e" * 64,
         )
+        decoupling_entry = mcp.pcb_decoupling.entries[0]
+        self.assertEqual(decoupling_entry.pad_distance_mode, "single")
+        self.assertEqual(decoupling_entry.return_via_kinds, ("through",))
+        self.assertEqual(decoupling_entry.candidates[0].nearby_return_via_ids, ("e" * 64,))
         self.assertEqual(mcp.pcb_track_width.status, "COMPLETE")
         self.assertEqual(mcp.pcb_track_width.entries[0].tracks[0].width_nm, 250_000)
         self.assertTrue(mcp.pcb_track_width.entries[0].tracks[0].below_minimum)
