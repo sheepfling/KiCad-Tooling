@@ -18,15 +18,18 @@
         "External power and isolated references can be intentional. A physical peer does not prove a valid power source or copper continuity."
       ],
       "fault_fixtures": [
-        "tests.test_component_power_singleton.test_assigned_power_input_without_physical_peer_is_reviewed"
+        "tests.test_component_power_singleton.test_assigned_power_input_without_physical_peer_is_reviewed",
+    "tests.test_component_power_singleton_native.test_native_singleton_fault_and_control"
       ],
       "valid_control_fixtures": [
-        "tests.test_component_power_singleton.test_fitted_peer_clears_review"
+        "tests.test_component_power_singleton.test_fitted_peer_clears_review",
+    "tests.test_component_power_singleton_native.test_native_singleton_fault_and_control"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_component_power_singleton.test_renaming_and_order_do_not_change_detection"
       ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"],
       "implementation_refs": [
         "kicad_tooling/hwrepo/component_power_singleton.py#power_input_singletons"
       ],
