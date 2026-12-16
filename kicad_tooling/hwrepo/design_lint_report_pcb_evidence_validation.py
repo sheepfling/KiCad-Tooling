@@ -62,6 +62,10 @@ def validate_pcb_source_consistency(
         tuple(item.kicad_version for item in reports),
     )
     _require_one_value("native image", tuple(item.image for item in reports))
+    _require_one_value(
+        "native snapshot SHA-256", tuple(item.snapshot_sha256 for item in netlist_reports)
+    )
+    _require_one_value("native probe SHA-256", tuple(item.probe_sha256 for item in netlist_reports))
     for name, item in zip(
         (
             "PCB component inventory",

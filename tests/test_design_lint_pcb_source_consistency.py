@@ -113,6 +113,23 @@ def test_report_accepts_pcb_evidence_from_one_board_and_toolchain() -> None:
 
 
 @pytest.mark.parametrize(
+    ("field", "label"),
+    (("snapshot_sha256", "native snapshot SHA-256"), ("probe_sha256", "native probe SHA-256")),
+)
+def test_report_rejects_mixed_native_geometry_receipts(field: str, label: str) -> None:
+    first = PcbDecouplingCoverageReport.model_validate(
+        {"status": "BLOCKED", "issue": "Synthetic gap", field: _BOARD_A}
+    )
+    second = PcbTrackWidthCoverageReport.model_validate(
+        {"status": "BLOCKED", "issue": "Synthetic gap", field: _BOARD_B}
+    )
+    with pytest.raises(ValueError, match=f"PCB coverage reports must use one {label}"):
+        _report({"pcb_decoupling": first, "pcb_track_width": second})
+    matching = second.model_copy(update={field: _BOARD_A, "snapshot_path": "build/relocated.json"})
+    assert _report({"pcb_decoupling": first, "pcb_track_width": matching})
+
+
+@pytest.mark.parametrize(
     ("field_name", "coverage"),
     (
         (
