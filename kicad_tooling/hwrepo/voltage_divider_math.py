@@ -3,6 +3,32 @@
 from __future__ import annotations
 
 import math
+from fractions import Fraction
+
+
+def feedback_exact_voltage_range(
+    reference_minimum_v: float,
+    reference_maximum_v: float,
+    upper_ohms: float,
+    lower_ohms: float,
+    upper_percent: float = 0,
+    lower_percent: float = 0,
+) -> tuple[Fraction, Fraction]:
+    """Compute exact bounds from authored decimal values."""
+    values = (reference_minimum_v, reference_maximum_v, upper_ohms, lower_ohms)
+    if any(not math.isfinite(value) or value <= 0 for value in values):
+        raise ValueError("Feedback voltage and resistance values must be finite and positive")
+    if reference_minimum_v > reference_maximum_v or not (
+        0 <= upper_percent < 100 and 0 <= lower_percent < 100
+    ):
+        raise ValueError("Invalid feedback reference range or resistor tolerance")
+    low, high, upper, lower, ut, lt = (
+        Fraction(str(value)) for value in (*values, upper_percent, lower_percent)
+    )
+    return (
+        low * (1 + upper * (1 - ut / 100) / (lower * (1 + lt / 100))),
+        high * (1 + upper * (1 + ut / 100) / (lower * (1 - lt / 100))),
+    )
 
 
 def divider_tap_fraction(top_resistance_ohms: float, bottom_resistance_ohms: float) -> float:
@@ -70,17 +96,12 @@ def feedback_tolerance_voltage_range(
     lower_percent: float,
 ) -> tuple[float, float]:
     """Bound Vref * (1 + Rupper/Rlower) for independent resistor tolerances."""
-    values = (reference_minimum_v, reference_maximum_v, upper_ohms, lower_ohms)
-    if any(not math.isfinite(value) or value <= 0 for value in values):
-        raise ValueError("Feedback voltage and resistance values must be finite and positive")
-    if reference_minimum_v > reference_maximum_v:
-        raise ValueError("Feedback reference range must be ordered")
-    if not 0 < upper_percent < 100 or not 0 < lower_percent < 100:
-        raise ValueError("Feedback resistor tolerances must be between 0% and 100%")
-    upper = upper_percent / 100
-    lower = lower_percent / 100
-    minimum = reference_minimum_v * (1 + (upper_ohms / lower_ohms) * (1 - upper) / (1 + lower))
-    maximum = reference_maximum_v * (1 + (upper_ohms / lower_ohms) * (1 + upper) / (1 - lower))
-    if not math.isfinite(minimum) or not math.isfinite(maximum):
-        raise ValueError("Feedback voltage range exceeds the supported numeric range")
-    return minimum, maximum
+    minimum, maximum = feedback_exact_voltage_range(
+        reference_minimum_v,
+        reference_maximum_v,
+        upper_ohms,
+        lower_ohms,
+        upper_percent,
+        lower_percent,
+    )
+    return float(minimum), float(maximum)

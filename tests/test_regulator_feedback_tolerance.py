@@ -71,3 +71,22 @@ def test_tolerance_reaches_project_gates(tmp_path, gate: str) -> None:
     )
     finding = next(f for f in result.findings if f.rule_id == "power.regulator_feedback_mismatch")
     assert finding.evidence["resistor_tolerance_percent"] == ("R1=1%", "R2=1%")
+
+
+@pytest.mark.design_lint_rule(rule_id="power.regulator_feedback_mismatch")
+@pytest.mark.parametrize(
+    "target,expected", ((5.325, "COMPLETE"), (5.324999999999999, "OUT_OF_RANGE"))
+)
+def test_feedback_exact_output_boundary(target: float, expected: str) -> None:
+    mapping = regulator_feedback_map()
+    (requirement,) = mapping.regulators
+    requirement = requirement.model_copy(
+        update={
+            "minimum_feedback_reference_voltage_v": 0.825,
+            "maximum_feedback_reference_voltage_v": 0.825,
+            "minimum_target_output_voltage_v": 5.0,
+            "maximum_target_output_voltage_v": target,
+        }
+    )
+    result = report(regulator_netlist(), mapping.model_copy(update={"regulators": (requirement,)}))
+    assert result.regulator_feedback_coverage.entries[0].status == expected

@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
+from fractions import Fraction
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_source_identity import component_identity_issues
@@ -20,7 +21,7 @@ from .resistor_paths import (
     direct_resistors,
     resistance_ohms,
 )
-from .voltage_divider_math import divider_tap_fraction, feedback_tolerance_voltage_range
+from .voltage_divider_math import feedback_exact_voltage_range
 
 
 def _entry(
@@ -203,19 +204,15 @@ def _entry(
             lower = nominal_values[requirement.lower_resistor.reference]
             upper_tolerance = requirement.upper_resistor.tolerance_percent
             lower_tolerance = requirement.lower_resistor.tolerance_percent
-            if upper_tolerance is not None and lower_tolerance is not None:
-                minimum, maximum = feedback_tolerance_voltage_range(
-                    requirement.minimum_feedback_reference_voltage_v,
-                    requirement.maximum_feedback_reference_voltage_v,
-                    upper,
-                    lower,
-                    upper_tolerance,
-                    lower_tolerance,
-                )
-            else:
-                ratio = 1.0 / divider_tap_fraction(upper, lower)
-                minimum = requirement.minimum_feedback_reference_voltage_v * ratio
-                maximum = requirement.maximum_feedback_reference_voltage_v * ratio
+            exact_minimum, exact_maximum = feedback_exact_voltage_range(
+                requirement.minimum_feedback_reference_voltage_v,
+                requirement.maximum_feedback_reference_voltage_v,
+                upper,
+                lower,
+                upper_tolerance or 0,
+                lower_tolerance or 0,
+            )
+            minimum, maximum = float(exact_minimum), float(exact_maximum)
         except (OverflowError, ValueError):
             calculation_valid = False
         else:
@@ -224,10 +221,9 @@ def _entry(
             else:
                 calculated_minimum = minimum
                 calculated_maximum = maximum
-                if (
-                    calculated_minimum < requirement.minimum_target_output_voltage_v
-                    or calculated_maximum > requirement.maximum_target_output_voltage_v
-                ):
+                if exact_minimum < Fraction(
+                    str(requirement.minimum_target_output_voltage_v)
+                ) or exact_maximum > Fraction(str(requirement.maximum_target_output_voltage_v)):
                     issues.append(
                         f"Calculated nominal output range {calculated_minimum:g}–"
                         f"{calculated_maximum:g} V is outside authored target "
