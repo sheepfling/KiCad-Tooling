@@ -294,6 +294,11 @@ def pcb_decoupling_entries(
                     or requirement.min_distinct_bank_return_vias is not None
                     else ()
                 ),
+                nearby_return_via_centers_nm=(
+                    tuple((vias[identity].x_nm, vias[identity].y_nm) for identity in nearby_vias)
+                    if requirement.min_distinct_bank_return_vias is not None
+                    else ()
+                ),
                 nearest_return_via_id=nearest_via_id,
                 return_via_distance_nm=return_via_distance_nm,
                 return_via_distance_squared_nm2=return_via_distance_squared,
@@ -354,10 +359,10 @@ def pcb_decoupling_entries(
             capacitors_satisfied = len(selected) == len(requirement.capacitors)
         if requirement.min_distinct_bank_return_vias is not None:
             distinct_vias = {
-                via
+                center
                 for candidate in observations
                 if candidate.reference in selected
-                for via in candidate.nearby_return_via_ids
+                for center in candidate.nearby_return_via_centers_nm
             }
             if len(distinct_vias) < requirement.min_distinct_bank_return_vias:
                 capacitors_satisfied = False

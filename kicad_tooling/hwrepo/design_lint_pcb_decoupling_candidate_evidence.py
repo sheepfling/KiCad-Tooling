@@ -74,6 +74,16 @@ def project_pcb_decoupling_evidence(
                             }
                         )
                     ),
+                    "bank_nearby_return_via_centers_nm": tuple(
+                        sorted(
+                            {
+                                f"{x},{y}"
+                                for candidate in entry.candidates
+                                if candidate.reference in entry.selected_capacitors
+                                for x, y in candidate.nearby_return_via_centers_nm
+                            }
+                        )
+                    ),
                 }
                 if entry.min_distinct_bank_return_vias is not None
                 else {}

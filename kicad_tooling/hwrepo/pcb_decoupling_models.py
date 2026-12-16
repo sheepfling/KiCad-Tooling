@@ -180,6 +180,7 @@ class PcbDecouplingCandidateObservation(StrictModel):
     distance_squared_nm2: NonNegativeCount | None
     connected_return_via_count: NonNegativeCount = 0
     nearby_return_via_ids: tuple[Digest, ...] = ()
+    nearby_return_via_centers_nm: tuple[tuple[int, int], ...] = ()
     return_pad_distance_nm: NonNegativeCount | None = None
     return_pad_distance_squared_nm2: NonNegativeCount | None = None
     nearest_return_via_id: Digest | None = None
@@ -190,6 +191,10 @@ class PcbDecouplingCandidateObservation(StrictModel):
 
     @model_validator(mode="after")
     def complete_distance(self) -> PcbDecouplingCandidateObservation:
+        if self.nearby_return_via_centers_nm and (
+            len(self.nearby_return_via_centers_nm) != len(self.nearby_return_via_ids)
+        ):
+            raise ValueError("Nearby return-via centers must correspond to their identities")
         for distance, squared in (
             (self.distance_nm, self.distance_squared_nm2),
             (self.return_pad_distance_nm, self.return_pad_distance_squared_nm2),
@@ -292,8 +297,16 @@ class PcbDecouplingCoverageEntry(StrictModel):
                 raise ValueError(
                     "A distinct bank via minimum requires all selection and a maximum via distance"
                 )
+            if any(
+                len(candidates[reference].nearby_return_via_centers_nm)
+                != len(candidates[reference].nearby_return_via_ids)
+                for reference in selected
+            ):
+                raise ValueError("Bank via coverage requires native via centers")
             distinct = {
-                via for reference in selected for via in candidates[reference].nearby_return_via_ids
+                center
+                for reference in selected
+                for center in candidates[reference].nearby_return_via_centers_nm
             }
             satisfied = satisfied and len(distinct) >= self.min_distinct_bank_return_vias
         if (self.status == "COMPLETE") != satisfied:
