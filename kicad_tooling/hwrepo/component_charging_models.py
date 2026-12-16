@@ -48,7 +48,7 @@ class CapacitorConstantPowerHoldUp(StrictModel):
 
     minimum_effective_capacitance_f: ElectricalPositive
     minimum_initial_voltage_v: ElectricalPositive
-    minimum_final_voltage_v: NonNegativeMeasure
+    minimum_final_voltage_v: ElectricalPositive
     maximum_load_power_w: ElectricalPositive
     minimum_efficiency: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
     required_duration_s: ElectricalPositive

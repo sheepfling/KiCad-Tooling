@@ -8722,6 +8722,7 @@ For a constant-power load, `constant_power_hold_up` compares the required
 duration with usable capacitor energy times minimum conversion efficiency
 divided by maximum load power. The model uses the difference of squared
 voltage thresholds. It excludes ESR, leakage and converter dropout effects.
+The final voltage must be positive for a finite constant-power load current.
 
 ```json
 {

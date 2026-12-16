@@ -47,6 +47,7 @@ def test_constant_power_requires_valid_efficiency_and_voltage_window():
     envelope = constant_power(1)
     for changes in (
         {"minimum_efficiency": 0},
+        {"minimum_final_voltage_v": 0},
         {"minimum_efficiency": 1.1},
         {"minimum_final_voltage_v": 10},
     ):
