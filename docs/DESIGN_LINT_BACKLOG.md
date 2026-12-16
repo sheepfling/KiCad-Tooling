@@ -28705,7 +28705,12 @@ acceptance threads while new lint features proceed:
   fixture reachability, native tag selection, architecture selectors, and
   module-size checks passed in the focused slice. Ruff and format, Rumdl,
   `mdrepo`, JSON parsing, and `git diff --check` passed.
-- **Hosted acceptance:** Pending the tagged focused run.
+- **Hosted acceptance:** Tag `v0.5.3rc1399` passed in GitHub Actions run
+  **#1875** (`49702320346`). Tag-scope resolution, the focused pytest gate,
+  scoped Pyright, Windows type checks, wheel and sdist builds, installed-wheel
+  checks, and external/adapted public-template verification all passed. The
+  configured native fixture lane was enabled; package and preview jobs were
+  skipped under prerelease policy.
 - **Selection:** Set `KICAD_TEMPLATE_ROOT` to the public KiCad-Test
   checkout. Set `KICAD_RUN_NATIVE_POWER_PATH_FIXTURES=1` and use:
 
