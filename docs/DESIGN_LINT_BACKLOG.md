@@ -28764,12 +28764,12 @@ acceptance threads while new lint features proceed:
   tooling-owned, digest-pinned generic connector power-input fault/control
   schematics at exact KiCad 10.0.0 and 10.0.5. No private project source,
   fixture, or expectation is used.
-- **Verification (local, 2026-12-15):** The project-gate suite passed **10
-  tests**. The focused rule, parity, and selector slice passed **24 tests**
-  with **7 native/slow cases deselected**; catalog integrity and native fixture
-  registry checks passed **4 tests**. The focused Docker native pair passed
-  **2 tests** on KiCad **10.0.0** and **10.0.5**. Ruff, formatting, `mdrepo`,
-  Rumdl, JSON parsing, and `git diff --check` passed.
+- **Verification (local, 2026-12-15):** The focused rule, project-gate,
+  parity, selector, catalog-integrity, native-registry, and module-size slice
+  passed **26 tests**, with **7 native/slow cases deselected**. The focused
+  Docker native pair passed **2 tests** on KiCad **10.0.0** and **10.0.5**.
+  Ruff, formatting, `mdrepo`, Rumdl, JSON parsing, and `git diff --check`
+  passed.
 - **Selection:** Point `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout.
   Run `design_lint_rule(rule_id="connector.unconnected_power_input")` with
   `design_lint`, `connector_lint`, and `power_lint` for the focused gate.

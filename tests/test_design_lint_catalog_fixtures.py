@@ -7,6 +7,9 @@ from types import MappingProxyType
 import pytest
 
 from tests.design_lint_connector_power_fixture_refs import CONNECTOR_POWER_FIXTURE_REFS
+from tests.design_lint_connector_power_input_gate_fixture_refs import (
+    CONNECTOR_POWER_INPUT_GATE_FIXTURE_REFS,
+)
 from tests.design_lint_connector_return_parity_fixtures import (
     CONNECTOR_RETURN_PARITY_FIXTURES,
 )
@@ -37,6 +40,7 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
         **POWER_PATH_PROJECT_GATE_FIXTURES,
         **CONNECTOR_RETURN_PARITY_FIXTURES,
         **CONNECTOR_POWER_FIXTURE_REFS,
+        **CONNECTOR_POWER_INPUT_GATE_FIXTURE_REFS,
         **CONNECTOR_UNANCHORED_PARITY_FIXTURES,
         "bus.i2c_missing_pullup": MappingProxyType(
             {
@@ -398,38 +402,6 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
                 "valid_control_fixtures": _refs(
                     "tests.test_design_lint_mcp_parity_connector_power_output",
                     "test_generic_connector_power_output_review_cli_mcp_parity",
-                ),
-            }
-        ),
-        "connector.unconnected_power_input": MappingProxyType(
-            {
-                "fault_fixtures": _refs(
-                    "tests.test_design_lint_mcp_parity_connector_coverage",
-                    "test_design_lint_connector_coverage_and_review_lifecycle",
-                )
-                + _refs(
-                    "tests.test_design_lint_power_pin_patterns.TestDesignLintPowerPinPatterns",
-                    "test_power_input_aliases_use_typed_rule_instead_of_generic_all_open_hint",
-                )
-                + _refs(
-                    "tests.test_connector_generic_power_input_all_open_native",
-                    "test_native_generic_power_input_fault_and_control_repeat",
-                )
-                + _refs(
-                    "tests.test_verify_connector_unconnected_power_input",
-                    "test_generic_unconnected_power_input_fault_reaches_project_gates",
-                ),
-                "valid_control_fixtures": _refs(
-                    "tests.test_design_lint_power_pin_patterns.TestDesignLintPowerPinPatterns",
-                    "test_power_input_aliases_use_typed_rule_instead_of_generic_all_open_hint",
-                )
-                + _refs(
-                    "tests.test_verify_connector_unconnected_power_input",
-                    "test_assigned_generic_power_inputs_are_quiet_gate_controls",
-                )
-                + _refs(
-                    "tests.test_connector_generic_power_input_all_open_native",
-                    "test_native_generic_power_input_fault_and_control_repeat",
                 ),
             }
         ),

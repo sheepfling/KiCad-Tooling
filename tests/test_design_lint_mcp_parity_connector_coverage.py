@@ -78,9 +78,16 @@ class _DesignLintMcpParityConnectorCoverageCases(DesignLintMcpParityReportHarnes
             self.assertEqual(open_report.native_status, "FAIL")
             self.assertEqual(
                 len(open_report.findings),
-                28,
+                32,
             )
             observed_finding_keys = {(item.rule_id, item.subject) for item in open_report.findings}
+            for expected_finding_key in (
+                ("bus.i2c_pullup_input_limit_coverage", "SCL I2C_SCL: input-voltage coverage"),
+                ("bus.i2c_pullup_input_limit_coverage", "SDA I2C_SDA: input-voltage coverage"),
+                ("bus.spi_unmapped_participant", "U5: SPI roster coverage"),
+                ("bus.usb_c_unreviewed_port", "J11: USB-C role-map coverage"),
+            ):
+                self.assertIn(expected_finding_key, observed_finding_keys)
             self.assertIn(
                 (
                     "component.generic_peer_pin_assignment_outlier",
