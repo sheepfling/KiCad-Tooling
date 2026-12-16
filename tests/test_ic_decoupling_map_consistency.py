@@ -65,3 +65,18 @@ def test_reversed_capacitor_pad_assignment_is_rejected() -> None:
             ic_decoupling_map=ic_decoupling_map(),
             pcb_decoupling_map=mapping(original.model_copy(update={"capacitors": (cap,)})),
         )
+
+
+def test_shared_pcb_capacitor_cannot_have_conflicting_rail_assignments() -> None:
+    pcb = _matching_pcb_map()
+    first = pcb.requirements[0]
+    second = first.model_copy(update={"id": "second", "supply_pad": "U1.3", "supply_net": "+5V"})
+    with pytest.raises(ValidationError, match="net for C1.1"):
+        DesignLintPolicy(pcb_decoupling_map=mapping(first, second))
+
+
+def test_shared_pcb_capacitor_on_same_rail_is_valid() -> None:
+    pcb = _matching_pcb_map()
+    first = pcb.requirements[0]
+    second = first.model_copy(update={"id": "second", "supply_pad": "U1.3"})
+    assert DesignLintPolicy(pcb_decoupling_map=mapping(first, second))
