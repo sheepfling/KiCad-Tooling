@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
+from fractions import Fraction
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_source_identity import component_identity_issues
@@ -17,7 +18,11 @@ from .signal_divider_models import (
     SignalDividerMap,
     SignalDividerRequirement,
 )
-from .voltage_divider_math import divider_tap_fraction, divider_tolerance_voltage_range
+from .voltage_divider_math import (
+    divider_tap_fraction,
+    divider_tolerance_voltage_range,
+    loaded_divider_exact_range,
+)
 
 
 def evaluate_signal_divider_requirement(
@@ -187,6 +192,8 @@ def evaluate_signal_divider_requirement(
     calculated_maximum: float | None = None
     calculated_tolerance_minimum: float | None = None
     calculated_tolerance_maximum: float | None = None
+    calculated_loaded_minimum: float | None = None
+    calculated_loaded_maximum: float | None = None
     calculation_valid = True
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
@@ -201,7 +208,7 @@ def evaluate_signal_divider_requirement(
         else:
             if not (math.isfinite(calculated_minimum) and math.isfinite(calculated_maximum)):
                 calculation_valid = False
-            elif (
+            elif requirement.input_current is None and (
                 calculated_minimum < requirement.minimum_input_voltage_v
                 or calculated_maximum > requirement.maximum_input_voltage_v
             ):
@@ -226,7 +233,7 @@ def evaluate_signal_divider_requirement(
                 except (KeyError, OverflowError, ValueError):
                     calculation_valid = False
                 else:
-                    if (
+                    if requirement.input_current is None and (
                         calculated_tolerance_minimum < requirement.minimum_input_voltage_v
                         or calculated_tolerance_maximum > requirement.maximum_input_voltage_v
                     ):
@@ -237,6 +244,34 @@ def evaluate_signal_divider_requirement(
                             f"{requirement.minimum_input_voltage_v:g}–"
                             f"{requirement.maximum_input_voltage_v:g} V"
                         )
+        if requirement.input_current is not None:
+            current = requirement.input_current
+            try:
+                exact_low, exact_high = loaded_divider_exact_range(
+                    requirement.minimum_source_voltage_v,
+                    requirement.maximum_source_voltage_v,
+                    nominal_values[requirement.upper_resistor.reference],
+                    nominal_values[requirement.lower_resistor.reference],
+                    tolerance_percents.get(requirement.upper_resistor.reference, 0),
+                    tolerance_percents.get(requirement.lower_resistor.reference, 0),
+                    current.minimum_a,
+                    current.maximum_a,
+                )
+                loaded_low, loaded_high = float(exact_low), float(exact_high)
+                if not math.isfinite(loaded_low) or not math.isfinite(loaded_high):
+                    raise ValueError("Nonfinite loaded divider result")
+                calculated_loaded_minimum, calculated_loaded_maximum = loaded_low, loaded_high
+            except (OverflowError, ValueError):
+                calculation_valid = False
+            else:
+                if exact_low < Fraction(
+                    str(requirement.minimum_input_voltage_v)
+                ) or exact_high > Fraction(str(requirement.maximum_input_voltage_v)):
+                    issues.append(
+                        f"Calculated loaded input range {loaded_low:g}–{loaded_high:g} V "
+                        f"is outside authored target {requirement.minimum_input_voltage_v:g}–"
+                        f"{requirement.maximum_input_voltage_v:g} V"
+                    )
         if not calculation_valid:
             issues.append("Calculated divider output exceeds the supported finite numeric range")
 
@@ -268,6 +303,9 @@ def evaluate_signal_divider_requirement(
         calculated_input_maximum_v=calculated_maximum,
         calculated_tolerance_input_minimum_v=calculated_tolerance_minimum,
         calculated_tolerance_input_maximum_v=calculated_tolerance_maximum,
+        input_current=requirement.input_current,
+        calculated_loaded_input_minimum_v=calculated_loaded_minimum,
+        calculated_loaded_input_maximum_v=calculated_loaded_maximum,
         source_minimum_v=requirement.minimum_source_voltage_v,
         source_maximum_v=requirement.maximum_source_voltage_v,
         target_input_minimum_v=requirement.minimum_input_voltage_v,

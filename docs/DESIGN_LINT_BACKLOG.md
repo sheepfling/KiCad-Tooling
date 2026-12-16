@@ -28805,6 +28805,18 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-582 — Bound signed signal-divider receiver current
+
+- **Change:** Add optional signed receiver-current bounds and a reviewed basis
+  to mapped signal dividers. Compute loaded DC voltage across independent source,
+  resistor tolerance and current corners. Absent current bounds retain the
+  unloaded calculation.
+- **Verification:** Synthetic current, invalid-bound and tolerance controls,
+  project gates, CLI/MCP parity and pinned native fixtures exercise the loaded
+  interval. The parity fixture explicitly selects the supported scan version.
+- **Limits:** Source impedance and transient behavior remain outside scope;
+  current bounds are supplied by the project.
+
 ## LINT-580 — Bound signed regulator feedback input current
 
 - **Change:** Allow a project to supply signed FB input-current bounds and a

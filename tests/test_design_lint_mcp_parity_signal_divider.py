@@ -26,12 +26,17 @@ from kicad_tooling.hwrepo.models import (
     ProjectTestContract,
     ValidationSummary,
 )
+from kicad_tooling.hwrepo.signal_divider_models import SignalDividerInputCurrent
 from tests.design_lint_fixtures.signal_divider import signal_divider_map
 from tests.mcp_parity_support import McpParityHarness, run_mcp_parity
 
 
 class _SignalDividerParityCases(McpParityHarness):
     async def _case_test_signal_divider_map_parity(self) -> None:
+        # This control exercises the exact version supported by schematic scans.
+        manifest_path = self.island / "project.json"
+        manifest = read_model(manifest_path, ProjectManifest)
+        write_model(manifest_path, manifest.model_copy(update={"toolchain_id": "kicad-10.0.5"}))
         native = self.native_evidence()
         netlist = native.parent / "netlist.xml"
 
@@ -94,9 +99,22 @@ class _SignalDividerParityCases(McpParityHarness):
         )
         contract_path = self.island / "tests/contract.json"
         contract = read_model(contract_path, ProjectTestContract)
-        policy = DesignLintPolicy(
-            signal_divider_map=signal_divider_map(tolerance_percents=(1.0, 2.0))
+        mapping = signal_divider_map(tolerance_percents=(1.0, 2.0))
+        (divider,) = mapping.dividers
+        mapping = mapping.model_copy(
+            update={
+                "dividers": (
+                    divider.model_copy(
+                        update={
+                            "input_current": SignalDividerInputCurrent(
+                                minimum_a=0, maximum_a=1e-8, basis="Synthetic receiver leakage"
+                            )
+                        }
+                    ),
+                )
+            }
         )
+        policy = DesignLintPolicy(signal_divider_map=mapping)
         write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
 
         async with Client(create_server(self.root), mode="legacy") as client:
@@ -135,6 +153,7 @@ class _SignalDividerParityCases(McpParityHarness):
                 {"R1": 1.0, "R2": 2.0},
             )
             self.assertIsNotNone(control_coverage.entries[0].calculated_tolerance_input_minimum_v)
+            self.assertIsNotNone(control_coverage.entries[0].calculated_loaded_input_minimum_v)
 
             write_netlist(top_value="180k")
             mismatch = await compare("REVIEW", 1)

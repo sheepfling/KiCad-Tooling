@@ -48,37 +48,46 @@ def project_signal_divider_evidence(
             f"{entry.calculated_tolerance_input_maximum_v:g} V"
         )
     )
-    return CandidateEvidenceProjection(
-        rule_id=RULE_ID,
-        evidence={
-            "profile": (entry.id,),
-            "receiver": (entry.receiver_reference,),
-            "source_net": (entry.source_net,),
-            "input_net": (entry.input_net,),
-            "reference_net": (entry.reference_net,),
-            "pin_nets": tuple(
-                f"{pin} -> {', '.join(nets) or 'unconnected'}"
-                for pin, nets in sorted(entry.pin_nets.items())
-            ),
-            "nominal_resistance_ohms": tuple(
-                f"{reference}={value:g} Ω"
-                for reference, value in sorted(entry.nominal_resistance_ohms.items())
-            ),
-            "maximum_resistor_tolerance": tuple(
-                f"{reference}={value:g}% ({entry.tolerance_basis[reference]})"
-                for reference, value in sorted(entry.maximum_tolerance_percent.items())
-            ),
-            "formula": (entry.formula,),
-            "source_voltage_range_v": (f"{entry.source_minimum_v:g}–{entry.source_maximum_v:g} V",),
-            "calculated_nominal_input_range_v": (calculated,),
-            "calculated_tolerance_input_range_v": (calculated_tolerance,),
-            "target_input_range_v": (
-                f"{entry.target_input_minimum_v:g}–{entry.target_input_maximum_v:g} V",
-            ),
-            "basis": (entry.basis,),
-            "issues": entry.issues,
-        },
-    )
+    evidence = {
+        "profile": (entry.id,),
+        "receiver": (entry.receiver_reference,),
+        "source_net": (entry.source_net,),
+        "input_net": (entry.input_net,),
+        "reference_net": (entry.reference_net,),
+        "pin_nets": tuple(
+            f"{pin} -> {', '.join(nets) or 'unconnected'}"
+            for pin, nets in sorted(entry.pin_nets.items())
+        ),
+        "nominal_resistance_ohms": tuple(
+            f"{reference}={value:g} Ω"
+            for reference, value in sorted(entry.nominal_resistance_ohms.items())
+        ),
+        "maximum_resistor_tolerance": tuple(
+            f"{reference}={value:g}% ({entry.tolerance_basis[reference]})"
+            for reference, value in sorted(entry.maximum_tolerance_percent.items())
+        ),
+        "formula": (entry.formula,),
+        "source_voltage_range_v": (f"{entry.source_minimum_v:g}–{entry.source_maximum_v:g} V",),
+        "calculated_nominal_input_range_v": (calculated,),
+        "calculated_tolerance_input_range_v": (calculated_tolerance,),
+        "target_input_range_v": (
+            f"{entry.target_input_minimum_v:g}–{entry.target_input_maximum_v:g} V",
+        ),
+        "basis": (entry.basis,),
+        "issues": entry.issues,
+    }
+    if entry.input_current is not None:
+        current = entry.input_current
+        evidence["input_current_a"] = (f"{current.minimum_a:g}–{current.maximum_a:g} A",)
+        evidence["input_current_basis"] = (current.basis,)
+        evidence["loaded_formula"] = ("Vsource*Rbottom/(Rtop+Rbottom)-Iin*(Rtop||Rbottom)",)
+        evidence["calculated_loaded_input_range_v"] = (
+            "unavailable"
+            if entry.calculated_loaded_input_minimum_v is None
+            or entry.calculated_loaded_input_maximum_v is None
+            else f"{entry.calculated_loaded_input_minimum_v:g}–{entry.calculated_loaded_input_maximum_v:g} V",
+        )
+    return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 
 @dataclass(frozen=True, slots=True)

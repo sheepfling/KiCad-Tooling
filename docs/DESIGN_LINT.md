@@ -4280,9 +4280,13 @@ the report.
 
 The nominal calculation assumes a positive source and an unloaded, high-
 impedance input. Tolerance bounds and their basis are project-authored inputs;
-the checker does not verify those sources. Without both resistor bounds, it
-reports only the nominal interval. It does not model receiver leakage, source
-impedance, protection leakage, transients, analog accuracy, or PCB copper
+the checker does not verify those sources. Optionally supply `input_current`
+with signed `minimum_a`, `maximum_a`, and `basis` to calculate the loaded
+interval. Positive current flows into the receiver; the calculation subtracts
+`I * (Rupper || Rlower)` from the unloaded tap voltage. Both resistor tolerance
+bounds are included when supplied. Without current bounds the input is assumed
+unloaded. The check does not model source impedance, separate protection leakage,
+transients, analog accuracy, or PCB copper
 connectivity. An ERC-clean schematic export cannot verify the physical return
 path. The tooling-owned synthetic fault/control cases do not represent a
 product board. The native fixtures repeat with digest-pinned KiCad 10.0.0 and

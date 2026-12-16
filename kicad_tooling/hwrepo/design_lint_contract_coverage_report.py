@@ -281,6 +281,21 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
         lines.append(f"    Source range: {entry.source_minimum_v:g}–{entry.source_maximum_v:g} V")
         lines.append(f"    Formula: {entry.formula}")
         lines.append(f"    Basis: {entry.basis}")
+        if entry.input_current is not None:
+            current = entry.input_current
+            lines.append("    Loaded formula: Vsource*Rbottom/(Rtop+Rbottom)-Iin*(Rtop||Rbottom)")
+            lines.append(
+                f"    Receiver current (into pin): {current.minimum_a:g}–{current.maximum_a:g} A; "
+                f"basis: {current.basis}"
+            )
+            if (
+                entry.calculated_loaded_input_minimum_v is not None
+                and entry.calculated_loaded_input_maximum_v is not None
+            ):
+                lines.append(
+                    f"    Calculated loaded input: {entry.calculated_loaded_input_minimum_v:g}–"
+                    f"{entry.calculated_loaded_input_maximum_v:g} V"
+                )
         for issue in entry.issues:
             lines.append(f"    Issue: {issue}")
     if divider_coverage.issue is not None:

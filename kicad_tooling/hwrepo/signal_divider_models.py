@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from .model_primitives import (
     Digest,
     ElectricalPositive,
+    FiniteMeasure,
     Identifier,
     NetName,
     NonEmptyText,
@@ -22,6 +23,20 @@ from .model_primitives import (
 SignalDividerTolerancePercent = Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)]
 
 
+class SignalDividerInputCurrent(StrictModel):
+    """Signed DC current into the receiver, from a reviewed source."""
+
+    minimum_a: FiniteMeasure
+    maximum_a: FiniteMeasure
+    basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def ordered(self) -> SignalDividerInputCurrent:
+        if self.minimum_a > self.maximum_a:
+            raise ValueError("Signal-divider input current range is reversed")
+        return self
+
+
 class SignalDividerCoverageEntry(StrictModel):
     """One mapped divider compared with the exact exported native netlist."""
 
@@ -32,6 +47,9 @@ class SignalDividerCoverageEntry(StrictModel):
     input_net: NetName
     reference_net: NetName
     formula: Literal["Vsource*Rbottom/(Rtop+Rbottom)"] = "Vsource*Rbottom/(Rtop+Rbottom)"
+    input_current: SignalDividerInputCurrent | None = None
+    calculated_loaded_input_minimum_v: FiniteMeasure | None = None
+    calculated_loaded_input_maximum_v: FiniteMeasure | None = None
     nominal_resistance_ohms: Mapping[Identifier, ElectricalPositive] = Field(default_factory=dict)
     maximum_tolerance_percent: Mapping[Identifier, SignalDividerTolerancePercent] = Field(
         default_factory=dict
@@ -51,6 +69,12 @@ class SignalDividerCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def tolerance_evidence_is_paired(self) -> SignalDividerCoverageEntry:
+        if (self.calculated_loaded_input_minimum_v is None) != (
+            self.calculated_loaded_input_maximum_v is None
+        ):
+            raise ValueError("Loaded signal-divider bounds must be supplied together")
+        if self.input_current is None and self.calculated_loaded_input_minimum_v is not None:
+            raise ValueError("Loaded signal-divider results require authored input current")
         if set(self.maximum_tolerance_percent) != set(self.tolerance_basis):
             raise ValueError("Signal-divider tolerance bounds must have matching source bases")
         if not self.maximum_tolerance_percent and (
@@ -71,8 +95,8 @@ class SignalDividerCoverageReport(StrictModel):
     status: Literal["NOT_REQUESTED", "COMPLETE", "INCOMPLETE", "BLOCKED"] = "NOT_REQUESTED"
     scope: NonEmptyText = (
         "Only explicitly mapped, positive-source, two-resistor divider networks are checked. "
-        "The nominal calculation assumes an unloaded high-impedance input and does not establish "
-        "component tolerance unless project-authored bounds are supplied, transient response, "
+        "The nominal calculation assumes an unloaded input. Optional authored current and "
+        "tolerance bounds support a loaded DC interval; the check does not establish transient response, "
         "protection, or PCB behavior."
     )
     netlist_sha256: Digest | None = None
@@ -146,6 +170,7 @@ class SignalDividerRequirement(StrictModel):
     maximum_source_voltage_v: NonNegativeMeasure
     minimum_input_voltage_v: NonNegativeMeasure
     maximum_input_voltage_v: NonNegativeMeasure
+    input_current: SignalDividerInputCurrent | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")

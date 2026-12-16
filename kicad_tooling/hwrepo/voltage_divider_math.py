@@ -61,6 +61,51 @@ def divider_tap_fraction(top_resistance_ohms: float, bottom_resistance_ohms: flo
     return fraction
 
 
+def loaded_divider_exact_range(
+    source_minimum_v: float,
+    source_maximum_v: float,
+    top_ohms: float,
+    bottom_ohms: float,
+    top_percent: float,
+    bottom_percent: float,
+    current_minimum_a: float,
+    current_maximum_a: float,
+) -> tuple[Fraction, Fraction]:
+    """Bound a divider with signed current flowing into its receiver."""
+    values = (
+        source_minimum_v,
+        source_maximum_v,
+        top_ohms,
+        bottom_ohms,
+        top_percent,
+        bottom_percent,
+        current_minimum_a,
+        current_maximum_a,
+    )
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError("Loaded divider inputs must be finite")
+    if not (
+        0 <= source_minimum_v <= source_maximum_v
+        and top_ohms > 0
+        and bottom_ohms > 0
+        and 0 <= top_percent < 100
+        and 0 <= bottom_percent < 100
+        and current_minimum_a <= current_maximum_a
+    ):
+        raise ValueError("Invalid loaded divider bounds")
+    lo, hi, top, bottom, tt, bt, imin, imax = (Fraction(str(value)) for value in values)
+    corners = [
+        (source * rb - current * rt * rb) / (rt + rb)
+        for source, rt, rb, current in product(
+            (lo, hi),
+            (top * (1 - tt / 100), top * (1 + tt / 100)),
+            (bottom * (1 - bt / 100), bottom * (1 + bt / 100)),
+            (imin, imax),
+        )
+    ]
+    return min(corners), max(corners)
+
+
 def divider_tolerance_voltage_range(
     source_minimum_v: float,
     source_maximum_v: float,
