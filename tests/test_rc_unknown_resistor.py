@@ -63,3 +63,33 @@ def test_custom_reference_resistor_with_unknown_value(case: str) -> None:
     (entry,) = scan_rc_filter_map(rc_filter_map(), observed, "a" * 64).entries
     assert entry.status == ("INCOMPLETE" if case == "unknown" else "COMPLETE")
     assert entry.unlisted_parallel_components == (("X2",) if case == "unknown" else ())
+
+
+@pytest.mark.parametrize("case", ("connected", "dnp", "unrelated"))
+def test_custom_reference_known_resistor(case: str) -> None:
+    observed = rc_filter_netlist(fault="extra-parallel-resistor")
+    components = dict(observed.components)
+    components["X2"] = components.pop("R2")
+    symbols = dict(observed.component_symbols)
+    symbols.pop("R2")
+    symbols["X2"] = "device:r"
+    inventories = dict(observed.component_pin_numbers)
+    inventories["X2"] = inventories.pop("R2")
+    nets = {
+        net: tuple(pin.replace("R2.", "X2.") for pin in pins) for net, pins in observed.nets.items()
+    }
+    if case == "unrelated":
+        nets["FILTER_OUT"] = tuple(pin for pin in nets["FILTER_OUT"] if pin != "X2.2")
+        nets["AUX"] = ("X2.2",)
+    observed = observed.model_copy(
+        update={
+            "components": components,
+            "component_symbols": symbols,
+            "component_pin_numbers": inventories,
+            "nets": nets,
+            "dnp_components": ("X2",) if case == "dnp" else (),
+        }
+    )
+    (entry,) = scan_rc_filter_map(rc_filter_map(), observed, "a" * 64).entries
+    assert entry.status == ("INCOMPLETE" if case == "connected" else "COMPLETE")
+    assert entry.unlisted_parallel_components == (("X2",) if case == "connected" else ())

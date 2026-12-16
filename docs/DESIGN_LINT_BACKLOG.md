@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-686 — Preserve known custom-reference resistor identity
+
+The direct resistor inventory recognizes case-insensitive Device:R identity
+for nonstandard references. RC controls and pinned native exports cover
+the known-value bridge with DNP and unrelated synthetic controls.
+
 ## LINT-685 — Verify custom-reference resistors in native exports
 
 The RC native lane includes a fitted Device:R under reference X2 with an

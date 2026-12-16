@@ -101,7 +101,7 @@ def direct_resistors(
         symbol_identified = (
             RESISTOR_REFERENCE_PATTERN.fullmatch(reference) is None
             and include_device_r_symbol
-            and observed.component_symbols.get(reference) == "Device:R"
+            and (observed.component_symbols.get(reference) or "").casefold() == "device:r"
         )
         if reference.casefold() in dnp or (
             RESISTOR_REFERENCE_PATTERN.fullmatch(reference) is None and not symbol_identified

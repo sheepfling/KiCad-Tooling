@@ -12,3 +12,5 @@ filtered node and reference. Its unsupported value must retain incomplete covera
 
 The custom-resistor fault adds an unsupported Device:R value under reference
 X2 across the mapped resistor. The native export must retain the branch.
+
+The custom-known-resistor fault uses a parsed 10 kΩ value for the same X2 branch.
