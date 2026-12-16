@@ -316,3 +316,41 @@ def test_unreviewed_supply_pin_project_policy(
     )
     if decision == "block":
         assert report.status == "FAIL"
+
+
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize("decision", ("review", "block", "off", "ignore"))
+def test_reviewed_return_pin_project_policy(
+    synthetic_project: Path, gate: ProjectGate, decision: PolicyDecision
+) -> None:
+    mapping = ic_decoupling_map()
+    requirement = mapping.requirements[0].model_copy(update={"return_pin": "U1.2"})
+    _set_decoupling_map(
+        synthetic_project, mapping.model_copy(update={"requirements": (requirement,)})
+    )
+    observed = ic_decoupling_netlist(("100nF",), return_net="GND_ISO")
+    ignores: tuple[DesignLintIgnore, ...] = ()
+    if decision == "ignore":
+        baseline = _run_gate(
+            synthetic_project, gate="verify", observed=observed, output_name="return-baseline"
+        )
+        finding = next(item for item in baseline.findings if item.rule_id == RULE_ID)
+        ignores = (
+            DesignLintIgnore(
+                rule_id=RULE_ID, fingerprint=finding.fingerprint, reason="Synthetic review"
+            ),
+        )
+    _set_rule_policy(
+        synthetic_project, mode=None if decision == "ignore" else decision, ignores=ignores
+    )
+    report = _run_gate(
+        synthetic_project, gate=gate, observed=observed, output_name=f"return-{gate}-{decision}"
+    )
+    finding = next(item for item in report.findings if item.rule_id == RULE_ID)
+    assert "U1.2" in finding.message
+    assert finding.mode == ("review" if decision == "ignore" else decision)
+    assert finding.disposition == (
+        "IGNORED" if decision == "ignore" else "RULE_OFF" if decision == "off" else "OPEN"
+    )
+    if decision == "block":
+        assert report.status == "FAIL"
