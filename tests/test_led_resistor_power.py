@@ -54,3 +54,44 @@ def test_unrequested_power_limit_keeps_legacy_evidence() -> None:
     (entry,) = scan_led_current_map(led_current_map(), led_current_netlist(), "a" * 64)
     assert entry.power_limit is None
     assert entry.calculated_resistor_power_maximum_w is None
+
+
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+def test_led_power_limit_reaches_project_gates(tmp_path, gate: str) -> None:
+    from kicad_tooling.hwrepo.contracts import read_model, write_model
+    from kicad_tooling.hwrepo.project_models import ProjectTestContract
+    from tests.verify_component_peer_gate_support import (
+        create_component_peer_lint_project,
+        run_component_peer_lint_gate,
+    )
+
+    project = create_component_peer_lint_project(tmp_path / "repository")
+    path = project / "examples/projects/controller/tests/contract.json"
+    contract = read_model(path, ProjectTestContract)
+    mapping = led_current_map()
+    (item,) = mapping.leds
+    item = item.model_copy(
+        update={
+            "power_limit": LedResistorPowerLimit(
+                allowable_w=0.005, maximum_utilization_fraction=0.8, basis="Synthetic power limit"
+            )
+        }
+    )
+    policy = (contract.design_lint or DesignLintPolicy()).model_copy(
+        update={"led_current_map": mapping.model_copy(update={"leds": (item,)})}
+    )
+    write_model(path, contract.model_copy(update={"design_lint": policy}))
+    result = run_component_peer_lint_gate(
+        project,
+        rule_id="component.mapped_led_current_range_mismatch",
+        gate=gate,
+        observed=led_current_netlist(),
+        output_name=f"led-power-{gate}",
+        require_peer_pin_coverage=False,
+        preserve_contract_metadata=True,
+    )
+    finding = next(
+        f for f in result.findings if f.rule_id == "component.mapped_led_current_range_mismatch"
+    )
+    assert finding.evidence["resistor_power_basis"] == ("Synthetic power limit",)
+    assert finding.evidence["netlist_sha256"] == (result.netlist_sha256,)

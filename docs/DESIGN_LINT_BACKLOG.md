@@ -29306,6 +29306,11 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-690 — Carry LED dissipation limits through project surfaces
+
+Both project gates and CLI/MCP parity regressions retain the reviewed LED
+resistor power basis and source-bound finding for a derated allowance fault.
+
 ## LINT-689 — Check mapped LED series-resistor dissipation
 
 An optional reviewed derated power allowance and utilization limit bound

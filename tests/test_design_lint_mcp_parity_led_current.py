@@ -13,6 +13,7 @@ from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.evidence import digest
+from kicad_tooling.hwrepo.led_resistor_power import LedResistorPowerLimit
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
     ConnectorInventoryReview,
@@ -70,8 +71,26 @@ def test_led_current_map_findings_and_coverage_match_cli_and_mcp(tmp_path: Path)
     asyncio.run(_assert_cli_mcp_parity(tmp_path))
 
 
-async def _assert_cli_mcp_parity(base: Path) -> None:
-    policy = parity_design_lint_policy(DesignLintPolicy(led_current_map=led_current_map()))
+async def _assert_cli_mcp_parity(base: Path, *, power_only: bool = False) -> None:
+    mapping = led_current_map()
+    if power_only:
+        (item,) = mapping.leds
+        mapping = mapping.model_copy(
+            update={
+                "leds": (
+                    item.model_copy(
+                        update={
+                            "power_limit": LedResistorPowerLimit(
+                                allowable_w=0.005,
+                                maximum_utilization_fraction=0.8,
+                                basis="Synthetic power limit",
+                            )
+                        }
+                    ),
+                )
+            }
+        )
+    policy = parity_design_lint_policy(DesignLintPolicy(led_current_map=mapping))
     root, summary_path = synthetic_design_lint_project(
         base,
         policy,
@@ -125,6 +144,13 @@ async def _assert_cli_mcp_parity(base: Path) -> None:
             assert check.requirement_count == 1
             return mcp
 
+        if power_only:
+            fault = await compare("470R", "REVIEW", 1)
+            finding = next(item for item in fault.findings if item.rule_id == RULE_ID)
+            assert finding.evidence["resistor_power_basis"] == ("Synthetic power limit",)
+            assert any("dissipation exceeds" in issue for issue in finding.evidence["issues"])
+            return
+
         control = await compare("470R", "PASS", 0)
         control_check = next(item for item in control.mapped_check_runs if item.rule_id == RULE_ID)
         assert control_check.finding_count == 0
@@ -136,3 +162,8 @@ async def _assert_cli_mcp_parity(base: Path) -> None:
         finding = next(item for item in fault.findings if item.rule_id == RULE_ID)
         assert finding.evidence["resistor_nominal_ohms"] == ("100",)
         assert finding.evidence["netlist_sha256"] == (fault.netlist_sha256,)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_led_resistor_power_limit_matches_cli_and_mcp(tmp_path: Path) -> None:
+    asyncio.run(_assert_cli_mcp_parity(tmp_path, power_only=True))
