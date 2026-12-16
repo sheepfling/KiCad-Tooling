@@ -16,6 +16,29 @@ See [current design lint rules](DESIGN_LINT.md) for implemented behavior and
 configuration. Items below are proposed work unless explicitly marked
 implemented.
 
+### Reviewed series-capacitor envelopes
+
+The electrical analysis contract supports an ordered, project-authored series
+stack with effective capacitance bounds and an optional fitted resistor across
+each member. Native pin/net, part identity and population evidence must match.
+The ideal transient and DC calculations remain separate. Optional resistor
+power and working-voltage ratings provide additional comparisons.
+
+An optional leakage screen compares the authored total leakage bound with the
+minimum ideal divider current. A failed screen makes DC comparisons
+inapplicable. Passing screens enable conservative leakage-adjusted capacitor
+voltage, resistor voltage and resistor power bounds where ratings are supplied.
+These bounds assume nonnegative parallel leakage and no midpoint loads.
+They do not establish transient sharing, reverse stress, thermal performance,
+or manufactured continuity. The project must review operating ranges and
+source the bounds independently.
+
+Synthetic tests cover limits and missing evidence. Source-hashed native fixture
+tests run on KiCad 10.0.0 and 10.0.5, with CLI/MCP parity, evidence replay and
+project verification regressions. No field validation or cohort detection gain
+is claimed. Further work includes reviewed transient initial conditions and
+leakage models where the conservative bound is too pessimistic.
+
 ## Working rules
 
 ### Finding strength
