@@ -12,6 +12,7 @@ from tests.electrical_evidence_support import (
     electrical_evidence_workspace as _electrical_evidence_workspace_fixture,  # noqa: F401
 )
 from tests.electrical_parity_support import contract_netlist_xml
+from tests.test_component_charging_envelope import charging
 from tests.test_component_power_ratings import netlist
 from tests.test_component_pulse_average import average_spec
 from tests.test_component_resistive_stress import resistive_spec
@@ -160,5 +161,23 @@ def test_voltage_transient_is_replayed(
     )
     workspace.verify()
     check_id = "component-voltage-rating/input-capacitor/transient-voltage"
+    assert next(check for check in report.checks if check.id == check_id).status == "PASS"
+    reject_omitted_electrical_checks(workspace, (check_id,))
+
+
+def test_charging_current_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    spec = voltage_requirement()
+    entry = spec.requirements[0].model_copy(update={"charging_envelope": charging(0.3)})
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec.model_copy(update={"requirements": (entry,)}),
+        netlist_xml=contract_netlist_xml(voltage_netlist()),
+        output_name="charging-current-replay",
+    )
+    workspace.verify()
+    check_id = "component-voltage-rating/input-capacitor/charging-current"
     assert next(check for check in report.checks if check.id == check_id).status == "PASS"
     reject_omitted_electrical_checks(workspace, (check_id,))
