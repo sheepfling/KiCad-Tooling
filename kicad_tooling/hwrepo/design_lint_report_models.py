@@ -29,6 +29,7 @@ from .design_lint_report_connector_coverage_validation import (
 from .design_lint_report_evidence_validation import validate_source_bound_evidence
 from .design_lint_report_pcb_evidence_validation import validate_pcb_source_consistency
 from .design_lint_report_peer_coverage_validation import validate_peer_coverage
+from .design_lint_report_power_input_groups import validate_power_input_group_findings
 from .design_lint_report_power_singleton import validate_power_singleton_findings
 from .design_lint_rule_models import DesignLintRuleCatalog
 from .digital_peer_voltage_models import DigitalPeerVoltageRuleCoverage
@@ -189,6 +190,7 @@ class DesignLintReport(StrictModel):
         validate_connector_board_side_findings(
             self.connector_coverage, self.connectivity_snapshot, self.findings
         )
+        validate_power_input_group_findings(self.connectivity_snapshot, self.findings)
         validate_power_singleton_findings(self.connectivity_snapshot, self.findings)
         validate_peer_coverage(
             netlist_sha256=self.netlist_sha256,

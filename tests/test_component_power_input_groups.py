@@ -11,7 +11,7 @@ from kicad_tooling.hwrepo.component_power_input_groups import (
 from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
-from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
+from tests.design_lint_fixtures.power_input_groups import power_input_group_netlist
 
 RULE_ID = "component.power_inputs_without_source_peer"
 pytestmark = [
@@ -22,19 +22,8 @@ pytestmark = [
 ]
 
 
-def _source(peer=None):
-    refs = ("U1", "U2") if peer is None else ("U1", "U2", "R1")
-    return NetlistContract(
-        components={ref: ComponentContract(value="Synthetic", footprint="") for ref in refs},
-        component_symbols={ref: "Synthetic:Device" for ref in refs},
-        component_pin_numbers={ref: ("1",) for ref in refs},
-        pin_electrical_types={"U1.1": "power_in", "U2.1": "power_in"},
-        nets={"RAIL": ("U1.1", "U2.1", *((peer,) if peer else ()))},
-    )
-
-
 def test_power_input_only_net_requests_review():
-    observed = _source()
+    observed = power_input_group_netlist()
     groups = power_input_only_nets(observed)
     assert len(groups) == 1
     assert groups[0].inputs == ("U1.1", "U2.1")
@@ -49,7 +38,7 @@ def test_power_input_only_net_requests_review():
 
 
 def test_fitted_source_or_passive_peer_is_quiet():
-    observed = _source("R1.1")
+    observed = power_input_group_netlist("R1.1")
     assert power_input_only_nets(observed) == ()
     source = observed.model_copy(
         update={
@@ -61,7 +50,7 @@ def test_fitted_source_or_passive_peer_is_quiet():
 
 
 def test_dnp_peer_does_not_clear_and_unknown_peer_suppresses():
-    observed = _source("R1.1")
+    observed = power_input_group_netlist("R1.1")
     dnp = observed.model_copy(update={"dnp_components": ("R1",)})
     assert power_input_only_nets(dnp)[0].nonphysical_peers == ("R1.1",)
     unknown = observed.model_copy(
@@ -72,7 +61,7 @@ def test_dnp_peer_does_not_clear_and_unknown_peer_suppresses():
 
 
 def test_order_and_net_names_do_not_change_grouping():
-    observed = _source()
+    observed = power_input_group_netlist()
     changed = observed.model_copy(update={"nets": {"OTHER": ("U2.1", "U1.1")}})
     assert (
         replace(power_input_only_nets(observed)[0], net="OTHER")
@@ -81,6 +70,6 @@ def test_order_and_net_names_do_not_change_grouping():
 
 
 def test_candidate_rejects_changed_evidence():
-    candidate = power_input_only_candidates(_source())[0]
+    candidate = power_input_only_candidates(power_input_group_netlist())[0]
     with pytest.raises(ValueError, match="fields must match"):
         replace(candidate, evidence={"net": ("OTHER",)})
