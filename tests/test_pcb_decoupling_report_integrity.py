@@ -55,3 +55,13 @@ def test_selected_candidate_must_meet_every_retained_limit() -> None:
         with pytest.raises(ValidationError, match="meet all authored limits"):
             type(entry).model_validate({**data, **changes})
     assert type(entry).model_validate({**data, "max_combined_pad_distance_um": 160})
+
+
+def test_displayed_distances_must_match_exact_squared_measurements() -> None:
+    report = coverage_report(mapping(requirement()), snapshot(), netlist_sha256="f" * 64)
+    candidate = report.entries[0].candidates[0]
+    data = candidate.model_dump()
+    for changes in ({"distance_nm": 1}, {"return_pad_distance_nm": 1}):
+        with pytest.raises(ValidationError, match="squared measurement"):
+            type(candidate).model_validate({**data, **changes})
+    assert type(candidate).model_validate({**data, "distance_squared_nm2": 6400000001})

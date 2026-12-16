@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from math import isqrt
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -132,6 +133,13 @@ class PcbDecouplingCandidateObservation(StrictModel):
 
     @model_validator(mode="after")
     def complete_distance(self) -> PcbDecouplingCandidateObservation:
+        for distance, squared in (
+            (self.distance_nm, self.distance_squared_nm2),
+            (self.return_pad_distance_nm, self.return_pad_distance_squared_nm2),
+            (self.return_via_distance_nm, self.return_via_distance_squared_nm2),
+        ):
+            if squared is not None and distance != isqrt(squared):
+                raise ValueError("Decoupling displayed distance must match its squared measurement")
         if len(set(self.nearby_return_via_ids)) != len(self.nearby_return_via_ids):
             raise ValueError("Nearby return-via identities must be unique")
         if len(self.nearby_return_via_ids) > self.connected_return_via_count or (
