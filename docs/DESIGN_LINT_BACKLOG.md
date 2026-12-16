@@ -28809,6 +28809,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-616 — Compare authored component reverse-voltage stress
+
+Extend exact-part voltage requirements with an optional nonnegative reverse
+stress, allowance and basis. Compare the inclusive limit only after native
+identity and pin assignments match. Synthetic boundary, stale-part and invalid
+configuration controls and CLI/MCP parity cover the extension. The project
+supplies polarity and operating conditions; rail names do not establish stress.
+
 ## LINT-615 — Represent zero signal-to-return ratios
 
 Return-only interfaces can retain a zero ratio and remain below the authored

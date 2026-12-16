@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -143,4 +145,30 @@ def component_voltage_rating_checks(
                     ),
                 )
             )
+        reverse_stress = requirement.maximum_expected_reverse_voltage_v
+        reverse_allowance = requirement.allowable_reverse_voltage_v
+        if reverse_stress is not None and reverse_allowance is not None:
+            if identity_ok and pins_ok:
+                reverse_ok = Decimal(str(reverse_stress)) <= Decimal(str(reverse_allowance))
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{base}/reverse-voltage",
+                        status="PASS" if reverse_ok else "FAIL",
+                        detail=(
+                            f"{reverse_stress:g} V maximum expected reverse stress; "
+                            f"{reverse_allowance:g} V allowable. "
+                            f"Basis: {requirement.reverse_voltage_basis}."
+                        ),
+                        observed=reverse_stress,
+                        unit="V",
+                    )
+                )
+            else:
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{base}/reverse-voltage",
+                        status="NOT_APPLICABLE",
+                        detail="Reverse voltage was not compared because native identity or pin/net evidence differs.",
+                    )
+                )
     return tuple(checks)

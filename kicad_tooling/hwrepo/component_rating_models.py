@@ -33,9 +33,21 @@ class ComponentVoltageRatingRequirement(StrictModel):
     rating_source: NonEmptyText
     rating_conditions: NonEmptyText
     stress_basis: NonEmptyText
+    maximum_expected_reverse_voltage_v: NonNegativeMeasure | None = None
+    allowable_reverse_voltage_v: NonNegativeMeasure | None = None
+    reverse_voltage_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentVoltageRatingRequirement:
+        reverse_fields = (
+            self.maximum_expected_reverse_voltage_v,
+            self.allowable_reverse_voltage_v,
+            self.reverse_voltage_basis,
+        )
+        if any(value is not None for value in reverse_fields) and any(
+            value is None for value in reverse_fields
+        ):
+            raise ValueError("Reverse-voltage review requires stress, allowance, and basis")
         if any(pin.rsplit(".", 1)[0].casefold() != self.reference.casefold() for pin in self.pins):
             raise ValueError("Component voltage-rating pins must belong to the declared reference")
         if len({pin.casefold() for pin in self.pins}) != 2:

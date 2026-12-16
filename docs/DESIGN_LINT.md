@@ -8660,6 +8660,14 @@ the corresponding identity or topology check and leaves utilization
 claimed, or record `pending` or `not_applicable` explicitly when that decision
 is part of the project review.
 
+For parts with a reverse-voltage limit, supply all three optional fields:
+`maximum_expected_reverse_voltage_v`, `allowable_reverse_voltage_v`, and
+`reverse_voltage_basis`. Both voltages are nonnegative; a zero allowance is
+valid. The check compares the reviewed reverse stress with the allowance,
+including equality, only when the exact part and pin assignments match.
+The project supplies polarity and operating conditions in the basis; net names
+do not establish reverse stress.
+
 The checker does not calculate the expected stress from rail names, infer the
 part's rating from its value, or validate the datasheet, operating conditions,
 source envelope, transient/ripple stress, temperature derating, lifetime, or

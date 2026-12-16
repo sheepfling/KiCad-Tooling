@@ -17,6 +17,7 @@ from tests.test_component_power_ratings import (
 from tests.test_component_power_ratings import (
     requirement as component_power_requirement,
 )
+from tests.test_component_reverse_voltage import reverse_voltage_spec
 from tests.test_component_voltage_ratings import (
     netlist as component_voltage_netlist,
 )
@@ -29,6 +30,7 @@ pytestmark = [
     pytest.mark.template_checkout,
     pytest.mark.design_lint,
     pytest.mark.component_lint,
+    pytest.mark.power_lint,
     pytest.mark.parity_lint,
     pytest.mark.slow,
 ]
@@ -62,6 +64,23 @@ async def _run_component_voltage_rating_parity(parity) -> None:
 
 def test_component_voltage_rating_requirement_matches_cli_and_mcp(parity) -> None:
     asyncio.run(_run_component_voltage_rating_parity(parity))
+
+
+async def _run_reverse_voltage_parity(parity) -> None:
+    parity.configured()
+    for stress, expected, code in ((0.1, "PASS", 0), (0.2, "FAIL", 1)):
+        parity.install_netlist_contract(
+            component_voltage_netlist(),
+            {"component_voltage_ratings": reverse_voltage_spec(stress, 0.1)},
+        )
+        report, _, returncode = await parity.analyze_electrical(f"reverse-voltage-{stress}")
+        checks = {row.id: row for row in report.checks}
+        assert returncode == code
+        assert checks["component-voltage-rating/input-capacitor/reverse-voltage"].status == expected
+
+
+def test_reverse_voltage_requirement_matches_cli_and_mcp(parity) -> None:
+    asyncio.run(_run_reverse_voltage_parity(parity))
 
 
 async def _run_mosfet_stress_parity(parity) -> None:
