@@ -43,11 +43,12 @@ def map_sha256(requirements: BaseModel) -> str:
     """Hash the normalized project-authored requirements for report binding."""
     from .pcb_decoupling_models import PcbDecouplingMap
 
-    excluded: set[str] = (
-        {"require_schematic_match"}
-        if isinstance(requirements, PcbDecouplingMap) and not requirements.require_schematic_match
-        else set()
-    )
+    excluded: set[str] = set()
+    if isinstance(requirements, PcbDecouplingMap):
+        if not requirements.require_schematic_match:
+            excluded.add("require_schematic_match")
+        if not requirements.require_schematic_coverage:
+            excluded.add("require_schematic_coverage")
     return hashlib.sha256(
         requirements.model_dump_json(exclude=excluded).encode("utf-8")
     ).hexdigest()

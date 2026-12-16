@@ -28819,6 +28819,12 @@ The source-bound execution receipt includes the coverage rule and its finding
 count. Synthetic, CLI/MCP, project-gate and pinned native controls cover the
 behavior. Tags `v0.5.3rc1515` through `v0.5.3rc1520` contain these increments.
 
+## LINT-645 — Require reverse schematic decoupling coverage
+
+The opt-in `require_schematic_coverage` checks every schematic supply and
+capacitor pair has a matching PCB entry. It implies `require_schematic_match`.
+Default map digests retain their legacy encoding.
+
 ## LINT-644 — Require PCB decoupling scope to match schematic requirements
 
 The opt-in `require_schematic_match` policy checks supply, return and capacitor

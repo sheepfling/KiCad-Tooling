@@ -108,6 +108,42 @@ def test_default_pcb_map_digest_keeps_legacy_encoding() -> None:
     import hashlib
 
     pcb = _matching_pcb_map()
-    legacy = pcb.model_dump_json(exclude={"require_schematic_match"})
+    legacy = pcb.model_dump_json(exclude={"require_schematic_match", "require_schematic_coverage"})
     assert map_sha256(pcb) == hashlib.sha256(legacy.encode()).hexdigest()
     assert map_sha256(pcb.model_copy(update={"require_schematic_match": True})) != map_sha256(pcb)
+
+
+def test_required_schematic_coverage_rejects_missing_supply_and_capacitor() -> None:
+    schematic = ic_decoupling_map(("C1", "C2"))
+    req = schematic.requirements[0].model_copy(update={"return_pin": "U1.2"})
+    schematic = schematic.model_copy(update={"requirements": (req,)})
+    pcb = _matching_pcb_map().model_copy(update={"require_schematic_coverage": True})
+    with pytest.raises(ValidationError, match="capacitors.*lack schematic coverage"):
+        DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=pcb)
+    other_cap = req.capacitors[0].model_copy(
+        update={"reference": "C3", "power_pin": "C3.1", "return_pin": "C3.2"}
+    )
+    other = req.model_copy(update={"id": "other", "power_pin": "U1.3", "capacitors": (other_cap,)})
+    first = req.model_copy(update={"capacitors": (req.capacitors[0],)})
+    schematic = schematic.model_copy(update={"requirements": (first, other)})
+    with pytest.raises(ValidationError, match="supply U1.3 lacks PCB coverage"):
+        DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=pcb)
+
+
+def test_required_schematic_coverage_accepts_all_pairs() -> None:
+    schematic = ic_decoupling_map(("C1", "C2"))
+    req = schematic.requirements[0].model_copy(update={"return_pin": "U1.2"})
+    schematic = schematic.model_copy(update={"requirements": (req,)})
+    pcb = _matching_pcb_map().model_copy(update={"require_schematic_coverage": True})
+    placement = pcb.requirements[0]
+    cap = placement.capacitors[0].model_copy(
+        update={"reference": "C2", "supply_pad": "C2.1", "return_pad": "C2.2"}
+    )
+    pcb = pcb.model_copy(
+        update={
+            "requirements": (
+                placement.model_copy(update={"capacitors": (*placement.capacitors, cap)}),
+            )
+        }
+    )
+    assert DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=pcb)

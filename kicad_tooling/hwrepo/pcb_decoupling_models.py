@@ -74,6 +74,7 @@ class PcbDecouplingMap(StrictModel):
     basis: NonEmptyText
     requirements: Annotated[tuple[PcbDecouplingRequirement, ...], Field(min_length=1)]
     require_schematic_match: bool = False
+    require_schematic_coverage: bool = False
 
     @model_validator(mode="after")
     def unique_supply_pins(self) -> PcbDecouplingMap:

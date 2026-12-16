@@ -9470,6 +9470,9 @@ and return pad and each capacitor pad pair to appear in the same schematic
 requirement. The schematic map must then specify `return_pin`. This is an
 opt-in policy validation of the authored maps; native copper checks still run
 independently. The default is false.
+Set `require_schematic_coverage` to additionally require every schematic
+decoupling supply and capacitor pair in the PCB map. This implies the matching
+check. Shared capacitor placement policy still follows the PCB map.
 
 Set `review_all_ics` on the map to also review fitted numeric U/IC references
 absent from the map. Add `excluded_ics` entries with `reference`,
