@@ -12,6 +12,7 @@ from .design_lint_pcb_required_fitted_reference_report import (
     validate_required_fitted_reference_findings,
 )
 from .design_lint_report_crystal_validation import validate_crystal_network_findings
+from .design_lint_report_i2c_address_validation import validate_i2c_address_findings
 from .design_lint_report_protection_validation import validate_protection_findings
 from .design_lint_report_rc_filter_validation import validate_rc_filter_findings
 from .design_lint_report_regulator_validation import validate_regulator_feedback_findings
@@ -82,6 +83,7 @@ def validate_source_bound_evidence(
             allow_blocked_source_identity=True,
         )
     if findings_complete:
+        validate_i2c_address_findings(i2c_address_coverage, findings)
         validate_protection_findings(external_protection_coverage, findings)
         validate_signal_divider_findings(signal_divider_coverage, findings)
         validate_crystal_network_findings(crystal_network_coverage, findings)

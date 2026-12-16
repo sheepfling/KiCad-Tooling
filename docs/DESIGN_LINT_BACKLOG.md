@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-708 — Reconcile mapped I2C address finding evidence
+
+Report reload recomputes mapped address mismatches and collision groups from
+retained coverage. It rejects missing or altered finding evidence. Unmapped
+responder discovery remains a separate source scan.
+
 ## LINT-707 — Reconcile protection finding evidence on report reload
 
 Unreviewed and mismatched protection findings must match their exact
