@@ -70,6 +70,10 @@ def validate_decoupling_map_consistency(
                 placement = placements.get(requirement.power_pin.casefold())
                 if placement is None:
                     raise ValueError(f"Schematic supply {requirement.power_pin} lacks PCB coverage")
+                if len(requirement.capacitors) > 1 and placement.selection != "all":
+                    raise ValueError(
+                        f"PCB selection for {requirement.power_pin} must be all to cover the schematic capacitor bank"
+                    )
                 expected = {
                     (cap.reference.casefold(), cap.power_pin.casefold(), cap.return_pin.casefold())
                     for cap in requirement.capacitors

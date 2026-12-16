@@ -9472,7 +9472,8 @@ opt-in policy validation of the authored maps; native copper checks still run
 independently. The default is false.
 Set `require_schematic_coverage` to additionally require every schematic
 decoupling supply and capacitor pair in the PCB map. This implies the matching
-check. Shared capacitor placement policy still follows the PCB map.
+check. Multi-capacitor banks must use PCB selection `all` when coverage is
+required. Shared capacitor placement limits still follow the PCB map.
 
 Set `review_all_ics` on the map to also review fitted numeric U/IC references
 absent from the map. Add `excluded_ics` entries with `reference`,

@@ -118,6 +118,9 @@ def test_required_schematic_coverage_rejects_missing_supply_and_capacitor() -> N
     req = schematic.requirements[0].model_copy(update={"return_pin": "U1.2"})
     schematic = schematic.model_copy(update={"requirements": (req,)})
     pcb = _matching_pcb_map().model_copy(update={"require_schematic_coverage": True})
+    pcb = pcb.model_copy(
+        update={"requirements": (pcb.requirements[0].model_copy(update={"selection": "all"}),)}
+    )
     with pytest.raises(ValidationError, match="capacitors.*lack schematic coverage"):
         DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=pcb)
     other_cap = req.capacitors[0].model_copy(
@@ -142,8 +145,15 @@ def test_required_schematic_coverage_accepts_all_pairs() -> None:
     pcb = pcb.model_copy(
         update={
             "requirements": (
-                placement.model_copy(update={"capacitors": (*placement.capacitors, cap)}),
+                placement.model_copy(
+                    update={"capacitors": (*placement.capacitors, cap), "selection": "all"}
+                ),
             )
         }
     )
     assert DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=pcb)
+    optional = pcb.model_copy(
+        update={"requirements": (pcb.requirements[0].model_copy(update={"selection": "any"}),)}
+    )
+    with pytest.raises(ValidationError, match="selection.*must be all"):
+        DesignLintPolicy(ic_decoupling_map=schematic, pcb_decoupling_map=optional)
