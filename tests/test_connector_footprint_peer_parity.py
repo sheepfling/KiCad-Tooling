@@ -28,7 +28,7 @@ from kicad_tooling.hwrepo.models import (
 )
 from kicad_tooling.validate import read_netlist
 from tests.component_peer_power_assignment_support import peer_pin_netlist_xml
-from tests.mcp_parity_support import semantic_design_lint_report
+from tests.mcp_parity_support import parity_design_lint_policy, semantic_design_lint_report
 from tests.synthetic_design_lint_project import (
     run_design_lint_cli,
     synthetic_design_lint_project,
@@ -125,22 +125,6 @@ def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
             ("pcb.schematic_pcb_dnp_mismatch", "Synthetic fixture has no PCB snapshot."),
             ("pcb.schematic_pcb_value_mismatch", "Synthetic fixture has no PCB snapshot."),
             ("pcb.schematic_pcb_pad_net_mismatch", "Synthetic fixture has no PCB snapshot."),
-            (
-                "schematic.duplicate_value_property_conflict",
-                "Synthetic parity fixture isolates connector peer review.",
-            ),
-            (
-                "schematic.duplicate_footprint_property_conflict",
-                "Synthetic parity fixture isolates connector peer review.",
-            ),
-            (
-                "schematic.duplicate_datasheet_property_conflict",
-                "Synthetic parity fixture isolates connector peer review.",
-            ),
-            (
-                "schematic.duplicate_description_property_conflict",
-                "Synthetic parity fixture isolates connector peer review.",
-            ),
             ("protection.unreviewed_interface_pin", "Synthetic fixture isolates peer review."),
         )
     )
@@ -184,7 +168,7 @@ def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
             ),
         )
     )
-    root, summary_path = synthetic_design_lint_project(tmp_path, policy)
+    root, summary_path = synthetic_design_lint_project(tmp_path, parity_design_lint_policy(policy))
     manifest_path = root / "projects/controller/project.json"
     manifest = read_model(manifest_path, ProjectManifest)
     write_model(
