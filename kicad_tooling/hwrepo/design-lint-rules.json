@@ -15219,6 +15219,7 @@
         "tests.test_pcb_thermal_via_coverage.test_stack_footprint_net_and_fitted_identity_mismatches_are_incomplete",
         "tests.test_pcb_thermal_via_coverage.test_schematic_net_divergence_is_not_hidden_by_matching_board_metadata",
         "tests.test_pcb_thermal_via_mcp_parity.test_thermal_via_fault_control_and_policy_match_cli_and_mcp",
+        "tests.test_verify_pcb_thermal_via_coverage.test_thermal_via_policy_reaches_project_gates",
         "tests.test_pcb_thermal_via_native.test_native_connected_via_count_detects_fault_and_accepts_control"
       ],
       "valid_control_fixtures": [
@@ -15226,6 +15227,7 @@
         "tests.test_pcb_thermal_via_coverage.test_unsupported_source_and_disabled_modes_are_explicit",
         "tests.test_pcb_thermal_via_coverage.test_map_requires_unique_exact_pads_and_consistent_component_references",
         "tests.test_pcb_thermal_via_mcp_parity.test_thermal_via_fault_control_and_policy_match_cli_and_mcp",
+        "tests.test_verify_pcb_thermal_via_coverage.test_thermal_via_policy_reaches_project_gates",
         "tests.test_pcb_thermal_via_native.test_native_connected_via_count_detects_fault_and_accepts_control"
       ],
       "metamorphic_fixtures": [
