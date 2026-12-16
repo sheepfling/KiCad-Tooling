@@ -11,6 +11,7 @@ from .oscillator_output_path_models import (
     OscillatorOutputPathMap,
     OscillatorOutputPathRequirement,
 )
+from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
 
 
@@ -210,6 +211,14 @@ def _path_issues(
                         f"oscillator output net {output_nets[0]} and load net "
                         f"{resistor_load_nets[0]} alongside mapped series resistor "
                         f"{resistor.reference}"
+                    )
+            for reference in unparsed_resistors_on_net(
+                observed, output_nets[0], other_nets=frozenset((resistor_load_nets[0],))
+            ):
+                if reference.casefold() != expected_resistor:
+                    issues.append(
+                        f"unmapped fitted resistor {reference} with unsupported value also bridges "
+                        f"oscillator output net {output_nets[0]} and load net {resistor_load_nets[0]}"
                     )
         component = _lookup(observed.components, resistor.reference)
         if component is not None:

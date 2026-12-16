@@ -29306,6 +29306,11 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-674 — Review unknown oscillator resistor bypasses
+
+An unparsed fitted two-pin resistor directly across the mapped series
+element produces a review. Synthetic controls cover DNP and unrelated paths.
+
 ## LINT-673 — Review unknown crystal capacitor branches
 
 Recognized fitted capacitors directly across oscillator nodes or from a
