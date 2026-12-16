@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_text_report import text_report
 from kicad_tooling.hwrepo.models import ContractCoachReport, DesignLintPolicy
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_filters import scan_rc_filter_map
@@ -78,6 +79,8 @@ def test_stopband_is_source_bound(limit: float, status: str) -> None:
     if status == "OUT_OF_RANGE":
         finding = next(f for f in report.findings if f.rule_id == "filter.rc_corner_mismatch")
         assert finding.evidence["stopband_basis"] == ("Synthetic stopband limit",)
+        assert "Stopband at 10000 Hz" in text_report(report)
+        assert "Synthetic stopband limit" in text_report(report)
 
 
 def test_stopband_requires_reviewed_bounds() -> None:

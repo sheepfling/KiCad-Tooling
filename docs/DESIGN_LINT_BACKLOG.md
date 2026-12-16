@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-702 — Render configured RC limits in text reports
+
+The focused RC report renders passband, stopband, settling, capacitor voltage
+and resistor power limits with their calculated values and reviewed bases.
+Synthetic report regressions cover each section.
+
 ## LINT-701 — Bound mapped RC passband gain
 
 An optional reviewed frequency and minimum absolute gain bound the ideal

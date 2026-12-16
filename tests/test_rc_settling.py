@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_text_report import text_report
 from kicad_tooling.hwrepo.models import ContractCoachReport, DesignLintPolicy
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_filters import scan_rc_filter_map
@@ -79,6 +80,8 @@ def test_settling_budget_is_source_bound(budget: float, status: str) -> None:
     if status == "OUT_OF_RANGE":
         finding = next(f for f in report.findings if f.rule_id == "filter.rc_corner_mismatch")
         assert finding.evidence["settling_basis"] == ("Synthetic settling requirement",)
+        assert "Settling maximum:" in text_report(report)
+        assert "Synthetic settling requirement" in text_report(report)
 
 
 def test_settling_requires_reviewed_bounds() -> None:

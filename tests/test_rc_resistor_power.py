@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_text_report import text_report
 from kicad_tooling.hwrepo.models import ContractCoachReport, DesignLintPolicy
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_filters import scan_rc_filter_map
@@ -75,6 +76,8 @@ def test_rc_power_limit_is_source_bound(allowance: float, status: str) -> None:
     if status == "OUT_OF_RANGE":
         finding = next(f for f in result.findings if f.rule_id == "filter.rc_corner_mismatch")
         assert finding.evidence["resistor_power_basis"] == ("Synthetic derating",)
+        assert "Resistor DC power maximum:" in text_report(result)
+        assert "Synthetic derating" in text_report(result)
 
 
 def test_power_requires_terminations_and_tolerance() -> None:

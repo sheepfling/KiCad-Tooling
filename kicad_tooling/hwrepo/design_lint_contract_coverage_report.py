@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .design_lint_rc_filter_report import rc_filter_report_lines
 from .design_lint_report_models import DesignLintReport
 from .i2c_addressing import format_i2c_address
 
@@ -362,83 +363,7 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
     if divider_coverage.issue is not None:
         lines.append(f"  Coverage issue: {divider_coverage.issue}")
 
-    filter_coverage = report.rc_filter_coverage
-
-    lines.append(f"RC filter coverage: {filter_coverage.status}")
-
-    if filter_coverage.netlist_sha256 is not None:
-        lines.append(f"  Native netlist SHA-256: {filter_coverage.netlist_sha256}")
-
-    lines.append(f"  Scope: {filter_coverage.scope}")
-
-    for entry in filter_coverage.entries:
-        lines.append(
-            f"  {entry.status} filter {entry.id}: {entry.resistor_reference} + "
-            f"{entry.capacitor_reference}, {entry.input_net} -> {entry.filtered_net} "
-            f"referenced to {entry.reference_net}"
-        )
-        for pin, nets in sorted(entry.pin_nets.items()):
-            lines.append(f"    {pin}: {', '.join(nets) or '<unconnected>'}")
-        if entry.resistance_ohms is not None:
-            lines.append(f"    {entry.resistor_reference}: {entry.resistance_ohms:g} Ω nominal")
-        if entry.capacitance_pf is not None:
-            lines.append(f"    {entry.capacitor_reference}: {entry.capacitance_pf:g} pF nominal")
-        lines.append(f"    Formula: {entry.formula}")
-        if entry.calculated_corner_hz is not None:
-            lines.append(
-                f"    Calculated nominal corner: {entry.calculated_corner_hz:g} Hz; "
-                f"target {entry.target_minimum_corner_hz:g}–"
-                f"{entry.target_maximum_corner_hz:g} Hz"
-            )
-        if entry.tolerance_basis is not None:
-            lines.append(
-                f"    R/C tolerances: {entry.resistor_tolerance_percent}% / "
-                f"{entry.capacitor_tolerance_percent}%; basis: {entry.tolerance_basis}"
-            )
-            if (
-                entry.calculated_corner_minimum_hz is not None
-                and entry.calculated_corner_maximum_hz is not None
-            ):
-                lines.append(
-                    f"    Calculated tolerance corner: {entry.calculated_corner_minimum_hz:g}–"
-                    f"{entry.calculated_corner_maximum_hz:g} Hz"
-                )
-        if entry.terminations is not None:
-            term = entry.terminations
-            lines.append(
-                f"    Source resistance: {term.source_minimum_ohms:g}–{term.source_maximum_ohms:g} Ω; "
-                f"load: {term.load_minimum_ohms:g}–{term.load_maximum_ohms:g} Ω; basis: {term.basis}"
-            )
-            if (
-                entry.loaded_corner_minimum_hz is not None
-                and entry.loaded_corner_maximum_hz is not None
-            ):
-                lines.append(
-                    f"    Calculated loaded corner: {entry.loaded_corner_minimum_hz:g}–"
-                    f"{entry.loaded_corner_maximum_hz:g} Hz"
-                )
-        if entry.capacitor_voltage_limit is not None:
-            limit = entry.capacitor_voltage_limit
-            lines.append(
-                f"    Capacitor DC voltage maximum: {entry.calculated_capacitor_dc_voltage_maximum_v}; "
-                f"input bound: {limit.maximum_input_voltage_v:g} V; allowance: "
-                f"{limit.allowable_v:g} V × {limit.maximum_utilization_fraction:g}; basis: {limit.basis}"
-            )
-        if entry.dc_gain_basis is not None:
-            lines.append(
-                f"    Calculated DC gain: {entry.loaded_dc_gain_minimum}–{entry.loaded_dc_gain_maximum}; "
-                f"target {entry.minimum_dc_gain}–{entry.maximum_dc_gain}; basis: {entry.dc_gain_basis}"
-            )
-        if entry.unlisted_parallel_components:
-            lines.append(
-                "    Unlisted parallel components: " + ", ".join(entry.unlisted_parallel_components)
-            )
-        lines.append(f"    Basis: {entry.basis}")
-        for issue in entry.issues:
-            lines.append(f"    Issue: {issue}")
-
-    if filter_coverage.issue is not None:
-        lines.append(f"  Coverage issue: {filter_coverage.issue}")
+    lines.extend(rc_filter_report_lines(report))
 
     distribution = report.connector_return_distribution
 

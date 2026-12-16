@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_text_report import text_report
 from kicad_tooling.hwrepo.models import ContractCoachReport, DesignLintPolicy
 from kicad_tooling.hwrepo.rc_capacitor_voltage import (
     RcCapacitorVoltageLimit,
@@ -79,6 +80,8 @@ def test_voltage_limit_is_source_bound(allowance: float, status: str) -> None:
     if status == "OUT_OF_RANGE":
         finding = next(f for f in report.findings if f.rule_id == "filter.rc_corner_mismatch")
         assert finding.evidence["capacitor_voltage_basis"] == ("Synthetic voltage derating",)
+        assert "Capacitor DC voltage maximum:" in text_report(report)
+        assert "Synthetic voltage derating" in text_report(report)
         assert finding.evidence["calculated_capacitor_dc_voltage_maximum_v"] == ("8",)
 
 
