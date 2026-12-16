@@ -28620,6 +28620,54 @@ acceptance threads while new lint features proceed:
 - **No proprietary sources:** Regressions use tooling-owned synthetic
   netlists and the separate public template checkout.
 
+## LINT-531 — Carry repeated supply-pin review through project gates
+
+- **Priority and status:** P1 project-gate and exact-native coverage for the
+  existing `component.repeated_supply_pin_function` heuristic. Its predicate
+  remains deterministic and REVIEW-only by default.
+- **Coverage gap:** Synthetic predicate, mapping-order stability, and policy
+  unit cases existed, but project `verify` and `check_all` did not prove that
+  the finding and its policy lifecycle were carried into source-bound reports.
+  The rule also lacked exact-version schematic exports.
+- **Change:** Add project-gate fault and control coverage for default REVIEW,
+  explicit REVIEW, BLOCK, OFF, exact-fingerprint ignore, a shared rail,
+  distinct supply functions, a DNP component, and an open pin handled by the
+  more-specific rule. Both project gates assert the normalized netlist digest.
+  Add a separate synthetic native schematic pair, source hashes, repeated
+  export checks, exact-version assertions, and rule-scoped marker selection.
+  The fault/control intent and source boundary are documented in the
+  [native fixture notes](../tests/fixtures/design_lint/component-repeated-supply-pin-native/README.md).
+- **Interpretation and limits:** Matching function text is a heuristic clue;
+  separate nets may be intentional due to filters, sequencing, or datasheet
+  topology. A common-net control clears this rule but may still produce another
+  independent review, such as the uncapped IC rail prompt. The rule does not
+  assert that pins must be joined. A project-authored connectivity requirement
+  is needed to make a required connection blocking. Native schematic
+  assignments do not establish PCB copper continuity or off-board wiring.
+- **Verification (local, 2026-12-15):** The focused rule selector passed
+  **119 tests**, with **9,688 deselected**, including source-bound Docker
+  exports and repeatability checks on pinned KiCad **10.0.0** and **10.0.5**.
+  The direct predicate, project-gate policy/control, selector, architecture,
+  source-registry, and native-lane adapter slice passed independently. The
+  `verify` and `check_all` tests confirm the target finding; the native
+  common-net control remains `REVIEW` solely for the separate
+  `power.ic_rail_without_fitted_capacitor` finding.
+- **Hosted follow-up:** Initial tagged acceptance run **49690582732** stopped
+  at `mdrepo` because the synthetic fixture README was not linked into the
+  document graph. The backlog now links the fixture notes; `mdrepo` reports
+  zero diagnostics locally. The two exact-native Docker fixture cases also
+  passed on rerun after the sandbox denied the Docker socket on the first
+  attempt. A hosted rerun is pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="component.repeated_supply_pin_function")`
+  with `design_lint`, `component_lint`, and `power_lint`; set
+  `KICAD_TEMPLATE_ROOT` to the separate public KiCad-Test checkout for
+  project-gate tests. The exact-native lane uses
+  `KICAD_RUN_NATIVE_COMPONENT_REPEATED_SUPPLY_PIN_FIXTURES=1`.
+- **No proprietary sources:** Native fault/control schematics and typed
+  netlists are synthetic tooling-owned fixtures; project-gate tests use the
+  separate public template checkout.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
