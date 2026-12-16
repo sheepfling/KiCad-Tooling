@@ -18,6 +18,7 @@ from .regulator_feedback_models import (
     RegulatorFeedbackMap,
     RegulatorFeedbackRequirement,
 )
+from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
     direct_resistors,
     resistance_decimal_ohms,
@@ -186,7 +187,9 @@ def _entry(
     }
     extra_feedback_resistors = tuple(
         resistor.reference
-        for resistor in direct_resistors(observed)
+        for resistor in direct_resistors(
+            observed, include_zero_ohm=True, include_device_r_symbol=True
+        )
         if resistor.reference.casefold() not in mapped_resistors
         and feedback_net is not None
         and feedback_net in (resistor.first_net, resistor.second_net)
@@ -195,6 +198,21 @@ def _entry(
         issues.append(
             "Unmapped fitted resistors touch the feedback node and may change its DC setpoint: "
             + ", ".join(extra_feedback_resistors)
+        )
+        nets_valid = False
+    unknown_feedback_resistors = (
+        ()
+        if feedback_net is None
+        else tuple(
+            reference
+            for reference in unparsed_resistors_on_net(observed, feedback_net)
+            if reference.casefold() not in mapped_resistors
+        )
+    )
+    if unknown_feedback_resistors:
+        issues.append(
+            "Unmapped fitted resistors with unsupported values touch the feedback node: "
+            + ", ".join(unknown_feedback_resistors)
         )
         nets_valid = False
 

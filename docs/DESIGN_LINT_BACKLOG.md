@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-670 — Review unknown regulator feedback branches
+
+Feedback scans include fitted zero-ohm links and recognize unsupported values
+on fitted two-pin resistor branches. Such branches make the voltage estimate
+incomplete. Synthetic controls cover DNP and unrelated branches.
+
 ## LINT-669 — Review unknown resistor branches on divider taps
 
 Fitted recognized two-pin resistors with unsupported values remain visible
