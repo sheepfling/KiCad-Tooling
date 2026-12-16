@@ -101,6 +101,7 @@ class IcDecouplingDeviceExclusion(StrictModel):
     expected_footprint: NonEmptyText
     basis: NonEmptyText
     expected_part_id: Identifier | None = None
+    expected_value: NonEmptyText | None = None
 
 
 class IcDecouplingMap(StrictModel):

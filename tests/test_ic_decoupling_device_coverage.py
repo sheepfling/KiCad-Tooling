@@ -124,3 +124,36 @@ def test_same_symbol_substitution_reopens_device_exclusion() -> None:
         item.rule_id == RULE and item.evidence.get("ic_reference_review") == ("U2",)
         for item in report.findings
     )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+@pytest.mark.parametrize("value,expected", (("Original", False), ("Substitute", True)))
+def test_reviewed_device_value_reopens_exclusion(value: str, expected: bool) -> None:
+    observed = ic_decoupling_netlist(("100nF",))
+    observed = observed.model_copy(
+        update={
+            "components": {
+                **observed.components,
+                "U2": ComponentContract(value=value, footprint="Synthetic:QFN"),
+            },
+            "component_symbols": {**observed.component_symbols, "U2": "Synthetic:Other"},
+        }
+    )
+    exclusion = IcDecouplingDeviceExclusion(
+        reference="U2",
+        expected_symbol="Synthetic:Other",
+        expected_footprint="Synthetic:QFN",
+        expected_value="Original",
+        basis="Synthetic review",
+    )
+    mapping = ic_decoupling_map().model_copy(
+        update={"review_all_ics": True, "excluded_ics": (exclusion,)}
+    )
+    report = evaluate("synthetic", coach(observed), DesignLintPolicy(ic_decoupling_map=mapping))
+    assert (
+        any(
+            item.rule_id == RULE and item.evidence.get("ic_reference_review") == ("U2",)
+            for item in report.findings
+        )
+        is expected
+    )

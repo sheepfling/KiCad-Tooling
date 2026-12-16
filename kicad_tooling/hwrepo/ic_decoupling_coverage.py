@@ -110,6 +110,10 @@ def unmapped_ic_decoupling_pins(
                     and symbol == exclusion.expected_symbol
                     and component.footprint == exclusion.expected_footprint
                     and (
+                        exclusion.expected_value is None
+                        or component.value == exclusion.expected_value
+                    )
+                    and (
                         exclusion.expected_part_id is None
                         or component.part_id == exclusion.expected_part_id
                     )
