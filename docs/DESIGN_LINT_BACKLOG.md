@@ -28805,6 +28805,15 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-561 — Use exact contact counts for return-ratio decisions
+
+- **Change:** Compare the actual return count with the exact rational ceiling
+  derived from the authored decimal ratio. Rounded display ratios no longer
+  hide an out-of-range contact allocation.
+- **Verification:** Adjacent decimal limits around one third and a very small
+  ratio exercise the boundary and large integer count. Project gate controls
+  retain the existing REVIEW and BLOCK policy behavior.
+
 ## LINT-560 — Compare bypass resistance sums using decimal arithmetic
 
 - **Change:** Sum parsed resistor values as decimals before comparing with

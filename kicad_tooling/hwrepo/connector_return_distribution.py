@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import ROUND_CEILING, Decimal, localcontext
+from fractions import Fraction
 
 from .connector_coverage_models import ConnectorCoverageEntry, ConnectorCoverageReport
 from .connector_peer_pin_models import ConnectorPinRole
@@ -18,10 +18,8 @@ def _required_returns(signal_count: int, maximum_ratio: float) -> int:
     """Calculate the smallest integer return count that meets the authored ratio."""
     if signal_count == 0:
         return 0
-    with localcontext() as context:
-        context.prec = 50
-        count = Decimal(signal_count) / Decimal(str(maximum_ratio))
-        return int(count.to_integral_value(rounding=ROUND_CEILING))
+    ratio = Fraction(str(maximum_ratio))
+    return (signal_count * ratio.denominator + ratio.numerator - 1) // ratio.numerator
 
 
 def _incomplete_entry(
@@ -110,7 +108,7 @@ def _entry(
     ratio = None if return_count == 0 else signal_count / return_count
     if signal_count < requirement.minimum_signal_pin_count:
         status = "BELOW_SCOPE"
-    elif ratio is None or ratio > requirement.maximum_signal_to_return_ratio:
+    elif return_count < required_count:
         status = "OUT_OF_RANGE"
     else:
         status = "COMPLETE"

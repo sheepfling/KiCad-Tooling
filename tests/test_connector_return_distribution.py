@@ -282,3 +282,42 @@ def test_return_distribution_map_rejects_duplicate_ids_and_interfaces() -> None:
     duplicate_interface = first.model_copy(update={"id": "second"})
     with pytest.raises(ValidationError, match="interfaces must be unique"):
         ConnectorReturnDistributionMap(requirements=(first, duplicate_interface))
+
+
+def test_rounded_display_ratio_cannot_override_required_return_count() -> None:
+    roles = ("signal", "return", "return", "return")
+    policy = DesignLintPolicy(
+        connector_return_distribution_map=distribution_map(
+            minimum_signal_pin_count=1, maximum_signal_to_return_ratio=0.3333333333333333
+        )
+    )
+    report = lint_report(roles, policy=policy)
+    (entry,) = report.connector_return_distribution.entries
+    assert entry.signal_to_return_ratio == entry.maximum_signal_to_return_ratio
+    assert entry.required_return_pin_count == 4
+    assert entry.status == "OUT_OF_RANGE"
+    assert any(finding.rule_id == "connector.return_distribution" for finding in report.findings)
+
+
+def test_next_decimal_ratio_allows_three_returns() -> None:
+    roles = ("signal", "return", "return", "return")
+    policy = DesignLintPolicy(
+        connector_return_distribution_map=distribution_map(
+            minimum_signal_pin_count=1, maximum_signal_to_return_ratio=0.3333333333333334
+        )
+    )
+    (entry,) = lint_report(roles, policy=policy).connector_return_distribution.entries
+    assert entry.required_return_pin_count == 3
+    assert entry.status == "COMPLETE"
+
+
+def test_tiny_ratio_keeps_exact_required_count() -> None:
+    roles = ("signal", "return")
+    policy = DesignLintPolicy(
+        connector_return_distribution_map=distribution_map(
+            minimum_signal_pin_count=1, maximum_signal_to_return_ratio=3e-100
+        )
+    )
+    (entry,) = lint_report(roles, policy=policy).connector_return_distribution.entries
+    assert entry.required_return_pin_count == (10**100 + 2) // 3
+    assert entry.status == "OUT_OF_RANGE"
