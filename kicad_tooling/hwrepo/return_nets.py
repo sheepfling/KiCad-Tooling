@@ -24,9 +24,7 @@ def is_return_like_net_name(name: str) -> bool:
 
 def _indexed_return(name: str) -> tuple[str, int] | None:
     # These digits identify the protocol, not a numbered return domain.
-    if re.fullmatch(
-        rf"RS[\s_-]?(?:232|422|485)[\s_./-]+(?:{_RETURN_WORDS})", name, re.IGNORECASE
-    ):
+    if re.fullmatch(rf"RS[\s_-]?(?:232|422|485)[\s_./-]+(?:{_RETURN_WORDS})", name, re.IGNORECASE):
         return None
     match = _INDEXED_NET.fullmatch(name)
     if match is not None:
