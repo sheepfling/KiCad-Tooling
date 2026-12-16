@@ -11,6 +11,7 @@ from kicad_tooling.hwrepo.mosfet_stress_models import (
     MosfetVoltageInterval,
 )
 from tests.electrical_parity_support import parity_harness  # noqa: F401
+from tests.test_component_charging_envelope import charging
 from tests.test_component_power_ratings import (
     netlist as component_power_netlist,
 )
@@ -98,6 +99,20 @@ async def _run_component_voltage_rating_parity(parity) -> None:
         checks = {row.id: row for row in report.checks}
         assert (
             checks["component-voltage-rating/input-capacitor/transient-voltage"].status == expected
+        )
+
+    for allowance, expected in ((0.3, "PASS"), (0.299, "FAIL")):
+        spec = component_voltage_requirement()
+        entry = spec.requirements[0].model_copy(update={"charging_envelope": charging(allowance)})
+        parity.install_netlist_contract(
+            observed,
+            {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+        )
+        report, _, code = await parity.analyze_electrical(f"charging-current-{expected.lower()}")
+        assert code == (0 if expected == "PASS" else 1)
+        checks = {row.id: row for row in report.checks}
+        assert (
+            checks["component-voltage-rating/input-capacitor/charging-current"].status == expected
         )
 
 

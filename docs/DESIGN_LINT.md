@@ -8703,6 +8703,11 @@ duration, allowance, rated duration, and stress and rating bases. Repetitive
 events also require the actual and rated minimum periods and a repetition
 basis. The voltage comparison is unassessed when duration or repetition is
 outside the reviewed scope. The contract does not model arbitrary waveforms.
+For a capacitor with a reviewed linear startup ramp, `charging_envelope`
+compares maximum capacitance times voltage change divided by minimum ramp
+time, plus concurrent load, against the source-current allowance. Record the
+capacitance, ramp and source bases. The check does not model nonlinear ramps,
+source current limiting or startup dynamics.
 
 ```json
 {

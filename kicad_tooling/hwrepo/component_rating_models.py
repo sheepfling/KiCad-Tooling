@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .capacitor_symbols import is_capacitor_symbol
+from .component_charging_models import CapacitorChargingEnvelope
 from .component_pulse_models import ComponentPulseBudget
 from .component_resistive_stress_models import ComponentResistiveStress
 from .component_thermal_models import ComponentThermalBudget
@@ -35,6 +37,7 @@ class ComponentVoltageRatingRequirement(StrictModel):
         Annotated[tuple[NonEmptyText, NonEmptyText], Field(min_length=2, max_length=2)] | None
     ) = None
     voltage_transient: ComponentVoltageTransient | None = None
+    charging_envelope: CapacitorChargingEnvelope | None = None
     rated_working_voltage_v: ElectricalPositive
     maximum_expected_voltage_v: NonNegativeMeasure
     maximum_utilization_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
@@ -57,6 +60,8 @@ class ComponentVoltageRatingRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentVoltageRatingRequirement:
+        if self.charging_envelope is not None and not is_capacitor_symbol(self.expected_symbol):
+            raise ValueError("Charging envelope requires a recognized capacitor symbol")
         ripple_fields = (
             self.ripple_allowable_current_a_rms,
             self.maximum_expected_ripple_current_a_rms,

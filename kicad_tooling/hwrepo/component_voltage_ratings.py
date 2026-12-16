@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from .casefold_mapping_lookup import casefolded_unique_index
+from .component_charging_checks import charging_current_check
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .component_ripple_current import ripple_current_check
 from .component_ripple_loss import ripple_loss_check
@@ -212,4 +213,7 @@ def component_voltage_rating_checks(
         if loss is not None:
             checks.append(loss)
         checks.extend(voltage_transient_checks(requirement, base, identity_ok and pins_ok))
+        charging = charging_current_check(requirement, base, identity_ok and pins_ok)
+        if charging is not None:
+            checks.append(charging)
     return tuple(checks)
