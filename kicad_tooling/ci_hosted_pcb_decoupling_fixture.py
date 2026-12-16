@@ -168,6 +168,13 @@ def decoupling_placement_fixture_lane(
                     or len(via_entries[0].candidates[0].nearby_return_via_ids) != 1
                 ):
                     raise ValueError("Native nearby return-via count control changed")
+            for kind, expected in (("through", "COMPLETE"), ("micro", "INCOMPLETE")):
+                via_scope = requirement.model_copy(update={"return_via_kinds": (kind,)})
+                via_entries = pcb_decoupling_entries(
+                    PcbDecouplingMap(basis=placement_map.basis, requirements=(via_scope,)), snapshot
+                )
+                if via_entries[0].status != expected:
+                    raise ValueError("Native return-via kind control changed")
             all_entries = pcb_decoupling_entries(
                 PcbDecouplingMap(
                     basis=placement_map.basis,

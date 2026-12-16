@@ -57,6 +57,7 @@ def map_sha256(requirements: BaseModel) -> str:
                     "max_return_pad_distance_um",
                     "max_combined_pad_distance_um",
                     "min_return_vias_within_distance",
+                    "return_via_kinds",
                 )
                 if getattr(item, name) is None
             }

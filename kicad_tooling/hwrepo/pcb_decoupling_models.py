@@ -18,6 +18,8 @@ from .model_primitives import (
     StrictModel,
 )
 
+PcbDecouplingViaKind = Literal["through", "blind", "buried", "micro"]
+
 
 class PcbDecouplingCapacitor(StrictModel):
     """Exact capacitor pin mapping eligible to decouple one supply pin."""
@@ -53,12 +55,18 @@ class PcbDecouplingRequirement(StrictModel):
     max_distance_um: PositiveCount | None = None
     max_return_via_distance_um: PositiveCount | None = None
     min_return_vias_within_distance: PositiveCount | None = None
+    return_via_kinds: Annotated[tuple[PcbDecouplingViaKind, ...], Field(min_length=1)] | None = None
     max_return_pad_distance_um: PositiveCount | None = None
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
+        if self.return_via_kinds is not None and (
+            self.max_return_via_distance_um is None
+            or len(set(self.return_via_kinds)) != len(self.return_via_kinds)
+        ):
+            raise ValueError("Return-via kinds require a maximum distance and unique kinds")
         if (
             self.min_return_vias_within_distance is not None
             and self.max_return_via_distance_um is None
@@ -163,6 +171,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     max_distance_um: PositiveCount | None
     max_return_via_distance_um: PositiveCount | None = None
     min_return_vias_within_distance: PositiveCount | None = None
+    return_via_kinds: tuple[PcbDecouplingViaKind, ...] | None = None
     max_return_pad_distance_um: PositiveCount | None = None
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"

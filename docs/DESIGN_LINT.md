@@ -6952,6 +6952,9 @@ return pad directly to a plane may be valid without one.
 Optionally set `min_return_vias_within_distance` to require that many distinct
 native-connected vias within the same distance limit. This counts via identities
 in the grouped pad copper component and does not establish via current capacity.
+Set `return_via_kinds` to a nonempty list of `through`, `blind`, `buried`, or
+`micro` to restrict the nearest-via and nearby-count checks to those kinds.
+The total connected-via count remains unfiltered.
 
 The report names the board and native snapshot hashes, probe hash, exact KiCad
 version and image, the connected via identity/count, and both measured

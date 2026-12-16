@@ -60,6 +60,11 @@ def project_pcb_decoupling_evidence(
                 else {}
             ),
             **(
+                {"return_via_kinds": entry.return_via_kinds}
+                if entry.return_via_kinds is not None
+                else {}
+            ),
+            **(
                 {
                     "minimum_nearby_return_vias": (str(entry.min_return_vias_within_distance),),
                     "candidate_nearby_return_via_ids": tuple(

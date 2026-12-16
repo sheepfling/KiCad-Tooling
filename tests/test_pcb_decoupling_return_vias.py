@@ -134,3 +134,32 @@ def test_nearby_via_count_requires_an_authored_distance() -> None:
         type(requirement()).model_validate(
             {**requirement().model_dump(), "min_return_vias_within_distance": 2}
         )
+
+
+def test_via_kind_filter_excludes_closer_ineligible_vias() -> None:
+    req = requirement(maximum_return_via_um=40).model_copy(
+        update={"return_via_kinds": ("through",), "min_return_vias_within_distance": 2}
+    )
+    observed = snapshot(
+        distances_nm={"C1": 80000}, return_vias_nm={"C1": ((80000, 20000), (120000, 20000))}
+    )
+    micro = observed.vias[0].model_copy(update={"kind": "micro"})
+    observed = observed.model_copy(update={"vias": (micro, *observed.vias[1:])})
+    filtered = pcb_decoupling_entries(mapping(req), observed)[0]
+    assert filtered.status == "INCOMPLETE"
+    assert filtered.candidates[0].connected_return_via_count == 2
+    assert len(filtered.candidates[0].nearby_return_via_ids) == 1
+    assert filtered.candidates[0].return_via_distance_nm == 40000
+    accepted = req.model_copy(update={"return_via_kinds": ("through", "micro")})
+    assert pcb_decoupling_entries(mapping(accepted), observed)[0].status == "COMPLETE"
+
+
+def test_via_kind_filter_requires_unique_kinds_and_distance() -> None:
+    from pydantic import ValidationError
+
+    for changes in (
+        {"return_via_kinds": ("through",)},
+        {"return_via_kinds": ("through", "through"), "max_return_via_distance_um": 40},
+    ):
+        with pytest.raises(ValidationError, match="unique kinds"):
+            type(requirement()).model_validate({**requirement().model_dump(), **changes})
