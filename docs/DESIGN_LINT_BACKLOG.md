@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-624 — Compare reviewed RMS ripple current
+
+Add an opt-in RMS ripple-current allowance to exact component voltage reviews.
+Require a source, frequency and temperature conditions, and an authored stress
+basis. Synthetic, native and CLI/MCP controls cover inclusive and exceeded
+limits. No ESR or temperature model is inferred.
+
 ## LINT-623 — Compare reviewed derated component voltage
 
 An optional paired voltage allowance and derating basis add a second limit

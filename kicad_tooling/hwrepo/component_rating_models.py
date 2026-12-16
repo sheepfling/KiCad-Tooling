@@ -35,12 +35,30 @@ class ComponentVoltageRatingRequirement(StrictModel):
     stress_basis: NonEmptyText
     derated_allowable_voltage_v: ElectricalPositive | None = None
     voltage_derating_basis: NonEmptyText | None = None
+    ripple_allowable_current_a_rms: ElectricalPositive | None = None
+    maximum_expected_ripple_current_a_rms: NonNegativeMeasure | None = None
+    ripple_current_basis: NonEmptyText | None = None
+    ripple_rating_source: NonEmptyText | None = None
+    ripple_rating_conditions: NonEmptyText | None = None
     maximum_expected_reverse_voltage_v: NonNegativeMeasure | None = None
     allowable_reverse_voltage_v: NonNegativeMeasure | None = None
     reverse_voltage_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentVoltageRatingRequirement:
+        ripple_fields = (
+            self.ripple_allowable_current_a_rms,
+            self.maximum_expected_ripple_current_a_rms,
+            self.ripple_current_basis,
+            self.ripple_rating_source,
+            self.ripple_rating_conditions,
+        )
+        if any(value is not None for value in ripple_fields) and any(
+            value is None for value in ripple_fields
+        ):
+            raise ValueError(
+                "Ripple current review requires allowance, RMS stress, source, conditions, and basis"
+            )
         if (self.derated_allowable_voltage_v is None) != (self.voltage_derating_basis is None):
             raise ValueError("Voltage derating requires an allowable voltage and basis")
         if (

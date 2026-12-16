@@ -8674,6 +8674,13 @@ not exceed the source-rated working voltage. An additional check compares the
 same maximum stress against the derated allowance using the same project
 utilization fraction. Both comparisons require matching native identity and pins.
 
+An optional RMS ripple-current comparison requires all of
+`ripple_allowable_current_a_rms`, `maximum_expected_ripple_current_a_rms`,
+`ripple_current_basis`, `ripple_rating_source`, and `ripple_rating_conditions`.
+The project supplies the rated frequency and temperature conditions and the
+reviewed RMS stress envelope. The same utilization fraction applies. This
+comparison does not calculate ESR heating or frequency-dependent derating.
+
 The checker does not calculate the expected stress from rail names, infer the
 part's rating from its value, or validate the datasheet, operating conditions,
 source envelope, transient/ripple stress, temperature derating, lifetime, or
