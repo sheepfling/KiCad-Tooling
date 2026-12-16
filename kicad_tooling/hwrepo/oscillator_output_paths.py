@@ -108,6 +108,13 @@ def _path_issues(
         expected_pin_count=None,
         dnp=dnp,
     )
+    if requirement.expected_output_function is not None:
+        function = _lookup(observed.pin_functions, requirement.output_pin)
+        if function != requirement.expected_output_function:
+            issues.append(
+                f"{requirement.output_pin} function is {function or '<unknown>'}; "
+                f"expected {requirement.expected_output_function}"
+            )
     for load in sorted(requirement.load_pins, key=lambda item: item.pin.casefold()):
         issues.extend(
             _component_identity_issues(

@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-658 — Bind oscillator module output functions
+
+An optional authored output-function name detects symbol role changes even
+when the pin number and net remain unchanged. Synthetic tests cover changed,
+missing and matching names, and the pinned native lane checks the matching
+function on both supported versions. Omitting the field preserves prior behavior.
+
 ## LINT-657 — Detect unlisted crystal signal bridges
 
 Review populated two-pin capacitors directly bridging the mapped oscillator

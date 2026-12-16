@@ -66,6 +66,7 @@ class OscillatorOutputPathRequirement(StrictModel):
     expected_oscillator_footprint: NonEmptyText
     expected_oscillator_part_id: Identifier | None = None
     output_pin: Reference
+    expected_output_function: NonEmptyText | None = None
     topology: Literal["direct", "series"]
     load_pins: Annotated[tuple[OscillatorOutputLoadRequirement, ...], Field(min_length=1)]
     series_resistor: OscillatorOutputSeriesResistorRequirement | None = None

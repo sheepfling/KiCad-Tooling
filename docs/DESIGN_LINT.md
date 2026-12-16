@@ -4108,6 +4108,8 @@ reviewed module identity and output pin, every fitted load pin, and whether the
 required topology is direct or uses one series resistor. A series map also
 records the exact resistor identity, pin sides, and inclusive nominal
 resistance range.
+The optional `expected_output_function` binds the native pin-function name
+on the module output. A missing or changed name produces a review finding.
 
 ```json
 {

@@ -38,9 +38,12 @@ pytestmark = [
 
 
 def test_oscillator_output_path_matches_cli_and_mcp(tmp_path: Path) -> None:
-    policy = parity_design_lint_policy(
-        DesignLintPolicy(oscillator_output_path_map=oscillator_output_path_map())
+    mapping = oscillator_output_path_map()
+    (path,) = mapping.paths
+    mapping = mapping.model_copy(
+        update={"paths": (path.model_copy(update={"expected_output_function": "OUT"}),)}
     )
+    policy = parity_design_lint_policy(DesignLintPolicy(oscillator_output_path_map=mapping))
     root, native = synthetic_design_lint_project(tmp_path, policy)
     manifest_path = root / "projects/controller/project.json"
     manifest = read_model(manifest_path, ProjectManifest)
@@ -55,10 +58,14 @@ def test_oscillator_output_path_matches_cli_and_mcp(tmp_path: Path) -> None:
         ),
     )
 
-    def install_netlist(resistor_value: str) -> None:
+    def install_netlist(resistor_value: str, function: str = "OUT") -> None:
         install_synthetic_netlist(
             native,
-            contract_netlist_xml(oscillator_output_netlist(resistor_value=resistor_value)),
+            contract_netlist_xml(
+                oscillator_output_netlist(resistor_value=resistor_value).model_copy(
+                    update={"pin_functions": {"X1.1": function}}
+                )
+            ),
         )
 
     async def compare_with_mcp() -> tuple[DesignLintReport, DesignLintReport, int]:
@@ -101,5 +108,15 @@ def test_oscillator_output_path_matches_cli_and_mcp(tmp_path: Path) -> None:
         assert any(
             "nominal resistance is 1000 ohms" in issue for issue in finding.evidence["issues"]
         )
+
+        install_netlist("33R", "IN")
+        changed_cli, changed_mcp, _ = await compare_with_mcp()
+        assert semantic_design_lint_report(changed_cli) == semantic_design_lint_report(changed_mcp)
+        changed = next(
+            item
+            for item in changed_cli.findings
+            if item.rule_id == "oscillator.output_load_path_mismatch"
+        )
+        assert "X1.1 function is IN; expected OUT" in changed.evidence["issues"]
 
     asyncio.run(exercise())

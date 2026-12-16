@@ -63,9 +63,14 @@ def test_native_oscillator_output_path_fault_and_control_are_version_pinned_and_
 
     project = "oscillator-output-native"
     image = PINNED_NATIVE_KICAD_IMAGES[version]
+    mapping = oscillator_output_path_map()
+    (path,) = mapping.paths
+    mapping = mapping.model_copy(
+        update={"paths": (path.model_copy(update={"expected_output_function": "OUT"}),)}
+    )
     root, _summary = synthetic_design_lint_project(
         tmp_path,
-        DesignLintPolicy(oscillator_output_path_map=oscillator_output_path_map()),
+        DesignLintPolicy(oscillator_output_path_map=mapping),
         project_id=project,
         kicad_version=version,
         image=image,
