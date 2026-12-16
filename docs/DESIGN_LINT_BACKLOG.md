@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-664 — Preserve oscillator resistance precision
+
+The mapped oscillator series-resistor check compares decimal values against
+authored bounds. A value just beyond the inclusive limit remains reviewable
+even when binary float conversion would erase the difference.
+
 ## LINT-663 — Preserve RC resistance precision
 
 The RC filter check parses supported resistance values as decimals for

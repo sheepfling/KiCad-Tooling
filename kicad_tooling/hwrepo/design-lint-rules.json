@@ -12937,6 +12937,7 @@
         "A direct topology is valid when explicitly mapped. The series form supports exactly one mapped two-terminal resistor and the listed load pins; another recognized fitted resistor across those same nets is reviewable, but arbitrary non-resistor or multi-component branches, arrays, and hidden electrical paths are not enumerated. Other networks require a separate authored profile."
       ],
       "fault_fixtures": [
+        "tests.test_oscillator_resistance_precision.test_oscillator_resistance_bound_before_rounding",
         "tests.test_verify_oscillator_fanout.test_fanout_policy_reaches_project_gates",
         "tests.test_oscillator_unlisted_fanout.test_unlisted_clock_fanout_is_opt_in",
         "tests.test_verify_oscillator_output_functions.test_oscillator_pin_functions_reach_project_gates",

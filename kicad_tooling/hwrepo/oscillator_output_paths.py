@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
@@ -10,7 +11,7 @@ from .oscillator_output_path_models import (
     OscillatorOutputPathMap,
     OscillatorOutputPathRequirement,
 )
-from .resistor_paths import direct_resistors, resistance_ohms
+from .resistor_paths import direct_resistors, resistance_decimal_ohms
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,19 +213,19 @@ def _path_issues(
                     )
         component = _lookup(observed.components, resistor.reference)
         if component is not None:
-            measured = resistance_ohms(component.value)
+            measured = resistance_decimal_ohms(component.value)
             if measured is None:
                 issues.append(
                     f"{resistor.reference} value {component.value!r} is not a supported "
                     "resistance spelling"
                 )
             elif not (
-                resistor.minimum_nominal_resistance_ohms
+                Decimal(str(resistor.minimum_nominal_resistance_ohms))
                 <= measured
-                <= resistor.maximum_nominal_resistance_ohms
+                <= Decimal(str(resistor.maximum_nominal_resistance_ohms))
             ):
                 issues.append(
-                    f"{resistor.reference} nominal resistance is {measured:g} ohms; "
+                    f"{resistor.reference} nominal resistance is {measured} ohms; "
                     f"reviewed range is {resistor.minimum_nominal_resistance_ohms:g}–"
                     f"{resistor.maximum_nominal_resistance_ohms:g} ohms"
                 )
