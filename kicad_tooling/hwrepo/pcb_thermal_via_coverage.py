@@ -52,6 +52,11 @@ def _observation(
         disposition = "WRONG_LAYER_SPAN"
     elif distance_squared > radius_nm * radius_nm:
         disposition = "OUTSIDE_RADIUS"
+    elif (
+        requirement.minimum_radius_um is not None
+        and distance_squared < (requirement.minimum_radius_um * 1000) ** 2
+    ):
+        disposition = "INSIDE_MINIMUM_RADIUS"
     else:
         disposition = "COUNTED"
     return PcbThermalViaObservation(
@@ -176,6 +181,7 @@ def evaluate_pcb_thermal_via_requirement(
         observed_copper_stack=observed_stack,
         minimum_connected_through_vias=requirement.minimum_connected_through_vias,
         radius_um=requirement.radius_um,
+        minimum_radius_um=requirement.minimum_radius_um,
         minimum_via_spacing_um=requirement.minimum_via_spacing_um,
         connected_via_count=connected_via_count,
         vias=observations,

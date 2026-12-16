@@ -79,6 +79,8 @@ def project_pcb_thermal_via_evidence(
         )
         if entry.minimum_via_spacing_um is not None:
             evidence["minimum_via_spacing_um"] = (str(entry.minimum_via_spacing_um),)
+        if entry.minimum_radius_um is not None:
+            evidence["minimum_radius_um"] = (str(entry.minimum_radius_um),)
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 

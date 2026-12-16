@@ -17,6 +17,9 @@ The minimum counts distinct native via centers. Coincident via records and
 their multiplicity cannot increase the count.
 Set `minimum_via_spacing_um` to screen all counted via-center pairs against
 an inclusive project-authored spacing limit. This screen uses center distances.
+Set `minimum_radius_um` to exclude vias closer than the authored inner radius
+from the pad center. The inner and outer boundaries are inclusive. This does
+not establish whether a via is inside the physical pad outline.
 
 This rule makes no universal assumption about via counts, radius, heat flow,
 current capacity, or thermal adequacy. Projects must state the requirement from

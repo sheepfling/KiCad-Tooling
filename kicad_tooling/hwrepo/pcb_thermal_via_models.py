@@ -31,11 +31,14 @@ class PcbThermalViaRequirement(StrictModel):
     net: NetName
     minimum_connected_through_vias: PositiveCount
     radius_um: PositiveCount
+    minimum_radius_um: PositiveCount | None = None
     minimum_via_spacing_um: PositiveCount | None = None
     copper_stack: Annotated[tuple[NonEmptyText, ...], Field(min_length=2)]
 
     @model_validator(mode="after")
     def exact_pad_and_stack(self) -> PcbThermalViaRequirement:
+        if self.minimum_radius_um is not None and self.minimum_radius_um > self.radius_um:
+            raise ValueError("Thermal-via minimum radius cannot exceed the outer radius")
         if not self.pad.casefold().startswith(f"{self.reference}.".casefold()):
             raise ValueError("Thermal-via target pad must belong to its exact component reference")
         if len({layer.casefold() for layer in self.copper_stack}) != len(self.copper_stack):
@@ -74,6 +77,7 @@ class PcbThermalViaObservation(StrictModel):
     disposition: Literal[
         "COUNTED",
         "OUTSIDE_RADIUS",
+        "INSIDE_MINIMUM_RADIUS",
         "WRONG_NET",
         "NOT_THROUGH",
         "WRONG_LAYER_SPAN",
@@ -105,6 +109,7 @@ class PcbThermalViaCoverageEntry(StrictModel):
     observed_copper_stack: tuple[NonEmptyText, ...]
     minimum_connected_through_vias: PositiveCount
     radius_um: PositiveCount
+    minimum_radius_um: PositiveCount | None = None
     minimum_via_spacing_um: PositiveCount | None = None
     connected_via_count: NonNegativeCount
     vias: tuple[PcbThermalViaObservation, ...] = ()

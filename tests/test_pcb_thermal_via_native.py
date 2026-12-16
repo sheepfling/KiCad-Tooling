@@ -172,6 +172,40 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
         assert report.status == expected_status
         assert report.entries[0].connected_via_count == expected_vias
         if case == "control":
+            annulus = authored.model_copy(
+                update={
+                    "requirements": (
+                        authored.requirements[0].model_copy(update={"minimum_radius_um": 500}),
+                    )
+                }
+            )
+            assert (
+                pcb_thermal_via_coverage(
+                    annulus,
+                    evidence=evidence,
+                    netlist_sha256=report.netlist_sha256,
+                    netlist=netlist,
+                    mode="review",
+                ).status
+                == "COMPLETE"
+            )
+            inner_fault = annulus.model_copy(
+                update={
+                    "requirements": (
+                        annulus.requirements[0].model_copy(update={"minimum_radius_um": 501}),
+                    )
+                }
+            )
+            assert (
+                pcb_thermal_via_coverage(
+                    inner_fault,
+                    evidence=evidence,
+                    netlist_sha256=report.netlist_sha256,
+                    netlist=netlist,
+                    mode="review",
+                ).status
+                == "INCOMPLETE"
+            )
             scoped = authored.model_copy(
                 update={
                     "requirements": (

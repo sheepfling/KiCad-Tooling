@@ -120,8 +120,27 @@ def test_default_thermal_map_digest_preserves_legacy_encoding() -> None:
     from kicad_tooling.hwrepo.design_lint_pcb_coverage_common import map_sha256
 
     authored = thermal_map()
-    legacy = authored.model_dump_json(exclude={"requirements": {0: {"minimum_via_spacing_um"}}})
+    legacy = authored.model_dump_json(
+        exclude={"requirements": {0: {"minimum_via_spacing_um", "minimum_radius_um"}}}
+    )
     assert map_sha256(authored) == hashlib.sha256(legacy.encode()).hexdigest()
+
+
+def test_thermal_via_annulus_includes_both_boundaries() -> None:
+    req = requirement(minimum=2, radius_um=1000).model_copy(update={"minimum_radius_um": 500})
+    observed = snapshot(
+        connected_offsets_nm=((500000, 0), (-1000000, 0), (499999, 0), (1000001, 0))
+    )
+    report = _coverage(thermal_map(req), observed)
+    assert report.status == "COMPLETE"
+    assert report.entries[0].connected_via_count == 2
+    assert {via.disposition for via in report.entries[0].vias} == {
+        "COUNTED",
+        "INSIDE_MINIMUM_RADIUS",
+        "OUTSIDE_RADIUS",
+    }
+    with pytest.raises(ValidationError, match="minimum radius"):
+        type(req).model_validate({**req.model_dump(), "minimum_radius_um": 1001})
 
 
 @pytest.mark.parametrize(

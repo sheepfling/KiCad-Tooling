@@ -48,9 +48,12 @@ def map_sha256(requirements: BaseModel) -> str:
     if isinstance(requirements, PcbThermalViaMap):
         excluded = {
             "requirements": {
-                index: {"minimum_via_spacing_um"}
+                index: {
+                    name
+                    for name in ("minimum_via_spacing_um", "minimum_radius_um")
+                    if getattr(item, name) is None
+                }
                 for index, item in enumerate(requirements.requirements)
-                if item.minimum_via_spacing_um is None
             }
         }
     if isinstance(requirements, PcbDecouplingMap):
