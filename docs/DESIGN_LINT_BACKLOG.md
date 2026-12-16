@@ -28805,6 +28805,20 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-552 — Review low-resistance bridges across mapped power paths
+
+- **Priority:** P1 opt-in extension of mapped series path review.
+- **Change:** `review_low_resistance_bypass` detects fitted exact `Device:R`
+  components of at most 1 ohm directly between the mapped endpoint nets.
+  The project enables the heuristic explicitly. Explicit forbidden references
+  take precedence to avoid duplicate issues. Disabled maps retain old digests.
+- **Limits:** Requires native pins 1 and 2 with unique assignments; unknown
+  values, custom symbols and multi-part paths are outside scope. A finding
+  asks for review of the intended topology and does not establish conduction.
+- **Verification:** Synthetic threshold, population, unrelated-net and unknown
+  value controls, project gates and CLI/MCP parity. The native lane checks
+  an exported control and an explicitly synthetic post-export mutation.
+
 ## LINT-551 — Flag explicitly forbidden bridges across mapped power paths
 
 - **Priority and status:** P1 extension of the mapped series path review.

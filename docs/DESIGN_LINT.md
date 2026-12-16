@@ -9193,8 +9193,12 @@ An optional path-level `forbidden_bypass_references` array names two-terminal
 parts that must not directly bridge the start and end nets. A fitted listed
 part bridging both nets produces a review; incomplete pin evidence also
 produces a review. An absent or DNP listed part does not bridge the path.
-This does not discover unlisted parts or multi-part bypass chains, or establish
-conduction through a part.
+The optional path-level `review_low_resistance_bypass` flag also reviews fitted
+exact `Device:R` parts of at most 1 ohm directly across the endpoint nets.
+It defaults to false and avoids duplicate findings for explicitly forbidden
+references. It requires two assigned native pins numbered 1 and 2. Unknown
+values, custom symbols and multi-part bypass chains are outside this check.
+Neither check establishes conduction through a part.
 
 The map checks exact symbol and footprint identity, native pin inventory,
 fitted state, and every declared pin's net. Ordered elements must form a

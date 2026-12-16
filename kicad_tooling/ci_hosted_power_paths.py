@@ -13,6 +13,7 @@ from pathlib import Path
 from .ci_hosted_power_path_native_evidence import validate_power_path_fixture_netlist
 from .ci_hosted_power_path_requirements import (
     check_native_forbidden_bridge,
+    check_native_resistive_bridge,
     power_path_requirement_map,
 )
 from .ci_hosted_support import HostedLog, tooling_checkout_root
@@ -249,6 +250,7 @@ def power_path_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
             mismatches_by_case[(case, run)] = mismatches
             if case == "control":
                 check_native_forbidden_bridge(path_map, observed)
+                check_native_resistive_bridge(path_map, observed)
                 path = path_map.paths[0]
                 element = path.elements[0].model_copy(update={"value": "Different bead"})
                 changed_map = path_map.model_copy(

@@ -97,6 +97,7 @@ class PowerPathRequirement(StrictModel):
     end: PowerPathEndpointRequirement
     elements: Annotated[tuple[PowerPathElementRequirement, ...], Field(min_length=1)]
     forbidden_bypass_references: tuple[Identifier, ...] = ()
+    review_low_resistance_bypass: bool = False
 
     @model_validator(mode="after")
     def continuous_unique_path(self) -> PowerPathRequirement:
@@ -164,6 +165,11 @@ def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
                 **(
                     {"forbidden_bypass_references": True}
                     if not path.forbidden_bypass_references
+                    else {}
+                ),
+                **(
+                    {"review_low_resistance_bypass": True}
+                    if not path.review_low_resistance_bypass
                     else {}
                 ),
                 **({"start": {"value"}} if path.start.value is None else {}),

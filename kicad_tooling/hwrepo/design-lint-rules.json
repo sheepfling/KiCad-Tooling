@@ -15828,12 +15828,15 @@
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
-        "The map covers explicitly listed endpoints, two-terminal elements, ordered net chains, and optional forbidden bridge references; it does not discover expected paths or unlisted parallel paths.",
+        "The map covers explicitly listed endpoints, two-terminal elements, ordered net chains, and optional forbidden bridge references and opt-in low-resistance bridge review; it does not discover expected paths or unlisted parallel paths.",
         "A current_controlled_sink endpoint is an owner-authored role label. Its exact PART_ID and native pin signature validate identity and connectivity only; they do not prove that the component regulates current or is suitable for an LED load.",
         "A passing schematic comparison does not establish component conduction or suitability, datasheet pinout truth, PCB copper continuity, external wiring, current capacity, or physical population.",
         "The map is not a current-direction or power-source inference. Switching devices, multi-pin protection networks, alternate assembly states, and direct same-net paths need separate explicit requirements."
       ],
       "fault_fixtures": [
+        "tests.test_power_path_resistive_bypass.test_low_resistance_bypass_requires_opt_in",
+        "tests.test_verify_power_path_resistive_bypass.test_resistive_bypass_reaches_project_gates",
+        "tests.test_design_lint_mcp_parity_power_resistive_bypass.test_resistive_bypass_matches_between_cli_and_mcp",
         "tests.test_power_path_forbidden_bypass.test_only_authored_forbidden_bridges_are_reported",
         "tests.test_verify_power_path_forbidden_bypass.test_forbidden_bypass_reaches_project_gates",
         "tests.test_design_lint_mcp_parity_power_forbidden_bypass.test_forbidden_bypass_matches_between_cli_and_mcp",
@@ -15859,6 +15862,9 @@
         "tests.test_verify_mapped_series_power_path.test_populated_identity_and_ordering_faults_remain_visible"
       ],
       "valid_control_fixtures": [
+        "tests.test_power_path_resistive_bypass.test_low_resistance_bypass_requires_opt_in",
+        "tests.test_verify_power_path_resistive_bypass.test_resistive_bypass_reaches_project_gates",
+        "tests.test_design_lint_mcp_parity_power_resistive_bypass.test_resistive_bypass_matches_between_cli_and_mcp",
         "tests.test_power_path_forbidden_bypass.test_only_authored_forbidden_bridges_are_reported",
         "tests.test_verify_power_path_forbidden_bypass.test_forbidden_bypass_reaches_project_gates",
         "tests.test_design_lint_mcp_parity_power_forbidden_bypass.test_forbidden_bypass_matches_between_cli_and_mcp",
@@ -15889,6 +15895,7 @@
         "KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/power_path_resistive_bypass.py#low_resistance_bypass_issues",
         "kicad_tooling/hwrepo/power_path_models.py#PowerPathElementRequirement",
         "kicad_tooling/hwrepo/power_path_models.py#power_path_map_sha256",
         "kicad_tooling/hwrepo/power_paths.py#power_path_mismatches",

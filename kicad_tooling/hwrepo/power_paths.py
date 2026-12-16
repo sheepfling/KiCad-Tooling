@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathMap, PowerPathRequirement
+from .power_path_resistive_bypass import low_resistance_bypass_issues
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,6 +205,7 @@ def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple
             )
         )
     issues.extend(_forbidden_bypass_issues(path, observed))
+    issues.extend(low_resistance_bypass_issues(path, observed))
     return tuple(issues)
 
 

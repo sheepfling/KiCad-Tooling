@@ -74,3 +74,27 @@ def check_native_forbidden_bridge(path_map: PowerPathMap, observed: NetlistContr
         "C1 bridges VIN and VLOAD; the mapped series path is bypassed",
     ):
         raise ValueError("Synthetic post-export forbidden bridge evidence differs")
+
+
+def check_native_resistive_bridge(path_map: PowerPathMap, observed: NetlistContract) -> None:
+    """Exercise opt-in recognition using an explicit post-export synthetic mutation."""
+    path = path_map.paths[0].model_copy(update={"review_low_resistance_bypass": True})
+    mapped = path_map.model_copy(update={"paths": (path,)})
+    if power_path_mismatches(mapped, observed):
+        raise ValueError("Native power-path resistive control differs")
+    nets = dict(observed.nets)
+    if "C1.2" not in nets.get("GND", ()):
+        raise ValueError("Native power-path capacitor return evidence differs")
+    nets["GND"] = tuple(pin for pin in nets["GND"] if pin != "C1.2")
+    nets["VIN"] = (*nets["VIN"], "C1.2")
+    resistor = observed.components["C1"].model_copy(update={"value": "0R"})
+    mutated = observed.model_copy(
+        update={
+            "nets": nets,
+            "components": {**observed.components, "C1": resistor},
+            "component_symbols": {**observed.component_symbols, "C1": "Device:R"},
+        }
+    )
+    faults = power_path_mismatches(mapped, mutated)
+    if len(faults) != 1 or not any("C1 is a 0 ohm resistor" in issue for issue in faults[0].issues):
+        raise ValueError("Synthetic post-export resistive bridge evidence differs")
