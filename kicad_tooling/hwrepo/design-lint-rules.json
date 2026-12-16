@@ -19,6 +19,7 @@
       "valid_control_fixtures": ["tests.test_connector_board_side_contacts.test_fitted_board_endpoint_clears_review"],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": ["tests.test_connector_board_side_contacts.test_order_and_net_names_do_not_change_detection"],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"],
       "implementation_refs": ["kicad_tooling/hwrepo/connector_board_side_contacts.py#_unbacked_contacts"],
       "implementation_owner": "kicad_tooling/hwrepo/connector_board_side_contacts.py#_unbacked_contacts"
     },

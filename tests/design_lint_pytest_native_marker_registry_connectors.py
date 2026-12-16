@@ -4,6 +4,9 @@ from types import MappingProxyType
 
 PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
     {
+        "test_connector_board_side_native.py": frozenset(
+            {"connector_lint", "power_lint", "native_kicad", "slow"}
+        ),
         "test_connector_supply_scope.py": frozenset({"connector_lint"}),
         "test_design_lint_policy.py": frozenset({"connector_lint", "return_path_lint"}),
         "test_electrical_connector_evidence.py": frozenset({"connector_lint", "evidence_lint"}),
