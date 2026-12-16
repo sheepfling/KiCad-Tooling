@@ -6,10 +6,11 @@ import hashlib
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 from .capacitance_values import parse_capacitance_pf
 from .casefold_mapping_lookup import lookup_unique_casefold
+from .ic_capacitance_retention import capacitor_retention
 from .ic_decoupling_models import IcDecouplingMap, IcDecouplingRequirement
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
@@ -182,11 +183,7 @@ def review_ic_decoupling_requirement(
             IcDecouplingCapacitorValue(
                 reference=capacitor.reference,
                 capacitance_pf=parsed_value,
-                retained_fraction=(
-                    Decimal(1)
-                    if capacitor.retained_capacitance_fraction == 1
-                    else Decimal(str(capacitor.retained_capacitance_fraction))
-                ),
+                retained_fraction=capacitor_retention(capacitor),
             )
         )
 
@@ -200,14 +197,16 @@ def ic_decoupling_total_pf(review: IcDecouplingRequirementReview) -> Decimal | N
     """Return the authored retained capacitance total for a valid mapped network."""
     if review.issues or any(item.capacitance_pf is None for item in review.capacitor_values):
         return None
-    return sum(
-        (
-            item.capacitance_pf * item.retained_fraction
-            for item in review.capacitor_values
-            if item.capacitance_pf is not None
-        ),
-        Decimal(0),
-    )
+    with localcontext() as context:
+        context.prec = 100
+        return sum(
+            (
+                item.capacitance_pf * item.retained_fraction
+                for item in review.capacitor_values
+                if item.capacitance_pf is not None
+            ),
+            Decimal(0),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -263,6 +262,13 @@ class IcDecouplingFindingEvidence:
                 for index, requirement in enumerate(self.requirements.requirements)
             }
         }
+        for index, requirement in enumerate(self.requirements.requirements):
+            for cap_index, cap in enumerate(requirement.capacitors):
+                if cap.capacitance_bounds is None:
+                    fields = excluded["requirements"][index]["capacitors"].setdefault(
+                        cap_index, set()
+                    )
+                    fields.add("capacitance_bounds")
         return hashlib.sha256(
-            self.requirements.model_dump_json(exclude=excluded).encode("utf-8")
+            self.requirements.model_dump_json(exclude=excluded).encode()
         ).hexdigest()

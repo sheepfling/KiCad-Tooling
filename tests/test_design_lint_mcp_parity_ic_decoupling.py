@@ -18,6 +18,7 @@ from mcp import Client
 
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.evidence import digest
+from kicad_tooling.hwrepo.ic_capacitance_bounds import IcCapacitanceBounds
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
     ComponentIdentity,
@@ -165,6 +166,60 @@ class _DesignLintMcpParityIcDecouplingCases(McpParityHarness):
                     if is_fault:
                         self.assertIn("effective_total_capacitance_pf", findings[0].evidence)
                     self.assertEqual(mcp.status, "REVIEW")
+
+            bounded = mapping.model_copy(
+                update={
+                    "requirements": (
+                        requirement.model_copy(
+                            update={
+                                "capacitors": (
+                                    capacitor.model_copy(
+                                        update={
+                                            "capacitance_bounds": IcCapacitanceBounds(
+                                                tolerance_fraction=0.9,
+                                                bias_fraction=0.5,
+                                                temperature_fraction=0.8,
+                                                basis="Synthetic sequential operating bounds",
+                                            )
+                                        }
+                                    ),
+                                )
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(ic_decoupling_map=bounded)}
+                ),
+            )
+            for value, fault in (("300nF", False), ("250nF", True)):
+                write_netlist(value)
+                cli = await self.cli(
+                    "kicad_tooling.design_lint",
+                    DesignLintReport,
+                    "--project",
+                    "controller",
+                    "--native-summary",
+                    str(native),
+                    expected_exit=1,
+                )
+                mcp = await self.call(
+                    client,
+                    "inspect_design_lint",
+                    DesignLintReport,
+                    {
+                        "project_id": "controller",
+                        "native_summary": native.relative_to(self.root).as_posix(),
+                    },
+                )
+                self.assertEqual(cli, mcp)
+                findings = [item for item in mcp.findings if item.rule_id == RULE_ID]
+                self.assertEqual(len(findings), int(fault))
+                if fault:
+                    self.assertIn("capacitance_bounds_C1", findings[0].evidence)
 
 
 def test_ic_decoupling_review_matches_between_cli_and_mcp() -> None:

@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .ic_capacitance_bounds import IcCapacitanceBounds
 from .model_primitives import (
     CapacitancePf,
     Identifier,
@@ -25,9 +26,14 @@ class IcDecouplingCapacitorRequirement(StrictModel):
     power_pin: Reference
     return_pin: Reference
     retained_capacitance_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] = 1.0
+    capacitance_bounds: IcCapacitanceBounds | None = None
 
     @model_validator(mode="after")
     def pins_belong_to_capacitor(self) -> IcDecouplingCapacitorRequirement:
+        if self.capacitance_bounds is not None and self.retained_capacitance_fraction != 1:
+            raise ValueError(
+                "Use either a combined retention fraction or separate capacitance bounds"
+            )
         prefix = f"{self.reference}.".casefold()
         if any(not pin.casefold().startswith(prefix) for pin in (self.power_pin, self.return_pin)):
             raise ValueError("Decoupling-capacitor pins must belong to the declared component")

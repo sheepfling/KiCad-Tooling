@@ -9448,6 +9448,13 @@ fraction before summing. The default is 1. Use a reviewed worst-case factor
 for the applicable bias, tolerance and temperature conditions; the tool does
 not derive it from a part number or datasheet.
 
+Alternatively, supply `capacitance_bounds` with `tolerance_fraction`,
+`bias_fraction`, `temperature_fraction`, and a `basis`. The checker multiplies
+these reviewed lower bounds. Use this only when the factors apply sequentially
+to the stated operating envelope. A non-default combined retention fraction
+cannot be used with separate bounds. Each factor must be greater than zero
+and at most one. The basis should identify the part data and conditions.
+
 The example values are synthetic and are not design guidance. The check does
 not choose a universal capacitor value, discover missing map entries, validate
 the source requirement, derive tolerance or DC-bias derating, evaluate voltage

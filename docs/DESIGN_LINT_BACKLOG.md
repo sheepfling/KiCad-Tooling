@@ -28809,6 +28809,14 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-632 — Compare reviewed capacitor operating bounds
+
+Mapped IC decoupling now accepts separate tolerance, bias and temperature
+retention factors with a reviewed basis. Multiply the factors for the effective
+capacitance comparison and retain them in finding evidence. Combined and
+separate factors cannot both be applied. Synthetic, CLI/MCP and pinned native
+controls cover the bounds. Default maps retain their earlier digest encoding.
+
 ## LINT-631 — Verify connector group limits at electrical depth
 
 Exercise the authored connector group boundary and an exceeded limit through

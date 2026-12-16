@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.ic_capacitance_bounds import IcCapacitanceBounds
 from kicad_tooling.hwrepo.ic_decoupling_models import (
     IcDecouplingCapacitorRequirement,
     IcDecouplingMap,
@@ -73,5 +74,31 @@ def source_backed_ic_decoupling_result(
             for item in derated.findings
         ):
             raise ValueError("Native capacitor retention did not produce effective-value evidence")
+        capacitor = requirement.capacitors[0].model_copy(
+            update={
+                "capacitance_bounds": IcCapacitanceBounds(
+                    tolerance_fraction=0.9,
+                    bias_fraction=0.5,
+                    temperature_fraction=0.8,
+                    basis="Synthetic sequential operating bounds",
+                )
+            }
+        )
+        bounded = requirement.model_copy(update={"capacitors": (capacitor,)})
+        bounded_report = evaluate(
+            project_id,
+            ContractCoachReport(
+                status="READY_FOR_REVIEW",
+                project_id=project_id,
+                observed=observed,
+                netlist_sha256=netlist_sha256,
+            ),
+            DesignLintPolicy(ic_decoupling_map=IcDecouplingMap(requirements=(bounded,))),
+        )
+        if not any(
+            item.rule_id == RULE_ID and "capacitance_bounds_C1" in item.evidence
+            for item in bounded_report.findings
+        ):
+            raise ValueError("Native capacitance bounds did not produce review evidence")
     subjects = tuple(sorted(item.subject for item in report.findings if item.rule_id == RULE_ID))
     return report.status, subjects

@@ -189,6 +189,16 @@ def project_power_candidate_evidence(
             evidence["effective_total_capacitance_pf"] = evidence.pop(
                 "observed_total_capacitance_pf"
             )
+        for cap in requirement.capacitors:
+            bounds = cap.capacitance_bounds
+            if bounds is not None:
+                key = f"capacitance_bounds_{cap.reference}"
+                evidence[key] = (
+                    f"tolerance={bounds.tolerance_fraction}",
+                    f"bias={bounds.bias_fraction}",
+                    f"temperature={bounds.temperature_fraction}",
+                    f"basis={bounds.basis}",
+                )
         return CandidateEvidenceProjection(rule_id=_IC_DECOUPLING_BELOW_MINIMUM, evidence=evidence)
     if isinstance(source, RegulatorPassiveTopologyFindingEvidence):
         requirement = source.requirement

@@ -71,6 +71,10 @@ def test_default_retention_preserves_legacy_digest() -> None:
         observed, mapping, requirement.id, review, ic_decoupling_total_pf(review), Decimal(100_000)
     )
     legacy = mapping.model_dump_json(
-        exclude={"requirements": {0: {"capacitors": {0: {"retained_capacitance_fraction"}}}}}
+        exclude={
+            "requirements": {
+                0: {"capacitors": {0: {"retained_capacitance_fraction", "capacitance_bounds"}}}
+            }
+        }
     )
     assert source.requirement_sha256 == sha256(legacy.encode()).hexdigest()
