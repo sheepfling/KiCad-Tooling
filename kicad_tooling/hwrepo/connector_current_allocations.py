@@ -6,7 +6,9 @@ from .connector_contact_rating_models import (
     ConnectorContactCurrentRequirement,
     ConnectorContactGroupCurrentLimit,
 )
+from .connector_current_allocation_models import ConnectorCurrentAllocation
 from .electrical_report_models import ElectricalCheck
+from .model_primitives import ElectricalPositive
 from .rating_utilization import exact_measure
 
 
@@ -19,6 +21,16 @@ def contact_allocation_check(
     allocation = group.parallel_allocation
     if allocation is None or group.required_parallel_current_a is None:
         raise ValueError("A contact allocation and demand are required")
+    return allocation_check(allocation, group.required_parallel_current_a, contacts, check_id)
+
+
+def allocation_check(
+    allocation: ConnectorCurrentAllocation,
+    demand: ElectricalPositive,
+    contacts: tuple[ConnectorContactCurrentRequirement, ...],
+    check_id: str,
+) -> ElectricalCheck:
+    """Compare a validated allocation with the demand and each contact bound."""
     by_id = {contact.id.casefold(): contact for contact in contacts}
     total = Fraction(0)
     issues: list[str] = []
@@ -33,7 +45,7 @@ def contact_allocation_check(
         )
         if current > limit:
             issues.append(f"{contact.id} exceeds its permitted current bound")
-    if total != exact_measure(group.required_parallel_current_a):
+    if total != exact_measure(demand):
         issues.append("allocated current does not equal the required parallel demand")
     outcome = "; ".join(issues) if issues else "all contact bounds and the demand match"
     return ElectricalCheck(

@@ -10,6 +10,7 @@ from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.test_connector_contact_group_ratings import group
 from tests.test_connector_contact_ratings import contact, netlist, requirement
 from tests.test_connector_current_allocations import allocation
+from tests.test_connector_open_contact_checks import scenario
 
 pytestmark = [
     pytest.mark.template_checkout,
@@ -126,6 +127,26 @@ async def _run_connector_contact_rating_parity(parity) -> None:
         assert (
             checks["connector-contact-rating/host-connector/group-bank/parallel-allocation"].status
             == expected
+        )
+
+    for current, expected in ((0.8, "PASS"), (0.81, "FAIL")):
+        limit = group().model_copy(
+            update={
+                "required_parallel_current_a": 1.4,
+                "parallel_current_basis": "Synthetic parallel rail load",
+                "open_contact_scenarios": (scenario("a", "b", current),),
+            }
+        )
+        entry = entry.model_copy(update={"current_groups": (limit,)})
+        parity.install_netlist_contract(
+            parallel_observed,
+            {"connector_contact_ratings": spec.model_copy(update={"requirements": (entry,)})},
+        )
+        report, _, code = await parity.analyze_electrical(f"open-contact-{expected.lower()}")
+        assert code == (0 if expected == "PASS" else 1)
+        checks = {row.id: row for row in report.checks}
+        assert (
+            checks["connector-contact-rating/host-connector/group-bank/open-a"].status == expected
         )
 
 

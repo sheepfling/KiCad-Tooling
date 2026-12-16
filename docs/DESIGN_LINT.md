@@ -8944,6 +8944,15 @@ first contact's bound is 0.8 A. Record the evidence for the simultaneous
 allocation in `basis`. The checker does not establish that the circuit
 actually shares current as authored.
 
+For a reviewed single-contact-open requirement, add `open_contact_scenarios`
+to the group. Each entry names an `open_contact_id`, a `required_current_a`, a
+scenario `basis`, and an `allocation` with its own basis and surviving contacts.
+The allocation must cover every other group contact exactly once. The checker
+compares the surviving currents and the group allowance against the scenario
+demand. A reduced demand requires a reviewed operating or load-shedding basis.
+Only explicitly listed scenarios are checked. The result does not establish
+that the circuit maintains operation after a contact opens.
+
 This contract does not calculate contact rating, derating, current sharing,
 wire or cable limits, PCB track/plane/via capacity, physical continuity, or
 temperature rise. It cannot prove the assembly follows the cited datasheet

@@ -5,6 +5,7 @@ from fractions import Fraction
 
 from .connector_contact_rating_models import ConnectorContactRatingRequirement
 from .connector_current_allocations import contact_allocation_check
+from .connector_open_contact_checks import open_contact_checks
 from .connector_parallel_current import parallel_contact_current_check
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import fractional_rating_utilization, utilization_text
@@ -17,7 +18,12 @@ def contact_group_checks(
     checks: list[ElectricalCheck] = []
     for group in requirement.current_groups:
         check_id = f"{base}/group-{group.id}/utilization"
-        if not all(ref.casefold() in valid_contacts for ref in group.contact_ids):
+        members = tuple(contacts[ref.casefold()] for ref in group.contact_ids)
+        assignments_valid = all(ref.casefold() in valid_contacts for ref in group.contact_ids)
+        checks.extend(
+            open_contact_checks(group, members, assignments_valid, f"{base}/group-{group.id}")
+        )
+        if not assignments_valid:
             checks.append(
                 ElectricalCheck(
                     id=check_id,

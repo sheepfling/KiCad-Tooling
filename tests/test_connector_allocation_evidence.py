@@ -14,6 +14,7 @@ from tests.electrical_evidence_support import (
 from tests.electrical_parity_support import contract_netlist_xml
 from tests.test_connector_contact_ratings import netlist, requirement
 from tests.test_connector_current_allocations import allocation
+from tests.test_connector_open_contact_checks import scenario
 from tests.test_connector_parallel_current import _requirement
 
 pytestmark = [
@@ -30,7 +31,12 @@ def test_parallel_allocation_is_replayed(
     electrical_evidence_workspace: ElectricalEvidenceWorkspace,
 ) -> None:
     entry = _requirement(1.4)
-    limit = entry.current_groups[0].model_copy(update={"parallel_allocation": allocation(0.7, 0.7)})
+    limit = entry.current_groups[0].model_copy(
+        update={
+            "parallel_allocation": allocation(0.7, 0.7),
+            "open_contact_scenarios": (scenario("a", "b", 0.8),),
+        }
+    )
     second = entry.contacts[1].model_copy(update={"expected_function": "GND"})
     entry = entry.model_copy(
         update={"current_groups": (limit,), "contacts": (entry.contacts[0], second)}
@@ -47,7 +53,9 @@ def test_parallel_allocation_is_replayed(
     workspace.verify()
     check_id = "connector-contact-rating/host-connector/group-bank/parallel-allocation"
     assert next(check for check in report.checks if check.id == check_id).status == "PASS"
-    reject_omitted_electrical_checks(workspace, (check_id,))
+    open_id = "connector-contact-rating/host-connector/group-bank/open-a"
+    assert next(check for check in report.checks if check.id == open_id).status == "PASS"
+    reject_omitted_electrical_checks(workspace, (check_id, open_id))
     retained = read_model(workspace.path, ElectricalAnalysisReport)
     changed = tuple(
         check.model_copy(update={"detail": "Altered allocation evidence"})

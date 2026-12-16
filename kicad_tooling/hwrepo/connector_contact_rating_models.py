@@ -6,7 +6,10 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
-from .connector_current_allocation_models import ConnectorCurrentAllocation
+from .connector_current_allocation_models import (
+    ConnectorCurrentAllocation,
+    ConnectorOpenContactScenario,
+)
 from .model_primitives import (
     ElectricalPositive,
     Identifier,
@@ -57,17 +60,32 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
     required_parallel_current_a: ElectricalPositive | None = None
     parallel_current_basis: NonEmptyText | None = None
     parallel_allocation: ConnectorCurrentAllocation | None = None
+    open_contact_scenarios: tuple[ConnectorOpenContactScenario, ...] = ()
 
     @model_validator(mode="after")
     def unique_contacts(self) -> ConnectorContactGroupCurrentLimit:
         if (self.required_parallel_current_a is None) != (self.parallel_current_basis is None):
             raise ValueError("Parallel current and its reviewed basis must be supplied together")
+        if (
+            self.parallel_allocation is not None or self.open_contact_scenarios
+        ) and self.required_parallel_current_a is None:
+            raise ValueError("Parallel allocation requires an authored parallel demand")
         if self.parallel_allocation is not None:
-            if self.required_parallel_current_a is None:
-                raise ValueError("Parallel allocation requires an authored parallel demand")
             allocated = {item.contact_id.casefold() for item in self.parallel_allocation.contacts}
             if allocated != {item.casefold() for item in self.contact_ids}:
                 raise ValueError("Parallel allocation must cover exactly the group contacts")
+        members = {item.casefold() for item in self.contact_ids}
+        opened: set[str] = set()
+        for scenario in self.open_contact_scenarios:
+            key = scenario.open_contact_id.casefold()
+            if key not in members or key in opened:
+                raise ValueError("Open-contact scenarios must identify distinct group contacts")
+            opened.add(key)
+            survivors = {item.contact_id.casefold() for item in scenario.allocation.contacts}
+            if survivors != members - {key}:
+                raise ValueError(
+                    "Open-contact allocation must cover exactly the surviving contacts"
+                )
         if self.allowable_total_current_a > self.rated_total_current_a:
             raise ValueError("Allowable group current cannot exceed the source-rated total current")
         if len({item.casefold() for item in self.contact_ids}) != len(self.contact_ids):

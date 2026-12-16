@@ -6,7 +6,13 @@ from typing import Annotated
 
 from pydantic import Field, model_validator
 
-from .model_primitives import Identifier, NonEmptyText, NonNegativeMeasure, StrictModel
+from .model_primitives import (
+    ElectricalPositive,
+    Identifier,
+    NonEmptyText,
+    NonNegativeMeasure,
+    StrictModel,
+)
 
 
 class ConnectorContactAllocation(StrictModel):
@@ -20,7 +26,7 @@ class ConnectorCurrentAllocation(StrictModel):
     """One simultaneous operating point; its basis must establish current sharing."""
 
     basis: NonEmptyText
-    contacts: Annotated[tuple[ConnectorContactAllocation, ...], Field(min_length=2)]
+    contacts: Annotated[tuple[ConnectorContactAllocation, ...], Field(min_length=1)]
 
     @model_validator(mode="after")
     def unique_contacts(self) -> ConnectorCurrentAllocation:
@@ -28,3 +34,12 @@ class ConnectorCurrentAllocation(StrictModel):
         if len(set(ids)) != len(ids):
             raise ValueError("Allocated contact IDs must be unique")
         return self
+
+
+class ConnectorOpenContactScenario(StrictModel):
+    """Reviewed surviving-contact allocation after one specified contact opens."""
+
+    open_contact_id: Identifier
+    required_current_a: ElectricalPositive
+    basis: NonEmptyText
+    allocation: ConnectorCurrentAllocation
