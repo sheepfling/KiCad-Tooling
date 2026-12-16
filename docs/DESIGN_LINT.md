@@ -4110,6 +4110,7 @@ records the exact resistor identity, pin sides, and inclusive nominal
 resistance range.
 The optional `expected_output_function` binds the native pin-function name
 on the module output. A missing or changed name produces a review finding.
+Each load may also specify `expected_function` to bind its native pin name.
 
 ```json
 {

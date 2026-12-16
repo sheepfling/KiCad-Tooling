@@ -41,7 +41,19 @@ def test_oscillator_output_path_matches_cli_and_mcp(tmp_path: Path) -> None:
     mapping = oscillator_output_path_map()
     (path,) = mapping.paths
     mapping = mapping.model_copy(
-        update={"paths": (path.model_copy(update={"expected_output_function": "OUT"}),)}
+        update={
+            "paths": (
+                path.model_copy(
+                    update={
+                        "expected_output_function": "OUT",
+                        "load_pins": tuple(
+                            load.model_copy(update={"expected_function": "CLK"})
+                            for load in path.load_pins
+                        ),
+                    }
+                ),
+            )
+        }
     )
     policy = parity_design_lint_policy(DesignLintPolicy(oscillator_output_path_map=mapping))
     root, native = synthetic_design_lint_project(tmp_path, policy)
@@ -58,12 +70,20 @@ def test_oscillator_output_path_matches_cli_and_mcp(tmp_path: Path) -> None:
         ),
     )
 
-    def install_netlist(resistor_value: str, function: str = "OUT") -> None:
+    def install_netlist(
+        resistor_value: str, function: str = "OUT", load_function: str = "CLK"
+    ) -> None:
         install_synthetic_netlist(
             native,
             contract_netlist_xml(
                 oscillator_output_netlist(resistor_value=resistor_value).model_copy(
-                    update={"pin_functions": {"X1.1": function}}
+                    update={
+                        "pin_functions": {
+                            "X1.1": function,
+                            "U2.2": load_function,
+                            "U3.3": "CLK",
+                        }
+                    }
                 )
             ),
         )
@@ -118,5 +138,15 @@ def test_oscillator_output_path_matches_cli_and_mcp(tmp_path: Path) -> None:
             if item.rule_id == "oscillator.output_load_path_mismatch"
         )
         assert "X1.1 function is IN; expected OUT" in changed.evidence["issues"]
+
+        install_netlist("33R", load_function="DATA")
+        changed_cli, changed_mcp, _ = await compare_with_mcp()
+        assert semantic_design_lint_report(changed_cli) == semantic_design_lint_report(changed_mcp)
+        changed = next(
+            item
+            for item in changed_cli.findings
+            if item.rule_id == "oscillator.output_load_path_mismatch"
+        )
+        assert "U2.2 function is DATA; expected CLK" in changed.evidence["issues"]
 
     asyncio.run(exercise())

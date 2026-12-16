@@ -129,6 +129,13 @@ def _path_issues(
                 dnp=dnp,
             )
         )
+        if load.expected_function is not None:
+            function = _lookup(observed.pin_functions, load.pin)
+            if function != load.expected_function:
+                issues.append(
+                    f"{load.pin} function is {function or '<unknown>'}; "
+                    f"expected {load.expected_function}"
+                )
 
     path_pins = [requirement.output_pin, *(load.pin for load in requirement.load_pins)]
     resistor = requirement.series_resistor

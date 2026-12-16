@@ -18,6 +18,7 @@ class OscillatorOutputLoadRequirement(StrictModel):
     expected_footprint: NonEmptyText
     expected_value: NonEmptyText | None = None
     expected_part_id: Identifier | None = None
+    expected_function: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def pin_belongs_to_declared_load(self) -> OscillatorOutputLoadRequirement:

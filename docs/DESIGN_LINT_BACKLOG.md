@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-659 — Bind oscillator receiver pin functions
+
+Each mapped load can bind its native pin-function name. Synthetic matching,
+changed and missing names cover the check. The native control verifies the
+authored receiver functions on both supported versions. Omitted names remain
+unconstrained.
+
 ## LINT-658 — Bind oscillator module output functions
 
 An optional authored output-function name detects symbol role changes even

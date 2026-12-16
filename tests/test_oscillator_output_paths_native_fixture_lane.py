@@ -66,7 +66,19 @@ def test_native_oscillator_output_path_fault_and_control_are_version_pinned_and_
     mapping = oscillator_output_path_map()
     (path,) = mapping.paths
     mapping = mapping.model_copy(
-        update={"paths": (path.model_copy(update={"expected_output_function": "OUT"}),)}
+        update={
+            "paths": (
+                path.model_copy(
+                    update={
+                        "expected_output_function": "OUT",
+                        "load_pins": tuple(
+                            load.model_copy(update={"expected_function": "CLK"})
+                            for load in path.load_pins
+                        ),
+                    }
+                ),
+            )
+        }
     )
     root, _summary = synthetic_design_lint_project(
         tmp_path,
