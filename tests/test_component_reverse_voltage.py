@@ -82,3 +82,19 @@ def test_rating_pin_requires_a_component_and_pin_number() -> None:
         ComponentVoltageRatingRequirement.model_validate(
             {**item.model_dump(), "pins": ("C1", "C1.2")}
         )
+
+
+@pytest.mark.parametrize("reverse", (False, True))
+def test_nonzero_voltage_cannot_be_declared_across_one_net(reverse: bool) -> None:
+    (item,) = reverse_voltage_spec(0.1, 0.1).requirements
+    fields = {
+        **item.model_dump(),
+        "nets": ("GND", "GND"),
+        "maximum_expected_voltage_v": 0.0 if reverse else 1.0,
+        "maximum_expected_reverse_voltage_v": 0.1 if reverse else 0.0,
+    }
+    with pytest.raises(ValidationError, match="distinct declared nets"):
+        ComponentVoltageRatingRequirement.model_validate(fields)
+    fields["maximum_expected_voltage_v"] = 0.0
+    fields["maximum_expected_reverse_voltage_v"] = 0.0
+    assert ComponentVoltageRatingRequirement.model_validate(fields).nets == ("GND", "GND")

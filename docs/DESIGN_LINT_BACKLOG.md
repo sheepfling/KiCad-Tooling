@@ -28809,6 +28809,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-619 — Reject contradictory voltage envelopes
+
+An exact component voltage requirement cannot declare nonzero forward or
+reverse stress across two pins assigned to the same net. A zero-stress
+same-net control remains valid.
+
 ## LINT-618 — Reject ambiguous component rating identities
 
 Voltage and power rating checks now use the shared unique casefold index for

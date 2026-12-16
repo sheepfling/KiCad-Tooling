@@ -48,6 +48,11 @@ class ComponentVoltageRatingRequirement(StrictModel):
             value is None for value in reverse_fields
         ):
             raise ValueError("Reverse-voltage review requires stress, allowance, and basis")
+        if self.nets[0] == self.nets[1] and (
+            self.maximum_expected_voltage_v > 0
+            or (self.maximum_expected_reverse_voltage_v or 0) > 0
+        ):
+            raise ValueError("Nonzero voltage stress requires distinct declared nets")
         if any(
             "." not in pin or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
             for pin in self.pins
