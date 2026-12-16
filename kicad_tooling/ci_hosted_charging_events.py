@@ -99,6 +99,8 @@ def log_hold_up_controls(
                 capacitance_basis="Synthetic effective minimum",
                 load_basis="Synthetic constant load",
                 voltage_basis="Synthetic voltage window",
+                maximum_series_resistance_ohm=0 if case == "control" else 1,
+                series_resistance_basis="Synthetic series drop",
             ),
         )
         checks = component_voltage_rating_checks(

@@ -46,3 +46,28 @@ def test_hold_up_requires_descending_voltage_and_capacitor():
         type(entry).model_validate(
             {**entry.model_dump(), "expected_symbol": "Device:R", "hold_up_envelope": hold_up(1)}
         )
+
+
+@pytest.mark.parametrize(("resistance", "expected"), ((0, "PASS"), (1, "FAIL"), (25, "FAIL")))
+def test_hold_up_series_drop_reduces_usable_window(resistance, expected):
+    spec = requirement()
+    envelope = hold_up(0.02).model_copy(
+        update={
+            "maximum_series_resistance_ohm": resistance,
+            "series_resistance_basis": "Synthetic worst-case ESR and wiring",
+        }
+    )
+    entry = spec.requirements[0].model_copy(update={"hold_up_envelope": envelope})
+    checks = component_voltage_rating_checks(
+        spec.model_copy(update={"requirements": (entry,)}), netlist()
+    )
+    check = next(c for c in checks if c.id.endswith("/hold-up-duration"))
+    assert check.status == expected
+    assert check.observed is not None and check.observed >= 0
+
+
+def test_series_resistance_requires_basis():
+    with pytest.raises(ValidationError, match="value and basis"):
+        CapacitorHoldUpEnvelope.model_validate(
+            {**hold_up(1).model_dump(), "maximum_series_resistance_ohm": 1}
+        )

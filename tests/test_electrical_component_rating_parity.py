@@ -130,6 +130,25 @@ async def _run_component_voltage_rating_parity(parity) -> None:
             checks["component-voltage-rating/input-capacitor/hold-up-duration"].status == expected
         )
 
+    for resistance, expected in ((0, "PASS"), (1, "FAIL")):
+        spec = component_voltage_requirement()
+        envelope = hold_up(0.02).model_copy(
+            update={
+                "maximum_series_resistance_ohm": resistance,
+                "series_resistance_basis": "Synthetic ESR",
+            }
+        )
+        entry = spec.requirements[0].model_copy(update={"hold_up_envelope": envelope})
+        parity.install_netlist_contract(
+            observed,
+            {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+        )
+        report, _, code = await parity.analyze_electrical(f"hold-up-esr-{expected.lower()}")
+        assert code == (0 if expected == "PASS" else 1)
+        assert (
+            next(c for c in report.checks if c.id.endswith("/hold-up-duration")).status == expected
+        )
+
 
 def test_component_voltage_rating_requirement_matches_cli_and_mcp(parity) -> None:
     asyncio.run(_run_component_voltage_rating_parity(parity))

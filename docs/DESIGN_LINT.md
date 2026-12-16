@@ -8713,6 +8713,11 @@ constant-current discharge time from minimum initial voltage to the final
 threshold using minimum effective capacitance and maximum load. Record the
 capacitance, load and voltage bases. ESR, leakage, conversion losses and
 constant-power loads require separate reviewed analysis.
+Optionally provide `maximum_series_resistance_ohm` and
+`series_resistance_basis` together. The calculation subtracts the constant
+load's series voltage drop from the usable window. The initial voltage is the
+capacitor's internal voltage before the series drop and the final threshold is
+at the load. A nonpositive usable window gives zero hold-up time.
 
 ```json
 {

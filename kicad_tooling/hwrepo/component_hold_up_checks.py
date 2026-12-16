@@ -21,12 +21,16 @@ def hold_up_duration_check(
             status="NOT_APPLICABLE",
             detail="Hold-up was not compared because native identity or pin evidence differs.",
         )
+    voltage_window = exact_measure(envelope.minimum_initial_voltage_v) - exact_measure(
+        envelope.minimum_final_voltage_v
+    )
+    if envelope.maximum_series_resistance_ohm is not None:
+        voltage_window -= exact_measure(envelope.maximum_load_current_a) * exact_measure(
+            envelope.maximum_series_resistance_ohm
+        )
     duration = (
         exact_measure(envelope.minimum_effective_capacitance_f)
-        * (
-            exact_measure(envelope.minimum_initial_voltage_v)
-            - exact_measure(envelope.minimum_final_voltage_v)
-        )
+        * max(voltage_window, 0)
         / exact_measure(envelope.maximum_load_current_a)
     )
     try:
@@ -42,6 +46,12 @@ def hold_up_duration_check(
             f"and {envelope.maximum_load_current_a:g} A must last {envelope.required_duration_s:g} s. "
             f"Capacitance: {envelope.capacitance_basis}. Load: {envelope.load_basis}. "
             f"Voltage: {envelope.voltage_basis}."
+            + (
+                f" Series resistance: {envelope.maximum_series_resistance_ohm:g} ohm. "
+                f"Basis: {envelope.series_resistance_basis}."
+                if envelope.maximum_series_resistance_ohm is not None
+                else ""
+            )
         ),
         observed=display if isfinite(display) else None,
         unit="s",
