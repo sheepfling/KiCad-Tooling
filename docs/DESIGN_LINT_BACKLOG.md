@@ -29306,6 +29306,11 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-693 — Verify LED device power through project surfaces
+
+Both project gates and CLI/MCP parity retain independently authored LED device
+power limits and the resulting source-bound review evidence.
+
 ## LINT-692 — Check reviewed LED device dissipation
 
 An optional LED device power limit bounds ideal DC dissipation independently

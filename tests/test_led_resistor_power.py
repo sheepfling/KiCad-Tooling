@@ -57,7 +57,8 @@ def test_unrequested_power_limit_keeps_legacy_evidence() -> None:
 
 
 @pytest.mark.parametrize("gate", ("verify", "check_all"))
-def test_led_power_limit_reaches_project_gates(tmp_path, gate: str) -> None:
+@pytest.mark.parametrize("device", (False, True))
+def test_led_power_limit_reaches_project_gates(tmp_path, gate: str, device: bool) -> None:
     from kicad_tooling.hwrepo.contracts import read_model, write_model
     from kicad_tooling.hwrepo.project_models import ProjectTestContract
     from tests.verify_component_peer_gate_support import (
@@ -72,7 +73,7 @@ def test_led_power_limit_reaches_project_gates(tmp_path, gate: str) -> None:
     (item,) = mapping.leds
     item = item.model_copy(
         update={
-            "power_limit": LedResistorPowerLimit(
+            "led_power_limit" if device else "power_limit": LedResistorPowerLimit(
                 allowable_w=0.005, maximum_utilization_fraction=0.8, basis="Synthetic power limit"
             )
         }
@@ -93,7 +94,9 @@ def test_led_power_limit_reaches_project_gates(tmp_path, gate: str) -> None:
     finding = next(
         f for f in result.findings if f.rule_id == "component.mapped_led_current_range_mismatch"
     )
-    assert finding.evidence["resistor_power_basis"] == ("Synthetic power limit",)
+    assert finding.evidence["led_power_basis" if device else "resistor_power_basis"] == (
+        "Synthetic power limit",
+    )
     assert finding.evidence["netlist_sha256"] == (result.netlist_sha256,)
 
 

@@ -71,7 +71,9 @@ def test_led_current_map_findings_and_coverage_match_cli_and_mcp(tmp_path: Path)
     asyncio.run(_assert_cli_mcp_parity(tmp_path))
 
 
-async def _assert_cli_mcp_parity(base: Path, *, power_only: bool = False) -> None:
+async def _assert_cli_mcp_parity(
+    base: Path, *, power_only: bool = False, device: bool = False
+) -> None:
     mapping = led_current_map()
     if power_only:
         (item,) = mapping.leds
@@ -80,7 +82,7 @@ async def _assert_cli_mcp_parity(base: Path, *, power_only: bool = False) -> Non
                 "leds": (
                     item.model_copy(
                         update={
-                            "power_limit": LedResistorPowerLimit(
+                            "led_power_limit" if device else "power_limit": LedResistorPowerLimit(
                                 allowable_w=0.005,
                                 maximum_utilization_fraction=0.8,
                                 basis="Synthetic power limit",
@@ -147,7 +149,9 @@ async def _assert_cli_mcp_parity(base: Path, *, power_only: bool = False) -> Non
         if power_only:
             fault = await compare("470R", "REVIEW", 1)
             finding = next(item for item in fault.findings if item.rule_id == RULE_ID)
-            assert finding.evidence["resistor_power_basis"] == ("Synthetic power limit",)
+            assert finding.evidence["led_power_basis" if device else "resistor_power_basis"] == (
+                "Synthetic power limit",
+            )
             assert any("dissipation exceeds" in issue for issue in finding.evidence["issues"])
             return
 
@@ -167,3 +171,8 @@ async def _assert_cli_mcp_parity(base: Path, *, power_only: bool = False) -> Non
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_led_resistor_power_limit_matches_cli_and_mcp(tmp_path: Path) -> None:
     asyncio.run(_assert_cli_mcp_parity(tmp_path, power_only=True))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_led_device_power_limit_matches_cli_and_mcp(tmp_path: Path) -> None:
+    asyncio.run(_assert_cli_mcp_parity(tmp_path, power_only=True, device=True))
