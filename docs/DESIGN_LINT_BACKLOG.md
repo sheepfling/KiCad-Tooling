@@ -29306,6 +29306,11 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-705 — Reconcile crystal finding evidence on report reload
+
+Complete reports require the exact crystal finding evidence projected from
+each open coverage row. Missing or altered evidence is rejected.
+
 ## LINT-704 — Reconcile regulator finding evidence on report reload
 
 Complete reports require the exact regulator finding evidence projected from

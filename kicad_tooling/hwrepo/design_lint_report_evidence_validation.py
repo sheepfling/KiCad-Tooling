@@ -11,6 +11,7 @@ from .design_lint_mapped_topology_models import DesignLintMappedCheckRun
 from .design_lint_pcb_required_fitted_reference_report import (
     validate_required_fitted_reference_findings,
 )
+from .design_lint_report_crystal_validation import validate_crystal_network_findings
 from .design_lint_report_rc_filter_validation import validate_rc_filter_findings
 from .design_lint_report_regulator_validation import validate_regulator_feedback_findings
 from .design_lint_report_return_distribution_validation import validate_return_distribution_findings
@@ -99,11 +100,6 @@ def validate_source_bound_evidence(
     if findings_complete:
         for name, coverage, rule_id in (
             (
-                "Crystal network",
-                crystal_network_coverage,
-                "oscillator.crystal_load_network_mismatch",
-            ),
-            (
                 "Signal divider",
                 signal_divider_coverage,
                 "interface.signal_divider_input_range_mismatch",
@@ -113,6 +109,7 @@ def validate_source_bound_evidence(
                 expected_count = sum(entry.status != "COMPLETE" for entry in coverage.entries)
                 _require_coverage_finding_count(name, rule_id, expected_count, findings)
     if findings_complete:
+        validate_crystal_network_findings(crystal_network_coverage, findings)
         validate_rc_filter_findings(rc_filter_coverage, findings)
         validate_regulator_feedback_findings(regulator_feedback_coverage, findings)
     distribution = connector_return_distribution

@@ -9,7 +9,6 @@ import pytest
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from tests.design_lint_evidence_fixtures import (
-    crystal_coverage,
     external_protection_coverage,
 )
 
@@ -71,13 +70,7 @@ def test_external_protection_mismatch_rows_reconcile_with_a_complete_finding_lis
 
 @pytest.mark.parametrize(
     ("field_name", "coverage", "rule_id"),
-    (
-        (
-            "crystal_network_coverage",
-            crystal_coverage(_REPORT_NETLIST_HASH),
-            "oscillator.crystal_load_network_mismatch",
-        ),
-    ),
+    (),
 )
 def test_component_analysis_rows_reconcile_with_complete_findings(
     field_name: str,
