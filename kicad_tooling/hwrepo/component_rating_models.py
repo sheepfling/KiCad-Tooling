@@ -30,6 +30,9 @@ class ComponentVoltageRatingRequirement(StrictModel):
     expected_part_id: Identifier
     pins: Annotated[tuple[Reference, Reference], Field(min_length=2, max_length=2)]
     nets: Annotated[tuple[NetName, NetName], Field(min_length=2, max_length=2)]
+    expected_pin_functions: (
+        Annotated[tuple[NonEmptyText, NonEmptyText], Field(min_length=2, max_length=2)] | None
+    ) = None
     rated_working_voltage_v: ElectricalPositive
     maximum_expected_voltage_v: NonNegativeMeasure
     maximum_utilization_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]

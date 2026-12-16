@@ -68,6 +68,21 @@ async def _run_component_voltage_rating_parity(parity) -> None:
     fault_checks = {row.id: row for row in fault.checks}
     assert fault_checks["component-voltage-rating/input-capacitor/utilization"].status == "FAIL"
 
+    for functions, expected in ((("+", "-"), "PASS"), (("-", "+"), "FAIL")):
+        spec = component_voltage_requirement()
+        entry = spec.requirements[0].model_copy(update={"expected_pin_functions": ("+", "-")})
+        native = observed.model_copy(
+            update={"pin_functions": dict(zip(("C1.1", "C1.2"), functions, strict=True))}
+        )
+        parity.install_netlist_contract(
+            native,
+            {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+        )
+        report, _, code = await parity.analyze_electrical(f"component-functions-{expected.lower()}")
+        assert code == (0 if expected == "PASS" else 1)
+        checks = {row.id: row for row in report.checks}
+        assert checks["component-voltage-rating/input-capacitor/pin-1-function"].status == expected
+
 
 def test_component_voltage_rating_requirement_matches_cli_and_mcp(parity) -> None:
     asyncio.run(_run_component_voltage_rating_parity(parity))

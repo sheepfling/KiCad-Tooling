@@ -8694,6 +8694,10 @@ their expected nets, rated working voltage, maximum expected voltage, rating
 and stress sources, conditions, and an owner-selected maximum utilization
 fraction. The native KiCad netlist must export the matching component property
 and exact pin inventory before the numeric comparison can pass.
+Optionally set `expected_pin_functions` to the two native terminal function
+names in pin order. A missing or changed function fails the binding and leaves
+the voltage assessment unassessed. This is useful for polarized parts whose
+terminal orientation is part of the reviewed stress envelope.
 
 ```json
 {

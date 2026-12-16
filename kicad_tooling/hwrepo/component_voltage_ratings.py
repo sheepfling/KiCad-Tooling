@@ -8,6 +8,7 @@ from .casefold_mapping_lookup import casefolded_unique_index
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .component_ripple_current import ripple_current_check
 from .component_ripple_loss import ripple_loss_check
+from .component_voltage_pin_functions import voltage_rating_pin_function_checks
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
@@ -111,6 +112,9 @@ def component_voltage_rating_checks(
                 )
             )
 
+        function_checks = voltage_rating_pin_function_checks(requirement, observed, base)
+        checks.extend(function_checks)
+        pins_ok = pins_ok and all(check.status == "PASS" for check in function_checks)
         if identity_ok and pins_ok:
             utilization, passed = rating_utilization(
                 requirement.maximum_expected_voltage_v,
