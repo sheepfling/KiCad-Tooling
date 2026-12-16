@@ -11,6 +11,7 @@ from .pcb_connectivity_observations import (
     PcbViaObservation,
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_decoupling_bank_geometry import bank_via_spacing_satisfied
 from .pcb_decoupling_distance import placement_limits_satisfied
 from .pcb_decoupling_limit_review import capacitor_limit_issues
 from .pcb_decoupling_models import (
@@ -366,8 +367,19 @@ def pcb_decoupling_entries(
             }
             if len(distinct_vias) < requirement.min_distinct_bank_return_vias:
                 capacitors_satisfied = False
+            if (
+                requirement.min_bank_return_via_spacing_um is not None
+                and not bank_via_spacing_satisfied(
+                    tuple(distinct_vias), requirement.min_bank_return_via_spacing_um
+                )
+            ):
+                capacitors_satisfied = False
         issues = list(common_issues)
         if not capacitors_satisfied:
+            if requirement.min_bank_return_via_spacing_um is not None:
+                issues.append(
+                    f"Bank return via centers must meet the {requirement.min_bank_return_via_spacing_um} um spacing limit"
+                )
             if requirement.min_distinct_bank_return_vias is not None:
                 issues.append(
                     f"The selected bank requires {requirement.min_distinct_bank_return_vias} "
@@ -438,6 +450,7 @@ def pcb_decoupling_entries(
                 max_return_via_distance_um=requirement.max_return_via_distance_um,
                 min_return_vias_within_distance=requirement.min_return_vias_within_distance,
                 min_distinct_bank_return_vias=requirement.min_distinct_bank_return_vias,
+                min_bank_return_via_spacing_um=requirement.min_bank_return_via_spacing_um,
                 return_via_kinds=requirement.return_via_kinds,
                 return_via_spans=requirement.return_via_spans,
                 max_return_pad_distance_um=requirement.max_return_pad_distance_um,

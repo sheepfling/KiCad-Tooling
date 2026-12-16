@@ -18,6 +18,7 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .pcb_decoupling_bank_geometry import bank_via_spacing_satisfied
 from .pcb_decoupling_distance import placement_limits_satisfied
 
 PcbDecouplingViaKind = Literal["through", "blind", "buried", "micro"]
@@ -62,6 +63,7 @@ class PcbDecouplingRequirement(StrictModel):
     max_return_via_distance_um: PositiveCount | None = None
     min_return_vias_within_distance: PositiveCount | None = None
     min_distinct_bank_return_vias: PositiveCount | None = None
+    min_bank_return_via_spacing_um: PositiveCount | None = None
     return_via_kinds: Annotated[tuple[PcbDecouplingViaKind, ...], Field(min_length=1)] | None = None
     return_via_spans: (
         Annotated[tuple[tuple[NonEmptyText, NonEmptyText], ...], Field(min_length=1)] | None
@@ -72,6 +74,11 @@ class PcbDecouplingRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
+        if (
+            self.min_bank_return_via_spacing_um is not None
+            and self.min_distinct_bank_return_vias is None
+        ):
+            raise ValueError("Bank via spacing requires a distinct bank via minimum")
         if self.min_distinct_bank_return_vias is not None and (
             self.selection != "all" or self.max_return_via_distance_um is None
         ):
@@ -243,6 +250,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     max_return_via_distance_um: PositiveCount | None = None
     min_return_vias_within_distance: PositiveCount | None = None
     min_distinct_bank_return_vias: PositiveCount | None = None
+    min_bank_return_via_spacing_um: PositiveCount | None = None
     return_via_kinds: tuple[PcbDecouplingViaKind, ...] | None = None
     return_via_spans: tuple[tuple[NonEmptyText, NonEmptyText], ...] | None = None
     max_return_pad_distance_um: PositiveCount | None = None
@@ -309,6 +317,12 @@ class PcbDecouplingCoverageEntry(StrictModel):
                 for center in candidates[reference].nearby_return_via_centers_nm
             }
             satisfied = satisfied and len(distinct) >= self.min_distinct_bank_return_vias
+            if self.min_bank_return_via_spacing_um is not None:
+                satisfied = satisfied and bank_via_spacing_satisfied(
+                    tuple(distinct), self.min_bank_return_via_spacing_um
+                )
+        elif self.min_bank_return_via_spacing_um is not None:
+            raise ValueError("Bank via spacing requires a distinct bank via minimum")
         if (self.status == "COMPLETE") != satisfied:
             raise ValueError("Decoupling coverage status must agree with the capacitor selection")
         return self

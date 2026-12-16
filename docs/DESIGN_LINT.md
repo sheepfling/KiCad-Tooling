@@ -6952,6 +6952,9 @@ For `selection: all`, `min_distinct_bank_return_vias` can require a minimum
 number of distinct connected via centers across the whole bank. It requires
 `max_return_via_distance_um`; a via shared by multiple capacitors or multiple
 via records at the same center count once.
+An optional `min_bank_return_via_spacing_um` screens the distance between
+every pair of distinct selected bank via centers. It requires the distinct
+bank minimum and does not assess manufacturing clearances.
 
 When `max_return_via_distance_um` is configured, the same capacitor must also
 have a via in its native-connected return-pad component within that limit. The

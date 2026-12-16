@@ -61,6 +61,7 @@ def map_sha256(requirements: BaseModel) -> str:
                     "return_via_spans",
                     "minimum_capacitors",
                     "min_distinct_bank_return_vias",
+                    "min_bank_return_via_spacing_um",
                 )
                 if getattr(item, name) is None
             }

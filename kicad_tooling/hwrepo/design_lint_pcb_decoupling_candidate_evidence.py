@@ -55,6 +55,11 @@ def project_pcb_decoupling_evidence(
         rule_id=RULE_ID,
         evidence={
             **(
+                {"minimum_bank_return_via_spacing_um": (str(entry.min_bank_return_via_spacing_um),)}
+                if entry.min_bank_return_via_spacing_um is not None
+                else {}
+            ),
+            **(
                 {"pad_distance_mode": (entry.pad_distance_mode,)}
                 if entry.pad_distance_mode != "nearest"
                 else {}

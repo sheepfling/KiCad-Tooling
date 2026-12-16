@@ -58,6 +58,10 @@ def test_shared_return_via_counts_once_for_the_bank() -> None:
         update={"vias": (observed.vias[0], extra.model_copy(update={"x_nm": 80000}))}
     )
     assert pcb_decoupling_entries(mapping(req), coincident)[0].status == "INCOMPLETE"
+    spaced = req.model_copy(update={"min_bank_return_via_spacing_um": 20})
+    assert pcb_decoupling_entries(mapping(spaced), expanded)[0].status == "COMPLETE"
+    tighter = spaced.model_copy(update={"min_bank_return_via_spacing_um": 21})
+    assert pcb_decoupling_entries(mapping(tighter), expanded)[0].status == "INCOMPLETE"
 
 
 def test_bank_via_minimum_requires_all_selection_and_radius() -> None:

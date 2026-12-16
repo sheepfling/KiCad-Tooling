@@ -219,6 +219,17 @@ def decoupling_placement_fixture_lane(
                 )
                 if result[0].status != expected:
                     raise ValueError(f"Native distinct bank return-via control changed: {result}")
+            spaced = bank.model_copy(
+                update={
+                    "min_distinct_bank_return_vias": 1,
+                    "min_bank_return_via_spacing_um": 1000,
+                }
+            )
+            result = pcb_decoupling_entries(
+                PcbDecouplingMap(basis=placement_map.basis, requirements=(spaced,)), snapshot
+            )
+            if result[0].status != "COMPLETE":
+                raise ValueError("Native single-center bank spacing control changed")
             if retained_snapshot is None:
                 retained_snapshot = snapshot
             elif retained_snapshot != snapshot:

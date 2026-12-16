@@ -121,6 +121,7 @@ def test_default_pcb_map_digest_keeps_legacy_encoding() -> None:
                     "return_via_spans",
                     "minimum_capacitors",
                     "min_distinct_bank_return_vias",
+                    "min_bank_return_via_spacing_um",
                     "pad_distance_mode",
                 }
             },
