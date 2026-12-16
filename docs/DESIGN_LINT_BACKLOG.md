@@ -28773,6 +28773,11 @@ acceptance threads while new lint features proceed:
   reachability passed (19 tests); selector architecture, both parity cases,
   and tag enforcement were included. Ruff lint/format, `mdrepo`, Rumdl, JSON
   parsing, and `git diff --check` passed.
+- **Hosted acceptance:** GitHub Actions push run **#1880** completed
+  successfully for commit `ac20bff95eff4413d97254257afecad0baa7b9b1` tagged
+  `v0.5.3rc1404`. Its tagged-scope acceptance stage passed, including the
+  installed-wheel check against the separate public project checkout; retained
+  stage logs are available as workflow artifact `tooling-lint-gate-49719308054-1`.
 - **Selection:** Set `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout
   and `KICAD_RUN_NATIVE_OPEN_DRAIN_CONTROL_VOLTAGE_FIXTURES=1` for the pinned
   Docker lane. Select
