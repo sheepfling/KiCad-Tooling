@@ -133,6 +133,14 @@ def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
                 "schematic.duplicate_footprint_property_conflict",
                 "Synthetic parity fixture isolates connector peer review.",
             ),
+            (
+                "schematic.duplicate_datasheet_property_conflict",
+                "Synthetic parity fixture isolates connector peer review.",
+            ),
+            (
+                "schematic.duplicate_description_property_conflict",
+                "Synthetic parity fixture isolates connector peer review.",
+            ),
             ("protection.unreviewed_interface_pin", "Synthetic fixture isolates peer review."),
         )
     )
@@ -392,7 +400,10 @@ def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
         mcp_report = asyncio.run(inspect_mcp())
 
         assert semantic_design_lint_report(cli_report) == semantic_design_lint_report(mcp_report)
-        assert cli_report.status == expected_status, cli_report.issues
+        assert cli_report.status == expected_status, (
+            cli_report.issues,
+            [(f.rule_id, f.subject) for f in cli_report.findings],
+        )
         findings = tuple(item for item in cli_report.findings if item.rule_id == rule_id)
         assert len(findings) == expected_findings
         coverage = cli_report.connector_peer_pin_coverage
