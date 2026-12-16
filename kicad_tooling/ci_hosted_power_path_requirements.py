@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from .hwrepo.models import NetlistContract
 from .hwrepo.power_path_models import (
     PowerPathElementRequirement,
     PowerPathEndpointRequirement,
     PowerPathMap,
     PowerPathRequirement,
 )
+from .hwrepo.power_paths import power_path_mismatches
 
 
 def power_path_requirement_map() -> PowerPathMap:
@@ -52,3 +54,23 @@ def power_path_requirement_map() -> PowerPathMap:
     )
 
     return path_map
+
+
+def check_native_forbidden_bridge(path_map: PowerPathMap, observed: NetlistContract) -> None:
+    """Check the exported control and a synthetic post-export bridge mutation."""
+    path = path_map.paths[0]
+    mapped = path_map.model_copy(
+        update={"paths": (path.model_copy(update={"forbidden_bypass_references": ("C1",)}),)}
+    )
+    if power_path_mismatches(mapped, observed):
+        raise ValueError("Native power-path non-bridging control differs")
+    nets = dict(observed.nets)
+    if "C1.2" not in nets.get("GND", ()):
+        raise ValueError("Native power-path capacitor return evidence differs")
+    nets["GND"] = tuple(pin for pin in nets["GND"] if pin != "C1.2")
+    nets["VIN"] = (*nets["VIN"], "C1.2")
+    faults = power_path_mismatches(mapped, observed.model_copy(update={"nets": nets}))
+    if len(faults) != 1 or faults[0].issues != (
+        "C1 bridges VIN and VLOAD; the mapped series path is bypassed",
+    ):
+        raise ValueError("Synthetic post-export forbidden bridge evidence differs")

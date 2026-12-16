@@ -28805,6 +28805,19 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-551 — Flag explicitly forbidden bridges across mapped power paths
+
+- **Priority and status:** P1 extension of the mapped series path review.
+- **Change:** Projects may name two-terminal references forbidden from bridging
+  the path's start and end nets. Fitted direct bridges and incomplete pin
+  evidence produce review findings; absent and DNP references do not bridge.
+  Unspecified references preserve existing map digests.
+- **Limits:** This checks named direct bridges only. It does not discover
+  unlisted or multi-part paths or establish conduction or physical assembly.
+- **Verification:** Synthetic fault, other-net, DNP and incomplete-pin controls,
+  project gates and CLI/MCP parity cover the rule. The native lane checks the
+  exported non-bridging control and a synthetic post-export bridge mutation.
+
 ## LINT-550 — Bind mapped power element pin signatures
 
 - **Priority and status:** P1 extension of the mapped series power-path rule.

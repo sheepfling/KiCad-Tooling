@@ -9189,6 +9189,13 @@ power:
 }
 ```
 
+An optional path-level `forbidden_bypass_references` array names two-terminal
+parts that must not directly bridge the start and end nets. A fitted listed
+part bridging both nets produces a review; incomplete pin evidence also
+produces a review. An absent or DNP listed part does not bridge the path.
+This does not discover unlisted parts or multi-part bypass chains, or establish
+conduction through a part.
+
 The map checks exact symbol and footprint identity, native pin inventory,
 fitted state, and every declared pin's net. Ordered elements must form a
 continuous chain with distinct nets. Optional element `value` and `part_id`

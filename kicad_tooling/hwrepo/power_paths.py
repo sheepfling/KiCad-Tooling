@@ -125,6 +125,36 @@ def _pin_signature_issues(
     return issues
 
 
+def _forbidden_bypass_issues(path: PowerPathRequirement, observed: NetlistContract) -> list[str]:
+    issues: list[str] = []
+    dnp = {reference.casefold() for reference in observed.dnp_components}
+    for reference in path.forbidden_bypass_references:
+        if reference.casefold() in dnp:
+            continue
+        matches = tuple(
+            key for key in observed.components if key.casefold() == reference.casefold()
+        )
+        if not matches:
+            continue
+        if len(matches) != 1:
+            issues.append(f"{reference} bypass component identity is ambiguous")
+            continue
+        numbers = _lookup(observed.component_pin_numbers, reference)
+        if numbers is None or len(numbers) != 2 or len({n.casefold() for n in numbers}) != 2:
+            issues.append(f"{reference} bypass pin inventory is unavailable or not two-terminal")
+            continue
+        assignments = tuple(_pin_nets(observed, f"{reference}.{number}") for number in numbers)
+        if any(len(nets) != 1 for nets in assignments):
+            issues.append(f"{reference} bypass pin assignments are incomplete or ambiguous")
+            continue
+        if {nets[0] for nets in assignments} == {path.start.net, path.end.net}:
+            issues.append(
+                f"{reference} bridges {path.start.net} and {path.end.net}; "
+                "the mapped series path is bypassed"
+            )
+    return issues
+
+
 def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple[str, ...]:
     issues: list[str] = []
     for endpoint in (path.start, path.end):
@@ -173,6 +203,7 @@ def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple
                 element.side_b_electrical_type,
             )
         )
+    issues.extend(_forbidden_bypass_issues(path, observed))
     return tuple(issues)
 
 

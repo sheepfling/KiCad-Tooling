@@ -96,6 +96,7 @@ class PowerPathRequirement(StrictModel):
     start: PowerPathEndpointRequirement
     end: PowerPathEndpointRequirement
     elements: Annotated[tuple[PowerPathElementRequirement, ...], Field(min_length=1)]
+    forbidden_bypass_references: tuple[Identifier, ...] = ()
 
     @model_validator(mode="after")
     def continuous_unique_path(self) -> PowerPathRequirement:
@@ -112,6 +113,9 @@ class PowerPathRequirement(StrictModel):
         ]
         if len(set(references)) != len(references):
             raise ValueError("Power-path component references must be unique within a path")
+        forbidden = tuple(reference.casefold() for reference in self.forbidden_bypass_references)
+        if len(set(forbidden)) != len(forbidden) or set(forbidden) & set(references):
+            raise ValueError("Forbidden bypass references must be unique and outside the path")
         pins = [
             self.start.pin.casefold(),
             self.end.pin.casefold(),
@@ -157,6 +161,11 @@ def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
     exclude = {
         "paths": {
             path_index: {
+                **(
+                    {"forbidden_bypass_references": True}
+                    if not path.forbidden_bypass_references
+                    else {}
+                ),
                 **({"start": {"value"}} if path.start.value is None else {}),
                 **({"end": {"value"}} if path.end.value is None else {}),
                 "elements": {
