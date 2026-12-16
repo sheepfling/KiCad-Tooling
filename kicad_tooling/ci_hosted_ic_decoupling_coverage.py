@@ -1,0 +1,70 @@
+"""Native supply-pin coverage controls using the multi-supply IC fixture."""
+
+from .hwrepo.contract_coach_models import ContractCoachReport
+from .hwrepo.design_lint import evaluate
+from .hwrepo.ic_decoupling_models import (
+    IcDecouplingCapacitorRequirement,
+    IcDecouplingExclusion,
+    IcDecouplingMap,
+    IcDecouplingRequirement,
+)
+from .hwrepo.models import DesignLintPolicy
+from .hwrepo.netlist_contract_models import NetlistContract
+
+
+def verify_native_ic_decoupling_coverage(observed: NetlistContract, netlist_sha256: str) -> None:
+    """Check an omitted supply pin and an explicitly reviewed exclusion."""
+    mapping = IcDecouplingMap(
+        requirements=(
+            IcDecouplingRequirement(
+                id="synthetic-vdd",
+                basis="Synthetic coverage requirement",
+                ic_reference="U1",
+                expected_ic_value="Synthetic multi-supply IC",
+                expected_ic_symbol="Lint:MultiSupplyIC",
+                expected_ic_footprint="Synthetic:MultiSupplyIC",
+                power_pin="U1.1",
+                power_net="+3V3",
+                return_net="GND",
+                minimum_total_capacitance_pf=100_000,
+                capacitors=(
+                    IcDecouplingCapacitorRequirement(
+                        reference="C1",
+                        expected_symbol="Device:C",
+                        expected_footprint="Synthetic:0603",
+                        power_pin="C1.1",
+                        return_pin="C1.2",
+                    ),
+                ),
+            ),
+        )
+    )
+    coach = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id="synthetic",
+        observed=observed,
+        netlist_sha256=netlist_sha256,
+    )
+    for configured, count in (
+        (mapping, 1),
+        (
+            mapping.model_copy(
+                update={
+                    "excluded_pins": (
+                        IcDecouplingExclusion(
+                            pin="U1.2",
+                            expected_function="VDDIO",
+                            basis="Synthetic reviewed exclusion",
+                        ),
+                    )
+                }
+            ),
+            0,
+        ),
+    ):
+        report = evaluate("synthetic", coach, DesignLintPolicy(ic_decoupling_map=configured))
+        findings = [
+            item for item in report.findings if item.rule_id == "power.ic_decoupling_pin_unreviewed"
+        ]
+        if len(findings) != count or (count and findings[0].evidence["power_pin"] != ("U1.2",)):
+            raise ValueError("Native IC supply-pin coverage differs from the authored control")

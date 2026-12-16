@@ -64,6 +64,7 @@ def test_same_voltage_power_input_lane_exports_only_its_fault_and_control(
     )
 
 
+@pytest.mark.design_lint_rule(rule_id="power.ic_decoupling_pin_unreviewed")
 @pytest.mark.native_kicad
 @pytest.mark.slow
 @pytest.mark.skipif(

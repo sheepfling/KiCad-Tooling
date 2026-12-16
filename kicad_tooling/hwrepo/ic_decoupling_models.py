@@ -82,11 +82,20 @@ class IcDecouplingRequirement(StrictModel):
         return self
 
 
+class IcDecouplingExclusion(StrictModel):
+    """Reviewed reason for excluding an IC supply pin from decoupling requirements."""
+
+    pin: Reference
+    expected_function: NonEmptyText
+    basis: NonEmptyText
+
+
 class IcDecouplingMap(StrictModel):
     """Exact, source-backed IC decoupling minimums authored by the project."""
 
     schema_version: Literal["1"] = "1"
     requirements: Annotated[tuple[IcDecouplingRequirement, ...], Field(min_length=1)]
+    excluded_pins: tuple[IcDecouplingExclusion, ...] = ()
 
     @model_validator(mode="after")
     def unique_requirements_and_components(self) -> IcDecouplingMap:
@@ -97,6 +106,14 @@ class IcDecouplingMap(StrictModel):
         )
         if len(set(pins)) != len(pins):
             raise ValueError("An IC power pin can appear in only one decoupling requirement")
+        exclusions = tuple(item.pin.casefold() for item in self.excluded_pins)
+        if len(set(exclusions)) != len(exclusions) or set(exclusions).intersection(
+            pin for _, pin in pins
+        ):
+            raise ValueError("Excluded IC supply pins must be unique and cannot be mapped")
+        references = {item.ic_reference.casefold() for item in self.requirements}
+        if any("." not in pin or pin.rsplit(".", 1)[0] not in references for pin in exclusions):
+            raise ValueError("Excluded pins must belong to a mapped IC")
         capacitor_references = tuple(
             capacitor.reference.casefold()
             for item in self.requirements

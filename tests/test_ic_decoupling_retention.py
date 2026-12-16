@@ -72,6 +72,7 @@ def test_default_retention_preserves_legacy_digest() -> None:
     )
     legacy = mapping.model_dump_json(
         exclude={
+            "excluded_pins": True,
             "requirements": {
                 0: {
                     "expected_ic_part_id": True,
@@ -84,7 +85,7 @@ def test_default_retention_preserves_legacy_digest() -> None:
                         }
                     },
                 }
-            }
+            },
         }
     )
     assert source.requirement_sha256 == sha256(legacy.encode()).hexdigest()

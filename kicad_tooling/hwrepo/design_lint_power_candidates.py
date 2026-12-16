@@ -13,6 +13,7 @@ from .component_roles import resolve_component_role_map
 from .design_lint_component_unconnected_pin_candidate_evidence import (
     UnconnectedComponentPinCandidate,
 )
+from .design_lint_ic_decoupling_coverage import ic_decoupling_coverage_candidates
 from .design_lint_power_candidate_evidence import NumberedPowerRailEvidence, PowerCandidate
 from .design_lint_power_decoupling import ic_decoupling_candidates
 from .design_lint_power_inputs import PowerCandidateInputs
@@ -97,6 +98,7 @@ def scan_power_candidates(
             )
         )
     found.extend(ic_decoupling_candidates(observed, ic_decoupling_map))
+    found.extend(ic_decoupling_coverage_candidates(observed, ic_decoupling_map))
     found.extend(positive_supply_pins_on_negative_rails(observed))
     found.extend(return_like_net_power_output_candidates(observed))
     found.extend(open_drain_control_pullup_voltage_candidates(observed))

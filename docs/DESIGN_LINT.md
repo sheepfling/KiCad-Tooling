@@ -9449,6 +9449,13 @@ a configured map lacked a source-bound netlist digest. `EVALUATED` records
 execution, including when there are no findings or the rule is off. A quiet
 receipt does not establish that every IC supply pin has a requirement.
 
+For ICs already named in the map, `power.ic_decoupling_pin_unreviewed`
+reviews additional native power-input pins with recognized supply functions.
+Record a requirement for each applicable pin or add an `excluded_pins` entry
+with `pin`, `expected_function`, and a reviewed `basis`. A changed function
+reopens review. Unmapped ICs and unrecognized or missing metadata are outside
+this heuristic. A supply name alone cannot establish a decoupling requirement.
+
 Each capacitor may specify `retained_capacitance_fraction` between 0 and 1
 (exclusive of 0). The check multiplies its nominal value by that authored
 fraction before summing. The default is 1. Use a reviewed worst-case factor

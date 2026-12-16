@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-637 — Review omitted mapped IC supply pins
+
+Review recognized native power-input functions on already mapped ICs when no
+requirement or matching reasoned exclusion exists. Exclusions bind the pin
+function and reopen on a change. This heuristic does not infer capacitor needs
+or cover ICs absent from the map.
+
 ## LINT-636 — Record mapped IC decoupling execution
 
 Include IC decoupling in mapped-check execution receipts with the complete

@@ -16048,6 +16048,46 @@
       "implementation_owner": "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_alert_input_pullup_voltage_candidates"
     },
     {
+      "rule_id": "power.ic_decoupling_pin_unreviewed",
+      "title": "Named IC supply pin lacks a decoupling review decision",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "For fitted ICs named in a configured decoupling map, report each native power_in pin with a recognized supply function that has neither a mapped requirement nor a reasoned exclusion.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "Only ICs already present in the project map and explicitly recognized supply functions are examined. Unmapped ICs and missing metadata remain outside this check.",
+        "A named supply pin does not establish a decoupling requirement. Review the device documentation and record a requirement or an exclusion."
+      ],
+      "fault_fixtures": [
+        "tests.test_ic_decoupling_coverage.test_named_supply_pin_requires_review",
+        "tests.test_ic_decoupling_coverage_native.test_native_ic_decoupling_coverage"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_ic_decoupling_coverage.test_reviewed_exclusion_and_unconfigured_map_are_quiet",
+        "tests.test_ic_decoupling_coverage_native.test_native_ic_decoupling_coverage",
+        "tests.test_ic_decoupling_coverage_parity.test_ic_decoupling_coverage_parity"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_ic_decoupling_coverage.test_named_supply_pin_requires_review"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_COMPONENT_SAME_VOLTAGE_POWER_INPUT_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_ic_decoupling_coverage.py#ic_decoupling_coverage_candidates",
+        "kicad_tooling/hwrepo/design_lint_ic_decoupling_coverage_evidence.py#project_ic_decoupling_coverage_evidence",
+        "kicad_tooling/hwrepo/ic_decoupling_coverage.py#unmapped_ic_decoupling_pins",
+        "kicad_tooling/hwrepo/design_lint_power_candidates.py#scan_power_candidates"
+      ],
+      "theme": "power",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_ic_decoupling_coverage.py#ic_decoupling_coverage_candidates"
+    },
+    {
       "rule_id": "power.ic_decoupling_below_project_minimum",
       "title": "Mapped IC decoupling differs from reviewed requirements",
       "status": "active",

@@ -14,6 +14,7 @@ from .ci_hosted_connector_return_context import (
     prepare_connector_return_fixture_context,
 )
 from .ci_hosted_connector_return_receipts import emit_connector_return_receipts
+from .ci_hosted_ic_decoupling_coverage import verify_native_ic_decoupling_coverage
 
 
 def same_voltage_power_input_fixture_lane(
@@ -30,4 +31,9 @@ def same_voltage_power_input_fixture_lane(
         rule_overrides_by_case={case: (RULE_ID,) for case in SAME_VOLTAGE_POWER_INPUT_CASES},
     )
     verify_same_voltage_power_input_cases(context)
+    for case in SAME_VOLTAGE_POWER_INPUT_CASES:
+        for run in ("first", "repeat"):
+            verify_native_ic_decoupling_coverage(
+                context.observed_contracts[case, run], context.netlist_hashes[case, run]
+            )
     emit_connector_return_receipts(context, {})
