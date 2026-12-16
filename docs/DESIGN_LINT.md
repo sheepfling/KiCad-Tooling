@@ -4440,6 +4440,11 @@ mapping evidence is `INCOMPLETE`; an out-of-range value or corner emits a
 finding that project policy can set to `block` or `off`. Exact finding ignores
 are tied to the evidence fingerprint.
 
+Optionally supply `resistor_tolerance_percent`, `capacitor_tolerance_percent`,
+and `tolerance_basis` together. The check evaluates the lowest and highest
+corner frequency from independent component tolerances against the target.
+The project supplies the limits and their operating conditions.
+
 The synthetic value-mutation test changes C from `100nF` to `220nF` while all
 pin-to-net assignments remain the same. Connectivity therefore remains
 unchanged while this source-bound value comparison reports a nominal corner

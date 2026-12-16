@@ -39,43 +39,55 @@ def project_rc_filter_evidence(
     )
     resistance = "unavailable" if entry.resistance_ohms is None else f"{entry.resistance_ohms:g} Ω"
     capacitance = "unavailable" if entry.capacitance_pf is None else f"{entry.capacitance_pf:g} pF"
-    return CandidateEvidenceProjection(
-        rule_id=RULE_ID,
-        evidence={
-            "profile": (entry.id,),
-            "resistor": (entry.resistor_reference,),
-            "capacitor": (entry.capacitor_reference,),
-            "input_net": (entry.input_net,),
-            "filtered_net": (entry.filtered_net,),
-            "reference_net": (entry.reference_net,),
-            "pin_nets": tuple(
-                f"{pin} -> {', '.join(nets) or 'unconnected'}"
-                for pin, nets in sorted(entry.pin_nets.items())
+    evidence = {
+        "profile": (entry.id,),
+        "resistor": (entry.resistor_reference,),
+        "capacitor": (entry.capacitor_reference,),
+        "input_net": (entry.input_net,),
+        "filtered_net": (entry.filtered_net,),
+        "reference_net": (entry.reference_net,),
+        "pin_nets": tuple(
+            f"{pin} -> {', '.join(nets) or 'unconnected'}"
+            for pin, nets in sorted(entry.pin_nets.items())
+        ),
+        "nominal_resistance_ohms": (resistance,),
+        "nominal_capacitance_pf": (capacitance,),
+        "formula": (entry.formula,),
+        "calculated_nominal_corner_hz": (calculated,),
+        "target_corner_hz": (
+            f"{entry.target_minimum_corner_hz:g}–{entry.target_maximum_corner_hz:g} Hz",
+        ),
+        "nominal_resistance_range_ohms": (
+            (
+                f"{entry.nominal_resistance_range_ohms[0]:g}–"
+                f"{entry.nominal_resistance_range_ohms[1]:g} Ω"
             ),
-            "nominal_resistance_ohms": (resistance,),
-            "nominal_capacitance_pf": (capacitance,),
-            "formula": (entry.formula,),
-            "calculated_nominal_corner_hz": (calculated,),
-            "target_corner_hz": (
-                f"{entry.target_minimum_corner_hz:g}–{entry.target_maximum_corner_hz:g} Hz",
+        ),
+        "nominal_capacitance_range_pf": (
+            (
+                f"{entry.nominal_capacitance_range_pf[0]:g}–"
+                f"{entry.nominal_capacitance_range_pf[1]:g} pF"
             ),
-            "nominal_resistance_range_ohms": (
-                (
-                    f"{entry.nominal_resistance_range_ohms[0]:g}–"
-                    f"{entry.nominal_resistance_range_ohms[1]:g} Ω"
-                ),
-            ),
-            "nominal_capacitance_range_pf": (
-                (
-                    f"{entry.nominal_capacitance_range_pf[0]:g}–"
-                    f"{entry.nominal_capacitance_range_pf[1]:g} pF"
-                ),
-            ),
-            "unlisted_parallel_components": entry.unlisted_parallel_components,
-            "basis": (entry.basis,),
-            "issues": entry.issues,
-        },
-    )
+        ),
+        "unlisted_parallel_components": entry.unlisted_parallel_components,
+        "basis": (entry.basis,),
+        "issues": entry.issues,
+    }
+    if (
+        entry.tolerance_basis is not None
+        and entry.resistor_tolerance_percent is not None
+        and entry.capacitor_tolerance_percent is not None
+    ):
+        evidence["tolerance_basis"] = (entry.tolerance_basis,)
+        evidence["resistor_tolerance_percent"] = (f"{entry.resistor_tolerance_percent:g}%",)
+        evidence["capacitor_tolerance_percent"] = (f"{entry.capacitor_tolerance_percent:g}%",)
+        evidence["calculated_tolerance_corner_hz"] = (
+            "unavailable"
+            if entry.calculated_corner_minimum_hz is None
+            or entry.calculated_corner_maximum_hz is None
+            else f"{entry.calculated_corner_minimum_hz:g}–{entry.calculated_corner_maximum_hz:g} Hz",
+        )
+    return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 
 @dataclass(frozen=True, slots=True)

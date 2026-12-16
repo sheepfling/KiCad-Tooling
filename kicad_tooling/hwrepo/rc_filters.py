@@ -208,6 +208,8 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         capacitance = None
 
     calculated_corner: float | None = None
+    corner_minimum: float | None = None
+    corner_maximum: float | None = None
     if resistance is not None and capacitance is not None and not structural_issues:
         try:
             with localcontext() as context:
@@ -218,6 +220,33 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
             as_float = float(corner)
             if math.isfinite(as_float) and as_float > 0:
                 calculated_corner = as_float
+                if (
+                    requirement.resistor_tolerance_percent is not None
+                    and requirement.capacitor_tolerance_percent is not None
+                ):
+                    with localcontext() as context:
+                        context.prec = 50
+                        rt = Decimal(str(requirement.resistor_tolerance_percent)) / 100
+                        ct = Decimal(str(requirement.capacitor_tolerance_percent)) / 100
+                        low = corner / ((1 + rt) * (1 + ct))
+                        high = corner / ((1 - rt) * (1 - ct))
+                    corner_minimum, corner_maximum = float(low), float(high)
+                    if not (
+                        math.isfinite(corner_minimum)
+                        and math.isfinite(corner_maximum)
+                        and corner_minimum > 0
+                    ):
+                        corner_minimum = corner_maximum = None
+                        structural_issues.append(
+                            "RC tolerance corner exceeds supported numeric range"
+                        )
+                    elif low < Decimal(str(requirement.minimum_target_corner_hz)) or high > Decimal(
+                        str(requirement.maximum_target_corner_hz)
+                    ):
+                        range_issues.append(
+                            f"Calculated tolerance corner is {corner_minimum:g}–{corner_maximum:g} Hz; "
+                            f"target is {requirement.minimum_target_corner_hz:g}–{requirement.maximum_target_corner_hz:g} Hz"
+                        )
             else:
                 structural_issues.append(
                     "Calculated RC corner frequency is not finite and positive"
@@ -268,6 +297,11 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         resistance_ohms=resistance,
         capacitance_pf=None if capacitance is None else float(capacitance),
         calculated_corner_hz=calculated_corner,
+        calculated_corner_minimum_hz=corner_minimum,
+        calculated_corner_maximum_hz=corner_maximum,
+        resistor_tolerance_percent=requirement.resistor_tolerance_percent,
+        capacitor_tolerance_percent=requirement.capacitor_tolerance_percent,
+        tolerance_basis=requirement.tolerance_basis,
         target_minimum_corner_hz=requirement.minimum_target_corner_hz,
         target_maximum_corner_hz=requirement.maximum_target_corner_hz,
         nominal_resistance_range_ohms=(

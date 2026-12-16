@@ -12879,13 +12879,15 @@
       "limitations": [
         "The rule checks only project-mapped first-order series-R/shunt-C networks. It does not infer filters from references, values, or signal names, and does not model active, higher-order, or alternate topologies.",
         "Only recognized two-pin resistor and capacitor references with supported nominal value spellings can be included in the extra-component scan; arrays, hidden paths, and unrecognized branches can evade it.",
-        "The nominal estimate does not model source/load impedance, component tolerance, transient behavior, anti-alias performance, PCB copper, or analog-front-end safety."
+        "Optional authored R and C tolerances bound the cutoff interval. The estimate does not model source/load impedance, transient behavior, anti-alias performance, PCB copper, or analog-front-end safety."
       ],
       "fault_fixtures": [
+        "tests.test_rc_filter_tolerance.test_tolerance_detects_corner_fault_with_nominal_control",
         "tests.test_rc_filters.test_schematic_value_mutations_are_detected_with_topology_unchanged",
         "tests.test_rc_filters.test_wrong_assignment_dnp_missing_inventory_and_extra_parts_need_review"
       ],
       "valid_control_fixtures": [
+        "tests.test_rc_filter_tolerance.test_tolerance_control_and_partial_configuration",
         "tests.test_rc_filters.test_explicit_network_and_calculated_corner_pass",
         "tests.test_rc_filters.test_unmapped_network_is_not_inferred_and_coverage_is_not_requested",
         "tests.test_rc_filters.test_rule_can_be_blocked_or_disabled_and_exact_ignore_is_project_owned"

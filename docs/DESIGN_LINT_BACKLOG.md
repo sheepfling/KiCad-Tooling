@@ -28805,6 +28805,16 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-583 — Bound mapped RC filter cutoff with component tolerances
+
+- **Change:** Optional reviewed R/C tolerance percentages and basis produce a
+  cutoff interval using independent component extremes. Compare the complete
+  interval with the authored target and retain the bounds in source evidence.
+- **Verification:** Synthetic nominal-pass/tolerance-fail and valid controls,
+  incomplete configuration, project gates, and CLI/MCP parity cover the change.
+- **Limits:** The estimate assumes an ideal first-order network and excludes
+  source and load impedance and transient effects.
+
 ## LINT-582 — Bound signed signal-divider receiver current
 
 - **Change:** Add optional signed receiver-current bounds and a reviewed basis

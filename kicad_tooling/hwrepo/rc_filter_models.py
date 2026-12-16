@@ -34,6 +34,11 @@ class RcFilterCoverageEntry(StrictModel):
     resistance_ohms: ElectricalPositive | None = None
     capacitance_pf: CapacitancePf | None = None
     calculated_corner_hz: ElectricalPositive | None = None
+    calculated_corner_minimum_hz: ElectricalPositive | None = None
+    calculated_corner_maximum_hz: ElectricalPositive | None = None
+    resistor_tolerance_percent: ElectricalPositive | None = None
+    capacitor_tolerance_percent: ElectricalPositive | None = None
+    tolerance_basis: NonEmptyText | None = None
     target_minimum_corner_hz: ElectricalPositive
     target_maximum_corner_hz: ElectricalPositive
     nominal_resistance_range_ohms: tuple[ElectricalPositive, ElectricalPositive]
@@ -50,8 +55,8 @@ class RcFilterCoverageReport(StrictModel):
     status: Literal["NOT_REQUESTED", "COMPLETE", "INCOMPLETE", "BLOCKED"] = "NOT_REQUESTED"
     scope: NonEmptyText = (
         "Only explicitly mapped first-order series-resistor/shunt-capacitor low-pass networks "
-        "are checked. Nominal cutoff estimates do not model source/load impedance, tolerances, "
-        "transient behavior, or higher-order filters."
+        "are checked. Optional authored component tolerances bound the cutoff estimate. "
+        "Source/load impedance, transient behavior, and higher-order filters are outside scope."
     )
     netlist_sha256: Digest | None = None
     entries: tuple[RcFilterCoverageEntry, ...] = ()
@@ -100,10 +105,24 @@ class RcFilterRequirement(StrictModel):
     maximum_nominal_capacitance_pf: CapacitancePf
     minimum_target_corner_hz: ElectricalPositive
     maximum_target_corner_hz: ElectricalPositive
+    resistor_tolerance_percent: (
+        Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)] | None
+    ) = None
+    capacitor_tolerance_percent: (
+        Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)] | None
+    ) = None
+    tolerance_basis: NonEmptyText | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def complete_first_order_map(self) -> RcFilterRequirement:
+        supplied = (
+            self.resistor_tolerance_percent is not None,
+            self.capacitor_tolerance_percent is not None,
+            self.tolerance_basis is not None,
+        )
+        if any(supplied) and not all(supplied):
+            raise ValueError("RC filter tolerances and basis must be supplied together")
         resistor_prefix = f"{self.resistor_reference}.".casefold()
         capacitor_prefix = f"{self.capacitor_reference}.".casefold()
         if any(

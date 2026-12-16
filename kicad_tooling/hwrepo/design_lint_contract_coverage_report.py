@@ -329,6 +329,19 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
                 f"target {entry.target_minimum_corner_hz:g}–"
                 f"{entry.target_maximum_corner_hz:g} Hz"
             )
+        if entry.tolerance_basis is not None:
+            lines.append(
+                f"    R/C tolerances: {entry.resistor_tolerance_percent}% / "
+                f"{entry.capacitor_tolerance_percent}%; basis: {entry.tolerance_basis}"
+            )
+            if (
+                entry.calculated_corner_minimum_hz is not None
+                and entry.calculated_corner_maximum_hz is not None
+            ):
+                lines.append(
+                    f"    Calculated tolerance corner: {entry.calculated_corner_minimum_hz:g}–"
+                    f"{entry.calculated_corner_maximum_hz:g} Hz"
+                )
         if entry.unlisted_parallel_components:
             lines.append(
                 "    Unlisted parallel components: " + ", ".join(entry.unlisted_parallel_components)

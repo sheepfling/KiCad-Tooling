@@ -206,6 +206,9 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
 
     async def _case_test_rc_filter_map_parity(self) -> None:
         """Compare an authored RC filter and a source value mutation through CLI and MCP."""
+        manifest_path = self.island / "project.json"
+        manifest = read_model(manifest_path, ProjectManifest)
+        write_model(manifest_path, manifest.model_copy(update={"toolchain_id": "kicad-10.0.5"}))
         native = self.native_evidence()
         netlist = native.parent / "netlist.xml"
 
@@ -265,7 +268,22 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
         )
         contract_path = self.island / "tests/contract.json"
         contract = read_model(contract_path, ProjectTestContract)
-        policy = DesignLintPolicy(rc_filter_map=synthetic_rc_filter_map())
+        mapping = synthetic_rc_filter_map()
+        (filter_requirement,) = mapping.filters
+        mapping = mapping.model_copy(
+            update={
+                "filters": (
+                    filter_requirement.model_copy(
+                        update={
+                            "resistor_tolerance_percent": 1.0,
+                            "capacitor_tolerance_percent": 1.0,
+                            "tolerance_basis": "Synthetic RC limits",
+                        }
+                    ),
+                )
+            }
+        )
+        policy = DesignLintPolicy(rc_filter_map=mapping)
         write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
 
         async with Client(create_server(self.root), mode="legacy") as client:
@@ -295,6 +313,9 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
 
             complete = await compare("PASS", 0)
             self.assertEqual(complete.rc_filter_coverage.entries[0].status, "COMPLETE")
+            self.assertIsNotNone(
+                complete.rc_filter_coverage.entries[0].calculated_corner_minimum_hz
+            )
             self.assertAlmostEqual(
                 complete.rc_filter_coverage.entries[0].calculated_corner_hz or 0,
                 1591.55,
