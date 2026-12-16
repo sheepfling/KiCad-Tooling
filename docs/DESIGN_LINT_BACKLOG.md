@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-650 — Verify RC capacitor functions in native exports
+
+Synthetic source-hashed polarized RC fixtures preserve matching and reversed
+terminal names in repeated KiCad 10.0.0 and 10.0.5 exports. The native lane
+checks the resulting function evidence and incomplete status for the fault.
+
 ## LINT-649 — Bind polarized RC capacitor terminal functions
 
 - **Change:** Optionally compare both mapped capacitor terminal functions with
