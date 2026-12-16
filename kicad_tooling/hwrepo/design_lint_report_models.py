@@ -22,6 +22,7 @@ from .design_lint_finding_models import (
 )
 from .design_lint_mapped_topology_models import DesignLintMappedCheckRun
 from .design_lint_report_catalog_validation import validate_catalogued_findings
+from .design_lint_report_connector_board_side import validate_connector_board_side_findings
 from .design_lint_report_connector_coverage_validation import (
     validate_connector_peer_pin_coverage,
 )
@@ -183,6 +184,9 @@ class DesignLintReport(StrictModel):
             pcb_rf_module_antenna_coverage=self.pcb_rf_module_antenna_coverage,
             pcb_touch_pad_clearance_coverage=self.pcb_touch_pad_clearance_coverage,
             mapped_check_runs=self.mapped_check_runs,
+        )
+        validate_connector_board_side_findings(
+            self.connector_coverage, self.connectivity_snapshot, self.findings
         )
         validate_peer_coverage(
             netlist_sha256=self.netlist_sha256,
