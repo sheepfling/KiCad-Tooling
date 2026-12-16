@@ -12,6 +12,7 @@ from .design_lint_pcb_required_fitted_reference_report import (
     validate_required_fitted_reference_findings,
 )
 from .design_lint_report_crystal_validation import validate_crystal_network_findings
+from .design_lint_report_protection_validation import validate_protection_findings
 from .design_lint_report_rc_filter_validation import validate_rc_filter_findings
 from .design_lint_report_regulator_validation import validate_regulator_feedback_findings
 from .design_lint_report_return_distribution_validation import validate_return_distribution_findings
@@ -64,24 +65,6 @@ def validate_source_bound_evidence(
         raise ValueError(protection_issue)
     if signal_divider_coverage is None:
         signal_divider_coverage = SignalDividerCoverageReport()
-    if findings_complete and external_protection_coverage.status in {
-        "COMPLETE",
-        "INCOMPLETE",
-        "UNDECLARED",
-    }:
-        expected_protection_findings = {
-            "protection.unreviewed_interface_pin": sum(
-                entry.status == "UNDECLARED" for entry in external_protection_coverage.entries
-            ),
-            "protection.mapped_device_mismatch": sum(
-                entry.status in {"INCOMPLETE", "STALE"}
-                for entry in external_protection_coverage.entries
-            ),
-        }
-        for rule_id, expected_count in expected_protection_findings.items():
-            _require_coverage_finding_count(
-                "External-protection", rule_id, expected_count, findings
-            )
     for name, coverage in (
         ("I2C address", i2c_address_coverage),
         ("Crystal network", crystal_network_coverage),
@@ -99,6 +82,7 @@ def validate_source_bound_evidence(
             allow_blocked_source_identity=True,
         )
     if findings_complete:
+        validate_protection_findings(external_protection_coverage, findings)
         validate_signal_divider_findings(signal_divider_coverage, findings)
         validate_crystal_network_findings(crystal_network_coverage, findings)
         validate_rc_filter_findings(rc_filter_coverage, findings)
@@ -240,14 +224,3 @@ def _validate_component_coverage_netlist_hash(
         return
     if report_netlist_sha256 is None or coverage_netlist_sha256 != report_netlist_sha256:
         raise ValueError(f"{name} coverage must use this report's native netlist")
-
-
-def _require_coverage_finding_count(
-    name: str,
-    rule_id: str,
-    expected_count: int,
-    findings: tuple[DesignLintFinding, ...],
-) -> None:
-    actual_count = sum(finding.rule_id == rule_id for finding in findings)
-    if actual_count != expected_count:
-        raise ValueError(f"{name} findings must match source-bound coverage rows")

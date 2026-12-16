@@ -29306,6 +29306,11 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-707 — Reconcile protection finding evidence on report reload
+
+Unreviewed and mismatched protection findings must match their exact
+source-bound coverage projections. Altered connector evidence is rejected.
+
 ## LINT-706 — Reconcile signal-divider finding evidence on report reload
 
 Complete reports require the exact signal-divider finding evidence projected
