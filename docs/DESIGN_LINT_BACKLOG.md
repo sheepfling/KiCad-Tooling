@@ -28809,6 +28809,23 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-642 — Review omitted IC inventory and bind exclusions
+
+Opt in to numeric U/IC inventory review with `review_all_ics`. Exclusions
+require matching symbol and footprint plus a value or part ID and a review
+basis. Changes reopen review. Supply-pin exclusions also reopen when the
+mapped IC identity changes. These checks do not infer electrical requirements.
+The source-bound execution receipt includes the coverage rule and its finding
+count. Synthetic, CLI/MCP, project-gate and pinned native controls cover the
+behavior. Tags `v0.5.3rc1515` through `v0.5.3rc1520` contain these increments.
+
+## LINT-643 — Reconcile schematic and PCB decoupling declarations
+
+When both maps are configured, reject conflicting shared component footprints
+and pad-to-net assignments during policy validation. Independent scopes and
+matching declarations remain valid. Synthetic contradiction and control tests
+and pinned native PCB checks passed locally in `v0.5.3rc1521`.
+
 ## LINT-641 — Verify IC decoupling policy at project gates
 
 Exercise reviewed IC supply functions and unreviewed supply-pin decisions
