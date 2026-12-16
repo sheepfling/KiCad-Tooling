@@ -4023,8 +4023,10 @@ netlist digest and shows mapped pin nets, observed capacitance values, the
 calculated range, target range, stray-capacitance assumption, and authored
 basis. A separate two-pin part with an explicit capacitance value on an
 oscillator signal and the reference net is flagged as a potential unlisted
-load capacitor for review. The formula uses nominal capacitor values; it does
-not model component tolerances. This is not proof of oscillator startup,
+load capacitor for review. Optionally set `tolerance_percent` and
+`tolerance_basis` on both load capacitors. The calculation then includes
+independent capacitor tolerance extremes alongside the stray range. This is
+not proof of oscillator startup,
 frequency accuracy, drive level, ESR margin, parasitics, layout quality, or environmental
 performance. This rule is synthetic-validated only and does not use private
 board fixtures.
@@ -4444,6 +4446,8 @@ Optionally supply `resistor_tolerance_percent`, `capacitor_tolerance_percent`,
 and `tolerance_basis` together. The check evaluates the lowest and highest
 corner frequency from independent component tolerances against the target.
 The project supplies the limits and their operating conditions.
+The [native RC fixture README](../tests/fixtures/design_lint/rc-filter-native/README.md)
+lists the synthetic fault and control cases.
 
 The synthetic value-mutation test changes C from `100nF` to `220nF` while all
 pin-to-net assignments remain the same. Connectivity therefore remains

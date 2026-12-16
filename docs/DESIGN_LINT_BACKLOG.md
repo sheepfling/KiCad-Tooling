@@ -28805,6 +28805,15 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-585 — Bound mapped crystal load capacitor tolerances
+
+- **Change:** Optional per-capacitor tolerance percentages and source bases
+  bound the effective series load plus the authored stray range. Both capacitor
+  bounds must be supplied together.
+- **Verification:** Synthetic fault and valid controls, project gates and
+  CLI/MCP parity cover the calculated interval and evidence. The model remains
+  limited to the explicitly mapped crystal network.
+
 ## LINT-583 — Bound mapped RC filter cutoff with component tolerances
 
 - **Change:** Optional reviewed R/C tolerance percentages and basis produce a

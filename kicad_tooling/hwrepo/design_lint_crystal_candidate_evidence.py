@@ -37,37 +37,41 @@ def project_crystal_network_evidence(
         if entry.calculated_minimum_load_pf is None or entry.calculated_maximum_load_pf is None
         else (f"{entry.calculated_minimum_load_pf:g}–{entry.calculated_maximum_load_pf:g} pF")
     )
-    return CandidateEvidenceProjection(
-        rule_id=RULE_ID,
-        evidence={
-            "oscillator": (entry.oscillator_reference,),
-            "resonator": (entry.resonator_reference,),
-            "load_capacitors": entry.load_capacitor_references,
-            "potential_extra_load_capacitors": entry.extra_capacitor_references,
-            "potential_extra_load_capacitor_pin_nets": tuple(
-                f"{reference}: {', '.join(pin_nets)}"
-                for reference, pin_nets in sorted(entry.extra_capacitor_pin_nets.items())
-            ),
-            "pin_nets": tuple(
-                f"{pin} -> {', '.join(nets) or 'unconnected'}"
-                for pin, nets in sorted(entry.node_nets.items())
-            ),
-            "capacitance_pf": tuple(
-                f"{reference}={value:g} pF"
-                for reference, value in sorted(entry.capacitance_pf.items())
-            ),
-            "formula": (entry.formula,),
-            "calculated_nominal_load_pf": (calculated,),
-            "target_nominal_load_pf": (
-                f"{entry.target_minimum_load_pf:g}–{entry.target_maximum_load_pf:g} pF",
-            ),
-            "stray_capacitance_assumption_pf": (
-                f"{entry.minimum_stray_capacitance_pf:g}–{entry.maximum_stray_capacitance_pf:g} pF",
-            ),
-            "basis": (entry.basis,),
-            "issues": entry.issues,
-        },
-    )
+    evidence = {
+        "oscillator": (entry.oscillator_reference,),
+        "resonator": (entry.resonator_reference,),
+        "load_capacitors": entry.load_capacitor_references,
+        "potential_extra_load_capacitors": entry.extra_capacitor_references,
+        "potential_extra_load_capacitor_pin_nets": tuple(
+            f"{reference}: {', '.join(pin_nets)}"
+            for reference, pin_nets in sorted(entry.extra_capacitor_pin_nets.items())
+        ),
+        "pin_nets": tuple(
+            f"{pin} -> {', '.join(nets) or 'unconnected'}"
+            for pin, nets in sorted(entry.node_nets.items())
+        ),
+        "capacitance_pf": tuple(
+            f"{reference}={value:g} pF" for reference, value in sorted(entry.capacitance_pf.items())
+        ),
+        "formula": (entry.formula,),
+        "calculated_nominal_load_pf": (calculated,),
+        "target_nominal_load_pf": (
+            f"{entry.target_minimum_load_pf:g}–{entry.target_maximum_load_pf:g} pF",
+        ),
+        "stray_capacitance_assumption_pf": (
+            f"{entry.minimum_stray_capacitance_pf:g}–{entry.maximum_stray_capacitance_pf:g} pF",
+        ),
+        "basis": (entry.basis,),
+        "issues": entry.issues,
+    }
+    if entry.capacitor_tolerance_percent:
+        evidence["capacitor_tolerance_percent"] = tuple(
+            f"{ref}={value:g}%" for ref, value in sorted(entry.capacitor_tolerance_percent.items())
+        )
+        evidence["capacitor_tolerance_basis"] = tuple(
+            f"{ref}: {basis}" for ref, basis in sorted(entry.capacitor_tolerance_basis.items())
+        )
+    return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 
 @dataclass(frozen=True, slots=True)

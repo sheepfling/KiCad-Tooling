@@ -331,6 +331,9 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
 
     async def _case_test_crystal_network_map_parity(self) -> None:
         """Compare source-bound crystal topology and load evidence through CLI and MCP."""
+        manifest_path = self.island / "project.json"
+        manifest = read_model(manifest_path, ProjectManifest)
+        write_model(manifest_path, manifest.model_copy(update={"toolchain_id": "kicad-10.0.5"}))
         native = self.native_evidence()
         netlist = native.parent / "netlist.xml"
         netlist.write_text(
@@ -381,14 +384,31 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
 
         contract_path = self.island / "tests/contract.json"
         contract = read_model(contract_path, ProjectTestContract)
+        mapping = synthetic_crystal_network_map()
+        (network,) = mapping.networks
+        caps = tuple(
+            cap.model_copy(
+                update={"tolerance_percent": 1.0, "tolerance_basis": "Synthetic capacitor limits"}
+            )
+            for cap in network.load_capacitors
+        )
+        mapping = mapping.model_copy(
+            update={
+                "networks": (
+                    network.model_copy(
+                        update={
+                            "load_capacitors": caps,
+                            "minimum_target_load_pf": 9,
+                            "maximum_target_load_pf": 13,
+                        }
+                    ),
+                )
+            }
+        )
         write_model(
             contract_path,
             contract.model_copy(
-                update={
-                    "design_lint": DesignLintPolicy(
-                        crystal_network_map=synthetic_crystal_network_map()
-                    )
-                }
+                update={"design_lint": DesignLintPolicy(crystal_network_map=mapping)}
             ),
         )
 
@@ -422,8 +442,9 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
             self.assertEqual(matched.crystal_network_coverage.netlist_sha256, digest(netlist))
             entry = matched.crystal_network_coverage.entries[0]
             self.assertEqual(entry.status, "COMPLETE")
-            self.assertEqual(entry.calculated_minimum_load_pf, 10.0)
-            self.assertEqual(entry.calculated_maximum_load_pf, 12.0)
+            self.assertEqual(entry.calculated_minimum_load_pf, 9.91)
+            self.assertEqual(entry.calculated_maximum_load_pf, 12.09)
+            self.assertEqual(entry.capacitor_tolerance_percent, {"C1": 1.0, "C2": 1.0})
 
             netlist.write_text(
                 netlist.read_text(encoding="utf-8").replace(

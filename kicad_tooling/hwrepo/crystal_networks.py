@@ -204,15 +204,26 @@ def _entry(
     calculated_minimum: Decimal | None = None
     calculated_maximum: Decimal | None = None
     if len(capacitance_values) == 2:
-        values = tuple(capacitance_values.values())
+        values = tuple(capacitance_values[cap.reference] for cap in requirement.load_capacitors)
         try:
             with localcontext() as context:
                 context.prec = 50
-                series_load = values[0] * values[1] / (values[0] + values[1])
-                calculated_minimum = series_load + Decimal(
+                tolerances = tuple(
+                    Decimal(str(cap.tolerance_percent or 0)) / 100
+                    for cap in requirement.load_capacitors
+                )
+                low = tuple(
+                    value * (1 - tolerance)
+                    for value, tolerance in zip(values, tolerances, strict=True)
+                )
+                high = tuple(
+                    value * (1 + tolerance)
+                    for value, tolerance in zip(values, tolerances, strict=True)
+                )
+                calculated_minimum = low[0] * low[1] / (low[0] + low[1]) + Decimal(
                     str(requirement.minimum_stray_capacitance_pf)
                 )
-                calculated_maximum = series_load + Decimal(
+                calculated_maximum = high[0] * high[1] / (high[0] + high[1]) + Decimal(
                     str(requirement.maximum_stray_capacitance_pf)
                 )
         except DecimalException:
@@ -246,6 +257,16 @@ def _entry(
         status=status,
         node_nets=node_nets,
         capacitance_pf={reference: float(value) for reference, value in capacitance_values.items()},
+        capacitor_tolerance_percent={
+            cap.reference: cap.tolerance_percent
+            for cap in requirement.load_capacitors
+            if cap.tolerance_percent is not None
+        },
+        capacitor_tolerance_basis={
+            cap.reference: cap.tolerance_basis
+            for cap in requirement.load_capacitors
+            if cap.tolerance_basis is not None
+        },
         calculated_minimum_load_pf=(
             None if calculated_minimum is None else float(calculated_minimum)
         ),

@@ -182,11 +182,10 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
         for reference, value in sorted(entry.capacitance_pf.items()):
             lines.append(f"    {reference}: {value:g} pF nominal")
         lines.append(f"    Formula: {entry.formula}")
-        if entry.feedback_input_current is not None:
-            current = entry.feedback_input_current
+        for reference, value in sorted(entry.capacitor_tolerance_percent.items()):
             lines.append(
-                f"    FB input current (into pin): {current.minimum_a:g}–{current.maximum_a:g} A; "
-                f"basis: {current.basis}"
+                f"    {reference} tolerance: {value:g}%; "
+                f"basis: {entry.capacitor_tolerance_basis[reference]}"
             )
         if (
             entry.calculated_minimum_load_pf is not None
@@ -229,6 +228,12 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
         for reference, value in sorted(entry.nominal_resistance_ohms.items()):
             lines.append(f"    {reference}: {value:g} Ω nominal")
         lines.append(f"    Formula: {entry.formula}")
+        if entry.feedback_input_current is not None:
+            current = entry.feedback_input_current
+            lines.append(
+                f"    FB input current (into pin): {current.minimum_a:g}–{current.maximum_a:g} A; "
+                f"basis: {current.basis}"
+            )
         if (
             entry.calculated_output_minimum_v is not None
             and entry.calculated_output_maximum_v is not None

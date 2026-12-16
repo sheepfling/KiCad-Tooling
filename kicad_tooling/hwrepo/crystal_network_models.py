@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from .model_primitives import (
     CapacitancePf,
     Digest,
+    ElectricalPositive,
     Identifier,
     NetName,
     NonEmptyText,
@@ -29,9 +30,13 @@ class CrystalLoadCapRequirement(StrictModel):
     reference_pin: Reference
     minimum_nominal_capacitance_pf: CapacitancePf
     maximum_nominal_capacitance_pf: CapacitancePf
+    tolerance_percent: Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)] | None = None
+    tolerance_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def exact_component_pins_and_range(self) -> CrystalLoadCapRequirement:
+        if (self.tolerance_percent is None) != (self.tolerance_basis is None):
+            raise ValueError("Crystal load capacitor tolerance and basis must be supplied together")
         prefix = f"{self.reference}.".casefold()
         if not self.signal_pin.casefold().startswith(
             prefix
@@ -107,6 +112,10 @@ class CrystalNetworkRequirement(StrictModel):
             raise ValueError("Crystal target load capacitance range is reversed")
         if self.minimum_stray_capacitance_pf > self.maximum_stray_capacitance_pf:
             raise ValueError("Crystal stray capacitance range is reversed")
+        if (self.load_capacitors[0].tolerance_percent is None) != (
+            self.load_capacitors[1].tolerance_percent is None
+        ):
+            raise ValueError("Both crystal load capacitor tolerances must be supplied together")
         return self
 
 
@@ -156,6 +165,10 @@ class CrystalNetworkCoverageEntry(StrictModel):
     capacitance_pf: Mapping[Identifier, CapacitancePf] = Field(default_factory=dict)
     calculated_minimum_load_pf: CapacitancePf | None = None
     calculated_maximum_load_pf: CapacitancePf | None = None
+    capacitor_tolerance_percent: Mapping[Identifier, ElectricalPositive] = Field(
+        default_factory=dict
+    )
+    capacitor_tolerance_basis: Mapping[Identifier, NonEmptyText] = Field(default_factory=dict)
     issues: tuple[NonEmptyText, ...] = ()
 
 

@@ -12627,9 +12627,10 @@
       "limitations": [
         "The check does not infer a crystal from reference prefixes, part values, or symbol descriptions; only project-mapped networks are in scope.",
         "Only explicit pF, nF, uF, and KiCad p/n/u value suffixes are parsed. Unsupported spellings remain incomplete review evidence.",
-        "The calculation uses nominal capacitor values and the project-authored stray-capacitance range; it does not model capacitor tolerances or prove startup, frequency accuracy, drive level, ESR margin, parasitics, layout quality, or environmental performance."
+        "The calculation uses nominal capacitor values and the authored stray range, plus optional authored capacitor tolerances. It does not prove startup, frequency accuracy, drive level, ESR margin, parasitics, layout quality, or environmental performance."
       ],
       "fault_fixtures": [
+        "tests.test_crystal_load_tolerance.test_capacitor_tolerance_exposes_load_range_fault",
         "tests.test_crystal_networks.test_wrong_node_assignment_is_reported",
         "tests.test_crystal_networks.test_nominal_load_outside_target_is_reported_and_can_block",
         "tests.test_crystal_networks.test_unmapped_load_capacitor_is_reported_for_review"
