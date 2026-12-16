@@ -278,6 +278,7 @@ def test_one_stray_usb_return_is_caught_by_the_declared_pinout() -> None:
     assert "grounding/return-net-review" not in checks
 
 
+@pytest.mark.design_lint_rule(rule_id="net.numbered_returns")
 def test_protocol_numbers_and_shields_are_not_return_group_indices() -> None:
     observed = NetlistContract(
         components={},

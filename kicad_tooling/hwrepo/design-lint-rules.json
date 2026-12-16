@@ -10796,6 +10796,7 @@
         "tests.test_numbered_return_native_fixture_lane.test_native_ret_return_label_fault_and_control_are_focused_and_repeatable"
       ],
       "valid_control_fixtures": [
+        "tests.test_electrical_return_contracts.test_protocol_numbers_and_shields_are_not_return_group_indices",
         "tests.test_return_candidate_evidence.test_return_projection_preserves_the_typed_source_and_report_fields",
         "tests.test_design_lint_connector_returns.test_common_return_across_symbols_keeps_shield_separate",
         "tests.test_design_lint_numbered_returns.test_four_db9_common_return_control_clears_review_findings",
