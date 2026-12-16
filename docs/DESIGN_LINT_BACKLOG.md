@@ -28805,6 +28805,15 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-564 — Restrict connected returns to reviewed nets
+
+- **Change:** An optional list of exact allowed net names restricts which
+  connected return contacts satisfy the authored minimum. Findings retain the
+  allowed names and matching pins.
+- **Limits:** Net membership does not establish copper continuity or bonding.
+- **Verification:** Synthetic allowed and wrong-net controls cover the
+  predicate and both project gates.
+
 ## LINT-563 — Require connected return contacts when configured
 
 - **Change:** An optional connector allocation minimum counts only return

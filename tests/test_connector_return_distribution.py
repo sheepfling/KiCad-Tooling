@@ -368,3 +368,46 @@ def test_ambiguous_return_assignment_does_not_count_as_connected() -> None:
     ).connector_return_distribution.entries
     assert entry.connected_return_pins == ()
     assert entry.status == "OUT_OF_RANGE"
+
+
+@pytest.mark.parametrize("allowed", ("NET_02", "OTHER_RETURN"))
+def test_connected_return_must_match_authored_net(allowed: str) -> None:
+    roles = ("signal", "return")
+    mapping = distribution_map(minimum_signal_pin_count=1)
+    requirement = mapping.requirements[0].model_copy(
+        update={
+            "minimum_connected_return_pins": 1,
+            "allowed_return_nets": (allowed,),
+        }
+    )
+    mapping = mapping.model_copy(update={"requirements": (requirement,)})
+    report = lint_report(roles, policy=DesignLintPolicy(connector_return_distribution_map=mapping))
+    (entry,) = report.connector_return_distribution.entries
+    assert entry.connected_return_pins == ("J1.2",)
+    assert entry.matching_return_pins == (("J1.2",) if allowed == "NET_02" else ())
+    assert entry.status == ("COMPLETE" if allowed == "NET_02" else "OUT_OF_RANGE")
+    if allowed != "NET_02":
+        finding = next(f for f in report.findings if f.rule_id == "connector.return_distribution")
+        assert finding.evidence["allowed_return_nets"] == (allowed,)
+        assert finding.evidence["matching_return_pins"] == ()
+
+
+@pytest.mark.parametrize(
+    ("minimum", "nets"),
+    ((None, ("GND",)), (0, ("GND",)), (1, ("GND", "GND"))),
+)
+def test_allowed_return_nets_require_unique_names_and_positive_minimum(minimum, nets) -> None:
+    from kicad_tooling.hwrepo.connector_return_distribution_models import (
+        ConnectorReturnDistributionRequirement,
+    )
+
+    with pytest.raises(ValidationError):
+        ConnectorReturnDistributionRequirement(
+            id="link",
+            interface_id="link",
+            minimum_signal_pin_count=1,
+            maximum_signal_to_return_ratio=2,
+            minimum_connected_return_pins=minimum,
+            allowed_return_nets=nets,
+            basis="Synthetic reviewed allocation",
+        )

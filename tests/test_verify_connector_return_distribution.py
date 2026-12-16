@@ -112,3 +112,22 @@ def test_connected_return_minimum_reaches_project_gates(tmp_path, gate, open_ret
     if open_return:
         assert findings[0].subject.startswith("J3:")
         assert findings[0].evidence["connected_return_pins"] == ()
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize("allowed", ("BOARD_GND", "OTHER_RETURN"))
+def test_allowed_return_net_reaches_project_gates(tmp_path, gate, allowed):
+    root = create_project(
+        tmp_path / "repository",
+        maximum_ratio=2.0,
+        split_return=False,
+        minimum_connected_return_pins=1,
+        allowed_return_nets=(allowed,),
+    )
+    report = _gate_report(gate, root, f"allowed-{gate}-{allowed}")
+    findings = tuple(f for f in report.findings if f.rule_id == "connector.return_distribution")
+    assert len(findings) == (0 if allowed == "BOARD_GND" else 3)
+    if findings:
+        assert findings[0].evidence["allowed_return_nets"] == (allowed,)
+        assert findings[0].evidence["matching_return_pins"] == ()

@@ -36,6 +36,7 @@ def _incomplete_entry(
         return_pin_count=0,
         required_return_pin_count=0,
         minimum_connected_return_pins=requirement.minimum_connected_return_pins,
+        allowed_return_nets=requirement.allowed_return_nets,
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,
         maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
         basis=requirement.basis,
@@ -69,6 +70,7 @@ def _entry(
     }
     unclassified: dict[str, str] = {}
     connected_returns: list[str] = []
+    matching_returns: list[str] = []
     for pin in connector.mapped_pins:
         if pin.role is None:
             unclassified[pin.interface_pin_number] = pin.component_pin
@@ -76,6 +78,11 @@ def _entry(
             role_maps[pin.role][pin.interface_pin_number] = pin.component_pin
             if pin.role == "return" and len(pin.nets) == 1 and pin.unconnected_reason is None:
                 connected_returns.append(pin.component_pin)
+                if (
+                    not requirement.allowed_return_nets
+                    or pin.nets[0] in requirement.allowed_return_nets
+                ):
+                    matching_returns.append(pin.component_pin)
     if unclassified:
         return ConnectorReturnDistributionEntry(
             id=requirement.id,
@@ -92,6 +99,7 @@ def _entry(
             return_pin_count=len(role_maps["return"]),
             required_return_pin_count=0,
             minimum_connected_return_pins=requirement.minimum_connected_return_pins,
+            allowed_return_nets=requirement.allowed_return_nets,
             minimum_signal_pin_count=requirement.minimum_signal_pin_count,
             maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
             basis=requirement.basis,
@@ -115,7 +123,7 @@ def _entry(
         status = "BELOW_SCOPE"
     elif return_count < required_count or (
         requirement.minimum_connected_return_pins is not None
-        and len(connected_returns) < requirement.minimum_connected_return_pins
+        and len(matching_returns) < requirement.minimum_connected_return_pins
     ):
         status = "OUT_OF_RANGE"
     else:
@@ -134,6 +142,10 @@ def _entry(
         return_pin_count=return_count,
         required_return_pin_count=required_count,
         connected_return_pins=tuple(sorted(connected_returns)),
+        allowed_return_nets=requirement.allowed_return_nets,
+        matching_return_pins=tuple(sorted(matching_returns))
+        if requirement.allowed_return_nets
+        else (),
         minimum_connected_return_pins=requirement.minimum_connected_return_pins,
         signal_to_return_ratio=ratio,
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,

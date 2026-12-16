@@ -12,6 +12,7 @@ from .model_primitives import (
     Digest,
     ElectricalPositive,
     Identifier,
+    NetName,
     NonEmptyText,
     NonNegativeCount,
     Reference,
@@ -27,7 +28,16 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     minimum_signal_pin_count: Annotated[int, Field(ge=1)]
     maximum_signal_to_return_ratio: ElectricalPositive
     minimum_connected_return_pins: NonNegativeCount | None = None
+    allowed_return_nets: tuple[NetName, ...] = ()
     basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def valid_return_nets(self) -> ConnectorReturnDistributionRequirement:
+        if len(set(self.allowed_return_nets)) != len(self.allowed_return_nets):
+            raise ValueError("Allowed return nets must be unique")
+        if self.allowed_return_nets and not self.minimum_connected_return_pins:
+            raise ValueError("Allowed return nets require a positive connected-return minimum")
+        return self
 
 
 class ConnectorReturnDistributionMap(StrictModel):
@@ -62,6 +72,8 @@ class ConnectorReturnDistributionEntry(StrictModel):
     return_pin_count: NonNegativeCount
     required_return_pin_count: NonNegativeCount
     connected_return_pins: tuple[Reference, ...] = ()
+    allowed_return_nets: tuple[NetName, ...] = ()
+    matching_return_pins: tuple[Reference, ...] = ()
     minimum_connected_return_pins: NonNegativeCount | None = None
     signal_to_return_ratio: ElectricalPositive | None = None
     minimum_signal_pin_count: Annotated[int, Field(ge=1)]

@@ -74,6 +74,9 @@ def project_return_distribution_evidence(
     if entry.minimum_connected_return_pins is not None:
         evidence["minimum_connected_return_pins"] = (str(entry.minimum_connected_return_pins),)
         evidence["connected_return_pins"] = entry.connected_return_pins
+    if entry.allowed_return_nets:
+        evidence["allowed_return_nets"] = entry.allowed_return_nets
+        evidence["matching_return_pins"] = entry.matching_return_pins
     return CandidateEvidenceProjection(rule_id=_RULE_ID, evidence=evidence)
 
 

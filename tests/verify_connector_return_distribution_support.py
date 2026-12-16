@@ -39,7 +39,9 @@ USB_FIXTURES = Path(__file__).parent / "fixtures/design_lint/usb-threeport-peer-
 
 
 def _distribution_map(
-    maximum_ratio: float, minimum_connected_return_pins: int | None = None
+    maximum_ratio: float,
+    minimum_connected_return_pins: int | None = None,
+    allowed_return_nets: tuple[str, ...] = (),
 ) -> ConnectorReturnDistributionMap:
     return ConnectorReturnDistributionMap(
         requirements=(
@@ -49,6 +51,7 @@ def _distribution_map(
                 minimum_signal_pin_count=2,
                 maximum_signal_to_return_ratio=maximum_ratio,
                 minimum_connected_return_pins=minimum_connected_return_pins,
+                allowed_return_nets=allowed_return_nets,
                 basis="Synthetic authored USB contact allocation threshold",
             ),
         )
@@ -121,6 +124,7 @@ def create_project(
     mode: str | None = None,
     split_return: bool = True,
     minimum_connected_return_pins: int | None = None,
+    allowed_return_nets: tuple[str, ...] = (),
     open_return: bool = False,
 ) -> Path:
     """Create a public-template checkout with authored USB roles and a threshold."""
@@ -159,7 +163,9 @@ def create_project(
             "connector_return_distribution_map": (
                 None
                 if maximum_ratio is None
-                else _distribution_map(maximum_ratio, minimum_connected_return_pins)
+                else _distribution_map(
+                    maximum_ratio, minimum_connected_return_pins, allowed_return_nets
+                )
             ),
         }
     )
