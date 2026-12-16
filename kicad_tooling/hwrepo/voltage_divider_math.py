@@ -59,3 +59,28 @@ def divider_tolerance_voltage_range(
     if not math.isfinite(minimum) or not math.isfinite(maximum):
         raise ValueError("Divider tolerance voltage range exceeds the supported numeric range")
     return minimum, maximum
+
+
+def feedback_tolerance_voltage_range(
+    reference_minimum_v: float,
+    reference_maximum_v: float,
+    upper_ohms: float,
+    lower_ohms: float,
+    upper_percent: float,
+    lower_percent: float,
+) -> tuple[float, float]:
+    """Bound Vref * (1 + Rupper/Rlower) for independent resistor tolerances."""
+    values = (reference_minimum_v, reference_maximum_v, upper_ohms, lower_ohms)
+    if any(not math.isfinite(value) or value <= 0 for value in values):
+        raise ValueError("Feedback voltage and resistance values must be finite and positive")
+    if reference_minimum_v > reference_maximum_v:
+        raise ValueError("Feedback reference range must be ordered")
+    if not 0 < upper_percent < 100 or not 0 < lower_percent < 100:
+        raise ValueError("Feedback resistor tolerances must be between 0% and 100%")
+    upper = upper_percent / 100
+    lower = lower_percent / 100
+    minimum = reference_minimum_v * (1 + (upper_ohms / lower_ohms) * (1 - upper) / (1 + lower))
+    maximum = reference_maximum_v * (1 + (upper_ohms / lower_ohms) * (1 + upper) / (1 - lower))
+    if not math.isfinite(minimum) or not math.isfinite(maximum):
+        raise ValueError("Feedback voltage range exceeds the supported numeric range")
+    return minimum, maximum

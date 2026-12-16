@@ -76,7 +76,27 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
             == (EXPECTED_SOURCE_HASHES[case])
         )
 
-    policy = DesignLintPolicy(regulator_feedback_map=regulator_feedback_map())
+    mapping = regulator_feedback_map()
+    (requirement,) = mapping.regulators
+    mapping = mapping.model_copy(
+        update={
+            "regulators": (
+                requirement.model_copy(
+                    update={
+                        "upper_resistor": requirement.upper_resistor.model_copy(
+                            update={"tolerance_percent": 1.0, "tolerance_basis": "Synthetic upper"}
+                        ),
+                        "lower_resistor": requirement.lower_resistor.model_copy(
+                            update={"tolerance_percent": 1.0, "tolerance_basis": "Synthetic lower"}
+                        ),
+                        "minimum_target_output_voltage_v": 4.9,
+                        "maximum_target_output_voltage_v": 5.4,
+                    }
+                ),
+            )
+        }
+    )
+    policy = DesignLintPolicy(regulator_feedback_map=mapping)
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     root, _ = synthetic_design_lint_project(
         tmp_path,
@@ -134,6 +154,10 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
         "R2.2": ("GND",),
     }
     assert control_entry.nominal_resistance_ohms == {"R1": 180000.0, "R2": 33000.0}
+    assert control_entry.resistor_tolerance_percent == {"R1": 1.0, "R2": 1.0}
+    assert control_entry.calculated_output_minimum_v is not None
+    assert control_entry.calculated_output_maximum_v is not None
+    assert control_entry.calculated_output_minimum_v < control_entry.calculated_output_maximum_v
 
     value_coverage = reports["value-fault"].regulator_feedback_coverage
     assert value_coverage.status == "COMPLETE"

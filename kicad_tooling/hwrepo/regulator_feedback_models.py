@@ -34,6 +34,10 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
     target_output_minimum_v: ElectricalPositive
     target_output_maximum_v: ElectricalPositive
     nominal_resistance_ohms: Mapping[Identifier, ElectricalPositive] = Field(default_factory=dict)
+    resistor_tolerance_percent: Mapping[Identifier, ElectricalPositive] = Field(
+        default_factory=dict
+    )
+    resistor_tolerance_basis: Mapping[Identifier, NonEmptyText] = Field(default_factory=dict)
     calculated_output_minimum_v: ElectricalPositive | None = None
     calculated_output_maximum_v: ElectricalPositive | None = None
     pin_nets: Mapping[Reference, tuple[NetName, ...]] = Field(default_factory=dict)
@@ -86,6 +90,8 @@ class RegulatorDividerResistorRequirement(StrictModel):
     rail_pin: Reference
     minimum_nominal_resistance_ohms: ElectricalPositive
     maximum_nominal_resistance_ohms: ElectricalPositive
+    tolerance_percent: Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)] | None = None
+    tolerance_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def local_distinct_pins_and_ordered_range(self) -> RegulatorDividerResistorRequirement:
@@ -96,6 +102,8 @@ class RegulatorDividerResistorRequirement(StrictModel):
             raise ValueError("Regulator divider feedback and rail pins must differ")
         if self.minimum_nominal_resistance_ohms > self.maximum_nominal_resistance_ohms:
             raise ValueError("Regulator divider nominal resistance range is reversed")
+        if (self.tolerance_percent is None) != (self.tolerance_basis is None):
+            raise ValueError("Regulator resistor tolerance and basis must be supplied together")
         return self
 
 
@@ -153,6 +161,10 @@ class RegulatorFeedbackRequirement(StrictModel):
             raise ValueError("Regulator feedback-reference voltage range is reversed")
         if self.minimum_target_output_voltage_v > self.maximum_target_output_voltage_v:
             raise ValueError("Regulator target output voltage range is reversed")
+        if (self.upper_resistor.tolerance_percent is None) != (
+            self.lower_resistor.tolerance_percent is None
+        ):
+            raise ValueError("Both regulator divider resistors require tolerance bounds")
         return self
 
 

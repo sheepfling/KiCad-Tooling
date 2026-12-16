@@ -44,30 +44,38 @@ def project_regulator_feedback_evidence(
         f"{entry.feedback_reference_minimum_v:g}–{entry.feedback_reference_maximum_v:g} V"
     )
     target_output_range = f"{entry.target_output_minimum_v:g}–{entry.target_output_maximum_v:g} V"
-    return CandidateEvidenceProjection(
-        rule_id=RULE_ID,
-        evidence={
-            "profile": (entry.id,),
-            "regulator": (entry.regulator_reference,),
-            "output_net": (entry.output_net,),
-            "reference_net": (entry.reference_net,),
-            "feedback_net": (entry.feedback_net or "<unresolved>",),
-            "pin_nets": tuple(
-                f"{pin} -> {', '.join(nets) or 'unconnected'}"
-                for pin, nets in sorted(entry.pin_nets.items())
-            ),
-            "nominal_resistance_ohms": tuple(
-                f"{reference}={value:g} Ω"
-                for reference, value in sorted(entry.nominal_resistance_ohms.items())
-            ),
-            "formula": (entry.formula,),
-            "feedback_reference_range_v": (feedback_reference_range,),
-            "calculated_nominal_output_range_v": (calculated,),
-            "target_output_range_v": (target_output_range,),
-            "basis": (entry.basis,),
-            "issues": entry.issues,
-        },
-    )
+    evidence = {
+        "profile": (entry.id,),
+        "regulator": (entry.regulator_reference,),
+        "output_net": (entry.output_net,),
+        "reference_net": (entry.reference_net,),
+        "feedback_net": (entry.feedback_net or "<unresolved>",),
+        "pin_nets": tuple(
+            f"{pin} -> {', '.join(nets) or 'unconnected'}"
+            for pin, nets in sorted(entry.pin_nets.items())
+        ),
+        "nominal_resistance_ohms": tuple(
+            f"{reference}={value:g} Ω"
+            for reference, value in sorted(entry.nominal_resistance_ohms.items())
+        ),
+        "formula": (entry.formula,),
+        "feedback_reference_range_v": (feedback_reference_range,),
+        "calculated_nominal_output_range_v": (calculated,),
+        "target_output_range_v": (target_output_range,),
+        "basis": (entry.basis,),
+        "issues": entry.issues,
+    }
+    if entry.resistor_tolerance_percent:
+        evidence["calculated_tolerance_output_range_v"] = evidence.pop(
+            "calculated_nominal_output_range_v"
+        )
+        evidence["resistor_tolerance_percent"] = tuple(
+            f"{ref}={value:g}%" for ref, value in sorted(entry.resistor_tolerance_percent.items())
+        )
+        evidence["resistor_tolerance_basis"] = tuple(
+            f"{ref}: {basis}" for ref, basis in sorted(entry.resistor_tolerance_basis.items())
+        )
+    return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 
 @dataclass(frozen=True, slots=True)

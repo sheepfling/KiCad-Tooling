@@ -4175,7 +4175,12 @@ fixed-output devices and alternate feedback topologies are not inferred.
 If the nominal equation exceeds the supported finite numeric range, coverage
 is incomplete and the report omits the calculated interval.
 
-This static check does not model resistor tolerance, FB bias current, loop
+For a worst-case resistor interval, set `tolerance_percent` and
+`tolerance_basis` on both mapped resistors. The calculation uses independent
+upper/lower resistor extremes and reports the authored tolerance bases.
+Omitting both retains the nominal calculation.
+
+This static check does not derive resistor tolerance or model FB bias current, loop
 stability, compensation, startup, load response, device ratings, copper
 continuity, or feedback routing. Compensation capacitors do not affect the
 nominal DC equation and are not evaluated. Existing power-connectivity checks

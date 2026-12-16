@@ -30,7 +30,7 @@ def regulator_feedback_candidates(
                     subject=f"{entry.regulator_reference}: mapped feedback divider",
                     message=(
                         "The source-bound regulator identity, two-resistor feedback topology, "
-                        "nominal values, or calculated output range differs from the "
+                        "resistor values, or calculated output range differs from the "
                         "project-authored requirement. Review the device data sheet and pin map."
                     ),
                 )

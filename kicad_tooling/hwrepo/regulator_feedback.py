@@ -20,7 +20,7 @@ from .resistor_paths import (
     direct_resistors,
     resistance_ohms,
 )
-from .voltage_divider_math import divider_tap_fraction
+from .voltage_divider_math import divider_tap_fraction, feedback_tolerance_voltage_range
 
 
 def _entry(
@@ -199,13 +199,23 @@ def _entry(
     calculation_valid = True
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
-            tap_fraction = divider_tap_fraction(
-                nominal_values[requirement.upper_resistor.reference],
-                nominal_values[requirement.lower_resistor.reference],
-            )
-            ratio = 1.0 / tap_fraction
-            minimum = requirement.minimum_feedback_reference_voltage_v * ratio
-            maximum = requirement.maximum_feedback_reference_voltage_v * ratio
+            upper = nominal_values[requirement.upper_resistor.reference]
+            lower = nominal_values[requirement.lower_resistor.reference]
+            upper_tolerance = requirement.upper_resistor.tolerance_percent
+            lower_tolerance = requirement.lower_resistor.tolerance_percent
+            if upper_tolerance is not None and lower_tolerance is not None:
+                minimum, maximum = feedback_tolerance_voltage_range(
+                    requirement.minimum_feedback_reference_voltage_v,
+                    requirement.maximum_feedback_reference_voltage_v,
+                    upper,
+                    lower,
+                    upper_tolerance,
+                    lower_tolerance,
+                )
+            else:
+                ratio = 1.0 / divider_tap_fraction(upper, lower)
+                minimum = requirement.minimum_feedback_reference_voltage_v * ratio
+                maximum = requirement.maximum_feedback_reference_voltage_v * ratio
         except (OverflowError, ValueError):
             calculation_valid = False
         else:
@@ -256,6 +266,16 @@ def _entry(
         target_output_minimum_v=requirement.minimum_target_output_voltage_v,
         target_output_maximum_v=requirement.maximum_target_output_voltage_v,
         nominal_resistance_ohms=nominal_values,
+        resistor_tolerance_percent={
+            item.reference: item.tolerance_percent
+            for item in (requirement.upper_resistor, requirement.lower_resistor)
+            if item.tolerance_percent is not None
+        },
+        resistor_tolerance_basis={
+            item.reference: item.tolerance_basis
+            for item in (requirement.upper_resistor, requirement.lower_resistor)
+            if item.tolerance_basis is not None
+        },
         calculated_output_minimum_v=calculated_minimum,
         calculated_output_maximum_v=calculated_maximum,
         pin_nets=observed_pin_nets,

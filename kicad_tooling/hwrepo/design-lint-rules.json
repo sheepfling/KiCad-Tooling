@@ -12766,16 +12766,17 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "Project-authored regulator and divider map compared with source-bound KiCad 10 native XML netlist evidence",
-      "predicate": "For an explicitly mapped conventional adjustable regulator, report a changed regulator or resistor identity, missing or not-fitted mapped component, wrong output/reference pin net, split or shorted feedback node, unsupported or out-of-range nominal resistance, an additional recognized fitted direct resistor touching the feedback node, or a calculated nominal output interval outside the authored target. The estimate is Vref*(1+Rupper/Rlower) using source-bound nominal resistor values and authored feedback-reference bounds.",
+      "predicate": "For an explicitly mapped conventional adjustable regulator, report a changed regulator or resistor identity, missing or not-fitted mapped component, wrong output/reference pin net, split or shorted feedback node, unsupported or out-of-range nominal resistance, an additional recognized fitted direct resistor touching the feedback node, or a calculated output interval outside the authored target. The estimate is Vref*(1+Rupper/Rlower) using source-bound nominal resistor values, authored feedback-reference bounds, and optional authored resistor tolerances.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "The rule only checks explicitly mapped conventional non-inverting two-resistor feedback dividers; it does not infer adjustable or fixed regulators from reference prefixes, symbol descriptions, values, or part names.",
         "Only supported conventional resistor values and recognized fitted direct resistor references are included; resistor arrays, alternate feedback topologies, or unrecognized branches remain outside coverage.",
-        "The calculation uses nominal schematic resistor values and authored reference-voltage bounds; it does not model resistor tolerance, feedback bias current, stability, compensation, startup, load response, device ratings, or PCB feedback routing."
+        "The calculation uses nominal schematic resistor values and authored reference-voltage bounds. Optional independent resistor tolerances are project supplied. It does not model feedback bias current, stability, compensation, startup, load response, device ratings, or PCB feedback routing."
       ],
       "fault_fixtures": [
+        "tests.test_regulator_feedback_tolerance.test_authored_tolerance_reaches_finding_evidence",
         "tests.test_regulator_feedback.test_divider_value_change_outside_target_is_reported_and_can_block",
         "tests.test_regulator_feedback.test_wrong_output_or_feedback_net_is_reported",
         "tests.test_regulator_feedback.test_stale_identity_missing_pin_dnp_and_unsupported_value_need_review",
@@ -12787,6 +12788,7 @@
         "tests.test_regulator_feedback_native_fixture.test_native_regulator_feedback_faults_and_control_are_source_bound"
       ],
       "valid_control_fixtures": [
+        "tests.test_regulator_feedback_tolerance.test_feedback_tolerance_expands_nominal_output",
         "tests.test_regulator_feedback.test_exact_network_and_reference_bounds_pass",
         "tests.test_regulator_feedback.test_compensation_cap_does_not_change_nominal_dc_divider_check",
         "tests.test_regulator_feedback.test_unmapped_fixed_output_regulator_is_not_inferred",
