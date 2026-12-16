@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from .capacitor_series_sharing import series_sharing_checks
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_charging_checks import charging_current_check
 from .component_constant_power_hold_up import constant_power_hold_up_check
@@ -43,6 +44,7 @@ def component_voltage_rating_checks(
     dnp = {reference.casefold() for reference in observed.dnp_components}
 
     checks: list[ElectricalCheck] = []
+    verified: set[str] = set()
     for requirement in spec.requirements:
         base = f"component-voltage-rating/{requirement.id}"
         reference_key = requirement.reference.casefold()
@@ -119,6 +121,8 @@ def component_voltage_rating_checks(
         function_checks = voltage_rating_pin_function_checks(requirement, observed, base)
         checks.extend(function_checks)
         pins_ok = pins_ok and all(check.status == "PASS" for check in function_checks)
+        if identity_ok and pins_ok:
+            verified.add(requirement.id.casefold())
         if identity_ok and pins_ok:
             utilization, passed = rating_utilization(
                 requirement.maximum_expected_voltage_v,
@@ -224,4 +228,5 @@ def component_voltage_rating_checks(
         constant_power = constant_power_hold_up_check(requirement, base, identity_ok and pins_ok)
         if constant_power is not None:
             checks.append(constant_power)
+    checks.extend(series_sharing_checks(spec, verified, observed))
     return tuple(checks)

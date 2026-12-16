@@ -85,6 +85,22 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             for item in events
             if item.get("stage", "").startswith("component-voltage-rating-fixture/")
         }
+        series = {
+            item["stage"]: item
+            for item in events
+            if item.get("stage", "").startswith("capacitor-series-fixture/")
+        }
+        assert set(series) == {"capacitor-series-fixture/control", "capacitor-series-fixture/fault"}
+        for case, expected in (("control", "PASS"), ("fault", "FAIL")):
+            row = series[f"capacitor-series-fixture/{case}"]
+            assert row["status"] == "PASS"
+            assert row["sharing_status"] == expected
+            assert (
+                row["fixture_sha256"]
+                == "48b150482762badaa3e71d352986ee8805f6a64df4674bd663f06ae2bf80c01a"
+            )
+            assert row["kicad_version"] == version
+            assert row["image"] == expected_images[project]
         assert set(results) == {
             "component-voltage-rating-fixture/native-export",
             "component-voltage-rating-fixture/control",

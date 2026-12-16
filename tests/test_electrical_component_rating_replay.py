@@ -12,6 +12,7 @@ from tests.electrical_evidence_support import (
     electrical_evidence_workspace as _electrical_evidence_workspace_fixture,  # noqa: F401
 )
 from tests.electrical_parity_support import contract_netlist_xml
+from tests.test_capacitor_series_sharing import series_netlist, series_spec
 from tests.test_component_charging_envelope import charging
 from tests.test_component_constant_power_hold_up import constant_power
 from tests.test_component_hold_up import hold_up
@@ -221,3 +222,20 @@ def test_constant_power_hold_up_is_replayed(
     check_id = "component-voltage-rating/input-capacitor/constant-power-hold-up"
     assert next(check for check in report.checks if check.id == check_id).status == "PASS"
     reject_omitted_electrical_checks(workspace, (check_id,))
+
+
+def test_series_capacitor_sharing_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=series_spec(19.2),
+        netlist_xml=contract_netlist_xml(series_netlist()),
+        output_name="series-capacitor-replay",
+    )
+    workspace.verify()
+    ids = ("capacitor-series/stack/upper/voltage", "capacitor-series/stack/lower/voltage")
+    checks = {check.id: check for check in report.checks}
+    assert all(checks[check_id].status == "PASS" for check_id in ids)
+    reject_omitted_electrical_checks(workspace, ids)

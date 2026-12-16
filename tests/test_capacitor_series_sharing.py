@@ -1,0 +1,94 @@
+"""Synthetic ideal series-capacitor voltage-sharing controls."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.capacitor_series_models import (
+    SeriesCapacitorMember,
+    SeriesCapacitorSharing,
+)
+from kicad_tooling.hwrepo.component_voltage_ratings import component_voltage_rating_checks
+from tests.test_component_voltage_ratings import netlist, requirement
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
+
+
+def series_spec(stack_voltage=24.0):
+    spec = requirement()
+    first = spec.requirements[0].model_copy(update={"id": "upper", "nets": ("VINPUT", "MID")})
+    second = first.model_copy(
+        update={"id": "lower", "reference": "C2", "pins": ("C2.1", "C2.2"), "nets": ("MID", "GND")}
+    )
+    group = SeriesCapacitorSharing(
+        id="stack",
+        maximum_stack_voltage_v=stack_voltage,
+        basis="Synthetic ideal transient capacitive sharing, no midpoint load",
+        members=(
+            SeriesCapacitorMember(
+                requirement_id="upper",
+                minimum_capacitance_f=1,
+                maximum_capacitance_f=1,
+                basis="Synthetic upper",
+            ),
+            SeriesCapacitorMember(
+                requirement_id="lower",
+                minimum_capacitance_f=1,
+                maximum_capacitance_f=2,
+                basis="Synthetic lower",
+            ),
+        ),
+    )
+    return type(spec).model_validate(
+        {**spec.model_dump(), "requirements": (first, second), "series_sharing": (group,)}
+    )
+
+
+def series_netlist():
+    source = netlist()
+    return source.model_copy(
+        update={
+            "components": {"C1": source.components["C1"], "C2": source.components["C1"]},
+            "component_symbols": {"C1": "Device:C", "C2": "Device:C"},
+            "component_pin_numbers": {"C1": ("1", "2"), "C2": ("1", "2")},
+            "nets": {"VINPUT": ("C1.1",), "MID": ("C1.2", "C2.1"), "GND": ("C2.2",)},
+        }
+    )
+
+
+@pytest.mark.parametrize(("voltage", "expected"), ((19.2, "PASS"), (24, "FAIL")))
+def test_series_worst_case_uses_unequal_capacitance_bounds(voltage, expected):
+    checks = {
+        c.id: c for c in component_voltage_rating_checks(series_spec(voltage), series_netlist())
+    }
+    upper = checks["capacitor-series/stack/upper/voltage"]
+    assert upper.status == expected
+    assert upper.observed == pytest.approx(voltage * 2 / 3)
+    assert checks["capacitor-series/stack/lower/voltage"].observed == pytest.approx(voltage / 2)
+
+
+def test_series_requires_all_native_members_and_ordered_topology():
+    spec = series_spec()
+    observed = series_netlist().model_copy(update={"dnp_components": ("C2",)})
+    checks = component_voltage_rating_checks(spec, observed)
+    assert all(c.status == "NOT_APPLICABLE" for c in checks if c.id.startswith("capacitor-series/"))
+    source = series_netlist()
+    branched = source.model_copy(update={"nets": {**source.nets, "MID": ("C1.2", "C2.1", "R1.1")}})
+    checks = component_voltage_rating_checks(spec, branched)
+    assert all(c.status == "NOT_APPLICABLE" for c in checks if c.id.startswith("capacitor-series/"))
+    group = spec.series_sharing[0]
+    with pytest.raises(ValidationError, match="ordered net chain"):
+        type(spec).model_validate(
+            {
+                **spec.model_dump(),
+                "series_sharing": (
+                    group.model_copy(update={"members": tuple(reversed(group.members))}),
+                ),
+            }
+        )
+    with pytest.raises(ValidationError, match="Minimum capacitance"):
+        SeriesCapacitorMember(
+            requirement_id="upper",
+            minimum_capacitance_f=2,
+            maximum_capacitance_f=1,
+            basis="Synthetic",
+        )

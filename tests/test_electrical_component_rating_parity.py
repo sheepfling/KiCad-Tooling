@@ -11,6 +11,7 @@ from kicad_tooling.hwrepo.mosfet_stress_models import (
     MosfetVoltageInterval,
 )
 from tests.electrical_parity_support import parity_harness  # noqa: F401
+from tests.test_capacitor_series_sharing import series_netlist, series_spec
 from tests.test_component_charging_envelope import charging
 from tests.test_component_constant_power_hold_up import constant_power
 from tests.test_component_hold_up import hold_up
@@ -167,6 +168,27 @@ def test_constant_power_hold_up_matches_cli_and_mcp(parity) -> None:
             assert code == (0 if expected == "PASS" else 1)
             assert (
                 next(c for c in report.checks if c.id.endswith("/constant-power-hold-up")).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
+def test_series_capacitor_sharing_matches_cli_and_mcp(parity) -> None:
+    async def run():
+        parity.configured()
+        for voltage, expected in ((19.2, "PASS"), (24, "FAIL")):
+            parity.install_netlist_contract(
+                series_netlist(), {"component_voltage_ratings": series_spec(voltage)}
+            )
+            report, _, code = await parity.analyze_electrical(
+                f"series-capacitor-{expected.lower()}"
+            )
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(
+                    c for c in report.checks if c.id == "capacitor-series/stack/upper/voltage"
+                ).status
                 == expected
             )
 

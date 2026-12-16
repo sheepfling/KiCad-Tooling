@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .capacitor_series_models import SeriesCapacitorSharing
 from .capacitor_symbols import is_capacitor_symbol
 from .component_charging_models import (
     CapacitorChargingEnvelope,
@@ -134,6 +135,7 @@ class ComponentVoltageRatingAnalysis(StrictModel):
     mode: Literal["required"] = "required"
     basis: NonEmptyText
     requirements: Annotated[tuple[ComponentVoltageRatingRequirement, ...], Field(min_length=1)]
+    series_sharing: tuple[SeriesCapacitorSharing, ...] = ()
 
     @model_validator(mode="after")
     def unique_parts(self) -> ComponentVoltageRatingAnalysis:
@@ -141,6 +143,9 @@ class ComponentVoltageRatingAnalysis(StrictModel):
             raise ValueError("Component voltage-rating requirement IDs must be unique")
         if len({item.reference.casefold() for item in self.requirements}) != len(self.requirements):
             raise ValueError("Each component may have one voltage-rating requirement")
+        from .capacitor_series_topology import validate_series_sharing
+
+        validate_series_sharing(self.requirements, self.series_sharing)
         return self
 
 

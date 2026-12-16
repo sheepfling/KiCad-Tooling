@@ -1,0 +1,65 @@
+"""Bound individual capacitor voltage in an ideal series stack."""
+
+from math import isfinite
+
+from .component_rating_models import ComponentVoltageRatingAnalysis
+from .electrical_report_models import ElectricalCheck
+from .netlist_contract_models import NetlistContract
+from .rating_utilization import exact_measure
+
+
+def series_sharing_checks(
+    spec: ComponentVoltageRatingAnalysis, verified: set[str], observed: NetlistContract
+) -> tuple[ElectricalCheck, ...]:
+    """Use worst-case inverse capacitance ratios for each series member."""
+    by_id = {item.id.casefold(): item for item in spec.requirements}
+    checks: list[ElectricalCheck] = []
+    for group in spec.series_sharing:
+        unbranched = True
+        for left, right in zip(group.members, group.members[1:], strict=False):
+            first = by_id[left.requirement_id.casefold()]
+            second = by_id[right.requirement_id.casefold()]
+            actual = {pin.casefold() for pin in observed.nets.get(first.nets[1], ())}
+            expected = {first.pins[1].casefold(), second.pins[0].casefold()}
+            unbranched = unbranched and actual == expected
+        for member in group.members:
+            check_id = f"capacitor-series/{group.id}/{member.requirement_id}/voltage"
+            if not unbranched or any(
+                item.requirement_id.casefold() not in verified for item in group.members
+            ):
+                checks.append(
+                    ElectricalCheck(
+                        id=check_id,
+                        status="NOT_APPLICABLE",
+                        detail="Series sharing requires matching native members and unbranched intermediate nets.",
+                    )
+                )
+                continue
+            inverse = 1 / exact_measure(member.minimum_capacitance_f)
+            others = sum(
+                1 / exact_measure(item.maximum_capacitance_f)
+                for item in group.members
+                if item.requirement_id.casefold() != member.requirement_id.casefold()
+            )
+            stress = exact_measure(group.maximum_stack_voltage_v) * inverse / (inverse + others)
+            rating = by_id[member.requirement_id.casefold()]
+            allowance = exact_measure(
+                rating.derated_allowable_voltage_v or rating.rated_working_voltage_v
+            ) * exact_measure(rating.maximum_utilization_fraction)
+            try:
+                display = float(stress)
+            except OverflowError:
+                display = float("inf")
+            checks.append(
+                ElectricalCheck(
+                    id=check_id,
+                    status="PASS" if stress <= allowance else "FAIL",
+                    detail=(
+                        f"Ideal capacitive sharing bounds {rating.reference} at {display:.6g} V "
+                        f"against its reviewed voltage limit. Member basis: {member.basis}. Stack basis: {group.basis}."
+                    ),
+                    observed=display if isfinite(display) else None,
+                    unit="V",
+                )
+            )
+    return tuple(checks)

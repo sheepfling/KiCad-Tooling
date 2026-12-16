@@ -8723,6 +8723,13 @@ duration with usable capacitor energy times minimum conversion efficiency
 divided by maximum load power. The model uses the difference of squared
 voltage thresholds. It excludes ESR, leakage and converter dropout effects.
 The final voltage must be positive for a finite constant-power load current.
+An optional `series_sharing` group on the voltage analysis references an
+ordered chain of capacitor requirement IDs and gives each member's effective
+capacitance bounds and basis. The ideal capacitive calculation checks each
+worst-case voltage against its reviewed working limit and utilization. Native
+intermediate nets must contain only the two adjacent capacitor pins. This
+assumes an initially uncharged ideal series stack and no midpoint loads.
+Leakage, balancing resistors and DC steady-state sharing require separate review.
 
 ```json
 {

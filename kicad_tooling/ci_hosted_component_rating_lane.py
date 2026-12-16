@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .ci_hosted_capacitor_series import verify_capacitor_series
 from .ci_hosted_component_power_rating_fixture import verify_component_power_rating_fixture
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_component_voltage_rating_fixture import verify_component_voltage_rating_fixture
@@ -54,6 +55,11 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
             'actual="$(kicad-cli version)"\n',
             'printf "kicad_version=%s\\n" "$actual"\n',
             f'test "$actual" = "{config.kicad_version}"\n',
+            (
+                "for run in first repeat; do kicad-cli sch export netlist "
+                '--format kicadxml --output "/output/series.${run}.netlist.xml" '
+                '"/fixtures/series-control.kicad_sch"; done\n'
+            ),
             (
                 "for run in first repeat; do kicad-cli sch export netlist "
                 '--format kicadxml --output "/output/rating.${run}.netlist.xml" '
@@ -177,6 +183,7 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
         output=output,
     )
     verify_component_voltage_rating_fixture(context, log)
+    verify_capacitor_series(context, log)
     verify_component_power_rating_fixture(context, log)
     verify_connector_contact_rating_fixture(context, log)
     verify_mosfet_stress_fixture(context, log)
