@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .casefold_mapping_lookup import casefolded_unique_index
+from .component_pulse_budget import component_pulse_checks
 from .component_rating_models import ComponentPowerRatingAnalysis
 from .component_resistive_stress import resistive_stress_check
 from .component_thermal_budget import component_thermal_check
@@ -150,4 +151,5 @@ def component_power_rating_checks(
         resistive = resistive_stress_check(requirement, base, identity_ok and pins_ok)
         if resistive is not None:
             checks.append(resistive)
+        checks.extend(component_pulse_checks(requirement, base, identity_ok and pins_ok))
     return tuple(checks)

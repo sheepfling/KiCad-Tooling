@@ -28809,6 +28809,13 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-628 — Compare reviewed rectangular pulse limits
+
+Add optional pulse duration, peak power and energy comparisons to exact-part
+power requirements. Reject out-of-scope durations and leave the other pulse
+comparisons unassessed in that case. Synthetic, native and CLI/MCP controls
+exercise the limits. Waveform and repetition applicability require review.
+
 ## LINT-627 — Check resistive dissipation envelope consistency
 
 Compare reviewed RMS current squared times maximum resistance against the

@@ -8754,6 +8754,13 @@ tolerance and temperature in the resistance review where applicable. This
 conservative comparison covers resistive dissipation for the stated RMS
 current and resistance model. It does not establish pulse-energy capability.
 
+An optional `pulse_budget` supplies maximum pulse power and duration, the
+reviewed rating duration, allowable pulse power and energy, and rating and
+pulse bases. The checks compare duration, peak power and rectangular pulse
+energy with the stated limits. Power and energy are left unassessed when the
+duration exceeds the rated duration. The project must establish applicability
+to the waveform, repetition rate, temperature and mounting conditions.
+
 The project owns the accuracy of rated and allowable power, temperature
 conditions, derating basis, and worst-case dissipation calculation. The
 analyzer does not derive power from rail names, net topology, current, duty
