@@ -105,6 +105,10 @@ def parity_design_lint_policy(policy: DesignLintPolicy) -> DesignLintPolicy:
         "pcb.schematic_pcb_dnp_mismatch",
         "pcb.schematic_pcb_value_mismatch",
         "pcb.schematic_pcb_pad_net_mismatch",
+        "schematic.duplicate_value_property_conflict",
+        "schematic.duplicate_footprint_property_conflict",
+        "schematic.duplicate_datasheet_property_conflict",
+        "schematic.duplicate_description_property_conflict",
     )
     overrides = {item.rule_id: item for item in policy.rules}
     inventory_override = overrides.get("pcb.schematic_component_inventory")
@@ -117,7 +121,7 @@ def parity_design_lint_policy(policy: DesignLintPolicy) -> DesignLintPolicy:
                 DesignLintRuleOverride(
                     rule_id=rule_id,
                     mode="off",
-                    reason="Synthetic parity fixture has no native PCB inventory snapshot evidence",
+                    reason="Synthetic parity fixture has no native PCB or schematic snapshot evidence",
                 )
             )
     return policy.model_copy(update={"rules": (*policy.rules, *additions)})

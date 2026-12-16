@@ -426,7 +426,11 @@ def return_positive_rail_case_contracts() -> dict[str, NetlistContract]:
     fault_nets["GND"] = tuple(pin for pin in control.nets["GND"] if not pin.startswith("J1."))
     fault_nets["+5V"] = ("J1.1", "J1.2")
     fault = control.model_copy(update={"nets": fault_nets})
+    vmot_nets = {name: pins for name, pins in fault_nets.items() if name != "+5V"}
+    vmot_nets["VMOT"] = ("J1.1", "J1.2")
     return {
         "return-positive-rail-fault": fault,
         "return-positive-rail-control": control,
+        "return-vmot-positive-rail-fault": fault.model_copy(update={"nets": vmot_nets}),
+        "return-vmot-positive-rail-control": control,
     }

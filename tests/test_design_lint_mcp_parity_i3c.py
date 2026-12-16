@@ -14,8 +14,14 @@ pytestmark = [
 
 from mcp import Client
 
+from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.mcp_server import create_server
-from kicad_tooling.hwrepo.models import DesignLintReport
+from kicad_tooling.hwrepo.models import (
+    DesignLintPolicy,
+    DesignLintReport,
+    DesignLintRuleOverride,
+    ProjectTestContract,
+)
 from tests.component_peer_power_assignment_support import peer_pin_netlist_xml
 from tests.i3c_peer_reference_support import i3c_peer_netlist
 from tests.mcp_parity_support import McpParityHarness, run_mcp_parity
@@ -23,6 +29,28 @@ from tests.mcp_parity_support import McpParityHarness, run_mcp_parity
 
 class _DesignLintMcpParityI3cCases(McpParityHarness):
     async def _case_test_i3c_peer_reference_cli_mcp_parity(self) -> None:
+        contract_path = self.island / "tests/contract.json"
+        contract = read_model(contract_path, ProjectTestContract)
+        policy = contract.design_lint or DesignLintPolicy()
+        write_model(
+            contract_path,
+            contract.model_copy(
+                update={
+                    "design_lint": policy.model_copy(
+                        update={
+                            "rules": (
+                                *policy.rules,
+                                DesignLintRuleOverride(
+                                    rule_id="component.unconnected_shield_pin",
+                                    mode="off",
+                                    reason="Synthetic I3C reference parity fixture leaves shield pins unassigned",
+                                ),
+                            ),
+                        }
+                    )
+                }
+            ),
+        )
         native = self.native_evidence()
         netlist_path = native.parent / "netlist.xml"
 

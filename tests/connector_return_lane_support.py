@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from kicad_tooling import ci_hosted_connector_return_context as connector_return_context
+from kicad_tooling import ci_hosted_connector_return_lane as connector_return_lane
 from kicad_tooling.ci_hosted import HostedLog, connector_return_lint_fixture_lane
 from kicad_tooling.hwrepo.models import CommandEvidence, NetlistContract
 from tests.connector_return_fixture_support import connector_return_fixture_contracts
@@ -23,6 +24,30 @@ def connector_return_fixture_results(
     image = "fixture.invalid/kicad@sha256:" + "a" * 64
     config = SimpleNamespace(image=image, kicad_version="10.0.0")
     observed = connector_return_fixture_contracts()
+    sources = connector_return_context.connector_return_fixture_sources
+    monkeypatch.setattr(
+        connector_return_context,
+        "connector_return_fixture_sources",
+        lambda root: {case: path for case, path in sources(root).items() if case in observed},
+    )
+    # Native-only checks have separate pinned export tests.
+    for name in (
+        "verify_footprint_alias_named_passive_divergence",
+        "verify_unanchored_named_signal_all_open",
+        "verify_footprint_alias_named_power_input_all_open",
+        "verify_footprint_alias_named_power_output_all_open",
+        "verify_footprint_alias_named_power_input_divergence",
+        "verify_footprint_alias_named_signal_all_open",
+        "verify_footprint_alias_named_signal_divergence",
+        "verify_footprint_alias_named_signal_mode_dependent_open",
+        "verify_footprint_alias_named_passive_open",
+        "verify_unanchored_named_passive_divergence",
+        "verify_footprint_alias_named_return_divergence",
+        "verify_footprint_alias_peer_metadata_divergence",
+        "verify_footprint_alias_peer_missing_metadata_open_outlier",
+        "verify_footprint_alias_named_power_output_divergence",
+    ):
+        monkeypatch.setattr(connector_return_lane, name, lambda _context: {})
 
     def fake_run_command(
         command_root: Path, argv: tuple[str, ...], timeout: int

@@ -60,6 +60,11 @@ _NATIVE_ONLY_CONNECTOR_CASES = frozenset(
         "generic-power-output-open-outlier-fault",
         "generic-power-output-open-outlier-unanchored-control",
         "generic-power-output-open-outlier-unanchored-fault",
+        "mapped-cross-return",
+        "mapped-cross-supply",
+        "mapped-named-power-open",
+        "mapped-named-return-split",
+        "mapped-named-supply-split",
         "peer-function-metadata-control",
         "peer-function-metadata-fault",
         "peer-pin-inventory-variance-control",
@@ -68,8 +73,6 @@ _NATIVE_ONLY_CONNECTOR_CASES = frozenset(
         "peer-pin-metadata-open-part-id-fault",
         "peer-pin-metadata-open-without-anchor-control",
         "peer-pin-metadata-open-without-anchor-fault",
-        "return-vmot-positive-rail-control",
-        "return-vmot-positive-rail-fault",
         "unconnected-component-shield-pin-fault",
     }
 )

@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 335 rules are implemented with synthetic regression coverage.
+The following 339 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 335 active rules.
+The catalog currently contains 339 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -764,6 +764,10 @@ skipped under prerelease policy.
 - `pcb.solder_mask_web_minimum_underconfigured`
 - `pcb.silkscreen_text_height_minimum_underconfigured`
 - `pcb.silkscreen_text_thickness_minimum_underconfigured`
+- `connector.mapped_cross_supply_domain_split`
+- `connector.mapped_cross_return_domain_split`
+- `connector.mapped_return_contacts_split_nets`
+- `connector.mapped_supply_contacts_split_nets`
 
 This baseline catches suspicious connector symmetry and missing named pins,
 plus narrow netlist patterns for I2C, SPI, USB-C, and CAN. It does not know that
@@ -4685,7 +4689,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 335 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 339 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and

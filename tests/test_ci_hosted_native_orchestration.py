@@ -81,6 +81,7 @@ def test_native_lane_cannot_pass_when_declared_electrical_fails(tmp_path: Path) 
             patch.multiple(
                 "kicad_tooling.ci_hosted",
                 pcb_signal_path_drc_fixture_lane=DEFAULT,
+                pcb_reference_plane_transition_fixture_lane=DEFAULT,
                 component_peer_power_assignment_fixture_lane=DEFAULT,
                 component_peer_power_input_fixture_lane=DEFAULT,
                 component_peer_signal_input_fixture_lane=DEFAULT,

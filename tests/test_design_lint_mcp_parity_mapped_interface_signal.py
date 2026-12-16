@@ -127,6 +127,14 @@ def test_mapped_interface_signal_review_cli_mcp_parity(tmp_path: Path) -> None:
                 mode="off",
                 reason="Synthetic fixture isolates mapped signal assignment behavior",
             ),
+            *(
+                DesignLintRuleOverride(
+                    rule_id=f"schematic.duplicate_{field}_property_conflict",
+                    mode="off",
+                    reason="Synthetic parity fixture has no schematic snapshot",
+                )
+                for field in ("value", "footprint", "datasheet", "description")
+            ),
         )
     )
     root, native = synthetic_design_lint_project(tmp_path, parity_design_lint_policy(policy))

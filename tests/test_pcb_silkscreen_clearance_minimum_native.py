@@ -22,7 +22,7 @@ pytestmark = [
     pytest.mark.slow,
     pytest.mark.design_lint_rule(rule_id=RULE_ID),
     pytest.mark.skipif(
-        os.environ.get(NATIVE_FIXTURE) != "1",
+        os.environ.get("KICAD_RUN_NATIVE_PCB_SILKSCREEN_CLEARANCE_MINIMUM_FIXTURES") != "1",
         reason="native silkscreen-clearance rules run in the digest-pinned acceptance lane",
     ),
 ]

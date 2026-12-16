@@ -69,7 +69,7 @@ def test_mismatched_pin_metadata_with_split_assignment_is_reviewed() -> None:
     assert finding.evidence["common_anchor_pin_numbers"] == ("1",)
     assert "does not infer that the nets should connect" in finding.message
 
-    assert report.schema_version == "10"
+    assert report.schema_version == "12"
     coverage = report.connector_peer_pin_coverage
     assert coverage is not None
     alias = coverage.footprint_alias_coverage
@@ -314,6 +314,13 @@ def test_metadata_divergence_matches_cli_and_mcp(tmp_path: Path) -> None:
         ("pcb.schematic_pcb_value_mismatch", "Synthetic parity project has no PCB snapshot."),
         ("pcb.schematic_pcb_pad_net_mismatch", "Synthetic parity project has no PCB snapshot."),
         ("protection.unreviewed_interface_pin", "Synthetic fixture isolates peer review."),
+        *(
+            (
+                f"schematic.duplicate_{field}_property_conflict",
+                "Synthetic fixture has no schematic snapshot.",
+            )
+            for field in ("value", "footprint", "datasheet", "description")
+        ),
     )
     policy = DesignLintPolicy(
         rules=(
@@ -391,5 +398,7 @@ def test_metadata_divergence_matches_cli_and_mcp(tmp_path: Path) -> None:
         mcp_report = asyncio.run(inspect_mcp())
 
         assert semantic_design_lint_report(cli_report) == semantic_design_lint_report(mcp_report)
-        assert cli_report.status == expected_status
+        assert cli_report.status == expected_status, [
+            (item.rule_id, item.subject) for item in cli_report.findings
+        ]
         assert sum(item.rule_id == RULE_ID for item in cli_report.findings) == expected_count
