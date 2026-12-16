@@ -114,6 +114,8 @@ class _DesignLintMcpParityCrystalCases(McpParityHarness):
                             "load_capacitors": caps,
                             "expected_oscillator_part_id": "SYNTHETIC-U1",
                             "expected_resonator_part_id": "SYNTHETIC-Y1",
+                            "expected_oscillator_input_function": "XTAL_IN",
+                            "expected_oscillator_output_function": "XTAL_OUT",
                             "minimum_target_load_pf": 9,
                             "maximum_target_load_pf": 13,
                         }

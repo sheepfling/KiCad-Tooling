@@ -4011,6 +4011,9 @@ to the corresponding oscillator node. Omit both to allow either assignment.
 Optional `expected_oscillator_part_id`, `expected_resonator_part_id` and each
 capacitor's `expected_part_id` bind exact native `PART_ID` fields. Missing or
 changed IDs make coverage incomplete when configured.
+Optional `expected_oscillator_input_function` and
+`expected_oscillator_output_function` bind both native pin-function names.
+Missing or changed functions reopen coverage for review.
 
 Crystal checks require an explicit project-owned `design_lint.crystal_network_map`.
 The map names each oscillator and resonator value, symbol, footprint, and

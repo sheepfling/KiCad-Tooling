@@ -27,7 +27,13 @@ def test_crystal_nodes_reach_project_gates(tmp_path, gate) -> None:
     contract = read_model(path, ProjectTestContract)
     mapping = node_map()
     (network,) = mapping.networks
-    network = network.model_copy(update={"expected_oscillator_part_id": "SYNTHETIC-U1"})
+    network = network.model_copy(
+        update={
+            "expected_oscillator_part_id": "SYNTHETIC-U1",
+            "expected_oscillator_input_function": "XTAL_IN",
+            "expected_oscillator_output_function": "XTAL_OUT",
+        }
+    )
     mapping = mapping.model_copy(update={"networks": (network,)})
     policy = (contract.design_lint or DesignLintPolicy()).model_copy(
         update={"crystal_network_map": mapping}
@@ -53,4 +59,5 @@ def test_crystal_nodes_reach_project_gates(tmp_path, gate) -> None:
     assert finding.evidence["capacitor_oscillator_nodes"] == ("C1=input", "C2=output")
     assert finding.evidence["expected_part_ids"] == ("U1=SYNTHETIC-U1",)
     assert finding.evidence["observed_part_ids"] == ("U1=unknown",)
+    assert finding.evidence["observed_oscillator_functions"] == ("U1.1=unknown", "U1.2=unknown")
     assert report.crystal_network_coverage.netlist_sha256 == report.netlist_sha256

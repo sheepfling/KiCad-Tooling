@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-656 — Bind crystal oscillator pin functions
+
+Optional paired input/output function names bind native oscillator symbol
+metadata. Changed or missing names reopen review. Synthetic, native, project
+and CLI/MCP checks cover the comparison. The names do not establish oscillator
+startup or electrical suitability.
+
 ## LINT-655 — Bind crystal network part identities
 
 Optional exact part IDs for the oscillator, resonator and load capacitors

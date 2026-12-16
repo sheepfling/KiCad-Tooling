@@ -84,6 +84,22 @@ def _entry(
     for reference, value, symbol, footprint, part_id in components:
         issues.extend(_check_identity(observed, reference, value, symbol, footprint, part_id))
 
+    expected_functions = {
+        pin: function
+        for pin, function in (
+            (requirement.oscillator_input_pin, requirement.expected_oscillator_input_function),
+            (requirement.oscillator_output_pin, requirement.expected_oscillator_output_function),
+        )
+        if function is not None
+    }
+    observed_functions: dict[str, str] = {}
+    for pin, expected in expected_functions.items():
+        actual = _lookup(observed.pin_functions, pin)
+        if actual is not None:
+            observed_functions[pin] = actual
+        if actual != expected:
+            issues.append(f"{pin} function is {actual or '<unknown>'}; expected {expected}")
+
     fitted = {reference.casefold() for reference in observed.dnp_components}
     not_fitted = sorted(reference for reference, *_ in components if reference.casefold() in fitted)
     if not_fitted:
@@ -295,6 +311,8 @@ def _entry(
             and (component := _lookup(observed.components, reference)) is not None
             and component.part_id is not None
         },
+        expected_oscillator_functions=expected_functions,
+        observed_oscillator_functions=observed_functions,
         calculated_minimum_load_pf=(
             None if calculated_minimum is None else float(calculated_minimum)
         ),

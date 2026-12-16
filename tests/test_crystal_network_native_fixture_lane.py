@@ -32,9 +32,9 @@ FIXTURES = MappingProxyType(
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
-        "control": "ae93de0e36b1ca7a29d67cb51015366c5d7279d84917a4e13e96f8ac1ce9d1f7",
-        "value-fault": "e808d65b93d9f7fcda42ded9eda8e11c70819d2169519b92b960553f5e4f042a",
-        "node-fault": "e4bdbc8f732a915f6d7fce3a3eee3cb3f8c6df8bc2cc2aee015f86d6f8344bcf",
+        "control": "464c0f6bb339045a2fe3ed4aab486d21413f11feb2ea4eabf3e8c88812dd7411",
+        "value-fault": "88b5b65a69a379418ac5f8913b5e049293776e94b96c064a03db38d5dc29d007",
+        "node-fault": "46d85dfb093de017acf86b0dd6cf3fd91f4414b0ddafd7cc2792724492bf55b4",
     }
 )
 EXPECTED_SUBJECTS = MappingProxyType(
@@ -72,6 +72,8 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
         update={
             "expected_oscillator_part_id": "SYNTHETIC-U1",
             "expected_resonator_part_id": "SYNTHETIC-Y1",
+            "expected_oscillator_input_function": "XTAL_IN",
+            "expected_oscillator_output_function": "XTAL_OUT",
             "load_capacitors": (
                 first.model_copy(
                     update={"oscillator_node": "input", "expected_part_id": "SYNTHETIC-C1"}
@@ -132,6 +134,7 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
     assert control.status == "COMPLETE"
     assert control.netlist_sha256 == reports["control"].netlist_sha256
     entry = control.entries[0]
+    assert entry.observed_oscillator_functions == {"U1.1": "XTAL_IN", "U1.2": "XTAL_OUT"}
     assert (
         entry.observed_part_ids
         == entry.expected_part_ids

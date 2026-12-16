@@ -61,6 +61,8 @@ class CrystalNetworkRequirement(StrictModel):
     expected_oscillator_part_id: Identifier | None = None
     oscillator_input_pin: Reference
     oscillator_output_pin: Reference
+    expected_oscillator_input_function: NonEmptyText | None = None
+    expected_oscillator_output_function: NonEmptyText | None = None
     resonator_reference: Identifier
     expected_resonator_value: NonEmptyText
     expected_resonator_symbol: NonEmptyText
@@ -80,6 +82,10 @@ class CrystalNetworkRequirement(StrictModel):
 
     @model_validator(mode="after")
     def unique_roles_and_ordered_ranges(self) -> CrystalNetworkRequirement:
+        if (self.expected_oscillator_input_function is None) != (
+            self.expected_oscillator_output_function is None
+        ):
+            raise ValueError("Crystal oscillator functions must be supplied together")
         if self.oscillator_reference.casefold() == self.resonator_reference.casefold():
             raise ValueError("Crystal oscillator and resonator references must differ")
         if self.oscillator_input_pin.casefold() == self.oscillator_output_pin.casefold():
@@ -181,6 +187,8 @@ class CrystalNetworkCoverageEntry(StrictModel):
     )
     expected_part_ids: Mapping[Identifier, Identifier] = Field(default_factory=dict)
     observed_part_ids: Mapping[Identifier, Identifier] = Field(default_factory=dict)
+    expected_oscillator_functions: Mapping[Reference, NonEmptyText] = Field(default_factory=dict)
+    observed_oscillator_functions: Mapping[Reference, NonEmptyText] = Field(default_factory=dict)
     issues: tuple[NonEmptyText, ...] = ()
 
 

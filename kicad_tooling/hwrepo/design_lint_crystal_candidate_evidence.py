@@ -64,6 +64,15 @@ def project_crystal_network_evidence(
         "basis": (entry.basis,),
         "issues": entry.issues,
     }
+    if entry.expected_oscillator_functions:
+        evidence["expected_oscillator_functions"] = tuple(
+            f"{pin}={function}"
+            for pin, function in sorted(entry.expected_oscillator_functions.items())
+        )
+        evidence["observed_oscillator_functions"] = tuple(
+            f"{pin}={entry.observed_oscillator_functions.get(pin, 'unknown')}"
+            for pin in sorted(entry.expected_oscillator_functions)
+        )
     if entry.expected_part_ids:
         evidence["expected_part_ids"] = tuple(
             f"{ref}={part}" for ref, part in sorted(entry.expected_part_ids.items())
