@@ -28714,7 +28714,13 @@ acceptance threads while new lint features proceed:
   and disable unrelated schematic-property scans whose exact tool version is
   outside the fixture boundary. All three mapped power/sequence parity cases
   pass; no lint predicate changed.
-- **Hosted acceptance:** Pending after the gate commit is tagged and pushed.
+- **Hosted acceptance:** Tag `v0.5.3rc1400` passed GitHub Actions run **#1876**
+  (`49706700506`). The annotated tag resolved to this rule and required native
+  fixture; the focused pytest gate passed with
+  `KICAD_RUN_NATIVE_POWER_SEQUENCE_FIXTURES=1`. Hosted Ruff, Rumdl, `mdrepo`,
+  Pyright, Windows type checks, wheel/sdist builds, installed-wheel checks,
+  and external/adapted public-project verification all passed. The separate
+  release-package and preview jobs were skipped under prerelease policy.
 - **Selection:** Set `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout.
   Set `KICAD_RUN_NATIVE_POWER_SEQUENCE_FIXTURES=1` for the native lane and use:
 
