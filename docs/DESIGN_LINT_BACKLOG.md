@@ -28809,6 +28809,12 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-617 — Exercise reverse-voltage limits with native evidence
+
+The pinned component-rating fixture checks inclusive reverse stress and an
+exceeded allowance against the same exported part and pin assignments on both
+supported KiCad versions. Native receipts retain the reviewed values and result.
+
 ## LINT-616 — Compare authored component reverse-voltage stress
 
 Extend exact-part voltage requirements with an optional nonnegative reverse

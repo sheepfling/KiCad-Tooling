@@ -89,6 +89,8 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             "component-voltage-rating-fixture/native-export",
             "component-voltage-rating-fixture/control",
             "component-voltage-rating-fixture/over-limit-fault",
+            "component-voltage-rating-fixture/reverse-control",
+            "component-voltage-rating-fixture/reverse-fault",
         }
         native = results["component-voltage-rating-fixture/native-export"]
         assert native["status"] == "PASS"
@@ -102,6 +104,13 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
         assert native["native_erc_error_types"] == "none"
         normalized_hashes[project] = native["normalized_netlist_sha256"]
         assert results["component-voltage-rating-fixture/control"]["utilization_status"] == "PASS"
+        for case, expected in (("reverse-control", "PASS"), ("reverse-fault", "FAIL")):
+            row = results[f"component-voltage-rating-fixture/{case}"]
+            assert row["reverse_status"] == expected
+            assert row["normalized_netlist_sha256"] == native["normalized_netlist_sha256"]
+            assert row["fixture_sha256"] == expected_fixture_sha256
+            assert row["kicad_version"] == version
+            assert row["image"] == expected_images[project]
         assert (
             results["component-voltage-rating-fixture/over-limit-fault"]["utilization_status"]
             == "FAIL"

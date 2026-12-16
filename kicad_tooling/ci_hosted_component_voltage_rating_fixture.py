@@ -160,6 +160,49 @@ def verify_component_voltage_rating_fixture(
         raise ValueError("Native component voltage-rating control did not pass")
     if fault_status != "FAIL" or len(fault_open) != 1:
         raise ValueError("Native over-utilization fault was not detected")
+    for case, stress, expected in (
+        ("reverse-control", 0.1, "PASS"),
+        ("reverse-fault", 0.2, "FAIL"),
+    ):
+        requirement = ComponentVoltageRatingRequirement(
+            id="reverse-control",
+            reference="C1",
+            expected_symbol="Device:C",
+            expected_footprint="Synthetic:0603",
+            expected_part_id="CAP-0603-16V",
+            pins=("C1.1", "C1.2"),
+            nets=("VLOAD", "GND"),
+            rated_working_voltage_v=24.0,
+            maximum_expected_voltage_v=15.0,
+            maximum_utilization_fraction=0.8,
+            rating_source="Synthetic datasheet",
+            rating_conditions="Synthetic conditions",
+            stress_basis="Synthetic forward envelope",
+            maximum_expected_reverse_voltage_v=stress,
+            allowable_reverse_voltage_v=0.1,
+            reverse_voltage_basis="Synthetic reverse envelope",
+        )
+        checks = component_voltage_rating_checks(
+            ComponentVoltageRatingAnalysis(
+                basis="Synthetic reverse review", requirements=(requirement,)
+            ),
+            observed,
+        )
+        reverse = next(item for item in checks if item.id.endswith("/reverse-voltage"))
+        if reverse.status != expected:
+            raise ValueError("Native reverse-voltage limit did not match the expected result")
+        log.event(
+            f"component-voltage-rating-fixture/{case}",
+            "PASS",
+            project=project,
+            kicad_version=config.kicad_version,
+            image=pinned,
+            fixture_sha256=fixture_sha256,
+            normalized_netlist_sha256=normalized_hashes["first"],
+            reverse_stress_v=stress,
+            reverse_allowance_v=0.1,
+            reverse_status=reverse.status,
+        )
     log.event(
         "component-voltage-rating-fixture/native-export",
         "PASS",
