@@ -80,3 +80,26 @@ def test_input_capacitor_requires_a_separate_acquisition_model(
         assert entry.calculated_acquisition_required_ns is None
         finding = next(item for item in report.findings if item.rule_id == RULE_ID)
         assert finding.evidence["unmodeled_input_capacitors"] == ("C1",)
+
+
+@pytest.mark.parametrize("inventory", (None, ("1",), ("1", "2", "3")))
+def test_native_tap_assignment_blocks_even_with_incomplete_capacitor_inventory(
+    inventory: tuple[str, ...] | None,
+) -> None:
+    from kicad_tooling.hwrepo.netlist_pin_assignments import netlist_pin_net_index
+    from kicad_tooling.hwrepo.signal_divider_capacitors import unmodeled_divider_capacitors
+
+    observed = signal_divider_netlist()
+    observed = observed.model_copy(
+        update={
+            "component_symbols": {**observed.component_symbols, "C1": "Device:C"},
+            "component_pin_numbers": {
+                **observed.component_pin_numbers,
+                **({} if inventory is None else {"C1": inventory}),
+            },
+            "nets": {**observed.nets, "ADC_IN": (*observed.nets["ADC_IN"], "C1.1")},
+        }
+    )
+    assert unmodeled_divider_capacitors("ADC_IN", observed, netlist_pin_net_index(observed)) == (
+        "C1",
+    )
