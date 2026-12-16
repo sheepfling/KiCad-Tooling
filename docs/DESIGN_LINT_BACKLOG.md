@@ -28707,7 +28707,12 @@ acceptance threads while new lint features proceed:
   focused slice. Ruff and format, Rumdl, `mdrepo`, JSON parsing, and
   `git diff --check` passed. The new regression module is 244 lines; the
   catalog-fixture suite remains below its 500-line review limit at 489 lines.
-- **Hosted acceptance:** Pending the tagged focused run.
+- **Hosted acceptance:** Tag `v0.5.3rc1398` passed in GitHub Actions run
+  **#1874** (`49698958777`). Tag-scope resolution, the focused pytest gate,
+  scoped Pyright, Windows type checks, wheel and sdist builds, installed-wheel
+  checks, and external/adapted public-template verification all passed. The
+  configured native fixture lane was enabled; package and preview jobs were
+  skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="power.ic_decoupling_below_project_minimum")`
   with `design_lint`, `component_lint`, and `power_lint`. Set
