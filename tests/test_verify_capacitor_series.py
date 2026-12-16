@@ -16,7 +16,7 @@ from kicad_tooling.verify import verify
 from tests.electrical_contract_consistency_support import electrical_analysis_contract
 from tests.electrical_parity_support import contract_netlist_xml
 from tests.test_capacitor_dc_balancing import leakage_voltage_stack
-from tests.test_capacitor_series_sharing import series_netlist, series_spec
+from tests.test_capacitor_series_sharing import series_netlist, series_spec, single_short_stack
 from tests.test_verify_authored_pin_connectivity_gate import ELECTRICAL_PATH
 from tests.test_verify_authored_pin_connectivity_gate import (
     authored_return_project as authored_return_project_fixture,  # noqa: F401
@@ -40,6 +40,8 @@ pytestmark = [
         ("branch", "FAIL"),
         ("leakage-control", "PASS"),
         ("leakage-fault", "FAIL"),
+        ("short-control", "PASS"),
+        ("short-fault", "FAIL"),
     ),
 )
 def test_series_stack_reaches_electrical_gate(
@@ -53,6 +55,8 @@ def test_series_stack_reaches_electrical_gate(
     observed = series_netlist()
     if case in ("leakage-control", "leakage-fault"):
         spec, observed = leakage_voltage_stack(16.08 if case == "leakage-control" else 16.07)
+    if case.startswith("short-"):
+        spec, observed = single_short_stack(24 if case == "short-control" else 23)
     na = AnalysisNotApplicable(mode="not_applicable", reason="Outside synthetic stack review.")
     contract = electrical_analysis_contract(
         grounding=na,
@@ -106,7 +110,9 @@ def test_series_stack_reaches_electrical_gate(
         root / ELECTRICAL_PATH
     )
     check_id = (
-        "capacitor-series/stack/upper/leakage-adjusted-resistor-voltage"
+        "capacitor-series/stack/upper/single-short-voltage"
+        if case.startswith("short-")
+        else "capacitor-series/stack/upper/leakage-adjusted-resistor-voltage"
         if case.startswith("leakage-")
         else "capacitor-series/stack/topology"
         if case == "branch"
