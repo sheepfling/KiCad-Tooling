@@ -87,6 +87,11 @@ class CohortMeasurement(StrictModel):
 
     @model_validator(mode="after")
     def unique_units(self) -> "CohortMeasurement":
+        if self.run_identity is not None and (
+            self.baseline_revision != self.run_identity.baseline_commit
+            or self.candidate_revision != self.run_identity.candidate_commit
+        ):
+            raise ValueError("Measurement revisions must match the recorded run identity")
         for rows in (self.units, self.mutations):
             if len({row.id for row in rows}) != len(rows):
                 raise ValueError("Measurement row IDs must be unique within each evidence class")

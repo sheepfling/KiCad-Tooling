@@ -45,3 +45,16 @@ def test_source_commit_optional_for_synthetic_trials():
         baseline_commit="a" * 40, candidate_commit="b" * 40, sources=(_artifact(),)
     )
     assert identity.source_commit is None and identity.native is None
+
+
+def test_native_image_tag_must_agree_with_version():
+    data = {
+        "kicad_version": "10.0.5",
+        "image": "registry:5000/kicad:10.0.0@sha256:" + "b" * 64,
+        "exports": (_artifact(),),
+        "report_sha256": "c" * 64,
+    }
+    with pytest.raises(ValidationError, match="version tag"):
+        CohortNativeIdentity(**data)
+    data["image"] = "registry:5000/kicad@sha256:" + "b" * 64
+    assert CohortNativeIdentity(**data).kicad_version == "10.0.5"

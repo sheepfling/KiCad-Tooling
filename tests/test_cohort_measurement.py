@@ -147,3 +147,16 @@ def test_paired_mutations_distinguish_incremental_and_unavailable():
     assert paired["fault_baseline_only"] == 1
     assert paired["control_candidate_only_prompt"] == 1
     assert paired["unpaired"] == 1
+
+
+def test_measurement_revisions_must_match_run_identity():
+    identity = {
+        "baseline_commit": "a" * 40,
+        "candidate_commit": "b" * 40,
+        "sources": ({"id": "synthetic", "sha256": "c" * 64},),
+    }
+    data = _record().model_dump() | {"run_identity": identity}
+    with pytest.raises(ValidationError, match="revisions must match"):
+        CohortMeasurement.model_validate(data)
+    data.update(baseline_revision="a" * 40, candidate_revision="b" * 40)
+    assert CohortMeasurement.model_validate(data).run_identity is not None

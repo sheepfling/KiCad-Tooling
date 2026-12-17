@@ -27,6 +27,9 @@ class CohortNativeIdentity(StrictModel):
 
     @model_validator(mode="after")
     def unique_exports(self) -> "CohortNativeIdentity":
+        image_name = self.image.split("@", 1)[0].rsplit("/", 1)[-1]
+        if ":" in image_name and image_name.rsplit(":", 1)[1] != self.kicad_version:
+            raise ValueError("Native image version tag must match the recorded KiCad version")
         if not self.exports or len({item.id for item in self.exports}) != len(self.exports):
             raise ValueError("Native export IDs must be nonempty and unique")
         return self
