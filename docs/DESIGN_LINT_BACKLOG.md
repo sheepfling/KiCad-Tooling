@@ -30699,3 +30699,10 @@ Compare the authored startup pulse I²t with a reviewed minimum pre-arcing
 bound using a matched pulse duration, waveform and temperature basis.
 Equality fails the non-opening screen. Synthetic controls, replay and
 CLI/MCP parity cover the optional comparison.
+
+## LINT-733 — Bound fuse clearing time
+
+Compare reviewed maximum total clearing time with the protected circuit's
+allowable fault duration. Require the reviewed curve and interrupting scope
+to cover the fault range. Synthetic controls, replay and CLI/MCP parity
+cover the optional comparison.
