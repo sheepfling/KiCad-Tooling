@@ -31141,3 +31141,9 @@ matches the default. A no-connect pin may have a deliberate exception.
 Review explicitly ignored `unconnected_wire_endpoint` on the pinned versions.
 Native synthetic controls verify the default warning and its suppression.
 The separate unconnected-pin error can remain visible after suppression.
+
+## LINT-806 — Review ignored dangling labels
+
+Review explicitly ignored `label_dangling` on the pinned versions. A
+synthetic displaced label produces an Error that disappears under Ignore.
+Other native connectivity diagnostics remain independent.

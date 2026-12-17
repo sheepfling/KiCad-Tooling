@@ -124,9 +124,11 @@ def test_native_matrix_conflict_and_relaxation(tmp_path: Path, version: str, ima
     reason="requires pinned KiCad Docker images",
 )
 @pytest.mark.parametrize(("version", "image"), KICAD_10_NATIVE_TOOLCHAINS)
-@pytest.mark.parametrize("check", ["no_connect_connected", "unconnected_wire_endpoint"])
+@pytest.mark.parametrize(
+    "check", ["no_connect_connected", "unconnected_wire_endpoint", "label_dangling"]
+)
 @pytest.mark.design_lint_rule(rule_id="schematic.core_erc_check_ignored")
-def test_native_pin_and_wire_suppression(
+def test_native_pin_wire_and_label_suppression(
     tmp_path: Path, version: str, image: str, check: str
 ) -> None:
     assert {
@@ -140,11 +142,16 @@ def test_native_pin_and_wire_suppression(
     if check == "no_connect_connected":
         schematic = schematic.replace("(pin output line", "(pin no_connect line")
         expected = ["warning", "warning"]
-    else:
+    elif check == "unconnected_wire_endpoint":
         start = schematic.index('  (label "CAN1_RX"')
         end = schematic.index("  (wire ", start)
         schematic = schematic[:start] + schematic[end:]
         expected = ["warning"]
+    else:
+        original = '(label "CAN1_RX" (at 50.80 60.96 0)'
+        assert schematic.count(original) == 1
+        schematic = schematic.replace(original, '(label "CAN1_RX" (at 40.64 50.80 0)')
+        expected = ["error"]
     for case in ("default", "ignored"):
         directory = inputs / case
         directory.mkdir(parents=True)
