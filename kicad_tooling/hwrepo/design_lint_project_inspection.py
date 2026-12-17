@@ -20,6 +20,7 @@ from .design_lint_inspection_models import DesignLintInspectionRequest
 from .design_lint_pcb_coverage_policy import PcbMappedCoverageInputs
 from .design_lint_pcb_geometry_coverage_policy import PcbInputCoverageInputs
 from .design_lint_pcb_geometry_scan import scan_pcb_geometry
+from .design_lint_pcb_rule_collection import collect_pcb_rule_candidates
 from .design_lint_peer_evaluation import PeerDesignLintScanInputs
 from .design_lint_policy_models import DesignLintPolicy
 from .design_lint_project_contexts import (
@@ -47,74 +48,11 @@ from .native_netlist_evidence import (
 )
 from .native_project_validation_models import ValidationSummary
 from .native_summary_binding import validate_native_toolchain
-from .pcb_board_thickness_review import board_thickness_candidates
-from .pcb_clearance_minimum_review import clearance_minimum_candidates
-from .pcb_connection_width_minimum_review import connection_width_minimum_candidates
-from .pcb_copper_edge_clearance_minimum_review import copper_edge_clearance_minimum_candidates
-from .pcb_copper_hole_clearance_minimum_review import copper_hole_clearance_minimum_candidates
-from .pcb_copper_stack_review import copper_stack_candidates
-from .pcb_creepage_rule_review import creepage_rule_candidates
-from .pcb_drc_exclusion_review import source_bound_pcb_drc_exclusion_candidates
-from .pcb_drc_global_severity_review import (
-    downgraded_electrical_drc_check_candidates,
-    downgraded_miscellaneous_drc_check_candidates,
-    downgraded_signal_integrity_drc_check_candidates,
-    ignored_core_native_drc_check_candidates,
-    ignored_dfm_native_drc_check_candidates,
-    ignored_warning_default_native_drc_check_candidates,
-    warning_core_native_drc_check_candidates,
-    warning_dfm_native_drc_check_candidates,
-)
 from .pcb_drc_models import (
     PcbDifferentialPairRuleCoverageReport,
     PcbDifferentialPairRuleMap,
 )
 from .pcb_drc_source_scan import scan_source_bound_rule_map
-from .pcb_drill_minimum_review import plated_hole_drill_minimum_candidates
-from .pcb_dru_rule_review import (
-    custom_drc_casefold_rule_name_collision_candidates,
-    custom_drc_conflicting_severity_candidates,
-    custom_drc_duplicate_rule_name_candidates,
-    custom_drc_rule_without_constraint_candidates,
-    excluded_custom_drc_rule_candidates,
-    ignored_custom_drc_rule_candidates,
-    text_variable_custom_drc_rule_candidates,
-)
-from .pcb_hole_to_hole_clearance_minimum_review import (
-    hole_to_hole_clearance_minimum_candidates,
-)
-from .pcb_mask_expansion_review import mask_expansion_candidates
-from .pcb_mechanical_edge_clearance import mechanical_edge_rule_coverage_candidates
-from .pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
-from .pcb_paste_aperture_review import paste_aperture_candidates
-from .pcb_paste_margin_review import paste_margin_candidates
-from .pcb_paste_ratio_review import paste_ratio_candidates
-from .pcb_physical_clearance_rule_review import physical_clearance_rule_candidates
-from .pcb_physical_hole_rule_review import physical_hole_clearance_rule_candidates
-from .pcb_silkscreen_clearance_minimum_review import (
-    silkscreen_clearance_minimum_candidates,
-)
-from .pcb_silkscreen_text_height_minimum_review import (
-    silkscreen_text_height_minimum_candidates,
-)
-from .pcb_silkscreen_text_thickness_minimum_review import (
-    silkscreen_text_thickness_minimum_candidates,
-)
-from .pcb_solder_mask_web_minimum_review import solder_mask_web_minimum_candidates
-from .pcb_thermal_spoke_minimum_review import thermal_spoke_minimum_candidates
-from .pcb_track_width_minimum_review import track_width_minimum_candidates
-from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
-from .pcb_via_diameter_review import via_diameter_minimum_candidates
-from .pcb_zone_clearance_review import zone_clearance_candidates
-from .pcb_zone_fill_mode_review import zone_fill_mode_candidates
-from .pcb_zone_hatch_review import hatch_zone_candidates
-from .pcb_zone_island_area_review import zone_island_area_candidates
-from .pcb_zone_island_removal_review import zone_island_removal_candidates
-from .pcb_zone_pad_connection_review import zone_pad_connection_candidates
-from .pcb_zone_priority_review import zone_priority_candidates
-from .pcb_zone_thermal_gap_review import zone_thermal_gap_candidates
-from .pcb_zone_thermal_width_review import zone_thermal_width_candidates
-from .pcb_zone_thickness_review import zone_thickness_candidates
 from .project_models import ProjectManifest
 from .project_source_hashes import hash_project_sources as hashes
 from .schematic_erc_exclusions import schematic_erc_exclusion_candidates
@@ -195,76 +133,8 @@ def inspect_design_lint_request(
         validate_native_toolchain(read_model(summary_path, ValidationSummary), config)
         if hashes(root, config.source_roots) != coach.source_hashes:
             raise ValueError("Declared source changed while reading design-lint policy")
-        mechanical_edge_rule_candidates = mechanical_edge_rule_coverage_candidates(
-            root,
-            config,
-            policy,
-            coach.source_hashes,
-            native_summary,
-        )
-        silkscreen_clearance_rule_candidates = silkscreen_clearance_minimum_candidates(
-            root,
-            config,
-            policy,
-            coach.source_hashes,
-            native_summary,
-        )
-        pcb_dru_rule_candidates = (
-            *mechanical_edge_rule_candidates,
-            *silkscreen_clearance_rule_candidates,
-            *ignored_custom_drc_rule_candidates(root, config, coach.source_hashes),
-            *excluded_custom_drc_rule_candidates(root, config, coach.source_hashes),
-            *text_variable_custom_drc_rule_candidates(root, config, coach.source_hashes),
-            *custom_drc_rule_without_constraint_candidates(root, config, coach.source_hashes),
-            *custom_drc_duplicate_rule_name_candidates(root, config, coach.source_hashes),
-            *custom_drc_casefold_rule_name_collision_candidates(root, config, coach.source_hashes),
-            *custom_drc_conflicting_severity_candidates(root, config, coach.source_hashes),
-        )
-        pcb_native_drc_candidates = (
-            *copper_stack_candidates(root, config, policy, coach.source_hashes),
-            *board_thickness_candidates(root, config, policy, coach.source_hashes),
-            *connection_width_minimum_candidates(root, config, policy, coach.source_hashes),
-            *thermal_spoke_minimum_candidates(root, config, policy, coach.source_hashes),
-            *zone_thickness_candidates(root, config, policy, coach.source_hashes),
-            *zone_pad_connection_candidates(root, config, policy, coach.source_hashes),
-            *zone_priority_candidates(root, config, policy, coach.source_hashes),
-            *zone_island_removal_candidates(root, config, policy, coach.source_hashes),
-            *zone_fill_mode_candidates(root, config, policy, coach.source_hashes),
-            *zone_island_area_candidates(root, config, policy, coach.source_hashes),
-            *zone_clearance_candidates(root, config, policy, coach.source_hashes),
-            *hatch_zone_candidates(root, config, policy, coach.source_hashes),
-            *zone_thermal_gap_candidates(root, config, policy, coach.source_hashes),
-            *zone_thermal_width_candidates(root, config, policy, coach.source_hashes),
-            *clearance_minimum_candidates(root, config, policy, coach.source_hashes),
-            *copper_edge_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
-            *copper_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
-            *hole_to_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
-            *physical_clearance_rule_candidates(root, config, policy, coach.source_hashes, native_summary),
-            *physical_hole_clearance_rule_candidates(root, config, policy, coach.source_hashes, native_summary),
-            *creepage_rule_candidates(root, config, policy, coach.source_hashes, native_summary),
-            *paste_aperture_candidates(root, config, policy, coach.source_hashes),
-            *paste_margin_candidates(root, config, policy, coach.source_hashes),
-            *paste_ratio_candidates(root, config, policy, coach.source_hashes),
-            *mask_expansion_candidates(root, config, policy, coach.source_hashes),
-            *solder_mask_web_minimum_candidates(root, config, policy, coach.source_hashes),
-            *silkscreen_text_height_minimum_candidates(root, config, policy, coach.source_hashes),
-            *silkscreen_text_thickness_minimum_candidates(
-                root, config, policy, coach.source_hashes
-            ),
-            *plated_hole_drill_minimum_candidates(root, config, policy, coach.source_hashes),
-            *microvia_drill_minimum_candidates(root, config, policy, coach.source_hashes),
-            *track_width_minimum_candidates(root, config, policy, coach.source_hashes),
-            *via_annular_width_minimum_candidates(root, config, policy, coach.source_hashes),
-            *via_diameter_minimum_candidates(root, config, policy, coach.source_hashes),
-            *ignored_core_native_drc_check_candidates(root, config, coach.source_hashes),
-            *ignored_dfm_native_drc_check_candidates(root, config, coach.source_hashes),
-            *ignored_warning_default_native_drc_check_candidates(root, config, coach.source_hashes),
-            *warning_core_native_drc_check_candidates(root, config, coach.source_hashes),
-            *warning_dfm_native_drc_check_candidates(root, config, coach.source_hashes),
-            *downgraded_signal_integrity_drc_check_candidates(root, config, coach.source_hashes),
-            *downgraded_electrical_drc_check_candidates(root, config, coach.source_hashes),
-            *downgraded_miscellaneous_drc_check_candidates(root, config, coach.source_hashes),
-            *source_bound_pcb_drc_exclusion_candidates(root, config, coach.source_hashes),
+        pcb_dru_rule_candidates, pcb_native_drc_candidates = collect_pcb_rule_candidates(
+            root, config, policy, coach.source_hashes, native_summary
         )
         spi_roster = spi_roster_context(root, config)
         serial_peer_roster = serial_peer_roster_context(root, config)
