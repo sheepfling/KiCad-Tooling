@@ -30906,3 +30906,9 @@ evidence for explicit review.
 Observed output-to-enable cycles require exact native net names. Case-only
 rail labels remain separate, even when both mapped endpoints match their
 respective assignments.
+
+## LINT-767 — Bound total capacitor RMS current across bands
+
+Compare squared total RMS current against the reviewed broadband allowance
+without rounding a square root. Require a rating basis and matching native
+identity. The project must establish band orthogonality and completeness.

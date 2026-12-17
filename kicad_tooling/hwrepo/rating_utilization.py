@@ -22,11 +22,16 @@ def fractional_rating_utilization(
 ) -> tuple[float | None, bool]:
     """Compare an exact sum of authored stress values with a rating limit."""
     ratio = stress / Fraction(Decimal(str(allowance)))
+    return finite_fraction_display(ratio), ratio <= exact_measure(maximum_fraction)
+
+
+def finite_fraction_display(value: Fraction) -> float | None:
+    """Convert an exact ratio for reporting when representable."""
     try:
-        display = float(ratio)
+        display = float(value)
     except OverflowError:
-        display = float("inf")
-    return (display if isfinite(display) else None), ratio <= exact_measure(maximum_fraction)
+        return None
+    return display if isfinite(display) else None
 
 
 def utilization_text(utilization: float | None) -> str:

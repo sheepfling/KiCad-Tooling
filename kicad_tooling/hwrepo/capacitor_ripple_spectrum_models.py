@@ -31,9 +31,15 @@ class CapacitorRippleSpectrum(StrictModel):
     allowable_loss_w: ElectricalPositive
     allowance_basis: NonEmptyText
     spectrum_basis: NonEmptyText
+    allowable_total_current_a_rms: ElectricalPositive | None = None
+    total_current_rating_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def nonoverlapping_bands(self) -> "CapacitorRippleSpectrum":
+        if (self.allowable_total_current_a_rms is None) != (
+            self.total_current_rating_basis is None
+        ):
+            raise ValueError("Total ripple current allowance requires its rating basis")
         ordered = sorted(self.bands, key=lambda band: band.minimum_hz)
         if any(a.maximum_hz >= b.minimum_hz for a, b in pairwise(ordered)):
             raise ValueError("Ripple frequency bands must not overlap")

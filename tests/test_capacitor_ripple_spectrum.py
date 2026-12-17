@@ -80,3 +80,48 @@ def test_spectrum_requires_capacitor():
     entry["expected_symbol"] = "Device:R"
     with pytest.raises(ValidationError, match="recognized capacitor"):
         type(spec).model_validate({**spec.model_dump(), "requirements": (entry,)})
+
+
+def _current_spectrum_spec(allowance):
+    spec = _spec(0.375)
+    entry = spec.requirements[0].model_dump()
+    entry["ripple_spectrum"]["allowable_total_current_a_rms"] = allowance
+    entry["ripple_spectrum"]["total_current_rating_basis"] = "Synthetic broadband rating"
+    return type(spec).model_validate({**spec.model_dump(), "requirements": (entry,)})
+
+
+@pytest.mark.parametrize("allowance, expected", ((3, "PASS"), (2.5, "FAIL")))
+def test_total_rms_current_uses_squared_band_sum(allowance, expected):
+    checks = component_voltage_rating_checks(_current_spectrum_spec(allowance), netlist())
+    assert next(c for c in checks if c.id.endswith("/ripple-spectrum-current")).status == expected
+
+
+def test_total_rms_current_requires_basis_and_matching_identity():
+    with pytest.raises(ValidationError, match="rating basis"):
+        CapacitorRippleSpectrum(
+            bands=(_band(100, 200, 1, 0.1),),
+            allowable_loss_w=1,
+            allowance_basis="Synthetic",
+            spectrum_basis="Synthetic",
+            allowable_total_current_a_rms=2,
+        )
+    checks = component_voltage_rating_checks(
+        _current_spectrum_spec(3), netlist(fault="wrong-part-id")
+    )
+    assert (
+        next(c for c in checks if c.id.endswith("/ripple-spectrum-current")).status
+        == "NOT_APPLICABLE"
+    )
+
+
+def test_total_rms_equality_is_inclusive():
+    spec = _current_spectrum_spec(6.25)
+    entry = spec.requirements[0].model_dump()
+    bands = entry["ripple_spectrum"]["bands"]
+    bands[0]["maximum_current_a_rms"] = 3
+    bands[1]["maximum_current_a_rms"] = 4
+    spec = type(spec).model_validate({**spec.model_dump(), "requirements": (entry,)})
+    checks = component_voltage_rating_checks(spec, netlist())
+    result = next(c for c in checks if c.id.endswith("/ripple-spectrum-current"))
+    assert result.status == "PASS"
+    assert result.observed == 0.64

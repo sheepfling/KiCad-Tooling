@@ -9014,6 +9014,10 @@ bands must be disjoint. Supply `allowable_loss_w`, `allowance_basis`, and
 times its maximum ESR and applies the same utilization limit. Review band
 coverage, RMS bounds, ESR temperature conditions, and thermal allowance
 independently. The check does not establish those bounds from a waveform.
+Optionally supply `allowable_total_current_a_rms` and
+`total_current_rating_basis` in the spectrum. The additional check compares
+the sum of squared band currents against the squared derated total-current
+allowance. This assumes mutually orthogonal bands and complete RMS coverage.
 
 The checker does not calculate the expected stress from rail names, infer the
 part's rating from its value, or validate the datasheet, operating conditions,

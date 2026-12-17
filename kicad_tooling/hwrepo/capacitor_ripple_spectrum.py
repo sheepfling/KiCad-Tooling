@@ -4,7 +4,12 @@ from fractions import Fraction
 
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
-from .rating_utilization import exact_measure, fractional_rating_utilization, utilization_text
+from .rating_utilization import (
+    exact_measure,
+    finite_fraction_display,
+    fractional_rating_utilization,
+    utilization_text,
+)
 
 
 def ripple_spectrum_check(
@@ -41,4 +46,38 @@ def ripple_spectrum_check(
         ),
         observed=utilization,
         unit="fraction",
+    )
+
+
+def ripple_spectrum_current_check(
+    requirement: ComponentVoltageRatingRequirement, base: str, evidence_matches: bool
+) -> ElectricalCheck | None:
+    """Compare squared total RMS without rounding a square root at the limit."""
+    spectrum = requirement.ripple_spectrum
+    if spectrum is None or spectrum.allowable_total_current_a_rms is None:
+        return None
+    check_id = f"{base}/ripple-spectrum-current"
+    if not evidence_matches:
+        return ElectricalCheck(
+            id=check_id,
+            status="NOT_APPLICABLE",
+            detail="Ripple spectrum was not compared because native identity or pins differ.",
+        )
+    squared_current = sum(
+        (exact_measure(band.maximum_current_a_rms) ** 2 for band in spectrum.bands),
+        Fraction(0),
+    )
+    allowance = exact_measure(spectrum.allowable_total_current_a_rms)
+    limit = exact_measure(requirement.maximum_utilization_fraction)
+    squared_utilization = finite_fraction_display(squared_current / allowance**2)
+    return ElectricalCheck(
+        id=check_id,
+        status="PASS" if squared_current <= (allowance * limit) ** 2 else "FAIL",
+        detail=(
+            f"Sum of squared band RMS currents is compared with the squared "
+            f"{spectrum.allowable_total_current_a_rms:g} A allowance at utilization "
+            f"{requirement.maximum_utilization_fraction:g}. Basis: {spectrum.total_current_rating_basis}."
+        ),
+        observed=squared_utilization,
+        unit="squared_fraction",
     )
