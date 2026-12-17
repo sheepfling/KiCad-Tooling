@@ -58,12 +58,53 @@ def test_split_termination_suppresses_direct_only_gap() -> None:
 
 def test_split_midpoint_with_unrelated_load_is_not_credited() -> None:
     source = split_source()
-    branched = source.model_copy(update={"nets": {**source.nets, "MID": (*source.nets["MID"], "U2.1")}})
+    branched = source.model_copy(
+        update={"nets": {**source.nets, "MID": (*source.nets["MID"], "U2.1")}}
+    )
     assert not has_split_can_termination(branched, "CAN_HIGH", "CAN_LOW")
     capacitor = source.model_copy(
         update={
             "nets": {**source.nets, "MID": (*source.nets["MID"], "C1.1"), "GND": ("C1.2",)},
             "component_symbols": {**source.component_symbols, "C1": "Device:C"},
+            "components": {
+                **source.components,
+                "C1": ComponentContract(value="100pF", footprint="Synthetic:C"),
+            },
+            "component_pin_numbers": {**source.component_pin_numbers, "C1": ("1", "2")},
         }
     )
     assert has_split_can_termination(capacitor, "CAN_HIGH", "CAN_LOW")
+
+
+@pytest.mark.parametrize("fault", ("dnp", "open", "extra-pin", "ambiguous-symbol", "ambiguous-net"))
+def test_midpoint_capacitor_requires_complete_unambiguous_native_evidence(fault: str) -> None:
+    source = split_source()
+    source = source.model_copy(
+        update={
+            "component_symbols": {**source.component_symbols, "C1": "Device:C"},
+            "components": {
+                **source.components,
+                "C1": ComponentContract(value="100pF", footprint="Synthetic:C"),
+            },
+            "component_pin_numbers": {**source.component_pin_numbers, "C1": ("1", "2")},
+            "nets": {**source.nets, "MID": (*source.nets["MID"], "C1.1"), "GND": ("C1.2",)},
+        }
+    )
+    assert has_split_can_termination(source, "CAN_HIGH", "CAN_LOW")
+    if fault == "dnp":
+        source = source.model_copy(update={"dnp_components": ("C1",)})
+    elif fault == "open":
+        source = source.model_copy(update={"unconnected_nets": {"OPEN": ("C1.2",)}})
+    elif fault == "extra-pin":
+        source = source.model_copy(
+            update={
+                "component_pin_numbers": {**source.component_pin_numbers, "C1": ("1", "2", "3")}
+            }
+        )
+    elif fault == "ambiguous-symbol":
+        source = source.model_copy(
+            update={"component_symbols": {**source.component_symbols, "c1": "Device:C"}}
+        )
+    else:
+        source = source.model_copy(update={"nets": {**source.nets, "OTHER": ("C1.2",)}})
+    assert not has_split_can_termination(source, "CAN_HIGH", "CAN_LOW")
