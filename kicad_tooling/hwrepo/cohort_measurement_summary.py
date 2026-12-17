@@ -37,6 +37,7 @@ def summarize_cohort_measurement(record: CohortMeasurement) -> dict[str, object]
     return {
         "measurement_id": record.measurement_id,
         "evidence_sha256": record.evidence_sha256,
+        "reproducibility": "identified" if record.run_identity is not None else "unrecorded",
         "applicability": {
             key: applicability[key] for key in ("supported", "incomplete", "unsupported", "DNP")
         },

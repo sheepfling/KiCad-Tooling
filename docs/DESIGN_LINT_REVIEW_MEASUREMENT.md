@@ -144,3 +144,9 @@ applicability gaps and seeded mutation results. It withholds the false-prompt
 rate while any supported prompt is unresolved. An actionable prompt is counted
 as incremental only when the baseline was quiet. The evidence digest verifies
 file identity, and independent review must establish the truth of the entries.
+
+An optional `run_identity` records exact baseline and candidate Git commits,
+source artifact IDs and hashes, and an optional source commit. Native runs
+also record the exact KiCad version, digest-pinned image, export hashes and
+report hash. Missing identities are reported as unrecorded. These fields
+record supplied identities and do not independently verify a remote checkout.

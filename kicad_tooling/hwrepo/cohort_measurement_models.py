@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .cohort_measurement_identity import CohortRunIdentity
 from .model_primitives import Digest, Identifier, NonEmptyText, NonNegativeMeasure, StrictModel
 
 Applicability = Literal["supported", "incomplete", "unsupported", "DNP"]
@@ -79,6 +80,7 @@ class CohortMeasurement(StrictModel):
     candidate_revision: NonEmptyText
     permission_basis: NonEmptyText
     evidence_sha256: Digest
+    run_identity: CohortRunIdentity | None = None
     units: tuple[CohortUnit, ...] = Field(default=())
     mutations: tuple[CohortMutation, ...] = Field(default=())
 
