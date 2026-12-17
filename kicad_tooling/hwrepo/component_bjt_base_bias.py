@@ -11,6 +11,7 @@ from .design_lint_bjt_base_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .resistor_paths import direct_resistors
 
 RULE_ID = BJT_BASE_WITHOUT_EMITTER_BIAS_RULE_ID
@@ -25,6 +26,7 @@ def bjts_without_visible_emitter_bias(observed: NetlistContract) -> tuple[Candid
     """
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
+    open_pins = native_open_pins(observed)
     inventories = {
         reference.casefold(): tuple(numbers)
         for reference, numbers in observed.component_pin_numbers.items()
@@ -70,7 +72,12 @@ def bjts_without_visible_emitter_bias(observed: NetlistContract) -> tuple[Candid
         emitter_pin = f"{reference}.{role_numbers.emitter}"
         base_assignments = nets_by_pin.get(base_pin.casefold(), ())
         emitter_assignments = nets_by_pin.get(emitter_pin.casefold(), ())
-        if len(base_assignments) != 1 or len(emitter_assignments) != 1:
+        if (
+            len(base_assignments) != 1
+            or len(emitter_assignments) != 1
+            or base_pin.casefold() in open_pins
+            or emitter_pin.casefold() in open_pins
+        ):
             continue
         base_net, emitter_net = base_assignments[0], emitter_assignments[0]
         base_key, emitter_key = base_net.casefold(), emitter_net.casefold()

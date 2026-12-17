@@ -11,6 +11,7 @@ from .component_pin_types import fitted_output_pins_on_net
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .resistor_paths import direct_resistors
 
 BJT_BASE_DIRECT_DRIVE_RULE_ID: DesignLintRuleId = "component.bjt_base_direct_drive"
@@ -51,7 +52,10 @@ def _bjt_base_pin(
         raise ValueError(
             "BJT base evidence requires exact native base, collector, and emitter roles"
         )
-    return f"{reference}.{roles.base}"
+    base_pin = f"{reference}.{roles.base}"
+    if base_pin.casefold() in native_open_pins(observed):
+        raise ValueError("BJT base evidence must not use an explicitly open pin")
+    return base_pin
 
 
 def _base_net_peers(
@@ -140,6 +144,8 @@ class BjtBaseBiasEvidence:
             raise ValueError("BJT base pin must match its current native role")
         if self.emitter_pin.casefold() != current_emitter_pin.casefold():
             raise ValueError("BJT emitter pin must match its current native role")
+        if self.emitter_pin.casefold() in native_open_pins(self.observed):
+            raise ValueError("BJT emitter pin must not be explicitly unconnected")
         if _pin_assignments(self.observed, self.base_pin) != (self.base_net,):
             raise ValueError("BJT base net must match its unique current native assignment")
         if _pin_assignments(self.observed, self.emitter_pin) != (self.emitter_net,):

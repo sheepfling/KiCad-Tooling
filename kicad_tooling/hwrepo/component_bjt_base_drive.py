@@ -11,6 +11,7 @@ from .design_lint_bjt_base_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 RULE_ID = BJT_BASE_DIRECT_DRIVE_RULE_ID
 
@@ -26,6 +27,7 @@ def bjts_with_direct_output_base_drive(
     """
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
+    open_pins = native_open_pins(observed)
     inventories = {
         reference.casefold(): tuple(numbers)
         for reference, numbers in observed.component_pin_numbers.items()
@@ -54,7 +56,7 @@ def bjts_with_direct_output_base_drive(
 
         base_pin = f"{reference}.{role_to_number.base}"
         base_assignments = nets_by_pin.get(base_pin.casefold(), ())
-        if len(base_assignments) != 1:
+        if len(base_assignments) != 1 or base_pin.casefold() in open_pins:
             continue
         base_net = base_assignments[0]
         output_peers = fitted_output_pins_on_net(

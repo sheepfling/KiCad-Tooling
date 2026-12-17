@@ -31028,3 +31028,8 @@ direct output drive. Enforce the same condition in the typed evidence record.
 
 Check native open-pin evidence alongside mapped power endpoints and series
 elements. A contradictory connected assignment cannot satisfy the authored path.
+
+## LINT-790 — Require consistent BJT base and emitter evidence
+
+Exclude explicitly open base and emitter pins from drive and bias reviews.
+Validate the same conditions when constructing typed candidate evidence.
