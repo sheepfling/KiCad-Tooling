@@ -35,6 +35,11 @@ def native_open_pins(observed: NetlistContract) -> frozenset[str]:
     return frozenset(pin.casefold() for pins in observed.unconnected_nets.values() for pin in pins)
 
 
+def contradictory_native_pins(observed: NetlistContract) -> frozenset[str]:
+    """Return pins reported both assigned and explicitly unconnected."""
+    return frozenset(netlist_pin_net_index(observed)) & native_open_pins(observed)
+
+
 def netlist_pin_inventory_contains(observed: NetlistContract, pin: str) -> bool | None:
     """Check a reference.pin against native inventory; None means inventory is absent."""
     reference, separator, number = pin.rpartition(".")

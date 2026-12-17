@@ -31206,3 +31206,12 @@ This checks native settings, not the intended bus assignment.
 Review ignored or downgraded `bus_to_net_conflict` on the pinned versions.
 Native controls distinguish a net label attached directly to a bus from
 a proper bus entry. A separate conflicting-name warning may remain active.
+
+## LINT-816 — Reject contradictory connector source assignments
+
+Connector coverage now marks an interface incomplete when an accounted pin
+is both assigned to a native net and explicitly unconnected. Source matching
+also rejects a stale coverage record with this contradiction, including an
+unlisted mechanical contact. Unrelated open pins and genuinely unassigned
+contacts remain valid controls. The shared native pin index supplies the
+contradiction check.

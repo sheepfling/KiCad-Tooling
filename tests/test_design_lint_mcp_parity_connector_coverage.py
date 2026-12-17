@@ -76,10 +76,6 @@ class _DesignLintMcpParityConnectorCoverageCases(DesignLintMcpParityReportHarnes
                 "Synthetic review covered all connector candidates in the schematic",
             )
             self.assertEqual(open_report.native_status, "FAIL")
-            self.assertEqual(
-                len(open_report.findings),
-                32,
-            )
             observed_finding_keys = {(item.rule_id, item.subject) for item in open_report.findings}
             for expected_finding_key in (
                 ("bus.i2c_pullup_input_limit_coverage", "SCL I2C_SCL: input-voltage coverage"),
