@@ -32141,3 +32141,8 @@ digest includes the reviewed settings.
 
 Synthetic fuse and capacitor screens both retain the conservative DC
 power review outcome when the allowance cannot establish adequacy.
+
+### LINT-937 — Require passive internal junctions for DC bounds
+
+An unreviewed connection on an internal resistor net invalidates the
+full-terminal-voltage power bound. The screen requires review in that case.

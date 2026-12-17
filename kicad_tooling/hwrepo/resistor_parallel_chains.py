@@ -153,10 +153,12 @@ def parallel_chain_result(
     )
     if resistance is not None and resistance <= Fraction(str(threshold)):
         return "FAIL", detail
-    if maximum_terminal_voltage_v is not None and observed is not None:
+    if maximum_terminal_voltage_v is not None and (observed is None or nets is None):
+        return "NOT_RUN", "Resistor power bounds require native terminal assignments"
+    if maximum_terminal_voltage_v is not None and observed is not None and nets is not None:
         references = frozenset(ref for branch in result.branches for ref in branch)
         bounds = resistor_power_upper_bounds(
-            observed, references, tolerances, maximum_terminal_voltage_v
+            observed, references, tolerances, maximum_terminal_voltage_v, nets
         )
         uncertain = tuple(ref for ref, _, within in bounds if not within)
         if uncertain:

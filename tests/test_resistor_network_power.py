@@ -30,10 +30,13 @@ def test_full_terminal_voltage_bound_and_missing_rating() -> None:
             power_basis="Synthetic derated",
         ),
     )
-    assert resistor_power_upper_bounds(observed, frozenset({"R1", "R2", "R3"}), limits, 1) == (
+    assert resistor_power_upper_bounds(
+        observed, frozenset({"R1", "R2", "R3", "R4"}), limits, 1, ("A", "B")
+    ) == (
         ("R1", Fraction(25, 18), True),
         ("R2", Fraction(5, 4), False),
         ("R3", None, False),
+        ("R4", None, False),
     )
 
 
@@ -105,7 +108,7 @@ def test_zero_resistance_power_bound_requires_review() -> None:
             power_basis="Synthetic",
         ),
     )
-    assert resistor_power_upper_bounds(observed, frozenset({"R1"}), limits, 1) == (
+    assert resistor_power_upper_bounds(observed, frozenset({"R1"}), limits, 1, ("A", "B")) == (
         ("R1", None, False),
     )
 
@@ -195,3 +198,31 @@ def test_power_bound_reaches_each_component_screen(surface: str) -> None:
         )
     assert check.status == "NOT_RUN"
     assert "power bounds" in check.detail
+
+
+def test_unreviewed_internal_connection_requires_power_review() -> None:
+    from kicad_tooling.hwrepo.resistor_network_power import passive_internal_nodes
+
+    observed = branch_netlist()
+    references = frozenset(observed.components)
+    assert passive_internal_nodes(observed, references, ("A", "B"))
+    observed = observed.model_copy(
+        update={"nets": {**observed.nets, "X": (*observed.nets["X"], "U1.1")}}
+    )
+    assert not passive_internal_nodes(observed, references, ("A", "B"))
+    limits = tuple(
+        ResistorTolerance(
+            reference=ref,
+            fraction=0,
+            basis="Synthetic",
+            allowable_power_w=100,
+            power_basis="Synthetic",
+        )
+        for ref in references
+    )
+    assert all(
+        value is None and not within
+        for _, value, within in resistor_power_upper_bounds(
+            observed, references, limits, 1, ("A", "B")
+        )
+    )
