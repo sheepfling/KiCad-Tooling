@@ -32371,3 +32371,10 @@ invalidate the decision.
 The same receipt normalization also covers the existing courtyard-edge and
 silkscreen clearance coverage rules. Their source and requirement digests
 remain part of exact review identity.
+
+### LINT-978 — Verify native clearance severity precedence
+
+Native Docker controls on KiCad 10.0.0 and 10.0.5 confirm that explicit
+error-severity custom rules remain errors when the global diagnostic is
+warning, while a globally ignored diagnostic suppresses the check. The three
+clearance coverage predicates reject ignored diagnostics.
