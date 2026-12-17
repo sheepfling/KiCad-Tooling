@@ -1,0 +1,41 @@
+"""Reviewed passive RC charging envelope."""
+
+from pydantic import model_validator
+
+from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
+
+
+class CapacitorRcCharge(StrictModel):
+    """Bounds for an ideal voltage source charging through series resistance."""
+
+    minimum_source_voltage_v: ElectricalPositive
+    maximum_source_voltage_v: ElectricalPositive
+    minimum_initial_voltage_v: NonNegativeMeasure
+    minimum_series_resistance_ohm: ElectricalPositive
+    maximum_series_resistance_ohm: ElectricalPositive
+    maximum_capacitance_f: ElectricalPositive
+    allowable_initial_current_a: ElectricalPositive
+    target_voltage_v: ElectricalPositive
+    allowable_charge_time_s: ElectricalPositive
+    source_basis: NonEmptyText
+    resistance_basis: NonEmptyText
+    capacitance_basis: NonEmptyText
+    target_basis: NonEmptyText
+    current_basis: NonEmptyText
+    time_basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def ordered_bounds(self) -> "CapacitorRcCharge":
+        if self.minimum_source_voltage_v > self.maximum_source_voltage_v:
+            raise ValueError("Charge source bounds must be ordered")
+        if self.minimum_series_resistance_ohm > self.maximum_series_resistance_ohm:
+            raise ValueError("Charge resistance bounds must be ordered")
+        if self.minimum_initial_voltage_v >= self.maximum_source_voltage_v:
+            raise ValueError("Initial voltage must be below the source voltage")
+        if (
+            not self.minimum_initial_voltage_v
+            < self.target_voltage_v
+            < self.minimum_source_voltage_v
+        ):
+            raise ValueError("Charge target must lie between initial and source voltage")
+        return self

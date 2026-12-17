@@ -472,3 +472,26 @@ def test_discharge_tolerance_is_replayed(
     check_id = "component-voltage-rating/input-capacitor/discharge-path"
     assert next(check for check in report.checks if check.id == check_id).status == "PASS"
     reject_omitted_electrical_checks(workspace, (check_id,))
+
+
+def test_rc_charge_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    from tests.test_capacitor_rc_charge import charge_envelope
+
+    spec = voltage_requirement()
+    entry = spec.requirements[0].model_copy(update={"rc_charge": charge_envelope()})
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec.model_copy(update={"requirements": (entry,)}),
+        netlist_xml=contract_netlist_xml(voltage_netlist()),
+        output_name="rc-charge-replay",
+    )
+    workspace.verify()
+    ids = tuple(
+        "component-voltage-rating/input-capacitor/" + name
+        for name in ("rc-charge-inrush", "rc-charge-time")
+    )
+    assert all(next(c for c in report.checks if c.id == key).status == "PASS" for key in ids)
+    reject_omitted_electrical_checks(workspace, ids)

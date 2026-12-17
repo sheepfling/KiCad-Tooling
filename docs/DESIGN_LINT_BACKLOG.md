@@ -30639,3 +30639,10 @@ comparisons. Synthetic controls, replay and CLI/MCP parity cover the change.
 Check that the native nominal resistance with authored tolerance fits the
 maximum discharge-time and minimum stress resistance bounds. Synthetic
 controls, replay and CLI/MCP parity cover the path decision.
+
+## LINT-724 — Bound passive RC charging
+
+Compare initial current and time to target with authored limits for an
+ideal source and series resistance. Use the maximum source voltage for
+inrush and minimum source voltage for charging time. Synthetic controls,
+project replay and CLI/MCP parity cover both comparisons.

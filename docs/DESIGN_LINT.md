@@ -8841,6 +8841,11 @@ V, the bound uses I = P/V, internal cutoff V + IR, and divides usable energy
 by P + I²R. A missing stable operating point or nonpositive voltage window
 gives zero guaranteed duration. The ideal check remains separately reported.
 Leakage and dynamic converter behavior require separate analysis.
+The optional `rc_charge` compares ideal passive RC initial current and time
+to a target voltage. It uses the maximum source voltage and minimum series
+resistance for current, and minimum source voltage and maximum R and C for
+time. Supply the reviewed bounds and bases. The model excludes source limiting,
+leakage and concurrent loads.
 The optional `discharge_time` compares the ideal passive RC duration
 Cmax Rmax ln(Vinitial / Vtarget) with an authored maximum time. Both voltage
 thresholds must be positive and descending. Provide the effective capacitance,

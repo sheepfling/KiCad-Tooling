@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .capacitor_discharge_time_models import CapacitorDischargeTime
+from .capacitor_rc_charge_models import CapacitorRcCharge
 from .capacitor_series_models import SeriesCapacitorSharing
 from .capacitor_stored_energy_models import CapacitorStoredEnergyLimit
 from .capacitor_symbols import is_capacitor_symbol
@@ -44,6 +45,7 @@ class ComponentVoltageRatingRequirement(StrictModel):
         Annotated[tuple[NonEmptyText, NonEmptyText], Field(min_length=2, max_length=2)] | None
     ) = None
     voltage_transient: ComponentVoltageTransient | None = None
+    rc_charge: CapacitorRcCharge | None = None
     discharge_time: CapacitorDischargeTime | None = None
     stored_energy_limit: CapacitorStoredEnergyLimit | None = None
     charging_envelope: CapacitorChargingEnvelope | None = None
@@ -72,7 +74,8 @@ class ComponentVoltageRatingRequirement(StrictModel):
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentVoltageRatingRequirement:
         if (
-            self.discharge_time is not None
+            self.rc_charge is not None
+            or self.discharge_time is not None
             or self.stored_energy_limit is not None
             or self.charging_envelope is not None
             or self.hold_up_envelope is not None

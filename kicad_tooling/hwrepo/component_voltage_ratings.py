@@ -7,6 +7,7 @@ from decimal import Decimal
 from .capacitor_discharge_path import discharge_path_check
 from .capacitor_discharge_stress import discharge_stress_checks
 from .capacitor_discharge_time import discharge_time_check
+from .capacitor_rc_charge import rc_charge_checks
 from .capacitor_series_sharing import series_sharing_checks
 from .capacitor_stored_energy import stored_energy_check
 from .casefold_mapping_lookup import casefolded_unique_index
@@ -217,6 +218,7 @@ def component_voltage_rating_checks(
                         detail="Reverse voltage was not compared because native identity or pin/net evidence differs.",
                     )
                 )
+        checks.extend(rc_charge_checks(requirement, base, identity_ok and pins_ok))
         path = discharge_path_check(requirement, observed, base)
         if path is not None:
             checks.append(path)
