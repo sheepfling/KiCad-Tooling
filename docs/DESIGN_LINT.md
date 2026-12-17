@@ -1037,7 +1037,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 381 active rules.
+The catalog currently contains 382 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -11176,3 +11176,7 @@ Set `design_lint.pcb_paste_ratio_map` to a reviewed range in parts per million, 
 ## Review absolute solder-paste margins
 
 Set `design_lint.pcb_paste_margin_map` to a reviewed signed range, for example `{"basis":"Synthetic stencil review","minimum_margin_nm":-50000,"maximum_margin_nm":0}`. The check covers board and effective local absolute margins. Paste ratio and pad shape also affect aperture dimensions.
+
+## Review rectangular solder-paste apertures
+
+Set `design_lint.pcb_paste_aperture_map` to a basis and exact pad requirements with footprint identity and inclusive `minimum_x_nm`, `maximum_x_nm`, `minimum_y_nm`, and `maximum_y_nm`. Dimensions use the pad’s local axes and effective paste margin and ratio. The check supports rectangular SMD pads on explicit paste layers. Stencil thickness and paste transfer remain outside the model.

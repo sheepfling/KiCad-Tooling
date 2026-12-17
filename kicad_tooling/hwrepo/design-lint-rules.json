@@ -16041,6 +16041,47 @@
       ]
     },
     {
+      "rule_id": "pcb.paste_aperture_outside_range",
+      "title": "Mapped rectangular paste aperture is outside reviewed dimensions",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_paste_aperture_review.py#paste_aperture_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored exact pad and footprint identity, source-bound rectangular SMD size and effective paste margin and ratio",
+      "predicate": "Calculate local-axis rectangular SMD paste aperture dimensions from pad size and independently inherited absolute margin and ratio. Compare both dimensions with inclusive authored limits.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 native rectangular pad margin behavior"
+      ],
+      "limitations": [
+        "Only explicit rectangular SMD pads on a paste layer are supported. Missing or unsupported mapped geometry is unassessed.",
+        "This is nominal aperture geometry. It does not establish stencil thickness, paste transfer, or manufactured dimensions."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_paste_aperture.test_aperture_range_and_source_binding",
+        "tests.test_pcb_paste_aperture_native.test_native_paste_aperture",
+        "tests.test_design_lint_mcp_parity_pcb_paste_aperture.test_authored_paste_aperture_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_paste_aperture.test_aperture_override_and_rounding",
+        "tests.test_pcb_paste_aperture.test_unsupported_aperture_and_invalid_contract"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_paste_aperture.test_unrelated_fields_preserve_aperture"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_PASTE_APERTURE_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_paste_aperture_review.py#paste_aperture_candidates",
+        "kicad_tooling/hwrepo/pcb_paste_aperture_geometry.py#rectangular_paste_dimensions",
+        "kicad_tooling/hwrepo/pcb_paste_aperture_source.py#rectangular_paste_source",
+        "kicad_tooling/hwrepo/pcb_paste_aperture_models.py#PcbPasteApertureMap",
+        "kicad_tooling/hwrepo/design_lint_pcb_paste_aperture_evidence.py#project_paste_aperture"
+      ]
+    },
+    {
       "rule_id": "pcb.paste_margin_outside_range",
       "title": "Absolute solder-paste margin is outside the reviewed range",
       "theme": "pcb",

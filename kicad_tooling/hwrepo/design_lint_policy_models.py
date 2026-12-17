@@ -33,6 +33,7 @@ from .pcb_keepout_models import PcbKeepoutMap
 from .pcb_mask_expansion_models import PcbMaskExpansionMap
 from .pcb_mechanical_edge_models import PcbMechanicalEdgeClearanceMap
 from .pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
+from .pcb_paste_aperture_models import PcbPasteApertureMap
 from .pcb_paste_margin_models import PcbPasteMarginMap
 from .pcb_paste_ratio_models import PcbPasteRatioMap
 from .pcb_protection_path_models import PcbProtectionPathMap
@@ -133,6 +134,7 @@ class DesignLintPolicy(StrictModel):
     pcb_copper_hole_clearance_minimum_map: PcbCopperHoleClearanceMinimumMap | None = None
     pcb_hole_to_hole_clearance_minimum_map: PcbHoleToHoleClearanceMinimumMap | None = None
     pcb_silkscreen_clearance_minimum_map: PcbSilkscreenClearanceMinimumMap | None = None
+    pcb_paste_aperture_map: PcbPasteApertureMap | None = None
     pcb_paste_margin_map: PcbPasteMarginMap | None = None
     pcb_paste_ratio_map: PcbPasteRatioMap | None = None
     pcb_mask_expansion_map: PcbMaskExpansionMap | None = None

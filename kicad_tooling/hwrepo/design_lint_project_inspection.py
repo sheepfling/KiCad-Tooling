@@ -85,6 +85,7 @@ from .pcb_hole_to_hole_clearance_minimum_review import (
 from .pcb_mask_expansion_review import mask_expansion_candidates
 from .pcb_mechanical_edge_clearance import mechanical_edge_rule_coverage_candidates
 from .pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
+from .pcb_paste_aperture_review import paste_aperture_candidates
 from .pcb_paste_margin_review import paste_margin_candidates
 from .pcb_paste_ratio_review import paste_ratio_candidates
 from .pcb_silkscreen_clearance_minimum_review import (
@@ -235,6 +236,7 @@ def inspect_design_lint_request(
             *copper_edge_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *hole_to_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
+            *paste_aperture_candidates(root, config, policy, coach.source_hashes),
             *paste_margin_candidates(root, config, policy, coach.source_hashes),
             *paste_ratio_candidates(root, config, policy, coach.source_hashes),
             *mask_expansion_candidates(root, config, policy, coach.source_hashes),

@@ -1,0 +1,12 @@
+import json
+import sys
+import pcbnew
+
+board = pcbnew.LoadBoard(sys.argv[1])
+values = {}
+for footprint in board.GetFootprints():
+    for pad in footprint.Pads():
+        size = pad.GetSize()
+        dx, dy = pad.GetSolderPasteMargin(pcbnew.F_Paste)
+        values[footprint.GetReference() + "." + pad.GetNumber()] = [int(size.x + 2*dx), int(size.y + 2*dy)]
+print(json.dumps({"version": pcbnew.Version(), "apertures": values}))
