@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import model_validator
 
 from .model_primitives import NonEmptyText, PositiveCount, StrictModel
+from .pcb_copper_stack_models import is_canonical_copper_layer
 
 
 class PcbReturnViaLimits(StrictModel):
@@ -12,6 +13,7 @@ class PcbReturnViaLimits(StrictModel):
 
     basis: NonEmptyText
     kind: Literal["through", "blind", "buried", "micro"] | None = None
+    layer_span: tuple[str, str] | None = None
     minimum_count: PositiveCount | None = None
     minimum_diameter_nm: PositiveCount | None = None
     minimum_drill_nm: PositiveCount | None = None
@@ -19,6 +21,11 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if self.layer_span is not None and (
+            self.layer_span[0] == self.layer_span[1]
+            or not all(is_canonical_copper_layer(layer) for layer in self.layer_span)
+        ):
+            raise ValueError("Return via layer span requires two distinct canonical copper layers")
         if all(
             value is None
             for value in (

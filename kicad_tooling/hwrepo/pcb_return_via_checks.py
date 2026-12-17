@@ -46,11 +46,27 @@ def pcb_return_via_checks(
                 detail="Via geometry requires one connected reviewed return component.",
             ),
         )
+    if limits.layer_span is not None and (
+        int(snapshot.schema_version) < 7
+        or not set(limits.layer_span) <= set(snapshot.copper_layers)
+    ):
+        return (
+            ElectricalCheck(
+                id=prefix,
+                status="NOT_RUN",
+                detail="Requested via span requires the matching native copper stack.",
+            ),
+        )
     vias = sorted(
         (
             via
             for via in snapshot.vias
-            if via.id in via_ids and (limits.kind is None or via.kind == limits.kind)
+            if via.id in via_ids
+            and (limits.kind is None or via.kind == limits.kind)
+            and (
+                limits.layer_span is None
+                or {via.start_layer, via.end_layer} == set(limits.layer_span)
+            )
         ),
         key=lambda via: via.id,
     )

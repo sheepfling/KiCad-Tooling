@@ -120,3 +120,47 @@ def test_minimum_via_count_uses_distinct_centers_on_connected_return() -> None:
         checks_for(requirement, disconnected)["pcb-return-paths/pwm-return/vias"].status
         == "NOT_RUN"
     )
+
+
+def test_via_span_filters_count_and_requires_native_stack() -> None:
+    via = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=1,
+        y_nm=1,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+    )
+    limits = PcbReturnViaLimits(
+        basis="Synthetic layer transition", layer_span=("In1.Cu", "F.Cu"), minimum_count=1
+    )
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic reviewed return",
+        domains=(domain().model_copy(update={"via_limits": limits}),),
+    )
+    group = ("J1.7", "J2.7")
+    evidence = snapshot(
+        tuple(pad(item, connected=group, connected_vias=(via.id,)) for item in group),
+        vias=(via,),
+    )
+    prefix = "pcb-return-paths/pwm-return/vias"
+    assert checks_for(requirement, evidence)[prefix].status == "NOT_RUN"
+    stack = evidence.model_copy(
+        update={"schema_version": "7", "copper_layers": ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")}
+    )
+    assert checks_for(requirement, stack)[f"{prefix}/minimum-count"].status == "FAIL"
+    matching = limits.model_copy(update={"layer_span": ("B.Cu", "F.Cu")})
+    control = requirement.model_copy(
+        update={"domains": (domain().model_copy(update={"via_limits": matching}),)}
+    )
+    assert checks_for(control, stack)[f"{prefix}/minimum-count"].status == "PASS"
+
+
+@pytest.mark.parametrize("span", [("F.Cu", "F.Cu"), ("F.Cu", "Inner")])
+def test_via_span_requires_distinct_canonical_layers(span: tuple[str, str]) -> None:
+    with pytest.raises(ValidationError, match="distinct canonical copper layers"):
+        PcbReturnViaLimits(basis="Synthetic span", layer_span=span, minimum_count=1)

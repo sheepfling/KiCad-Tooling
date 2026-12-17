@@ -32277,3 +32277,9 @@ missing or stale evidence as NOT_RUN. No ampacity or thermal claim is made.
 
 An optional minimum count requires distinct matching via centers on one
 connected return component. Coincident vias do not inflate the count.
+
+### LINT-963 — Require reviewed via layer spans
+
+Optional exact layer-span selection excludes vias on other transitions.
+Missing native stack evidence remains NOT_RUN; synthetic controls cover reversed
+spans, invalid layers and mismatched transitions.

@@ -231,6 +231,7 @@ def verify_pcb_return_fixture_case(
         if fixture_id == "alternate-layer-via":
             limits = PcbReturnViaLimits(
                 basis="Synthetic native nominal via limits",
+                layer_span=("F.Cu", "B.Cu"),
                 minimum_count=1,
                 minimum_diameter_nm=800_000,
                 minimum_drill_nm=300_000,

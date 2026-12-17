@@ -3339,7 +3339,9 @@ The same limitation applies to isolation and bond inventory.
 Each return domain can optionally declare `via_limits` with a reviewed
 `basis` and one or more `minimum_count`, `minimum_diameter_nm`,
 `minimum_drill_nm` or `minimum_annular_width_nm` values. An optional `kind` selects through,
-blind, buried or micro vias. The screen checks native via membership in
+blind, buried or micro vias. An optional `layer_span` names two distinct
+canonical copper layers and selects vias with those exact endpoints in either
+order. The native stack must include both layers. The screen checks native via membership in
 the domain's copper component, including declared fitted ties. Missing
 matching vias yields NOT_RUN for dimensions, or FAIL for an explicit minimum
 count. Count uses distinct physical centers, with no credit for coincident
