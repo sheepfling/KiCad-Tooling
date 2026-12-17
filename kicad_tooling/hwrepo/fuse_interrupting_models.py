@@ -2,6 +2,7 @@
 
 from typing import Literal
 
+from .fuse_clearing_models import FuseClearingCoordination
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
 
 
@@ -17,3 +18,5 @@ class FuseInterruptingRating(StrictModel):
     fault_basis: NonEmptyText
     rating_basis: NonEmptyText
     conditions_basis: NonEmptyText
+
+    clearing: FuseClearingCoordination | None = None

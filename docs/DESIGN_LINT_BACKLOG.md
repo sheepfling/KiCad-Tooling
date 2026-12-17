@@ -30685,3 +30685,10 @@ Compare a reviewed prospective fault current against the fuse's rated
 interrupting current only within the declared AC/DC and voltage scope.
 Exact native identity and pins are required. Synthetic boundary, scope,
 replay and CLI/MCP parity tests cover the opt-in comparison.
+
+## LINT-731 — Compare fuse clearing I²t with withstand
+
+Compare a reviewed total-clearing upper bound with protected-element
+withstand across the declared fault range. Require the interrupting scope
+and clearing-bound range to cover that range. Synthetic controls, replay
+and CLI/MCP parity cover the opt-in comparison.

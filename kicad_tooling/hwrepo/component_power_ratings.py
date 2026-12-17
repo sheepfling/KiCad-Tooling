@@ -9,6 +9,7 @@ from .component_rating_models import ComponentPowerRatingAnalysis
 from .component_resistive_stress import resistive_stress_check
 from .component_thermal_budget import component_thermal_check
 from .electrical_report_models import ElectricalCheck
+from .fuse_clearing import fuse_clearing_checks
 from .fuse_interrupting import fuse_interrupting_checks
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
@@ -148,6 +149,7 @@ def component_power_rating_checks(
                 )
             )
         checks.extend(fuse_interrupting_checks(requirement, base, identity_ok and pins_ok))
+        checks.extend(fuse_clearing_checks(requirement, base, identity_ok and pins_ok))
         thermal = component_thermal_check(requirement, base, identity_ok and pins_ok)
         if thermal is not None:
             checks.append(thermal)

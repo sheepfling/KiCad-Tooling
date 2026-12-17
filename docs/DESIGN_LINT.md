@@ -10654,3 +10654,11 @@ maximum circuit voltage, rated interrupting voltage, prospective fault
 current, rated interrupting current, and the fault, rating and conditions
 bases. The scope check must pass before comparing current. This comparison
 does not establish clearing time, coordination or conductor protection.
+
+An optional `fuse_interrupting.clearing` compares a reviewed total-clearing
+I²t upper bound with the protected element's minimum withstand. Declare the
+fault-current range, the range covered by the clearing bound, and the fault,
+clearing and withstand bases. The comparison requires the interrupting scope
+and both current ranges to cover the declared fault conditions. The clearing
+bound must include arcing energy and applicable tolerances. This does not
+establish selectivity or protection outside the reviewed range.

@@ -1,0 +1,65 @@
+"""Compare total clearing I²t with a reviewed withstand bound."""
+
+from .component_rating_models import ComponentPowerRatingRequirement
+from .electrical_report_models import ElectricalCheck
+
+
+def fuse_clearing_checks(
+    requirement: ComponentPowerRatingRequirement, base: str, evidence_matches: bool
+) -> tuple[ElectricalCheck, ...]:
+    rating = requirement.fuse_interrupting
+    coordination = rating.clearing if rating is not None else None
+    if rating is None or coordination is None:
+        return ()
+    names = ("fuse-clearing-scope", "fuse-clearing-withstand")
+    if not evidence_matches:
+        return tuple(
+            ElectricalCheck(
+                id=f"{base}/{name}",
+                status="NOT_APPLICABLE",
+                detail="Fuse coordination was not compared because native identity or pins differ.",
+            )
+            for name in names
+        )
+    scope = (
+        rating.circuit_kind == rating.rated_circuit_kind
+        and rating.maximum_circuit_voltage_v <= rating.rated_interrupting_voltage_v
+        and coordination.clearing_bound_minimum_current_a <= coordination.minimum_fault_current_a
+        and coordination.maximum_fault_current_a <= coordination.clearing_bound_maximum_current_a
+        and coordination.maximum_fault_current_a <= rating.rated_interrupting_current_a
+        and coordination.maximum_fault_current_a <= rating.prospective_fault_current_a
+    )
+    return (
+        ElectricalCheck(
+            id=f"{base}/{names[0]}",
+            status="PASS" if scope else "FAIL",
+            detail=(
+                f"Fault range {coordination.minimum_fault_current_a:g}–"
+                f"{coordination.maximum_fault_current_a:g} A versus clearing-bound range "
+                f"{coordination.clearing_bound_minimum_current_a:g}–"
+                f"{coordination.clearing_bound_maximum_current_a:g} A. "
+                f"Fault basis: {coordination.fault_basis}. Rating: {rating.rating_basis}. "
+                f"Clearing basis: {coordination.clearing_basis}. "
+                "The range must also fit the reviewed interrupting scope."
+            ),
+        ),
+        ElectricalCheck(
+            id=f"{base}/{names[1]}",
+            status=(
+                "PASS"
+                if coordination.maximum_total_clearing_a2s <= coordination.minimum_withstand_a2s
+                else "FAIL"
+            )
+            if scope
+            else "NOT_APPLICABLE",
+            detail=(
+                f"Total clearing {coordination.maximum_total_clearing_a2s:g} A²s versus "
+                f"withstand {coordination.minimum_withstand_a2s:g} A²s. "
+                f"Clearing: {coordination.clearing_basis}. Withstand: {coordination.withstand_basis}."
+            )
+            if scope
+            else "The fault range is outside the reviewed clearing or interrupting scope.",
+            observed=coordination.maximum_total_clearing_a2s if scope else None,
+            unit="A²s" if scope else None,
+        ),
+    )
