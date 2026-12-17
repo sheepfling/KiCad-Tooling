@@ -10738,3 +10738,16 @@ For KiCad 10.0.0 and 10.0.5 the audited absent-setting default is two.
 A lower effective count produces a finding. The native fixture refills zones
 and exercises a clipped thermal connection and an exact boundary. This
 setting check does not establish actual spoke geometry or current capacity.
+
+### Board-wide copper connection width minimum
+
+`pcb.connection_width_minimum_underconfigured` compares an optional
+`pcb_connection_width_minimum_map` with KiCad's source-bound
+`board.design_settings.rules.min_connection`. Supply a reviewed `basis` and
+a positive integer `minimum_connection_width_nm`. The default mode is
+`review`. Project overrides and fingerprint ignores apply.
+
+KiCad 10.0.0 and 10.0.5 default the setting to zero. Native fixtures refill
+zones and test a narrow copper neck at the boundary and above it. The
+comparison does not establish current capacity, actual geometry, or custom
+rule behavior.

@@ -130,6 +130,7 @@ class _PcbDesignSettingsRules(BaseModel):
     min_via_diameter: int | float | None = None
     min_via_annular_width: int | float | None = None
     min_copper_edge_clearance: int | float | None = None
+    min_connection: int | float | None = None
     min_resolved_spokes: int | None = None
     min_text_height: int | float | None = None
     min_text_thickness: int | float | None = None
@@ -265,6 +266,13 @@ def configured_minimum_copper_edge_clearance_nm(document: str) -> int | None:
     """Return the explicit KiCad copper-to-edge floor in integer nanometers."""
     return _configured_minimum_measure_nm(
         document, "min_copper_edge_clearance", "KiCad minimum copper-to-edge clearance"
+    )
+
+
+def configured_minimum_connection_width_nm(document: str) -> int | None:
+    """Return the explicit board-wide copper connection width in nanometers."""
+    return _configured_minimum_measure_nm(
+        document, "min_connection", "KiCad minimum connection width"
     )
 
 

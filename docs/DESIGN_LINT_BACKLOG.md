@@ -31450,3 +31450,10 @@ Compare a project-authored minimum resolved-spoke count with the source-bound
 KiCad board-wide setting. Synthetic native trials cover clipped spokes, the
 boundary, zero, and the absent-setting default on KiCad 10.0.0 and 10.0.5.
 Actual connection capacity and custom-rule exceptions remain outside this check.
+
+## LINT-855 — Review the copper connection width floor
+
+Compare an authored minimum with the source-bound board-wide KiCad setting.
+Synthetic native trials exercise a 0.15 mm zone neck, boundary and default
+settings on both supported versions. Current capacity and custom rules remain
+outside this check.

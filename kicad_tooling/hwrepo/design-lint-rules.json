@@ -14823,6 +14823,51 @@
       ]
     },
     {
+      "rule_id": "pcb.connection_width_minimum_underconfigured",
+      "title": "Project-authored copper connection width minimum below KiCad DRC setting needs review",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_connection_width_minimum_review.py#connection_width_minimum_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbConnectionWidthMinimumMap and source-hashed KiCad 10.0 project min_connection in integer nanometers",
+      "predicate": "Compare the authored minimum copper connection width in nanometers with the board-wide min_connection setting or audited zero default. Emit a review for an underconfigured width.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5, exercised with digest-pinned native DRC after zone refill"
+      ],
+      "limitations": [
+        "An authored minimum is required. No universal width or current capacity is inferred.",
+        "The board-wide setting does not establish actual copper geometry or custom-rule behavior.",
+        "Native DRC severity and exclusions require separate review."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_connection_width_minimum.test_underconfigured_width_retain_source_and_requirement",
+        "tests.test_pcb_connection_width_minimum.test_stale_settings_are_rejected",
+        "tests.test_design_lint_mcp_parity_pcb_connection_width_minimum.test_authored_connection_width_minimum_matches_cli_and_mcp",
+        "tests.test_pcb_connection_width_minimum_native.test_native_connection_width_floor_and_boundary"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_connection_width_minimum.test_width_floor_boundary_and_default",
+        "tests.test_pcb_connection_width_minimum.test_missing_requirement_and_unreviewed_versions_are_out_of_scope",
+        "tests.test_pcb_connection_width_minimum_native.test_native_connection_width_floor_and_boundary"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_connection_width_minimum.test_json_key_order_preserves_semantics"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_CONNECTION_WIDTH_MINIMUM_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_connection_width_minimum_models.py#PcbConnectionWidthMinimumMap",
+        "kicad_tooling/hwrepo/pcb_connection_width_minimum_review.py#connection_width_minimum_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_connection_width_nm",
+        "kicad_tooling/hwrepo/design_lint_pcb_connection_width_minimum_evidence.py#project_connection_width_minimum",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.thermal_spoke_minimum_underconfigured",
       "title": "Project-authored thermal relief spoke minimum below KiCad DRC setting needs review",
       "theme": "pcb",

@@ -759,3 +759,6 @@ See [configuration](../docs/CONFIGURATION.md) for layout adapters and
 
 The [thermal-spoke minimum fixtures](fixtures/design_lint/pcb-thermal-spoke-minimum/README.md)
 exercise native zone refill and board-wide spoke-count settings.
+
+The [connection-width fixtures](fixtures/design_lint/pcb-connection-width-minimum/README.md)
+exercise a narrow copper neck after native zone refill.
