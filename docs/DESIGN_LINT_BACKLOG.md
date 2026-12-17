@@ -31629,3 +31629,7 @@ for strict hosted type checking.
 Reports from different projects now block pin and role comparison before calculating
 deltas. Matching reference designators across unrelated boards cannot establish
 continuity. Raw findings remain available for inspection.
+
+Blocked reports may retain native snapshots for inspection. Reconciliation now
+marks pin and role comparison unavailable when either report is blocked, and
+emits no inferred pin deltas from that evidence.

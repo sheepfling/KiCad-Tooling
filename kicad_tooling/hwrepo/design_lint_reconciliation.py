@@ -137,7 +137,12 @@ def reconcile_design_lint_reports(
     )
     pin_metadata_changes: tuple[DesignLintPinMetadataChange, ...] = ()
     connectivity_issue: str | None = None
-    if baseline_snapshot is None or current_snapshot is None:
+    if (
+        baseline.status == "BLOCKED"
+        or current.status == "BLOCKED"
+        or baseline_snapshot is None
+        or current_snapshot is None
+    ):
         connectivity_comparison = "UNAVAILABLE"
     elif baseline.project_id != current.project_id:
         connectivity_comparison = "INCOMPATIBLE"
@@ -241,10 +246,13 @@ def reconcile_design_lint_reports(
             missing.append("baseline")
         if current_snapshot is None:
             missing.append("current")
-        context_changes.append(
-            f"Pin-connectivity comparison unavailable: {', '.join(missing)} report "
-            "lacks a native connectivity snapshot"
-        )
+        if baseline.status == "BLOCKED" or current.status == "BLOCKED":
+            context_changes.append("Pin-connectivity comparison unavailable: a report is blocked")
+        else:
+            context_changes.append(
+                f"Pin-connectivity comparison unavailable: {', '.join(missing)} report "
+                "lacks a native connectivity snapshot"
+            )
     elif connectivity_comparison == "PARTIAL":
         context_changes.append(
             "Pin-connectivity comparison is partial; inspect snapshot coverage before "
