@@ -1,0 +1,83 @@
+"""Nominal geometry screens for native vias on reviewed return copper."""
+
+from .electrical_report_models import ElectricalCheck
+from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_pad_union_find import PcbPadUnionFind
+from .pcb_return_path_models import PcbReturnDomainRequirement
+
+
+def pcb_return_via_checks(
+    domain: PcbReturnDomainRequirement,
+    snapshot: PcbConnectivitySnapshot,
+    copper: PcbPadUnionFind,
+    endpoints: tuple[str, ...],
+    *,
+    evidence_valid: bool,
+) -> tuple[ElectricalCheck, ...]:
+    """Screen via membership, with no inference of current capacity or route order."""
+    limits = domain.via_limits
+    if limits is None:
+        return ()
+    prefix = f"pcb-return-paths/{domain.id}/vias"
+    if (
+        not evidence_valid
+        or int(snapshot.schema_version) < 3
+        or len(endpoints) != len(domain.endpoints)
+    ):
+        return (
+            ElectricalCheck(
+                id=prefix,
+                status="NOT_RUN",
+                detail="Via geometry requires verified endpoints and source-matched native via inventory.",
+            ),
+        )
+    roots = {copper.find(pad) for pad in endpoints if copper.find(pad)}
+    via_ids = {
+        via_id
+        for pad in snapshot.pads
+        if copper.find(pad.pad) in roots
+        for via_id in pad.connected_vias
+    }
+    vias = sorted(
+        (
+            via
+            for via in snapshot.vias
+            if via.id in via_ids and (limits.kind is None or via.kind == limits.kind)
+        ),
+        key=lambda via: via.id,
+    )
+    if not vias:
+        return (
+            ElectricalCheck(
+                id=prefix,
+                status="NOT_RUN",
+                detail="No native vias of the requested kind were observed on reviewed return copper.",
+            ),
+        )
+    checks: list[ElectricalCheck] = []
+    for via in vias:
+        invalid = via.drill_nm >= via.diameter_nm
+        failures: list[str] = []
+        if invalid:
+            failures.append("drill is at least the copper diameter")
+        if limits.minimum_diameter_nm is not None and via.diameter_nm < limits.minimum_diameter_nm:
+            failures.append("diameter below minimum")
+        if limits.minimum_drill_nm is not None and via.drill_nm < limits.minimum_drill_nm:
+            failures.append("drill below minimum")
+        if limits.minimum_annular_width_nm is not None and (
+            via.diameter_nm - via.drill_nm < 2 * limits.minimum_annular_width_nm
+        ):
+            failures.append("nominal annular width below minimum")
+        checks.append(
+            ElectricalCheck(
+                id=f"{prefix}/{via.id}",
+                status="FAIL" if failures else "PASS",
+                detail=(
+                    f"Via {via.id} ({via.kind}, {via.start_layer} to {via.end_layer}): "
+                    f"diameter {via.diameter_nm} nm, drill {via.drill_nm} nm; "
+                    + (", ".join(failures) if failures else "within reviewed nominal limits")
+                    + "."
+                ),
+            )
+        )
+    return tuple(checks)

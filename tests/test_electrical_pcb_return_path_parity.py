@@ -20,6 +20,7 @@ from kicad_tooling.hwrepo.models import (
     PcbReturnEndpointRequirement,
     PcbReturnPathsAnalysis,
 )
+from kicad_tooling.hwrepo.pcb_return_via_models import PcbReturnViaLimits
 from tests.contract_coach_support import fake_executable
 from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.electrical_simulation_support import ISLAND, PROJECT
@@ -44,6 +45,9 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                 id="serial-returns",
                 basis="Synthetic DB9 common-return requirement",
                 topology="direct",
+                via_limits=PcbReturnViaLimits(
+                    basis="Synthetic native via limit", minimum_annular_width_nm=250_000
+                ),
                 endpoints=(
                     PcbReturnEndpointRequirement(
                         pad="J1.7", net="0V_PWM", footprint="Synthetic:DB9"
@@ -92,10 +96,13 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
         "for name in ('J1.7', 'J2.7'):\n"
         "    rows.append({'pad': name, 'net': '0V_PWM', 'footprint': 'Synthetic:DB9', "
         "'dnp': False, 'connected_pads': group or [name], 'connected_zones': [], "
-        "'connected_islands': [], 'positions_nm': [[0, 0]]})\n"
-        "data = {'schema_version': '2', 'board_sha256': hashlib.sha256(board.read_bytes()).hexdigest(), "
+        "'connected_islands': [], 'positions_nm': [[0, 0]], 'connected_vias': ['d' * 64] if connected else []})\n"
+        "data = {'schema_version': '3', 'board_sha256': hashlib.sha256(board.read_bytes()).hexdigest(), "
         f"'kicad_version': {config.kicad_version!r}, "
-        "'zones_refilled': True, 'pads': rows, 'net_ties': [], 'zones': []}\n"
+        "'zones_refilled': True, 'pads': rows, 'net_ties': [], 'zones': [], 'vias': "
+        "([{'id': 'd' * 64, 'net': '0V_PWM', 'x_nm': 1, 'y_nm': 1, 'start_layer': 'F.Cu', "
+        "'end_layer': 'B.Cu', 'diameter_nm': 800000, 'drill_nm': 300000, 'kind': 'through', "
+        "'multiplicity': 1}] if connected else [])}\n"
         "snapshot.write_text(json.dumps(data, sort_keys=True), encoding='utf-8')\n",
     )
     before = source_bytes(parity.root)
@@ -146,6 +153,8 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                 if row.id == "pcb-return-paths/serial-returns/bond-inventory"
             )
             assert inventory.status == "PASS"
+            via_check = next(row for row in report.checks if "/vias" in row.id)
+            assert via_check.status == ("PASS" if connected else "NOT_RUN")
             assert "pcb-connectivity" in report.commands
 
     await analyze_pair("pcb-return-pass", True)

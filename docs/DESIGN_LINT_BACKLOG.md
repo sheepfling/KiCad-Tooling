@@ -32266,3 +32266,9 @@ when their observed copper components include a stacked pad.
 
 Legacy snapshots without physical pad centers cannot certify a return path,
 isolation or bond inventory. Synthetic legacy and single-center controls pass.
+
+### LINT-961 — Screen reviewed return-via geometry
+
+An optional per-domain contract compares native via diameter, drill and nominal
+annular width against authored limits. It excludes unrelated vias and reports
+missing or stale evidence as NOT_RUN. No ampacity or thermal claim is made.

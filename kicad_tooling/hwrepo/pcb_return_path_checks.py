@@ -14,6 +14,7 @@ from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_return_path_ambiguity import ambiguous_return_components
 from .pcb_return_path_bond_inventory import pcb_return_bond_inventory
 from .pcb_return_path_models import PcbReturnPathsAnalysis
+from .pcb_return_via_checks import pcb_return_via_checks
 
 
 def _canonical_groups(groups: tuple[tuple[str, ...], ...]) -> tuple[tuple[str, ...], ...]:
@@ -142,6 +143,15 @@ def pcb_return_path_checks(
                         local.join(group[0], pad)
         complete = len(verified_pads) == len(domain.endpoints) and bonds_valid
         ambiguous = ambiguous_return_components(snapshot, local, tuple(verified_pads))
+        checks.extend(
+            pcb_return_via_checks(
+                domain,
+                snapshot,
+                local,
+                tuple(verified_pads),
+                evidence_valid=evidence_valid and not ambiguous and bonds_valid,
+            )
+        )
         if spec.require_declared_bonds:
             checks.append(
                 pcb_return_bond_inventory(

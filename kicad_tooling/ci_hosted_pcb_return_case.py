@@ -29,6 +29,7 @@ from .hwrepo.pcb_return_path_models import (
     PcbReturnEndpointRequirement,
     PcbReturnPathsAnalysis,
 )
+from .hwrepo.pcb_return_via_models import PcbReturnViaLimits
 
 
 def verify_pcb_return_fixture_case(
@@ -227,6 +228,36 @@ def verify_pcb_return_fixture_case(
             connectivity_id = f"pcb-return-paths/{fixture_id}/connectivity"
             expected_connectivity_status = "PASS" if expected_connected else "FAIL"
             expected_statuses[connectivity_id] = expected_connectivity_status
+        if fixture_id == "alternate-layer-via":
+            limits = PcbReturnViaLimits(
+                basis="Synthetic native nominal via limits",
+                minimum_diameter_nm=800_000,
+                minimum_drill_nm=300_000,
+                minimum_annular_width_nm=250_000,
+            )
+            for minimum, expected in ((250_000, "PASS"), (250_001, "FAIL")):
+                bounded = domains[0].model_copy(
+                    update={
+                        "via_limits": limits.model_copy(
+                            update={"minimum_annular_width_nm": minimum}
+                        )
+                    }
+                )
+                via_checks = pcb_return_path_checks(
+                    PcbReturnPathsAnalysis(
+                        basis="Synthetic native via geometry", domains=(bounded,)
+                    ),
+                    snapshot,
+                    board_sha256=digest(board),
+                    kicad_version=ctx.config.kicad_version,
+                    image=ctx.config.image,
+                    probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
+                )
+                measured = [row for row in via_checks if "/vias/" in row.id]
+                if len(measured) != 1 or measured[0].status != expected:
+                    failures.append(
+                        f"Native via geometry did not establish {expected} at {minimum} nm"
+                    )
         if scenario == "bond" and expected_tie_dnp is not None:
             expected_statuses[f"pcb-return-paths/{fixture_id}/bond/NT1"] = (
                 "FAIL" if expected_tie_dnp else "PASS"

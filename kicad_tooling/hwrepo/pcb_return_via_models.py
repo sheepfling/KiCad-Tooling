@@ -1,0 +1,30 @@
+"""Reviewed nominal via geometry limits for a PCB return domain."""
+
+from typing import Literal
+
+from pydantic import model_validator
+
+from .model_primitives import NonEmptyText, PositiveCount, StrictModel
+
+
+class PcbReturnViaLimits(StrictModel):
+    """Inclusive nominal dimensions for vias in the reviewed copper component."""
+
+    basis: NonEmptyText
+    kind: Literal["through", "blind", "buried", "micro"] | None = None
+    minimum_diameter_nm: PositiveCount | None = None
+    minimum_drill_nm: PositiveCount | None = None
+    minimum_annular_width_nm: PositiveCount | None = None
+
+    @model_validator(mode="after")
+    def require_limit(self) -> "PcbReturnViaLimits":
+        if all(
+            value is None
+            for value in (
+                self.minimum_diameter_nm,
+                self.minimum_drill_nm,
+                self.minimum_annular_width_nm,
+            )
+        ):
+            raise ValueError("Return via limits require at least one reviewed dimension")
+        return self

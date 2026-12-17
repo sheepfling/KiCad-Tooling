@@ -3336,6 +3336,16 @@ Return connectivity touching either case remains NOT_RUN until individual
 physical pad connectivity can be established.
 The same limitation applies to isolation and bond inventory.
 
+Each return domain can optionally declare `via_limits` with a reviewed
+`basis` and one or more `minimum_diameter_nm`, `minimum_drill_nm` or
+`minimum_annular_width_nm` values. An optional `kind` selects through,
+blind, buried or micro vias. The screen checks native via membership in
+the domain's copper component, including declared fitted ties. Missing
+matching vias or incomplete source evidence yields NOT_RUN. Annular width
+is the nominal half-difference of diameter and drill; the screen does not
+establish finished plating, per-layer padstack geometry, current capacity or
+thermal performance.
+
 This check proves connectivity only in KiCad's current board model. It does
 not prove manufactured continuity, electrical capacity, bond impedance,
 fabrication readiness, or first-article acceptance. A separate review and

@@ -45,6 +45,8 @@ PCB_RETURN_PATH_MODULES = (
     "pcb_return_path_models.py",
     "pcb_return_path_bond_inventory.py",
     "pcb_return_path_ambiguity.py",
+    "pcb_return_via_models.py",
+    "pcb_return_via_checks.py",
     "pcb_return_path_checks.py",
     "pcb_return_path_capture.py",
 )

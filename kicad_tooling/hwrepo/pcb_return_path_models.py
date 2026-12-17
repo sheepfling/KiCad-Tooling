@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .pcb_return_via_models import PcbReturnViaLimits
 
 
 class PcbReturnEndpointRequirement(StrictModel):
@@ -66,6 +67,7 @@ class PcbReturnDomainRequirement(StrictModel):
     topology: Literal["direct", "bonded"]
     endpoints: Annotated[tuple[PcbReturnEndpointRequirement, ...], Field(min_length=2)]
     bonds: tuple[PcbReturnBondRequirement, ...] = ()
+    via_limits: PcbReturnViaLimits | None = None
 
     @model_validator(mode="after")
     def valid_return_topology(self) -> PcbReturnDomainRequirement:
