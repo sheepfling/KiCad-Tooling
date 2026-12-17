@@ -34,6 +34,14 @@ def _netlist(*, crossed: bool = True) -> NetlistContract:
     return source.model_copy(update={"nets": nets})
 
 
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_explicit_open_role_cannot_establish_label_mismatch() -> None:
+    observed = _netlist()
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": ("U1.1",)}})
+    findings = can_tx_rx_label_mismatch_candidates(contradictory)
+    assert tuple(item.subject for item in findings) == ("U1.2: CAN1_RX on CAN1_TX",)
+
+
 def _report(
     netlist: NetlistContract,
     mode: str = "review",

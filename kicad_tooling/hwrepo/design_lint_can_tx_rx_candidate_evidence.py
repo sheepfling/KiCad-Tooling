@@ -13,6 +13,7 @@ from .component_references import is_integrated_circuit_reference
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 CAN_TX_RX_SAME_NET_RULE_ID: DesignLintRuleId = "bus.can_tx_rx_same_net"
 CAN_TX_RX_LABEL_MISMATCH_RULE_ID: DesignLintRuleId = "bus.can_tx_rx_label_mismatch"
@@ -33,6 +34,8 @@ def _current_reference(observed: NetlistContract, reference: str) -> str:
 
 
 def _assignments(observed: NetlistContract, pin: str) -> frozenset[str]:
+    if pin.casefold() in native_open_pins(observed):
+        return frozenset()
     return frozenset(
         net
         for net, pins in observed.nets.items()

@@ -31274,3 +31274,9 @@ controls cover both roles and source revalidation.
 Shared SPI role evidence treats explicitly open pins as unassigned even
 when also present on a native net. Dependent same-net and connector reviews
 cannot use those pins to establish a relationship.
+
+## LINT-826 — Validate CAN role connectivity
+
+CAN TX/RX same-net and label-mismatch reviews exclude explicitly open
+pins. Retained CAN evidence rejects a contradictory native open report.
+Other independently assigned CAN pins remain reviewable.

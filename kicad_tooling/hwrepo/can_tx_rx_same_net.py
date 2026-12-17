@@ -11,6 +11,7 @@ from .design_lint_can_tx_rx_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 RULE_ID = "bus.can_tx_rx_same_net"
 
@@ -27,6 +28,7 @@ def can_tx_rx_same_net_candidates(observed: NetlistContract) -> tuple[Candidate,
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
+    open_pins = native_open_pins(observed)
     nets_by_pin: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
@@ -52,6 +54,7 @@ def can_tx_rx_same_net_candidates(observed: NetlistContract) -> tuple[Candidate,
             or reference_key in dnp
             or number.casefold() not in inventory.get(reference_key, set())
             or function_counts[pin.casefold()] != 1
+            or pin.casefold() in open_pins
         ):
             continue
         assignments = nets_by_pin.get(pin.casefold(), set())

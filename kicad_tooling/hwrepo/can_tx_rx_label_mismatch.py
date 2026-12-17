@@ -11,6 +11,7 @@ from .design_lint_can_tx_rx_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 RULE_ID = "bus.can_tx_rx_label_mismatch"
 
@@ -25,6 +26,7 @@ def can_tx_rx_label_mismatch_candidates(
     are intentionally outside the predicate.
     """
     nets_by_pin: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
             nets_by_pin.setdefault(pin.casefold(), set()).add(net)
@@ -36,7 +38,7 @@ def can_tx_rx_label_mismatch_candidates(
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     findings: list[Candidate] = []
     for folded_pin, entries in sorted(function_entries.items()):
-        if len(entries) != 1:
+        if len(entries) != 1 or folded_pin in open_pins:
             continue
         pin, function = entries[0]
         reference, separator, number = pin.rpartition(".")

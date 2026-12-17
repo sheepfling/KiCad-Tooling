@@ -43,6 +43,14 @@ def test_candidate_retains_exact_can_role_pair_and_rejects_a_stale_net() -> None
         replace(candidate.source_evidence, net="STALE_NET")
 
 
+def test_retained_pair_rejects_an_open_report() -> None:
+    observed = can_tx_rx_same_net_netlist()
+    source = can_tx_rx_same_net_candidates(observed)[0].source_evidence
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": ("U1.1",)}})
+    with pytest.raises(ValueError, match="unique native assignments"):
+        replace(source, observed=contradictory)
+
+
 def test_candidate_report_fields_must_match_the_source_projection() -> None:
     (candidate,) = can_tx_rx_same_net_candidates(can_tx_rx_same_net_netlist())
 
