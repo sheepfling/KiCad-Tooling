@@ -181,6 +181,8 @@ def synthetic_design_lint_project(
                     "source": board_path.as_posix(),
                     "ignored_checks": [],
                     "violations": [],
+                    "unconnected_items": [],
+                    "schematic_parity": [],
                 }
             )
             + "\n",

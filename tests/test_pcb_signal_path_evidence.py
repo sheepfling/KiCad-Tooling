@@ -90,6 +90,8 @@ def source_bound_fixture(root: Path) -> SourceBoundFixture:
                 "source": board.as_posix(),
                 "ignored_checks": [],
                 "violations": [],
+                "unconnected_items": [],
+                "schematic_parity": [],
             }
         ),
         encoding="utf-8",
@@ -441,6 +443,38 @@ def test_native_drc_requires_complete_report_scope(
     report_path = native / "drc.json"
     report = json.loads(report_path.read_text(encoding="utf-8"))
     report[field] = value
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    summary_path = native / "summary.json"
+    summary = read_model(summary_path, ValidationSummary)
+    write_model(
+        summary_path,
+        summary.model_copy(
+            update={
+                "artifacts_sha256": {**summary.artifacts_sha256, "drc.json": digest(report_path)}
+            }
+        ),
+    )
+    with pytest.raises(ValueError, match=message):
+        drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
+
+
+@pytest.mark.parametrize(
+    ("category", "value", "message"),
+    (
+        ("violations", None, "violations inventory"),
+        ("unconnected_items", {}, "unconnected_items inventory"),
+        ("schematic_parity", None, "schematic_parity inventory"),
+        ("ignored_checks", [{"key": ""}], "malformed or duplicate"),
+        ("ignored_checks", [{"key": "clearance"}, {"key": "clearance"}], "malformed or duplicate"),
+    ),
+)
+def test_native_drc_rejects_incomplete_or_ambiguous_inventories(
+    tmp_path: Path, category: str, value: object, message: str
+) -> None:
+    config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
+    report_path = native / "drc.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report[category] = value
     report_path.write_text(json.dumps(report), encoding="utf-8")
     summary_path = native / "summary.json"
     summary = read_model(summary_path, ValidationSummary)

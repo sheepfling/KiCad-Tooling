@@ -151,6 +151,12 @@ def source_bound_drc_evidence(
         raise ValueError("Native DRC report does not include all required severities")
     if payload.get("kicad_version") != config.kicad_version:
         raise ValueError("Native DRC report version differs from the selected project version")
+    categories: tuple[str, ...] = ("violations", "unconnected_items")
+    if config.kind is ProjectKind.PCB:
+        categories += ("schematic_parity",)
+    for category in categories:
+        if not isinstance(payload.get(category), list):
+            raise ValueError(f"Native DRC report does not include the {category} inventory")  # noqa: TRY004
     source = payload.get("source")
     if not isinstance(source, str) or PureWindowsPath(source).name != board_file.name:
         raise ValueError("Native DRC report does not name the authoritative PCB")
@@ -165,8 +171,8 @@ def source_bound_drc_evidence(
             raise TypeError("Native DRC report has malformed ignored-check evidence")
         row: dict[str, JsonValue] = raw_row
         key = row.get("key")
-        if not isinstance(key, str):
-            raise TypeError("Native DRC report has malformed ignored-check evidence")
+        if not isinstance(key, str) or not key.strip() or key in ignored:
+            raise ValueError("Native DRC report has malformed or duplicate ignored-check evidence")
         ignored.add(key)
     evidence = BoundDrcEvidence(
         project_path=project_relative,

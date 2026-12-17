@@ -84,6 +84,7 @@ class _DesignLintMcpParityPcbPairsCases(McpParityHarness):
                         "ignored_checks": [{"key": key} for key in ignored],
                         "violations": [],
                         "unconnected_items": [],
+                        "schematic_parity": [],
                     },
                     sort_keys=True,
                 ),
