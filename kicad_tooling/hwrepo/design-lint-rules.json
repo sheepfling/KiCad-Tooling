@@ -14935,6 +14935,7 @@
         "The review reports a configuration mismatch, not an observed board defect or fabrication rejection."
       ],
       "fault_fixtures": [
+        "tests.test_pcb_drc_numeric_settings.test_numeric_floor_null_is_distinct_from_missing_and_zero",
         "tests.test_pcb_track_width_minimum.test_underconfigured_track_width_is_source_bound_to_explicit_contract",
         "tests.test_pcb_track_width_minimum.test_missing_explicit_minimum_is_reviewed_as_unknown",
         "tests.test_pcb_track_width_minimum.test_stale_project_settings_are_rejected",
@@ -14984,6 +14985,7 @@
         "The review reports a configuration mismatch, not an observed board defect or fabrication rejection."
       ],
       "fault_fixtures": [
+        "tests.test_pcb_drc_numeric_settings.test_numeric_floor_null_is_distinct_from_missing_and_zero",
         "tests.test_pcb_clearance_minimum.test_underconfigured_clearance_is_source_bound_to_explicit_contract",
         "tests.test_pcb_clearance_minimum.test_missing_explicit_clearance_minimum_is_reviewed_as_unknown",
         "tests.test_pcb_clearance_minimum.test_stale_project_settings_are_rejected",

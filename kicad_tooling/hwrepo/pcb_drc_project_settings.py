@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from .contracts import parse_model_text, read_regular_bytes, repo_path
 from .evidence import digest, digest_bytes
@@ -134,6 +134,12 @@ class _PcbDesignSettingsRules(BaseModel):
     min_resolved_spokes: int | None = None
     min_text_height: int | float | None = None
     min_text_thickness: int | float | None = None
+
+    @model_validator(mode="after")
+    def explicit_floors_are_numeric(self) -> _PcbDesignSettingsRules:
+        if any(getattr(self, field) is None for field in self.model_fields_set):
+            raise ValueError("Explicit KiCad DRC numeric floors cannot be null")
+        return self
 
 
 class _PcbDesignSettings(BaseModel):
