@@ -2,9 +2,9 @@
 
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_support import HostedLog
-from .hwrepo.capacitor_charge_bypass_models import CapacitorChargeBypass
 from .hwrepo.capacitor_rc_charge_models import CapacitorRcCharge
 from .hwrepo.capacitor_rc_charge_path_models import CapacitorChargeResistor
+from .hwrepo.capacitor_resistive_bypass_models import CapacitorResistiveBypass
 from .hwrepo.component_rating_models import (
     ComponentVoltageRatingAnalysis,
     ComponentVoltageRatingRequirement,
@@ -54,7 +54,9 @@ def verify_charge_bypass(context: ComponentRatingFixtureContext, log: HostedLog)
                 pins=("R1.1", "R1.2"),
                 nets=("SOURCE", "VINPUT"),
             ),
-            bypass=CapacitorChargeBypass(maximum_resistance_ohm=maximum, basis="Synthetic bound"),
+            bypass=CapacitorResistiveBypass(
+                maximum_resistance_ohm=maximum, basis="Synthetic bound"
+            ),
         )
         requirement = ComponentVoltageRatingRequirement(
             id="charge",

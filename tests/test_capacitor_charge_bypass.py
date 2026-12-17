@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from kicad_tooling.hwrepo.capacitor_charge_bypass_models import CapacitorChargeBypass
+from kicad_tooling.hwrepo.capacitor_resistive_bypass_models import CapacitorResistiveBypass
 from kicad_tooling.hwrepo.component_voltage_ratings import component_voltage_rating_checks
 from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract
 from tests.test_capacitor_rc_charge import charge_envelope
@@ -43,7 +43,7 @@ def _checks(value=None, *, dnp=False, chain=False):
     charge = charge_envelope().model_copy(
         update={
             "resistor": charge_resistor(),
-            "bypass": CapacitorChargeBypass(
+            "bypass": CapacitorResistiveBypass(
                 maximum_parts=2, maximum_resistance_ohm=1, basis="Synthetic bypass bound"
             ),
         }

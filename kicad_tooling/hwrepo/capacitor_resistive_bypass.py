@@ -1,0 +1,47 @@
+"""Evaluate bounded resistor bridges around a verified capacitor path."""
+
+from .capacitor_resistive_bypass_models import CapacitorResistiveBypass
+from .electrical_report_models import ElectricalCheck
+from .netlist_contract_models import NetlistContract
+from .resistor_chain_paths import resistor_chain_paths
+
+
+def capacitor_resistive_bypass_check(
+    observed: NetlistContract,
+    base: str,
+    name: str,
+    nets: tuple[str, str],
+    screen: CapacitorResistiveBypass,
+    excluded: frozenset[str],
+    evidence_matches: bool,
+) -> ElectricalCheck:
+    if not evidence_matches:
+        return ElectricalCheck(
+            id=f"{base}/{name}",
+            status="NOT_APPLICABLE",
+            detail="Resistive bypass was not screened because mapped native evidence differs.",
+        )
+    paths = resistor_chain_paths(
+        observed,
+        nets,
+        screen.maximum_parts,
+        screen.maximum_resistance_ohm,
+        excluded_references=excluded,
+    )
+    known = tuple(path for path in paths if path.resistance is not None)
+    unknown = tuple(path for path in paths if path.resistance is None)
+    descriptions = [
+        f"{' → '.join(path.references)} ({float(path.resistance):g} ohm)"
+        for path in known
+        if path.resistance is not None
+    ]
+    descriptions.extend(f"{' → '.join(path.references)} (unknown resistance)" for path in unknown)
+    return ElectricalCheck(
+        id=f"{base}/{name}",
+        status="FAIL" if known else "NOT_RUN" if unknown else "PASS",
+        detail=(
+            f"Possible resistive bypass: {'; '.join(descriptions)}. Basis: {screen.basis}."
+            if descriptions
+            else f"No bounded fitted resistor bypass found. Basis: {screen.basis}."
+        ),
+    )

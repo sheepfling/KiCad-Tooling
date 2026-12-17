@@ -8870,6 +8870,11 @@ an unknown-value bridge makes the screen not run. Either prevents the
 ideal charge calculations from passing. This bounded screen does not cover
 other component types or establish physical continuity.
 
+The same bounded screen is available as `discharge_time.bypass` for a
+mapped discharge resistor. It checks the capacitor's two declared nets and
+prevents discharge time and stress comparisons from passing when a bridge
+is found or its resistance is unknown.
+
 The optional `discharge_time` compares the ideal passive RC duration
 Cmax Rmax ln(Vinitial / Vtarget) with an authored maximum time. Both voltage
 thresholds must be positive and descending. Provide the effective capacitance,

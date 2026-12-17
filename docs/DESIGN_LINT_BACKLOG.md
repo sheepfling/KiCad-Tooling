@@ -30929,3 +30929,9 @@ Reject reversed, zero and nonfinite frequency boundaries in synthetic tests.
 Optionally screen bounded fitted resistor chains across a verified charge
 resistor. Known bridges fail and unknown resistance remains unverified.
 Prevent ideal charging calculations from passing when the screen is incomplete.
+
+## LINT-771 — Screen mapped discharge-resistor bypasses
+
+Share the bounded resistor-chain screen with discharge paths. A known bridge
+fails the screen and an unknown bridge remains unverified. Suppress discharge
+time and stress comparisons until the mapped path and screen pass.

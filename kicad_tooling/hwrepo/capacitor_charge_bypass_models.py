@@ -1,15 +1,5 @@
-"""Reviewed bounds for resistive bridges around a charge resistor."""
+"""Compatibility name for the charge bypass model."""
 
-from typing import Annotated
+from .capacitor_resistive_bypass_models import CapacitorResistiveBypass as CapacitorChargeBypass
 
-from pydantic import Field
-
-from .model_primitives import NonEmptyText, StrictModel
-
-
-class CapacitorChargeBypass(StrictModel):
-    """Limit the resistor-chain screen to an explicit resistance and length."""
-
-    maximum_parts: Annotated[int, Field(ge=1, le=3)] = 1
-    maximum_resistance_ohm: Annotated[float, Field(ge=0, allow_inf_nan=False)]
-    basis: NonEmptyText
+__all__ = ["CapacitorChargeBypass"]

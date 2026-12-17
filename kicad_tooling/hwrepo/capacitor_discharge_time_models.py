@@ -4,6 +4,7 @@ from pydantic import model_validator
 
 from .capacitor_discharge_path_models import CapacitorDischargeResistor
 from .capacitor_discharge_stress_models import CapacitorDischargeStress
+from .capacitor_resistive_bypass_models import CapacitorResistiveBypass
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
 
 
@@ -21,9 +22,12 @@ class CapacitorDischargeTime(StrictModel):
     duration_basis: NonEmptyText
     resistor: CapacitorDischargeResistor | None = None
     stress: CapacitorDischargeStress | None = None
+    bypass: CapacitorResistiveBypass | None = None
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorDischargeTime":
+        if self.bypass is not None and self.resistor is None:
+            raise ValueError("Discharge bypass screening requires a mapped resistor")
         if self.stress is not None:
             if self.resistor is None:
                 raise ValueError("Discharge stress requires a mapped resistor")

@@ -2,9 +2,9 @@
 
 from pydantic import model_validator
 
-from .capacitor_charge_bypass_models import CapacitorChargeBypass
 from .capacitor_rc_charge_path_models import CapacitorChargeResistor
 from .capacitor_rc_charge_stress_models import CapacitorChargeStress
+from .capacitor_resistive_bypass_models import CapacitorResistiveBypass
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
 from .power_path_models import PowerPathEndpointRequirement
 
@@ -29,7 +29,7 @@ class CapacitorRcCharge(StrictModel):
     time_basis: NonEmptyText
     resistor: CapacitorChargeResistor | None = None
     stress: CapacitorChargeStress | None = None
-    bypass: CapacitorChargeBypass | None = None
+    bypass: CapacitorResistiveBypass | None = None
     source_endpoint: PowerPathEndpointRequirement | None = None
 
     @model_validator(mode="after")
