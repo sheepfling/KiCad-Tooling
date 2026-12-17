@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .bus_signal_roles import can_function_role
+from .can_split_termination import has_split_can_termination
 from .netlist_contract_models import NetlistContract
 from .resistor_paths import DirectResistor, direct_resistors
 
@@ -89,7 +90,7 @@ def recognized_can_signal_pairs(observed: NetlistContract) -> tuple[CanSignalPai
 def can_buses_without_local_termination(
     observed: NetlistContract,
 ) -> tuple[CanTerminationGap, ...]:
-    """Find named CANH/CANL pairs without a visible direct 108–132 Ω resistor."""
+    """Find CAN pairs without a visible direct or two-leg 108–132 Ω path."""
     terminated_pairs: set[tuple[str, str]] = set()
     for resistor in direct_resistors(observed):
         if CAN_TERMINATION_MIN_OHMS <= resistor.resistance_ohms <= CAN_TERMINATION_MAX_OHMS:
@@ -99,6 +100,8 @@ def can_buses_without_local_termination(
     for bus in recognized_can_signal_pairs(observed):
         high_net, low_net = bus.high_net, bus.low_net
         if tuple(sorted((high_net, low_net))) in terminated_pairs:
+            continue
+        if has_split_can_termination(observed, high_net, low_net):
             continue
         gaps.append(
             CanTerminationGap(

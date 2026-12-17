@@ -32419,3 +32419,10 @@ Mapped cross-connector return review now uses the existing native grouping
 decision. Compound labels such as GND_VCC can contain a return token while
 being excluded from the native return group. An authored return role can
 still request review for these contacts. The label alone establishes no bond.
+
+### LINT-985 — Recognize bounded split CAN termination
+
+The missing-termination hint recognizes two fitted native resistor legs
+totaling 108–132 Ω through a midpoint with no unrelated loads. A fitted
+recognized capacitor at the midpoint is permitted. This topology cue does not verify
+capacitor value, physical placement, bus ends, or impedance.

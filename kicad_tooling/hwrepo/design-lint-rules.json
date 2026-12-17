@@ -9429,30 +9429,37 @@
     },
     {
       "rule_id": "bus.can_missing_termination",
-      "title": "Named CAN pair lacks visible direct termination",
+      "title": "Named CAN pair lacks visible direct or split termination",
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "A component exposing distinct assigned CANH and CANL nets has no fitted direct two-terminal resistor from 108 Ω through 132 Ω across those nets.",
+      "predicate": "A component exposing distinct assigned CANH and CANL nets has no fitted direct resistor or two-leg native Device:R path totaling 108 Ω through 132 Ω across those nets.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
-        "External and split termination are not represented as a direct local resistor and can produce valid review findings.",
+        "External, switched, array and longer termination paths can produce valid review findings. A two-leg path does not establish midpoint capacitor, placement, or bus-end intent.",
         "The rule does not evaluate bus topology, placement, resistor power, edge quality, or physical impedance."
       ],
       "fault_fixtures": [
+        "tests.test_can_split_termination.test_split_termination_requires_fitted_known_two_leg_path",
         "tests.test_design_lint_can.test_can_termination_hint_requires_a_direct_resistor_and_is_configurable"
       ],
       "valid_control_fixtures": [
+        "tests.test_can_split_termination_native.test_native_split_path_and_missing_leg_control",
+        "tests.test_can_split_termination.test_split_termination_suppresses_direct_only_gap",
         "tests.test_design_lint_can.test_can_termination_hint_requires_a_direct_resistor_and_is_configurable"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_design_lint_can.test_can_termination_finding_is_order_stable_and_population_sensitive"
       ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CAN_TERMINATION_FIXTURES"
+      ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/can_split_termination.py#has_split_can_termination",
         "kicad_tooling/hwrepo/can_termination_heuristics.py#can_buses_without_local_termination",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],

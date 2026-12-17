@@ -47,7 +47,7 @@ def can_candidates(
                 source_evidence=bus,
                 subject=f"CANH {bus.high_net} / CANL {bus.low_net}",
                 message=(
-                    "No visible 108 Ω–132 Ω resistor is connected directly across these named "
+                    "No visible direct or two-leg 108 Ω–132 Ω resistor path spans these named "
                     "CAN lines. Review external or split termination and the intended bus topology."
                 ),
             )
