@@ -209,3 +209,28 @@ def test_structured_evidence_binds_rows_and_identity(tmp_path: Path):
     )
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     assert result.returncode != 0 and "does not match" in result.stderr
+
+
+@pytest.mark.parametrize("link_target", ("record", "evidence"))
+def test_cli_rejects_symlink_inputs(tmp_path: Path, link_target: str):
+    evidence = tmp_path / "evidence.json"
+    evidence.write_text("synthetic", encoding="utf-8")
+    record = tmp_path / "record.json"
+    record.write_text(_record(sha=digest(evidence)).model_dump_json(), encoding="utf-8")
+    link = tmp_path / "link.json"
+    link.symlink_to(record if link_target == "record" else evidence)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-m",
+            "kicad_tooling.hwrepo.cohort_measurement",
+            str(link if link_target == "record" else record),
+            "--evidence",
+            str(link if link_target == "evidence" else evidence),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0 and "without symlinks" in result.stderr

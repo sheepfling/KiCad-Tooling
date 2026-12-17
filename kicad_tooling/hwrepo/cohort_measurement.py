@@ -7,8 +7,8 @@ from pathlib import Path
 from .cohort_measurement_models import CohortMeasurement
 from .cohort_measurement_summary import summarize_cohort_measurement
 from .cohort_review_evidence import CohortReviewEvidence
-from .contracts import read_model
-from .evidence import digest
+from .contracts import parse_model_text, read_regular_bytes
+from .evidence import digest_bytes
 
 
 def main() -> None:
@@ -21,11 +21,13 @@ def main() -> None:
         help="Verify identity and rows against typed evidence",
     )
     args = parser.parse_args()
-    record = read_model(args.record, CohortMeasurement)
-    if digest(args.evidence) != record.evidence_sha256:
+    record_content, _ = read_regular_bytes(args.record, maximum=32 * 1024 * 1024)
+    record = parse_model_text(record_content.decode("utf-8"), CohortMeasurement)
+    content, _ = read_regular_bytes(args.evidence, maximum=32 * 1024 * 1024)
+    if digest_bytes(content) != record.evidence_sha256:
         parser.error("Evidence file does not match the recorded SHA-256")
     if args.structured_evidence:
-        evidence = read_model(args.evidence, CohortReviewEvidence)
+        evidence = parse_model_text(content.decode("utf-8"), CohortReviewEvidence)
         if not evidence.matches(record):
             parser.error("Structured evidence does not match the measurement identity and rows")
     print(json.dumps(summarize_cohort_measurement(record), indent=2, sort_keys=True))
