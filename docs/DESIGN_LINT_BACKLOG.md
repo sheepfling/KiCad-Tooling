@@ -31128,3 +31128,10 @@ Review explicit global `pin_to_pin: ignore` settings on KiCad 10.0.0 and
 probe verifies that global ignore suppresses an output conflict. A global
 warning setting leaves the tested error conflict at Error, so it is not
 classified as a downgrade. Intentional suppression remains a review decision.
+
+## LINT-804 — Review ignored connected no-connect pins
+
+Extend the global suppression review to `no_connect_connected` on the two
+pinned versions. Native synthetic controls verify the default warning and
+its disappearance when ignored. Explicit Warning remains quiet because it
+matches the default. A no-connect pin may have a deliberate exception.

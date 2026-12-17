@@ -114,3 +114,17 @@ def test_global_pin_conflict_warning_and_unverified_version_are_quiet(tmp_path: 
     assert not warning_core_erc_check_candidates(tmp_path, _config(), hashes)
     hashes = _source(tmp_path, {"pin_to_pin": "ignore"})
     assert not ignored_core_erc_check_candidates(tmp_path, _config(version="10.0.6"), hashes)
+
+
+@pytest.mark.parametrize("version", ["10.0.0", "10.0.5"])
+def test_ignored_connected_no_connect_pin_is_reviewed(tmp_path: Path, version: str) -> None:
+    hashes = _source(tmp_path, {"no_connect_connected": "ignore"})
+    (candidate,) = ignored_core_erc_check_candidates(tmp_path, _config(version=version), hashes)
+    assert candidate.evidence["check_id"] == ("no_connect_connected",)
+    assert candidate.evidence["source_sha256"] == (hashes[PROJECT],)
+
+
+def test_default_warning_for_connected_no_connect_pin_is_quiet(tmp_path: Path) -> None:
+    hashes = _source(tmp_path, {"no_connect_connected": "warning"})
+    assert not warning_core_erc_check_candidates(tmp_path, _config(), hashes)
+    assert not ignored_core_erc_check_candidates(tmp_path, _config(), hashes)

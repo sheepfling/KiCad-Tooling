@@ -117,3 +117,87 @@ def test_native_matrix_conflict_and_relaxation(tmp_path: Path, version: str, ima
         assert (("output", "output", 0, 0) in core_pin_matrix_relaxations(document)) == (
             case == "relaxed"
         )
+
+
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES") != "1",
+    reason="requires pinned KiCad Docker images",
+)
+@pytest.mark.parametrize(("version", "image"), KICAD_10_NATIVE_TOOLCHAINS)
+@pytest.mark.design_lint_rule(rule_id="schematic.core_erc_check_ignored")
+def test_native_connected_no_connect_suppression(tmp_path: Path, version: str, image: str) -> None:
+    assert {
+        name: hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest() for name in SOURCE_HASHES
+    } == SOURCE_HASHES
+    inputs = tmp_path / "inputs"
+    outputs = tmp_path / "outputs"
+    outputs.mkdir()
+    schematic = (FIXTURES / "conflict.kicad_sch").read_text(encoding="utf-8")
+    assert schematic.count("(pin output line") == 1
+    for case in ("default", "ignored"):
+        directory = inputs / case
+        directory.mkdir(parents=True)
+        (directory / "conflict.kicad_sch").write_text(
+            schematic.replace("(pin output line", "(pin no_connect line"), encoding="utf-8"
+        )
+        settings = json.loads((FIXTURES / "default.kicad_pro").read_text(encoding="utf-8"))
+        if case == "ignored":
+            settings["erc"].setdefault("rule_severities", {})["no_connect_connected"] = "ignore"
+        (directory / "conflict.kicad_pro").write_text(json.dumps(settings), encoding="utf-8")
+    user = ("--user", f"{os.getuid()}:{os.getgid()}") if os.name != "nt" else ()
+    script = (
+        'mkdir -p "$HOME"\n'
+        f'test "$(kicad-cli version)" = "{version}"\n'
+        "for case in default ignored; do\n"
+        "  for run in first repeat; do\n"
+        "    kicad-cli sch erc --format json --severity-all "
+        '--output "/output/$case.$run.json" "/fixtures/$case/conflict.kicad_sch"\n'
+        "  done\n"
+        "done\n"
+    )
+    argv = (
+        "docker",
+        "run",
+        "--rm",
+        "--platform",
+        "linux/amd64",
+        "--network",
+        "none",
+        "--read-only",
+        "--tmpfs",
+        "/tmp:rw,nosuid,nodev,size=64m",
+        *user,
+        "-e",
+        "HOME=/tmp/erc-matrix",
+        "-v",
+        f"{inputs}:/fixtures:ro",
+        "-v",
+        f"{outputs}:/output:rw",
+        "--entrypoint",
+        "/bin/sh",
+        image,
+        "-ec",
+        script,
+    )
+    command = run_command(tmp_path, argv, timeout=600)
+    receipt = tmp_path / "native.command.json"
+    receipt.write_text(command.model_dump_json(), encoding="utf-8")
+    assert command.returncode == 0, command.stderr or command.error
+    assert_native_fixture_mounts(tmp_path, receipt.name)
+    for case in ("default", "ignored"):
+        reports = [
+            json.loads((outputs / f"{case}.{run}.json").read_text()) for run in ("first", "repeat")
+        ]
+        assert all(report["kicad_version"] == version for report in reports)
+        violations = [
+            sorted(
+                v["severity"]
+                for sheet in report["sheets"]
+                for v in sheet["violations"]
+                if v["type"] == "no_connect_connected"
+            )
+            for report in reports
+        ]
+        assert (
+            violations[0] == violations[1] == (["warning", "warning"] if case == "default" else [])
+        )
