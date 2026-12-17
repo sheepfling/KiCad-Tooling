@@ -30957,3 +30957,8 @@ native resistor evidence along a bounded mapped span for review.
 
 Apply the same bounded native resistor evidence screen to the mapped upstream
 fuse. An incomplete route remains unverified and identifies the affected part.
+
+## LINT-776 — Verify incomplete capacitor bypass parity
+
+Exercise incomplete charge and discharge bridge evidence through CLI and MCP.
+Both surfaces must retain the unverified result and suppress timing comparisons.

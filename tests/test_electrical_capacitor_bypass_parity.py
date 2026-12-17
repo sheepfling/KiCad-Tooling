@@ -28,7 +28,7 @@ def test_bypass_matches_cli_and_mcp(parity, kind):
 
     async def run():
         parity.configured()
-        for limit, expected in ((0.1, "PASS"), (0.2, "FAIL")):
+        for limit, expected in ((0.1, "PASS"), (0.2, "FAIL"), (0.2, "NOT_RUN")):
             if kind == "charge":
                 observed = charge_path_netlist()
                 envelope = charge_envelope().model_copy(update={"resistor": charge_resistor()})
@@ -45,7 +45,8 @@ def test_bypass_matches_cli_and_mcp(parity, kind):
                 suffix = "discharge-bypass"
             nets = dict(observed.nets)
             nets[endpoints[0]] += ("R2.1",)
-            nets[endpoints[1]] += ("R2.2",)
+            if expected != "NOT_RUN":
+                nets[endpoints[1]] += ("R2.2",)
             observed = observed.model_copy(
                 update={
                     "components": {
@@ -73,5 +74,11 @@ def test_bypass_matches_cli_and_mcp(parity, kind):
             report, _, code = await parity.analyze_electrical(f"{kind}-bypass-{expected.lower()}")
             assert code == (0 if expected == "PASS" else 1)
             assert next(c for c in report.checks if c.id.endswith("/" + suffix)).status == expected
+            if expected == "NOT_RUN":
+                duration = "rc-charge-time" if kind == "charge" else "discharge-time"
+                assert (
+                    next(c for c in report.checks if c.id.endswith("/" + duration)).status
+                    == "NOT_APPLICABLE"
+                )
 
     asyncio.run(run())
