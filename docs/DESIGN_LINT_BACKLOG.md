@@ -32039,3 +32039,10 @@ Contradictory open assignments and extra assigned pins cannot establish a passin
 ### LINT-918 — Preserve missing resistor identity uncertainty
 
 A direct bridge with missing or ambiguous native resistor identity remains unresolved. Explicit non-resistor identities are excluded.
+
+### LINT-919 — Combine independent bounded resistor branches
+
+Opt-in fuse, capacitor and mapped power-path screens combine independent
+series branches in parallel using exact nominal resistance. Shared junctions
+and unresolved evidence require review. Synthetic controls cover threshold
+crossings, shared junctions and configuration boundaries.

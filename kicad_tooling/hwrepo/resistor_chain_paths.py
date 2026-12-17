@@ -19,7 +19,7 @@ def resistor_chain_paths(
     observed: NetlistContract,
     nets: tuple[str, str],
     max_parts: int,
-    max_ohms: float,
+    max_ohms: float | None,
     *,
     excluded_references: frozenset[str] = frozenset(),
 ) -> tuple[ResistorChainPath, ...]:
@@ -27,7 +27,7 @@ def resistor_chain_paths(
     assignments = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
     excluded = {ref.casefold() for ref in (*observed.dnp_components, *excluded_references)}
-    ceiling = Fraction(str(max_ohms))
+    ceiling = None if max_ohms is None else Fraction(str(max_ohms))
     symbols = casefolded_unique_index(observed.component_symbols)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     components = casefolded_unique_index(observed.components)
@@ -49,7 +49,7 @@ def resistor_chain_paths(
             continue
         value = resistance_decimal_ohms(component.value)
         resistance = None if value is None else Fraction(value)
-        if resistance is not None and resistance > ceiling:
+        if ceiling is not None and resistance is not None and resistance > ceiling:
             continue
         edges.setdefault(first[0], []).append((second[0], reference, resistance))
         edges.setdefault(second[0], []).append((first[0], reference, resistance))
@@ -65,7 +65,7 @@ def resistor_chain_paths(
             edges.get(net, ()), key=lambda edge: (edge[0], edge[1])
         ):
             subtotal = total + (resistance or Fraction(0))
-            if neighbor in seen or subtotal > ceiling:
+            if neighbor in seen or (ceiling is not None and subtotal > ceiling):
                 continue
             next_refs = (*refs, reference)
             next_unknown = unknown or resistance is None

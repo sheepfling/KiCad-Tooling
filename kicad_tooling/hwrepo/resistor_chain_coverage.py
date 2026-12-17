@@ -12,7 +12,7 @@ def incomplete_resistor_bridges(
     observed: NetlistContract,
     nets: tuple[str, str],
     max_parts: int,
-    max_ohms: float,
+    max_ohms: float | None,
     excluded_references: frozenset[str],
 ) -> tuple[str, ...]:
     """Identify incomplete resistors on a possible bounded route between the nets.
@@ -27,7 +27,7 @@ def incomplete_resistor_bridges(
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     components = casefolded_unique_index(observed.components)
     excluded = {ref.casefold() for ref in (*observed.dnp_components, *excluded_references)}
-    ceiling = Fraction(str(max_ohms))
+    ceiling = None if max_ohms is None else Fraction(str(max_ohms))
     edges: list[tuple[str, tuple[str, ...], tuple[str, ...], Fraction | None, bool]] = []
     for ref, component in observed.components.items():
         key = ref.casefold()
@@ -57,7 +57,7 @@ def incomplete_resistor_bridges(
         )
         value = resistance_decimal_ohms(component.value)
         resistance = None if value is None else Fraction(value)
-        if resistance is not None and resistance > ceiling:
+        if ceiling is not None and resistance is not None and resistance > ceiling:
             continue
         if first or second:
             edges.append((ref, first, second, resistance, complete))
@@ -76,7 +76,7 @@ def incomplete_resistor_bridges(
                 if net not in start:
                     continue
                 subtotal = total + (resistance or Fraction(0))
-                if subtotal > ceiling:
+                if ceiling is not None and subtotal > ceiling:
                     continue
                 pending = incomplete if complete else incomplete | {ref}
                 # An open terminal could reach the target, but cannot prove it.

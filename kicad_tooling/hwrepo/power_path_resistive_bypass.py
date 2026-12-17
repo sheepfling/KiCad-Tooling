@@ -7,6 +7,7 @@ from .power_path_models import PowerPathRequirement
 from .power_path_topology import mapped_power_spans
 from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
+from .resistor_parallel_chains import parallel_chain_result, parallel_resistor_chains
 from .resistor_parallel_paths import direct_parallel_resistance
 
 
@@ -27,6 +28,28 @@ def low_resistance_bypass_issues(
     }
     explicitly_forbidden = {reference.casefold() for reference in path.forbidden_bypass_references}
     issues: list[str] = []
+    if path.low_resistance_bypass_parallel_chains:
+        for first, second in sorted(tuple(sorted(span)) for span in spans):
+            result = parallel_resistor_chains(
+                observed, (first, second), path.low_resistance_bypass_max_parts, frozenset(excluded)
+            )
+            if (
+                result.branches
+                and not result.shared_junctions
+                and not result.unresolved
+                and all(
+                    ref.casefold() in explicitly_forbidden
+                    for branch in result.branches
+                    for ref in branch
+                )
+            ):
+                continue
+            status, detail = parallel_chain_result(result, path.low_resistance_bypass_max_ohms)
+            if status != "PASS":
+                issues.append(
+                    f"{detail} across {first} and {second}; review possible series-path bypass"
+                )
+        return issues
     if path.low_resistance_bypass_parallel_direct:
         for first, second in sorted(tuple(sorted(span)) for span in spans):
             equivalent, references, uncertain = direct_parallel_resistance(

@@ -104,12 +104,24 @@ class PowerPathRequirement(StrictModel):
         default=False, exclude_if=lambda value: not value
     )
 
+    low_resistance_bypass_parallel_chains: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
+
     @model_validator(mode="after")
     def continuous_unique_path(self) -> PowerPathRequirement:
         if self.low_resistance_bypass_parallel_direct and (
             not self.review_low_resistance_bypass or self.low_resistance_bypass_max_parts != 1
         ):
             raise ValueError("Parallel bypass review requires enabled direct-only scope")
+        if self.low_resistance_bypass_parallel_chains and (
+            not self.review_low_resistance_bypass
+            or self.low_resistance_bypass_parallel_direct
+            or self.low_resistance_bypass_max_parts < 2
+        ):
+            raise ValueError(
+                "Parallel chains require enabled review and at least two parts, without direct mode"
+            )
         if self.start.role == "current_controlled_sink":
             raise ValueError("A current-controlled sink must terminate a mapped power path")
         if self.start.pin.casefold() == self.end.pin.casefold():
@@ -189,6 +201,11 @@ def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
                 **(
                     {"low_resistance_bypass_parallel_direct": True}
                     if not path.low_resistance_bypass_parallel_direct
+                    else {}
+                ),
+                **(
+                    {"low_resistance_bypass_parallel_chains": True}
+                    if not path.low_resistance_bypass_parallel_chains
                     else {}
                 ),
                 **(

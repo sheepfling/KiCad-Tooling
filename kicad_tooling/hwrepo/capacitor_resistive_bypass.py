@@ -7,6 +7,7 @@ from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
+from .resistor_parallel_chains import parallel_chain_result, parallel_resistor_chains
 from .resistor_parallel_paths import direct_parallel_resistance
 
 
@@ -24,6 +25,12 @@ def capacitor_resistive_bypass_check(
             id=f"{base}/{name}",
             status="NOT_APPLICABLE",
             detail="Resistive bypass was not screened because mapped native evidence differs.",
+        )
+    if screen.include_parallel_chains:
+        result = parallel_resistor_chains(observed, nets, screen.maximum_parts, excluded)
+        status, detail = parallel_chain_result(result, screen.maximum_resistance_ohm)
+        return ElectricalCheck(
+            id=f"{base}/{name}", status=status, detail=detail + f". Basis: {screen.basis}."
         )
     if screen.include_parallel_direct:
         equivalent, references, uncertain = direct_parallel_resistance(observed, nets, excluded)

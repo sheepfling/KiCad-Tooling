@@ -8,6 +8,7 @@ from .fuse_bypass_coverage import fuse_bypass_paths, unknown_resistive_bypass_pa
 from .fuse_bypass_models import FuseBypassScreen
 from .netlist_contract_models import NetlistContract
 from .resistor_chain_coverage import incomplete_resistor_bridges
+from .resistor_parallel_chains import parallel_chain_result, parallel_resistor_chains
 from .resistor_parallel_paths import direct_parallel_resistance
 
 
@@ -27,6 +28,10 @@ def fuse_bypass_check(
             id=check_id,
             status="NOT_APPLICABLE",
             detail="Fuse bypass was not reviewed because native identity or pins differ.",
+        )
+    if screen.include_parallel_chains:
+        return parallel_fuse_chain_check(
+            observed, requirement.nets, screen, frozenset({requirement.reference}), check_id
         )
     if screen.include_parallel_direct:
         return parallel_fuse_bypass_check(
@@ -99,3 +104,15 @@ def parallel_fuse_bypass_check(
         + (f" Uncertain: {', '.join(uncertain)}." if uncertain else "")
         + f" Basis: {screen.basis}.",
     )
+
+
+def parallel_fuse_chain_check(
+    observed: NetlistContract,
+    nets: tuple[str, str],
+    screen: FuseBypassScreen,
+    excluded: frozenset[str],
+    check_id: str,
+) -> ElectricalCheck:
+    result = parallel_resistor_chains(observed, nets, screen.maximum_parts, excluded)
+    status, detail = parallel_chain_result(result, screen.maximum_resistance_ohm)
+    return ElectricalCheck(id=check_id, status=status, detail=detail + f". Basis: {screen.basis}.")

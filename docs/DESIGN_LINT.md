@@ -11012,3 +11012,16 @@ further binds the identity. With terminations configured, the native receiver
 must be fitted, have an input pin with that function and connect to the
 filtered net. A mismatch makes the calculation incomplete. The project still
 supplies and reviews the actual load resistance bounds.
+
+#### Bounded parallel series branches
+
+Fuse and capacitor bypass contracts can opt into `include_parallel_chains=true`
+with `maximum_parts=2` or `3`. Power-path contracts use
+`low_resistance_bypass_parallel_chains=true` with the corresponding
+enabled review and part bound. Direct-only mode must be disabled.
+
+The screen combines exact nominal resistance for independent fitted resistor
+branches between the mapped nets. Shared internal junctions or components
+require network review. Unknown values and incomplete native evidence cannot
+establish a pass. The bound applies to each branch and does not establish
+behavior of other component types, tolerances, or the complete circuit.

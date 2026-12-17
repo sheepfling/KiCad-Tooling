@@ -2,7 +2,11 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
-from .fuse_bypass import parallel_fuse_bypass_check, resistive_fuse_bypass_description
+from .fuse_bypass import (
+    parallel_fuse_bypass_check,
+    parallel_fuse_chain_check,
+    resistive_fuse_bypass_description,
+)
 from .fuse_bypass_coverage import unknown_resistive_bypass_paths
 from .fuse_selectivity import fuse_selectivity_checks
 from .netlist_contract_models import NetlistContract
@@ -25,6 +29,14 @@ def upstream_fuse_bypass_check(
             id=check_id,
             status="NOT_APPLICABLE",
             detail="Upstream bypass was not reviewed because the mapped fuse path differs.",
+        )
+    if rating.bypass.include_parallel_chains:
+        return parallel_fuse_chain_check(
+            observed,
+            rating.selectivity.upstream_nets,
+            rating.bypass,
+            frozenset({rating.selectivity.upstream_reference}),
+            check_id,
         )
     if rating.bypass.include_parallel_direct:
         return parallel_fuse_bypass_check(
