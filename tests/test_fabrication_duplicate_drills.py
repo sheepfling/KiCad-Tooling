@@ -123,3 +123,18 @@ def test_blind_vias_cannot_match_through_drill_files(tmp_path: Path) -> None:
     assert result.status == "REVIEW"
     assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
     assert "layer-specific" in result.findings[0].message
+
+
+@pytest.mark.parametrize("function", ["Plated,0,2,PTH", "Plated,2,1,PTH", "Plated,1,2,extra,PTH"])
+def test_invalid_through_drill_file_function_is_unsupported(tmp_path: Path, function: str) -> None:
+    original = (FIXTURES / "board-PTH.drl").read_text(encoding="ascii")
+    drill = tmp_path / "invalid-function.drl"
+    drill.write_text(original.replace("Plated,1,2,PTH", function), encoding="ascii")
+    result = review_plated_drill_locations(
+        FIXTURES / "board.d356",
+        (drill, FIXTURES / "board-NPTH.drl"),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+    assert result.status == "REVIEW"
+    assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]

@@ -29,9 +29,17 @@ def excellon_file_kind(
         field.strip()
         for field in file_functions[0].split("TF.FileFunction,", maxsplit=1)[1].split(",")
     )
-    if fields[0] == "Plated" and fields[-1] == "PTH":
+    if (
+        len(fields) != 4
+        or not fields[1].isdigit()
+        or not fields[2].isdigit()
+        or int(fields[1]) != 1
+        or int(fields[2]) <= int(fields[1])
+    ):
+        return None
+    if fields[0] == "Plated" and fields[3] == "PTH":
         return "plated"
-    if fields[0] == "NonPlated" and fields[-1] == "NPTH":
+    if fields[0] == "NonPlated" and fields[3] == "NPTH":
         return "unplated"
     return None
 

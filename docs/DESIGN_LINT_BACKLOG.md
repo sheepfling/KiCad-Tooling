@@ -31688,3 +31688,7 @@ The copper review retains its separate supported span analysis.
 
 IPC-D-356A records require the exact version declaration. Conflicting version
 headers and longer lookalike names cannot enable the D356A parser profile.
+
+Through-drill file functions now require the supported four-field KiCad
+declaration with an ordered span beginning at layer one. Malformed spans and
+extra fields remain unsupported evidence.
