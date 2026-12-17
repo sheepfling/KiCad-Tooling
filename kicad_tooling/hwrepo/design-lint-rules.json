@@ -7675,7 +7675,7 @@
       ],
       "limitations": [
         "Only Device:C_Polarized, Device:C_Polarized_Small, Device:C_Polarized_US, and Device:C_Polarized_Small_US are supported; pin 1 is the positive terminal in the exact KiCad 10 symbol definitions.",
-        "The check requires complete two-pin inventory and one unambiguous assignment per pin. DNP parts, unsupported symbols, same-net assignments, open pins, and pins assigned to multiple nets are excluded.",
+        "The check requires complete two-pin inventory and one unambiguous assignment per pin. DNP parts, unsupported symbols, same-net assignments, open pins, extra assigned terminals, and pins assigned to multiple nets are excluded.",
         "Only explicit numeric voltage labels and unambiguous named return or positive-supply roles are ordered. Unknown or unordered symbolic rails, mixed role evidence, actual voltages, transient behavior, capacitor ratings, PCB copper, and physical orientation are not evaluated."
       ],
       "fault_fixtures": [
@@ -7684,6 +7684,7 @@
         "tests.test_polarized_capacitor_native_fixture.test_native_polarized_capacitor_fault_and_control_are_deterministic"
       ],
       "valid_control_fixtures": [
+        "tests.test_polarized_capacitor_inventory.test_uninventoried_terminal_cannot_establish_reversed_polarity",
         "tests.test_polarized_capacitor_orientation.test_correct_unknown_or_conflicting_rail_evidence_is_not_a_finding",
         "tests.test_polarized_capacitor_orientation.test_unsupported_identity_or_incomplete_component_is_not_a_finding",
         "tests.test_polarized_capacitor_orientation.test_missing_ambiguous_or_same_net_assignments_are_not_findings",

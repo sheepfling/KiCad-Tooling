@@ -11,7 +11,12 @@ from .design_lint_component_polarity_candidate_evidence import (
     PolarizedCapacitorRailOrientationEvidence,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
+from .netlist_pin_assignments import (
+    assigned_pin_numbers_by_reference,
+    connected_pin_net_index,
+    native_open_pins,
+    netlist_pin_net_assignments,
+)
 
 RULE_ID = POLARIZED_CAPACITOR_RAIL_ORIENTATION_RULE_ID
 
@@ -37,6 +42,7 @@ def polarized_capacitors_on_reversed_named_rails(
         pin.casefold(): function.strip() for pin, function in observed.pin_functions.items()
     }
     nets_by_pin = netlist_pin_net_assignments(observed)
+    assigned_numbers = assigned_pin_numbers_by_reference(connected_pin_net_index(observed))
     open_pins = native_open_pins(observed)
 
     findings: list[ComponentPolarityCandidate] = []
@@ -51,7 +57,7 @@ def polarized_capacitors_on_reversed_named_rails(
             symbol,
             inventories.get(reference_key, ()),
         )
-        if roles is None:
+        if roles is None or assigned_numbers.get(reference_key) != {"1", "2"}:
             continue
 
         positive_pin = f"{reference}.{roles.positive}"
