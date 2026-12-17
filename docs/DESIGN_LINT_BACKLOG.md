@@ -30984,6 +30984,11 @@ dependent calculations when an authored pin is explicitly unconnected.
 Require consistent native pin evidence for charge and discharge resistors.
 Suppress timing comparisons when a mapped resistor pin is explicitly open.
 
+## LINT-782 — Reject open balancing resistor pins
+
+Invalidate DC balancing evidence when a mapped resistor pin is explicitly
+unconnected. Suppress dependent sharing calculations until evidence matches.
+
 ## LINT-779 — Reject explicitly open mapped power pins
 
 Check native open-pin evidence alongside mapped power endpoints and series

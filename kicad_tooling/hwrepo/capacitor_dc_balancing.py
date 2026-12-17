@@ -7,7 +7,7 @@ from .capacitor_series_models import SeriesCapacitorBalanceResistor, SeriesCapac
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .rating_utilization import exact_measure
 
 
@@ -26,6 +26,7 @@ def balance_voltage_bound(
 def balancing_evidence_matches(group: SeriesCapacitorSharing, observed: NetlistContract) -> bool:
     """Require exact fitted resistor identities, inventories and net assignments."""
     pin_nets = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
     dnp = {ref.casefold() for ref in observed.dnp_components}
     for resistor in group.dc_balancing:
         ref = resistor.reference
@@ -41,7 +42,7 @@ def balancing_evidence_matches(group: SeriesCapacitorSharing, observed: NetlistC
         ):
             return False
         if any(
-            pin_nets.get(pin.casefold()) != (net,)
+            pin.casefold() in open_pins or pin_nets.get(pin.casefold()) != (net,)
             for pin, net in zip(resistor.pins, resistor.nets, strict=True)
         ):
             return False
