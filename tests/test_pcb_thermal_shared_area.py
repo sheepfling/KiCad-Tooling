@@ -176,6 +176,8 @@ def test_common_island_policy_changes_coverage_and_validates_saved_evidence() ->
     strict = req.model_copy(update={"require_common_plane_island": True})
     fault = evaluate_pcb_thermal_via_requirement(strict, observed, nets)
     assert fault.status == "INCOMPLETE"
+    with pytest.raises(ValidationError, match="mapped peer evidence"):
+        type(fault).model_validate({**fault.model_dump(), "required_direct_plane_layers": None})
     with pytest.raises(ValidationError, match="common shared islands"):
         type(fault).model_validate({**fault.model_dump(), "status": "COMPLETE", "issues": ()})
     peer = peers[1].model_copy(update={"connected_islands": (first,)})

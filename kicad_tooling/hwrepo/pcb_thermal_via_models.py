@@ -388,7 +388,8 @@ class PcbThermalViaCoverageEntry(StrictModel):
                 )
         if self.require_common_plane_island:
             if (
-                not self.shared_plane_pads
+                not self.required_direct_plane_layers
+                or not self.shared_plane_pads
                 or tuple(item.pad for item in self.plane_peers) != self.shared_plane_pads
             ):
                 raise ValueError("Common thermal plane islands require mapped peer evidence")

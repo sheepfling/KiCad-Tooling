@@ -41,6 +41,11 @@ cannot satisfy this check.
 Set `minimum_direct_plane_area_um2` to screen the largest directly touched
 filled island on each required layer. Hole areas are subtracted. The result
 measures the whole island, not its local neck width or thermal resistance.
+When combined with `shared_plane_pads`, each shared island must meet the area
+minimum itself. Set `require_common_plane_island` to require all mapped peers
+to touch one common qualifying island per required layer. Without this option,
+each peer may share a different island with the target. Saved evidence retains
+the exact shared zone, layer, and island identities.
 
 This rule makes no universal assumption about via counts, radius, heat flow,
 current capacity, or thermal adequacy. Projects must state the requirement from
