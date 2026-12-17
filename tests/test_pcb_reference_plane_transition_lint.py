@@ -6,6 +6,10 @@ import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.models import DesignLintPolicy, DesignLintRuleOverride
+from kicad_tooling.hwrepo.pcb_connectivity_observations import (
+    PcbTrackObservation,
+    PcbZoneObservation,
+)
 from kicad_tooling.hwrepo.pcb_reference_plane_models import (
     PcbReferencePlaneCoverageEntry,
     PcbReferencePlaneNetCoverage,
@@ -44,7 +48,13 @@ RIGHT_HALF = (
 )
 
 
-def _evaluate(*, tracks, zones, minimum_um: int = 2, minimum_fraction: float = 0.0):
+def _evaluate(
+    *,
+    tracks: tuple[PcbTrackObservation, ...],
+    zones: tuple[PcbZoneObservation, ...],
+    minimum_um: int = 2,
+    minimum_fraction: float = 0.0,
+):
     specification = mapping(
         requirement(
             minimum_fraction=minimum_fraction,
@@ -214,6 +224,17 @@ def test_unsupported_arc_surfaces_transition_coverage_review() -> None:
     assert "unsupported arc" in finding.evidence["transition_coverage_issues"][0]
 
 
+def test_zero_length_segment_cannot_contribute_transition_coverage() -> None:
+    zero = track(start=(0, 0), end=(0, 0))
+    result = _evaluate(tracks=(zero,), zones=(zone(ZONE_GND),))
+    entry = result.pcb_reference_plane.entries[0]
+    assert entry.status == "INCOMPLETE"
+    assert not entry.tracks and not entry.transition_tracks
+    assert any("zero-length" in issue for issue in entry.transition_issues)
+    finding = next(item for item in result.findings if item.rule_id == RULE)
+    assert "zero-length" in finding.evidence["transition_coverage_issues"][0]
+
+
 def test_track_segmentation_and_input_order_preserve_transition_finding() -> None:
     tracks = (
         track("1", start=(0, 5_000_000), end=(2_500_000, 5_000_000), end_tracks=(track("2").uuid,)),
@@ -249,9 +270,9 @@ def test_track_segmentation_and_input_order_preserve_transition_finding() -> Non
     )
     assert ordered_finding.subject == reversed_finding.subject
     assert ordered_finding.message == reversed_finding.message
-    assert ordered_finding.evidence | {"snapshot_sha256": ()} == reversed_finding.evidence | {
-        "snapshot_sha256": ()
-    }
+    assert dict(ordered_finding.evidence) | {"snapshot_sha256": ()} == dict(
+        reversed_finding.evidence
+    ) | {"snapshot_sha256": ()}
     assert ordered_finding.evidence["track_uuids"] == tuple(item.uuid for item in tracks)
     assert ordered_finding.evidence["expected_net_aggregate_centerline_coverage_nm"] == (
         "5000000/1",

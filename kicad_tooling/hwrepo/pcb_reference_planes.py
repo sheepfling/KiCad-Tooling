@@ -266,6 +266,12 @@ def pcb_reference_plane_entries(
             dx = track.end_nm[0] - track.start_nm[0]
             dy = track.end_nm[1] - track.start_nm[1]
             length_nm = isqrt(dx * dx + dy * dy)
+            if track.geometry_kind == "segment" and length_nm == 0:
+                issue = f"Track {track.uuid} has a zero-length native segment"
+                issues.append(issue)
+                if requirement.transition_minimum_aggregate_coverage_um is not None:
+                    transition_issues.append(issue)
+                continue
             if requirement.transition_minimum_aggregate_coverage_um is not None:
                 if track.geometry_kind != "segment":
                     issue = (
