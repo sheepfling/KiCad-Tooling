@@ -32493,3 +32493,17 @@ including a capacitor reference-net fault. These tests establish behavior
 for the supplied synthetic topologies and native versions. They do not
 establish electrical suitability, physical placement or field detection
 rates.
+
+### LINT-994 — Require unambiguous native connector and bus evidence
+
+Connector coverage and source-matched pin evidence reject conflicting native
+reference spellings in symbols, pin inventories, component records, and pin
+assignments. Ambiguous evidence leaves coverage incomplete rather than
+establishing a valid connection. CAN and RS-485 signal checks also require
+the mapped pins in the native inventory. Synthetic fault and valid-control
+tests exercise these boundaries; the pinned native split-termination fixtures
+exercise exported topology on KiCad 10.0.0 and 10.0.5.
+
+These checks establish source identity and schematic assignments for the
+reviewed contracts. They do not establish copper continuity or electrical
+performance.
