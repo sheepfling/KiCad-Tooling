@@ -21,8 +21,11 @@ def pcb_track_width_entries(
             (
                 item
                 for item in snapshot.tracks
-                if requirement.net == "*"
-                or (item.net is not None and item.net.casefold() == requirement.net.casefold())
+                if (
+                    requirement.net == "*"
+                    or (item.net is not None and item.net.casefold() == requirement.net.casefold())
+                )
+                and (requirement.copper_layers is None or item.layer in requirement.copper_layers)
             ),
             key=lambda item: item.uuid.casefold(),
         )
@@ -53,15 +56,23 @@ def pcb_track_width_entries(
                 ),
             )
         )
+        if requirement.copper_layers is not None:
+            missing = sorted(set(requirement.copper_layers) - {item.layer for item in tracks})
+            if missing:
+                issues += (
+                    "No native tracks were observed on requested copper layers: "
+                    + ", ".join(missing),
+                )
         entries.append(
             PcbTrackWidthCoverageEntry(
                 id=requirement.id,
-                status="COMPLETE" if tracks else "INCOMPLETE",
+                status="COMPLETE" if tracks and not issues else "INCOMPLETE",
                 basis=requirement.basis,
                 net=requirement.net,
                 minimum_width_um=requirement.minimum_width_um,
                 maximum_width_loss_nm=requirement.maximum_width_loss_nm,
                 width_loss_basis=requirement.width_loss_basis,
+                copper_layers=requirement.copper_layers,
                 tracks=tracks,
                 issues=issues,
             )

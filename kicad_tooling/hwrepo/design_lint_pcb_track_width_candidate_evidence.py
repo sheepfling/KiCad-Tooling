@@ -58,6 +58,7 @@ def project_pcb_track_width_evidence(
             "coverage_status": (entry.status,),
             "basis": (entry.basis,),
             "issues": entry.issues,
+            **({"copper_layers": entry.copper_layers} if entry.copper_layers is not None else {}),
             **(
                 {
                     "maximum_width_loss_nm": (str(entry.maximum_width_loss_nm),),

@@ -44,6 +44,7 @@ def track_width_fixture_lane(root: Path, *, project: str, image: str, log: Hoste
                 minimum_width_um=249,
                 maximum_width_loss_nm=1000,
                 width_loss_basis="Synthetic etch loss",
+                copper_layers=("F.Cu",),
             ),
         ),
     )
@@ -107,6 +108,7 @@ def track_width_fixture_lane(root: Path, *, project: str, image: str, log: Hoste
             fault_minimum_um=249,
             boundary_width_loss_nm=1000,
             fault_width_loss_nm=1001,
+            requested_layer="F.Cu",
             repeatable="true",
             receipt=(context.scratch.relative_to(root) / "receipt-first").as_posix(),
         )

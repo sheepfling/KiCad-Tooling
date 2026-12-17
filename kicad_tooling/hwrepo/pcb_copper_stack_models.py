@@ -1,10 +1,16 @@
 """Project-authored ordered copper layer inventory."""
 
+import re
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
 from .model_primitives import NonEmptyText, StrictModel
+
+
+def is_canonical_copper_layer(layer: str) -> bool:
+    """Recognize canonical KiCad copper names, including inner layers 1–30."""
+    return layer in {"F.Cu", "B.Cu"} or bool(re.fullmatch(r"In(?:[1-9]|[12][0-9]|30)\.Cu", layer))
 
 
 def validate_copper_stack(layers: tuple[str, ...]) -> None:

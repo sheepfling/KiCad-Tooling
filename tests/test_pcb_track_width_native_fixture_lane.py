@@ -47,4 +47,5 @@ def test_native_track_width_controls_on_supported_kicad(
     assert result["fault_minimum_um"] == 249
     assert result["boundary_width_loss_nm"] == 1000
     assert result["fault_width_loss_nm"] == 1001
+    assert result["requested_layer"] == "F.Cu"
     assert result["repeatable"] == "true"

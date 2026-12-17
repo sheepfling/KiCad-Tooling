@@ -225,6 +225,14 @@ def test_width_loss_requires_reviewed_basis() -> None:
         )
 
 
+@pytest.mark.parametrize("layers", [("F.Cu", "F.Cu"), ("In31.Cu",), ("F.Mask",)])
+def test_width_layer_scope_rejects_invalid_copper(layers: tuple[str, ...]) -> None:
+    with pytest.raises(ValidationError, match="canonical copper"):
+        PcbTrackWidthRequirement(
+            id="rail", basis="Synthetic", net="VDD", minimum_width_um=250, copper_layers=layers
+        )
+
+
 def test_track_order_preserves_measurement_and_finding_but_boundary_repair_clears_it() -> None:
     spec = mapping(requirement(minimum_um=251))
     narrow = track("001", "VDD", 250_000)

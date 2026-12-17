@@ -16,6 +16,7 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .pcb_copper_stack_models import is_canonical_copper_layer
 
 
 class PcbTrackWidthRequirement(StrictModel):
@@ -27,11 +28,17 @@ class PcbTrackWidthRequirement(StrictModel):
     minimum_width_um: PositiveCount
     maximum_width_loss_nm: NonNegativeCount | None = None
     width_loss_basis: NonEmptyText | None = None
+    copper_layers: Annotated[tuple[NonEmptyText, ...], Field(min_length=1)] | None = None
 
     @model_validator(mode="after")
     def reviewed_width_loss(self) -> PcbTrackWidthRequirement:
         if (self.maximum_width_loss_nm is None) != (self.width_loss_basis is None):
             raise ValueError("Track width loss requires both a bound and a reviewed basis")
+        if self.copper_layers is not None and (
+            len(set(self.copper_layers)) != len(self.copper_layers)
+            or not all(is_canonical_copper_layer(layer) for layer in self.copper_layers)
+        ):
+            raise ValueError("Track width layers must be distinct canonical copper layers")
         return self
 
 
@@ -47,12 +54,18 @@ class PcbTrackWidthMap(StrictModel):
         if len({item.id.casefold() for item in self.requirements}) != len(self.requirements):
             raise ValueError("PCB track-width requirement IDs must be unique")
         scopes = [item.net.casefold() for item in self.requirements]
-        if len(set(scopes)) != len(scopes):
-            raise ValueError("A PCB track-width scope can have only one mapped minimum")
         if "*" in scopes and len(scopes) != 1:
             raise ValueError(
                 "The board-wide '*' track-width scope cannot be combined with net scopes"
             )
+        for index, item in enumerate(self.requirements):
+            for other in self.requirements[index + 1 :]:
+                if item.net.casefold() == other.net.casefold() and (
+                    item.copper_layers is None
+                    or other.copper_layers is None
+                    or set(item.copper_layers).intersection(other.copper_layers)
+                ):
+                    raise ValueError("PCB track-width scopes must not overlap")
         return self
 
 
@@ -103,6 +116,7 @@ class PcbTrackWidthCoverageEntry(StrictModel):
     issues: tuple[NonEmptyText, ...] = ()
     maximum_width_loss_nm: NonNegativeCount | None = None
     width_loss_basis: NonEmptyText | None = None
+    copper_layers: tuple[NonEmptyText, ...] | None = None
 
     @model_validator(mode="after")
     def coverage_has_measurements_or_issue(self) -> PcbTrackWidthCoverageEntry:
@@ -118,6 +132,19 @@ class PcbTrackWidthCoverageEntry(StrictModel):
             item.maximum_width_loss_nm != (self.maximum_width_loss_nm or 0) for item in self.tracks
         ):
             raise ValueError("PCB track measurements must use their entry's width loss")
+        if self.copper_layers is not None:
+            if not self.copper_layers or len(set(self.copper_layers)) != len(self.copper_layers):
+                raise ValueError("PCB track-width coverage requires distinct copper layers")
+            if not all(is_canonical_copper_layer(layer) for layer in self.copper_layers):
+                raise ValueError("PCB track-width coverage requires canonical copper layers")
+            if any(item.layer not in self.copper_layers for item in self.tracks):
+                raise ValueError("PCB track measurements must belong to the requested layers")
+            if self.status == "COMPLETE" and set(self.copper_layers) != {
+                item.layer for item in self.tracks
+            }:
+                raise ValueError(
+                    "Complete PCB track-width coverage must include every requested layer"
+                )
         if len({item.track_uuid.casefold() for item in self.tracks}) != len(self.tracks):
             raise ValueError("PCB track-width entry repeats a native track identity")
         return self

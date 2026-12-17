@@ -5142,8 +5142,8 @@ below-minimum track's native UUID, copper layer, width, and endpoints. Exact-net
 requirements include only assigned tracks on that net; a `"*"` requirement
 includes assigned and unassigned track items across the board. An exact net
 with no track items produces incomplete coverage, since its copper may be
-zone-only or unrouted. A single minimum applies across all copper layers for a
-scope. This screen does not inspect zones or vias, establish track
+zone-only or unrouted. By default a single minimum applies across all copper
+layers for a scope. This screen does not inspect zones or vias, establish track
 connectivity, or calculate ampacity, temperature rise, pulse-current limits,
 or electrical performance. It is not a replacement for native DRC or a
 project-specific copper calculation.
@@ -5152,6 +5152,11 @@ An optional `maximum_width_loss_nm` and `width_loss_basis` pair subtracts
 the reviewed total fabrication width loss from each saved track width before
 comparison. Supply the total width loss across both edges. The resulting
 screen uses the project's bound and does not establish fabrication capability.
+
+An optional `copper_layers` list limits the screen to canonical layer names
+such as `F.Cu` and `In1.Cu`. Each requested layer must contain a matching
+track for coverage to be complete. A missing layer may be intentional or use
+zones, so the report retains the coverage gap for review.
 
 The measurement is taken from a native KiCad PCB geometry snapshot bound to
 the board hash, project netlist hash, exact KiCad version/image, and probe

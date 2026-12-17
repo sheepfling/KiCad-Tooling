@@ -62,6 +62,7 @@ def track_width_entries_match(
             entry.minimum_width_um,
             entry.maximum_width_loss_nm,
             entry.width_loss_basis,
+            entry.copper_layers,
         )
         == (
             requirement.id,
@@ -70,6 +71,7 @@ def track_width_entries_match(
             requirement.minimum_width_um,
             requirement.maximum_width_loss_nm,
             requirement.width_loss_basis,
+            requirement.copper_layers,
         )
         for requirement, entry in zip(specification.requirements, report.entries, strict=True)
     )

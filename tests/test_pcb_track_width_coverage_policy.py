@@ -1,6 +1,7 @@
 """Track-width reports cannot be reused against changed requirements or boards."""
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintRuleOverride
@@ -61,3 +62,23 @@ def test_matching_digest_cannot_hide_changed_entry_thresholds() -> None:
     result = normalize_track_width_coverage(DesignLintPolicy(pcb_track_width_map=spec), altered, {})
     assert result.status == "BLOCKED"
     assert "entries differ" in (result.issue or "")
+
+
+def test_layer_scope_and_missing_layer_remain_distinct() -> None:
+    item = requirement().model_copy(update={"copper_layers": ("F.Cu", "B.Cu")})
+    report = coverage(mapping(item), snapshot(track("001", "VDD", 250_000)))
+    assert report.status == "INCOMPLETE"
+    assert len(report.entries[0].tracks) == 1
+    assert "B.Cu" in report.entries[0].issues[0]
+    scoped = item.model_copy(update={"copper_layers": ("B.Cu",)})
+    report = coverage(mapping(scoped), snapshot(track("001", "VDD", 250_000)))
+    assert not report.entries[0].tracks
+    assert report.status == "INCOMPLETE"
+
+
+def test_disjoint_layer_requirements_can_share_a_net() -> None:
+    front = requirement().model_copy(update={"copper_layers": ("F.Cu",)})
+    back = requirement(id="back").model_copy(update={"copper_layers": ("B.Cu",)})
+    assert len(mapping(front, back).requirements) == 2
+    with pytest.raises(ValidationError, match="overlap"):
+        mapping(front, back.model_copy(update={"copper_layers": ("F.Cu",)}))
