@@ -1,6 +1,6 @@
 # Native power-sequence map fixtures
 
-These three schematics are synthetic tooling fixtures marked not for
+These schematics are synthetic tooling fixtures marked not for
 manufacture. The control and open-enable cases contain two embedded
 `Synthetic:Regulator` symbols with exact pin numbers, footprints, and `PART_ID`
 fields. The control assigns `U1.3` power-good and `U2.1` enable to `GOOD_A`. The
@@ -14,6 +14,11 @@ while `U1.1` is on `RAIL_B` and `U2.1` is on `RAIL_A`. The two exact
 output-to-enable assignments therefore form a cycle that is absent from the
 declared dependency list. The linter reports one `REVIEW` with the two mapped
 edges; the cycle detector does not classify regulators or infer pin roles.
+
+The pull-up control and wrong-rail fault add a native Device:R between GOOD_A
+and VIO or VDD_WRONG respectively. The authored map requires VIO and a
+4.7–10 kΩ resistor. The control passes and the wrong-rail case produces REVIEW.
+Both cases use the same stage map and differ only in the supply label.
 
 The native lane exports each schematic twice through its selected
 digest-pinned KiCad image, checks the exact KiCad version, parses the XML netlist,
@@ -35,6 +40,8 @@ do not stand in for a project owner's reviewed sequence requirement.
 
 | Fixture                         | SHA-256                                                            |
 | ------------------------------- | ------------------------------------------------------------------ |
+| `pullup-control.kicad_sch` | `fab73506b595c8a936edc6bb0b8707db1431167f9505f959f39b39d10c173320` |
+| `pullup-wrong-rail.kicad_sch` | `2b84c372abea2bbbe639f4453194ed9eecfba2c9acad573012c28c65527ee291` |
 | `control.kicad_sch`             | `f1104387c9208d6be6a608872ddc9425158b05572d351e4afbd80d72a2f447c3` |
 | `open-enable.kicad_sch`         | `b093d3b7b7b57f7a8aa3e1fa86b4c7c6b3440ebc6c3ee5d5c4a15ee4818f99fb` |
 | `output-enable-cycle.kicad_sch` | `da22daa43ad104bdce3e499d651c36b5a0ed6556cd75347a07eed5a21ea22c6d` |
@@ -58,3 +65,5 @@ The exact-native cases are parameterized in
 test remains in `tests/test_power_sequence_fixture_lane.py`. Both selectors
 were validated by the focused `power_lint` prerelease gate `v0.5.0rc124`
 (commit `c12c004`, GitHub Actions run `38205612152`).
+
+The pull-up control and wrong-rail cases also passed the repeat-export acceptance lane on KiCad 10.0.0 and 10.0.5. Their normalized netlists matched across repeated exports on each version.

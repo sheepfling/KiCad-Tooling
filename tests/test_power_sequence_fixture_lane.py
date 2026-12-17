@@ -10,7 +10,7 @@ import pytest
 
 from kicad_tooling import ci_hosted_power_sequences as power_sequence_service
 from kicad_tooling.ci_hosted import HostedLog, power_sequence_fixture_lane
-from kicad_tooling.hwrepo.models import CommandEvidence
+from kicad_tooling.hwrepo.models import CommandEvidence, ComponentContract
 from tests.power_sequence_support import (
     power_sequence_netlist,
     power_sequence_output_cycle_netlist,
@@ -55,10 +55,18 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
         output = Path(output_mount.removesuffix(":/output:rw"))
         assert {item.name for item in fixtures.iterdir() if item.suffix == ".kicad_sch"} == {
             "control.kicad_sch",
+            "pullup-control.kicad_sch",
+            "pullup-wrong-rail.kicad_sch",
             "open-enable.kicad_sch",
             "output-enable-cycle.kicad_sch",
         }
-        for case in ("control", "open-enable", "output-enable-cycle"):
+        for case in (
+            "control",
+            "pullup-control",
+            "pullup-wrong-rail",
+            "open-enable",
+            "output-enable-cycle",
+        ):
             for run in ("first", "repeat"):
                 (output / f"{case}.{run}.netlist.xml").write_text(
                     f"synthetic {case} export {run}\n", encoding="utf-8"
@@ -78,10 +86,30 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
             if path.name.startswith("open-enable")
             else power_sequence_netlist()
         )
+        observed = observed.model_copy(
+            update={
+                "pin_functions": {"U1.3": "PG", "U2.1": "EN"},
+                "pin_electrical_types": {"U1.3": "passive", "U2.1": "passive"},
+            }
+        )
         nets = dict(observed.nets)
         if path.name.startswith("open-enable"):
             nets["FLOATING_ENABLE"] = nets.pop("FLOATING")
         nets["GOOD_B"] = ("U2.3",)
+        if path.name.startswith("pullup-"):
+            nets["GOOD_A"] = (*nets["GOOD_A"], "R1.1")
+            nets["VDD_WRONG" if path.name.startswith("pullup-wrong") else "VIO"] = ("R1.2",)
+            return observed.model_copy(
+                update={
+                    "nets": nets,
+                    "components": {
+                        **observed.components,
+                        "R1": ComponentContract(value="4k7", footprint="Synthetic:R0603"),
+                    },
+                    "component_symbols": {**observed.component_symbols, "R1": "Device:R"},
+                    "component_pin_numbers": {**observed.component_pin_numbers, "R1": ("1", "2")},
+                }
+            )
         return observed.model_copy(update={"nets": nets})
 
     monkeypatch.setattr(power_sequence_service, "selected_config", lambda *_args: config)
@@ -100,6 +128,8 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
     control = results["power-sequence-fixture/control"]
     fault = results["power-sequence-fixture/open-enable"]
     native = results["power-sequence-fixture/native-export"]
+    assert results["power-sequence-fixture/pullup-control"]["lint_status"] == "PASS"
+    assert results["power-sequence-fixture/pullup-wrong-rail"]["lint_status"] == "REVIEW"
     assert control["status"] == "PASS"
     assert control["lint_status"] == "PASS"
     assert control["power_sequence_findings"] == "none"

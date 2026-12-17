@@ -47,6 +47,8 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
     fixture_root = tooling_checkout_root() / "tests/fixtures/design_lint/power-sequence-native"
     cases = {
         "control": "control.kicad_sch",
+        "pullup-control": "pullup-control.kicad_sch",
+        "pullup-wrong-rail": "pullup-wrong-rail.kicad_sch",
         "open-enable": "open-enable.kicad_sch",
         "output-enable-cycle": "output-enable-cycle.kicad_sch",
     }
@@ -242,7 +244,19 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
     )
     if power_sequence_graph_has_cycle(cycle_sequence_map):
         raise ValueError("Synthetic output-to-enable map has a declared dependency cycle")
+    pullup_data = sequence_map.model_dump()
+    pullup_data["stages"][0]["power_good_pullup"] = {
+        "reference": "R1",
+        "footprint": "Synthetic:R0603",
+        "supply_net": "VIO",
+        "minimum_ohms": 4700,
+        "maximum_ohms": 10000,
+        "basis": "Synthetic source requires a direct power-good pull-up",
+    }
+    pullup_map = PowerSequenceMap.model_validate(pullup_data)
     sequence_maps = {
+        "pullup-control": pullup_map,
+        "pullup-wrong-rail": pullup_map,
         "control": sequence_map,
         "open-enable": sequence_map,
         "output-enable-cycle": cycle_sequence_map,
@@ -301,8 +315,12 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             "U3.3": "GOOD_C",
         },
     }
+    for case, supply in (("pullup-control", "VIO"), ("pullup-wrong-rail", "VDD_WRONG")):
+        expected_nets[case] = {**expected_nets["control"], "R1.1": "GOOD_A", "R1.2": supply}
     expected_components = {
         "control": ("U1", "U2"),
+        "pullup-control": ("U1", "U2"),
+        "pullup-wrong-rail": ("U1", "U2"),
         "open-enable": ("U1", "U2"),
         "output-enable-cycle": ("U1", "U2", "U3"),
     }
@@ -347,10 +365,22 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             coach,
             DesignLintPolicy(power_sequence_map=case_sequence_map),
         )
+        if case == "pullup-control" and (
+            issues or reports[case].findings or reports[case].status != "PASS"
+        ):
+            raise ValueError("Native power-good pull-up control did not satisfy its map")
+        if case == "pullup-wrong-rail" and (
+            reports[case].status != "REVIEW"
+            or len(issues) != 1
+            or not any("R1 joins" in issue for issue in issues[0].issues)
+        ):
+            raise ValueError("Native power-good pull-up wrong-rail fault was not localized")
         if case == "control" and (
             issues or reports[case].findings or reports[case].status != "PASS"
         ):
-            raise ValueError("Native power-sequence control did not satisfy its authored map")
+            raise ValueError(
+                f"Native power-sequence control did not satisfy its authored map: {issues!r}; {reports[case].status}"
+            )
         if case == "open-enable":
             findings = tuple(
                 finding
