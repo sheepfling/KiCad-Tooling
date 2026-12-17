@@ -30621,3 +30621,9 @@ CLI/MCP parity cover the limit and missing-path behavior.
 Compare maximum initial capacitor voltage with an optional reviewed resistor
 pulse-voltage allowance. Synthetic boundary, replay and CLI/MCP parity
 cases cover the comparison and missing-path behavior.
+
+## LINT-721 — Bound repeated capacitor discharge power
+
+Compare full discharge energy per minimum repetition period with an
+authored average-power allowance. Require a mapped resistor and both
+rating bases. Synthetic controls, replay and CLI/MCP parity cover the limit.

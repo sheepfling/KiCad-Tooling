@@ -43,6 +43,21 @@ def discharge_stress_checks(
                 stress.voltage_basis,
             )
         )
+    if (
+        stress.minimum_repetition_period_s is not None
+        and stress.allowable_average_power_w is not None
+        and stress.average_power_basis is not None
+    ):
+        average = energy / exact_measure(stress.minimum_repetition_period_s)
+        limits.append(
+            (
+                "discharge-average-power",
+                average,
+                stress.allowable_average_power_w,
+                "W",
+                stress.average_power_basis,
+            )
+        )
     for name, value, limit, unit, basis in limits:
         if not evidence_matches:
             checks.append(
@@ -65,6 +80,11 @@ def discharge_stress_checks(
                     f"Conservative {name} bound is {display:.6g} {unit}; allowance {limit:g} {unit}. "
                     f"Rating basis: {basis}. Resistance: {stress.resistance_basis}. "
                     f"Voltage: {envelope.voltage_basis}. Capacitance: {envelope.capacitance_basis}."
+                    + (
+                        f" Repetition: {stress.repetition_basis}."
+                        if name == "discharge-average-power"
+                        else ""
+                    )
                 ),
                 observed=display if isfinite(display) else None,
                 unit=unit,
