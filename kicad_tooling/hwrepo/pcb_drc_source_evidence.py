@@ -10,8 +10,8 @@ from pathlib import Path, PureWindowsPath
 from pydantic import JsonValue
 
 from .command_evidence_models import CommandEvidence
-from .contracts import read_model, repo_path
-from .evidence import digest
+from .contracts import parse_model_text, read_regular_bytes, repo_path, validate_json_object
+from .evidence import digest, digest_bytes
 from .native_project_validation_models import ValidationSummary
 from .native_summary_binding import validate_native_summary_binding
 from .pcb_drc_models import PcbDifferentialPairRuleCoverageReport, PcbSignalPathRuleCoverageReport
@@ -43,6 +43,13 @@ class BoundDrcEvidence:
     ignored_checks: frozenset[str]
 
 
+def _bound_text(path: Path, expected: str, label: str) -> str:
+    content, _ = read_regular_bytes(path)
+    if digest_bytes(content) != expected:
+        raise ValueError(f"Native {label} changed while checking DRC rule coverage")
+    return content.decode("utf-8")
+
+
 def source_bound_drc_evidence(
     root: Path,
     config: ProjectConfig,
@@ -66,7 +73,7 @@ def source_bound_drc_evidence(
         rules_hash = source_hashes.get(rules_relative)
         if rules_hash is None or digest(rules_file) != rules_hash:
             raise ValueError("Native DRC rules are outside or differ from source-bound inputs")
-        rules_source = rules_file.read_text(encoding="utf-8")
+        rules_source = _bound_text(rules_file, rules_hash, "rules")
     else:
         rules_hash = None
         rules_source = ""
@@ -78,7 +85,9 @@ def source_bound_drc_evidence(
     except ValueError as exc:
         raise ValueError("Native summary is outside the current repository") from exc
     summary_hash_before = digest(summary_file)
-    summary = read_model(summary_file, ValidationSummary)
+    summary = parse_model_text(
+        _bound_text(summary_file, summary_hash_before, "summary"), ValidationSummary
+    )
     validate_native_summary_binding(summary, config, source_hashes)
     drc_relative = "drc.json"
     command_relative = "drc.command.json"
@@ -90,7 +99,10 @@ def source_bound_drc_evidence(
         raise ValueError("Native DRC report differs from its summary artifact hash")
     if digest(command_file) != summary.artifacts_sha256[command_relative]:
         raise ValueError("Native DRC command differs from its summary artifact hash")
-    drc_command = read_model(command_file, CommandEvidence)
+    drc_command = parse_model_text(
+        _bound_text(command_file, summary.artifacts_sha256[command_relative], "DRC command"),
+        CommandEvidence,
+    )
     if drc_command.error is not None or drc_command.returncode not in {0, 5}:
         raise ValueError("Native DRC command did not complete with a recognized result")
     argv = drc_command.argv
@@ -123,7 +135,9 @@ def source_bound_drc_evidence(
     check = summary.checks.get("drc")
     if check is None or check.status == "NOT_RUN" or check.returncode not in {0, 5}:
         raise ValueError("Native summary does not record a completed PCB DRC check")
-    raw_payload: JsonValue = json.loads(drc_file.read_text(encoding="utf-8"))
+    drc_text = _bound_text(drc_file, summary.artifacts_sha256[drc_relative], "DRC report")
+    validate_json_object(drc_text)
+    raw_payload: JsonValue = json.loads(drc_text)
     if not isinstance(raw_payload, dict):
         raise TypeError("Native DRC report root must be a JSON object")
     payload: dict[str, JsonValue] = raw_payload

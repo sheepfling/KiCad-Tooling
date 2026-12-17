@@ -231,15 +231,15 @@ def test_drc_evidence_rejects_receipt_changed_during_read(
 ) -> None:
     config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
     target = native / name
-    original_read_text = Path.read_text
+    original_read = drc_evidence.read_regular_bytes
 
-    def changing_read(path: Path, encoding: str | None = None, errors: str | None = None) -> str:
-        contents = original_read_text(path, encoding=encoding, errors=errors)
+    def changing_read(path: Path):
+        contents, state = original_read(path)
         if path == target:
-            path.write_bytes(path.read_bytes() + b" ")
-        return contents
+            return contents + b" ", state
+        return contents, state
 
-    monkeypatch.setattr(Path, "read_text", changing_read)
+    monkeypatch.setattr(drc_evidence, "read_regular_bytes", changing_read)
     with pytest.raises(ValueError, match="changed while checking DRC"):
         drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
 
@@ -380,3 +380,18 @@ def test_signal_path_rechecks_geometry_receipts_after_evaluation(
     )
     with pytest.raises(ValueError, match="differs from source-bound evidence"):
         scan_fixture(tmp_path, fixture=fixture)
+
+
+def test_drc_rules_must_parse_the_bound_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
+    original_read = drc_evidence.read_regular_bytes
+
+    def changed_rules(path: Path):
+        contents, state = original_read(path)
+        return (contents + b" " if path.suffix == ".kicad_dru" else contents), state
+
+    monkeypatch.setattr(drc_evidence, "read_regular_bytes", changed_rules)
+    with pytest.raises(ValueError, match="rules changed while checking DRC"):
+        drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
