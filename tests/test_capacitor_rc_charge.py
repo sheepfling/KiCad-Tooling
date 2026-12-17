@@ -7,12 +7,13 @@ from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.capacitor_rc_charge_models import CapacitorRcCharge
 from kicad_tooling.hwrepo.component_voltage_ratings import component_voltage_rating_checks
+from kicad_tooling.hwrepo.electrical_report_models import ElectricalCheck
 from tests.test_component_voltage_ratings import netlist, requirement
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
 
 
-def charge_envelope():
+def charge_envelope() -> CapacitorRcCharge:
     return CapacitorRcCharge(
         minimum_source_voltage_v=10,
         maximum_source_voltage_v=12,
@@ -32,7 +33,9 @@ def charge_envelope():
     )
 
 
-def charge_checks(envelope, *, fault=None):
+def charge_checks(
+    envelope: CapacitorRcCharge, *, fault: str | None = None
+) -> tuple[ElectricalCheck, ...]:
     spec = requirement()
     entry = spec.requirements[0].model_copy(update={"rc_charge": envelope})
     return component_voltage_rating_checks(

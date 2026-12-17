@@ -5,7 +5,7 @@ from math import isfinite
 
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
-from .rc_log_precision import rc_log_precision
+from .rc_log_precision import rc_calculation_context
 
 
 def discharge_time_check(
@@ -22,19 +22,17 @@ def discharge_time_check(
             detail="Discharge time was not compared because native identity, pins or mapped path differ.",
         )
     # Keep logarithm precision independent of the caller's decimal context.
-    with localcontext() as context:
-        context.prec = 60
-        cap, resistance, initial, target, allowed = (
-            Decimal(str(value))
-            for value in (
-                envelope.maximum_effective_capacitance_f,
-                envelope.maximum_discharge_resistance_ohm,
-                envelope.maximum_initial_voltage_v,
-                envelope.target_voltage_v,
-                envelope.allowable_duration_s,
-            )
+    cap, resistance, initial, target, allowed = (
+        Decimal(str(value))
+        for value in (
+            envelope.maximum_effective_capacitance_f,
+            envelope.maximum_discharge_resistance_ohm,
+            envelope.maximum_initial_voltage_v,
+            envelope.target_voltage_v,
+            envelope.allowable_duration_s,
         )
-        context.prec = rc_log_precision(initial, target)
+    )
+    with localcontext(rc_calculation_context(initial, target)):
         duration = cap * resistance * (initial / target).ln()
         passed = duration <= allowed
     display = float(duration)

@@ -1,6 +1,6 @@
 """RC charge time must retain small voltage steps against large sources."""
 
-from decimal import Decimal
+from decimal import ROUND_UP, Decimal, Inexact, localcontext
 
 import pytest
 
@@ -47,3 +47,18 @@ def test_discharge_uses_same_voltage_span_precision() -> None:
         }
     )
     assert discharge_check(envelope).status == "FAIL"
+
+
+def test_rc_times_do_not_inherit_caller_decimal_traps_or_rounding() -> None:
+    from tests.test_capacitor_discharge_time import discharge_check, discharge_envelope
+
+    charge = charge_envelope()
+    discharge = discharge_envelope()
+    expected_charge = charge_checks(charge)
+    expected_discharge = discharge_check(discharge)
+    with localcontext() as context:
+        context.prec = 3
+        context.rounding = ROUND_UP
+        context.traps[Inexact] = True
+        assert charge_checks(charge) == expected_charge
+        assert discharge_check(discharge) == expected_discharge

@@ -6,7 +6,7 @@ from math import isfinite
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import exact_measure
-from .rc_log_precision import rc_log_precision
+from .rc_log_precision import rc_calculation_context
 
 
 def rc_charge_checks(
@@ -30,20 +30,19 @@ def rc_charge_checks(
     ) / exact_measure(envelope.minimum_series_resistance_ohm)
     # For a fixed target, the slowest charge uses the lowest source voltage.
     # Initial voltage is the minimum reviewed value for both bounds.
-    with localcontext() as context:
-        source, initial, target, resistance, cap = (
-            Decimal(str(value))
-            for value in (
-                envelope.minimum_source_voltage_v,
-                envelope.minimum_initial_voltage_v,
-                envelope.target_voltage_v,
-                envelope.maximum_series_resistance_ohm,
-                envelope.maximum_capacitance_f,
-            )
+    source, initial, target, resistance, cap = (
+        Decimal(str(value))
+        for value in (
+            envelope.minimum_source_voltage_v,
+            envelope.minimum_initial_voltage_v,
+            envelope.target_voltage_v,
+            envelope.maximum_series_resistance_ohm,
+            envelope.maximum_capacitance_f,
         )
-        # Preserve a small target step relative to a large source voltage when
-        # forming the logarithm. Float inputs can span hundreds of decades.
-        context.prec = rc_log_precision(source, initial, target)
+    )
+    # Preserve a small target step relative to a large source voltage when
+    # forming the logarithm. Float inputs can span hundreds of decades.
+    with localcontext(rc_calculation_context(source, initial, target)):
         duration = resistance * cap * ((source - initial) / (source - target)).ln()
         time_pass = duration <= Decimal(str(envelope.allowable_charge_time_s))
     checks: list[ElectricalCheck] = []
