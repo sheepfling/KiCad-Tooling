@@ -43,8 +43,20 @@ def map_sha256(requirements: BaseModel) -> str:
     """Hash the normalized project-authored requirements for report binding."""
     from .pcb_decoupling_models import PcbDecouplingMap
     from .pcb_thermal_via_models import PcbThermalViaMap
+    from .pcb_track_width_models import PcbTrackWidthMap
 
     excluded: Any = set[str]()
+    if isinstance(requirements, PcbTrackWidthMap):
+        excluded = {
+            "requirements": {
+                index: {
+                    name
+                    for name in ("maximum_width_loss_nm", "width_loss_basis")
+                    if getattr(item, name) is None
+                }
+                for index, item in enumerate(requirements.requirements)
+            }
+        }
     if isinstance(requirements, PcbThermalViaMap):
         excluded = {
             "requirements": {

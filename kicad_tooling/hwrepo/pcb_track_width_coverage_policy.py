@@ -1,0 +1,44 @@
+"""Bind track-width coverage to the current project requirements and board."""
+
+from .design_lint_pcb_coverage_common import map_sha256
+from .design_lint_policy_models import DesignLintPolicy
+from .pcb_board_source_binding import pcb_board_source_matches
+from .pcb_track_width_models import PcbTrackWidthCoverageReport
+from .source_state_models import SourceHashInventory
+
+
+def normalize_track_width_coverage(
+    policy: DesignLintPolicy,
+    report: PcbTrackWidthCoverageReport | None,
+    source_hashes: SourceHashInventory,
+) -> PcbTrackWidthCoverageReport:
+    """Reject stale map or board evidence before evaluating width findings."""
+    specification = policy.pcb_track_width_map
+    override = next(
+        (item for item in policy.rules if item.rule_id == "pcb.minimum_track_width"), None
+    )
+    mode = "review" if override is None else override.mode
+    fingerprint = None if specification is None else map_sha256(specification)
+    if mode == "off":
+        return PcbTrackWidthCoverageReport(status="DISABLED", mode="off", map_sha256=fingerprint)
+    if specification is None:
+        if report is not None and report.status in {"COMPLETE", "INCOMPLETE"}:
+            return PcbTrackWidthCoverageReport(
+                status="BLOCKED", issue="Track-width coverage has no current project-authored map"
+            )
+        return report or PcbTrackWidthCoverageReport()
+    if report is None or report.status in {"NOT_REQUESTED", "DISABLED"}:
+        issue = "Native PCB geometry evidence was not supplied for the configured track-width map"
+    elif report.status in {"COMPLETE", "INCOMPLETE"} and report.map_sha256 != fingerprint:
+        issue = "Track-width coverage does not bind the current project-authored map"
+    elif (
+        report.status in {"COMPLETE", "INCOMPLETE"}
+        and source_hashes
+        and not pcb_board_source_matches(report.board_path, report.board_sha256, source_hashes)
+    ):
+        issue = "Track-width coverage differs from the current PCB source"
+    else:
+        return report.model_copy(update={"mode": mode})
+    return PcbTrackWidthCoverageReport(
+        status="BLOCKED", mode=mode, map_sha256=fingerprint, issue=issue
+    )

@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_pcb_coverage_common import map_sha256
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
     DesignLintIgnore,
@@ -87,7 +88,7 @@ def coverage(
     return PcbTrackWidthCoverageReport(
         status="COMPLETE" if all(item.status == "COMPLETE" for item in entries) else "INCOMPLETE",
         mode="review",
-        map_sha256=hashlib.sha256(specification.model_dump_json().encode("utf-8")).hexdigest(),
+        map_sha256=map_sha256(specification),
         board_path="projects/synthetic/board.kicad_pcb",
         board_sha256=observed.board_sha256,
         snapshot_path="build/design-lint/snapshot.json",
@@ -342,7 +343,8 @@ def test_project_policy_can_review_block_disable_or_exactly_ignore() -> None:
     assert reviewed.status == "REVIEW"
     assert blocking.status == "FAIL"
     assert disabled.status == "PASS"
-    assert disabled.findings[0].disposition == "RULE_OFF"
+    assert disabled.pcb_track_width.status == "DISABLED"
+    assert not disabled.findings
     assert ignored.status == "PASS"
     assert ignored.findings[0].disposition == "IGNORED"
 

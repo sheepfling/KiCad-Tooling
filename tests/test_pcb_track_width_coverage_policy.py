@@ -1,0 +1,53 @@
+"""Track-width reports cannot be reused against changed requirements or boards."""
+
+import pytest
+
+from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintRuleOverride
+from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.pcb_track_width_coverage_policy import normalize_track_width_coverage
+from tests.test_pcb_track_width import coach, coverage, mapping, requirement, snapshot, track
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
+
+
+def test_stale_width_loss_map_is_blocked() -> None:
+    original = mapping(requirement())
+    report = coverage(original, snapshot(track("001", "VDD", 250_000)))
+    changed = mapping(
+        requirement().model_copy(
+            update={"maximum_width_loss_nm": 1000, "width_loss_basis": "Synthetic etch"}
+        )
+    )
+    result = normalize_track_width_coverage(
+        DesignLintPolicy(pcb_track_width_map=changed), report, {}
+    )
+    assert result.status == "BLOCKED"
+    assert "current project-authored map" in (result.issue or "")
+    evaluated = evaluate(
+        "synthetic-width",
+        coach(),
+        DesignLintPolicy(pcb_track_width_map=changed),
+        pcb_track_width_coverage=report,
+    )
+    assert evaluated.status == "BLOCKED"
+    assert evaluated.pcb_track_width.status == "BLOCKED"
+
+
+def test_stale_board_and_disabled_rule() -> None:
+    spec = mapping(requirement())
+    report = coverage(spec, snapshot(track("001", "VDD", 250_000)))
+    policy = DesignLintPolicy(pcb_track_width_map=spec)
+    assert (
+        normalize_track_width_coverage(policy, report, {report.board_path: "b" * 64}).status
+        == "BLOCKED"
+    )
+    off = DesignLintPolicy(
+        pcb_track_width_map=spec,
+        rules=(
+            DesignLintRuleOverride(
+                rule_id="pcb.minimum_track_width", mode="off", reason="Synthetic"
+            ),
+        ),
+    )
+    assert normalize_track_width_coverage(off, report, {}).status == "DISABLED"

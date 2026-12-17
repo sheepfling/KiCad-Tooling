@@ -65,7 +65,7 @@ from .pcb_drc_models import PcbDifferentialPairRuleCoverageReport
 from .pcb_switching_loop_models import (
     PcbSwitchingLoopCoverageReport,
 )
-from .pcb_track_width_models import PcbTrackWidthCoverageReport
+from .pcb_track_width_coverage_policy import normalize_track_width_coverage
 from .schematic_geometry_models import SchematicGeometryCoverage, SchematicGeometryRuleId
 
 
@@ -248,16 +248,9 @@ def prepare_evaluation(
     pcb_component_inventory_coverage = (
         request.pcb_component_inventory_coverage or PcbComponentInventoryCoverageReport()
     )
-    pcb_track_width_coverage = request.pcb_track_width_coverage
-    if pcb_track_width_coverage is None:
-        pcb_track_width_coverage = (
-            PcbTrackWidthCoverageReport(
-                status="BLOCKED",
-                issue="Native PCB geometry evidence was not supplied for the configured track-width map",
-            )
-            if policy.pcb_track_width_map is not None
-            else PcbTrackWidthCoverageReport()
-        )
+    pcb_track_width_coverage = normalize_track_width_coverage(
+        policy, request.pcb_track_width_coverage, coach.source_hashes
+    )
     pcb_switching_loop_coverage = mapped_pcb_coverage.switching_loop
     if pcb_switching_loop_coverage is None:
         pcb_switching_loop_coverage = (
