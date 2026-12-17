@@ -31685,3 +31685,6 @@ interpretation. Repeated identical headers remain supported.
 The through-drill comparison now marks D356A blind and buried vias unsupported.
 Layer-specific drill evidence is required before comparing their locations.
 The copper review retains its separate supported span analysis.
+
+IPC-D-356A records require the exact version declaration. Conflicting version
+headers and longer lookalike names cannot enable the D356A parser profile.

@@ -28,3 +28,19 @@ def test_conflicting_headers_cannot_change_coordinate_interpretation(header: byt
     data = FIXTURE.read_bytes().replace(b"P  arrayDim", header + b"P  arrayDim")
     with pytest.raises(ValueError, match="conflicting code or units"):
         parse_ipcd356_bytes(data)
+
+
+def test_version_prefix_cannot_enable_d356a_records() -> None:
+    fixture = Path(__file__).parent / "fixtures/fabrication-copper-review/blind-buried-vias.d356"
+    malformed = fixture.read_bytes().replace(b"IPC-D-356A", b"IPC-D-356AB")
+    with pytest.raises(ValueError, match="requires D356A"):
+        parse_ipcd356_bytes(malformed)
+
+
+def test_conflicting_version_headers_are_rejected() -> None:
+    fixture = Path(__file__).parent / "fixtures/fabrication-copper-review/blind-buried-vias.d356"
+    malformed = fixture.read_bytes().replace(
+        b"P  VER   IPC-D-356A", b"P  VER   IPC-D-356\nP  VER   IPC-D-356A"
+    )
+    with pytest.raises(ValueError, match="conflicting versions"):
+        parse_ipcd356_bytes(malformed)

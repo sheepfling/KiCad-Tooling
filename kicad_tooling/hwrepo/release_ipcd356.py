@@ -61,7 +61,10 @@ def parse_ipcd356_bytes(content: bytes) -> tuple[IPCD356Record, ...]:
         "0",
     ) not in normalized_headers:
         raise ValueError("IPC-D-356 header is outside the supported KiCad 10 format")
-    d356a = any(line.startswith("P  VER   IPC-D-356A") for line in lines)
+    versions = {header for header in normalized_headers if header[:2] == ("P", "VER")}
+    if len(versions) > 1:
+        raise ValueError("IPC-D-356 header contains conflicting versions")
+    d356a = ("P", "VER", "IPC-D-356A") in versions
 
     records: list[IPCD356Record] = []
     terminal = False
