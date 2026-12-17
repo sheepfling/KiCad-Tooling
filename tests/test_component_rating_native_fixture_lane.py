@@ -19,6 +19,7 @@ from tests.capacitor_short_native_support import (
     assert_capacitor_short_events,
 )
 from tests.fuse_rating_native_support import assert_fuse_rating_events
+from tests.ripple_spectrum_native_support import assert_ripple_spectrum_events
 from tests.support import reference_root
 
 pytestmark = [
@@ -121,6 +122,8 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             "component-voltage-rating-fixture/ripple-fault",
             "component-voltage-rating-fixture/ripple-loss-control",
             "component-voltage-rating-fixture/ripple-loss-fault",
+            "component-voltage-rating-fixture/ripple-spectrum-control",
+            "component-voltage-rating-fixture/ripple-spectrum-fault",
             "component-voltage-rating-fixture/transient-control",
             "component-voltage-rating-fixture/transient-fault",
             "component-voltage-rating-fixture/charging-control",
@@ -241,6 +244,7 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             assert row["ripple_loss_status"] == expected
             assert row["normalized_netlist_sha256"] == native["normalized_netlist_sha256"]
             assert row["kicad_version"] == version
+        assert_ripple_spectrum_events(results, native, version)
         for case, expected in (("ripple-control", "PASS"), ("ripple-fault", "FAIL")):
             row = results[f"component-voltage-rating-fixture/{case}"]
             assert row["ripple_status"] == expected
