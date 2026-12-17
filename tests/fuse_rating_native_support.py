@@ -50,3 +50,23 @@ def assert_fuse_rating_events(
             f"{name}={expected}"
             for name in ("fuse-clearing-time", "fuse-clearing-withstand", "fuse-startup-pre-arcing")
         )
+
+    bypass_fixture = fixture.with_name("fuse-bypass.kicad_sch")
+    bypass_hash = hashlib.sha256(bypass_fixture.read_bytes()).hexdigest()
+    bypass = {
+        event["stage"]: event
+        for event in events
+        if event.get("stage", "").startswith("fuse-bypass-fixture/")
+    }
+    assert set(bypass) == {"fuse-bypass-fixture/control", "fuse-bypass-fixture/fault"}
+    for case, expected in (("control", "PASS"), ("fault", "FAIL")):
+        row = bypass[f"fuse-bypass-fixture/{case}"]
+        assert row["status"] == "PASS"
+        assert row["bypass_status"] == expected
+        assert row["fixture_sha256"] == bypass_hash
+        assert row["kicad_version"] == version
+        assert row["image"] == image
+    assert (
+        bypass["fuse-bypass-fixture/control"]["netlist_sha256"]
+        == (bypass["fuse-bypass-fixture/fault"]["netlist_sha256"])
+    )

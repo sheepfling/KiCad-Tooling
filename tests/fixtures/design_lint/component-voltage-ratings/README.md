@@ -95,3 +95,6 @@ normalized ERC SHA-256
 The 1.60 A case passed at exactly 0.8 utilization; the 1.61 A case failed at
 0.805. The receipts are under ignored `build/ci/` outputs and were generated
 locally; no hosted GitHub result for the current dirty branch is recorded.
+
+`fuse-bypass.kicad_sch` contains a synthetic fuse and a parallel 0.2 ohm
+resistor. It exercises bounded bypass detection on native exports.

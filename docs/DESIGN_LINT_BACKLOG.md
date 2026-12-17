@@ -30766,3 +30766,9 @@ and retained-evidence verification. The not-run result must prevent release.
 Compare parsed native resistance values exactly across bounded chains before
 rounding for display. Synthetic boundary and CLI/MCP parity tests cover
 values on either side of the authored threshold.
+
+## LINT-744 — Verify fuse bypass screening on native exports
+
+Run a synthetic fuse and parallel resistor through repeated pinned KiCad
+exports. Compare the same native assignments against bounds above and below
+the resistor value to exercise fault and control behavior.
