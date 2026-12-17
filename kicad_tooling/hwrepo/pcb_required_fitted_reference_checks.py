@@ -6,15 +6,21 @@ import hashlib
 import json
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
-from typing import Literal, TypeVar
+from typing import TypeVar
 
 from .netlist_contract_models import ComponentContract, NetlistContract
 from .pcb_component_population import PcbVariantPopulationSource
 from .pcb_connectivity_observations import PcbFootprintPlacementObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
-from .pcb_placement_anchor import anchor_distance_satisfied
 from .pcb_placement_angle import placement_angle_distance_microdegrees
 from .pcb_placement_position import placement_distance_squared_nm2
+from .pcb_required_fitted_anchor_checks import (
+    anchor_dnp,
+    anchor_footprint,
+    anchor_position,
+    anchor_side,
+    anchor_violations,
+)
 from .pcb_required_fitted_reference_models import (
     PcbRequiredFittedReference,
     PcbRequiredFittedReferenceMap,
@@ -157,8 +163,7 @@ def _compare_requirements(
                 violations.append("board_footprint_dnp")
             if footprint.footprint.strip() != requirement.footprint:
                 violations.append("board_footprint_mismatch")
-            anchor_violations = _anchor_violations(requirement, footprint, board)
-            violations.extend(anchor_violations)
+            violations.extend(anchor_violations(requirement, footprint, board))
             if _position_mismatch(requirement, footprint):
                 violations.append("board_position_mismatch")
             if _orientation_mismatch(requirement, footprint):
@@ -182,9 +187,10 @@ def _compare_requirements(
                     schematic_footprint=None if component is None else component.footprint,
                     board_footprint=None if footprint is None else footprint.footprint,
                     placement_anchor=requirement.placement_anchor,
-                    anchor_footprint=_anchor_footprint(requirement, board),
-                    anchor_side=_anchor_side(requirement, board),
-                    anchor_position_nm=_anchor_position(requirement, board),
+                    anchor_dnp=anchor_dnp(requirement, board),
+                    anchor_footprint=anchor_footprint(requirement, board),
+                    anchor_side=anchor_side(requirement, board),
+                    anchor_position_nm=anchor_position(requirement, board),
                     board_position_nm=(
                         footprint.position_nm
                         if footprint is not None and requirement.placement_anchor is not None
@@ -261,8 +267,7 @@ def _compare_variant_requirements(
             board_footprint = base_footprint.footprint
             if board_footprint.strip() != requirement.footprint:
                 violations.append("board_footprint_mismatch")
-            anchor_violations = _anchor_violations(requirement, base_footprint, base_board)
-            violations.extend(anchor_violations)
+            violations.extend(anchor_violations(requirement, base_footprint, base_board))
             if _position_mismatch(requirement, base_footprint):
                 violations.append("board_position_mismatch")
             if _orientation_mismatch(requirement, base_footprint):
@@ -288,9 +293,10 @@ def _compare_variant_requirements(
                     schematic_footprint=None if component is None else component.footprint,
                     board_footprint=board_footprint,
                     placement_anchor=requirement.placement_anchor,
-                    anchor_footprint=_anchor_footprint(requirement, base_board),
-                    anchor_side=_anchor_side(requirement, base_board),
-                    anchor_position_nm=_anchor_position(requirement, base_board),
+                    anchor_dnp=anchor_dnp(requirement, base_board),
+                    anchor_footprint=anchor_footprint(requirement, base_board),
+                    anchor_side=anchor_side(requirement, base_board),
+                    anchor_position_nm=anchor_position(requirement, base_board),
                     board_position_nm=(
                         base_footprint.position_nm
                         if base_footprint is not None and requirement.placement_anchor is not None
@@ -326,57 +332,6 @@ def _compare_variant_requirements(
                 )
             )
     return mismatches
-
-
-def _anchor_position(
-    requirement: PcbRequiredFittedReference, board: Mapping[str, PcbFootprintPlacementObservation]
-) -> tuple[int, int] | None:
-    anchor = requirement.placement_anchor
-    observed = None if anchor is None else board.get(anchor.reference.casefold())
-    return None if observed is None else observed.position_nm
-
-
-def _anchor_footprint(
-    requirement: PcbRequiredFittedReference, board: Mapping[str, PcbFootprintPlacementObservation]
-) -> str | None:
-    anchor = requirement.placement_anchor
-    observed = None if anchor is None else board.get(anchor.reference.casefold())
-    return None if observed is None else observed.footprint
-
-
-def _anchor_side(
-    requirement: PcbRequiredFittedReference, board: Mapping[str, PcbFootprintPlacementObservation]
-) -> Literal["F.Cu", "B.Cu"] | None:
-    anchor = requirement.placement_anchor
-    observed = None if anchor is None else board.get(anchor.reference.casefold())
-    return None if observed is None else observed.side
-
-
-def _anchor_violations(
-    requirement: PcbRequiredFittedReference,
-    footprint: PcbFootprintPlacementObservation,
-    board: Mapping[str, PcbFootprintPlacementObservation],
-) -> tuple[PcbRequiredFittedReferenceViolation, ...]:
-    anchor = requirement.placement_anchor
-    if anchor is None:
-        return ()
-    position = _anchor_position(requirement, board)
-    if position is None:
-        return ("board_anchor_missing",)
-    violations: list[PcbRequiredFittedReferenceViolation] = []
-    if (
-        anchor.expected_footprint is not None
-        and _anchor_footprint(requirement, board) != anchor.expected_footprint
-    ):
-        violations.append("board_anchor_identity_mismatch")
-    if (
-        anchor.expected_side is not None
-        and _anchor_side(requirement, board) != anchor.expected_side
-    ):
-        violations.append("board_anchor_side_mismatch")
-    if not anchor_distance_satisfied(footprint.position_nm, position, anchor):
-        violations.append("board_anchor_distance_mismatch")
-    return tuple(violations)
 
 
 def _position_mismatch(

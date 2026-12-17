@@ -94,3 +94,33 @@ def test_anchor_identity_and_side_must_match_even_at_valid_distance() -> None:
         type(mismatch).model_validate(
             {**mismatch.model_dump(), "anchor_footprint": "Synthetic:Mark"}
         )
+
+
+def test_anchor_fitted_requirement_is_optional_and_source_bound() -> None:
+    board = snapshot(
+        "U1",
+        "FID1",
+        footprint_by_reference={"U1": "Synthetic:IC", "FID1": "Synthetic:Mark"},
+        dnp_by_reference={"FID1": True},
+    )
+    schematic = netlist(components={"U1": "Synthetic:IC"})
+    anchor = PcbPlacementAnchor(reference="FID1", maximum_distance_um=1)
+    req = PcbRequiredFittedReference(
+        reference="U1", footprint="Synthetic:IC", basis="Synthetic", placement_anchor=anchor
+    )
+    spec = PcbRequiredFittedReferenceMap(basis="Synthetic", requirements=(req,))
+    assert compare_required_fitted_references(spec, schematic, board) == ()
+    fault = spec.model_copy(
+        update={
+            "requirements": (
+                req.model_copy(
+                    update={"placement_anchor": anchor.model_copy(update={"require_fitted": True})}
+                ),
+            )
+        }
+    )
+    (mismatch,) = compare_required_fitted_references(fault, schematic, board)
+    assert mismatch.violations == ("board_anchor_dnp",)
+    assert mismatch.anchor_dnp is True
+    with pytest.raises(ValidationError, match="DNP mismatch"):
+        type(mismatch).model_validate({**mismatch.model_dump(), "anchor_dnp": False})

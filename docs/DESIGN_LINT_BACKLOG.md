@@ -31742,3 +31742,6 @@ reported with native position evidence.
 Anchor checks can additionally require the exact footprint and copper side.
 A geometrically acceptable anchor with the wrong identity or side remains a
 finding.
+
+An optional anchor fitted-state requirement rejects a native DNP footprint.
+The default permits board-only anchors.

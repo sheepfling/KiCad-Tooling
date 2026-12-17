@@ -66,6 +66,11 @@ def project_pcb_required_fitted_reference_evidence(
         evidence["observed_side"] = () if item.observed_side is None else (item.observed_side,)
     if item.placement_anchor is not None:
         evidence["placement_anchor"] = (item.placement_anchor.reference,)
+        if item.placement_anchor.require_fitted:
+            evidence["anchor_dnp"] = (
+                () if item.anchor_dnp is None else (str(item.anchor_dnp).lower(),)
+            )
+
         if item.placement_anchor.expected_footprint is not None:
             evidence["expected_anchor_footprint"] = (item.placement_anchor.expected_footprint,)
             evidence["observed_anchor_footprint"] = (

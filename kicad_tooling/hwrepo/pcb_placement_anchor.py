@@ -14,6 +14,7 @@ class PcbPlacementAnchor(StrictModel):
     """Inclusive distance bounds to a named physical footprint center."""
 
     reference: Identifier
+    require_fitted: bool = False
     expected_footprint: NonEmptyText | None = None
     expected_side: Literal["F.Cu", "B.Cu"] | None = None
     minimum_distance_um: NonNegativeCount = 0
