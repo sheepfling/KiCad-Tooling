@@ -2,11 +2,15 @@
 
 from pathlib import Path
 
+import pytest
+
 from kicad_tooling.hwrepo import (
     pcb_track_cross_section,
     pcb_track_current_screen,
     pcb_track_width_models,
 )
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.architecture]
 
 ROOT = Path(__file__).resolve().parents[1] / "kicad_tooling" / "hwrepo"
 

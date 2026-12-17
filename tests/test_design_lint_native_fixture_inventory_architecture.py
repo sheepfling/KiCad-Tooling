@@ -61,6 +61,11 @@ _NON_RULE_NATIVE_TESTS = MappingProxyType(
         (
             "tests.test_pcb_drc_severity_text_variable_native",
             None,
+            "test_native_explicit_rule_severity_matches_drc_output",
+        ): "This native experiment measures explicit custom rule severity independently of the mapped-rule audit.",
+        (
+            "tests.test_pcb_drc_severity_text_variable_native",
+            None,
             "test_native_project_variable_selects_custom_rule_severity",
         ): "This native experiment demonstrates severity substitution independently; it does not invoke the custom-rule lint analyzer.",
         (

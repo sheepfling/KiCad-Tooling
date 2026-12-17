@@ -16061,7 +16061,8 @@
         "tests.test_pcb_physical_clearance_rule.test_physical_clearance_missing_or_ambiguous_rule_is_reviewed",
         "tests.test_pcb_physical_clearance_rule.test_ignored_physical_clearance_does_not_claim_coverage",
         "tests.test_pcb_physical_clearance_rule_native.test_native_physical_clearance_same_net_gap",
-        "tests.test_design_lint_mcp_parity_pcb_physical_clearance_rule.test_underconfigured_rule_evidence_matches_cli_and_mcp"
+        "tests.test_design_lint_mcp_parity_pcb_physical_clearance_rule.test_underconfigured_rule_evidence_matches_cli_and_mcp",
+        "tests.test_pcb_clearance_native_severity.test_native_clearance_global_severity_precedence"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_physical_clearance_rule.test_physical_clearance_exact_and_stricter_controls",
@@ -16101,7 +16102,8 @@
         "tests.test_pcb_physical_hole_rule.test_physical_hole_missing_or_ambiguous_rule_is_reviewed",
         "tests.test_pcb_physical_hole_rule.test_ignored_physical_hole_does_not_claim_coverage",
         "tests.test_pcb_physical_hole_rule_native.test_native_physical_hole_same_net_gap",
-        "tests.test_design_lint_mcp_parity_pcb_physical_hole_rule.test_underconfigured_rule_evidence_matches_cli_and_mcp"
+        "tests.test_design_lint_mcp_parity_pcb_physical_hole_rule.test_underconfigured_rule_evidence_matches_cli_and_mcp",
+        "tests.test_pcb_clearance_native_severity.test_native_clearance_global_severity_precedence"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_physical_hole_rule.test_physical_hole_exact_and_stricter_controls",
@@ -16141,7 +16143,8 @@
         "tests.test_pcb_creepage_rule.test_creepage_missing_or_ambiguous_rule_is_reviewed",
         "tests.test_pcb_creepage_rule.test_ignored_creepage_does_not_claim_coverage",
         "tests.test_pcb_creepage_rule_native.test_custom_creepage_rule_enforces_gap",
-        "tests.test_design_lint_mcp_parity_pcb_creepage_rule.test_underconfigured_rule_evidence_matches_cli_and_mcp"
+        "tests.test_design_lint_mcp_parity_pcb_creepage_rule.test_underconfigured_rule_evidence_matches_cli_and_mcp",
+        "tests.test_pcb_clearance_native_severity.test_native_clearance_global_severity_precedence"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_creepage_rule.test_creepage_exact_and_stricter_controls",
