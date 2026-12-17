@@ -35,6 +35,14 @@ def native_open_pins(observed: NetlistContract) -> frozenset[str]:
     return frozenset(pin.casefold() for pins in observed.unconnected_nets.values() for pin in pins)
 
 
+def connected_pin_net_index(observed: NetlistContract) -> NetlistPinNetIndex:
+    """Index assignments excluding pins explicitly reported open by native evidence."""
+    open_pins = native_open_pins(observed)
+    return MappingProxyType(
+        {pin: nets for pin, nets in netlist_pin_net_index(observed).items() if pin not in open_pins}
+    )
+
+
 def contradictory_native_pins(observed: NetlistContract) -> frozenset[str]:
     """Return pins reported both assigned and explicitly unconnected."""
     return frozenset(netlist_pin_net_index(observed)) & native_open_pins(observed)

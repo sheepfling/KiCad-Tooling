@@ -33,7 +33,7 @@ from .connector_identity import (
     pin_function_is_generic,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 def scan_connector_footprint_peer_pin_assignments(
@@ -59,7 +59,7 @@ def scan_connector_footprint_peer_pin_assignments(
     electrical_types = {
         pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
     }
-    pin_nets = netlist_pin_net_index(observed)
+    pin_nets = connected_pin_net_index(observed)
 
     candidate_groups = connector_footprint_peer_candidate_groups(
         observed,

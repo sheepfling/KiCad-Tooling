@@ -11,7 +11,7 @@ from .connector_footprint_peer_groups import (
 )
 from .connector_identity import native_pin_metadata_is_missing
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +46,7 @@ def connector_footprint_peer_pin_function_rows(
     symbols = {
         reference.casefold(): value for reference, value in observed.component_symbols.items()
     }
-    pin_nets = netlist_pin_net_index(observed)
+    pin_nets = connected_pin_net_index(observed)
     rows: list[tuple[str, tuple[ConnectorFootprintPeerPinFunctionObservation, ...]]] = []
     for pin_number in inventory.pin_numbers:
         peer_rows: list[ConnectorFootprintPeerPinFunctionObservation] = []

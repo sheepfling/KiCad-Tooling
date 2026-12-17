@@ -26,7 +26,7 @@ from .connector_identity import (
     pin_function_is_generic,
 )
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index
 from .power_rails import explicit_voltage_rail_value
 
 ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
@@ -114,7 +114,7 @@ def _validate_current_divergence(
 ) -> None:
     peer_group, references, inventory = _group_and_inventory(source, divergence)
     observed = source.observed
-    pin_nets = netlist_pin_net_index(observed)
+    pin_nets = connected_pin_net_index(observed)
     components = {reference.casefold(): item for reference, item in observed.components.items()}
     symbols = {reference.casefold(): item for reference, item in observed.component_symbols.items()}
     functions = {pin.casefold(): item for pin, item in observed.pin_functions.items()}

@@ -31400,3 +31400,9 @@ exclude open pins from split-rail evidence. Synthetic controls cover both uses.
 Stateful contact review treats explicitly open pins as unassigned even when
 also listed on separate nets. Retained evidence uses the same interpretation.
 Synthetic controls cover both contact positions.
+
+## LINT-847 — Exclude open connector peer assignments
+
+Footprint peer scans, metadata comparisons and retained evidence use a shared
+connected-pin index. A contradictory open report cannot supply an anchor or
+clear an open-contact review. Synthetic controls cover the anchored case.

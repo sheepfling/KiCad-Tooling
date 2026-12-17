@@ -29,6 +29,15 @@ from tests.connector_footprint_peer_support import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint]
 
 
+def test_contradictory_open_peer_is_not_a_connected_anchor() -> None:
+    source = peer_netlist(assignments=(("GND", "GND"), ("DATA", "DATA")))
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("j1.2",)}})
+    report = lint_report(contradictory)
+    finding = next(item for item in report.findings if item.rule_id == RULE_ID)
+    assert finding.evidence["open_pins"] == ("J1.2",)
+    assert not any(item.rule_id == RULE_ID for item in lint_report(source).findings)
+
+
 def test_all_generic_contacts_open_across_footprint_aliases_is_opt_in_review() -> None:
     source = peer_netlist(assignments=(("GND", "GND"), (None, None)))
     default_report = lint_report(source)
