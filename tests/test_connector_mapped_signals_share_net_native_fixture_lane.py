@@ -31,6 +31,7 @@ pytestmark = [
 RULE_ID = "connector.mapped_signals_share_net"
 SHIELD_SIGNAL_RULE_ID = "connector.mapped_shield_signal_share_net"
 SIGNAL_RETURN_RULE_ID = "connector.mapped_signal_return_share_net"
+SIGNAL_SUPPLY_RULE_ID = "connector.mapped_signal_supply_share_net"
 FIXTURE_CASE = "mapped-distinct-signals-share-net"
 EXPECTED_SOURCE_SHA256 = "3716e8019bc5d5572d8a4f2e9112e01aecd69a8c035354c37e92aa481a0595ba"
 
@@ -38,6 +39,7 @@ EXPECTED_SOURCE_SHA256 = "3716e8019bc5d5572d8a4f2e9112e01aecd69a8c035354c37e92aa
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 @pytest.mark.design_lint_rule(rule_id=SHIELD_SIGNAL_RULE_ID)
 @pytest.mark.design_lint_rule(rule_id=SIGNAL_RETURN_RULE_ID)
+@pytest.mark.design_lint_rule(rule_id=SIGNAL_SUPPLY_RULE_ID)
 @pytest.mark.design_lint_rule(rule_id="connector.mapped_supply_return_share_net")
 @pytest.mark.skipif(
     os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
@@ -189,3 +191,13 @@ def test_native_shared_net_is_reviewed_only_for_distinct_mapped_signals(
     assert not any(
         item.rule_id == "connector.mapped_supply_return_share_net" for item in control.findings
     )
+
+    supply_fault, supply_coverage = signal_sharing_report(
+        observed,
+        coverage=signal_sharing_coverage(
+            observed, signal_names=("SUPPLY", "UART_RX"), roles=("supply", "signal")
+        ),
+    )
+    assert supply_coverage.status == "COMPLETE"
+    assert any(item.rule_id == SIGNAL_SUPPLY_RULE_ID for item in supply_fault.findings)
+    assert not any(item.rule_id == SIGNAL_SUPPLY_RULE_ID for item in return_control.findings)

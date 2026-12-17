@@ -54,6 +54,7 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_mapped_signals_share_net.py",
         "tests/test_connector_mapped_signals_share_net_native_fixture_lane.py",
         "tests/test_connector_mapped_shield_signal_sharing.py",
+        "tests/test_connector_mapped_signal_supply_sharing.py",
         "tests/test_connector_mapped_signal_return_sharing.py",
         "tests/test_connector_mapped_power_return_sharing.py",
         "tests/test_verify_connector_mapped_power_return.py",

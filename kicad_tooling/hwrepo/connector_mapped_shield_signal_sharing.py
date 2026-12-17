@@ -19,6 +19,7 @@ from .design_lint_connector_mapped_contact_sharing_candidate_evidence import (
     MappedContactSharingRole,
 )
 from .design_lint_types import Candidate
+from .named_rail_roles import named_rail_role_clue
 from .netlist_contract_models import NetlistContract
 
 SHIELD_SIGNAL_RULE_ID = _SHIELD_SIGNAL_RULE_ID
@@ -149,3 +150,32 @@ def _mapped_contacts_by_net(
         )
         for net_name, roles in sorted(by_net.items())
     )
+
+
+def mapped_signals_sharing_supply_nets(
+    observed: NetlistContract, coverage: ConnectorCoverageReport | None
+) -> tuple[Candidate, ...]:
+    """Review mapped signal and supply contacts tied to an unclassified native net."""
+    if coverage is None:
+        return ()
+    candidates: list[Candidate] = []
+    for contacts in _mapped_contacts_by_net(observed, coverage, primary_role="supply"):
+        if not contacts.primary_contacts or not contacts.signal_contacts:
+            continue
+        if named_rail_role_clue(contacts.net_name) is not None:
+            continue
+        source = MappedConnectorContactSharingFindingEvidence(observed, coverage, contacts)
+        supplies = tuple(item.component_pin for item in contacts.primary_contacts)
+        signals = tuple(item.component_pin for item in contacts.signal_contacts)
+        candidates.append(
+            MappedConnectorContactSharingCandidate.from_source_evidence(
+                source,
+                subject=f"Mapped supply {', '.join(supplies)} and signal {', '.join(signals)} share {contacts.net_name}",
+                message=(
+                    f"Source-matched supply and signal contacts share native net {contacts.net_name}. "
+                    "Review whether this signal is intentionally strapped to the supply. "
+                    "The mapped roles do not establish voltage, intent, or PCB continuity."
+                ),
+            )
+        )
+    return tuple(candidates)

@@ -11,6 +11,7 @@ import pytest
 from kicad_tooling.hwrepo.connector_mapped_shield_signal_sharing import (
     mapped_shields_sharing_signal_nets,
     mapped_signals_sharing_return_nets,
+    mapped_signals_sharing_supply_nets,
 )
 from kicad_tooling.hwrepo.connector_peer_pin_models import ConnectorPinRole
 from kicad_tooling.hwrepo.design_lint_connector_mapped_contact_sharing_candidate_evidence import (
@@ -38,6 +39,7 @@ pytestmark = [
     (
         (("shield", "signal"), "shield"),
         (("return", "signal"), "return"),
+        (("supply", "signal"), "supply"),
     ),
 )
 def test_mapped_role_candidate_retains_current_catalog_and_pin_records(
@@ -53,8 +55,10 @@ def test_mapped_role_candidate_retains_current_catalog_and_pin_records(
 
     if primary_role == "shield":
         (candidate,) = mapped_shields_sharing_signal_nets(observed, coverage)
-    else:
+    elif primary_role == "return":
         (candidate,) = mapped_signals_sharing_return_nets(observed, coverage)
+    else:
+        (candidate,) = mapped_signals_sharing_supply_nets(observed, coverage)
 
     assert isinstance(candidate, MappedConnectorContactSharingCandidate)
     assert candidate.source_evidence.observed is observed
@@ -77,6 +81,7 @@ def test_mapped_role_adapters_only_use_typed_candidate_projection() -> None:
     for name in (
         "mapped_shields_sharing_signal_nets",
         "mapped_signals_sharing_return_nets",
+        "mapped_signals_sharing_supply_nets",
     ):
         function = functions[name]
         assert any(
@@ -112,7 +117,7 @@ def test_mapped_source_rejects_tampered_net_and_unknown_role() -> None:
             source,
             contacts=replace(source.contacts, net_name="SYNTHETIC_OTHER_NET"),
         )
-    with pytest.raises(ValueError, match="primary role must be shield or return"):
+    with pytest.raises(ValueError, match="primary role must be shield, return or supply"):
         replace(source.contacts, primary_role=cast(MappedContactSharingRole, "power"))
 
 

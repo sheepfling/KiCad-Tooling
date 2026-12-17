@@ -6421,6 +6421,45 @@
       "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_power_return_sharing.py#mapped_supply_return_shared_net_candidates"
     },
     {
+      "rule_id": "connector.mapped_signal_supply_share_net",
+      "title": "Mapped connector signal shares a native net with a supply",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-matched connector interface roles and KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "For complete source-matched fitted connector role maps, review a signal and supply contact assigned to the same unclassified native net.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "Intentional signal straps can be valid. The roles do not establish voltage, intent or PCB continuity.",
+        "Named rail labels are handled by separate checks. Incomplete, stale, DNP, ambiguous and reasoned-open contacts are excluded."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_mapped_signal_supply_sharing.test_signal_supply_shared_net_requests_review",
+        "tests.test_design_lint_mcp_parity_mapped_contact_sharing.test_mapped_supply_signal_sharing_cli_mcp_parity",
+        "tests.test_connector_mapped_signals_share_net_native_fixture_lane.test_native_shared_net_is_reviewed_only_for_distinct_mapped_signals"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_mapped_signal_supply_sharing.test_controls",
+        "tests.test_connector_mapped_signals_share_net_native_fixture_lane.test_native_shared_net_is_reviewed_only_for_distinct_mapped_signals"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_mapped_signal_supply_sharing.test_mapping_order_preserves_result"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_mapped_shield_signal_sharing.py#mapped_signals_sharing_supply_nets",
+        "kicad_tooling/hwrepo/connector_mapped_shield_signal_sharing.py#mapped_signals_sharing_return_nets",
+        "kicad_tooling/hwrepo/design_lint_connector_pin_candidates.py#connector_pin_candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_shield_signal_sharing.py#mapped_signals_sharing_supply_nets"
+    },
+    {
       "rule_id": "connector.mapped_signal_return_share_net",
       "title": "Mapped connector signal shares a native net with a return",
       "status": "active",

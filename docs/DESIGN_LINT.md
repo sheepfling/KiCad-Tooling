@@ -10774,3 +10774,10 @@ rejects malformed layer inventories. Normal overrides and ignores apply.
 
 The layer inventory does not establish dielectric construction, copper weight,
 impedance or fabrication acceptance.
+
+### Mapped signal and supply sharing a net
+
+`connector.mapped_signal_supply_share_net` requests REVIEW when complete,
+current connector maps assign fitted signal and supply contacts to the same
+unclassified native net. Intentional straps can be valid. Named rails remain
+with the named-rail checks. Project overrides and fingerprint ignores apply.

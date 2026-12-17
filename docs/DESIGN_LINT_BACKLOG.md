@@ -31469,3 +31469,9 @@ on both pinned versions. Fabricated thickness and stackup remain unverified.
 Compare the source-bound canonical layer inventory with a project-authored
 stack. Pinned native readers verify two-layer and four-layer fixtures.
 Physical stackup and impedance remain outside this check.
+
+## LINT-858 — Review mapped signal-to-supply ties
+
+Review source-matched signal and supply contacts sharing an unclassified net.
+Synthetic controls cover intentional opens, stale maps, separate nets and
+unpopulated connectors. The review does not establish voltage or intent.
