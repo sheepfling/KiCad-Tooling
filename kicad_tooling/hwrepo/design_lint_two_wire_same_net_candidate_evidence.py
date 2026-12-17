@@ -13,6 +13,7 @@ from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .i2c_addressing import i2c_signal_role
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 I2C_SAME_NET_RULE_ID: DesignLintRuleId = "bus.i2c_sda_scl_same_net"
 I3C_SAME_NET_RULE_ID: DesignLintRuleId = "bus.i3c_sda_scl_same_net"
@@ -99,6 +100,8 @@ def _validate_pair(
         raise ValueError("Two-wire evidence requires one current SDA/SCL pair per channel")
     if sda_matches[0][0] != sda or scl_matches[0][0] != scl:
         raise ValueError("Two-wire endpoints must match their current native roles")
+    if {sda.pin.casefold(), scl.pin.casefold()} & native_open_pins(observed):
+        raise ValueError("Two-wire endpoints cannot be explicitly unconnected")
 
     sda_assignments = sda_matches[0][1]
     scl_assignments = scl_matches[0][1]

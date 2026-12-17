@@ -54,3 +54,13 @@ def test_candidate_wire_fields_must_match_the_source_projection() -> None:
 
     with pytest.raises(ValueError, match="typed source projection"):
         replace(candidate, evidence={"net": ("STALE_NET",)})
+
+
+def test_retained_pair_rejects_a_new_open_report() -> None:
+    candidate = i2c_sda_scl_same_net_candidates(i2c_signal_same_net_netlist())[0]
+    source = candidate.source_evidence
+    contradictory = source.observed.model_copy(
+        update={"unconnected_nets": {"open": (source.sda.pin,)}}
+    )
+    with pytest.raises(ValueError, match="explicitly unconnected"):
+        replace(source, observed=contradictory)

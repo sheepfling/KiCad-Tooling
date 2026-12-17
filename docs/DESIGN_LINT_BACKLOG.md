@@ -31262,3 +31262,9 @@ An explicitly open diode cannot clear relay-coil suppression review.
 An open coil cannot establish a two-net coil observation, and an open
 optocoupler terminal cannot establish a shared-side net. Synthetic controls
 cover both terminals of each relationship.
+
+## LINT-824 — Validate two-wire same-net evidence
+
+I2C and I3C same-net reviews exclude explicitly open role pins.
+Retained pair evidence rejects a contradictory open report. Synthetic
+controls cover both roles and source revalidation.

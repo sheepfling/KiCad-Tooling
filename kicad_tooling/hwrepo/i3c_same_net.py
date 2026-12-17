@@ -12,6 +12,7 @@ from .design_lint_two_wire_same_net_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 RULE_ID = "bus.i3c_sda_scl_same_net"
 _IC_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
@@ -29,6 +30,7 @@ def i3c_sda_scl_same_net_candidates(observed: NetlistContract) -> tuple[Candidat
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
+    open_pins = native_open_pins(observed)
     nets_by_pin: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
@@ -75,6 +77,8 @@ def i3c_sda_scl_same_net_candidates(observed: NetlistContract) -> tuple[Candidat
                 continue
             sda_pin, sda_assignments = sda_pins[0]
             scl_pin, scl_assignments = scl_pins[0]
+            if {sda_pin.casefold(), scl_pin.casefold()} & open_pins:
+                continue
             if len(sda_assignments) != 1 or len(scl_assignments) != 1:
                 continue
             sda_net = sda_assignments[0]

@@ -25,6 +25,15 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
 RULE_ID = "bus.i3c_sda_scl_same_net"
 
 
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2"))
+def test_explicit_open_role_cannot_establish_same_net(pin: str) -> None:
+    observed = i3c_same_net_netlist()
+    assert i3c_sda_scl_same_net_candidates(observed)
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert i3c_sda_scl_same_net_candidates(contradictory) == ()
+
+
 def _report(
     netlist: NetlistContract,
     mode: str = "review",
