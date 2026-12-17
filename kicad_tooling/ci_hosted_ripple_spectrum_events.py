@@ -49,6 +49,8 @@ def log_ripple_spectrum_controls(
                 allowable_loss_w=allowance,
                 allowance_basis="Synthetic thermal allowance",
                 spectrum_basis="Synthetic disjoint RMS bands",
+                allowable_total_current_a_rms=3 if case == "control" else 2.5,
+                total_current_rating_basis="Synthetic broadband current rating",
             ),
         )
         checks = component_voltage_rating_checks(
@@ -58,8 +60,16 @@ def log_ripple_spectrum_controls(
             observed,
         )
         result = next(check for check in checks if check.id.endswith("/ripple-spectrum-loss"))
-        if result.status != expected or any(
-            check.status != "PASS" for check in checks if check.id != result.id
+        current = next(check for check in checks if check.id.endswith("/ripple-spectrum-current"))
+        expected_current = "PASS" if case == "control" else "FAIL"
+        if (
+            result.status != expected
+            or current.status != expected_current
+            or any(
+                check.status != "PASS"
+                for check in checks
+                if check.id not in {result.id, current.id}
+            )
         ):
             raise ValueError("Native ripple spectrum control did not match expected checks")
         log.event(
@@ -71,5 +81,6 @@ def log_ripple_spectrum_controls(
             fixture_sha256=fixture_sha256,
             normalized_netlist_sha256=netlist_sha256,
             spectrum_status=result.status,
+            spectrum_current_status=current.status,
             loss_allowance_w=allowance,
         )
