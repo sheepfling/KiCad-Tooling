@@ -35,6 +35,10 @@ Set `minimum_occupied_quadrants` to require one through four occupied
 board-axis quadrants around the pad center. Only counted via centers contribute.
 Centers on either axis do not occupy a quadrant. The screen depends on board
 orientation and does not establish uniform spacing or heat flow.
+Set `via_aspect_limit` with a reviewed `drill_depth_um` and
+`maximum_ratio_milli` to screen nominal drill depth divided by native drill
+diameter. A ratio of 5:1 is represented by 5000. The inclusive comparison uses
+integer arithmetic. The authored depth must reflect the fabrication process.
 Set `required_direct_plane_layers` to require the mapped pad itself to touch
 filled copper on its exact net on each listed copper layer. This checks native
 pad-to-island contact, not a remote connection through a via or track. It does

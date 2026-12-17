@@ -22,6 +22,7 @@ from kicad_tooling.hwrepo.pcb_return_path_capture import (
     expected_probe_sha256,
     native_pcb_command_matches,
 )
+from kicad_tooling.hwrepo.pcb_thermal_via_aspect import ThermalViaAspectLimit
 from kicad_tooling.hwrepo.pcb_thermal_via_coverage import pcb_thermal_via_coverage
 from kicad_tooling.hwrepo.pcb_thermal_via_models import (
     PcbThermalViaMap,
@@ -173,6 +174,32 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
         assert report.status == expected_status
         assert report.entries[0].connected_via_count == expected_vias
         if case == "direct-plane":
+            drill_nm = pad.connected_vias and next(
+                via.drill_nm for via in snapshot.vias if via.id == pad.connected_vias[0]
+            )
+            assert drill_nm == 300_000
+            for ratio, status in ((5000, "COMPLETE"), (4999, "INCOMPLETE")):
+                aspect_map = authored.model_copy(
+                    update={
+                        "requirements": (
+                            authored.requirements[0].model_copy(
+                                update={
+                                    "via_aspect_limit": ThermalViaAspectLimit(
+                                        drill_depth_um=1500, maximum_ratio_milli=ratio
+                                    ),
+                                }
+                            ),
+                        )
+                    }
+                )
+                aspect_report = pcb_thermal_via_coverage(
+                    aspect_map,
+                    evidence=evidence,
+                    netlist_sha256=report.netlist_sha256,
+                    netlist=netlist,
+                    mode="review",
+                )
+                assert aspect_report.status == status
             quadrant_map = authored.model_copy(
                 update={
                     "requirements": (

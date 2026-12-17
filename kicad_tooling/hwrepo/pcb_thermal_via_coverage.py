@@ -13,6 +13,7 @@ from .pcb_connectivity_observations import PcbViaObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_filled_island_area import filled_island_area_twice_nm2
 from .pcb_pad_net_comparison import schematic_pad_net_assignments
+from .pcb_thermal_via_aspect import thermal_via_aspect_satisfied
 from .pcb_thermal_via_dimensions import DimensionFailure, thermal_via_dimension_failure
 from .pcb_thermal_via_models import (
     PcbThermalViaCoverageEntry,
@@ -62,6 +63,7 @@ def _observation(
             "WRONG_NET",
             "NOT_THROUGH",
             "WRONG_LAYER_SPAN",
+            "VIA_ASPECT_RATIO_EXCEEDED",
         ]
         | DimensionFailure
     )
@@ -86,6 +88,12 @@ def _observation(
         disposition = "INSIDE_MINIMUM_RADIUS"
     elif dimension_failure is not None:
         disposition = dimension_failure
+    elif requirement.via_aspect_limit is not None and not thermal_via_aspect_satisfied(
+        via.drill_nm,
+        requirement.via_aspect_limit.drill_depth_um,
+        requirement.via_aspect_limit.maximum_ratio_milli,
+    ):
+        disposition = "VIA_ASPECT_RATIO_EXCEEDED"
     else:
         disposition = "COUNTED"
     return PcbThermalViaObservation(
@@ -342,6 +350,7 @@ def evaluate_pcb_thermal_via_requirement(
         minimum_via_spacing_um=requirement.minimum_via_spacing_um,
         minimum_via_diameter_um=requirement.minimum_via_diameter_um,
         minimum_via_drill_um=requirement.minimum_via_drill_um,
+        via_aspect_limit=requirement.via_aspect_limit,
         minimum_via_annular_ring_um=requirement.minimum_via_annular_ring_um,
         minimum_via_spread_um2=requirement.minimum_via_spread_um2,
         minimum_occupied_quadrants=requirement.minimum_occupied_quadrants,

@@ -128,6 +128,7 @@ def test_default_thermal_map_digest_preserves_legacy_encoding() -> None:
                     "minimum_radius_um",
                     "minimum_via_diameter_um",
                     "minimum_via_drill_um",
+                    "via_aspect_limit",
                     "minimum_via_annular_ring_um",
                     "minimum_via_spread_um2",
                     "maximum_via_centroid_offset_um",

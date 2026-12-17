@@ -120,6 +120,11 @@ def project_pcb_thermal_via_evidence(
         if entry.minimum_occupied_quadrants is not None:
             evidence["minimum_occupied_quadrants"] = (str(entry.minimum_occupied_quadrants),)
             evidence["occupied_quadrants"] = entry.occupied_quadrants
+        if entry.via_aspect_limit is not None:
+            evidence["via_aspect_drill_depth_um"] = (str(entry.via_aspect_limit.drill_depth_um),)
+            evidence["via_aspect_maximum_ratio_milli"] = (
+                str(entry.via_aspect_limit.maximum_ratio_milli),
+            )
         if entry.minimum_via_spacing_um is not None:
             evidence["minimum_via_spacing_um"] = (str(entry.minimum_via_spacing_um),)
         if entry.minimum_radius_um is not None:

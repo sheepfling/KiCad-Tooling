@@ -20,6 +20,7 @@ from .model_primitives import (
 )
 from .pcb_connectivity_observations import PcbZoneFilledIslandObservation, PcbZoneIslandIdentity
 from .pcb_filled_island_area import filled_island_area_twice_nm2
+from .pcb_thermal_via_aspect import ThermalViaAspectLimit, require_counted_via_aspect
 from .pcb_thermal_via_dimensions import thermal_via_dimension_failure
 from .pcb_thermal_via_shared_plane import (
     ThermalPlanePeerObservation,
@@ -48,6 +49,7 @@ class PcbThermalViaRequirement(StrictModel):
     minimum_via_spacing_um: PositiveCount | None = None
     minimum_via_diameter_um: PositiveCount | None = None
     minimum_via_drill_um: PositiveCount | None = None
+    via_aspect_limit: ThermalViaAspectLimit | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
     minimum_via_spread_um2: PositiveCount | None = None
     minimum_occupied_quadrants: Annotated[int, Field(ge=1, le=4)] | None = None
@@ -144,6 +146,7 @@ class PcbThermalViaObservation(StrictModel):
         "NOT_THROUGH",
         "WRONG_LAYER_SPAN",
         "VIA_INVALID_ANNULAR_GEOMETRY",
+        "VIA_ASPECT_RATIO_EXCEEDED",
         "VIA_DIAMETER_BELOW_MINIMUM",
         "VIA_DRILL_BELOW_MINIMUM",
         "VIA_ANNULAR_RING_BELOW_MINIMUM",
@@ -192,6 +195,7 @@ class PcbThermalViaCoverageEntry(StrictModel):
     minimum_via_spacing_um: PositiveCount | None = None
     minimum_via_diameter_um: PositiveCount | None = None
     minimum_via_drill_um: PositiveCount | None = None
+    via_aspect_limit: ThermalViaAspectLimit | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
     minimum_via_spread_um2: PositiveCount | None = None
     minimum_occupied_quadrants: Annotated[int, Field(ge=1, le=4)] | None = None
@@ -239,6 +243,7 @@ class PcbThermalViaCoverageEntry(StrictModel):
         ):
             raise ValueError("Complete thermal coverage must meet the authored quadrant limit")
         for via in self.vias:
+            require_counted_via_aspect(via.counted, via.drill_nm, self.via_aspect_limit)
             if self.pad_position_nm is None:
                 raise ValueError("Thermal-via observations require a native pad center")
             dx = via.position_nm[0] - self.pad_position_nm[0]
