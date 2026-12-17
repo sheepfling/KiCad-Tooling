@@ -105,6 +105,18 @@ def test_rs485_source_rechecks_explicit_transceiver_identity() -> None:
         replace(source, pin=changed_pin)
 
 
+def test_open_pin_cannot_establish_named_rail_evidence() -> None:
+    candidate = can_signal_on_named_rail_candidates(can_signal_on_named_rail_netlist())[0]
+    assert isinstance(candidate, NamedRailSignalCandidate)
+    source = candidate.source_evidence.pin
+    contradictory = source.observed.model_copy(
+        update={"unconnected_nets": {"open": (source.evidence.pin,)}}
+    )
+    assert can_signal_on_named_rail_candidates(contradictory) == ()
+    with pytest.raises(ValueError, match="current native netlist"):
+        replace(source, observed=contradictory)
+
+
 def test_usb_c_sbu_source_rechecks_unique_complete_native_pair() -> None:
     candidate = usb_c_sbu_signal_on_named_rail_candidates(usb_c_sbu_named_rail_netlist())[0]
     assert isinstance(candidate, NamedRailSignalCandidate)

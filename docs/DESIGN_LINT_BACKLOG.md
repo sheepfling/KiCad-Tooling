@@ -31309,3 +31309,9 @@ Synthetic controls exercise each port role and both capacitor terminals.
 An explicitly open SBU role remains eligible for the unassigned-pin review
 when it has no net. A paired role reported both assigned and open cannot
 establish the connected peer. Retained evidence rejects that contradiction.
+
+## LINT-832 — Reject open named-rail source pins
+
+The shared named-rail pin scanner and retained source validation reject
+pins explicitly reported open. This applies to the protocol-specific
+review rules that consume the shared evidence.

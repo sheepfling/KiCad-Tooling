@@ -8,6 +8,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_references import is_integrated_circuit_reference
 from .named_rail_roles import named_rail_role_clue
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +56,8 @@ def named_rail_pin_evidence_matches_source(
     native_pins = tuple(
         pin for pin in observed.pin_functions if pin.casefold() == evidence.pin.casefold()
     )
+    if evidence.pin.casefold() in native_open_pins(observed):
+        return False
     references = tuple(
         component
         for component in observed.components
@@ -91,6 +94,7 @@ def named_rail_pin_evidence_matches_source(
 def assigned_named_rail_ic_pins(observed: NetlistContract) -> tuple[NamedRailPinEvidence, ...]:
     """Collect fitted IC pins with exactly one native assignment to a named rail."""
     nets_by_pin: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
             nets_by_pin.setdefault(pin.casefold(), set()).add(net)
@@ -102,7 +106,7 @@ def assigned_named_rail_ic_pins(observed: NetlistContract) -> tuple[NamedRailPin
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     evidence: list[NamedRailPinEvidence] = []
     for folded_pin, entries in sorted(functions_by_pin.items()):
-        if len(entries) != 1:
+        if len(entries) != 1 or folded_pin in open_pins:
             continue
         pin, function = entries[0]
         reference, separator, number = pin.rpartition(".")
