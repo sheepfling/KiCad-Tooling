@@ -103,3 +103,17 @@ def test_parallel_power_path_reaches_project_gates(tmp_path, gate: str) -> None:
         for finding in report.findings
         for issue in finding.evidence.get("issues", ())
     )
+
+
+def test_named_direct_bypass_is_not_reported_twice() -> None:
+    mapping = resistive_map()
+    path = mapping.paths[0].model_copy(
+        update={
+            "low_resistance_bypass_parallel_direct": True,
+            "forbidden_bypass_references": ("R9",),
+        }
+    )
+    mapping = mapping.model_copy(update={"paths": (path,)})
+    (finding,) = power_path_mismatches(mapping, resistive_netlist(value="0R5"))
+    assert len(finding.issues) == 1
+    assert "R9 bridges" in finding.issues[0]

@@ -32017,3 +32017,9 @@ An opt-in direct-only mode compares the equivalent resistance of fitted
 resistor bridges across each mapped contiguous span. Unknown or incomplete
 branches prompt review. Synthetic controls and project gates cover the
 threshold crossing. Multi-part parallel networks remain outside scope.
+
+### LINT-914 — Deduplicate explicitly forbidden parallel bridges
+
+A direct parallel screen avoids repeating a finding when every known bridge
+is explicitly forbidden and no uncertain branch remains. Other parallel
+branches still contribute to the equivalent resistance review.
