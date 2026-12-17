@@ -1,9 +1,11 @@
 """Shared ideal first-order RC transfer calculation."""
 
+from decimal import Decimal
 from fractions import Fraction
 
 # Same precision as the mapped RC corner calculation.
-RC_TAU = Fraction("6.2831853071795864769252867665590057683943387987502")
+RC_TAU_DECIMAL = Decimal("6.2831853071795864769252867665590057683943387987502")
+RC_TAU = Fraction(RC_TAU_DECIMAL)
 
 
 def rc_transfer_gain_squared(

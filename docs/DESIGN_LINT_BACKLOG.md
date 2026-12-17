@@ -31978,3 +31978,9 @@ independence alongside the focused parser and retention tests.
 
 The failed-run source-binding control now includes the native finding and
 updated artifact digest corresponding to its violation exit code.
+
+### LINT-908 — Share the RC transfer constant
+
+Nominal and loaded corner calculations and transfer-gain checks now derive
+from the same finite decimal representation of twice pi. Focused RC
+boundary and project-gate tests preserve the existing decisions.

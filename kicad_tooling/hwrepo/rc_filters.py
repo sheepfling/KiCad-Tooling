@@ -24,12 +24,10 @@ from .rc_receiver_load import rc_receiver_load_issues
 from .rc_resistor_power import evaluate_rc_power_for_filter
 from .rc_settling import evaluate_rc_settling
 from .rc_stopband import evaluate_rc_stopband
-from .rc_transfer import RC_TAU
+from .rc_transfer import RC_TAU, RC_TAU_DECIMAL
 from .resistor_paths import (
     resistance_decimal_ohms,
 )
-
-_TAU = Decimal("6.2831853071795864769252867665590057683943387987502")
 
 
 def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFilterCoverageEntry:
@@ -164,7 +162,9 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     if exact_resistance is not None and capacitance is not None and not structural_issues:
         try:
             with localcontext(calculation_context(50)):
-                corner = Decimal(1) / (_TAU * exact_resistance * capacitance * Decimal("1e-12"))
+                corner = Decimal(1) / (
+                    RC_TAU_DECIMAL * exact_resistance * capacitance * Decimal("1e-12")
+                )
             as_float = float(corner)
             if math.isfinite(as_float) and as_float > 0:
                 calculated_corner = as_float
@@ -257,8 +257,8 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
                     Decimal(str(term.load_minimum_ohms)),
                     Decimal(str(term.load_maximum_ohms)),
                 )
-                low = (1 / series_high + 1 / load_high) / (_TAU * c * (1 + ct))
-                high = (1 / series_low + 1 / load_low) / (_TAU * c * (1 - ct))
+                low = (1 / series_high + 1 / load_high) / (RC_TAU_DECIMAL * c * (1 + ct))
+                high = (1 / series_low + 1 / load_low) / (RC_TAU_DECIMAL * c * (1 - ct))
                 exact_r = Fraction(exact_resistance)
                 exact_rt = Fraction(str(requirement.resistor_tolerance_percent or 0)) / 100
                 exact_series_low = exact_r * (1 - exact_rt) + Fraction(
