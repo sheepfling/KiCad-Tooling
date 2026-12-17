@@ -433,8 +433,9 @@ intended requirement.
 
 ## Existing baseline
 
-The following 369 rules are implemented with synthetic regression coverage.
+The following 370 rules are implemented with synthetic regression coverage.
 
+- `pcb.zone_fill_mode_mismatch`
 - `pcb.zone_island_area_below_minimum`
 - `pcb.zone_island_removal_mismatch`
 - `pcb.zone_priority_mismatch`
@@ -452,7 +453,7 @@ The following 369 rules are implemented with synthetic regression coverage.
 - `pcb.zone_thermal_bridge_width_below_minimum`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 369 active rules.
+The catalog currently contains 370 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4742,7 +4743,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 369 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 370 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -31558,3 +31559,8 @@ verify all three modes on both pinned versions. Filled geometry remains unverifi
 
 Compare saved area-mode thresholds with authored minima. Native readers verify
 threshold units on both pinned versions. Filled geometry remains unverified.
+
+## LINT-871 — Review zone fill mode
+
+Compare saved polygon or hatch mode with the authored requirement. Native
+readers verify both modes on the pinned versions. Filled geometry remains unverified.

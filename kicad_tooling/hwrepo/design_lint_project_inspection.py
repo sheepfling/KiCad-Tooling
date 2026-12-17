@@ -99,6 +99,7 @@ from .pcb_track_width_minimum_review import track_width_minimum_candidates
 from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from .pcb_via_diameter_review import via_diameter_minimum_candidates
 from .pcb_zone_clearance_review import zone_clearance_candidates
+from .pcb_zone_fill_mode_review import zone_fill_mode_candidates
 from .pcb_zone_island_area_review import zone_island_area_candidates
 from .pcb_zone_island_removal_review import zone_island_removal_candidates
 from .pcb_zone_pad_connection_review import zone_pad_connection_candidates
@@ -220,6 +221,7 @@ def inspect_design_lint_request(
             *zone_pad_connection_candidates(root, config, policy, coach.source_hashes),
             *zone_priority_candidates(root, config, policy, coach.source_hashes),
             *zone_island_removal_candidates(root, config, policy, coach.source_hashes),
+            *zone_fill_mode_candidates(root, config, policy, coach.source_hashes),
             *zone_island_area_candidates(root, config, policy, coach.source_hashes),
             *zone_clearance_candidates(root, config, policy, coach.source_hashes),
             *zone_thermal_gap_candidates(root, config, policy, coach.source_hashes),

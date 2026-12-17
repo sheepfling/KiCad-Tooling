@@ -45,9 +45,13 @@ def test_zone_island_removal_modes(tmp_path, mode):
 def test_missing_and_stale_island_mode(tmp_path):
     text = (FIXTURES / "always.kicad_pcb").read_text()
     root, _, board, config, hashes = synthetic_pcb_board_settings_project(tmp_path, text)
-    assert configured_zone_island_removals(text.replace("(island_removal_mode 0)", ""))[UUID] is None
+    assert (
+        configured_zone_island_removals(text.replace("(island_removal_mode 0)", ""))[UUID] is None
+    )
     with pytest.raises(ValueError, match="explicitly recognized"):
-        configured_zone_island_removals(text.replace("(island_removal_mode 0)", "(island_removal_mode 9)"))
+        configured_zone_island_removals(
+            text.replace("(island_removal_mode 0)", "(island_removal_mode 9)")
+        )
     board.write_text(text.replace("(island_removal_mode 0)", "(island_removal_mode 1)"))
     with pytest.raises(ValueError, match="differ from source-bound"):
         zone_island_removal_candidates(root, config, _policy(), hashes)

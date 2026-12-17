@@ -1015,7 +1015,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 369 active rules.
+The catalog currently contains 370 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -10850,3 +10850,9 @@ basis. Missing settings block evaluation. The default is REVIEW.
 with `pcb_zone_island_area_map.requirements`, using zone UUID, minimum in
 square nanometers and review basis. Missing active thresholds block evaluation.
 The default is REVIEW.
+
+### Zone fill mode
+
+`pcb.zone_fill_mode_mismatch` compares saved polygon or hatch mode with
+`pcb_zone_fill_mode_map.requirements`, using zone UUID, mode and review basis.
+Missing fill settings block evaluation. The default is REVIEW.

@@ -23,6 +23,11 @@ from kicad_tooling.hwrepo.pcb_zone_clearance_models import (
     PcbZoneClearanceRequirement,
 )
 from kicad_tooling.hwrepo.pcb_zone_clearance_review import zone_clearance_candidates
+from kicad_tooling.hwrepo.pcb_zone_fill_mode_models import (
+    PcbZoneFillModeMap,
+    PcbZoneFillModeRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_fill_mode_review import zone_fill_mode_candidates
 from kicad_tooling.hwrepo.pcb_zone_island_area_models import (
     PcbZoneIslandAreaMap,
     PcbZoneIslandAreaRequirement,
@@ -120,6 +125,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 zone_island_area_candidates,
+            ),
+            (
+                "zone-fill-mode",
+                "pcb-zone-fill-mode/polygons.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_fill_mode_map=PcbZoneFillModeMap(
+                        requirements=(
+                            PcbZoneFillModeRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                mode="hatch",
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_fill_mode_candidates,
             ),
             (
                 "zone-island-removal",

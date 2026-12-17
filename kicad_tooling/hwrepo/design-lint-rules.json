@@ -15093,6 +15093,44 @@
       "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_island_area_review.py#zone_island_area_candidates"
     },
     {
+      "rule_id": "pcb.zone_fill_mode_mismatch",
+      "title": "Zone fill mode differs from reviewed mode",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad PCB zone settings and project-authored zone UUID requirements",
+      "predicate": "Compare explicit polygon or hatch fill mode with the project-authored mode.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Fill mode does not establish filled copper geometry. Missing zone fill settings require review."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_zone_fill_mode.test_zone_fill_modes",
+        "tests.test_pcb_zone_fill_mode_native.test_native_zone_fill_mode",
+        "tests.test_design_lint_mcp_parity_pcb_zone_fill_mode.test_authored_zone_fill_mode_cli_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_zone_fill_mode.test_zone_fill_modes",
+        "tests.test_pcb_zone_fill_mode_native.test_native_zone_fill_mode"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_zone_fill_mode.test_missing_and_stale_fill_mode"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_ZONE_FILL_MODE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_zone_fill_mode_review.py#zone_fill_mode_candidates",
+        "kicad_tooling/hwrepo/pcb_zone_fill_mode_source.py#configured_zone_fill_modes"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_fill_mode_review.py#zone_fill_mode_candidates"
+    },
+    {
       "rule_id": "pcb.zone_island_removal_mismatch",
       "title": "Zone island removal mode differs from reviewed mode",
       "status": "active",
