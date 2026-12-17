@@ -30973,3 +30973,8 @@ evidence. Exercise the existing behavior with a digest-pinned native schematic.
 
 An explicitly open pin cannot establish a fitted resistor bridge even when an
 electrical net also claims that pin. Retain the possible route as unverified.
+
+## LINT-779 — Reject explicitly open mapped power pins
+
+Check native open-pin evidence alongside mapped power endpoints and series
+elements. A contradictory connected assignment cannot satisfy the authored path.

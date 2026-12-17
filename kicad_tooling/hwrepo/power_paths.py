@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .power_path_models import PowerPathEndpointRequirement, PowerPathMap, PowerPathRequirement
 from .power_path_resistive_bypass import low_resistance_bypass_issues
 from .power_path_topology import mapped_power_spans
@@ -84,8 +85,12 @@ def _component_issues(
                 f"expected {expected_pin_count} for a mapped two-terminal element"
             )
         actual_numbers = {str(number).casefold() for number in pin_numbers}
+        open_pins = native_open_pins(observed)
         for pin, expected_net in pins:
             number = pin.rsplit(".", 1)[1]
+            if pin.casefold() in open_pins:
+                issues.append(f"{pin} is explicitly unconnected in native evidence")
+                continue
             if number.casefold() not in actual_numbers:
                 issues.append(f"{pin} is absent from the native pin inventory")
                 continue

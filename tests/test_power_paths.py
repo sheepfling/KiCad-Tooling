@@ -111,6 +111,16 @@ def test_missing_endpoint_element_dnp_identity_and_bypass_faults_are_reported(
     assert "does not establish component conduction" in finding.message
 
 
+@pytest.mark.parametrize("pin", ("J1.1", "FB1.2", "U1.3"))
+def test_explicit_open_conflicting_with_mapped_path_is_reported(pin: str) -> None:
+    observed = power_path_netlist().model_copy(
+        update={"unconnected_nets": {"unconnected-test": (pin,)}}
+    )
+    mismatches = power_path_mismatches(power_path_map(), observed)
+    assert len(mismatches) == 1
+    assert any(f"{pin} is explicitly unconnected" in issue for issue in mismatches[0].issues)
+
+
 @pytest.mark.evidence_lint
 def test_candidate_retains_named_mismatch_map_identity_and_existing_fingerprint() -> None:
     observed = power_path_netlist(fault="open-element")
