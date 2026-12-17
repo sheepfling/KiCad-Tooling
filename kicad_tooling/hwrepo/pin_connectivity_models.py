@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .pin_relationship_closure import validate_pin_relationship_closure
 
 
 class PinRelationshipRule(StrictModel):
@@ -47,6 +48,7 @@ class PinConnectivityAnalysis(StrictModel):
                     raise ValueError(
                         f"Pin relationship rules {rule.id!r} and {other.id!r} conflict: {conflict}"
                     )
+        validate_pin_relationship_closure(self.rules)
         return self
 
 

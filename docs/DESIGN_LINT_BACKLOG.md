@@ -30815,3 +30815,9 @@ multiple nets even when the pin spelling differs in case.
 Require fitted components for assigned, common and separate pin relationships.
 Match reference identities case insensitively and reject duplicate authored
 pins. Intentional unconnected rules retain their separate semantics.
+
+## LINT-752 — Validate transitive pin relationships
+
+Reject authored separate-net rules and conflicting named nets when a chain
+of common-net rules implies the same electrical net. Preserve independent
+domains and case-insensitive pin identities.
