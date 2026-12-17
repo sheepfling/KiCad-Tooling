@@ -7,7 +7,7 @@ from .component_named_rail_terminal import (
     NamedRailTerminalEvidence,
     normalized_pin_function_index,
 )
-from .component_rail_potentials import named_net_potential, potential_is_lower
+from .component_rail_potentials import connected_named_net_potential, potential_is_lower
 from .design_lint_component_terminal_order_candidate_evidence import (
     MOSFET_TERMINAL_ORDER_RULE_ID,
     ComponentTerminalOrderCandidate,
@@ -73,8 +73,12 @@ def mosfets_with_unusual_drain_source_rail_order(
         if drain_net.casefold() == source_net.casefold():
             continue
 
-        drain_potential = named_net_potential(drain_net, observed.nets[drain_net], functions)
-        source_potential = named_net_potential(source_net, observed.nets[source_net], functions)
+        drain_potential = connected_named_net_potential(
+            drain_net, observed.nets[drain_net], functions, open_pins
+        )
+        source_potential = connected_named_net_potential(
+            source_net, observed.nets[source_net], functions, open_pins
+        )
         if drain_potential is None or source_potential is None:
             continue
 

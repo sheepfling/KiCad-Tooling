@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TypeAlias
 
-from .component_rail_potentials import RailPotential, named_net_potential
+from .component_rail_potentials import RailPotential, connected_named_net_potential
 from .model_primitives import NonEmptyText, Reference
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
@@ -68,9 +68,10 @@ def validate_named_rail_terminal(
     normalized_functions = normalized_pin_function_index(observed)
     # BJT/MOSFET projections use normalized role text; diode/capacitor reports
     # retain the native function spelling in their evidence strings.
+    open_pins = native_open_pins(observed)
     current_potentials = (
-        named_net_potential(terminal.net, tuple(pins), raw_functions),
-        named_net_potential(terminal.net, tuple(pins), normalized_functions),
+        connected_named_net_potential(terminal.net, tuple(pins), raw_functions, open_pins),
+        connected_named_net_potential(terminal.net, tuple(pins), normalized_functions, open_pins),
     )
     if terminal.potential not in current_potentials:
         raise ValueError("Terminal potential evidence must match the current native net")

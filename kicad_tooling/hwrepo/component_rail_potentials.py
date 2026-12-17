@@ -86,6 +86,18 @@ def named_net_potential(
     return None
 
 
+def connected_named_net_potential(
+    net_name: str,
+    pins: tuple[str, ...],
+    pin_functions: Mapping[str, str],
+    open_pins: frozenset[str],
+) -> RailPotential | None:
+    """Resolve rail roles using only pins not explicitly open in native evidence."""
+    return named_net_potential(
+        net_name, tuple(pin for pin in pins if pin.casefold() not in open_pins), pin_functions
+    )
+
+
 def potential_is_lower(left: RailPotential, right: RailPotential) -> bool:
     """Compare numeric values or an unambiguous return against a positive role."""
     if left.value is not None and right.value is not None:
