@@ -63,3 +63,41 @@ def test_charge_path_matches_cli_and_mcp(parity):
             )
 
     asyncio.run(run())
+
+
+def test_charge_tolerance_matches_cli_and_mcp(parity):
+    from tests.test_capacitor_rc_charge_path import charge_path_netlist
+    from tests.test_capacitor_rc_charge_tolerance import charge_resistor, tolerant_charge_netlist
+
+    async def run():
+        parity.configured()
+        for value, expected in (("150", "PASS"), ("200", "FAIL")):
+            spec = requirement()
+            resistor = charge_resistor().model_copy(
+                update={
+                    "tolerance_fraction": 0.1,
+                    "tolerance_basis": "Synthetic tolerance",
+                }
+            )
+            envelope = charge_envelope().model_copy(update={"resistor": resistor})
+            entry = spec.requirements[0].model_copy(update={"rc_charge": envelope})
+            observed = tolerant_charge_netlist(value) if value != "150" else charge_path_netlist()
+            if value == "150":
+                part = observed.components["R1"].model_copy(update={"value": value})
+                observed = observed.model_copy(
+                    update={"components": {**observed.components, "R1": part}}
+                )
+            parity.install_netlist_contract(
+                observed,
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(
+                f"charge-tolerance-{expected.lower()}"
+            )
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/rc-charge-path")).status
+                == expected
+            )
+
+    asyncio.run(run())

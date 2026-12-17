@@ -275,3 +275,31 @@ def test_charge_path_is_replayed(
     check_id = "component-voltage-rating/input-capacitor/rc-charge-path"
     assert next(check for check in report.checks if check.id == check_id).status == "PASS"
     reject_omitted_electrical_checks(workspace, (check_id,))
+
+
+def test_charge_tolerance_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    from tests.test_capacitor_rc_charge import charge_envelope
+    from tests.test_capacitor_rc_charge_tolerance import charge_resistor, tolerant_charge_netlist
+
+    spec = voltage_requirement()
+    resistor = charge_resistor().model_copy(
+        update={
+            "tolerance_fraction": 0.1,
+            "tolerance_basis": "Synthetic tolerance",
+        }
+    )
+    envelope = charge_envelope().model_copy(update={"resistor": resistor})
+    entry = spec.requirements[0].model_copy(update={"rc_charge": envelope})
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec.model_copy(update={"requirements": (entry,)}),
+        netlist_xml=contract_netlist_xml(tolerant_charge_netlist("150")),
+        output_name="charge-tolerance-replay",
+    )
+    workspace.verify()
+    check_id = "component-voltage-rating/input-capacitor/rc-charge-path"
+    assert next(check for check in report.checks if check.id == check_id).status == "PASS"
+    reject_omitted_electrical_checks(workspace, (check_id,))

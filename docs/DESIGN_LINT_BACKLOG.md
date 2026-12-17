@@ -30652,3 +30652,9 @@ project replay and CLI/MCP parity cover both comparisons.
 Verify the exact fitted series resistor and native assignments between
 source and capacitor nets. A failed path suppresses charge comparisons.
 Synthetic controls, replay and CLI/MCP parity cover the path check.
+
+## LINT-726 — Reconcile charging resistance tolerance
+
+Compare native nominal resistance with the authored tolerance and RC
+resistance bounds. Unknown or out-of-range values fail the path check.
+Synthetic controls, replay and CLI/MCP parity cover the comparison.

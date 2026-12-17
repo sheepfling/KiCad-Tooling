@@ -1,10 +1,14 @@
 """Verify a mapped series resistor in the capacitor charge path."""
 
+from fractions import Fraction
+
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
+from .rating_utilization import exact_measure
+from .resistor_paths import resistance_decimal_ohms
 
 
 def rc_charge_path_check(
@@ -32,6 +36,18 @@ def rc_charge_path_check(
         != {p.rpartition(".")[2].casefold() for p in resistor.pins}
     ):
         issues.append("native resistor identity, population or inventory differs")
+    if resistor.tolerance_fraction is not None and charge is not None:
+        nominal = None if part is None else resistance_decimal_ohms(part.value)
+        if nominal is None or nominal <= 0:
+            issues.append("native nominal resistance is unavailable")
+        else:
+            tolerance = exact_measure(resistor.tolerance_fraction)
+            low = Fraction(nominal) * (1 - tolerance)
+            high = Fraction(nominal) * (1 + tolerance)
+            if low < exact_measure(charge.minimum_series_resistance_ohm) or high > exact_measure(
+                charge.maximum_series_resistance_ohm
+            ):
+                issues.append("toleranced resistance exceeds the reviewed charge bounds")
     assignments = netlist_pin_net_assignments(observed)
     if any(
         assignments.get(pin.casefold()) != (net,)

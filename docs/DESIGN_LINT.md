@@ -8849,6 +8849,8 @@ leakage and concurrent loads.
 An optional mapped `resistor` binds the fitted Device:R identity and pin
 assignments to the source and capacitor nets. A failed path check suppresses
 the charge calculations.
+An optional tolerance fraction and basis reconcile the native resistor
+value with the minimum and maximum resistance used in the calculation.
 The optional `discharge_time` compares the ideal passive RC duration
 Cmax Rmax ln(Vinitial / Vtarget) with an authored maximum time. Both voltage
 thresholds must be positive and descending. Provide the effective capacitance,
