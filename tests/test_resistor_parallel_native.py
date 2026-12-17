@@ -85,3 +85,37 @@ def test_native_parallel_branches(tmp_path: Path, version: str) -> None:
             equivalent, 0.75, observed=observed, nets=("A", "B"), tolerances=tolerances
         )
         assert status == ("FAIL" if case == "fault" else "PASS")
+
+        stress_limits = tuple(
+            item.model_copy(
+                update={
+                    "allowable_voltage_v": 2,
+                    "voltage_basis": "Synthetic working voltage",
+                    "allowable_power_w": 100,
+                    "power_basis": "Synthetic derated power",
+                }
+            )
+            for item in tolerances
+        )
+        stress_status, _ = parallel_chain_result(
+            equivalent,
+            0,
+            observed=observed,
+            nets=("A", "B"),
+            tolerances=stress_limits,
+            maximum_terminal_voltage_v=1,
+        )
+        assert stress_status == "PASS"
+        restricted = tuple(
+            item.model_copy(update={"allowable_voltage_v": 0.01}) for item in stress_limits
+        )
+        review_status, detail = parallel_chain_result(
+            equivalent,
+            0,
+            observed=observed,
+            nets=("A", "B"),
+            tolerances=restricted,
+            maximum_terminal_voltage_v=1,
+        )
+        assert review_status == "NOT_RUN"
+        assert "voltage bounds" in detail

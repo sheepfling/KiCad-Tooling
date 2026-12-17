@@ -32156,3 +32156,8 @@ independent series branches. Shared junctions retain the full-voltage bound.
 
 Optional reviewed working-voltage allowances bound individual passive DC
 stress. Shared junctions retain the full terminal voltage bound.
+
+### LINT-940 — Replay resistor stress screens through native exports
+
+Pinned KiCad 10.0.0 and 10.0.5 exports exercise reviewed working-voltage
+and power limits against synthetic fault and control topologies.
