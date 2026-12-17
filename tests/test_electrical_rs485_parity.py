@@ -22,9 +22,11 @@ from tests.electrical_parity_support import (
     parity_harness,  # noqa: F401
 )
 from tests.electrical_rs485_support import (
+    rs485_capacitor_requirement,
     rs485_netlist,
     rs485_requirement,
     with_extra_rs485_split,
+    with_rs485_capacitor,
 )
 from tests.electrical_simulation_support import ISLAND, PROJECT
 
@@ -42,8 +44,10 @@ async def _run_rs485_contract_matches_cli_and_mcp_for_pass_and_fault(
     fault: str,
 ) -> None:
     parity.configured()
-    requirement = rs485_requirement()
-    observed = rs485_netlist(requirement)
+    requirement = rs485_capacitor_requirement() if fault == "capacitor" else rs485_requirement()
+    observed = (
+        with_rs485_capacitor(requirement) if fault == "capacitor" else rs485_netlist(requirement)
+    )
     for root in (parity.root, parity.mcp_root):
         contract_path = root / ISLAND / "tests/electrical.json"
         contract = read_model(contract_path, ElectricalAnalysisContract)
@@ -93,6 +97,8 @@ async def _run_rs485_contract_matches_cli_and_mcp_for_pass_and_fault(
     fault_source = (
         rs485_netlist(requirement, fault="termination-dnp")
         if fault == "dnp"
+        else with_rs485_capacitor(requirement, "dnp")
+        if fault == "capacitor"
         else with_extra_rs485_split(observed, requirement.buses[0].pairs[0])
     )
     faulty = contract_netlist_xml(fault_source)
@@ -133,11 +139,17 @@ async def _run_rs485_contract_matches_cli_and_mcp_for_pass_and_fault(
     mcp_fault = ElectricalAnalysisReport.model_validate_json(json.dumps(result.structured_content))
     assert cli_fault.checks == mcp_fault.checks
     fault_checks = {row.id: row for row in cli_fault.checks}
-    expected = "termination/local-end" if fault == "dnp" else "unlisted-split"
+    expected = (
+        "termination/local-end"
+        if fault == "dnp"
+        else "termination/local-end/midpoint-capacitor"
+        if fault == "capacitor"
+        else "unlisted-split"
+    )
     assert fault_checks[f"rs485/fieldbus/pair/shared/{expected}"].status == "FAIL"
 
 
-@pytest.mark.parametrize("fault", ("dnp", "split"))
+@pytest.mark.parametrize("fault", ("dnp", "split", "capacitor"))
 def test_rs485_contract_matches_cli_and_mcp_for_pass_and_fault(
     parity: ElectricalParityHarness,
     fault: str,
