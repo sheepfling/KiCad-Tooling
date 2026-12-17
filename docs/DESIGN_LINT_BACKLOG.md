@@ -31228,3 +31228,10 @@ A board-side peer reported both assigned and open, or assigned to multiple
 native nets, cannot establish a connector's missing board-side endpoint.
 Unrelated contacts remain independently reviewable. The check uses the
 shared native pin assignment guards.
+
+## LINT-819 — Reject open contacts in current-rating evidence
+
+A connector contact explicitly reported open cannot establish a reviewed
+current path even when the native export also assigns its expected net.
+The contact assignment fails and its utilization is not compared. An open
+unrelated contact does not invalidate the reviewed contact.

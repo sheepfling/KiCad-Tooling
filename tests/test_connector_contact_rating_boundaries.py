@@ -25,6 +25,14 @@ def test_ambiguous_contact_evidence_cannot_pass(field: str) -> None:
     assert checks[-1].status == "NOT_APPLICABLE"
 
 
+@pytest.mark.parametrize("pin,expected", (("J1.1", "FAIL"), ("J1.2", "PASS")))
+def test_explicit_native_open_cannot_pass_contact_assignment(pin: str, expected: str) -> None:
+    observed = netlist().model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    checks = connector_contact_rating_checks(requirement(), observed)
+    assert checks[1].status == expected
+    assert checks[2].status == ("NOT_APPLICABLE" if expected == "FAIL" else "PASS")
+
+
 @pytest.mark.parametrize("current,expected", ((0.07, "PASS"), (0.07000000000000002, "FAIL")))
 def test_contact_current_uses_inclusive_decimal_limit(current: float, expected: str) -> None:
     item = contact(maximum_expected_current_a=current).model_copy(

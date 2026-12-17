@@ -7,7 +7,7 @@ from .connector_contact_group_ratings import contact_group_checks
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .rating_utilization import rating_utilization, utilization_text
 
 
@@ -16,6 +16,7 @@ def connector_contact_rating_checks(
 ) -> tuple[ElectricalCheck, ...]:
     """Check contact current only when native identity and pin mapping match."""
     pin_nets = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
 
     pin_functions = {
         pin: function.casefold()
@@ -99,6 +100,8 @@ def connector_contact_rating_checks(
                     f"expected {contact.expected_function}"
                 )
             actual_nets = pin_nets.get(pin_key, ())
+            if pin_key in open_pins:
+                assignment_issues.append(f"{pin} is explicitly unconnected in native evidence")
             if actual_nets != (contact.expected_net,):
                 assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
                 assignment_issues.append(
