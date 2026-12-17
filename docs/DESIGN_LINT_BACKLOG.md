@@ -433,7 +433,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 378 rules are implemented with synthetic regression coverage.
+The following 379 rules are implemented with synthetic regression coverage.
 
 - `pcb.zone_hatch_thickness_below_minimum`
 - `pcb.zone_hatch_gap_below_minimum`
@@ -461,7 +461,7 @@ The following 378 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 378 active rules.
+The catalog currently contains 379 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -812,6 +812,7 @@ skipped under prerelease policy.
 - `pcb.copper_hole_clearance_minimum_underconfigured`
 - `pcb.hole_to_hole_clearance_minimum_underconfigured`
 - `pcb.silkscreen_clearance_minimum_underconfigured`
+- `pcb.mask_expansion_outside_range`
 - `pcb.solder_mask_web_minimum_underconfigured`
 - `pcb.silkscreen_text_height_minimum_underconfigured`
 - `pcb.silkscreen_text_thickness_minimum_underconfigured`
@@ -4751,7 +4752,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 378 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 379 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -32320,3 +32321,7 @@ authored current, minimum finished copper thickness and a reviewed uniform DC
 current-density limit. It rounds upward and retains the assumptions. Synthetic
 controls cover the boundary and stale contracts. Thermal adequacy remains a
 project responsibility.
+
+### LINT-969 — Review board solder-mask expansion
+
+Compare signed board-wide mask expansion with a project-authored range. Native KiCad readers confirm the saved and default values on both supported versions. Pad and footprint overrides remain outside this check.

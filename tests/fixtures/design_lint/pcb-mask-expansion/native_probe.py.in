@@ -1,0 +1,7 @@
+import json
+import sys
+
+import pcbnew
+
+board = pcbnew.LoadBoard(sys.argv[1])
+print(json.dumps({"version": pcbnew.Version(), "expansion_nm": int(board.GetDesignSettings().m_SolderMaskExpansion)}))

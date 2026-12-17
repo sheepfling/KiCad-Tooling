@@ -1037,7 +1037,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 378 active rules.
+The catalog currently contains 379 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -11164,3 +11164,7 @@ The optional `stored_charge_limit` compares Cmax Vmax with a reviewed
 voltage and a basis for each bound and the allowance. The exact capacitor
 identity and pins must match. This calculation does not establish discharge
 time or accessible charge at a connector.
+
+## Review board solder-mask expansion
+
+Set `design_lint.pcb_mask_expansion_map` to a reviewed signed range, for example `{"basis":"Synthetic fabrication review","minimum_expansion_nm":0,"maximum_expansion_nm":50000}`. The check reads the source-bound board setup and uses the audited zero default when absent. Negative values shrink apertures. The range applies to the board default and does not evaluate individual pad or footprint overrides.

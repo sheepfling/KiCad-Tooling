@@ -16041,6 +16041,46 @@
       ]
     },
     {
+      "rule_id": "pcb.mask_expansion_outside_range",
+      "title": "Board solder-mask expansion is outside the reviewed range",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_mask_expansion_review.py#mask_expansion_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored signed expansion range and source-hashed KiCad board setup/pad_to_mask_clearance in integer nanometers",
+      "predicate": "Compare the effective board-wide mask expansion with inclusive authored signed limits. Missing settings use the native zero default for KiCad 10.0.0 and 10.0.5. Report an out-of-range setting for review.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 native board reader"
+      ],
+      "limitations": [
+        "Board-wide expansion is a default; footprint and pad overrides can change individual apertures.",
+        "The check does not establish actual mask web width, fabrication capability or manufactured aperture geometry."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_mask_expansion.test_expansion_range_and_source_binding",
+        "tests.test_pcb_mask_expansion_native.test_native_mask_expansion",
+        "tests.test_design_lint_mcp_parity_pcb_mask_expansion.test_authored_mask_expansion_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_mask_expansion.test_range_and_missing_policy_controls",
+        "tests.test_pcb_mask_expansion_native.test_native_mask_expansion"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_mask_expansion.test_unrelated_fields_preserve_expansion"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_MASK_EXPANSION_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_mask_expansion_review.py#mask_expansion_candidates",
+        "kicad_tooling/hwrepo/pcb_mask_expansion_source.py#configured_mask_expansion_nm",
+        "kicad_tooling/hwrepo/pcb_mask_expansion_models.py#PcbMaskExpansionMap",
+        "kicad_tooling/hwrepo/design_lint_pcb_mask_expansion_evidence.py#project_mask_expansion"
+      ]
+    },
+    {
       "rule_id": "pcb.solder_mask_web_minimum_underconfigured",
       "title": "Project-authored solder-mask web minimum below KiCad setting needs review",
       "theme": "pcb",
