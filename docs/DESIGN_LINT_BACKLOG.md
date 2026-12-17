@@ -433,10 +433,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 352 rules are implemented with synthetic regression coverage.
+The following 353 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 352 active rules.
+The catalog currently contains 353 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -804,6 +804,7 @@ skipped under prerelease policy.
 - `connector.board_side_endpoint_missing`
 - `schematic.core_erc_check_ignored`
 - `schematic.core_erc_check_warning`
+- `schematic.erc_exclusion_present`
 This baseline catches suspicious connector symmetry and missing named pins,
 plus narrow netlist patterns for I2C, SPI, USB-C, and CAN. It does not know that
 several similarly named connector returns must be common unless a project
@@ -4724,7 +4725,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 352 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 353 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -31088,3 +31089,9 @@ ERC run cannot establish that a suppressed check was evaluated.
 Review explicitly downgraded connectivity and drive checks separately from
 ignored checks. Warning findings remain visible to native ERC, and their release
 impact depends on the consuming policy.
+
+## LINT-799 — Review saved schematic ERC exclusions
+
+Inspect source-bound KiCad project exclusions, retaining legacy markers or
+structured marker identities and comments. Reject malformed or duplicate records.
+A saved exclusion is a review prompt even when no current violation is known.

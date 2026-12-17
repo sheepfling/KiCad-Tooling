@@ -6,10 +6,10 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from .contracts import parse_model_text, repo_path
+from .contracts import parse_model_text
 from .design_lint_types import Candidate
-from .evidence import digest
-from .project_models import ProjectConfig, ProjectKind
+from .project_models import ProjectConfig
+from .schematic_erc_settings import source_bound_erc_settings
 from .source_state_models import SourceHashInventory
 
 CORE_ERC_CHECK_IDS = frozenset({"pin_not_connected", "pin_not_driven", "power_pin_not_driven"})
@@ -44,23 +44,11 @@ def warning_core_erc_check_candidates(
 def _core_erc_severity_candidates(
     root: Path, config: ProjectConfig, source_hashes: SourceHashInventory, *, severity: str
 ) -> tuple[Candidate, ...]:
-    if config.kind not in {ProjectKind.PCB, ProjectKind.SCHEMATIC} or not (
-        config.kicad_version.startswith("10.0.")
-    ):
+    source = source_bound_erc_settings(root, config, source_hashes)
+    if source is None:
         return ()
-    relative = str(config.project)
-    path = repo_path(root.resolve(), relative)
-    expected = source_hashes.get(relative)
-    if not path.exists():
-        if expected is not None:
-            raise ValueError("Source-bound ERC settings disappeared during inspection")
-        return ()
-    if not path.is_file() or expected is None or digest(path) != expected:
-        raise ValueError("ERC settings differ from source-bound project inputs")
-    document = path.read_text(encoding="utf-8")
-    if digest(path) != expected:
-        raise ValueError("ERC settings changed during inspection")
-    settings = parse_model_text(document, _ProjectSettings)
+    relative, expected = source.path, source.sha256
+    settings = parse_model_text(source.document, _ProjectSettings)
     severities = settings.erc.rule_severities if settings.erc else None
     return tuple(
         Candidate(
