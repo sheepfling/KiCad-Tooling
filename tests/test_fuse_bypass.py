@@ -65,3 +65,14 @@ def test_direct_bridge_is_detected():
         }
     )
     assert bypass_result(observed, 1).status == "FAIL"
+
+
+def test_partial_fuse_bridge_cannot_pass():
+    source = bypass_netlist().model_copy(
+        update={
+            "nets": {"VIN": ("F1.1", "R1.1"), "FUSED": ("F1.2",)},
+        }
+    )
+    check = bypass_result(source, 1)
+    assert check.status == "NOT_RUN"
+    assert "R1" in check.detail

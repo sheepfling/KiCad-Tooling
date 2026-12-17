@@ -30941,3 +30941,9 @@ time and stress comparisons until the mapped path and screen pass.
 A fitted resistor with a terminal on a bounded capacitor bypass route and
 missing or ambiguous native assignments cannot establish a clear screen.
 Report the incomplete reference and suppress dependent calculations.
+
+## LINT-773 — Preserve incomplete fuse bridge evidence
+
+Apply bounded incomplete-terminal screening to mapped fuse bypasses.
+A partial native resistor route leaves the check not run, with the affected
+reference recorded.
