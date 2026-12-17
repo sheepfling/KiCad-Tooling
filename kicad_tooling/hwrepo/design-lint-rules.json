@@ -33,7 +33,9 @@
       "metamorphic_fixtures": [
         "tests.test_schematic_erc_pin_matrix.test_relaxation_direction_is_reported_without_duplicate_pairs"
       ],
-       "required_native_fixtures": ["KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES"],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES"
+      ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/schematic_erc_pin_matrix.py#core_pin_matrix_relaxation_candidates"
       ]
@@ -109,7 +111,9 @@
       "metamorphic_fixtures": [
         "tests.test_schematic_erc_severity_review.test_warning_selection_is_independent_of_setting_order"
       ],
-      "required_native_fixtures": ["KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES"],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES"
+      ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/schematic_erc_severity_review.py#warning_core_erc_check_candidates"
       ]
@@ -158,7 +162,9 @@
       "metamorphic_fixtures": [
         "tests.test_schematic_erc_severity_review.test_key_order_does_not_change_check_selection"
       ],
-      "required_native_fixtures": ["KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES"],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES"
+      ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/schematic_erc_severity_review.py#ignored_core_erc_check_candidates"
       ]
@@ -325,17 +331,19 @@
       ],
       "fault_fixtures": [
         "tests.test_component_power_input_output.test_shared_input_output_requests_review",
-    "tests.test_component_power_input_output_native.test_native_input_output_fault_and_control"
+        "tests.test_component_power_input_output_native.test_native_input_output_fault_and_control"
       ],
       "valid_control_fixtures": [
         "tests.test_component_power_input_output.test_separate_nets_are_quiet",
-    "tests.test_component_power_input_output_native.test_native_input_output_fault_and_control"
+        "tests.test_component_power_input_output_native.test_native_input_output_fault_and_control"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_component_power_input_output.test_renamed_net_and_pin_order_are_stable"
       ],
-      "required_native_fixtures": ["KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"
+      ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/component_power_input_output.py#power_input_output_nets"
       ],
@@ -359,17 +367,19 @@
       ],
       "fault_fixtures": [
         "tests.test_component_power_input_groups.test_power_input_only_net_requests_review",
-    "tests.test_component_power_input_groups_native.test_native_power_input_group_fault_and_control"
+        "tests.test_component_power_input_groups_native.test_native_power_input_group_fault_and_control"
       ],
       "valid_control_fixtures": [
         "tests.test_component_power_input_groups.test_fitted_source_or_passive_peer_is_quiet",
-    "tests.test_component_power_input_groups_native.test_native_power_input_group_fault_and_control"
+        "tests.test_component_power_input_groups_native.test_native_power_input_group_fault_and_control"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_component_power_input_groups.test_order_and_net_names_do_not_change_grouping"
       ],
-      "required_native_fixtures": ["KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"
+      ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/component_power_input_groups.py#power_input_only_nets"
       ],
@@ -393,17 +403,19 @@
       ],
       "fault_fixtures": [
         "tests.test_component_power_singleton.test_assigned_power_input_without_physical_peer_is_reviewed",
-    "tests.test_component_power_singleton_native.test_native_singleton_fault_and_control"
+        "tests.test_component_power_singleton_native.test_native_singleton_fault_and_control"
       ],
       "valid_control_fixtures": [
         "tests.test_component_power_singleton.test_fitted_peer_clears_review",
-    "tests.test_component_power_singleton_native.test_native_singleton_fault_and_control"
+        "tests.test_component_power_singleton_native.test_native_singleton_fault_and_control"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_component_power_singleton.test_renaming_and_order_do_not_change_detection"
       ],
-      "required_native_fixtures": ["KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"
+      ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/component_power_singleton.py#power_input_singletons"
       ],
@@ -418,17 +430,32 @@
       "theme": "connectors",
       "evidence_adapter": "Native KiCad XML netlist and source-matched project connector interface coverage",
       "predicate": "A fitted source-matched mapped supply or return contact has one assigned native net with no fitted non-connector, non-power-symbol pin on that net. Unknown peer identity or ambiguous peer assignment suppresses the prompt.",
-      "supported_kicad_versions": ["10.0.0", "10.0.5"],
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
       "limitations": [
         "External wiring, connector-only distribution and intentional isolation can be valid. A board-side endpoint does not prove correct voltage, current, copper or physical continuity.",
         "Only current complete project interface maps classify contacts. DNP peers and KiCad power symbols do not count as fitted board endpoints."
       ],
-      "fault_fixtures": ["tests.test_connector_board_side_contacts.test_connector_only_net_requests_review", "tests.test_connector_board_side_native.test_native_board_side_fault_and_control"],
-      "valid_control_fixtures": ["tests.test_connector_board_side_contacts.test_fitted_board_endpoint_clears_review", "tests.test_connector_board_side_native.test_native_board_side_fault_and_control"],
+      "fault_fixtures": [
+        "tests.test_connector_board_side_contacts.test_connector_only_net_requests_review",
+        "tests.test_connector_board_side_native.test_native_board_side_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_board_side_contacts.test_fitted_board_endpoint_clears_review",
+        "tests.test_connector_board_side_native.test_native_board_side_fault_and_control"
+      ],
       "metamorphic_status": "covered",
-      "metamorphic_fixtures": ["tests.test_connector_board_side_contacts.test_order_and_net_names_do_not_change_detection"],
-      "required_native_fixtures": ["KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"],
-      "implementation_refs": ["kicad_tooling/hwrepo/connector_board_side_contacts.py#_unbacked_contacts"],
+      "metamorphic_fixtures": [
+        "tests.test_connector_board_side_contacts.test_order_and_net_names_do_not_change_detection"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_board_side_contacts.py#_unbacked_contacts"
+      ],
       "implementation_owner": "kicad_tooling/hwrepo/connector_board_side_contacts.py#_unbacked_contacts"
     },
     {
@@ -13458,7 +13485,9 @@
         "tests.test_crystal_networks.test_load_mismatch_is_order_stable_and_corrected_values_clear_it",
         "tests.test_design_lint_determinism_analog.test_mapped_analog_reports_remain_source_bound_and_deterministic"
       ],
-      "required_native_fixtures": ["KICAD_RUN_NATIVE_CRYSTAL_NETWORK_FIXTURES"],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CRYSTAL_NETWORK_FIXTURES"
+      ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/crystal_networks.py#scan_crystal_network_map",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
@@ -13760,7 +13789,9 @@
       ],
       "theme": "components",
       "implementation_owner": "kicad_tooling/hwrepo/rc_filters.py#scan_rc_filter_map",
-      "required_native_fixtures": ["KICAD_RUN_NATIVE_RC_FILTER_FIXTURES"]
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_RC_FILTER_FIXTURES"
+      ]
     },
     {
       "rule_id": "connector.return_distribution",
@@ -14986,6 +15017,44 @@
       ]
     },
     {
+      "rule_id": "pcb.zone_thermal_gap_below_minimum",
+      "title": "Zone thermal gap below reviewed minimum",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad PCB zone settings and project-authored zone UUID requirements",
+      "predicate": "Compare the explicit saved thermal gap of each reviewed zone UUID with its authored minimum on supported KiCad versions.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "The setting does not establish filled copper geometry, current capacity or thermal performance. Missing zones or gaps require review of the source contract."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_zone_thermal_gap.test_zone_gap_boundary",
+        "tests.test_pcb_zone_thermal_gap_native.test_native_zone_gap",
+        "tests.test_design_lint_mcp_parity_pcb_zone_thermal_gap.test_authored_zone_gap_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_zone_thermal_gap.test_no_authored_requirement_is_quiet",
+        "tests.test_pcb_zone_thermal_gap_native.test_native_zone_gap"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_zone_thermal_gap.test_missing_zone_stale_source_and_invalid_requirements"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_ZONE_THERMAL_GAP"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_zone_thermal_gap_review.py#zone_thermal_gap_candidates",
+        "kicad_tooling/hwrepo/pcb_zone_thermal_gap_source.py#configured_zone_thermal_gaps"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_thermal_gap_review.py#zone_thermal_gap_candidates"
+    },
+    {
       "rule_id": "pcb.zone_thermal_bridge_width_below_minimum",
       "title": "Zone thermal bridge width below reviewed minimum",
       "status": "active",
@@ -14994,8 +15063,13 @@
       "metamorphic_status": "covered",
       "evidence_adapter": "Source-hashed KiCad PCB zone settings and project-authored zone UUID requirements",
       "predicate": "Compare the explicit saved thermal bridge width of each reviewed zone UUID with its authored minimum on supported KiCad versions.",
-      "supported_kicad_versions": ["10.0.0", "10.0.5"],
-      "limitations": ["The setting does not establish filled copper geometry, current capacity or thermal performance. Missing zones or widths require review of the source contract."],
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "The setting does not establish filled copper geometry, current capacity or thermal performance. Missing zones or widths require review of the source contract."
+      ],
       "fault_fixtures": [
         "tests.test_pcb_zone_thermal_width.test_zone_width_boundary",
         "tests.test_pcb_zone_thermal_width_native.test_native_zone_width",
@@ -15008,7 +15082,9 @@
       "metamorphic_fixtures": [
         "tests.test_pcb_zone_thermal_width.test_missing_zone_stale_source_and_invalid_requirements"
       ],
-      "required_native_fixtures": ["KICAD_RUN_NATIVE_PCB_ZONE_THERMAL_WIDTH"],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_ZONE_THERMAL_WIDTH"
+      ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/pcb_zone_thermal_width_review.py#zone_thermal_width_candidates",
         "kicad_tooling/hwrepo/pcb_zone_thermal_width_source.py#configured_zone_thermal_widths"

@@ -297,6 +297,7 @@ DesignLintRuleId = Literal[
     "pcb.copper_stack_mismatch",
     "pcb.board_thickness_outside_range",
     "pcb.connection_width_minimum_underconfigured",
+    "pcb.zone_thermal_gap_below_minimum",
     "pcb.zone_thermal_bridge_width_below_minimum",
     "pcb.thermal_spoke_minimum_underconfigured",
     "pcb.copper_edge_clearance_minimum_underconfigured",
