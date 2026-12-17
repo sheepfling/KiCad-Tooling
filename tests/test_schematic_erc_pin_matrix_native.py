@@ -1,0 +1,104 @@
+"""Verify pin-matrix settings against pinned KiCad ERC execution."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+from pathlib import Path
+
+import pytest
+
+from kicad_tooling.ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
+from kicad_tooling.hwrepo.contract_coach import run_command
+from kicad_tooling.hwrepo.schematic_erc_pin_matrix import core_pin_matrix_relaxations
+from tests.native_fixture_support import assert_native_fixture_mounts
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.schematic_lint,
+    pytest.mark.native_kicad,
+    pytest.mark.slow,
+]
+FIXTURES = Path(__file__).parent / "fixtures/design_lint/erc-pin-matrix"
+SOURCE_HASHES = {
+    "conflict.kicad_sch": "365b2b2176c5af320156d4d79e369c3f6249ecb68b94832b908a41aaae716469",
+    "default.kicad_pro": "24544a64370851efc1f8c151d289d8f07742792eb3bb64f2ee827ce46bef5f67",
+    "relaxed.kicad_pro": "271a3e79643f1d228d98e3ec6525d1dcb3548ba9aee0840c75948b68215c8acc",
+}
+
+
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES") != "1",
+    reason="requires pinned KiCad Docker images",
+)
+@pytest.mark.parametrize(("version", "image"), KICAD_10_NATIVE_TOOLCHAINS)
+@pytest.mark.design_lint_rule(rule_id="schematic.core_pin_conflict_relaxed")
+def test_native_matrix_conflict_and_relaxation(tmp_path: Path, version: str, image: str) -> None:
+    assert {
+        name: hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest() for name in SOURCE_HASHES
+    } == SOURCE_HASHES
+    inputs = tmp_path / "inputs"
+    outputs = tmp_path / "outputs"
+    outputs.mkdir()
+    for case in ("default", "relaxed"):
+        directory = inputs / case
+        directory.mkdir(parents=True)
+        shutil.copyfile(FIXTURES / "conflict.kicad_sch", directory / "conflict.kicad_sch")
+        shutil.copyfile(FIXTURES / f"{case}.kicad_pro", directory / "conflict.kicad_pro")
+    user = ("--user", f"{os.getuid()}:{os.getgid()}") if os.name != "nt" else ()
+    script = (
+        'mkdir -p "$HOME"\n'
+        f'test "$(kicad-cli version)" = "{version}"\n'
+        "for case in default relaxed; do\n"
+        "  for run in first repeat; do\n"
+        "    kicad-cli sch erc --format json --severity-all "
+        '--output "/output/$case.$run.json" "/fixtures/$case/conflict.kicad_sch"\n'
+        "  done\n"
+        "done\n"
+    )
+    argv = (
+        "docker",
+        "run",
+        "--rm",
+        "--platform",
+        "linux/amd64",
+        "--network",
+        "none",
+        "--read-only",
+        "--tmpfs",
+        "/tmp:rw,nosuid,nodev,size=64m",
+        *user,
+        "-e",
+        "HOME=/tmp/erc-matrix",
+        "-v",
+        f"{inputs}:/fixtures:ro",
+        "-v",
+        f"{outputs}:/output:rw",
+        "--entrypoint",
+        "/bin/sh",
+        image,
+        "-ec",
+        script,
+    )
+    command = run_command(tmp_path, argv, timeout=600)
+    receipt = tmp_path / "native.command.json"
+    receipt.write_text(command.model_dump_json(), encoding="utf-8")
+    assert command.returncode == 0, command.stderr or command.error
+    assert_native_fixture_mounts(tmp_path, receipt.name)
+    for case in ("default", "relaxed"):
+        reports = [
+            json.loads((outputs / f"{case}.{run}.json").read_text()) for run in ("first", "repeat")
+        ]
+        assert all(report["kicad_version"] == version for report in reports)
+        types = [
+            sorted(v["type"] for sheet in report["sheets"] for v in sheet["violations"])
+            for report in reports
+        ]
+        assert types[0] == types[1]
+        assert ("pin_to_pin" in types[0]) == (case == "default")
+        document = (FIXTURES / f"{case}.kicad_pro").read_text(encoding="utf-8")
+        assert (("output", "output", 0, 0) in core_pin_matrix_relaxations(document)) == (
+            case == "relaxed"
+        )

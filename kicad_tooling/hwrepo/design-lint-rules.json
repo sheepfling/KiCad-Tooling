@@ -23,6 +23,7 @@
       "fault_fixtures": [
         "tests.test_schematic_erc_pin_matrix.test_relaxed_core_pairs_preserve_both_directions_and_source",
         "tests.test_schematic_erc_pin_matrix.test_invalid_matrix_is_rejected",
+        "tests.test_schematic_erc_pin_matrix_native.test_native_matrix_conflict_and_relaxation",
         "tests.test_design_lint_mcp_parity_schematic_erc_severity.test_core_erc_check_finding_matches_cli_and_mcp"
       ],
       "valid_control_fixtures": [
@@ -31,6 +32,7 @@
       "metamorphic_fixtures": [
         "tests.test_schematic_erc_pin_matrix.test_relaxation_direction_is_reported_without_duplicate_pairs"
       ],
+       "required_native_fixtures": ["KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES"],
       "implementation_refs": [
         "kicad_tooling/hwrepo/schematic_erc_pin_matrix.py#core_pin_matrix_relaxation_candidates"
       ]

@@ -31106,3 +31106,10 @@ actual schematic conflicts remain outside this settings check.
 The pair ordering and default severities were checked against KiCad's
 `eeschema/erc/erc_settings.cpp` at tags `10.0.0` and `10.0.5` in the
 `KiCad/kicad-source-mirror` repository. Other versions require a separate review.
+
+## LINT-801 — Verify ERC matrix relaxation with native KiCad
+
+A source-hashed synthetic output conflict is checked with the default error
+matrix and a relaxed matrix. Both pinned KiCad versions run ERC twice and
+compare violation types. The native lane verifies the matrix effect on this
+fixture; it does not establish applicability to a particular project.
