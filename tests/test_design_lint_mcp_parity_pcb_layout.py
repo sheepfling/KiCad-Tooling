@@ -124,7 +124,11 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
                         id="synthetic-board-width",
                         basis="Synthetic board-wide 251 um screen against 250 um tracks",
                         net="*",
-                        minimum_width_um=251,
+                        minimum_width_um=249,
+                        maximum_width_um=251,
+                        maximum_width_gain_nm=1001,
+                        width_gain_basis="Synthetic fabrication growth",
+                        copper_layers=("F.Cu",),
                     ),
                 ),
             ),
@@ -290,7 +294,7 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
         self.assertEqual(decoupling_entry.candidates[0].nearby_return_via_ids, ("e" * 64,))
         self.assertEqual(mcp.pcb_track_width.status, "COMPLETE")
         self.assertEqual(mcp.pcb_track_width.entries[0].tracks[0].width_nm, 250_000)
-        self.assertTrue(mcp.pcb_track_width.entries[0].tracks[0].below_minimum)
+        self.assertTrue(mcp.pcb_track_width.entries[0].tracks[0].above_maximum)
         self.assertEqual(mcp.pcb_reference_plane.status, "INCOMPLETE")
         self.assertEqual(mcp.pcb_reference_plane.entries[0].tracks[0].reference_layer, "In1.Cu")
         self.assertEqual(mcp.pcb_reference_plane.entries[0].tracks[0].covered_fraction_numerator, 0)
@@ -319,6 +323,10 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
         self.assertIn("length 500000 nm", route_finding.evidence["trace_route_edges"][0])
         finding = next(item for item in mcp.findings if item.rule_id == "pcb.minimum_track_width")
         self.assertEqual(finding.evidence["net"], ("*",))
+        self.assertEqual(
+            finding.evidence["above_maximum_track_uuids"],
+            tuple(f"00000000-0000-0000-0000-{number:012d}" for number in range(101, 106)),
+        )
         self.assertIn("all native track items", finding.subject)
         reference_finding = next(
             item
