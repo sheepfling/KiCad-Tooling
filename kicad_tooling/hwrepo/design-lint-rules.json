@@ -13855,6 +13855,7 @@
         "Contact counts do not prove return-current capacity, PCB copper continuity, shield termination, chassis bonding, isolation, off-board wiring, or physical connector assembly."
       ],
       "fault_fixtures": [
+        "tests.test_return_distribution_report_integrity.test_return_distribution_rejects_altered_ratio_evidence",
         "tests.test_return_distribution_report_integrity.test_return_distribution_entry_rejects_inconsistent_inventory",
         "tests.test_return_distribution_report_integrity.test_return_distribution_findings_match_coverage_on_reload",
         "tests.test_connector_shared_return_groups.test_expected_shared_connector_inventory",

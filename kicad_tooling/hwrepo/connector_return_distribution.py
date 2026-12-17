@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from fractions import Fraction
-
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageEntry, ConnectorCoverageReport
 from .connector_peer_pin_models import ConnectorPinRole
@@ -13,15 +11,8 @@ from .connector_return_distribution_models import (
     ConnectorReturnDistributionMap,
     ConnectorReturnDistributionRequirement,
 )
+from .connector_return_ratio import required_return_contacts
 from .netlist_contract_models import NetlistContract
-
-
-def _required_returns(signal_count: int, maximum_ratio: float) -> int:
-    """Calculate the smallest integer return count that meets the authored ratio."""
-    if signal_count == 0:
-        return 0
-    ratio = Fraction(str(maximum_ratio))
-    return (signal_count * ratio.denominator + ratio.numerator - 1) // ratio.numerator
 
 
 def _incomplete_entry(
@@ -126,7 +117,7 @@ def _entry(
     signal_count = len(role_maps["signal"])
     return_count = len(role_maps["return"])
     required_count = (
-        _required_returns(signal_count, requirement.maximum_signal_to_return_ratio)
+        required_return_contacts(signal_count, requirement.maximum_signal_to_return_ratio)
         if signal_count >= requirement.minimum_signal_pin_count
         else 0
     )

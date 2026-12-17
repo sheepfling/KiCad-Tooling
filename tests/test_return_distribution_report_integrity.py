@@ -54,6 +54,24 @@ def test_return_distribution_entry_rejects_inconsistent_inventory() -> None:
             ConnectorReturnDistributionEntry.model_validate({**data, **changes})
 
 
+def test_return_distribution_rejects_altered_ratio_evidence() -> None:
+    report = lint_report(
+        ("signal", "signal", "return"),
+        policy=DesignLintPolicy(
+            connector_return_distribution_map=distribution_map(
+                minimum_signal_pin_count=1,
+                maximum_signal_to_return_ratio=1,
+            )
+        ),
+    )
+    (entry,) = report.connector_return_distribution.entries
+    assert entry.required_return_pin_count == 2
+    assert ConnectorReturnDistributionEntry.model_validate(entry.model_dump()) == entry
+    for field, value in (("required_return_pin_count", 1), ("signal_to_return_ratio", 1.0)):
+        with pytest.raises(ValidationError, match="ratio must match"):
+            ConnectorReturnDistributionEntry.model_validate({**entry.model_dump(), field: value})
+
+
 @pytest.mark.parametrize("fault", (False, True), ids=("control", "fault"))
 def test_return_distribution_findings_match_coverage_on_reload(fault: bool) -> None:
     roles = ("signal", "signal", "return") if fault else ("signal", "return")

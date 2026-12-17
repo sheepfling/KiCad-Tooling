@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, field_serializer, field_validator, model_validator
 
+from .connector_return_ratio import required_return_contacts
 from .model_primitives import (
     Digest,
     ElectricalPositive,
@@ -145,6 +146,15 @@ class ConnectorReturnDistributionEntry(StrictModel):
             and set(members) != connected
         ):
             raise ValueError("Return-distribution memberships must match connected return pins")
+        if self.status != "INCOMPLETE":
+            expected = (
+                required_return_contacts(self.signal_pin_count, self.maximum_signal_to_return_ratio)
+                if self.signal_pin_count >= self.minimum_signal_pin_count
+                else 0
+            )
+            ratio = self.signal_pin_count / self.return_pin_count if self.return_pin_count else None
+            if self.required_return_pin_count != expected or self.signal_to_return_ratio != ratio:
+                raise ValueError("Return-distribution ratio must match retained contact counts")
         return self
 
     @field_validator("return_net_memberships")
