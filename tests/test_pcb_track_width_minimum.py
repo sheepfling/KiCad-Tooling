@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -78,6 +79,21 @@ def test_synthetic_fixture_sources_match_reviewed_hashes() -> None:
     assert actual == FIXTURE_SHA256
     readme = (FIXTURES / "README.md").read_text(encoding="utf-8")
     assert all(value in readme for value in FIXTURE_SHA256.values())
+
+
+def test_track_width_evidence_rejects_changed_projection(tmp_path: Path) -> None:
+    root, _, config, hashes = _project(tmp_path)
+    candidate = _scan(root, config, hashes)[0]
+    assert candidate.source_evidence.configured_nm == 200_000
+    with pytest.raises(ValueError, match="source-bound projection"):
+        replace(candidate, evidence={"source_sha256": ("0" * 64,)})
+
+
+def test_track_width_evidence_rejects_satisfied_requirement(tmp_path: Path) -> None:
+    root, _, config, hashes = _project(tmp_path, "enforced.kicad_pro")
+    source = _scan(root, config, hashes, _map(1_000_000))[0].source_evidence
+    with pytest.raises(ValueError, match="underconfigured floor"):
+        replace(source, requirement=_map(100_000))
 
 
 def test_underconfigured_track_width_is_source_bound_to_explicit_contract(
