@@ -56,6 +56,13 @@ def review_plated_drill_locations(
         captured = _captured or capture_fabrication_inputs(d356_path, (), drill_paths)
         if captured.d356 is None:
             raise ValueError("IPC-D-356 source was not captured")
+        if any(
+            record.code == "307"
+            for record in parse_ipcd356(captured.d356.path, content=captured.d356.content)
+        ):
+            raise ValueError(
+                "Blind or buried via drill spans require separate layer-specific drill evidence."
+            )
         netlist_plated, netlist_unplated = _parse_d356_drill_locations(
             captured.d356.path, content=captured.d356.content
         )

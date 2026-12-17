@@ -110,3 +110,16 @@ def test_duplicate_ipc_drill_record_is_unsupported(tmp_path: Path) -> None:
     assert result.status == "REVIEW"
     assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
     assert "repeat one location" in result.findings[0].message
+
+
+def test_blind_vias_cannot_match_through_drill_files(tmp_path: Path) -> None:
+    fixture = Path(__file__).parent / "fixtures/fabrication-copper-review/blind-buried-vias.d356"
+    result = review_plated_drill_locations(
+        fixture,
+        (FIXTURES / "board-PTH.drl",),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+    assert result.status == "REVIEW"
+    assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
+    assert "layer-specific" in result.findings[0].message

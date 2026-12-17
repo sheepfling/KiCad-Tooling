@@ -31681,3 +31681,7 @@ a second terminator. Trailing blank lines remain supported.
 
 Conflicting IPC-D-356 code and units headers are rejected before coordinate
 interpretation. Repeated identical headers remain supported.
+
+The through-drill comparison now marks D356A blind and buried vias unsupported.
+Layer-specific drill evidence is required before comparing their locations.
+The copper review retains its separate supported span analysis.
