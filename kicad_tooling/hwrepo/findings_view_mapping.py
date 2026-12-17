@@ -145,6 +145,7 @@ def drc_finding(
                 for item in finding.items
             ),
             "native_category": (finding.category,),
+            "native_item_uuids": tuple(item.uuid or "" for item in finding.items),
         },
         markers=tuple(markers),
         unmapped_reason=reason,
