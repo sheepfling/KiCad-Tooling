@@ -216,3 +216,17 @@ def test_connected_zone_requires_a_valid_pad_to_island_index() -> None:
             ),
             zones=(zone,),
         )
+
+
+def test_unverified_native_evidence_cannot_establish_connectivity() -> None:
+    requirement = PcbReturnPathsAnalysis(basis="Synthetic direct return", domains=(domain(),))
+    evidence = snapshot(
+        (
+            pad("J1.7", connected=("J1.7", "J2.7")),
+            pad("J2.7", connected=("J1.7", "J2.7")),
+        ),
+        zones_refilled=False,
+    )
+    result = checks_for(requirement, evidence)
+    assert result["pcb-return-paths/evidence/refilled-zones"].status == "FAIL"
+    assert result["pcb-return-paths/pwm-return/connectivity"].status == "NOT_RUN"

@@ -32239,3 +32239,8 @@ NOT_RUN instead of a false isolation pass.
 
 A pad with the wrong net, footprint or population cannot establish domain
 connectivity. The source-bound check requires every endpoint to match.
+
+### LINT-956 — Require source-matched return connectivity
+
+Return connectivity cannot pass when native evidence has mismatched provenance
+or unrefilled zones. A synthetic control verifies the finding is NOT_RUN.

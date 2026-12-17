@@ -61,6 +61,7 @@ def pcb_return_path_checks(
             )
         )
 
+    evidence_valid = all(passed for _, passed in provenance)
     pads = {item.pad.casefold(): item for item in snapshot.pads}
     ties = {item.reference.casefold(): item for item in snapshot.net_ties}
     zones = {(item.uuid.casefold(), item.layer.casefold()): item for item in snapshot.zones}
@@ -138,7 +139,9 @@ def pcb_return_path_checks(
                     for pad in group[1:]:
                         local.join(group[0], pad)
         complete = len(verified_pads) == len(domain.endpoints) and bonds_valid
-        connected = complete and len({local.find(pad) for pad in verified_pads}) == 1
+        connected = (
+            evidence_valid and complete and len({local.find(pad) for pad in verified_pads}) == 1
+        )
         domain_pads.append(
             (
                 domain.id,
@@ -207,9 +210,11 @@ def pcb_return_path_checks(
         checks.append(
             ElectricalCheck(
                 id=f"pcb-return-paths/{domain.id}/connectivity",
-                status="PASS" if connected else "FAIL",
+                status="NOT_RUN" if not evidence_valid else "PASS" if connected else "FAIL",
                 detail=(
-                    f"All reviewed return pads share the declared {domain.topology} copper path: "
+                    "Return connectivity requires source-matched native evidence."
+                    if not evidence_valid
+                    else f"All reviewed return pads share the declared {domain.topology} copper path: "
                     f"{'; '.join(observed_groups)}. Zone observations: {zone_evidence}. "
                     "Native component-via membership (no serial route inferred): "
                     f"{via_evidence}."
@@ -226,7 +231,6 @@ def pcb_return_path_checks(
             )
         )
 
-    evidence_valid = all(passed for _, passed in provenance)
     for left_index, (left_id, left_pads, left_complete) in enumerate(domain_pads):
         for right_id, right_pads, right_complete in domain_pads[left_index + 1 :]:
             shared_pair = next(
