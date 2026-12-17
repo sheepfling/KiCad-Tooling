@@ -7,8 +7,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from .contracts import parse_model_text, repo_path
-from .evidence import digest
+from .contracts import parse_model_text, read_regular_bytes, repo_path
+from .evidence import digest, digest_bytes
 from .pcb_drc_measurements import distance_nanometers
 from .project_models import ProjectConfig, ProjectKind
 from .source_state_models import SourceHashInventory
@@ -197,7 +197,10 @@ def source_bound_pcb_drc_project_settings(
     if digest(settings_file) != expected_hash:
         raise ValueError("KiCad project settings differ from source-bound project inputs")
     try:
-        document = settings_file.read_text(encoding="utf-8")
+        content, _ = read_regular_bytes(settings_file)
+        if digest_bytes(content) != expected_hash:
+            raise ValueError("KiCad project settings changed during design-lint inspection")
+        document = content.decode("utf-8")
     except (OSError, UnicodeError) as exc:
         raise ValueError(f"{relative}: could not read KiCad project settings: {exc}") from exc
     if digest(settings_file) != expected_hash:

@@ -247,6 +247,21 @@ def test_non_pcb_and_other_minor_versions_are_out_of_scope(tmp_path: Path) -> No
         assert _scan(root, unsupported, source_hashes) == ()
 
 
+def test_parsed_bytes_must_match_the_bound_project_hash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, _, config, source_hashes = _project(tmp_path)
+
+    def changed_read(path: Path):
+        return b'{"board":{"design_settings":{}}}', path.stat()
+
+    monkeypatch.setattr(
+        "kicad_tooling.hwrepo.pcb_drc_project_settings.read_regular_bytes", changed_read
+    )
+    with pytest.raises(ValueError, match="changed during design-lint inspection"):
+        _scan(root, config, source_hashes)
+
+
 def test_linked_project_settings_are_rejected(tmp_path: Path) -> None:
     root, project, config, _ = _project(tmp_path)
     external = tmp_path / "external.kicad_pro"
