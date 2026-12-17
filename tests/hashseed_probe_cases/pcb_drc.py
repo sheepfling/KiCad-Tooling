@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.models import (
     NetlistContract,
     PcbDifferentialPairRuleCoverageReport,
 )
+from kicad_tooling.hwrepo.pcb_drc_map_identity import drc_map_sha256
 from kicad_tooling.hwrepo.pcb_drc_rule_coverage import compare_native_rules
 from kicad_tooling.hwrepo.pcb_drc_source_evidence import source_inventory_sha256
 from tests.json_types import JsonObject
@@ -77,7 +78,7 @@ def differential_pair_rule_report(*, fault: bool) -> JsonObject:
     coverage = PcbDifferentialPairRuleCoverageReport(
         status="COMPLETE" if entry.status == "COMPLETE" else "INCOMPLETE",
         mode="review",
-        map_sha256=_digest_model(requirement_map),
+        map_sha256=drc_map_sha256(requirement_map),
         source_inventory_sha256=source_inventory_sha256(source_hashes),
         project_path=project_path,
         project_sha256=source_hashes[project_path],

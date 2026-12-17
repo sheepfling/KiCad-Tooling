@@ -7,13 +7,13 @@ import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
-from tests.design_lint_fixtures import coach, observed
 from kicad_tooling.hwrepo.pcb_drc_coverage_policy import drc_severity_policy_matches
 from kicad_tooling.hwrepo.pcb_drc_map_identity import drc_map_sha256
 from kicad_tooling.hwrepo.pcb_drc_rule_coverage import (
     compare_native_rules,
     compare_native_signal_path_rules,
 )
+from tests.design_lint_fixtures import coach, observed
 from tests.design_lint_fixtures.pcb_signal_path import (
     native_rules,
     path_map,

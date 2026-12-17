@@ -5808,10 +5808,12 @@ declaration ordinal and name, the exclusion severity, and the project's exact
 configured KiCad version. Its default mode is `review`; projects may choose
 `block`, `off`, or an exact-fingerprint ignore.
 
-KiCad treats `exclusion` as a distinct severity from `ignore`: excluded
-violations remain available in the DRC results when the matching filter is
-selected. The finding therefore asks whether excluding violations matching
-that rule is intentional. It does not claim a matching violation exists, that
+The pinned native fixture distinguishes `exclusion` from `ignore`.
+KiCad 10.0.5 marks the reported violation `excluded: true`, while 10.0.0
+omits that marker. Both report error severity in this fixture. Check the
+source rule when interpreting the older result. The finding asks whether
+excluding violations matching that rule is intentional. It does not claim a
+matching violation exists, that
 the rule is too broad, or that it should use another severity. The check does
 not evaluate conditions, limits, board geometry, or DRC output. See the
 [KiCad 10 PCB Editor DRC documentation](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html)
