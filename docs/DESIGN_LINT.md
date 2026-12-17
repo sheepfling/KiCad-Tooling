@@ -1015,7 +1015,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 371 active rules.
+The catalog currently contains 372 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -10862,3 +10862,9 @@ Missing fill settings block evaluation. The default is REVIEW.
 `pcb.zone_hatch_gap_below_minimum` compares saved hatch gaps with
 `pcb_zone_hatch_gap_map.requirements` using zone UUID, minimum gap in nm and
 review basis. Missing or non-hatch settings block evaluation. Default is REVIEW.
+
+### Zone hatch thickness
+
+`pcb.zone_hatch_thickness_below_minimum` compares saved hatch thickness with
+`pcb_zone_hatch_thickness_map.requirements` using zone UUID, minimum thickness in nm
+and review basis. Missing or non-hatch settings block evaluation. Default is REVIEW.

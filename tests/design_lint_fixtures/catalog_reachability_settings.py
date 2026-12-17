@@ -33,6 +33,11 @@ from kicad_tooling.hwrepo.pcb_zone_hatch_gap_models import (
     PcbZoneHatchGapRequirement,
 )
 from kicad_tooling.hwrepo.pcb_zone_hatch_gap_review import zone_hatch_gap_candidates
+from kicad_tooling.hwrepo.pcb_zone_hatch_thickness_models import (
+    PcbZoneHatchThicknessMap,
+    PcbZoneHatchThicknessRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_hatch_thickness_review import zone_hatch_thickness_candidates
 from kicad_tooling.hwrepo.pcb_zone_island_area_models import (
     PcbZoneIslandAreaMap,
     PcbZoneIslandAreaRequirement,
@@ -210,6 +215,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 zone_clearance_candidates,
+            ),
+            (
+                "zone-hatch-thickness",
+                "pcb-zone-hatch-thickness/narrow.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_hatch_thickness_map=PcbZoneHatchThicknessMap(
+                        requirements=(
+                            PcbZoneHatchThicknessRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                minimum_thickness_nm=500_000,
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_hatch_thickness_candidates,
             ),
             (
                 "zone-hatch-gap",
