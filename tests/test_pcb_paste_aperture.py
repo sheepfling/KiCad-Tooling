@@ -86,3 +86,46 @@ def test_unsupported_aperture_and_invalid_contract() -> None:
             minimum_y_nm=1,
             maximum_y_nm=2,
         )
+
+
+def test_stencil_area_ratio_inclusive_boundary_and_invalid_inputs() -> None:
+    from kicad_tooling.hwrepo.pcb_paste_aperture_geometry import stencil_area_ratio_satisfied
+
+    assert stencil_area_ratio_satisfied((200_000, 200_000), 100_000, 500_000)
+    assert not stencil_area_ratio_satisfied((200_000, 200_000), 100_000, 500_001)
+    assert not stencil_area_ratio_satisfied((0, 200_000), 100_000, 500_000)
+    with pytest.raises(ValidationError, match="Stencil area ratio"):
+        PcbPasteApertureRequirement(
+            pad="J1.1",
+            footprint="Synthetic:TestPad",
+            minimum_x_nm=1,
+            maximum_x_nm=2,
+            minimum_y_nm=1,
+            maximum_y_nm=2,
+            stencil_thickness_nm=100_000,
+        )
+
+
+def test_stencil_area_ratio_finding_when_dimensions_pass(tmp_path: Path) -> None:
+    spec = policy().pcb_paste_aperture_map
+    assert spec is not None
+    requirement = spec.requirements[0].model_copy(
+        update={
+            "stencil_thickness_nm": 100_000,
+            "minimum_area_ratio_ppm": 3_000_000,
+            "stencil_basis": "Synthetic reviewed stencil",
+        }
+    )
+    configured = DesignLintPolicy(
+        pcb_paste_aperture_map=PcbPasteApertureMap(
+            basis=spec.basis,
+            requirements=(requirement,),
+        )
+    )
+    root, _, _, config, hashes = synthetic_pcb_board_settings_project(
+        tmp_path, (FIXTURES / "boundary.kicad_pcb").read_text(encoding="utf-8")
+    )
+    findings = paste_aperture_candidates(root, config, configured, hashes)
+    assert len(findings) == 1
+    assert findings[0].evidence["aperture_size_nm"] == ("880000", "1780000")
+    assert findings[0].evidence["wall_area_nm2"] == ("532000000000",)

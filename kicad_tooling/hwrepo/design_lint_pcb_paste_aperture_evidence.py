@@ -6,7 +6,7 @@ from typing import Literal
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .evidence import digest_bytes
 from .pcb_drc_board_settings import SourceBoundPcbBoardSettings
-from .pcb_paste_aperture_geometry import rectangular_paste_dimensions
+from .pcb_paste_aperture_geometry import rectangular_paste_dimensions, stencil_area_ratio_satisfied
 from .pcb_paste_aperture_models import PcbPasteApertureMap, PcbPasteApertureRequirement
 from .pcb_paste_aperture_source import rectangular_paste_source
 
@@ -32,7 +32,17 @@ class PasteApertureEvidence:
             raise ValueError("Paste aperture requires a mapped pad")
         *_, (x, y) = self.measurement()
         r = self.requirement
-        if r.minimum_x_nm <= x <= r.maximum_x_nm and r.minimum_y_nm <= y <= r.maximum_y_nm:
+        dimensions_ok = (
+            r.minimum_x_nm <= x <= r.maximum_x_nm and r.minimum_y_nm <= y <= r.maximum_y_nm
+        )
+        area_ok = (
+            r.stencil_thickness_nm is None
+            or r.minimum_area_ratio_ppm is None
+            or stencil_area_ratio_satisfied(
+                (x, y), r.stencil_thickness_nm, r.minimum_area_ratio_ppm
+            )
+        )
+        if dimensions_ok and area_ok:
             raise ValueError("Paste aperture evidence requires an out-of-range dimension")
 
 
@@ -47,7 +57,9 @@ def project_paste_aperture(source: PasteApertureEvidence) -> CandidateEvidencePr
             "kicad_version": (source.source.kicad_version,),
             "pad": (r.pad,),
             "footprint": (r.footprint,),
-            "requirement_map_sha256": (digest_bytes(source.map.model_dump_json().encode()),),
+            "requirement_map_sha256": (
+                digest_bytes(source.map.model_dump_json(exclude_none=True).encode()),
+            ),
             "requirement_basis": (source.map.basis,),
             "copper_size_nm": tuple(map(str, size)),
             "effective_margin_nm": (str(margin),),
@@ -55,6 +67,17 @@ def project_paste_aperture(source: PasteApertureEvidence) -> CandidateEvidencePr
             "aperture_size_nm": tuple(map(str, aperture)),
             "x_bounds_nm": (str(r.minimum_x_nm), str(r.maximum_x_nm)),
             "y_bounds_nm": (str(r.minimum_y_nm), str(r.maximum_y_nm)),
+            **(
+                {
+                    "stencil_thickness_nm": (str(r.stencil_thickness_nm),),
+                    "minimum_area_ratio_ppm": (str(r.minimum_area_ratio_ppm),),
+                    "stencil_basis": (r.stencil_basis,),
+                    "area_ratio_numerator_nm2": (str(aperture[0] * aperture[1]),),
+                    "wall_area_nm2": (str(2 * sum(aperture) * r.stencil_thickness_nm),),
+                }
+                if r.stencil_thickness_nm is not None and r.stencil_basis is not None
+                else {}
+            ),
         },
     )
 

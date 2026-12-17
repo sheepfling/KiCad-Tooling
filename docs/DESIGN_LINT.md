@@ -11180,3 +11180,5 @@ Set `design_lint.pcb_paste_margin_map` to a reviewed signed range, for example `
 ## Review rectangular solder-paste apertures
 
 Set `design_lint.pcb_paste_aperture_map` to a basis and exact pad requirements with footprint identity and inclusive `minimum_x_nm`, `maximum_x_nm`, `minimum_y_nm`, and `maximum_y_nm`. Dimensions use the pad’s local axes and effective paste margin and ratio. The check supports rectangular SMD pads on explicit paste layers. Stencil thickness and paste transfer remain outside the model.
+
+An optional stencil area-ratio screen on each mapped rectangular pad requires `stencil_thickness_nm`, `minimum_area_ratio_ppm`, and `stencil_basis` together. It compares opening area to wall area, using the nominal rectangular aperture. A ratio of 500000 represents 0.5. It does not predict paste transfer.

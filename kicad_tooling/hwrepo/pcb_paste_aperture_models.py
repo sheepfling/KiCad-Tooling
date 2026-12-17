@@ -16,9 +16,15 @@ class PcbPasteApertureRequirement(StrictModel):
     maximum_x_nm: PositiveCount
     minimum_y_nm: PositiveCount
     maximum_y_nm: PositiveCount
+    stencil_thickness_nm: PositiveCount | None = None
+    minimum_area_ratio_ppm: PositiveCount | None = None
+    stencil_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def ordered_bounds(self) -> "PcbPasteApertureRequirement":
+        stencil = (self.stencil_thickness_nm, self.minimum_area_ratio_ppm, self.stencil_basis)
+        if any(value is not None for value in stencil) and any(value is None for value in stencil):
+            raise ValueError("Stencil area ratio requires thickness, minimum ratio and basis")
         if self.pad.count(".") != 1:
             raise ValueError("Paste aperture requires an exact reference and pad")
         if self.minimum_x_nm > self.maximum_x_nm or self.minimum_y_nm > self.maximum_y_nm:

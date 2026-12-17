@@ -3,6 +3,14 @@
 from fractions import Fraction
 
 
+def stencil_area_ratio_satisfied(
+    aperture_nm: tuple[int, int], thickness_nm: int, minimum_ppm: int
+) -> bool:
+    """Compare rectangular opening area with its wall area using exact integers."""
+    x, y = aperture_nm
+    return x > 0 and y > 0 and x * y * 1_000_000 >= minimum_ppm * 2 * (x + y) * thickness_nm
+
+
 def rectangular_paste_dimensions(
     size_nm: tuple[int, int], margin_nm: int, ratio_ppm: int
 ) -> tuple[int, int]:

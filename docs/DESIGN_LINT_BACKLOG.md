@@ -32340,3 +32340,7 @@ Compare signed board and effective local absolute margins with an authored range
 ### LINT-972 — Review rectangular solder-paste apertures
 
 Compare exact mapped rectangular SMD pad aperture dimensions using independently inherited absolute and ratio settings. Native controls verify both pinned KiCad versions. Unsupported geometry remains unassessed.
+
+### LINT-973 — Screen reviewed stencil area ratio
+
+An optional per-pad stencil thickness and minimum area ratio compare rectangular opening area with wall area using exact integer arithmetic. Dimension and area limits remain independently configurable.

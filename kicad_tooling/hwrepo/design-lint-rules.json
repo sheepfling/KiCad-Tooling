@@ -16050,7 +16050,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Project-authored exact pad and footprint identity, source-bound rectangular SMD size and effective paste margin and ratio",
-      "predicate": "Calculate local-axis rectangular SMD paste aperture dimensions from pad size and independently inherited absolute margin and ratio. Compare both dimensions with inclusive authored limits.",
+      "predicate": "Calculate local-axis rectangular SMD paste aperture dimensions from pad size and independently inherited absolute margin and ratio. Compare both dimensions with inclusive authored limits and optionally check the reviewed minimum stencil opening-to-wall area ratio.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 native rectangular pad margin behavior"
       ],
@@ -16060,6 +16060,7 @@
       ],
       "fault_fixtures": [
         "tests.test_pcb_paste_aperture.test_aperture_range_and_source_binding",
+        "tests.test_pcb_paste_aperture.test_stencil_area_ratio_finding_when_dimensions_pass",
         "tests.test_pcb_paste_aperture_native.test_native_paste_aperture",
         "tests.test_design_lint_mcp_parity_pcb_paste_aperture.test_authored_paste_aperture_matches_cli_and_mcp"
       ],
