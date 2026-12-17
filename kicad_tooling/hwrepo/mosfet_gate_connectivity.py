@@ -16,6 +16,7 @@ from .design_lint_mosfet_gate_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .resistor_paths import direct_resistors
 
 RULE_ID = MOSFET_GATE_WITHOUT_PEER_RULE_ID
@@ -118,6 +119,7 @@ def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...
 def mosfet_gates_without_visible_source_bias(observed: NetlistContract) -> tuple[Candidate, ...]:
     """Review MOSFET gates with fitted peers but no visible direct source-bias resistor."""
     components = {reference.casefold() for reference in observed.components}
+    open_pins = native_open_pins(observed)
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
     inventories = {
         reference.casefold(): pin_numbers
@@ -169,6 +171,8 @@ def mosfet_gates_without_visible_source_bias(observed: NetlistContract) -> tuple
 
         gate_pin = f"{reference}.{gate_numbers[0]}"
         source_pin = f"{reference}.{source_numbers[0]}"
+        if gate_pin.casefold() in open_pins or source_pin.casefold() in open_pins:
+            continue
         gate_assignments = nets_by_pin.get(gate_pin.casefold(), ())
         source_assignments = nets_by_pin.get(source_pin.casefold(), ())
         if len(gate_assignments) != 1 or len(source_assignments) != 1:

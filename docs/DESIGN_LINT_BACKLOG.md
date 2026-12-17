@@ -31009,6 +31009,11 @@ native terminals, including when contradictory connected assignments exist.
 Connector/capacitor-only net reviews require consistent native pin evidence.
 Suppress candidates when a member is also explicitly unconnected.
 
+## LINT-787 — Require consistent MOSFET bias endpoints
+
+Suppress source-bias review when the gate or source is explicitly open in
+native evidence, even if another record claims a connected assignment.
+
 ## LINT-779 — Reject explicitly open mapped power pins
 
 Check native open-pin evidence alongside mapped power endpoints and series

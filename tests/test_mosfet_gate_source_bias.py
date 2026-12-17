@@ -73,6 +73,13 @@ def test_fitted_nonzero_resistor_directly_between_gate_and_source_is_control() -
     assert not bias_findings(report)
 
 
+@pytest.mark.parametrize("pin", ("Q1.2", "Q1.3"))
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_conflicting_open_terminal_does_not_support_source_bias_review(pin: str) -> None:
+    observed = netlist().model_copy(update={"unconnected_nets": {"unconnected-test": (pin,)}})
+    assert not bias_findings(lint(observed))
+
+
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 @pytest.mark.parametrize(
     ("resistor_value", "resistor_nets", "dnp"),
