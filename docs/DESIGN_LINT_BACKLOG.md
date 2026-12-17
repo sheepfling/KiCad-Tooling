@@ -30803,3 +30803,9 @@ domains and distinct isolated pins.
 Reject ground-domain assignments on components marked DNP in the native
 netlist. Preserve separate domains and report the affected references.
 Synthetic controls cover fitted and unrelated DNP components.
+
+## LINT-750 — Normalize ground reference identity
+
+Compare component and pin references case insensitively in grounding checks
+and exemption coverage. Preserve exact net names and detect assignments to
+multiple nets even when the pin spelling differs in case.

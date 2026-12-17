@@ -210,21 +210,24 @@ def grounding_checks(
     pin_nets: dict[str, set[str]] = {}
     for name, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin, set()).add(name)
+            pin_nets.setdefault(pin.casefold(), set()).add(name)
+    components = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
     for domain in spec.domains:
         expected = set(domain.pins)
+        expected_keys = {pin.casefold() for pin in expected}
         actual = set(observed.nets.get(domain.net, ()))
-        missing = sorted(expected - actual)
-        extra = sorted(actual - expected)
-        multiple = sorted(pin for pin in expected if pin_nets.get(pin) != {domain.net})
+        actual_keys = {pin.casefold() for pin in actual}
+        missing = sorted(pin for pin in expected if pin.casefold() not in actual_keys)
+        extra = sorted(pin for pin in actual if pin.casefold() not in expected_keys)
+        multiple = sorted(pin for pin in expected if pin_nets.get(pin.casefold()) != {domain.net})
         missing_components = sorted(
-            pin for pin in expected if pin.rsplit(".", 1)[0] not in observed.components
+            pin for pin in expected if pin.rsplit(".", 1)[0].casefold() not in components
         )
         dnp_components = sorted(
             {pin.rsplit(".", 1)[0] for pin in expected if pin.rsplit(".", 1)[0].casefold() in dnp}
         )
-        covered.update(pin.rsplit(".", 1)[0] for pin in expected)
+        covered.update(pin.rsplit(".", 1)[0].casefold() for pin in expected)
         failed = bool(missing or extra or multiple or missing_components or dnp_components)
         results.append(
             ElectricalCheck(
@@ -261,8 +264,7 @@ def grounding_checks(
                 ),
             )
         )
-    exemptions = set(spec.exempt_components)
-    components = set(observed.components)
+    exemptions = {reference.casefold() for reference in spec.exempt_components}
     missing_coverage = sorted(components - covered - exemptions)
     stale = sorted((covered | exemptions) - components)
     conflicting = sorted(covered & exemptions)
