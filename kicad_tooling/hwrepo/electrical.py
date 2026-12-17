@@ -30,6 +30,7 @@ from .electrical_report_models import (
 )
 from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .power_startup_envelope import (
     finite_power_measure,
     power_current_totals,
@@ -212,6 +213,7 @@ def grounding_checks(
     if isinstance(spec, AnalysisNotApplicable):
         return (ElectricalCheck(id="grounding", status="NOT_APPLICABLE", detail=spec.reason),)
     results: list[ElectricalCheck] = []
+    open_pins = native_open_pins(observed)
     covered: set[str] = set()
     pin_nets: dict[str, set[str]] = {}
     for name, pins in observed.nets.items():
@@ -226,7 +228,11 @@ def grounding_checks(
         actual_keys = {pin.casefold() for pin in actual}
         missing = sorted(pin for pin in expected if pin.casefold() not in actual_keys)
         extra = sorted(pin for pin in actual if pin.casefold() not in expected_keys)
-        multiple = sorted(pin for pin in expected if pin_nets.get(pin.casefold()) != {domain.net})
+        multiple = sorted(
+            pin
+            for pin in expected
+            if pin.casefold() in open_pins or pin_nets.get(pin.casefold()) != {domain.net}
+        )
         missing_components = sorted(
             pin for pin in expected if pin.rsplit(".", 1)[0].casefold() not in components
         )

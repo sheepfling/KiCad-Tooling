@@ -43,6 +43,15 @@ def test_grounding_accepts_distinct_declared_domains() -> None:
     assert all(item.status == "PASS" for item in grounding_checks(requirement, observed))
 
 
+def test_grounding_rejects_explicit_open_connected_pin() -> None:
+    requirement, observed = isolated_ground_inputs()
+    observed = observed.model_copy(update={"unconnected_nets": {"unconnected-test": ("J1.2",)}})
+    checks = {item.id: item for item in grounding_checks(requirement, observed)}
+    assert checks["grounding/GND"].status == "FAIL"
+    assert "J1.2" in checks["grounding/GND"].detail
+    assert checks["grounding/AGND"].status == "PASS"
+
+
 @pytest.mark.parametrize(
     "nets",
     (

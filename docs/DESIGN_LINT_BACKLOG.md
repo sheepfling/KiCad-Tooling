@@ -31044,3 +31044,8 @@ gate and base review evidence.
 
 An explicitly open source or load pin cannot satisfy an authored power rail
 contract even if a connected-net record also claims that pin.
+
+## LINT-793 — Reject open grounding pins
+
+Ground-domain checks reject explicitly open pins even when a conflicting
+connected-net record claims the expected ground assignment.
