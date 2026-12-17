@@ -31004,6 +31004,11 @@ Suppress operating-state stress comparisons when terminal evidence differs.
 Shared resistor-path heuristics must exclude resistors with explicitly open
 native terminals, including when contradictory connected assignments exist.
 
+## LINT-786 — Exclude contradictory DC-reference evidence
+
+Connector/capacitor-only net reviews require consistent native pin evidence.
+Suppress candidates when a member is also explicitly unconnected.
+
 ## LINT-779 — Reject explicitly open mapped power pins
 
 Check native open-pin evidence alongside mapped power endpoints and series

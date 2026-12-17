@@ -51,6 +51,15 @@ def test_connector_capacitor_only_net_requests_dc_reference_review() -> None:
     assert finding.disposition == "OPEN"
 
 
+def test_conflicting_open_pin_is_not_evidence_for_dc_reference_review() -> None:
+    source = connector_capacitor_only_netlist().model_copy(
+        update={"unconnected_nets": {"unconnected-test": ("J1.1",)}}
+    )
+    assert not any(
+        item.rule_id == "net.connector_capacitor_only_no_dc_anchor" for item in candidates(source)
+    )
+
+
 @pytest.mark.parametrize(
     "source",
     (

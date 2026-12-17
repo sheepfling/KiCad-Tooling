@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from .capacitor_symbols import is_capacitor_symbol
 from .connector_identity import connector_candidate_references
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .return_nets import is_return_like_net_name
 
 
@@ -62,6 +63,7 @@ def connector_capacitor_only_nets(
     ambiguous_assignments = {
         pin for pin, assigned_nets in nets_by_pin.items() if len(assigned_nets) != 1
     }
+    ambiguous_assignments.update(native_open_pins(observed))
 
     findings: list[ConnectorCapacitorOnlyNet] = []
     for net, raw_pins in sorted(
