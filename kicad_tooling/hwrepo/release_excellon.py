@@ -56,6 +56,20 @@ def parse_excellon_drills(
         or any(line in {"G91", "INCH", "ICI,ON"} for line in lines)
     ):
         raise ValueError(f"Drill file {path.name} is outside the supported absolute metric format")
+    commands = tuple(
+        line.strip() for line in lines if line.strip() and not line.strip().startswith(";")
+    )
+    if (
+        commands.count("M48") != 1
+        or commands.count("%") != 1
+        or commands.count("M30") != 1
+        or commands[-1] != "M30"
+        or commands.count("METRIC") != 1
+        or commands.count("G90") != 1
+        or commands.index("METRIC") > commands.index("%")
+        or commands.index("G90") < commands.index("%")
+    ):
+        raise ValueError(f"Drill file {path.name} has an invalid command sequence")
     hits: dict[_Point, _ExcellonTool] = {}
     defined_tools: dict[str, _ExcellonTool] = {}
     active_tool: _ExcellonTool | None = None

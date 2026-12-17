@@ -31666,3 +31666,8 @@ integrity check and does not validate the manufactured board.
 The bounded Excellon reader now rejects unknown commands instead of silently
 skipping them. Its parser is separated from the fabrication comparison service.
 The supported KiCad absolute-metric profile retains its explicit format commands.
+
+The Excellon profile also checks that its header, unit declaration, absolute
+mode and end command occur in the supported order. Trailing hits and repeated
+mode commands cannot produce a matched review. Native controls pass on both
+pinned versions.

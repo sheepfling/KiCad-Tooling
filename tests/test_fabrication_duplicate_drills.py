@@ -71,3 +71,26 @@ def test_unknown_excellon_commands_cannot_silently_match(tmp_path: Path, command
     assert result.status == "REVIEW"
     assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
     assert "unsupported command" in result.findings[0].message
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda text: text.replace("M30\n", "M30\nX12.0Y-5.0\n"),
+        lambda text: text.replace("%\n", "%\n%\n"),
+        lambda text: text.replace("G90\n", "G90\nG90\n"),
+        lambda text: text.replace("METRIC\n", "").replace("G05\n", "METRIC\nG05\n"),
+    ],
+)
+def test_invalid_excellon_command_order_is_unsupported(tmp_path: Path, mutation) -> None:
+    original = (FIXTURES / "board-PTH.drl").read_text(encoding="ascii")
+    drill = tmp_path / "invalid-sequence.drl"
+    drill.write_text(mutation(original), encoding="ascii")
+    result = review_plated_drill_locations(
+        FIXTURES / "board.d356",
+        (drill, FIXTURES / "board-NPTH.drl"),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+    assert result.status == "REVIEW"
+    assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
