@@ -11,7 +11,10 @@ import pytest
 
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
-from kicad_tooling.hwrepo.schematic_erc_severity_review import ignored_core_erc_check_candidates
+from kicad_tooling.hwrepo.schematic_erc_severity_review import (
+    ignored_core_erc_check_candidates,
+    warning_core_erc_check_candidates,
+)
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.schematic_lint, pytest.mark.evidence_lint]
 
@@ -70,3 +73,28 @@ def test_key_order_does_not_change_check_selection(tmp_path: Path) -> None:
     assert [(item.rule_id, item.subject) for item in before] == [
         (item.rule_id, item.subject) for item in after
     ]
+
+
+def test_warning_downgrade_is_distinct_from_ignore(tmp_path: Path) -> None:
+    hashes = _source(tmp_path, {"pin_not_connected": "warning", "power_pin_not_driven": "ignore"})
+    (warning,) = warning_core_erc_check_candidates(tmp_path, _config(), hashes)
+    (ignored,) = ignored_core_erc_check_candidates(tmp_path, _config(), hashes)
+    assert warning.rule_id == "schematic.core_erc_check_warning"
+    assert warning.evidence["check_id"] == ("pin_not_connected",)
+    assert warning.evidence["configured_severity"] == ("warning",)
+    assert warning.evidence["source_sha256"] == (hashes["projects/demo.kicad_pro"],)
+    assert ignored.rule_id == "schematic.core_erc_check_ignored"
+
+
+def test_error_and_unrelated_warning_do_not_trigger_downgrade(tmp_path: Path) -> None:
+    hashes = _source(tmp_path, {"pin_not_driven": "error", "simulation_model_issue": "warning"})
+    assert not warning_core_erc_check_candidates(tmp_path, _config(), hashes)
+
+
+def test_warning_selection_is_independent_of_setting_order(tmp_path: Path) -> None:
+    settings = {"pin_not_driven": "warning", "power_pin_not_driven": "warning"}
+    first = _source(tmp_path, settings)
+    before = warning_core_erc_check_candidates(tmp_path, _config(), first)
+    second = _source(tmp_path, dict(reversed(tuple(settings.items()))))
+    after = warning_core_erc_check_candidates(tmp_path, _config(), second)
+    assert [item.subject for item in before] == [item.subject for item in after]

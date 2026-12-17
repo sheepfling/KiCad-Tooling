@@ -2,6 +2,38 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.core_erc_check_warning",
+      "title": "Core schematic ERC checks downgraded to Warning",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_erc_severity_review.py#warning_core_erc_check_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad 10.0 project JSON erc.rule_severities",
+      "predicate": "Prompt for explicit Warning settings on pin_not_connected, pin_not_driven and power_pin_not_driven in schematic and PCB projects.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.x project settings; no native execution"
+      ],
+      "limitations": [
+        "Warning is still visible in ERC. Whether it blocks a release depends on the consuming policy.",
+        "Only the three explicit global check settings are inspected; individual exclusions and pin conflict matrices are outside scope."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_erc_severity_review.test_warning_downgrade_is_distinct_from_ignore",
+        "tests.test_design_lint_mcp_parity_schematic_erc_severity.test_core_erc_check_finding_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_erc_severity_review.test_error_and_unrelated_warning_do_not_trigger_downgrade"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_schematic_erc_severity_review.test_warning_selection_is_independent_of_setting_order"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_erc_severity_review.py#warning_core_erc_check_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.core_erc_check_ignored",
       "title": "Core schematic ERC checks are suppressed",
       "theme": "schematic",
@@ -21,7 +53,7 @@
       ],
       "fault_fixtures": [
         "tests.test_schematic_erc_severity_review.test_ignored_core_checks_are_source_bound_and_sorted",
-        "tests.test_design_lint_mcp_parity_schematic_erc_severity.test_core_ignored_erc_check_finding_matches_cli_and_mcp",
+        "tests.test_design_lint_mcp_parity_schematic_erc_severity.test_core_erc_check_finding_matches_cli_and_mcp",
         "tests.test_schematic_erc_severity_review.test_stale_source_and_unsupported_scope"
       ],
       "valid_control_fixtures": [

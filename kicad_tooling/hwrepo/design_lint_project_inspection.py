@@ -96,7 +96,10 @@ from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from .pcb_via_diameter_review import via_diameter_minimum_candidates
 from .project_models import ProjectManifest
 from .project_source_hashes import hash_project_sources as hashes
-from .schematic_erc_severity_review import ignored_core_erc_check_candidates
+from .schematic_erc_severity_review import (
+    ignored_core_erc_check_candidates,
+    warning_core_erc_check_candidates,
+)
 from .selection import resolve_project
 
 
@@ -236,8 +239,9 @@ def inspect_design_lint_request(
             policy.rules,
             coach.observed,
         )
-        erc_settings_candidates = ignored_core_erc_check_candidates(
-            root, config, coach.source_hashes
+        erc_settings_candidates = (
+            *ignored_core_erc_check_candidates(root, config, coach.source_hashes),
+            *warning_core_erc_check_candidates(root, config, coach.source_hashes),
         )
         pcb_geometry_scan = scan_pcb_geometry(root, config, coach, policy, native_summary)
         pcb_decoupling_coverage = pcb_geometry_scan.decoupling

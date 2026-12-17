@@ -31,6 +31,19 @@ def ignored_core_erc_check_candidates(
     root: Path, config: ProjectConfig, source_hashes: SourceHashInventory
 ) -> tuple[Candidate, ...]:
     """Prompt for explicitly ignored core ERC checks in the current project source."""
+    return _core_erc_severity_candidates(root, config, source_hashes, severity="ignore")
+
+
+def warning_core_erc_check_candidates(
+    root: Path, config: ProjectConfig, source_hashes: SourceHashInventory
+) -> tuple[Candidate, ...]:
+    """Prompt for core ERC checks downgraded to Warning."""
+    return _core_erc_severity_candidates(root, config, source_hashes, severity="warning")
+
+
+def _core_erc_severity_candidates(
+    root: Path, config: ProjectConfig, source_hashes: SourceHashInventory, *, severity: str
+) -> tuple[Candidate, ...]:
     if config.kind not in {ProjectKind.PCB, ProjectKind.SCHEMATIC} or not (
         config.kicad_version.startswith("10.0.")
     ):
@@ -51,17 +64,21 @@ def ignored_core_erc_check_candidates(
     severities = settings.erc.rule_severities if settings.erc else None
     return tuple(
         Candidate(
-            rule_id="schematic.core_erc_check_ignored",
+            rule_id=(
+                "schematic.core_erc_check_ignored"
+                if severity == "ignore"
+                else "schematic.core_erc_check_warning"
+            ),
             subject=f"{relative}#erc/rule_severities/{check}",
-            message=f"Core native ERC check {check!r} is ignored. Review this suppression.",
+            message=f"Core native ERC check {check!r} is configured as {severity}. Review this setting.",
             evidence={
                 "source_path": (relative,),
                 "source_sha256": (expected,),
                 "kicad_version": (config.kicad_version,),
                 "check_id": (check,),
-                "configured_severity": ("ignore",),
+                "configured_severity": (severity,),
             },
         )
         for check in sorted(CORE_ERC_CHECK_IDS)
-        if severities and severities.get(check) == "ignore"
+        if severities and severities.get(check) == severity
     )

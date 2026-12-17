@@ -433,10 +433,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 351 rules are implemented with synthetic regression coverage.
+The following 352 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 351 active rules.
+The catalog currently contains 352 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -803,7 +803,7 @@ skipped under prerelease policy.
 - `component.relay_suppression_diode_reversed`
 - `connector.board_side_endpoint_missing`
 - `schematic.core_erc_check_ignored`
-
+- `schematic.core_erc_check_warning`
 This baseline catches suspicious connector symmetry and missing named pins,
 plus narrow netlist patterns for I2C, SPI, USB-C, and CAN. It does not know that
 several similarly named connector returns must be common unless a project
@@ -4724,7 +4724,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 351 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 352 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -31082,3 +31082,9 @@ Inspect source-hashed KiCad 10.0 project settings for explicitly ignored
 unconnected-pin and undriven-pin checks. Report each suppression for review.
 Missing settings and unrelated checks remain outside this predicate. A clean
 ERC run cannot establish that a suppressed check was evaluated.
+
+## LINT-798 — Review core ERC warning downgrades
+
+Review explicitly downgraded connectivity and drive checks separately from
+ignored checks. Warning findings remain visible to native ERC, and their release
+impact depends on the consuming policy.

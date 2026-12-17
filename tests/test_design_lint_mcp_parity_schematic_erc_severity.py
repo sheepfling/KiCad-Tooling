@@ -29,12 +29,13 @@ pytestmark = [
 ]
 
 
-def test_core_ignored_erc_check_finding_matches_cli_and_mcp(tmp_path: Path) -> None:
+@pytest.mark.parametrize("severity", ("ignore", "warning"))
+def test_core_erc_check_finding_matches_cli_and_mcp(tmp_path: Path, severity: str) -> None:
     root, native = synthetic_design_lint_project(
         tmp_path,
         parity_design_lint_policy(DesignLintPolicy()),
         project_settings_source=json.dumps(
-            {"erc": {"rule_severities": {"power_pin_not_driven": "ignore"}}}
+            {"erc": {"rule_severities": {"power_pin_not_driven": severity}}}
         ),
     )
     process = run_design_lint_cli(tmp_path, root, native)
@@ -59,7 +60,10 @@ def test_core_ignored_erc_check_finding_matches_cli_and_mcp(tmp_path: Path) -> N
     assert semantic_design_lint_report(cli_report) == semantic_design_lint_report(mcp_report)
     assert mcp_report.status == "REVIEW", mcp_report.issues
     finding = next(
-        item for item in mcp_report.findings if item.rule_id == "schematic.core_erc_check_ignored"
+        item
+        for item in mcp_report.findings
+        if item.rule_id
+        == f"schematic.core_erc_check_{'ignored' if severity == 'ignore' else 'warning'}"
     )
     assert finding.mode == "review"
     assert finding.disposition == "OPEN"
