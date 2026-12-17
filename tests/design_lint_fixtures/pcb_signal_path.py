@@ -11,7 +11,6 @@ from kicad_tooling.hwrepo.models import (
     DesignLintPolicy,
     NetlistContract,
     PcbConnectivitySnapshot,
-    PcbDrcConstraintCoverage,
     PcbDrcMaximumRequirement,
     PcbDrcMinMaxRequirement,
     PcbPadConnectivityObservation,
@@ -255,22 +254,8 @@ def signal_source_hashes() -> dict[str, str]:
 
 
 def incomplete_signal_report(requirements: PcbSignalPathRuleMap) -> PcbSignalPathRuleCoverageReport:
-    entry = PcbSignalPathRuleCoverageEntry(
-        id="clock",
-        kind="path",
-        basis="Synthetic clock route requirement",
-        net="SYNTH_CLK",
-        from_pad="J1.1",
-        to_pad="U1.1",
-        status="INCOMPLETE",
-        constraints=(
-            PcbDrcConstraintCoverage(
-                constraint="length",
-                status="MISSING",
-                expected_max_nm=20_000_000,
-                issue="No matching native rule",
-            ),
-        ),
+    entries = compare_native_signal_path_rules(
+        requirements, "", frozenset(), source_netlist(), pcb_snapshot()
     )
     map_sha = drc_map_sha256(requirements)
     return PcbSignalPathRuleCoverageReport(
@@ -295,5 +280,5 @@ def incomplete_signal_report(requirements: PcbSignalPathRuleMap) -> PcbSignalPat
         pcb_probe_sha256="3" * 64,
         kicad_version="10.0.5",
         image="ghcr.io/kicad/kicad:10.0.5@sha256:" + "4" * 64,
-        entries=(entry,),
+        entries=entries,
     )

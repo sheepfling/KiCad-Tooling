@@ -21,7 +21,8 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.evidenc
 
 def test_signal_path_candidate_retains_report_and_preserves_fingerprint() -> None:
     report = incomplete_signal_report(path_map())
-    (candidate,) = pcb_requirement_coverage_candidates(pcb_signal_path_coverage=report)
+    candidates = pcb_requirement_coverage_candidates(pcb_signal_path_coverage=report)
+    candidate = next(item for item in candidates if item.subject.startswith("clock"))
 
     assert isinstance(candidate, PcbSignalPathCoverageCandidate)
     assert candidate.source_evidence.report == report

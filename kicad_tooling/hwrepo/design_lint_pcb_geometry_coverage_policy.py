@@ -8,7 +8,7 @@ from typing import Literal
 
 from .design_lint_policy_models import DesignLintPolicy
 from .pcb_board_source_binding import pcb_board_source_matches
-from .pcb_drc_coverage_policy import drc_severity_policy_matches
+from .pcb_drc_coverage_policy import drc_severity_policy_matches, signal_path_inventory_matches
 from .pcb_drc_map_identity import drc_map_sha256
 from .pcb_drc_models import PcbSignalPathRuleCoverageReport
 from .pcb_drc_source_evidence import drc_coverage_matches_sources
@@ -94,6 +94,15 @@ def normalize_pcb_input_coverage_policy(
             mode=signal_path_mode,
             map_sha256=signal_path_map_sha256,
             issue="Signal-path coverage does not bind the current project-authored map",
+        )
+    elif pcb_signal_path_coverage.status in {"COMPLETE", "INCOMPLETE"} and not (
+        signal_path_inventory_matches(signal_path_map, pcb_signal_path_coverage)
+    ):
+        pcb_signal_path_coverage = PcbSignalPathRuleCoverageReport(
+            status="BLOCKED",
+            mode=signal_path_mode,
+            map_sha256=signal_path_map_sha256,
+            issue="Signal-path coverage differs from the current authored inventory",
         )
     elif pcb_signal_path_coverage.status in {"COMPLETE", "INCOMPLETE"} and not (
         drc_severity_policy_matches(
