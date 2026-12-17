@@ -31200,3 +31200,9 @@ Review explicitly ignored `net_not_bus_member` on the pinned versions.
 [Native synthetic controls](../tests/fixtures/design_lint/erc-bus-member/README.md)
 compare a mismatched member with a matching member and the Ignore setting.
 This checks native settings, not the intended bus assignment.
+
+## LINT-815 — Review bus-to-net severity changes
+
+Review ignored or downgraded `bus_to_net_conflict` on the pinned versions.
+Native controls distinguish a net label attached directly to a bus from
+a proper bus entry. A separate conflicting-name warning may remain active.
