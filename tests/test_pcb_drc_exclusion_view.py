@@ -14,7 +14,7 @@ from kicad_tooling.hwrepo.native_drc_findings import (
     NativeDrcItem,
     NativeDrcReport,
 )
-from kicad_tooling.hwrepo.pcb_drc_exclusion_view import possible_saved_exclusion_markers
+from kicad_tooling.hwrepo.pcb_drc_exclusion_view import saved_exclusion_review
 from kicad_tooling.hwrepo.pcb_drc_project_settings import PcbDrcExclusion
 from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
 
@@ -48,14 +48,38 @@ def test_saved_matches_require_current_source_and_supported_version(tmp_path: Pa
     )
     report = NativeDrcReport("10.0.5", "board.kicad_pcb", "mm", (FINDING,))
     hashes = {project.name: digest(project)}
-    assert possible_saved_exclusion_markers(tmp_path, config, hashes, report) == {
+    assert saved_exclusion_review(tmp_path, config, hashes, report).matches == {
         FINDING: (EXCLUSION.marker,)
     }
     assert (
-        possible_saved_exclusion_markers(
-            tmp_path, config, hashes, replace(report, version="10.0.0")
-        )
+        saved_exclusion_review(tmp_path, config, hashes, replace(report, version="10.0.0")).matches
         == {}
     )
     with pytest.raises(ValueError, match="outside source-bound"):
-        possible_saved_exclusion_markers(tmp_path, config, {}, report)
+        saved_exclusion_review(tmp_path, config, {}, report)
+
+
+def test_unmatched_and_unsupported_markers_are_visible_as_issues(tmp_path: Path) -> None:
+    project = tmp_path / "board.kicad_pro"
+    project.write_text(
+        json.dumps(
+            {
+                "board": {
+                    "design_settings": {
+                        "drc_exclusions": [[EXCLUSION.marker, ""], ["unknown-format", ""]]
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    config = cast(
+        ProjectConfig,
+        SimpleNamespace(kind=ProjectKind.PCB, project=project.name, kicad_version="10.0.5"),
+    )
+    report = NativeDrcReport("10.0.5", "board.kicad_pcb", "mm", ())
+    result = saved_exclusion_review(tmp_path, config, {project.name: digest(project)}, report)
+    assert result.matches == {}
+    assert len(result.issues) == 2
+    assert any("no matching excluded native finding" in issue for issue in result.issues)
+    assert any("unsupported marker format" in issue for issue in result.issues)

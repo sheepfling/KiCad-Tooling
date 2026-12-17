@@ -64,11 +64,16 @@ def _unconnected_item_identity(exclusion: PcbDrcExclusion) -> DrcExclusionItemId
     )
 
 
+def supported_drc_exclusion_identity(exclusion: PcbDrcExclusion) -> DrcExclusionItemIdentity | None:
+    """Decode the supported ordinary and unconnected marker forms."""
+    return ordinary_drc_exclusion_identity(exclusion) or _unconnected_item_identity(exclusion)
+
+
 def possible_drc_exclusion_findings(
     exclusion: PcbDrcExclusion, findings: tuple[NativeDrcFinding, ...]
 ) -> tuple[NativeDrcFinding, ...]:
     """Find excluded native rows sharing rule and item IDs; marker position remains unverified."""
-    identity = ordinary_drc_exclusion_identity(exclusion) or _unconnected_item_identity(exclusion)
+    identity = supported_drc_exclusion_identity(exclusion)
     if identity is None:
         return ()
     expected = sorted(identity.item_uuids)
