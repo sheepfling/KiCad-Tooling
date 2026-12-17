@@ -80,3 +80,32 @@ def test_unrelated_open_pin_and_normal_unassigned_contact_are_controls() -> None
     coverage = _coverage()
     assert coverage.status == "COMPLETE"
     assert set(source_matched_connector_pin_evidence(observed, coverage)) == {"J1.1", "J1.2"}
+
+
+def test_multiple_native_nets_make_connector_coverage_incomplete() -> None:
+    observed = observed_connector().model_copy(update={"nets": {"TX": ("J1.1",), "RX": ("j1.1",)}})
+    coverage = evaluate(
+        observed,
+        ("debug-port",),
+        (_review(),),
+        interfaces={"debug-port": interface_record()},
+        interface_catalog_sha256="9" * 64,
+        inventory_review=inventory_review(),
+    )
+    assert coverage.status == "INCOMPLETE"
+    assert "multiple net assignments" in coverage.entries[0].issues[0]
+    assert not source_matched_connector_pin_evidence(observed, _coverage())
+
+
+def test_duplicate_nodes_on_same_net_do_not_imply_distinct_assignments() -> None:
+    observed = observed_connector().model_copy(update={"nets": {"TX": ("J1.1", "J1.1")}})
+    coverage = evaluate(
+        observed,
+        ("debug-port",),
+        (_review(),),
+        interfaces={"debug-port": interface_record()},
+        interface_catalog_sha256="9" * 64,
+        inventory_review=inventory_review(),
+    )
+    assert coverage.status == "COMPLETE"
+    assert source_matched_connector_pin_evidence(observed, coverage)

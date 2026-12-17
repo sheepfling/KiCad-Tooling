@@ -40,6 +40,11 @@ def contradictory_native_pins(observed: NetlistContract) -> frozenset[str]:
     return frozenset(netlist_pin_net_index(observed)) & native_open_pins(observed)
 
 
+def ambiguous_native_pins(observed: NetlistContract) -> frozenset[str]:
+    """Return pins assigned to more than one distinct native net."""
+    return frozenset(pin for pin, nets in netlist_pin_net_index(observed).items() if len(nets) > 1)
+
+
 def netlist_pin_inventory_contains(observed: NetlistContract, pin: str) -> bool | None:
     """Check a reference.pin against native inventory; None means inventory is absent."""
     reference, separator, number = pin.rpartition(".")

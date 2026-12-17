@@ -31215,3 +31215,9 @@ also rejects a stale coverage record with this contradiction, including an
 unlisted mechanical contact. Unrelated open pins and genuinely unassigned
 contacts remain valid controls. The shared native pin index supplies the
 contradiction check.
+
+## LINT-817 — Reject ambiguous connector net assignments
+
+A connector pin assigned to multiple distinct native nets makes coverage
+incomplete. Reusing an earlier coverage record also rejects the ambiguity.
+Repeated occurrences on the same net do not imply distinct assignments.

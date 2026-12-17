@@ -24,7 +24,7 @@ from .connector_identity import connector_candidate_references
 from .interface_catalog_models import InterfacePin, InterfaceRecord
 from .model_primitives import Reference, RepositoryPath
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import contradictory_native_pins
+from .netlist_pin_assignments import ambiguous_native_pins, contradictory_native_pins
 
 _SCOPE = (
     "Symbol-backed references matching J, P, X, or CN followed by digits, plus symbols from "
@@ -70,6 +70,7 @@ def evaluate(
         for pin in pins:
             nets_by_pin.setdefault(pin, set()).add(net)
     contradictory = contradictory_native_pins(observed)
+    ambiguous = ambiguous_native_pins(observed)
     review_by_reference = {item.reference: item for item in reviews}
     review_references = set(review_by_reference)
     candidates = set(
@@ -261,6 +262,15 @@ def evaluate(
             issues.append(
                 f"Native pins are both assigned and explicitly unconnected: {contradictory_pins}"
             )
+        ambiguous_pins = tuple(
+            sorted(
+                number
+                for number in set(review.pin_map.values()) | set(review.unlisted_pin_reasons)
+                if f"{reference}.{number}".casefold() in ambiguous
+            )
+        )
+        if ambiguous_pins:
+            issues.append(f"Native pins have multiple net assignments: {ambiguous_pins}")
         if review.return_comparison_group is not None and not any(
             pin.role == "return" for pin in mapped_pins
         ):
@@ -341,6 +351,7 @@ def source_matched_connector_pin_evidence(
         for pin in pins:
             nets_by_pin.setdefault(pin, set()).add(net)
     contradictory = contradictory_native_pins(observed)
+    ambiguous = ambiguous_native_pins(observed)
 
     result: dict[Reference, ConnectorMappedPinEvidence] = {}
     for entry in coverage.entries:
@@ -367,7 +378,8 @@ def source_matched_connector_pin_evidence(
         if component_pin_set != accounted_pins:
             continue
         if any(
-            f"{entry.reference}.{number}".casefold() in contradictory for number in accounted_pins
+            f"{entry.reference}.{number}".casefold() in contradictory | ambiguous
+            for number in accounted_pins
         ):
             continue
         if len(entry.mapped_pins) != len(entry.interface_pin_map) or {
