@@ -14,7 +14,7 @@ from .design_lint_power_pin_role_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 
 def named_power_pin_net_role_conflicts(
@@ -40,11 +40,12 @@ def named_power_pin_net_role_conflicts(
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     nets_by_pin = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
 
     findings: list[Candidate] = []
     for pin, function in sorted(observed.pin_functions.items()):
         reference = pin.rsplit(".", 1)[0]
-        if reference.startswith("#") or reference.casefold() in dnp:
+        if reference.startswith("#") or reference.casefold() in dnp or pin.casefold() in open_pins:
             continue
         supply_key = power_function_key(function)
         is_return = is_return_function(function)

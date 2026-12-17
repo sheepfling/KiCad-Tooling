@@ -7,7 +7,7 @@ from .design_lint_power_candidate_evidence import PowerCandidate
 from .design_lint_power_pin_role_evidence import NamedSupplyPinNegativeRailEvidence
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 from .power_rails import negative_voltage_rail_key
 
 
@@ -15,11 +15,12 @@ def positive_supply_pins_on_negative_rails(observed: NetlistContract) -> tuple[C
     """Prompt review for a named supply pin assigned to a bounded negative rail label."""
     dnp = {reference.casefold() for reference in observed.dnp_components}
     nets_by_pin = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
 
     candidates: list[PowerCandidate] = []
     for pin, function in sorted(observed.pin_functions.items()):
         reference = pin.rsplit(".", 1)[0]
-        if reference.startswith("#") or reference.casefold() in dnp:
+        if reference.startswith("#") or reference.casefold() in dnp or pin.casefold() in open_pins:
             continue
         function_key = power_function_key(function)
         assigned_nets = nets_by_pin.get(pin.casefold(), set())

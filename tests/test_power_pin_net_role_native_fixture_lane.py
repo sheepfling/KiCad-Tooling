@@ -239,10 +239,16 @@ def test_return_like_net_power_output_fault_and_control_export_repeatably(
     fault = passed["power-pin-net-role/return-source-fault"]
     control = passed["power-pin-net-role/return-source-control"]
     assert fault["lint_status"] == "REVIEW"
-    assert fault["findings"] == "VSS: fitted power output assigned to return-like label"
-    assert fault["finding_rules"] == "power.return_like_net_has_native_power_output"
-    assert control["lint_status"] == "PASS"
-    assert control["findings"] == "none"
+    singleton = "U1.2: power input has no fitted physical peer on GND"
+    assert (
+        fault["findings"] == f"{singleton};VSS: fitted power output assigned to return-like label"
+    )
+    assert fault["finding_rules"] == (
+        "component.power_input_without_physical_peer,power.return_like_net_has_native_power_output"
+    )
+    assert control["lint_status"] == "REVIEW"
+    assert control["findings"] == singleton
+    assert control["finding_rules"] == "component.power_input_without_physical_peer"
     for result in (fault, control):
         assert result["kicad_version"] == version
         assert result["image"] == expected_image

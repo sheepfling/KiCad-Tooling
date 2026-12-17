@@ -11,7 +11,7 @@ from .connector_identity import (
     power_function_key,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 from .power_rails import negative_voltage_rail_key
 from .return_nets import is_return_like_net_name
 
@@ -26,6 +26,7 @@ def opposite_net_role_sources(
     exclude_pin: str,
 ) -> tuple[str, ...]:
     """Return bounded label and peer-pin evidence for one apparent net role."""
+    open_pins = native_open_pins(observed)
     if role == "return":
         if power_function_key(net) is not None:
             return ()
@@ -36,6 +37,7 @@ def opposite_net_role_sources(
                 f"{pin}:native_function={observed.pin_functions[pin]}"
                 for pin in observed.nets.get(net, ())
                 if pin.casefold() != exclude_pin.casefold()
+                and pin.casefold() not in open_pins
                 and is_return_function(observed.pin_functions.get(pin, ""))
             )
         )
@@ -49,6 +51,7 @@ def opposite_net_role_sources(
             f"{pin}:native_function={observed.pin_functions[pin]}"
             for pin in observed.nets.get(net, ())
             if pin.casefold() != exclude_pin.casefold()
+            and pin.casefold() not in open_pins
             and power_function_key(observed.pin_functions.get(pin, "")) is not None
         )
     )
@@ -77,6 +80,8 @@ def _require_unique_pin_net(
     pin: str,
     net: str,
 ) -> None:
+    if pin.casefold() in native_open_pins(observed):
+        raise ValueError("Power-pin evidence cannot be explicitly unconnected")
     assignments = netlist_pin_net_index(observed).get(pin.casefold(), set())
     if len(assignments) != 1 or next(iter(assignments)) != net:
         raise ValueError("Power-pin evidence must match one exact current net assignment")
@@ -184,6 +189,7 @@ class ReturnLikeNetPowerOutputEvidence:
             raise ValueError("Power-output source evidence requires at least one pin")
 
         dnp = {reference.casefold() for reference in self.observed.dnp_components}
+        open_pins = native_open_pins(self.observed)
         assignments_by_pin = netlist_pin_net_index(self.observed)
         current_sources: list[str] = []
         for pin, electrical_type in self.observed.pin_electrical_types.items():
@@ -194,6 +200,7 @@ class ReturnLikeNetPowerOutputEvidence:
                 reference not in self.observed.components
                 or reference.casefold() in dnp
                 or number not in self.observed.component_pin_numbers.get(reference, ())
+                or pin.casefold() in open_pins
             ):
                 continue
             assignments = assignments_by_pin.get(pin.casefold(), set())

@@ -23,6 +23,13 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint]
 RULE_ID = "power.return_like_net_has_native_power_output"
 
 
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_open_power_output_cannot_establish_return_label_review() -> None:
+    source = return_like_power_output_netlist()
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("U1.1",)}})
+    assert not any(item.rule_id == RULE_ID for item in _report(contradictory).findings)
+
+
 def _report(observed: NetlistContract | None = None) -> DesignLintReport:
     source = observed if observed is not None else return_like_power_output_netlist()
     return evaluate("synthetic-return-label-source", coach(source), DesignLintPolicy())
@@ -172,8 +179,17 @@ def test_review_supports_block_off_and_exact_fingerprint_ignore() -> None:
     )
 
     assert blocked.status == "FAIL"
-    assert disabled.status == "PASS"
-    assert ignored.status == "PASS"
+    assert (
+        next(item for item in disabled.findings if item.rule_id == RULE_ID).disposition
+        == "RULE_OFF"
+    )
+    assert (
+        next(item for item in ignored.findings if item.rule_id == RULE_ID).disposition == "IGNORED"
+    )
+    assert disabled.status == ignored.status == "REVIEW"
+    assert any(
+        item.rule_id == "component.power_input_without_physical_peer" for item in disabled.findings
+    )
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

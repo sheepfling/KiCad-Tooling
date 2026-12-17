@@ -31329,3 +31329,10 @@ CAN, I2C, I3C, SPI, serial and mapped RS-485 peer scans exclude native
 pins reported open alongside assignments. Synthetic controls cover signal
 and return roles. A serial header control also records its existing
 power-input singleton finding explicitly.
+
+## LINT-835 — Validate power role source connectivity
+
+Power-role, negative-rail and return-label output reviews exclude pins
+explicitly reported open. Peer functions on open pins cannot establish a
+conflicting role. Retained evidence rechecks connectivity. Policy controls
+preserve independent singleton findings.

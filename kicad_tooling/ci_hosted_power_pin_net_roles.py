@@ -180,11 +180,18 @@ def power_pin_net_role_fixture_lane(
             "power.named_supply_pin_on_negative_rail": "U1.1: VDD pin assigned to V-"
         },
         "return-source-fault": {
+            "component.power_input_without_physical_peer": (
+                "U1.2: power input has no fitted physical peer on GND"
+            ),
             "power.return_like_net_has_native_power_output": (
                 "VSS: fitted power output assigned to return-like label"
+            ),
+        },
+        "return-source-control": {
+            "component.power_input_without_physical_peer": (
+                "U1.2: power input has no fitted physical peer on GND"
             )
         },
-        "return-source-control": {},
     }
     for case, filename in selected_cases.items():
         if normalized[case, "first"] != normalized[case, "repeat"]:

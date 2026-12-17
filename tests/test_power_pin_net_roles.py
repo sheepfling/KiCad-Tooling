@@ -72,6 +72,13 @@ def _findings(observed: NetlistContract):
     return tuple(item for item in _report(observed).findings if item.rule_id == RULE_ID)
 
 
+def test_explicit_open_power_pin_cannot_establish_role_conflict() -> None:
+    source = positive_supply_on_return_netlist()
+    assert _findings(source)
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("U1.1",)}})
+    assert not _findings(contradictory)
+
+
 def test_positive_supply_pin_on_return_net_is_reviewed_with_role_evidence() -> None:
     observed = positive_supply_on_return_netlist()
 

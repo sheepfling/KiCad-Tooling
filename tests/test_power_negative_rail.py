@@ -25,6 +25,14 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint, pytest.mark.compo
 RULE_ID = "power.named_supply_pin_on_negative_rail"
 
 
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_open_supply_pin_cannot_establish_negative_rail_review() -> None:
+    source = supply_pin_on_rail_netlist("-5V")
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("U1.1",)}})
+    report = evaluate("synthetic", coach(contradictory), DesignLintPolicy())
+    assert not any(item.rule_id == RULE_ID for item in report.findings)
+
+
 def _report(rail: str, *, function: str = "VDD", **options: object):
     observed = supply_pin_on_rail_netlist(rail, function=function, **options)
     return evaluate("synthetic-negative-supply-rail", coach(observed), DesignLintPolicy())

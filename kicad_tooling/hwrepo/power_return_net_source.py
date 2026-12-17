@@ -6,7 +6,7 @@ from .design_lint_power_candidate_evidence import PowerCandidate
 from .design_lint_power_pin_role_evidence import ReturnLikeNetPowerOutputEvidence
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 from .return_nets import is_return_like_net_name
 
 
@@ -16,12 +16,17 @@ def return_like_net_power_output_candidates(
     """Prompt review when a fitted native power output uses a return-like label."""
     dnp = {reference.casefold() for reference in observed.dnp_components}
     assignments_by_pin = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
     sources_by_net: dict[str, list[str]] = {}
 
     for pin, electrical_type in sorted(
         observed.pin_electrical_types.items(), key=lambda item: item[0].casefold()
     ):
-        if electrical_type.casefold() != "power_out" or "." not in pin:
+        if (
+            electrical_type.casefold() != "power_out"
+            or "." not in pin
+            or pin.casefold() in open_pins
+        ):
             continue
         reference, number = pin.rsplit(".", 1)
         if (
