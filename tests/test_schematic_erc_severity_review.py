@@ -170,3 +170,17 @@ def test_dangling_no_connect_marker_warning_is_quiet(tmp_path: Path) -> None:
     hashes = _source(tmp_path, {"no_connect_dangling": "warning"})
     assert not ignored_core_erc_check_candidates(tmp_path, _config(), hashes)
     assert not warning_core_erc_check_candidates(tmp_path, _config(), hashes)
+
+
+@pytest.mark.parametrize("version", ["10.0.0", "10.0.5"])
+def test_dangling_label_warning_downgrade_is_reviewed(tmp_path: Path, version: str) -> None:
+    hashes = _source(tmp_path, {"label_dangling": "warning"})
+    (candidate,) = warning_core_erc_check_candidates(tmp_path, _config(version=version), hashes)
+    assert candidate.evidence["check_id"] == ("label_dangling",)
+    assert candidate.evidence["configured_severity"] == ("warning",)
+    assert not ignored_core_erc_check_candidates(tmp_path, _config(version=version), hashes)
+
+
+def test_dangling_label_warning_unverified_version_is_quiet(tmp_path: Path) -> None:
+    hashes = _source(tmp_path, {"label_dangling": "warning"})
+    assert not warning_core_erc_check_candidates(tmp_path, _config(version="10.0.6"), hashes)

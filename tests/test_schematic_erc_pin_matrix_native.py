@@ -161,19 +161,24 @@ def test_native_connection_marker_suppression(
             "  (sheet_instances",
         )
         expected = ["warning"]
-    for case in ("default", "ignored"):
+    cases = (
+        ("default", "ignored", "warning") if check == "label_dangling" else ("default", "ignored")
+    )
+    for case in cases:
         directory = inputs / case
         directory.mkdir(parents=True)
         (directory / "conflict.kicad_sch").write_text(schematic, encoding="utf-8")
         settings = json.loads((FIXTURES / "default.kicad_pro").read_text(encoding="utf-8"))
         if case == "ignored":
             settings["erc"].setdefault("rule_severities", {})[check] = "ignore"
+        elif case == "warning":
+            settings["erc"].setdefault("rule_severities", {})[check] = "warning"
         (directory / "conflict.kicad_pro").write_text(json.dumps(settings), encoding="utf-8")
     user = ("--user", f"{os.getuid()}:{os.getgid()}") if os.name != "nt" else ()
     script = (
         'mkdir -p "$HOME"\n'
         f'test "$(kicad-cli version)" = "{version}"\n'
-        "for case in default ignored; do\n"
+        f"for case in {' '.join(cases)}; do\n"
         "  for run in first repeat; do\n"
         "    kicad-cli sch erc --format json --severity-all "
         '--output "/output/$case.$run.json" "/fixtures/$case/conflict.kicad_sch"\n'
@@ -209,7 +214,7 @@ def test_native_connection_marker_suppression(
     receipt.write_text(command.model_dump_json(), encoding="utf-8")
     assert command.returncode == 0, command.stderr or command.error
     assert_native_fixture_mounts(tmp_path, receipt.name)
-    for case in ("default", "ignored"):
+    for case in cases:
         reports = [
             json.loads((outputs / f"{case}.{run}.json").read_text()) for run in ("first", "repeat")
         ]
@@ -223,4 +228,7 @@ def test_native_connection_marker_suppression(
             )
             for report in reports
         ]
-        assert violations[0] == violations[1] == (expected if case == "default" else [])
+        expected_severities = (
+            expected if case == "default" else ["warning"] if case == "warning" else []
+        )
+        assert violations[0] == violations[1] == expected_severities

@@ -31153,3 +31153,9 @@ Other native connectivity diagnostics remain independent.
 Review explicitly ignored `no_connect_dangling` on the pinned versions.
 Native synthetic controls verify that a detached marker produces a warning
 and that Ignore suppresses it. An explicit Warning remains quiet.
+
+## LINT-808 — Review dangling-label severity downgrades
+
+Review explicit Warning settings for `label_dangling` on the pinned versions.
+Native controls compare the default Error, Warning and Ignore settings for
+the same displaced label. Other ERC errors can remain active independently.

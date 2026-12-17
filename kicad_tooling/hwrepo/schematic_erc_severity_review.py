@@ -13,7 +13,8 @@ from .schematic_erc_settings import source_bound_erc_settings
 from .source_state_models import SourceHashInventory
 
 CORE_ERC_CHECK_IDS = frozenset({"pin_not_connected", "pin_not_driven", "power_pin_not_driven"})
-EXTENDED_IGNORE_VERSIONS = frozenset({"10.0.0", "10.0.5"})
+EXTENDED_CHECK_VERSIONS = frozenset({"10.0.0", "10.0.5"})
+EXTENDED_WARNING_CHECKS = frozenset({"label_dangling"})
 EXTENDED_IGNORED_CHECKS = frozenset(
     {
         "pin_to_pin",
@@ -77,13 +78,16 @@ def _core_erc_severity_candidates(
                 "configured_severity": (severity,),
             },
         )
-        for check in sorted(
-            CORE_ERC_CHECK_IDS
-            | (
-                EXTENDED_IGNORED_CHECKS
-                if severity == "ignore" and config.kicad_version in EXTENDED_IGNORE_VERSIONS
-                else frozenset[str]()
-            )
-        )
+        for check in sorted(CORE_ERC_CHECK_IDS | _extended_checks(severity, config.kicad_version))
         if severities and severities.get(check) == severity
     )
+
+
+def _extended_checks(severity: str, version: str) -> frozenset[str]:
+    if version not in EXTENDED_CHECK_VERSIONS:
+        return frozenset()
+    if severity == "ignore":
+        return EXTENDED_IGNORED_CHECKS
+    if severity == "warning":
+        return EXTENDED_WARNING_CHECKS
+    return frozenset()
