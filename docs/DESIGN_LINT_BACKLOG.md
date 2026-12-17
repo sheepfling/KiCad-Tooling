@@ -32113,3 +32113,8 @@ reviewed parallel fuse bypass.
 
 Individual tolerance records may bind a part ID and footprint together.
 A mismatched native identity requires review before the bound is used.
+
+### LINT-932 — Verify native tolerance identity
+
+Pinned KiCad exports retain synthetic part IDs and footprints for the
+individual tolerance comparison on both supported versions.

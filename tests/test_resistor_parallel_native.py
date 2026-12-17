@@ -9,7 +9,11 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
-from kicad_tooling.hwrepo.resistor_parallel_chains import parallel_resistor_chains
+from kicad_tooling.hwrepo.resistor_parallel_chains import (
+    parallel_chain_result,
+    parallel_resistor_chains,
+)
+from kicad_tooling.hwrepo.resistor_tolerance_models import ResistorTolerance
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 
@@ -26,8 +30,8 @@ pytestmark = [
 ]
 
 FIXTURES = {
-    "control": "b27f03fcc65ceaa236acfdb27df28aa1f91be6c211897a0ae84a8e8b5102a278",
-    "fault": "0dfea461cb5a793cfb02d797eb3325c773e7e5ac17fa3961dae4ae97b74ab7b0",
+    "control": "272d0c37b556f95897b3174f7cbdb70c79cabe57dd93f70fa4bd2870eb16ca94",
+    "fault": "070d02ed59149910fc8462537c661133e87e586c10220aad9207b7608af6d10d",
 }
 
 
@@ -66,3 +70,18 @@ def test_native_parallel_branches(tmp_path: Path, version: str) -> None:
         observed = read_netlist(output)
         equivalent = parallel_resistor_chains(observed, ("A", "B"), 2, frozenset())
         assert equivalent.resistance == (Fraction(4, 5) if case == "fault" else Fraction(8, 5))
+        references = {ref for branch in equivalent.branches for ref in branch}
+        tolerances = tuple(
+            ResistorTolerance(
+                reference=ref,
+                fraction=0.1,
+                basis="Synthetic",
+                expected_part_id=f"SYN-{ref}",
+                expected_footprint="Synthetic:0603",
+            )
+            for ref in sorted(references)
+        )
+        status, _ = parallel_chain_result(
+            equivalent, 0.75, observed=observed, nets=("A", "B"), tolerances=tolerances
+        )
+        assert status == ("FAIL" if case == "fault" else "PASS")
