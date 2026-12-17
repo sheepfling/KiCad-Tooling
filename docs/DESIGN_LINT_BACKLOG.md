@@ -31039,3 +31039,8 @@ Validate the same conditions when constructing typed candidate evidence.
 An unconnected MOSFET gate remains eligible for the no-peer review. Exclude
 contradictory connected/open records and explicitly open peer pins from
 gate and base review evidence.
+
+## LINT-792 — Reject open power-connectivity endpoints
+
+An explicitly open source or load pin cannot satisfy an authored power rail
+contract even if a connected-net record also claims that pin.

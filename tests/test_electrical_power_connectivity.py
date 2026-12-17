@@ -52,6 +52,15 @@ def _checks(
     }
 
 
+@pytest.mark.parametrize("pin", ("J40.1", "U40.1"))
+def test_explicit_open_endpoint_cannot_satisfy_power_contract(pin: str) -> None:
+    observed = power_connectivity_netlist().model_copy(
+        update={"unconnected_nets": {"unconnected-test": (pin,)}}
+    )
+    checks = power_connectivity_checks(power_connectivity_requirement(), observed)
+    assert any(check.status == "FAIL" and pin in check.detail for check in checks)
+
+
 def _contract_with_power_map(
     power_connectivity: PowerConnectivityAnalysis,
 ) -> ElectricalAnalysisContract:
