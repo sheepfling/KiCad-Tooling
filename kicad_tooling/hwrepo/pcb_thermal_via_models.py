@@ -105,6 +105,15 @@ class PcbThermalViaMap(StrictModel):
             raise ValueError("Thermal-via requirement IDs must be unique")
         if len({item.pad.casefold() for item in self.requirements}) != len(self.requirements):
             raise ValueError("A PCB pad can belong to only one thermal-via requirement")
+        pad_nets: dict[str, str] = {}
+        footprints: dict[str, str] = {}
+        for item in self.requirements:
+            reference = item.reference.casefold()
+            if footprints.setdefault(reference, item.footprint) != item.footprint:
+                raise ValueError("Thermal-via requirements disagree on component footprint")
+            for pad in (item.pad, *(item.shared_plane_pads or ())):
+                if pad_nets.setdefault(pad.casefold(), item.net) != item.net:
+                    raise ValueError(f"Thermal-via requirements disagree on net for {pad}")
         return self
 
 

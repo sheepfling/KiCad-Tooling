@@ -183,3 +183,34 @@ def test_common_island_policy_changes_coverage_and_validates_saved_evidence() ->
     peer = peers[1].model_copy(update={"connected_islands": (first,)})
     corrected = observed.model_copy(update={"pads": (target, peers[0], peer)})
     assert evaluate_pcb_thermal_via_requirement(strict, corrected, nets).status == "COMPLETE"
+
+
+def test_thermal_map_rejects_conflicting_shared_pad_nets() -> None:
+    from kicad_tooling.hwrepo.pcb_thermal_via_models import PcbThermalViaMap
+
+    first = requirement().model_copy(
+        update={
+            "required_direct_plane_layers": ("B.Cu",),
+            "shared_plane_pads": ("U2.1",),
+        }
+    )
+    second = first.model_copy(
+        update={
+            "id": "u2-return",
+            "reference": "U2",
+            "pad": "U2.1",
+            "net": "OTHER",
+            "shared_plane_pads": None,
+        }
+    )
+    with pytest.raises(ValidationError, match="disagree on net"):
+        PcbThermalViaMap(basis="Synthetic map", requirements=(first, second))
+    valid = second.model_copy(update={"net": first.net})
+    assert (
+        len(PcbThermalViaMap(basis="Synthetic map", requirements=(first, valid)).requirements) == 2
+    )
+    other = valid.model_copy(
+        update={"id": "u1-other", "reference": "U1", "pad": "U1.2", "footprint": "Other:Package"}
+    )
+    with pytest.raises(ValidationError, match="component footprint"):
+        PcbThermalViaMap(basis="Synthetic map", requirements=(first, other))
