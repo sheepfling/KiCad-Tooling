@@ -32035,3 +32035,7 @@ A combined direct bypass fails discharge review and cannot be relabeled as passi
 ### LINT-917 — Validate native parallel bridge pin evidence
 
 Contradictory open assignments and extra assigned pins cannot establish a passing direct resistance screen. Explicitly open terminals remain nonconducting.
+
+### LINT-918 — Preserve missing resistor identity uncertainty
+
+A direct bridge with missing or ambiguous native resistor identity remains unresolved. Explicit non-resistor identities are excluded.

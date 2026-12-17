@@ -10,7 +10,7 @@ from .netlist_pin_assignments import (
     netlist_pin_net_assignments,
     netlist_pin_net_index,
 )
-from .resistor_paths import resistance_decimal_ohms
+from .resistor_paths import RESISTOR_REFERENCE_PATTERN, resistance_decimal_ohms
 
 
 def direct_parallel_resistance(
@@ -30,20 +30,30 @@ def direct_parallel_resistance(
     skip = {ref.casefold() for ref in (*excluded, *observed.dnp_components)}
     known: list[tuple[str, Fraction]] = []
     uncertain: set[str] = set()
-    for ref, part in observed.components.items():
+    candidates = set(observed.components) | set(observed.component_symbols)
+    for ref in sorted(candidates):
         key = ref.casefold()
         if key in skip:
             continue
         symbol = symbols.get(key)
         if symbol != "Device:R":
-            if symbol is None and any(
-                name.casefold() == key and value == "Device:R"
-                for name, value in observed.component_symbols.items()
-            ):
-                assigned = set(assignments.get(f"{key}.1", ())) | set(
-                    assignments.get(f"{key}.2", ())
+            ambiguous_symbol = symbol is None and (
+                RESISTOR_REFERENCE_PATTERN.fullmatch(ref) is not None
+                or any(
+                    name.casefold() == key and value == "Device:R"
+                    for name, value in observed.component_symbols.items()
                 )
-                if assigned.intersection(nets):
+            )
+            if ambiguous_symbol:
+                first = assignments.get(f"{key}.1", ())
+                second = assignments.get(f"{key}.2", ())
+                if (
+                    len(first) == len(second) == 1
+                    and {first[0], second[0]} == set(nets)
+                ) or (
+                    (len(first) != 1 or len(second) != 1)
+                    and (set(first) | set(second)).intersection(nets)
+                ):
                     uncertain.add(ref)
             continue
         pins = (f"{key}.1", f"{key}.2")
@@ -57,7 +67,8 @@ def direct_parallel_resistance(
                 uncertain.add(ref)
             continue
         numbers = inventory.get(key)
-        value = resistance_decimal_ohms(part.value)
+        part = components.get(key)
+        value = resistance_decimal_ohms(part.value) if part is not None else None
         if len(first) == len(second) == 1:
             if {first[0], second[0]} != set(nets):
                 continue

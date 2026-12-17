@@ -133,3 +133,32 @@ def test_extra_assigned_resistor_pin_requires_review() -> None:
         observed, ("VINPUT", "GND"), frozenset({"R1", "C1", "R3"})
     )
     assert (equivalent, references, uncertain) == (None, (), ("R2",))
+
+
+@pytest.mark.parametrize("missing", ["symbol", "component", "ambiguous_symbol"])
+def test_missing_resistor_identity_cannot_establish_parallel_pass(missing: str) -> None:
+    observed = parallel_fixture()
+    symbols = dict(observed.component_symbols)
+    components = dict(observed.components)
+    if missing == "symbol":
+        del symbols["R2"]
+    elif missing == "component":
+        del components["R2"]
+    else:
+        symbols["r2"] = "Device:R"
+    observed = observed.model_copy(update={"component_symbols": symbols, "components": components})
+    equivalent, references, uncertain = direct_parallel_resistance(
+        observed, ("VINPUT", "GND"), frozenset({"R1", "C1", "R3"})
+    )
+    assert (equivalent, references) == (None, ())
+    assert {ref.casefold() for ref in uncertain} == {"r2"}
+
+
+def test_non_resistor_identity_is_not_a_resistor_bridge() -> None:
+    observed = parallel_fixture()
+    observed = observed.model_copy(
+        update={"component_symbols": {**observed.component_symbols, "R2": "Synthetic:Switch"}}
+    )
+    assert direct_parallel_resistance(
+        observed, ("VINPUT", "GND"), frozenset({"R1", "C1", "R3"})
+    ) == (None, (), ())
