@@ -31779,3 +31779,9 @@ component tolerance contract and does not affect the ideal DC gain.
 Loaded corner calculations require both component tolerance bounds and their
 basis. Missing bounds previously produced nominal-only results labeled as a
 range. The unloaded nominal corner remains available without tolerances.
+
+### RC output branch coverage
+
+A fitted passive branch between the filtered node and an external net now
+marks the first-order model incomplete. Synthetic controls distinguish DNP,
+open and unrelated branches. The check does not infer active-device loading.

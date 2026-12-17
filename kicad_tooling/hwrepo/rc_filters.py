@@ -7,11 +7,10 @@ from decimal import Decimal, DecimalException, localcontext
 from fractions import Fraction
 
 from .capacitance_values import parse_capacitance_pf
-from .capacitor_symbols import is_capacitor_symbol
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
-from .component_references import is_capacitor_reference
 from .netlist_contract_models import ComponentContract, NetlistContract
 from .rc_capacitor_voltage import evaluate_rc_capacitor_voltage
+from .rc_filter_branches import rc_pin_nets, unlisted_rc_components
 from .rc_filter_components import rc_filter_component_issues
 from .rc_filter_models import (
     RcFilterCoverageEntry,
@@ -23,79 +22,11 @@ from .rc_passband import evaluate_rc_passband
 from .rc_resistor_power import evaluate_rc_power_for_filter
 from .rc_settling import evaluate_rc_settling
 from .rc_stopband import evaluate_rc_stopband
-from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
-    direct_resistors,
     resistance_decimal_ohms,
 )
 
 _TAU = Decimal("6.2831853071795864769252867665590057683943387987502")
-
-
-def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            net
-            for net, pins in observed.nets.items()
-            if any(candidate.casefold() == pin.casefold() for candidate in pins)
-        )
-    )
-
-
-def _unlisted_parallel_components(
-    requirement: RcFilterRequirement,
-    observed: NetlistContract,
-) -> tuple[str, ...]:
-    mapped = {requirement.resistor_reference.casefold(), requirement.capacitor_reference.casefold()}
-    dnp = {reference.casefold() for reference in observed.dnp_components}
-    relevant_pairs = {
-        frozenset((requirement.input_net.casefold(), requirement.filtered_net.casefold())),
-        frozenset((requirement.filtered_net.casefold(), requirement.reference_net.casefold())),
-        frozenset((requirement.input_net.casefold(), requirement.reference_net.casefold())),
-    }
-    extras: set[str] = set()
-    for resistor in direct_resistors(observed, include_zero_ohm=True, include_device_r_symbol=True):
-        if resistor.reference.casefold() in mapped:
-            continue
-        if (
-            frozenset((resistor.first_net.casefold(), resistor.second_net.casefold()))
-            in relevant_pairs
-        ):
-            extras.add(resistor.reference)
-
-    for net in (requirement.input_net, requirement.filtered_net, requirement.reference_net):
-        extras.update(
-            reference
-            for reference in unparsed_resistors_on_net(
-                observed,
-                net,
-                other_nets=frozenset(
-                    (requirement.input_net, requirement.filtered_net, requirement.reference_net)
-                ),
-            )
-            if reference.casefold() not in mapped
-        )
-
-    for reference in observed.components:
-        if (
-            reference.casefold() in mapped
-            or reference.casefold() in dnp
-            or not (
-                is_capacitor_reference(reference)
-                or is_capacitor_symbol(_lookup(observed.component_symbols, reference) or "")
-            )
-        ):
-            continue
-        inventory = _lookup(observed.component_pin_numbers, reference)
-        if inventory is None or len(inventory) != 2:
-            continue
-        assignments = tuple(_pin_nets(observed, f"{reference}.{number}") for number in inventory)
-        if any(len(nets) != 1 for nets in assignments):
-            continue
-        pair = frozenset(nets[0].casefold() for nets in assignments)
-        if pair in relevant_pairs:
-            extras.add(reference)
-    return tuple(sorted(extras, key=str.casefold))
 
 
 def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFilterCoverageEntry:
@@ -141,7 +72,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
             (requirement.capacitor_signal_pin, requirement.filtered_net),
             (requirement.capacitor_reference_pin, requirement.reference_net),
         ):
-            assigned = _pin_nets(observed, pin)
+            assigned = rc_pin_nets(observed, pin)
             if len(assigned) != 1 or assigned[0].casefold() != net.casefold():
                 structural_issues.append(f"{pin} must connect to {net} for the reviewed polarity")
 
@@ -151,7 +82,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         requirement.capacitor_signal_pin,
         requirement.capacitor_reference_pin,
     )
-    pin_nets = {pin: _pin_nets(observed, pin) for pin in mapped_pins}
+    pin_nets = {pin: rc_pin_nets(observed, pin) for pin in mapped_pins}
     for pin, nets in pin_nets.items():
         if len(nets) != 1:
             structural_issues.append(
@@ -185,7 +116,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
                 f"expected {sorted(expected_capacitor_nets)}"
             )
 
-    extras = _unlisted_parallel_components(requirement, observed)
+    extras = unlisted_rc_components(requirement, observed)
     if extras:
         structural_issues.append(
             "Unlisted fitted direct passive components touch the mapped filter nodes: "

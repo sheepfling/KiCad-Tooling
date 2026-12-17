@@ -10922,3 +10922,10 @@ review basis. Missing or non-hatch settings block evaluation. Default is REVIEW.
 `pcb.zone_hatch_thickness_below_minimum` compares saved hatch thickness with
 `pcb_zone_hatch_thickness_map.requirements` using zone UUID, minimum thickness in nm
 and review basis. Missing or non-hatch settings block evaluation. Default is REVIEW.
+
+### Additional RC output branches
+
+The mapped RC filter screen reports fitted two-pin resistors and capacitors
+connected from the filtered node to another net, including nets outside the
+mapped filter. Such branches require a separate model. This does not identify
+arbitrary active loads or prove their impedance.

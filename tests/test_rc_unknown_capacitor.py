@@ -24,6 +24,8 @@ def test_rc_capacitor_branch_population_and_value(case: str) -> None:
     if case == "unrelated":
         nets["GND"] = tuple(pin for pin in nets["GND"] if pin != "C2.2")
         nets["AUX"] = ("C2.2",)
+        for net in ("FILTER_OUT", "FILTER_IN"):
+            nets[net] = tuple(pin for pin in nets[net] if pin != "C2.1" and pin != "C2.2")
     observed = observed.model_copy(
         update={
             "components": components,
@@ -52,6 +54,8 @@ def test_custom_capacitor_symbol_on_rc_nodes(case: str) -> None:
     if case == "unrelated":
         nets["GND"] = tuple(pin for pin in nets["GND"] if pin != "X2.2")
         nets["AUX"] = ("X2.2",)
+        for net in ("FILTER_OUT", "FILTER_IN"):
+            nets[net] = tuple(pin for pin in nets[net] if pin != "X2.1" and pin != "X2.2")
     observed = observed.model_copy(
         update={
             "components": components,

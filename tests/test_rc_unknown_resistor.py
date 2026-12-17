@@ -24,6 +24,8 @@ def test_rc_extra_resistor_branches_remain_visible(case: str) -> None:
     if case == "unrelated":
         nets["GND"] = tuple(pin for pin in nets["GND"] if pin != "R2.2")
         nets["AUX"] = ("R2.2",)
+        for net in ("FILTER_OUT", "FILTER_IN"):
+            nets[net] = tuple(pin for pin in nets[net] if pin != "R2.1" and pin != "R2.2")
     observed = observed.model_copy(
         update={
             "components": components,
@@ -51,6 +53,8 @@ def test_custom_reference_resistor_with_unknown_value(case: str) -> None:
     if case == "unrelated":
         nets["FILTER_OUT"] = tuple(pin for pin in nets["FILTER_OUT"] if pin != "X2.2")
         nets["AUX"] = ("X2.2",)
+        for net in ("FILTER_OUT", "FILTER_IN"):
+            nets[net] = tuple(pin for pin in nets[net] if pin != "X2.1" and pin != "X2.2")
     observed = observed.model_copy(
         update={
             "components": components,
@@ -81,6 +85,8 @@ def test_custom_reference_known_resistor(case: str) -> None:
     if case == "unrelated":
         nets["FILTER_OUT"] = tuple(pin for pin in nets["FILTER_OUT"] if pin != "X2.2")
         nets["AUX"] = ("X2.2",)
+        for net in ("FILTER_OUT", "FILTER_IN"):
+            nets[net] = tuple(pin for pin in nets[net] if pin != "X2.1" and pin != "X2.2")
     observed = observed.model_copy(
         update={
             "components": components,
