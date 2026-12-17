@@ -15055,6 +15055,44 @@
       "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_thickness_review.py#zone_thickness_candidates"
     },
     {
+      "rule_id": "pcb.zone_hatch_hole_area_below_minimum",
+      "title": "Zone hatch hole area below reviewed minimum",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad PCB zone settings and project-authored zone UUID requirements",
+      "predicate": "Compare explicit saved hatch minimum hole areas of reviewed hatch-filled zones with authored minima.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Only explicit hatch-filled zone settings are evaluated. Filled copper geometry remains unverified."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_zone_hatch_hole_area.test_zone_hatch_hole_area_boundary",
+        "tests.test_pcb_zone_hatch_hole_area_native.test_native_zone_hatch_hole_area",
+        "tests.test_design_lint_mcp_parity_pcb_zone_hatch_hole_area.test_authored_zone_hatch_hole_area_cli_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_zone_hatch_hole_area.test_zone_hatch_hole_area_boundary",
+        "tests.test_pcb_zone_hatch_hole_area_native.test_native_zone_hatch_hole_area"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_zone_hatch_hole_area.test_inactive_and_invalid_area_settings"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_ZONE_HATCH_HOLE_AREA"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_zone_hatch_hole_area_review.py#zone_hatch_hole_area_candidates",
+        "kicad_tooling/hwrepo/pcb_zone_hatch_hole_area_source.py#configured_zone_hatch_hole_areas"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_hatch_hole_area_review.py#zone_hatch_hole_area_candidates"
+    },
+    {
       "rule_id": "pcb.zone_island_area_below_minimum",
       "title": "Zone island removal area below reviewed minimum",
       "status": "active",

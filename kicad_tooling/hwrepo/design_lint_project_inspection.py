@@ -102,6 +102,7 @@ from .pcb_zone_clearance_review import zone_clearance_candidates
 from .pcb_zone_fill_mode_review import zone_fill_mode_candidates
 from .pcb_zone_hatch_border_review import zone_hatch_border_candidates
 from .pcb_zone_hatch_gap_review import zone_hatch_gap_candidates
+from .pcb_zone_hatch_hole_area_review import zone_hatch_hole_area_candidates
 from .pcb_zone_hatch_orientation_review import zone_hatch_orientation_candidates
 from .pcb_zone_hatch_thickness_review import zone_hatch_thickness_candidates
 from .pcb_zone_island_area_review import zone_island_area_candidates
@@ -229,6 +230,7 @@ def inspect_design_lint_request(
             *zone_island_area_candidates(root, config, policy, coach.source_hashes),
             *zone_clearance_candidates(root, config, policy, coach.source_hashes),
             *zone_hatch_border_candidates(root, config, policy, coach.source_hashes),
+            *zone_hatch_hole_area_candidates(root, config, policy, coach.source_hashes),
             *zone_hatch_orientation_candidates(root, config, policy, coach.source_hashes),
             *zone_hatch_thickness_candidates(root, config, policy, coach.source_hashes),
             *zone_hatch_gap_candidates(root, config, policy, coach.source_hashes),

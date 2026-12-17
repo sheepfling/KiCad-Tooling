@@ -31580,3 +31580,7 @@ readers verify saved units on both pinned versions. Filled geometry remains unve
 ## LINT-874 — Review zone hatch orientation
 
 Compare explicit saved hatch angles with authored orientations using normalized microdegrees. Native readers verify angles on both pinned versions. Filled copper remains unverified.
+
+## LINT-875 — Review zone hatch minimum hole area
+
+Compare explicit hatch minimum hole areas with authored minima in square nanometers. Pinned native readers verify saved units. Filled geometry remains unverified.

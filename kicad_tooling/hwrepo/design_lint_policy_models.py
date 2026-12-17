@@ -53,6 +53,7 @@ from .pcb_zone_clearance_models import PcbZoneClearanceMap
 from .pcb_zone_fill_mode_models import PcbZoneFillModeMap
 from .pcb_zone_hatch_border_models import PcbZoneHatchBorderMap
 from .pcb_zone_hatch_gap_models import PcbZoneHatchGapMap
+from .pcb_zone_hatch_hole_area_models import PcbZoneHatchHoleAreaMap
 from .pcb_zone_hatch_orientation_models import PcbZoneHatchOrientationMap
 from .pcb_zone_hatch_thickness_models import PcbZoneHatchThicknessMap
 from .pcb_zone_island_area_models import PcbZoneIslandAreaMap
@@ -109,6 +110,7 @@ class DesignLintPolicy(StrictModel):
     pcb_zone_island_area_map: PcbZoneIslandAreaMap | None = None
     pcb_zone_clearance_map: PcbZoneClearanceMap | None = None
     pcb_zone_hatch_border_map: PcbZoneHatchBorderMap | None = None
+    pcb_zone_hatch_hole_area_map: PcbZoneHatchHoleAreaMap | None = None
     pcb_zone_hatch_orientation_map: PcbZoneHatchOrientationMap | None = None
     pcb_zone_hatch_thickness_map: PcbZoneHatchThicknessMap | None = None
     pcb_zone_hatch_gap_map: PcbZoneHatchGapMap | None = None
