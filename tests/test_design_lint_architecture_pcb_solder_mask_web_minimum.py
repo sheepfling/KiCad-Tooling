@@ -24,6 +24,7 @@ from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, li
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.architecture]
 
 _OWNERS = (
+    "design_lint_pcb_solder_mask_web_evidence.py",
     "pcb_solder_mask_web_minimum_models.py",
     "pcb_solder_mask_web_minimum_review.py",
     "pcb_drc_board_settings.py",
@@ -45,7 +46,9 @@ def test_owners_and_regressions_stay_below_review_limit() -> None:
 
 def test_policy_imports_model_from_theme_owner() -> None:
     policy = ast.parse((HWREPO / "design_lint_policy_models.py").read_text(encoding="utf-8"))
-    owner = ast.parse((HWREPO / _OWNERS[1]).read_text(encoding="utf-8"))
+    owner = ast.parse(
+        (HWREPO / "design_lint_pcb_solder_mask_web_evidence.py").read_text(encoding="utf-8")
+    )
     for tree in (policy, owner):
         assert any(
             isinstance(node, ast.ImportFrom)

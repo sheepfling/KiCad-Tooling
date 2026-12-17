@@ -8,6 +8,7 @@ from typing import Literal
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .evidence import digest_bytes
 from .pcb_copper_edge_clearance_minimum_models import PcbCopperEdgeClearanceMinimumMap
+from .pcb_drc_effective_minimum import effective_drc_minimum_nm
 from .pcb_drc_project_settings import (
     SourceBoundPcbDrcProjectSettings,
     configured_minimum_copper_edge_clearance_nm,
@@ -32,9 +33,9 @@ class CopperEdgeMinimumEvidence:
 
     @property
     def effective_nm(self) -> int:
-        default = DEFAULT_MINIMUM_NM[self.source.kicad_version]
-        configured = self.configured_nm
-        return default if configured is None else configured
+        return effective_drc_minimum_nm(
+            self.configured_nm, self.source.kicad_version, DEFAULT_MINIMUM_NM
+        )
 
     def __post_init__(self) -> None:
         if self.source.kicad_version not in DEFAULT_MINIMUM_NM:

@@ -4,66 +4,26 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .design_lint_pcb_solder_mask_web_evidence import (
+    DEFAULT_MINIMUM_NM,
+    SETTING_PATH,
+    SolderMaskWebMinimumCandidate,
+    SolderMaskWebMinimumEvidence,
+    project_solder_mask_web_minimum,
+)
+from .design_lint_pcb_solder_mask_web_evidence import (
+    RULE_ID as _RULE_ID,
+)
 from .design_lint_policy_models import DesignLintPolicy
-from .design_lint_types import Candidate
-from .evidence import digest_bytes
 from .pcb_drc_board_settings import (
     configured_minimum_solder_mask_sliver_nm,
     source_bound_pcb_board_settings,
 )
-from .pcb_solder_mask_web_minimum_models import PcbSolderMaskWebMinimumMap
 from .project_models import ProjectConfig, ProjectKind
 from .source_state_models import SourceHashInventory
 
-RULE_ID = "pcb.solder_mask_web_minimum_underconfigured"
-SUPPORTED_KICAD_VERSIONS = frozenset({"10.0.0", "10.0.5"})
-_DEFAULT_MINIMUM_SOLDER_MASK_SLIVER_NM = {version: 0 for version in SUPPORTED_KICAD_VERSIONS}
-_SETTING_PATH = "setup/solder_mask_min_width"
-
-
-def _candidate(
-    board_path: str,
-    source_sha256: str,
-    kicad_version: str,
-    requirement_map: PcbSolderMaskWebMinimumMap,
-    configured_minimum_nm: int | None,
-    effective_minimum_nm: int,
-) -> Candidate:
-    required_nm = requirement_map.minimum_solder_mask_web_width_nm
-    configured_text = (
-        "NOT_EXPLICIT" if configured_minimum_nm is None else str(configured_minimum_nm)
-    )
-    evidence = {
-        "source_path": (board_path,),
-        "source_sha256": (source_sha256,),
-        "kicad_version": (kicad_version,),
-        "setting_path": (_SETTING_PATH,),
-        "requirement_map_sha256": (
-            digest_bytes(requirement_map.model_dump_json().encode("utf-8")),
-        ),
-        "requirement_basis": (requirement_map.basis,),
-        "required_minimum_solder_mask_web_width_nm": (str(required_nm),),
-        "configured_minimum_solder_mask_sliver_nm": (configured_text,),
-        "effective_minimum_solder_mask_sliver_nm": (str(effective_minimum_nm),),
-    }
-    if configured_minimum_nm is None:
-        message = (
-            f"KiCad {kicad_version}'s effective default solder-mask sliver minimum "
-            f"({effective_minimum_nm} nm) is below the project-authored fabrication minimum "
-            f"({required_nm} nm); the board does not explicitly set this floor."
-        )
-    else:
-        message = (
-            f"KiCad's configured minimum solder-mask sliver ({configured_minimum_nm} nm) is below "
-            f"the project-authored fabrication minimum ({required_nm} nm); native DRC may allow "
-            "solder-mask webs narrower than the reviewed limit."
-        )
-    return Candidate(
-        rule_id=RULE_ID,
-        subject=f"{board_path}#{_SETTING_PATH}",
-        message=message,
-        evidence=evidence,
-    )
+RULE_ID = _RULE_ID
+SUPPORTED_KICAD_VERSIONS = frozenset(DEFAULT_MINIMUM_NM)
 
 
 def solder_mask_web_minimum_candidates(
@@ -71,7 +31,7 @@ def solder_mask_web_minimum_candidates(
     config: ProjectConfig,
     policy: DesignLintPolicy,
     source_hashes: SourceHashInventory,
-) -> tuple[Candidate, ...]:
+) -> tuple[SolderMaskWebMinimumCandidate, ...]:
     """Review the solder-mask sliver floor only when the project authors one."""
     requirement_map = policy.pcb_solder_mask_web_minimum_map
     if (
@@ -90,19 +50,30 @@ def solder_mask_web_minimum_candidates(
             f"{source.board_path}: could not read KiCad minimum solder-mask sliver: {exc}"
         ) from exc
     effective_minimum_nm = (
-        _DEFAULT_MINIMUM_SOLDER_MASK_SLIVER_NM[config.kicad_version]
+        DEFAULT_MINIMUM_NM[config.kicad_version]
         if configured_minimum_nm is None
         else configured_minimum_nm
     )
     if effective_minimum_nm >= requirement_map.minimum_solder_mask_web_width_nm:
         return ()
+    evidence = SolderMaskWebMinimumEvidence(source, requirement_map)
+    projection = project_solder_mask_web_minimum(evidence)
+    required_nm = requirement_map.minimum_solder_mask_web_width_nm
+    setting = (
+        f"KiCad {config.kicad_version}'s effective default solder-mask sliver minimum"
+        if configured_minimum_nm is None
+        else "KiCad's configured minimum solder-mask sliver"
+    )
     return (
-        _candidate(
-            source.board_path,
-            source.source_sha256,
-            source.kicad_version,
-            requirement_map,
-            configured_minimum_nm,
-            effective_minimum_nm,
+        SolderMaskWebMinimumCandidate(
+            rule_id=projection.rule_id,
+            subject=f"{source.board_path}#{SETTING_PATH}",
+            message=(
+                f"{setting} ({effective_minimum_nm} nm) is below the project-authored "
+                f"fabrication minimum ({required_nm} nm); native DRC may allow "
+                "solder-mask webs narrower than the reviewed limit."
+            ),
+            evidence=projection.evidence,
+            source_evidence=evidence,
         ),
     )
