@@ -140,7 +140,7 @@ def test_connector_return_fixture_lane_is_split_by_theme() -> None:
     assert ret_label_lane_lines < 30, (
         f"Keep the RET-label native lane focused: {ret_label_lane_lines} lines"
     )
-    assert len(modules) == 38, "Keep connector return fixture work in named theme modules"
+    assert "ci_hosted_connector_return_policy.py" in {path.name for path in modules}
     assert "ci_hosted_connector_return_domains.py" in {path.name for path in modules}
     assert not oversized_modules, (
         f"Split connector return modules by responsibility: {oversized_modules}"

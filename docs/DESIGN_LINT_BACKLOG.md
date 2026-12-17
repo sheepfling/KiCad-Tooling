@@ -31599,3 +31599,10 @@ verify the settings on both pinned versions. Filled geometry remains unverified.
 Compare explicit saved smoothing values with authored parts-per-million values.
 Native readers verify the setting on both pinned versions. Filled geometry
 remains unverified.
+
+## LINT-878 — Review mapped signal contacts without board endpoints
+
+A source-matched signal contact with no known fitted board-side endpoint
+requests review. External pass-through and test access can be intentional.
+Unknown or ambiguous peers suppress the prompt. Synthetic and pinned native
+fault/control cases cover the missing endpoint and its connected control.

@@ -11,6 +11,7 @@ from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 
 # These fixture families omit physical board endpoints and supply circuitry.
 _INCOMPLETE_FIXTURE_RULES = (
+    "connector.signal_board_side_endpoint_missing",
     "connector.board_side_endpoint_missing",
     "component.power_input_without_physical_peer",
     "component.power_inputs_without_source_peer",

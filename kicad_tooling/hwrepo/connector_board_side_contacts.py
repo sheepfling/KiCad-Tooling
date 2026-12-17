@@ -20,8 +20,10 @@ from .netlist_pin_assignments import (
 RULE_ID: DesignLintRuleId = "connector.board_side_endpoint_missing"
 
 
-def _unbacked_contacts(
-    observed: NetlistContract, coverage: ConnectorCoverageReport
+def unbacked_connector_contacts(
+    observed: NetlistContract,
+    coverage: ConnectorCoverageReport,
+    roles: tuple[ConnectorPinRole, ...] = ("supply", "return"),
 ) -> tuple[ConnectorMappedPinEvidence, ...]:
     connectors = {
         ref.casefold()
@@ -39,7 +41,6 @@ def _unbacked_contacts(
         for pin in pins
     }
     results: list[ConnectorMappedPinEvidence] = []
-    roles: tuple[ConnectorPinRole, ...] = ("supply", "return")
     for role in roles:
         for contact in source_matched_role_contacts(observed, coverage, role):
             net = contact.nets[0]
@@ -82,7 +83,7 @@ class ConnectorBoardSideEvidence:
     contact: ConnectorMappedPinEvidence
 
     def __post_init__(self) -> None:
-        if self.contact not in _unbacked_contacts(self.observed, self.coverage):
+        if self.contact not in unbacked_connector_contacts(self.observed, self.coverage):
             raise ValueError("Board-side contact evidence must match the current source")
 
 
@@ -142,5 +143,5 @@ def connector_board_side_candidates(
         ConnectorBoardSideCandidate.from_source(
             ConnectorBoardSideEvidence(observed, coverage, contact)
         )
-        for contact in _unbacked_contacts(observed, coverage)
+        for contact in unbacked_connector_contacts(observed, coverage)
     )

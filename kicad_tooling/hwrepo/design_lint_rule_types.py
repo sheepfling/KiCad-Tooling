@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal
 
 DesignLintRuleId = Literal[
+    "connector.signal_board_side_endpoint_missing",
     "connector.board_side_endpoint_missing",
     "connector.repeated_pin_function",
     "connector.mapped_supply_domains_share_net",

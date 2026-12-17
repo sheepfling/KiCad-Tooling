@@ -16,9 +16,7 @@ from kicad_tooling.hwrepo.models import (
     CheckAllSummary,
     CheckEvidence,
     CommandEvidence,
-    DesignLintIgnore,
     DesignLintPolicy,
-    DesignLintRuleOverride,
     ProjectTestContract,
     ValidationSummary,
 )
@@ -26,6 +24,9 @@ from kicad_tooling.hwrepo.native_project_check_models import NativeProjectCheckR
 from kicad_tooling.hwrepo.native_project_validation_models import NativeProjectValidationRequest
 from kicad_tooling.validate import hashes
 from kicad_tooling.verify import verify
+from tests.design_lint_fixtures.connector_verification_policy import (
+    connector_lint_policy as connector_lint_policy,  # noqa: PLC0414
+)
 from tests.verify_cross_interface_netlist import cross_interface_netlist_xml
 from tests.verify_support import create_reference_project, native_summary, runner_environment
 
@@ -366,55 +367,6 @@ def synthetic_connector_validation(
         scenario=scenario,
     )
     return read_model(request.output / "summary.json", ValidationSummary)
-
-
-def connector_lint_policy(*, ignores: tuple[DesignLintIgnore, ...] = ()) -> DesignLintPolicy:
-    """Disable unrelated lint evidence while retaining connector lint coverage."""
-    return DesignLintPolicy(
-        ignores=ignores,
-        rules=(
-            DesignLintRuleOverride(
-                rule_id="pcb.schematic_component_inventory",
-                mode="off",
-                reason="Synthetic connector-verification tests isolate connector review from native PCB inventory",
-            ),
-            DesignLintRuleOverride(
-                rule_id="pcb.schematic_pcb_dnp_mismatch",
-                mode="off",
-                reason="Synthetic connector-verification tests have no native PCB snapshot",
-            ),
-            DesignLintRuleOverride(
-                rule_id="pcb.schematic_pcb_value_mismatch",
-                mode="off",
-                reason="Synthetic connector-verification tests have no native PCB value snapshot",
-            ),
-            DesignLintRuleOverride(
-                rule_id="pcb.schematic_pcb_pad_net_mismatch",
-                mode="off",
-                reason="Synthetic connector-verification tests have no native PCB snapshot",
-            ),
-            DesignLintRuleOverride(
-                rule_id="schematic.duplicate_value_property_conflict",
-                mode="off",
-                reason="Synthetic connector-verification tests isolate connector findings",
-            ),
-            DesignLintRuleOverride(
-                rule_id="schematic.duplicate_footprint_property_conflict",
-                mode="off",
-                reason="Synthetic connector-verification tests isolate connector findings",
-            ),
-            DesignLintRuleOverride(
-                rule_id="schematic.duplicate_datasheet_property_conflict",
-                mode="off",
-                reason="Synthetic connector-verification tests isolate connector findings",
-            ),
-            DesignLintRuleOverride(
-                rule_id="schematic.duplicate_description_property_conflict",
-                mode="off",
-                reason="Synthetic connector-verification tests isolate connector findings",
-            ),
-        ),
-    )
 
 
 def create_connector_lint_project(path: Path) -> Path:

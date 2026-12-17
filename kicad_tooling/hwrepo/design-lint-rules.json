@@ -422,6 +422,42 @@
       "implementation_owner": "kicad_tooling/hwrepo/component_power_singleton.py#power_input_singletons"
     },
     {
+      "rule_id": "connector.signal_board_side_endpoint_missing",
+      "title": "Mapped connector signal lacks a fitted board-side endpoint",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "theme": "connectors",
+      "evidence_adapter": "Native KiCad XML netlist and source-matched project connector interface coverage",
+      "predicate": "A fitted source-matched mapped signal contact has one assigned native net with no fitted non-connector, non-power-symbol pin on that net. Unknown peer identity or ambiguous peer assignment suppresses the prompt.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "External pass-through, test access and connector-only wiring can be intentional. A board endpoint does not establish signal direction, integrity or copper continuity."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_board_side_signal.test_signal_without_board_endpoint_requests_review",
+        "tests.test_connector_board_side_signal_native.test_native_signal_endpoint"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_board_side_signal.test_fitted_signal_endpoint_clears_review",
+        "tests.test_connector_board_side_signal_native.test_native_signal_endpoint"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_connector_board_side_signal.test_unknown_and_stale_peers_do_not_trigger"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_board_side_signal.py#connector_signal_board_side_candidates"
+      ],
+      "implementation_owner": "kicad_tooling/hwrepo/connector_board_side_signal.py#connector_signal_board_side_candidates"
+    },
+    {
       "rule_id": "connector.board_side_endpoint_missing",
       "title": "Mapped connector supply or return lacks a fitted board-side endpoint",
       "status": "active",
@@ -454,9 +490,9 @@
         "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
       ],
       "implementation_refs": [
-        "kicad_tooling/hwrepo/connector_board_side_contacts.py#_unbacked_contacts"
+        "kicad_tooling/hwrepo/connector_board_side_contacts.py#unbacked_connector_contacts"
       ],
-      "implementation_owner": "kicad_tooling/hwrepo/connector_board_side_contacts.py#_unbacked_contacts"
+      "implementation_owner": "kicad_tooling/hwrepo/connector_board_side_contacts.py#unbacked_connector_contacts"
     },
     {
       "rule_id": "connector.repeated_pin_function",

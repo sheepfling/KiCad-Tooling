@@ -15,7 +15,21 @@ def validate_connector_board_side_findings(
     findings: tuple[DesignLintFinding, ...],
 ) -> None:
     """Reject findings that disagree with the retained interface map or native net."""
-    relevant = tuple(finding for finding in findings if finding.rule_id == RULE_ID)
+    for rule_id, roles in (
+        (RULE_ID, frozenset({"supply", "return"})),
+        ("connector.signal_board_side_endpoint_missing", frozenset({"signal"})),
+    ):
+        _validate_board_side_findings(coverage, snapshot, findings, rule_id, roles)
+
+
+def _validate_board_side_findings(
+    coverage: ConnectorCoverageReport | None,
+    snapshot: DesignLintConnectivitySnapshot | None,
+    findings: tuple[DesignLintFinding, ...],
+    rule_id: str,
+    roles: frozenset[str],
+) -> None:
+    relevant = tuple(finding for finding in findings if finding.rule_id == rule_id)
     if not relevant:
         return
     if coverage is None or coverage.status != "COMPLETE" or not coverage.interface_catalog_sha256:
@@ -37,12 +51,12 @@ def validate_connector_board_side_findings(
         contact = contacts.get(pin)
         if (
             contact is None
-            or contact.role not in {"supply", "return"}
+            or contact.role not in roles
             or not contact.voltage_domain
             or contact.unconnected_reason is not None
             or len(contact.nets) != 1
         ):
-            raise ValueError("Connector endpoint finding must match a mapped supply or return")
+            raise ValueError("Connector endpoint finding must match a mapped contact role")
         expected = {
             "contact": (pin,),
             "role": (contact.role,),

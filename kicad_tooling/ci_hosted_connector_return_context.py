@@ -212,6 +212,11 @@ def prepare_connector_return_fixture_context(
             policy = DesignLintPolicy(
                 rules=(
                     DesignLintRuleOverride(
+                        rule_id="connector.signal_board_side_endpoint_missing",
+                        mode="off",
+                        reason="Synthetic connector fixtures omit board-side signal circuitry.",
+                    ),
+                    DesignLintRuleOverride(
                         rule_id="connector.board_side_endpoint_missing",
                         mode="off",
                         reason="This connector fixture omits board-side circuitry.",

@@ -11,6 +11,9 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.a
 
 def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> None:
     expected_cases_by_rule = {
+        "connector.signal_board_side_endpoint_missing": {
+            "tests.test_connector_board_side_signal_native.test_native_signal_endpoint",
+        },
         "connector.board_side_endpoint_missing": {
             "tests.test_connector_board_side_native.test_native_board_side_fault_and_control",
         },

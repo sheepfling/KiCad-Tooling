@@ -19,6 +19,11 @@ def connector_fixture_policy() -> DesignLintPolicy:
                 reason="Synthetic connector fixtures omit decoupling circuitry.",
             ),
             DesignLintRuleOverride(
+                rule_id="connector.signal_board_side_endpoint_missing",
+                mode="off",
+                reason="Synthetic connector fixtures omit board-side signal circuitry.",
+            ),
+            DesignLintRuleOverride(
                 rule_id="connector.board_side_endpoint_missing",
                 mode="off",
                 reason="These synthetic connector fixtures omit board-side circuitry.",
