@@ -25,6 +25,7 @@ class NativeDrcFinding:
     description: str
     excluded: bool
     items: tuple[NativeDrcItem, ...]
+    exclusion_comment: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +76,9 @@ def parse_native_drc(document: JsonValue) -> NativeDrcReport:
             raw_excluded = data.get("excluded", False)
             if not isinstance(raw_excluded, bool):
                 raise TypeError("DRC exclusion must be boolean")
+            comment = data.get("comment")
+            if comment is not None and not isinstance(comment, str):
+                raise TypeError("DRC exclusion comment must be text")
             items: list[NativeDrcItem] = []
             for raw_item in _list(data.get("items", []), "DRC finding items"):
                 item = _object(raw_item, "DRC finding item")
@@ -101,6 +105,7 @@ def parse_native_drc(document: JsonValue) -> NativeDrcReport:
                     description=_text(data.get("description"), "DRC description"),
                     excluded=raw_excluded,
                     items=tuple(items),
+                    exclusion_comment=comment,
                 )
             )
     return NativeDrcReport(

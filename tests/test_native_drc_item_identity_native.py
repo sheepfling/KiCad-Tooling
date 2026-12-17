@@ -1,5 +1,6 @@
 """Calibrate DRC UUID retention against exact native KiCad reports."""
 
+import json
 import os
 import shutil
 from pathlib import Path
@@ -7,6 +8,8 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.contracts import read_kicad_drc_findings
+from kicad_tooling.hwrepo.pcb_drc_exclusion_identity import possible_drc_exclusion_findings
+from kicad_tooling.hwrepo.pcb_drc_project_settings import PcbDrcExclusion
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 
@@ -56,3 +59,45 @@ def test_native_drc_preserves_board_item_uuids(tmp_path: Path, version: str, ima
         "00000000-0000-0000-0000-000000000010",
         "00000000-0000-0000-0000-000000000001",
     }
+
+
+@pytest.mark.parametrize(("version", "image"), tuple(PINNED_NATIVE_KICAD_IMAGES.items()))
+def test_native_saved_exclusion_matches_rule_and_item_identity(
+    tmp_path: Path, version: str, image: str
+) -> None:
+    shutil.copyfile(FIXTURES / "inside.kicad_pcb", tmp_path / "board.kicad_pcb")
+    shutil.copyfile(FIXTURES / "board.kicad_dru", tmp_path / "board.kicad_dru")
+    project = json.loads((FIXTURES / "board.kicad_pro").read_text(encoding="utf-8"))
+    exclusion = PcbDrcExclusion(
+        "copper_edge_clearance|600000000|450000000|"
+        "00000000-0000-0000-0000-000000000010|00000000-0000-0000-0000-000000000001",
+        "synthetic",
+    )
+    project.setdefault("board", {}).setdefault("design_settings", {})["drc_exclusions"] = [
+        [exclusion.marker, exclusion.comment]
+    ]
+    (tmp_path / "board.kicad_pro").write_text(json.dumps(project), encoding="utf-8")
+    report = tmp_path / "report.json"
+    command = execute_kicad_cli(
+        image,
+        (
+            "kicad-cli",
+            "pcb",
+            "drc",
+            "--format",
+            "json",
+            "--severity-all",
+            "--output",
+            str(report),
+            str(tmp_path / "board.kicad_pcb"),
+        ),
+        tmp_path,
+        home_directory="kicad-drc-exclusion-identity",
+    )
+    assert command.error is None, command.model_dump_json(indent=2)
+    assert command.returncode in {0, 5}, command.model_dump_json(indent=2)
+    parsed = read_kicad_drc_findings(report)
+    assert parsed.version == version
+    matches = possible_drc_exclusion_findings(exclusion, parsed.findings)
+    assert len(matches) == 1
+    assert matches[0].exclusion_comment == "synthetic"

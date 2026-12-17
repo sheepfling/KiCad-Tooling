@@ -146,6 +146,11 @@ def drc_finding(
             ),
             "native_category": (finding.category,),
             "native_item_uuids": tuple(item.uuid or "" for item in finding.items),
+            **(
+                {"native_exclusion_comment": (finding.exclusion_comment,)}
+                if finding.excluded and finding.exclusion_comment is not None
+                else {}
+            ),
         },
         markers=tuple(markers),
         unmapped_reason=reason,
