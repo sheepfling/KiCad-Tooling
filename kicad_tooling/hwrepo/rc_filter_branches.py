@@ -6,12 +6,15 @@ from .capacitor_symbols import is_capacitor_symbol
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_references import is_capacitor_reference
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .rc_filter_models import RcFilterRequirement
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import direct_resistors
 
 
 def rc_pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
+    if pin.casefold() in native_open_pins(observed):
+        return ()
     return tuple(
         sorted(
             net

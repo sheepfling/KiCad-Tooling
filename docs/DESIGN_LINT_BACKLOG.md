@@ -31791,3 +31791,9 @@ open and unrelated branches. The check does not infer active-device loading.
 Loaded corner limits compare rational resistance and capacitance bounds
 before rounding to display values. The calculation uses the same finite
 precision constant for twice pi as the RC transfer model.
+
+### RC native open-pin evidence
+
+An explicitly open native pin cannot establish an RC connection even if a
+contradictory net assignment is present. The mapped connection becomes
+incomplete and an open extra capacitor is not counted as a connected branch.
