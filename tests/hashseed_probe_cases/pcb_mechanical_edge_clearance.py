@@ -92,6 +92,7 @@ def mechanical_edge_report(*, fault: bool) -> JsonObject:
                 "--format",
                 "json",
                 "--severity-all",
+                "--exit-code-violations",
                 "--schematic-parity",
                 "--refill-zones",
                 "--output",

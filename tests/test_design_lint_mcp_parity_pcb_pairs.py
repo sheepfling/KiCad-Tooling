@@ -115,7 +115,7 @@ class _DesignLintMcpParityPcbPairsCases(McpParityHarness):
             checks = dict(summary.checks)
             checks["source_scope"] = CheckEvidence(status="PASS", source_hashes=current)
             checks["source_unchanged"] = CheckEvidence(status="PASS", source_hashes=current)
-            checks["drc"] = CheckEvidence(status="PASS", returncode=0)
+            checks["drc"] = CheckEvidence(status="PASS", returncode=0, findings=0)
             artifacts = {
                 **summary.artifacts_sha256,
                 "netlist.xml": digest(native.parent / "netlist.xml"),

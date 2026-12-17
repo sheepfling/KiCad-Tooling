@@ -31918,3 +31918,10 @@ decimal context.
 A stage declared always on cannot also require an upstream power-good
 signal to enable it. Validate this relationship in the authored map before
 using it as evidence. Synthetic controls retain valid always-on predecessors.
+
+### LINT-898 — Align parity and hash-seed DRC fixtures
+
+The synthetic differential-pair parity and mechanical-edge hash-seed
+fixtures now record the finding count and violation exit-code option required
+by source-bound DRC validation. Both focused probes pass with the stricter
+receipt contract.
