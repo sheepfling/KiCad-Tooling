@@ -32103,3 +32103,8 @@ native resistors. Missing and extra references require review.
 
 Synthetic passing and failing individual tolerance bounds produce matching
 electrical reports and exit status on both interfaces.
+
+### LINT-930 — Replay individual tolerance failures
+
+Retained release evidence rejects a falsified pass for an individually
+reviewed parallel fuse bypass.
