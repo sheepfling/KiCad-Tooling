@@ -31757,3 +31757,12 @@ collinear or tightly grouped marks even when pairwise distance checks pass.
 The project supplies the area threshold and identities. Footprint centers do
 not establish optical fiducial quality, panel geometry, or assembly approval.
 Synthetic controls and the pinned native PCB lane exercise the boundary.
+
+### Divider driving and acquisition tolerance coverage
+
+Driving-resistance and single-pole acquisition requirements now require both
+reviewed resistor tolerance bounds. Missing bounds previously fell back to
+nominal resistance, which could understate the worst-case result. The
+serialized coverage model also rejects results without both tolerance bounds.
+Projects using these optional checks must supply the reviewed bounds before
+loading the contract. Synthetic controls cover both settings.

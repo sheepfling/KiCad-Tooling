@@ -124,6 +124,12 @@ class SignalDividerCoverageEntry(StrictModel):
             )
         if set(self.maximum_tolerance_percent) != set(self.tolerance_basis):
             raise ValueError("Signal-divider tolerance bounds must have matching source bases")
+        if (self.driving_resistance is not None or self.acquisition_budget is not None) and (
+            len(self.maximum_tolerance_percent) != 2
+        ):
+            raise ValueError(
+                "Driving resistance and acquisition evidence require both resistor tolerances"
+            )
         if (
             self.driving_resistance is None
             and self.calculated_driving_resistance_maximum_ohms is not None
@@ -244,6 +250,13 @@ class SignalDividerRequirement(StrictModel):
             )
         if self.acquisition_budget is not None and self.source_resistance is None:
             raise ValueError("Acquisition budget requires an explicit source resistance bound")
+        if (self.driving_resistance is not None or self.acquisition_budget is not None) and (
+            self.upper_resistor.maximum_tolerance_percent is None
+            or self.lower_resistor.maximum_tolerance_percent is None
+        ):
+            raise ValueError(
+                "Driving resistance and acquisition require both resistor tolerance bounds"
+            )
         if self.driving_resistance is not None and self.source_resistance is None:
             raise ValueError("Driving resistance requires an explicit source resistance bound")
         if not self.receiver_pin.casefold().startswith(f"{self.receiver_reference}.".casefold()):

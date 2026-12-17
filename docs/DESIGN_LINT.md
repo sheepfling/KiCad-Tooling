@@ -4318,14 +4318,16 @@ is the open circuit voltage. Reactive impedance and transients are outside
 this model.
 
 An optional `driving_resistance` object supplies `maximum_ohms` and a
-reviewed `basis`. It requires explicit source resistance bounds. The check
+reviewed `basis`. It requires explicit source resistance bounds and both
+resistor tolerance bounds. The check
 compares the maximum parallel resistance of the lower resistor and the sum
 of the source and upper resistor, including authored resistor tolerances.
 This is a DC resistance limit, not a sampling or settling simulation.
 
 An optional `acquisition_budget` supplies maximum sampling capacitance in pF,
 maximum switch resistance in ohms, required time constants, available time in
-ns, and a reviewed basis. It requires source resistance bounds. The checker
+ns, and a reviewed basis. It requires source resistance and both resistor
+tolerance bounds. The checker
 compares `(Rthevenin + Rswitch) * Csample * k` with the available time.
 A recognized fitted two pin capacitor touching the tap makes the estimate
 incomplete. This single pole estimate excludes charge kickback and amplifier

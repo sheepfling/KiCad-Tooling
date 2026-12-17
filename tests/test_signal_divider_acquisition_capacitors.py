@@ -29,7 +29,7 @@ pytestmark = [
 def test_input_capacitor_requires_a_separate_acquisition_model(
     dnp: bool, mapped: bool, expected: str
 ) -> None:
-    mapping = signal_divider_map()
+    mapping = signal_divider_map(tolerance_percents=(1, 1))
     (divider,) = mapping.dividers
     if mapped:
         divider = divider.model_copy(
