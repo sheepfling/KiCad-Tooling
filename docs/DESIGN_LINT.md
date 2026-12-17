@@ -11067,3 +11067,7 @@ Individual bypass resistor records may also declare `allowable_voltage_v` and
 reviewed resistance intervals for independent series branches. Shared
 networks use the full terminal voltage. Partial voltage coverage requires
 review when any voltage allowance is supplied. These checks exclude transients.
+
+Stress-screen details include each computed DC upper bound and its reviewed
+allowance. Unresolved bounds and missing allowances are shown explicitly.
+These values are calculated bounds, not measured stress.

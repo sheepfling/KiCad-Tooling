@@ -32161,3 +32161,8 @@ stress. Shared junctions retain the full terminal voltage bound.
 
 Pinned KiCad 10.0.0 and 10.0.5 exports exercise reviewed working-voltage
 and power limits against synthetic fault and control topologies.
+
+### LINT-941 — Report resistor stress evidence
+
+Include individual calculated DC bounds and reviewed allowances in the
+shared screen detail, including unresolved and missing values.

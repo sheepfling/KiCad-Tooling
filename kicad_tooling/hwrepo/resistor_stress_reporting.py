@@ -1,0 +1,30 @@
+"""Readable evidence for reviewed resistor stress bounds."""
+
+from fractions import Fraction
+
+from .resistor_tolerance_models import ResistorTolerance
+
+
+def resistor_stress_summary(
+    bounds: tuple[tuple[str, Fraction | None, bool], ...],
+    tolerances: tuple[ResistorTolerance, ...],
+    *,
+    quantity: str,
+) -> str:
+    """Show computed bounds and reviewed allowances without implying measured stress."""
+    if quantity not in ("voltage", "power"):
+        raise ValueError("Unknown resistor stress quantity")
+    reviewed = {item.reference.casefold(): item for item in tolerances}
+    rows: list[str] = []
+    for reference, upper, _ in bounds:
+        item = reviewed.get(reference.casefold())
+        if quantity == "voltage":
+            allowance = item.allowable_voltage_v if item is not None else None
+            unit = "V"
+        else:
+            allowance = item.allowable_power_w if item is not None else None
+            unit = "W"
+        bound_text = f"{float(upper):g} {unit}" if upper is not None else "unresolved"
+        limit_text = f"{allowance:g} {unit}" if allowance is not None else "missing"
+        rows.append(f"{reference} upper {bound_text}, allowance {limit_text}")
+    return f"DC {quantity} bounds [{'; '.join(rows)}]" if rows else ""

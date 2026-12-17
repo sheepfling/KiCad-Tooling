@@ -19,6 +19,7 @@ from .resistor_search_limits import (
     ResistorSearchBudget,
     ResistorSearchLimitExceeded,
 )
+from .resistor_stress_reporting import resistor_stress_summary
 from .resistor_tolerance import minimum_network_resistance
 from .resistor_tolerance_models import ResistorTolerance
 
@@ -161,6 +162,7 @@ def parallel_chain_result(
         return "NOT_RUN", "Resistor stress allowances require a terminal voltage bound"
     if maximum_terminal_voltage_v is not None and (observed is None or nets is None):
         return "NOT_RUN", "Resistor power bounds require native terminal assignments"
+    stress_details: list[str] = []
     if maximum_terminal_voltage_v is not None and observed is not None and nets is not None:
         references = frozenset(ref for branch in result.branches for ref in branch)
         if any(item.allowable_voltage_v is not None for item in tolerances):
@@ -172,12 +174,17 @@ def parallel_chain_result(
                 nets,
                 result.branches if not result.shared_junctions else (),
             )
+            stress_details.append(
+                resistor_stress_summary(voltage_bounds, tolerances, quantity="voltage")
+            )
             voltage_uncertain = tuple(ref for ref, _, within in voltage_bounds if not within)
             if voltage_uncertain:
                 return (
                     "NOT_RUN",
                     detail
-                    + f"; resistor voltage bounds need review: {', '.join(voltage_uncertain)}",
+                    + f"; resistor voltage bounds need review: {', '.join(voltage_uncertain)}"
+                    + "; "
+                    + "; ".join(stress_details),
                 )
         if any(item.allowable_power_w is not None for item in tolerances) or not any(
             item.allowable_voltage_v is not None for item in tolerances
@@ -190,13 +197,18 @@ def parallel_chain_result(
                 nets,
                 result.branches if not result.shared_junctions else (),
             )
+            stress_details.append(resistor_stress_summary(bounds, tolerances, quantity="power"))
             uncertain = tuple(ref for ref, _, within in bounds if not within)
             if uncertain:
                 return (
                     "NOT_RUN",
                     detail
-                    + f"; conservative resistor power bounds need review: {', '.join(uncertain)}",
+                    + f"; conservative resistor power bounds need review: {', '.join(uncertain)}"
+                    + "; "
+                    + "; ".join(stress_details),
                 )
+    if stress_details:
+        detail += "; " + "; ".join(stress_details)
     if result.unresolved:
         return "NOT_RUN", detail + f"; unresolved: {', '.join(result.unresolved)}"
     return "PASS", detail
