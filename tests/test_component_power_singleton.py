@@ -45,6 +45,13 @@ def test_fitted_peer_clears_review():
     assert power_input_singletons(power_singleton_netlist(("R1.1",))) == ()
 
 
+def test_explicit_open_input_or_peer_cannot_establish_physical_connectivity():
+    observed = power_singleton_netlist(("R1.1",))
+    for pin in ("U1.1", "R1.1"):
+        contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+        assert power_input_singletons(contradictory) == ()
+
+
 def test_dnp_unknown_and_ambiguous_peers():
     observed = power_singleton_netlist(("R1.1",))
     dnp = observed.model_copy(update={"dnp_components": ("R1",)})

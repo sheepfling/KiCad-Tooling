@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from .connector_identity import connector_candidate_references
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = "component.power_input_without_physical_peer"
 
@@ -37,6 +37,7 @@ def power_input_singletons(
     }
     components = {ref.casefold() for ref in observed.components}
     assignments = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
     found: list[PowerInputSingleton] = []
     for pin, electrical_type in sorted(observed.pin_electrical_types.items()):
         reference = pin.rpartition(".")[0].casefold()
@@ -50,6 +51,7 @@ def power_input_singletons(
             or symbol is None
             or symbol.casefold().startswith("power:")
             or key not in inventory
+            or key in open_pins
             or len(nets) != 1
         ):
             continue
@@ -66,6 +68,7 @@ def power_input_singletons(
                 peer_ref not in components
                 or peer_symbol is None
                 or peer.casefold() not in inventory
+                or peer.casefold() in open_pins
                 or len(assignments.get(peer.casefold(), ())) != 1
             ):
                 uncertain = True

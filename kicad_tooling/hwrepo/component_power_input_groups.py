@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from .connector_identity import connector_candidate_references
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = "component.power_inputs_without_source_peer"
 
@@ -36,6 +36,7 @@ def power_input_only_nets(
     }
     types = {pin.casefold(): kind.casefold() for pin, kind in observed.pin_electrical_types.items()}
     assignments = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
     found: list[PowerInputOnlyNet] = []
     for net, pins in sorted(observed.nets.items()):
         inputs: list[str] = []
@@ -52,6 +53,7 @@ def power_input_only_nets(
                 or ref in connectors
                 or symbol is None
                 or key not in inventory
+                or key in open_pins
                 or len(assignments.get(key, ())) != 1
                 or types.get(key) != "power_in"
             ):

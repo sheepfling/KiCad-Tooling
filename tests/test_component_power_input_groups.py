@@ -49,6 +49,12 @@ def test_fitted_source_or_passive_peer_is_quiet():
     assert power_input_only_nets(source) == ()
 
 
+def test_explicit_open_input_cannot_establish_a_power_group():
+    observed = power_input_group_netlist()
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": ("U1.1",)}})
+    assert power_input_only_nets(contradictory) == ()
+
+
 def test_dnp_peer_does_not_clear_and_unknown_peer_suppresses():
     observed = power_input_group_netlist("R1.1")
     dnp = observed.model_copy(update={"dnp_components": ("R1",)})

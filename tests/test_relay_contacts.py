@@ -42,6 +42,12 @@ def test_separate_contacts_are_quiet():
     assert relay_contact_joins(relay_contact_netlist(bypass=False)) == ()
 
 
+@pytest.mark.parametrize("pin", ("K1.11", "K1.14"))
+def test_explicit_open_contact_cannot_establish_a_bypass(pin):
+    observed = relay_contact_netlist().model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert relay_contact_joins(observed) == ()
+
+
 def test_throws_without_common_do_not_trigger():
     observed = relay_contact_netlist(bypass=False)
     changed = observed.model_copy(update={"nets": {"C": ("K1.11",), "T": ("K1.12", "K1.14")}})

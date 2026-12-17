@@ -31248,3 +31248,10 @@ BJT, MOSFET, diode, and polarized-capacitor rail-order reviews exclude
 terminals explicitly reported open. Retained terminal evidence also rejects
 a newly contradictory native source. Synthetic controls cover each role and
 an unrelated open pin.
+
+## LINT-822 — Exclude open power peers and relay contacts
+
+Power-input singleton and group reviews require noncontradictory native
+assignments. An explicitly open physical peer cannot clear a singleton.
+Relay bypass review requires connected common and throw contacts. Synthetic
+controls cover contradictory inputs and peers.
