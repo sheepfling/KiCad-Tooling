@@ -272,12 +272,16 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
 
         contract_path = self.island / "tests/contract.json"
         contract = read_model(contract_path, ProjectTestContract)
+        sequence_data = synthetic_power_sequence_map().model_dump()
+        sequence_data["stages"][0]["power_good"].update(
+            native_function="P3", native_electrical_type="passive"
+        )
         write_model(
             contract_path,
             contract.model_copy(
                 update={
                     "design_lint": _synthetic_power_policy(
-                        power_sequence_map=synthetic_power_sequence_map()
+                        power_sequence_map=PowerSequenceMap.model_validate(sequence_data)
                     )
                 }
             ),

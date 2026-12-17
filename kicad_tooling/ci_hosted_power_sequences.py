@@ -139,6 +139,8 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
                     footprint="Synthetic:SOT23-5",
                     net="GOOD_A",
                     part_id="SYNTH-REG-A",
+                    native_function="PG",
+                    native_electrical_type="passive",
                 ),
                 enable=PowerSequenceEndpointRequirement(
                     reference="U1",
@@ -168,6 +170,8 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
                     footprint="Synthetic:SOT23-5",
                     net="GOOD_A",
                     part_id="SYNTH-REG-B",
+                    native_function="EN",
+                    native_electrical_type="passive",
                 ),
                 enable_control="netlist",
                 basis="Synthetic downstream regulator source page 5",
