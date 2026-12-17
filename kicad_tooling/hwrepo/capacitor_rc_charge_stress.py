@@ -20,10 +20,25 @@ def rc_charge_stress_checks(
     power = delta**2 / exact_measure(charge.minimum_series_resistance_ohm)
     energy = exact_measure(charge.maximum_capacitance_f) * delta**2 / 2
     checks: list[ElectricalCheck] = []
-    for name, value, limit, unit, basis in (
+    limits = [
         ("rc-charge-peak-power", power, stress.allowable_peak_power_w, "W", stress.power_basis),
         ("rc-charge-energy", energy, stress.allowable_pulse_energy_j, "J", stress.energy_basis),
+    ]
+    if (
+        stress.minimum_repetition_period_s is not None
+        and stress.allowable_average_power_w is not None
+        and stress.average_power_basis is not None
     ):
+        limits.append(
+            (
+                "rc-charge-average-power",
+                energy / exact_measure(stress.minimum_repetition_period_s),
+                stress.allowable_average_power_w,
+                "W",
+                f"{stress.average_power_basis}; repetition: {stress.repetition_basis}",
+            )
+        )
+    for name, value, limit, unit, basis in limits:
         if not evidence_matches:
             checks.append(
                 ElectricalCheck(

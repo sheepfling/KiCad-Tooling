@@ -156,3 +156,37 @@ def test_charge_source_matches_cli_and_mcp(parity):
             )
 
     asyncio.run(run())
+
+
+def test_repeated_charge_power_matches_cli_and_mcp(parity):
+    from tests.test_capacitor_rc_charge_path import charge_path_netlist, charge_resistor
+    from tests.test_capacitor_rc_charge_stress import charge_stress
+
+    async def run():
+        parity.configured()
+        for allowance, expected in ((0.036, "PASS"), (0.0359, "FAIL")):
+            spec = requirement()
+            stress = charge_stress().model_copy(
+                update={
+                    "minimum_repetition_period_s": 2,
+                    "allowable_average_power_w": allowance,
+                    "repetition_basis": "Synthetic period",
+                    "average_power_basis": "Synthetic allowance",
+                }
+            )
+            charge = charge_envelope().model_copy(
+                update={"resistor": charge_resistor(), "stress": stress}
+            )
+            entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+            parity.install_netlist_contract(
+                charge_path_netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"charge-average-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/rc-charge-average-power")).status
+                == expected
+            )
+
+    asyncio.run(run())

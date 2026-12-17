@@ -30672,3 +30672,9 @@ Optionally verify the mapped resistor's source-side net against an exact
 fitted source endpoint using the existing power-path endpoint checks.
 Missing or changed endpoints suppress dependent comparisons. Synthetic
 faults, replay and CLI/MCP parity cover the path decision.
+
+## LINT-729 — Bound repeated capacitor charging power
+
+Compare full-charge resistor energy divided by the reviewed minimum
+repetition period with an authored average-power allowance. Synthetic
+boundaries, replay and CLI/MCP parity cover the optional comparison.

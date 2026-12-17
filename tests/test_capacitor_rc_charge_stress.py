@@ -61,3 +61,30 @@ def test_charge_stress_requires_mapped_resistor():
     data = charge_envelope().model_dump()
     with pytest.raises(ValidationError):
         type(charge_envelope()).model_validate({**data, "stress": charge_stress().model_dump()})
+
+
+@pytest.mark.parametrize(("allowance", "expected"), [(0.036, "PASS"), (0.0359, "FAIL")])
+def test_repeated_charge_power(allowance, expected):
+    spec = requirement()
+    stress = charge_stress().model_copy(
+        update={
+            "minimum_repetition_period_s": 2,
+            "allowable_average_power_w": allowance,
+            "repetition_basis": "Synthetic minimum period",
+            "average_power_basis": "Synthetic average allowance",
+        }
+    )
+    charge = charge_envelope().model_copy(update={"resistor": charge_resistor(), "stress": stress})
+    entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+    checks = component_voltage_rating_checks(
+        spec.model_copy(update={"requirements": (entry,)}), charge_path_netlist()
+    )
+    check = next(c for c in checks if c.id.endswith("/rc-charge-average-power"))
+    assert check.status == expected
+    assert check.observed == pytest.approx(0.036)
+
+
+def test_repetition_requires_all_limits():
+    stress = charge_stress()
+    with pytest.raises(ValidationError):
+        type(stress).model_validate({**stress.model_dump(), "minimum_repetition_period_s": 2})

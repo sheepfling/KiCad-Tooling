@@ -8859,6 +8859,9 @@ Optional `stress` requires a mapped resistor and compares initial power
 allowances. ΔV is the maximum source voltage minus the minimum initial
 voltage. These bounds assume an ideal unloaded RC path charged to the
 source voltage. Pulse shape and thermal derating require separate review.
+An optional minimum repetition period and average-power allowance compare
+full-charge energy per period with the reviewed average limit. Both values
+require supporting bases.
 The optional `discharge_time` compares the ideal passive RC duration
 Cmax Rmax ln(Vinitial / Vtarget) with an authored maximum time. Both voltage
 thresholds must be positive and descending. Provide the effective capacitance,
