@@ -1,0 +1,57 @@
+"""Ambiguous repeated drill output must not silently collapse to a match."""
+
+from pathlib import Path
+
+import pytest
+
+from kicad_tooling.hwrepo.release_fabrication_drill_review import review_plated_drill_locations
+
+pytestmark = [pytest.mark.release_lint, pytest.mark.pcb_lint]
+
+FIXTURES = Path(__file__).parent / "fixtures/fabrication-drill-review"
+
+
+@pytest.mark.parametrize("separate_file", [False, True])
+def test_duplicate_plated_hits_are_unsupported(tmp_path: Path, separate_file: bool) -> None:
+    original = FIXTURES / "board-PTH.drl"
+    text = original.read_text(encoding="ascii")
+    repeated = tmp_path / "duplicate-PTH.drl"
+    repeated.write_text(
+        text if separate_file else text.replace("X10.0Y-5.0\n", "X10.0Y-5.0\nX10.0Y-5.0\n"),
+        encoding="ascii",
+    )
+    files = (original, repeated) if separate_file else (repeated,)
+    result = review_plated_drill_locations(
+        FIXTURES / "board.d356",
+        files,
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+    assert result.status == "REVIEW"
+    assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
+    assert "repeats" in result.findings[0].message
+
+
+def test_distinct_drill_files_remain_supported() -> None:
+    result = review_plated_drill_locations(
+        FIXTURES / "board.d356",
+        (FIXTURES / "board-PTH.drl", FIXTURES / "board-NPTH.drl"),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+    assert result.status == "MATCHED"
+
+
+def test_plated_and_unplated_hits_cannot_share_a_location(tmp_path: Path) -> None:
+    npth = tmp_path / "overlap-NPTH.drl"
+    text = (FIXTURES / "board-NPTH.drl").read_text(encoding="ascii")
+    npth.write_text(text.replace("X30.0Y-20.0", "X10.0Y-5.0"), encoding="ascii")
+    result = review_plated_drill_locations(
+        FIXTURES / "board.d356",
+        (FIXTURES / "board-PTH.drl", npth),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+    assert result.status == "REVIEW"
+    assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
+    assert "Plated and unplated" in result.findings[0].message

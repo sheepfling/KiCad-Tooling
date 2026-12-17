@@ -31654,3 +31654,11 @@ Supply and return endpoint findings now retain the same canonical native peer
 list as signal findings. Saved reports compare that list with the connectivity
 snapshot when available. Older saved endpoint findings without peer evidence
 require regeneration before validation.
+
+### Duplicate fabrication drill evidence
+
+The fabrication drill comparison now rejects repeated hits within or across
+files, including coincident plated and unplated hits. Previously identical
+hits could collapse into one location and appear matched. Synthetic controls
+cover distinct files and ambiguous repetitions. This is an output-evidence
+integrity check and does not validate the manufactured board.

@@ -100,6 +100,8 @@ def review_plated_drill_locations(
                 _parse_excellon_drills(file.path, content=file.content),
                 file.name,
             )
+        if plated_drill_hits.keys() & unplated_drill_hits.keys():
+            raise ValueError("Plated and unplated drill files repeat a location")
     except OSError as exc:
         return _unsupported(
             kicad_version,
@@ -359,8 +361,8 @@ def _parse_excellon_drills(
         y_nm = _millimeters_to_nm(Decimal(match.group("y")))
         point = (x_nm, y_nm)
         previous_hit = hits.get(point)
-        if previous_hit is not None and previous_hit != active_tool:
-            raise ValueError(f"Drill file {path.name} gives one location conflicting tool sizes")
+        if previous_hit is not None:
+            raise ValueError(f"Drill file {path.name} repeats a drill location")
         hits[point] = active_tool
     return hits
 
@@ -432,8 +434,8 @@ def _merge_drill_hits(
 ) -> None:
     for point, tool in incoming.items():
         previous = destination.get(point)
-        if previous is not None and previous != tool:
-            raise ValueError(f"Drill file {file_name} conflicts with another tool at one location")
+        if previous is not None:
+            raise ValueError(f"Drill file {file_name} repeats a location from another file")
         destination[point] = tool
 
 
