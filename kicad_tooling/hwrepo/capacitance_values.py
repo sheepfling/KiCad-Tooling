@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import re
 from decimal import (
-    ROUND_HALF_EVEN,
-    Context,
     Decimal,
     DecimalException,
     InvalidOperation,
     localcontext,
 )
 from types import MappingProxyType
+
+from .decimal_calculation import calculation_context
 
 _CAPACITANCE_VALUE = re.compile(
     r"^\s*(?P<number>(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))\s*"
@@ -46,11 +46,7 @@ def parse_capacitance_pf(value: str) -> Decimal | None:
     if not number.is_finite() or number <= 0:
         return None
     try:
-        with localcontext(
-            Context(
-                prec=140, rounding=ROUND_HALF_EVEN, Emin=-999999, Emax=999999, clamp=0, traps=[]
-            )
-        ):
+        with localcontext(calculation_context(140)):
             return number * _PICO_FARADS_PER_UNIT[match.group("unit").casefold()]
     except DecimalException:
         return None

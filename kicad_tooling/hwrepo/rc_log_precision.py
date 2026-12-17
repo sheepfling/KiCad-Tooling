@@ -1,6 +1,8 @@
 """Precision for RC voltage-ratio logarithms across disparate magnitudes."""
 
-from decimal import ROUND_HALF_EVEN, Context, Decimal
+from decimal import Context, Decimal
+
+from .decimal_calculation import calculation_context
 
 
 def rc_log_precision(*voltages: Decimal) -> int:
@@ -11,11 +13,4 @@ def rc_log_precision(*voltages: Decimal) -> int:
 
 def rc_calculation_context(*voltages: Decimal) -> Context:
     """Use a deterministic context independent of caller rounding and traps."""
-    return Context(
-        prec=rc_log_precision(*voltages),
-        rounding=ROUND_HALF_EVEN,
-        Emin=-999999,
-        Emax=999999,
-        clamp=0,
-        traps=[],
-    )
+    return calculation_context(rc_log_precision(*voltages))

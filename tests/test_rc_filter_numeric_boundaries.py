@@ -43,3 +43,18 @@ def test_nominal_corner_compares_before_display_rounding(upper: float, expected:
     assert any(f.rule_id == "filter.rc_corner_mismatch" for f in report.findings) == (
         expected == "OUT_OF_RANGE"
     )
+
+
+def test_rc_filter_calculation_ignores_caller_decimal_settings() -> None:
+    from decimal import ROUND_UP, Inexact, localcontext
+
+    from kicad_tooling.hwrepo.rc_filters import scan_rc_filter_map
+
+    mapping = rc_filter_map()
+    observed = rc_filter_netlist()
+    expected = scan_rc_filter_map(mapping, observed, "a" * 64)
+    with localcontext() as context:
+        context.prec = 3
+        context.rounding = ROUND_UP
+        context.traps[Inexact] = True
+        assert scan_rc_filter_map(mapping, observed, "a" * 64) == expected

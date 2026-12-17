@@ -8,6 +8,7 @@ from fractions import Fraction
 
 from .capacitance_values import parse_capacitance_pf
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
+from .decimal_calculation import calculation_context
 from .netlist_contract_models import ComponentContract, NetlistContract
 from .rc_capacitor_voltage import evaluate_rc_capacitor_voltage
 from .rc_filter_branches import rc_pin_nets, unlisted_rc_components
@@ -162,8 +163,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     gain_maximum: float | None = None
     if exact_resistance is not None and capacitance is not None and not structural_issues:
         try:
-            with localcontext() as context:
-                context.prec = 50
+            with localcontext(calculation_context(50)):
                 corner = Decimal(1) / (_TAU * exact_resistance * capacitance * Decimal("1e-12"))
             as_float = float(corner)
             if math.isfinite(as_float) and as_float > 0:
@@ -173,8 +173,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
                     requirement.resistor_tolerance_percent is not None
                     and requirement.capacitor_tolerance_percent is not None
                 ):
-                    with localcontext() as context:
-                        context.prec = 50
+                    with localcontext(calculation_context(50)):
                         rt = Decimal(str(requirement.resistor_tolerance_percent)) / 100
                         ct = Decimal(str(requirement.capacitor_tolerance_percent)) / 100
                         low = corner / ((1 + rt) * (1 + ct))
@@ -248,8 +247,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     ):
         term = requirement.terminations
         try:
-            with localcontext() as context:
-                context.prec = 50
+            with localcontext(calculation_context(50)):
                 rt = Decimal(str(requirement.resistor_tolerance_percent or 0)) / 100
                 ct = Decimal(str(requirement.capacitor_tolerance_percent or 0)) / 100
                 r, c = exact_resistance, capacitance * Decimal("1e-12")

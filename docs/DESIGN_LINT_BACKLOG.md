@@ -31966,3 +31966,10 @@ of caller rounding and traps. Synthetic tests exercise modified decimal settings
 Reviewed capacitance retention factors now combine under a fixed decimal
 context. A synthetic regression verifies the same product when caller
 precision, rounding and traps differ.
+
+### LINT-906 — Share deterministic decimal contexts
+
+Centralize explicit rounding, exponent limits and traps for native resistor
+and capacitor parsing, RC filter calculations, charge/discharge timing and
+IC decoupling retention. The RC filter regression checks caller-context
+independence alongside the focused parser and retention tests.
