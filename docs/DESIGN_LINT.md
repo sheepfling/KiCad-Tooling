@@ -10684,3 +10684,6 @@ Optional `fuse_interrupting.bypass` screens fitted Device:R chains across
 the mapped fuse using a reviewed maximum resistance and up to three parts.
 A finding requires review of the parallel path. Other component types,
 copper paths and paths beyond the declared bounds require separate review.
+
+A rated fuse must span distinct declared nets. A same-net fuse contract is
+rejected before interruption or bypass comparisons are performed.

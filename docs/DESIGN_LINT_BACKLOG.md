@@ -30719,3 +30719,9 @@ Synthetic controls, replay and CLI/MCP parity cover the comparison.
 Review fitted Device:R chains across a mapped fuse within an authored
 resistance and part-count bound. Synthetic direct, chained, DNP and
 identity controls, replay and CLI/MCP parity cover the screen.
+
+## LINT-736 — Reject collapsed rated-fuse contracts
+
+Require distinct native net names for a fuse with an interrupting rating.
+This prevents an authored same-net fuse from passing a bounded bypass search
+without a meaningful path. Synthetic contract controls cover the invariant.

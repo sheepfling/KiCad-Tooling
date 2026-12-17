@@ -191,8 +191,11 @@ class ComponentPowerRatingRequirement(StrictModel):
             raise ValueError("Component power-rating pins must belong to the declared reference")
         if len({pin.casefold() for pin in self.pins}) != 2:
             raise ValueError("Component power-rating pins must be unique")
-        if self.fuse_interrupting is not None and self.expected_symbol != "Device:Fuse":
-            raise ValueError("Fuse interrupting rating requires the Device:Fuse symbol")
+        if self.fuse_interrupting is not None:
+            if self.expected_symbol != "Device:Fuse":
+                raise ValueError("Fuse interrupting rating requires the Device:Fuse symbol")
+            if self.nets[0] == self.nets[1]:
+                raise ValueError("A rated fuse must span distinct native nets")
         if self.derated_allowable_power_w > self.rated_power_w:
             raise ValueError("Derated allowable power cannot exceed the source-rated power")
         return self
