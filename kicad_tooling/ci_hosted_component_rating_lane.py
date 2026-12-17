@@ -75,6 +75,11 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
             ),
             (
                 "for run in first repeat; do kicad-cli sch export netlist "
+                '--format kicadxml --output "/output/charge-bypass-open.${run}.netlist.xml" '
+                '"/fixtures/charge-bypass-open.kicad_sch"; done\n'
+            ),
+            (
+                "for run in first repeat; do kicad-cli sch export netlist "
                 '--format kicadxml --output "/output/bypass.${run}.netlist.xml" '
                 '"/fixtures/fuse-bypass.kicad_sch"; done\n'
             ),
@@ -230,6 +235,7 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
     verify_component_voltage_rating_fixture(context, log)
     verify_capacitor_series(context, log)
     verify_charge_bypass(context, log)
+    verify_charge_bypass(context, log, open_terminal=True)
     verify_discharge_bypass(context, log)
     verify_component_power_rating_fixture(context, log)
     verify_connector_contact_rating_fixture(context, log)

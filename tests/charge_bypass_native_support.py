@@ -11,8 +11,7 @@ def assert_charge_bypass_events(
         for event in events
         if event["stage"].startswith("capacitor-charge-bypass-fixture/")
     }
-    assert len(results) == 2
-    hashes = set()
+    assert len(results) == 3
     for case, bypass, duration in (
         ("control", "PASS", "PASS"),
         ("fault", "FAIL", "NOT_APPLICABLE"),
@@ -23,8 +22,19 @@ def assert_charge_bypass_events(
         assert row["charge_time_status"] == duration
         assert row["kicad_version"] == version
         assert row["image"] == image
-        hashes.add(row["normalized_netlist_sha256"])
-    assert len(hashes) == 1
+    assert (
+        results["capacitor-charge-bypass-fixture/control"]["normalized_netlist_sha256"]
+        == results["capacitor-charge-bypass-fixture/fault"]["normalized_netlist_sha256"]
+    )
+    row = results["capacitor-charge-bypass-fixture/open"]
+    assert row["status"] == "PASS"
+    assert row["bypass_status"] == "NOT_RUN"
+    assert row["charge_time_status"] == "NOT_APPLICABLE"
+    assert row["kicad_version"] == version
+    assert row["image"] == image
+    assert (
+        row["fixture_sha256"] == "9fec3c53b7234595df2af19e4c962c3ea4f20b1a2fbe266bd1bcffa3b4a0d5e6"
+    )
 
 
 def assert_discharge_bypass_events(

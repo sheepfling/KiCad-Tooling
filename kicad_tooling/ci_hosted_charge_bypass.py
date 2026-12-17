@@ -14,14 +14,23 @@ from .hwrepo.evidence import digest
 from .hwrepo.native_report_parsing import read_netlist
 
 
-def verify_charge_bypass(context: ComponentRatingFixtureContext, log: HostedLog) -> None:
-    fixture = context.fixture_root / "charge-bypass.kicad_sch"
-    expected_hash = "c0259bf711fc445e008e7d7c2f1084360e67e20ef9a6187a3e4e3d5e2e9bb012"
+def verify_charge_bypass(
+    context: ComponentRatingFixtureContext, log: HostedLog, *, open_terminal: bool = False
+) -> None:
+    name = "charge-bypass-open" if open_terminal else "charge-bypass"
+    fixture = context.fixture_root / f"{name}.kicad_sch"
+    expected_hash = (
+        "9fec3c53b7234595df2af19e4c962c3ea4f20b1a2fbe266bd1bcffa3b4a0d5e6"
+        if open_terminal
+        else "c0259bf711fc445e008e7d7c2f1084360e67e20ef9a6187a3e4e3d5e2e9bb012"
+    )
     if digest(fixture) != expected_hash:
         raise ValueError("Charge bypass fixture differs from reviewed source")
-    first = read_netlist(context.output / "charge-bypass.first.netlist.xml")
-    if first != read_netlist(context.output / "charge-bypass.repeat.netlist.xml"):
+    first = read_netlist(context.output / f"{name}.first.netlist.xml")
+    if first != read_netlist(context.output / f"{name}.repeat.netlist.xml"):
         raise ValueError("Charge bypass native exports differ")
+    if open_terminal and first.unconnected_nets.get("unconnected-(R2-Pad2)") != ("R2.2",):
+        raise ValueError("Native open-terminal representation changed")
     import hashlib
     import json
 
@@ -30,7 +39,12 @@ def verify_charge_bypass(context: ComponentRatingFixtureContext, log: HostedLog)
             first.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), ensure_ascii=False
         ).encode()
     ).hexdigest()
-    for case, maximum, expected in (("control", 0.1, "PASS"), ("fault", 0.2, "FAIL")):
+    cases = (
+        (("open", 0.2, "NOT_RUN"),)
+        if open_terminal
+        else (("control", 0.1, "PASS"), ("fault", 0.2, "FAIL"))
+    )
+    for case, maximum, expected in cases:
         charge = CapacitorRcCharge(
             minimum_source_voltage_v=10,
             maximum_source_voltage_v=12,
