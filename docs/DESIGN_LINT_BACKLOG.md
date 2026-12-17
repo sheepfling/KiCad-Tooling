@@ -31491,3 +31491,9 @@ net. Synthetic controls preserve intentional bonding and named-rail ownership.
 Reconcile all six mapped role-sharing findings with retained connector coverage,
 catalog identity and available native connectivity snapshots. Synthetic controls
 reject altered roles, nets, catalog hashes and duplicate findings.
+
+## LINT-862 — Validate retained mapped signal findings
+
+Reconcile mapped signal sharing and split findings with retained contact maps,
+catalog identity and native pin assignments. Synthetic controls reject altered
+roles, references, nets and duplicate findings.
