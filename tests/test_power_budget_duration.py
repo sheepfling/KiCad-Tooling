@@ -1,0 +1,55 @@
+"""Only current excess contributes to the startup duration envelope."""
+
+import pytest
+
+from kicad_tooling.hwrepo.electrical import power_budget_checks
+from kicad_tooling.hwrepo.electrical_simulation_models import PowerAnalysis, PowerLoad, PowerRail
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint, pytest.mark.evidence_lint]
+
+
+def _analysis(rail):
+    return PowerAnalysis.model_construct(rails=(rail,), startup=(), steady_state=())
+
+
+def test_steady_load_duration_does_not_extend_peak():
+    rail = PowerRail(
+        id="rail",
+        basis="Synthetic rail",
+        voltage_v=5,
+        continuous_limit_a=2,
+        peak_limit_a=5,
+        peak_duration_limit_s=0.01,
+        loads=(
+            PowerLoad(
+                id="pulse", basis="Synthetic pulse", steady_a=0.5, startup_a=3, startup_s=0.005
+            ),
+            PowerLoad(
+                id="steady", basis="Synthetic steady load", steady_a=1, startup_a=1, startup_s=2
+            ),
+        ),
+    )
+    results = power_budget_checks(_analysis(rail))
+    duration = next(check for check in results if check.id.endswith("startup-duration"))
+    assert duration.status == "PASS"
+    assert duration.observed == 0.005
+
+
+def test_longer_excess_still_fails_duration():
+    rail = PowerRail(
+        id="rail",
+        basis="Synthetic rail",
+        voltage_v=5,
+        continuous_limit_a=1,
+        peak_limit_a=5,
+        peak_duration_limit_s=0.01,
+        loads=(
+            PowerLoad(
+                id="pulse", basis="Synthetic pulse", steady_a=0.5, startup_a=3, startup_s=0.02
+            ),
+        ),
+    )
+    results = power_budget_checks(_analysis(rail))
+    assert (
+        next(check for check in results if check.id.endswith("startup-duration")).status == "FAIL"
+    )

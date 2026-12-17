@@ -379,7 +379,10 @@ def power_budget_checks(
         steady = sum(load.steady_a for load in rail.loads)
         # A load cannot contribute less than its steady demand to a worst-case startup budget.
         peak = sum(max(load.startup_a, load.steady_a) for load in rail.loads)
-        duration = max(load.startup_s for load in rail.loads)
+        duration = max(
+            (load.startup_s for load in rail.loads if load.startup_a > load.steady_a),
+            default=0.0,
+        )
         for name, value, limit, unit in (
             ("steady-current", steady, rail.continuous_limit_a, "A"),
             ("startup-current", peak, rail.peak_limit_a, "A"),

@@ -30827,3 +30827,9 @@ domains and case-insensitive pin identities.
 Reject a load whose declared startup current exceeds steady current while
 its startup duration is zero. Preserve zero-duration controls without
 current excess. A missing time bound cannot establish peak-duration margin.
+
+## LINT-754 — Bound startup duration by excess loads
+
+Exclude loads without startup current excess from the conservative peak
+duration envelope. Synthetic controls retain the longest excess duration
+and reject a duration beyond the rail limit.
