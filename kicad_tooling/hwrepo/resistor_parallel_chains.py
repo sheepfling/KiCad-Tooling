@@ -4,10 +4,13 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
 from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
+from .resistor_network_equivalent import resistor_network_equivalent
+from .resistor_paths import resistance_decimal_ohms
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,6 +19,7 @@ class ParallelChains:
     branches: tuple[tuple[str, ...], ...]
     unresolved: tuple[str, ...]
     shared_junctions: tuple[str, ...]
+    network_unresolved: bool = False
 
 
 def parallel_resistor_chains(
@@ -26,9 +30,8 @@ def parallel_resistor_chains(
 ) -> ParallelChains:
     """Combine only branches with disjoint internal nets and components.
 
-    A shared junction can create overlapping paths. Such paths cannot be
-    combined as independent resistors. Unknown or incomplete branches remain
-    unresolved even when the known branches have a calculable equivalent.
+    Shared junctions are solved as a bounded resistor network. Unknown or
+    incomplete branches remain unresolved even when known edges can be solved.
     """
     assignments = netlist_pin_net_assignments(observed)
     paths = resistor_chain_paths(observed, nets, maximum_parts, None, excluded_references=excluded)
@@ -58,14 +61,39 @@ def parallel_resistor_chains(
         branches.append(path.references)
         resistances.append(path.resistance)
     equivalent = None
-    if resistances and not shared:
+    network_unresolved = False
+    if shared:
+        edges: dict[str, tuple[str, str, Fraction]] = {}
+        for path in paths:
+            if path.resistance is None:
+                continue
+            for ref in path.references:
+                first = assignments[f"{ref}.1".casefold()][0]
+                second = assignments[f"{ref}.2".casefold()][0]
+                # The path total cannot provide individual edge values.
+                edges[ref.casefold()] = (first, second, Fraction(0))
+        components = casefolded_unique_index(observed.components)
+        for ref, (first, second, _) in tuple(edges.items()):
+            value = resistance_decimal_ohms(components[ref].value)
+            if value is None:
+                network_unresolved = True
+                break
+            edges[ref] = (first, second, Fraction(value))
+        if not network_unresolved:
+            equivalent = resistor_network_equivalent(tuple(edges.values()), nets)
+            network_unresolved = equivalent is None
+    elif resistances:
         equivalent = (
             Fraction(0)
             if 0 in resistances
             else 1 / sum((1 / value for value in resistances), start=Fraction(0))
         )
     return ParallelChains(
-        equivalent, tuple(branches), tuple(sorted(unresolved)), tuple(sorted(shared))
+        equivalent,
+        tuple(branches),
+        tuple(sorted(unresolved)),
+        tuple(sorted(shared)),
+        network_unresolved,
     )
 
 
@@ -73,7 +101,7 @@ def parallel_chain_result(
     result: ParallelChains, threshold: float
 ) -> tuple[Literal["PASS", "FAIL", "NOT_RUN"], str]:
     """Describe a bounded screen without claiming a shared network equivalent."""
-    if result.shared_junctions:
+    if result.network_unresolved:
         return (
             "NOT_RUN",
             f"Shared resistor junctions require network review: {', '.join(result.shared_junctions)}",

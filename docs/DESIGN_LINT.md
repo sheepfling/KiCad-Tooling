@@ -11021,7 +11021,8 @@ with `maximum_parts=2` or `3`. Power-path contracts use
 enabled review and part bound. Direct-only mode must be disabled.
 
 The screen combines exact nominal resistance for independent fitted resistor
-branches between the mapped nets. Shared internal junctions or components
-require network review. Unknown values and incomplete native evidence cannot
-establish a pass. The bound applies to each branch and does not establish
+branches between the mapped nets. Shared junctions are evaluated using
+exact nodal analysis of the bounded known edges, with a limit of 64 nodes.
+Networks outside that bound require review. Unknown values and incomplete
+native evidence cannot establish a pass. The bound applies to each branch and does not establish
 behavior of other component types, tolerances, or the complete circuit.

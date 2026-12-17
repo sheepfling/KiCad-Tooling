@@ -51,9 +51,9 @@ def test_shared_junction_cannot_double_count_paths() -> None:
         }
     )
     result = parallel_resistor_chains(observed, ("A", "B"), 2, frozenset())
-    assert result.resistance is None
+    assert result.resistance == Fraction(4, 5)
     assert "X" in result.shared_junctions
-    assert parallel_chain_result(result, 1)[0] == "NOT_RUN"
+    assert parallel_chain_result(result, 1)[0] == "FAIL"
 
 
 def test_unknown_branch_cannot_establish_pass() -> None:

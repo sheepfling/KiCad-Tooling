@@ -32060,3 +32060,9 @@ evidence unresolved. Synthetic tests cover both malformed native exports.
 
 A failed synthetic parallel fuse screen cannot be relabeled as passing in
 retained release evidence.
+
+### LINT-922 — Solve shared bounded resistor junctions
+
+Shared junctions use exact nodal analysis of verified bounded resistor edges.
+Zero-ohm edges collapse nodes, and oversized or unsolvable networks require
+review. Synthetic bridge and disconnected controls cover the calculation.
