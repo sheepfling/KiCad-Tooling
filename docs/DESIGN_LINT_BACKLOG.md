@@ -433,7 +433,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 380 rules are implemented with synthetic regression coverage.
+The following 381 rules are implemented with synthetic regression coverage.
 
 - `pcb.zone_hatch_thickness_below_minimum`
 - `pcb.zone_hatch_gap_below_minimum`
@@ -461,7 +461,7 @@ The following 380 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 380 active rules.
+The catalog currently contains 381 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -812,6 +812,7 @@ skipped under prerelease policy.
 - `pcb.copper_hole_clearance_minimum_underconfigured`
 - `pcb.hole_to_hole_clearance_minimum_underconfigured`
 - `pcb.silkscreen_clearance_minimum_underconfigured`
+- `pcb.paste_margin_outside_range`
 - `pcb.paste_ratio_outside_range`
 - `pcb.mask_expansion_outside_range`
 - `pcb.solder_mask_web_minimum_underconfigured`
@@ -4753,7 +4754,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 380 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 381 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -32330,3 +32331,7 @@ Compare signed board-wide mask expansion with a project-authored range. Native K
 ### LINT-970 — Review solder-paste aperture ratios
 
 Compare reviewed signed ratio bounds with the board and effective pad/footprint overrides. Native controls verify inheritance and explicit zero. Absolute paste margins and aperture geometry remain separate.
+
+### LINT-971 — Review absolute solder-paste margins
+
+Compare signed board and effective local absolute margins with an authored range. Native controls verify precedence and zero overrides. Ratio and aperture geometry remain separate.

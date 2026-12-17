@@ -16041,6 +16041,47 @@
       ]
     },
     {
+      "rule_id": "pcb.paste_margin_outside_range",
+      "title": "Absolute solder-paste margin is outside the reviewed range",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_paste_margin_review.py#paste_margin_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored signed margin range and source-hashed KiCad board, footprint and pad paste margins in nanometers",
+      "predicate": "Compare the board absolute paste margin and effective explicit pad or footprint overrides with inclusive authored bounds. Pad overrides take precedence including zero. Use the audited zero board default on supported versions.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 native board reader"
+      ],
+      "limitations": [
+        "Absolute margin is one component of aperture sizing. Paste ratio and pad geometry also affect the final opening.",
+        "The check does not establish stencil performance or manufactured aperture dimensions."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_paste_margin.test_paste_margin_range_and_source_binding",
+        "tests.test_pcb_paste_margin.test_paste_margin_pad_finding_is_scoped",
+        "tests.test_pcb_paste_margin_native.test_native_paste_margin",
+        "tests.test_design_lint_mcp_parity_pcb_paste_margin.test_authored_paste_margin_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_paste_margin.test_paste_margin_override_precedence",
+        "tests.test_pcb_paste_margin.test_invalid_range_and_missing_policy"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_paste_margin.test_unrelated_fields_preserve_margin"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_PASTE_MARGIN_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_paste_margin_review.py#paste_margin_candidates",
+        "kicad_tooling/hwrepo/pcb_paste_margin_source.py#paste_margin_settings",
+        "kicad_tooling/hwrepo/pcb_paste_margin_models.py#PcbPasteMarginMap",
+        "kicad_tooling/hwrepo/design_lint_pcb_paste_margin_evidence.py#project_paste_margin"
+      ]
+    },
+    {
       "rule_id": "pcb.paste_ratio_outside_range",
       "title": "Solder-paste aperture ratio is outside the reviewed range",
       "theme": "pcb",

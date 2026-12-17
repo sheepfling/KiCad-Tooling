@@ -1037,7 +1037,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 380 active rules.
+The catalog currently contains 381 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -11172,3 +11172,7 @@ Set `design_lint.pcb_mask_expansion_map` to a reviewed signed range, for example
 ## Review solder-paste ratios
 
 Set `design_lint.pcb_paste_ratio_map` to a reviewed range in parts per million, for example `{"basis":"Synthetic stencil review","minimum_ratio_ppm":-50000,"maximum_ratio_ppm":0}`. Board and effective pad overrides are checked. A ratio of -50000 means -0.05 in KiCad. Absolute margins and aperture geometry also affect the final opening.
+
+## Review absolute solder-paste margins
+
+Set `design_lint.pcb_paste_margin_map` to a reviewed signed range, for example `{"basis":"Synthetic stencil review","minimum_margin_nm":-50000,"maximum_margin_nm":0}`. The check covers board and effective local absolute margins. Paste ratio and pad shape also affect aperture dimensions.
