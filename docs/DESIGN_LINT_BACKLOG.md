@@ -31841,3 +31841,9 @@ Retained native DRC constraints marked covered must have matching bounds and
 a named rule, with no ignored severity or unresolved issue. Explicit error
 severity remains an optional project policy. JSON validation rejects
 contradictory records before they can be credited as covered.
+
+### LINT-886 — Validate native DRC clause structure
+
+Nested expressions in version, bounds, severity, layer, and condition clauses
+cannot establish the corresponding direct declaration. Synthetic controls
+exercise malformed bounds and severity alongside the existing rule checks.

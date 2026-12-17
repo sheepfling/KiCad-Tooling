@@ -138,7 +138,9 @@ def _native_named_rules(source: str) -> tuple[_NativeNamedRule, ...]:
     if not source.strip():
         return ()
     nodes = _children(source, 0, len(source))
-    versions = [_atoms(source, node) for node in nodes if _atoms(source, node)[:1] == ("version",)]
+    versions = [
+        _leaf_atoms(source, node) for node in nodes if _atoms(source, node)[:1] == ("version",)
+    ]
     if len(versions) != 1 or versions[0] != ("version", "1"):
         raise ValueError("Expected one version 1 root atom in the native DRC rules file")
     rules: list[_NativeNamedRule] = []
@@ -172,6 +174,13 @@ def _length_nm(value: str) -> int:
     return int(result)
 
 
+def _leaf_atoms(source: str, span: _Span) -> tuple[str, ...]:
+    """Read a clause only when it contains no nested expressions."""
+    if _children(source, span.start + 1, span.end - 1):
+        return ()
+    return _atoms(source, span)
+
+
 def _parse_constraint(
     source: str,
     rule_name: str,
@@ -198,7 +207,7 @@ def _parse_constraint(
         values = _atoms(source, child)
         if not values or values[0] == "opt":
             continue
-        if values[0] not in {"min", "max"} or len(values) != 2:
+        if values[0] not in {"min", "max"} or len(values) != 2 or not _leaf_atoms(source, child):
             issue = f"Unsupported bound expression in rule {rule_name!r}"
             continue
         if values[0] in fields:
@@ -251,7 +260,7 @@ def native_constraints(source: str) -> tuple[NativeRuleConstraint, ...]:
     for rule in _native_named_rules(source):
         children = rule.children
         conditions = [node for node in children if _atoms(source, node)[:1] == ("condition",)]
-        condition_atoms = _atoms(source, conditions[0]) if len(conditions) == 1 else ()
+        condition_atoms = _leaf_atoms(source, conditions[0]) if len(conditions) == 1 else ()
         condition = condition_atoms[1] if len(condition_atoms) == 2 else ""
         severity_clauses = [node for node in children if _atoms(source, node)[:1] == ("severity",)]
         severity: str | None = None
@@ -259,7 +268,7 @@ def native_constraints(source: str) -> tuple[NativeRuleConstraint, ...]:
         if len(severity_clauses) > 1:
             severity_issue = "Native rule has multiple severity clauses."
         elif severity_clauses:
-            severity_atoms = _atoms(source, severity_clauses[0])
+            severity_atoms = _leaf_atoms(source, severity_clauses[0])
             if len(severity_atoms) != 2 or severity_atoms[1] not in {
                 "error",
                 "warning",
@@ -278,7 +287,7 @@ def native_constraints(source: str) -> tuple[NativeRuleConstraint, ...]:
         if len(layer_clauses) > 1:
             layer_issue = "Native rule has multiple layer clauses."
         elif layer_clauses:
-            layer_atoms = _atoms(source, layer_clauses[0])
+            layer_atoms = _leaf_atoms(source, layer_clauses[0])
             if len(layer_atoms) == 2 and layer_atoms[1]:
                 layer = layer_atoms[1]
             else:
@@ -316,7 +325,7 @@ def native_rules_with_severity(
         return ()
     result: list[NativeDrcRuleWithSeverity] = []
     for rule in _native_named_rules(source):
-        if any(_atoms(source, child) == ("severity", severity) for child in rule.children):
+        if any(_leaf_atoms(source, child) == ("severity", severity) for child in rule.children):
             result.append(
                 NativeDrcRuleWithSeverity(
                     name=rule.name,
@@ -348,7 +357,7 @@ def native_rules_with_conflicting_severities(
     result: list[NativeDrcRuleWithConflictingSeverities] = []
     for rule in _native_named_rules(source):
         clauses = [
-            _atoms(source, child)
+            _leaf_atoms(source, child)
             for child in rule.children
             if _atoms(source, child)[:1] == ("severity",)
         ]
@@ -395,7 +404,7 @@ def native_rule_declarations(source: str) -> tuple[NativeDrcRuleDeclaration, ...
         ]
         condition: str | None = None
         if len(conditions) == 1:
-            atoms = _atoms(source, conditions[0])
+            atoms = _leaf_atoms(source, conditions[0])
             if len(atoms) == 2:
                 condition = atoms[1]
         constraint_count = sum(
