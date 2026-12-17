@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal
 
 DimensionFailure = Literal[
+    "VIA_INVALID_ANNULAR_GEOMETRY",
     "VIA_DIAMETER_BELOW_MINIMUM",
     "VIA_DRILL_BELOW_MINIMUM",
     "VIA_ANNULAR_RING_BELOW_MINIMUM",
@@ -20,6 +21,8 @@ def thermal_via_dimension_failure(
     minimum_annular_ring_um: int | None,
 ) -> DimensionFailure | None:
     """Compare nominal dimensions with inclusive authored limits."""
+    if diameter_nm is not None and drill_nm is not None and drill_nm >= diameter_nm:
+        return "VIA_INVALID_ANNULAR_GEOMETRY"
     if minimum_diameter_um is not None:
         if diameter_nm is None:
             raise ValueError("Thermal-via diameter evidence is required")

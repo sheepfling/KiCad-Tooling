@@ -300,3 +300,23 @@ def test_thermal_quadrants_exclude_axes_and_validate_saved_centers() -> None:
         type(control).model_validate({**control.model_dump(), "occupied_quadrants": ("++",)})
     with pytest.raises(ValidationError):
         type(req).model_validate({**req.model_dump(), "minimum_occupied_quadrants": 5})
+
+
+@pytest.mark.parametrize("drill_nm", [600_000, 600_001])
+def test_invalid_via_annulus_cannot_count_without_optional_limits(drill_nm: int) -> None:
+    observed = snapshot()
+    req = requirement(minimum=2)
+    bad_via = observed.vias[0].model_copy(update={"drill_nm": drill_nm})
+    invalid = observed.model_copy(update={"vias": (bad_via, *observed.vias[1:])})
+    nets = {("u1", "1"): "PGND"}
+    fault = evaluate_pcb_thermal_via_requirement(req, invalid, nets)
+    assert fault.status == "INCOMPLETE"
+    assert fault.connected_via_count == 1
+    assert any(via.disposition == "VIA_INVALID_ANNULAR_GEOMETRY" for via in fault.vias)
+    assert evaluate_pcb_thermal_via_requirement(req, observed, nets).status == "COMPLETE"
+    data = fault.model_dump()
+    vias = list(data["vias"])
+    index = next(i for i, via in enumerate(vias) if via["id"] == bad_via.id)
+    vias[index].update({"counted": True, "disposition": "COUNTED"})
+    with pytest.raises(ValidationError, match="dimension"):
+        type(fault).model_validate({**data, "vias": tuple(vias)})

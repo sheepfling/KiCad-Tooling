@@ -143,6 +143,7 @@ class PcbThermalViaObservation(StrictModel):
         "WRONG_NET",
         "NOT_THROUGH",
         "WRONG_LAYER_SPAN",
+        "VIA_INVALID_ANNULAR_GEOMETRY",
         "VIA_DIAMETER_BELOW_MINIMUM",
         "VIA_DRILL_BELOW_MINIMUM",
         "VIA_ANNULAR_RING_BELOW_MINIMUM",

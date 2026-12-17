@@ -16682,6 +16682,7 @@
         "Missing, ambiguous, DNP, wrong-net, wrong-footprint, stack-mismatched, stale, or unsupported native evidence remains incomplete or blocked; it is never treated as a clean pass."
       ],
       "fault_fixtures": [
+        "tests.test_pcb_thermal_shared_area.test_invalid_via_annulus_cannot_count_without_optional_limits",
         "tests.test_pcb_thermal_shared_area.test_thermal_quadrants_exclude_axes_and_validate_saved_centers",
         "tests.test_pcb_thermal_shared_area.test_thermal_map_requires_exact_component_pad_identities",
         "tests.test_pcb_thermal_via_map_consistency.test_shared_thermal_peer_must_agree_with_decoupling_net",
