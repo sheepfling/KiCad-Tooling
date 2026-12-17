@@ -31178,3 +31178,11 @@ warnings. Ignore removes the wire finding and Warning downgrades it.
 Review ignored or downgraded `unresolved_variable` on the pinned versions.
 Native synthetic controls compare an unresolved schematic text variable at
 Error, Warning and Ignore. A resolved variable requires separate context.
+
+## LINT-812 — Review hierarchical label severity changes
+
+Review ignored or downgraded `hier_label_mismatch` settings on the pinned
+versions. A synthetic root and child sheet compare mismatched labels with
+a matching control. Native runs repeat each case and compare only the
+hierarchical mismatch diagnostics. Other dangling diagnostics remain active.
+[Synthetic sheet controls](../tests/fixtures/design_lint/erc-hier-label/README.md)
