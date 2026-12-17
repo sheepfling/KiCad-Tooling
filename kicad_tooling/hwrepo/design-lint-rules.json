@@ -16679,7 +16679,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Project-authored exact component, footprint, pad, net, copper stack, search radius, and minimum connected through-via count compared with a source-bound KiCad native PCB connectivity snapshot",
-      "predicate": "For each project-authored thermal-pad requirement, require exactly one fitted native PCB pad and one schematic-netlist assignment with the exact reference, footprint, net, and copper stack. Count only native-connected through-via instances whose layer span crosses the first and last authored copper layers and whose center is within the authored radius of the native pad center. When direct plane area and shared peers are both required, count only shared islands that independently meet the authored area minimum. When explicitly requested, require a single common qualifying island for all mapped peers on each layer. An optional quadrant minimum counts distinct occupied open board-axis quadrants around the pad center. An optional authored drill depth and maximum aspect ratio screen nominal depth divided by native drill diameter. Emit a review candidate when either source disagrees with the requirement, evidence is incomplete, or fewer connected vias meet the authored minimum.",
+      "predicate": "For each project-authored thermal-pad requirement, require exactly one fitted native PCB pad and one schematic-netlist assignment with the exact reference, footprint, net, and copper stack. Count only native-connected through-via instances whose layer span crosses the first and last authored copper layers and whose center is within the authored radius of the native pad center. When direct plane area and shared peers are both required, count only shared islands that independently meet the authored area minimum. When explicitly requested, require a single common qualifying island for all mapped peers on each layer. An optional nearest-via limit requires a counted center within the authored distance. An optional quadrant minimum counts distinct occupied open board-axis quadrants around the pad center. An optional authored drill depth and maximum aspect ratio screen nominal depth divided by native drill diameter. Emit a review candidate when either source disagrees with the requirement, evidence is incomplete, or fewer connected vias meet the authored minimum.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned native PCB connectivity snapshots; the configured exact patch version, image, board digest, probe digest, and netlist digest are checked"
       ],
@@ -16690,6 +16690,8 @@
         "Missing, ambiguous, DNP, wrong-net, wrong-footprint, stack-mismatched, stale, or unsupported native evidence remains incomplete or blocked; it is never treated as a clean pass."
       ],
       "fault_fixtures": [
+        "tests.test_pcb_thermal_via_nearest.test_nearest_thermal_via_limit_includes_exact_boundary",
+        "tests.test_pcb_thermal_via_nearest.test_nearest_distance_uses_only_counted_vias_and_exact_squared_geometry",
         "tests.test_pcb_thermal_via_aspect.test_thermal_via_aspect_includes_exact_boundary",
         "tests.test_pcb_thermal_shared_area.test_invalid_via_annulus_cannot_count_without_optional_limits",
         "tests.test_pcb_thermal_shared_area.test_thermal_quadrants_exclude_axes_and_validate_saved_centers",
@@ -16711,6 +16713,7 @@
         "tests.test_pcb_thermal_via_direct_plane.test_thermal_via_direct_plane_requires_matching_filled_island_on_each_layer"
       ],
       "valid_control_fixtures": [
+        "tests.test_pcb_thermal_via_nearest.test_nearest_thermal_via_limit_includes_exact_boundary",
         "tests.test_pcb_thermal_via_coverage.test_exact_radius_boundary_and_authored_minimum_are_a_valid_control",
         "tests.test_pcb_thermal_via_coverage.test_unsupported_source_and_disabled_modes_are_explicit",
         "tests.test_pcb_thermal_via_coverage.test_map_requires_unique_exact_pads_and_consistent_component_references",

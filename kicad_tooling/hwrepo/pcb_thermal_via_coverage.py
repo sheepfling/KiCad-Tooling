@@ -27,6 +27,7 @@ from .pcb_thermal_via_records import (
 )
 from .pcb_thermal_via_shared_plane import common_thermal_plane_layers, shared_plane_peers
 from .pcb_thermal_via_spread import (
+    nearest_via_center_distance_squared,
     occupied_via_quadrants,
     via_center_centroid_offset_squared,
     via_center_hull_area_twice_nm2,
@@ -301,6 +302,20 @@ def evaluate_pcb_thermal_via_requirement(
                 f"{requirement.pad} counted via centers do not meet the authored "
                 f"{requirement.minimum_via_spread_um2} um² spread area limit."
             )
+    nearest_distance = None
+    if requirement.maximum_nearest_via_distance_um is not None:
+        if pad_position is not None:
+            nearest_distance = nearest_via_center_distance_squared(
+                tuple(item.position_nm for item in observations if item.counted), pad_position
+            )
+        if (
+            nearest_distance is None
+            or nearest_distance > (requirement.maximum_nearest_via_distance_um * 1000) ** 2
+        ):
+            issues.append(
+                f"{requirement.pad} has no counted via within the authored "
+                f"{requirement.maximum_nearest_via_distance_um} um center distance."
+            )
     centroid_offset = None
     if requirement.maximum_via_centroid_offset_um is not None:
         if pad_position is not None:
@@ -358,6 +373,8 @@ def evaluate_pcb_thermal_via_requirement(
         minimum_occupied_quadrants=requirement.minimum_occupied_quadrants,
         occupied_quadrants=quadrants,
         via_spread_area_twice_nm2=spread_area,
+        maximum_nearest_via_distance_um=requirement.maximum_nearest_via_distance_um,
+        nearest_via_distance_squared_nm2=nearest_distance,
         maximum_via_centroid_offset_um=requirement.maximum_via_centroid_offset_um,
         via_centroid_offset_squared=centroid_offset,
         required_direct_plane_layers=requirement.required_direct_plane_layers,

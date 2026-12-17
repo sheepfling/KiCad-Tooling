@@ -31698,3 +31698,12 @@ interpretation of already read coordinates.
 
 Excellon file-function and format declarations must be unique and occur in the
 header. Late or repeated metadata cannot establish a matched drill review.
+
+### Thermal-via nearest-center distance
+
+The optional `maximum_nearest_via_distance_um` requirement screens for a
+central gap among counted connected vias. A centered centroid alone can pass
+with all vias far from the pad center. The inclusive comparison uses squared
+integer distances and retains the nearest distance in the report. Synthetic
+fault/control cases and the pinned native PCB lane cover the boundary. This
+is a project-authored placement screen and does not establish thermal adequacy.

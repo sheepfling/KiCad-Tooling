@@ -57,3 +57,10 @@ def occupied_via_quadrants(
             }
         )
     )
+
+
+def nearest_via_center_distance_squared(
+    points: tuple[tuple[int, int], ...], center: tuple[int, int]
+) -> int | None:
+    """Return the exact squared distance to the nearest counted center."""
+    return min(((x - center[0]) ** 2 + (y - center[1]) ** 2 for x, y in points), default=None)

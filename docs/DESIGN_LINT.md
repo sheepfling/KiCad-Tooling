@@ -27,6 +27,9 @@ and drill diameter. These limits do not establish fabrication tolerances.
 Set `minimum_via_spread_um2` to require a minimum convex-hull area of the
 counted via centers. Collinear centers have zero area. A hull can cover empty
 space and does not establish uniform distribution or heat flow.
+Set `maximum_nearest_via_distance_um` to require at least one counted via
+within the inclusive center-to-center distance from the pad. This can detect
+a central gap even when the via centroid is centered.
 Set `maximum_via_centroid_offset_um` to bound the distance between the pad
 center and the mean of distinct counted via centers. The comparison uses exact
 integer arithmetic and includes the limit. This measure does not weight vias by

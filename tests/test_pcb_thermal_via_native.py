@@ -306,6 +306,24 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
                 )
                 assert plane_report.status == status
         if case == "control":
+            for limit, status in ((500, "COMPLETE"), (499, "INCOMPLETE")):
+                nearest_map = authored.model_copy(
+                    update={
+                        "requirements": (
+                            authored.requirements[0].model_copy(
+                                update={"maximum_nearest_via_distance_um": limit}
+                            ),
+                        ),
+                    }
+                )
+                nearest_report = pcb_thermal_via_coverage(
+                    nearest_map,
+                    evidence=evidence,
+                    netlist_sha256=report.netlist_sha256,
+                    netlist=netlist,
+                    mode="review",
+                )
+                assert nearest_report.status == status
             for limit, status in ((1250, "COMPLETE"), (1249, "INCOMPLETE")):
                 centroid_map = authored.model_copy(
                     update={
