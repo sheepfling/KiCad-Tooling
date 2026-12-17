@@ -55,3 +55,19 @@ def test_plated_and_unplated_hits_cannot_share_a_location(tmp_path: Path) -> Non
     assert result.status == "REVIEW"
     assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
     assert "Plated and unplated" in result.findings[0].message
+
+
+@pytest.mark.parametrize("command", ["M00", "G92", "FMAT,3", "M71"])
+def test_unknown_excellon_commands_cannot_silently_match(tmp_path: Path, command: str) -> None:
+    original = (FIXTURES / "board-PTH.drl").read_text(encoding="ascii")
+    drill = tmp_path / "unknown-command.drl"
+    drill.write_text(original.replace("T1\n", f"T1\n{command}\n"), encoding="ascii")
+    result = review_plated_drill_locations(
+        FIXTURES / "board.d356",
+        (drill, FIXTURES / "board-NPTH.drl"),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+    assert result.status == "REVIEW"
+    assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
+    assert "unsupported command" in result.findings[0].message

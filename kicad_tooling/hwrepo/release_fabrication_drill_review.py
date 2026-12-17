@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
-from decimal import Decimal, InvalidOperation
+from decimal import InvalidOperation
 from pathlib import Path
 from typing import Literal
 
@@ -12,13 +11,11 @@ from .fabrication_evidence_capture import (
     CapturedFabricationInputs,
     capture_fabrication_inputs,
 )
+from .release_excellon import excellon_file_kind, parse_excellon_drills
 from .release_fabrication_models import FabricationDrillFinding, FabricationDrillReview
 from .release_ipcd356 import parse_ipcd356
 
 SUPPORTED_KICAD_VERSIONS = frozenset({"10.0.0", "10.0.5"})
-_EXCELLON_HIT = re.compile(
-    r"^X(?P<x>[+-]?(?:\d+(?:\.\d*)?|\.\d+))Y(?P<y>[+-]?(?:\d+(?:\.\d*)?|\.\d+))$"
-)
 _TOLERANCE_NM = 5_000
 _D356_DIAMETER_QUANTUM_NM = 2_540
 _D356_DIAMETER_ROUNDING_NM = _D356_DIAMETER_QUANTUM_NM // 2
@@ -63,7 +60,7 @@ def review_plated_drill_locations(
             captured.d356.path, content=captured.d356.content
         )
         classified_files = tuple(
-            (file, _drill_file_kind(file.path, content=file.content)) for file in captured.drills
+            (file, excellon_file_kind(file.path, content=file.content)) for file in captured.drills
         )
         unknown_files = tuple(file for file, kind in classified_files if kind is None)
         if unknown_files:
@@ -90,14 +87,14 @@ def review_plated_drill_locations(
         for file in plated_files:
             _merge_drill_hits(
                 plated_drill_hits,
-                _parse_excellon_drills(file.path, content=file.content),
+                parse_excellon_drills(file.path, content=file.content),
                 file.name,
             )
         unplated_drill_hits: dict[_Point, _ExcellonTool] = {}
         for file in unplated_files:
             _merge_drill_hits(
                 unplated_drill_hits,
-                _parse_excellon_drills(file.path, content=file.content),
+                parse_excellon_drills(file.path, content=file.content),
                 file.name,
             )
         if plated_drill_hits.keys() & unplated_drill_hits.keys():
@@ -251,30 +248,6 @@ def _parse_d356_drill_locations(
     return plated_points, unplated_points
 
 
-def _drill_file_kind(
-    path: Path, *, content: bytes | None = None
-) -> Literal["plated", "unplated"] | None:
-    try:
-        raw_content = path.read_bytes() if content is None else content
-        lines = raw_content.decode("ascii").splitlines()
-    except UnicodeError as exc:
-        raise ValueError(f"Drill file {path.name} is not ASCII text") from exc
-    file_functions = tuple(line for line in lines if "TF.FileFunction," in line)
-    if not file_functions:
-        return None
-    if len(file_functions) != 1:
-        raise ValueError(f"Drill file {path.name} has multiple file-function declarations")
-    fields = tuple(
-        field.strip()
-        for field in file_functions[0].split("TF.FileFunction,", maxsplit=1)[1].split(",")
-    )
-    if fields[0] == "Plated" and fields[-1] == "PTH":
-        return "plated"
-    if fields[0] == "NonPlated" and fields[-1] == "NPTH":
-        return "unplated"
-    return None
-
-
 def _record_d356_diameter(
     locations: dict[_Point, int], point: _Point, diameter_nm: int, line_number: int
 ) -> None:
@@ -284,103 +257,6 @@ def _record_d356_diameter(
             f"IPC-D-356 drill records at line {line_number} give one location conflicting sizes"
         )
     locations[point] = diameter_nm
-
-
-def _parse_excellon_drills(
-    path: Path, *, content: bytes | None = None
-) -> dict[_Point, _ExcellonTool]:
-    raw_content = path.read_bytes() if content is None else content
-    try:
-        lines = raw_content.decode("ascii").splitlines()
-    except UnicodeError as exc:
-        raise ValueError(f"Drill file {path.name} is not ASCII text") from exc
-    format_header = next((line for line in lines if "FORMAT=" in line), "")
-    if (
-        not lines
-        or lines[0] != "M48"
-        or "METRIC" not in lines
-        or "G90" not in lines
-        or "%" not in lines
-        or "M30" not in lines
-        or not all(token in format_header for token in ("absolute", "metric", "decimal"))
-        or any(line in {"G91", "INCH", "ICI,ON"} for line in lines)
-    ):
-        raise ValueError(f"Drill file {path.name} is outside the supported absolute metric format")
-    hits: dict[_Point, _ExcellonTool] = {}
-    defined_tools: dict[str, _ExcellonTool] = {}
-    active_tool: _ExcellonTool | None = None
-    in_tool_table = True
-    for line_number, raw_line in enumerate(lines, start=1):
-        line = raw_line.strip()
-        if not line or line.startswith(";") or line in {"M48", "%", "G90", "G05", "M30", "METRIC"}:
-            if line == "%":
-                in_tool_table = False
-            continue
-        if in_tool_table and line.startswith("T"):
-            tool_match = re.fullmatch(r"T(?P<tool>\d+)C(?P<diameter>\d+(?:\.\d+)?)", line)
-            if tool_match is None or Decimal(tool_match.group("diameter")) <= 0:
-                raise ValueError(
-                    f"Drill file {path.name} has an unsupported tool at line {line_number}"
-                )
-            diameter_text = tool_match.group("diameter")
-            diameter_nm = _millimeters_to_nm(Decimal(diameter_text))
-            if diameter_nm <= 0:
-                raise ValueError(
-                    f"Drill file {path.name} has a zero-diameter tool at line {line_number}"
-                )
-            tool = (
-                diameter_nm,
-                _millimeter_rounding_tolerance_nm(diameter_text),
-            )
-            tool_number = tool_match.group("tool")
-            previous_tool = defined_tools.get(tool_number)
-            if previous_tool is not None and previous_tool != tool:
-                raise ValueError(
-                    f"Drill file {path.name} redefines tool {tool_number} at line {line_number}"
-                )
-            defined_tools[tool_number] = tool
-            continue
-        if line.startswith("T"):
-            tool_match = re.fullmatch(r"T(?P<tool>\d+)", line)
-            if tool_match is None or tool_match.group("tool") not in defined_tools:
-                raise ValueError(
-                    f"Drill file {path.name} selects an undefined tool at line {line_number}"
-                )
-            active_tool = defined_tools[tool_match.group("tool")]
-            continue
-        if "G85" in line or line.startswith(("G00", "G01", "M15", "M16")):
-            raise ValueError(f"Drill file {path.name} uses a slot or routed-hole command")
-        if "X" not in line and "Y" not in line:
-            continue
-        match = _EXCELLON_HIT.fullmatch(line)
-        if match is None:
-            raise ValueError(f"Drill file {path.name} has unsupported hit at line {line_number}")
-        if active_tool is None:
-            raise ValueError(f"Drill file {path.name} has a hit before selecting a drill tool")
-        x_nm = _millimeters_to_nm(Decimal(match.group("x")))
-        y_nm = _millimeters_to_nm(Decimal(match.group("y")))
-        point = (x_nm, y_nm)
-        previous_hit = hits.get(point)
-        if previous_hit is not None:
-            raise ValueError(f"Drill file {path.name} repeats a drill location")
-        hits[point] = active_tool
-    return hits
-
-
-def _millimeter_rounding_tolerance_nm(value: str) -> int:
-    decimal_places = len(value.partition(".")[2])
-    if decimal_places >= 6:
-        return 1
-    resolution_nm = 10 ** (6 - decimal_places)
-    return (resolution_nm + 1) // 2
-
-
-def _millimeters_to_nm(value: Decimal) -> int:
-    scaled = value * Decimal(1_000_000)
-    integral = scaled.to_integral_value()
-    if scaled != integral:
-        raise ValueError("Excellon drill values have precision finer than one nanometer")
-    return int(integral)
 
 
 def _assign_nearby_drill(

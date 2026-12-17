@@ -31662,3 +31662,7 @@ files, including coincident plated and unplated hits. Previously identical
 hits could collapse into one location and appear matched. Synthetic controls
 cover distinct files and ambiguous repetitions. This is an output-evidence
 integrity check and does not validate the manufactured board.
+
+The bounded Excellon reader now rejects unknown commands instead of silently
+skipping them. Its parser is separated from the fabrication comparison service.
+The supported KiCad absolute-metric profile retains its explicit format commands.
