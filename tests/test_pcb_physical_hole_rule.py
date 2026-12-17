@@ -62,3 +62,11 @@ def test_unrelated_rule_order_preserves_physical_hole() -> None:
         )
         is None
     )
+
+
+def test_duplicate_named_rule_with_different_constraint_is_ambiguous() -> None:
+    source = rule() + '(rule "synthetic_physical_hole" (constraint track_width (min 0.2mm)))'
+    issue = physical_hole_clearance_coverage_issue(
+        "SYNTHETIC_PHYSICAL_HOLE", 300_000, native_constraints(source), frozenset()
+    )
+    assert issue is not None and "Multiple native rules" in issue

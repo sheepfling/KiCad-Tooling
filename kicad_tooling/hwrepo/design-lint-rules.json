@@ -16069,7 +16069,8 @@
         "tests.test_pcb_physical_clearance_rule_native.test_native_physical_clearance_same_net_gap"
       ],
       "metamorphic_fixtures": [
-        "tests.test_pcb_physical_clearance_rule.test_unrelated_rule_order_preserves_physical_clearance"
+        "tests.test_pcb_physical_clearance_rule.test_unrelated_rule_order_preserves_physical_clearance",
+        "tests.test_pcb_physical_clearance_rule.test_duplicate_named_rule_with_different_constraint_is_ambiguous"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_PCB_PHYSICAL_CLEARANCE_RULE_FIXTURES"
@@ -16110,7 +16111,8 @@
         "tests.test_pcb_physical_hole_rule_native.test_native_physical_hole_same_net_gap"
       ],
       "metamorphic_fixtures": [
-        "tests.test_pcb_physical_hole_rule.test_unrelated_rule_order_preserves_physical_hole"
+        "tests.test_pcb_physical_hole_rule.test_unrelated_rule_order_preserves_physical_hole",
+        "tests.test_pcb_physical_hole_rule.test_duplicate_named_rule_with_different_constraint_is_ambiguous"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_PCB_PHYSICAL_HOLE_RULE_FIXTURES"
@@ -16151,7 +16153,8 @@
         "tests.test_pcb_creepage_rule_native.test_custom_creepage_rule_enforces_gap"
       ],
       "metamorphic_fixtures": [
-        "tests.test_pcb_creepage_rule.test_unrelated_rule_order_preserves_creepage"
+        "tests.test_pcb_creepage_rule.test_unrelated_rule_order_preserves_creepage",
+        "tests.test_pcb_creepage_rule.test_duplicate_named_rule_with_different_constraint_is_ambiguous"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_PCB_CREEPAGE_RULE_FIXTURES"

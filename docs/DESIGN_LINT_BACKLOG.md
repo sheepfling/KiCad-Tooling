@@ -32378,3 +32378,9 @@ Native Docker controls on KiCad 10.0.0 and 10.0.5 confirm that explicit
 error-severity custom rules remain errors when the global diagnostic is
 warning, while a globally ignored diagnostic suppresses the check. The three
 clearance coverage predicates reject ignored diagnostics.
+
+### LINT-979 — Reject ambiguous native clearance rule names
+
+The three native clearance coverage checks now reject multiple rules sharing
+the requested name, even when the second rule uses a different recognized
+constraint. Duplicate-name review remains a separate native source check.

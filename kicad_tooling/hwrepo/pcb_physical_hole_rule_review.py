@@ -34,6 +34,11 @@ def physical_hole_clearance_coverage_issue(
         if item.rule_name.casefold() == rule_name.casefold()
         and item.name == "physical_hole_clearance"
     )
+    named_ordinals = {
+        item.ordinal for item in constraints if item.rule_name.casefold() == rule_name.casefold()
+    }
+    if len(named_ordinals) > 1:
+        return "Multiple native rules share the project-named rule identity."
     if len(matches) != 1:
         return "The named rule must contain exactly one physical_hole_clearance constraint."
     rule = matches[0]

@@ -60,3 +60,11 @@ def test_unrelated_rule_order_preserves_creepage() -> None:
         )
         is None
     )
+
+
+def test_duplicate_named_rule_with_different_constraint_is_ambiguous() -> None:
+    source = rule() + '(rule "synthetic_creepage" (constraint track_width (min 0.2mm)))'
+    issue = creepage_coverage_issue(
+        "SYNTHETIC_CREEPAGE", 300_000, native_constraints(source), frozenset()
+    )
+    assert issue is not None and "Multiple native rules" in issue
