@@ -32359,3 +32359,11 @@ Require a project-authored board-wide native rule with blocking severity, an ade
 ### LINT-976 — Review physical clearance rule coverage
 
 Require an authored board-wide native rule with blocking severity, an adequate minimum and unconditional search radius. Same-net pad fixtures verify native behavior on both pinned versions.
+
+### LINT-977 — Preserve clearance review decisions across native runs
+
+Project-gate tests cover REVIEW, BLOCK, OFF, exact ignore and valid controls
+through verify and check_all for the three native clearance coverage rules.
+Receipt hashes remain in evidence while run-specific receipt hashes are excluded
+from these rules' fingerprints. Changes to the source or requirement still
+invalidate the decision.

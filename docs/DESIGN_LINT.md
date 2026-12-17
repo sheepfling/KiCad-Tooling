@@ -11194,3 +11194,11 @@ Set `design_lint.pcb_physical_hole_clearance_rule_map` with a `basis`, `rule_nam
 ## Review physical clearance coverage
 
 Set `design_lint.pcb_physical_clearance_rule_map` with a `basis`, `rule_name`, and `minimum_clearance_nm`. The named rule must be unconditional, enabled at error severity, and cover the minimum without a later override. Native physical clearance includes same-net objects and applicable physical layers. The native search radius must cover the minimum.
+
+### Native clearance finding identity
+
+For creepage, physical clearance, and physical hole clearance rule coverage,
+exact ignores retain their identity across equivalent native runs. Native
+summary and DRC receipt hashes remain visible in the finding evidence.
+Changes to the board, project, custom rules, or authored requirement invalidate
+the decision. Recheck the finding after any such change.

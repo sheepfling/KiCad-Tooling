@@ -4,6 +4,17 @@ import hashlib
 import json
 from collections.abc import Mapping
 
+# These source-bound rule-coverage findings retain native receipts for review.
+# Receipt digests may change on each run without changing the reviewed rule.
+_NATIVE_RULE_COVERAGE_IDS = frozenset(
+    {
+        "pcb.creepage_rule_underconfigured",
+        "pcb.physical_clearance_rule_underconfigured",
+        "pcb.physical_hole_clearance_rule_underconfigured",
+    }
+)
+_RUN_RECEIPT_FIELDS = frozenset({"native_summary_sha256", "native_drc_sha256"})
+
 
 def design_lint_fingerprint(
     rule_id: str, subject: str, evidence: Mapping[str, tuple[str, ...]]
@@ -12,7 +23,11 @@ def design_lint_fingerprint(
     payload = {
         "rule_id": rule_id,
         "subject": subject,
-        "evidence": {key: sorted(value) for key, value in sorted(evidence.items())},
+        "evidence": {
+            key: sorted(value)
+            for key, value in sorted(evidence.items())
+            if rule_id not in _NATIVE_RULE_COVERAGE_IDS or key not in _RUN_RECEIPT_FIELDS
+        },
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
