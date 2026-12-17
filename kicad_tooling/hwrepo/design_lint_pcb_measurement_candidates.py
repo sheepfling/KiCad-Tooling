@@ -92,7 +92,7 @@ def pcb_measurement_coverage_candidates(
             )
     if pcb_track_width_coverage is not None:
         for entry in pcb_track_width_coverage.entries:
-            below = tuple(item for item in entry.tracks if item.below_minimum)
+            below = tuple(item for item in entry.tracks if item.below_minimum or item.above_maximum)
             if entry.status == "COMPLETE" and not below:
                 continue
             found.append(

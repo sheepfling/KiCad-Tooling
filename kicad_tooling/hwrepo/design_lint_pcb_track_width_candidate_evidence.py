@@ -24,7 +24,7 @@ class PcbTrackWidthFindingEvidence:
         if self.entry not in self.report.entries:
             raise ValueError("Track-width finding must belong to the source report")
         if self.entry.status == "COMPLETE" and not any(
-            item.below_minimum for item in self.entry.tracks
+            item.below_minimum or item.above_maximum for item in self.entry.tracks
         ):
             raise ValueError("Track-width control coverage emits no finding")
 
@@ -43,6 +43,11 @@ def project_pcb_track_width_evidence(
             if entry.maximum_width_loss_nm is not None
             else ""
         )
+        + (
+            f"finished maximum {item.finished_maximum_width_nm} nm; "
+            if entry.maximum_width_um is not None
+            else ""
+        )
         + f"minimum {item.minimum_width_um} um; "
         f"start {item.start_nm[0]},{item.start_nm[1]} nm; "
         f"end {item.end_nm[0]},{item.end_nm[1]} nm"
@@ -55,6 +60,18 @@ def project_pcb_track_width_evidence(
             "minimum_track_width_um": (str(entry.minimum_width_um),),
             "measured_tracks": measured_tracks,
             "below_minimum_track_uuids": tuple(item.track_uuid for item in below),
+            **(
+                {
+                    "maximum_track_width_um": (str(entry.maximum_width_um),),
+                    "above_maximum_track_uuids": tuple(
+                        item.track_uuid for item in entry.tracks if item.above_maximum
+                    ),
+                    "maximum_width_gain_nm": (str(entry.maximum_width_gain_nm or 0),),
+                }
+                if entry.maximum_width_um is not None
+                else {}
+            ),
+            **({"width_gain_basis": (entry.width_gain_basis,)} if entry.width_gain_basis else {}),
             "coverage_status": (entry.status,),
             "basis": (entry.basis,),
             "issues": entry.issues,

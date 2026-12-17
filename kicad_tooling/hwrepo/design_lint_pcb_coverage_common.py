@@ -51,7 +51,14 @@ def map_sha256(requirements: BaseModel) -> str:
             "requirements": {
                 index: {
                     name
-                    for name in ("maximum_width_loss_nm", "width_loss_basis", "copper_layers")
+                    for name in (
+                        "maximum_width_loss_nm",
+                        "width_loss_basis",
+                        "copper_layers",
+                        "maximum_width_um",
+                        "maximum_width_gain_nm",
+                        "width_gain_basis",
+                    )
                     if getattr(item, name) is None
                 }
                 for index, item in enumerate(requirements.requirements)

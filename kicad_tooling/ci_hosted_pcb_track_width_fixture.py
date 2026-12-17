@@ -45,6 +45,9 @@ def track_width_fixture_lane(root: Path, *, project: str, image: str, log: Hoste
                 maximum_width_loss_nm=1000,
                 width_loss_basis="Synthetic etch loss",
                 copper_layers=("F.Cu",),
+                maximum_width_um=251,
+                maximum_width_gain_nm=1000,
+                width_gain_basis="Synthetic etch gain",
             ),
         ),
     )
@@ -55,9 +58,12 @@ def track_width_fixture_lane(root: Path, *, project: str, image: str, log: Hoste
                 id="board-fault",
                 basis="Synthetic 251 um threshold against a 250 um track",
                 net="*",
-                minimum_width_um=249,
+                minimum_width_um=248,
                 maximum_width_loss_nm=1001,
                 width_loss_basis="Synthetic etch loss",
+                maximum_width_um=250,
+                maximum_width_gain_nm=1,
+                width_gain_basis="Synthetic etch gain",
             ),
         ),
     )
@@ -86,11 +92,12 @@ def track_width_fixture_lane(root: Path, *, project: str, image: str, log: Hoste
                 len(boundary) != 1
                 or boundary[0].status != "COMPLETE"
                 or len(boundary[0].tracks) != len(snapshot.tracks)
-                or any(item.below_minimum for item in boundary[0].tracks)
+                or any(item.below_minimum or item.above_maximum for item in boundary[0].tracks)
                 or len(fault) != 1
                 or fault[0].status != "COMPLETE"
                 or len(fault[0].tracks) != len(snapshot.tracks)
-                or not all(item.below_minimum for item in fault[0].tracks)
+                or not all(item.above_maximum for item in fault[0].tracks)
+                or any(item.below_minimum for item in fault[0].tracks)
             ):
                 raise ValueError("Native track-width fault/boundary controls changed")
             if retained_snapshot is None:
@@ -105,10 +112,11 @@ def track_width_fixture_lane(root: Path, *, project: str, image: str, log: Hoste
             fixture_sha256=source_hash,
             measured_width_nm=250_000,
             boundary_minimum_um=249,
-            fault_minimum_um=249,
+            fault_minimum_um=248,
             boundary_width_loss_nm=1000,
             fault_width_loss_nm=1001,
             requested_layer="F.Cu",
+            maximum_width_gain_nm=1000,
             repeatable="true",
             receipt=(context.scratch.relative_to(root) / "receipt-first").as_posix(),
         )

@@ -29,11 +29,25 @@ class PcbTrackWidthRequirement(StrictModel):
     maximum_width_loss_nm: NonNegativeCount | None = None
     width_loss_basis: NonEmptyText | None = None
     copper_layers: Annotated[tuple[NonEmptyText, ...], Field(min_length=1)] | None = None
+    maximum_width_um: PositiveCount | None = None
+    maximum_width_gain_nm: NonNegativeCount | None = None
+    width_gain_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def reviewed_width_loss(self) -> PcbTrackWidthRequirement:
         if (self.maximum_width_loss_nm is None) != (self.width_loss_basis is None):
             raise ValueError("Track width loss requires both a bound and a reviewed basis")
+        if (self.maximum_width_gain_nm is None) != (self.width_gain_basis is None):
+            raise ValueError("Track width gain requires both a bound and a reviewed basis")
+        if self.maximum_width_gain_nm is not None and self.maximum_width_um is None:
+            raise ValueError("Track width gain requires a maximum width")
+        if self.maximum_width_um is not None and self.maximum_width_um < self.minimum_width_um:
+            raise ValueError("Maximum track width must be at least the minimum width")
+        if self.maximum_width_um is not None and (
+            (self.maximum_width_loss_nm or 0) + (self.maximum_width_gain_nm or 0)
+            > (self.maximum_width_um - self.minimum_width_um) * 1000
+        ):
+            raise ValueError("Fabrication width variation exceeds the allowed track width range")
         if self.copper_layers is not None and (
             len(set(self.copper_layers)) != len(self.copper_layers)
             or not all(is_canonical_copper_layer(layer) for layer in self.copper_layers)
@@ -93,16 +107,28 @@ class PcbTrackWidthMeasurement(StrictModel):
     end_nm: tuple[int, int]
     below_minimum: bool
     maximum_width_loss_nm: NonNegativeCount = 0
+    maximum_width_um: PositiveCount | None = None
+    maximum_width_gain_nm: NonNegativeCount = 0
+    above_maximum: bool = False
 
     @property
     def finished_minimum_width_nm(self) -> int:
         """A physical width cannot fall below zero."""
         return max(0, self.width_nm - self.maximum_width_loss_nm)
 
+    @property
+    def finished_maximum_width_nm(self) -> int:
+        return self.width_nm + self.maximum_width_gain_nm
+
     @model_validator(mode="after")
     def exact_threshold_result(self) -> PcbTrackWidthMeasurement:
         if self.below_minimum != (self.finished_minimum_width_nm < self.minimum_width_um * 1000):
             raise ValueError("PCB track-width result does not match the exact nanometer boundary")
+        if self.above_maximum != (
+            self.maximum_width_um is not None
+            and self.finished_maximum_width_nm > self.maximum_width_um * 1000
+        ):
+            raise ValueError("PCB track-width maximum result does not match the exact boundary")
         return self
 
 
@@ -117,6 +143,9 @@ class PcbTrackWidthCoverageEntry(StrictModel):
     maximum_width_loss_nm: NonNegativeCount | None = None
     width_loss_basis: NonEmptyText | None = None
     copper_layers: tuple[NonEmptyText, ...] | None = None
+    maximum_width_um: PositiveCount | None = None
+    maximum_width_gain_nm: NonNegativeCount | None = None
+    width_gain_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def coverage_has_measurements_or_issue(self) -> PcbTrackWidthCoverageEntry:
@@ -132,6 +161,18 @@ class PcbTrackWidthCoverageEntry(StrictModel):
             item.maximum_width_loss_nm != (self.maximum_width_loss_nm or 0) for item in self.tracks
         ):
             raise ValueError("PCB track measurements must use their entry's width loss")
+        if (self.maximum_width_gain_nm is None) != (self.width_gain_basis is None):
+            raise ValueError("Track width gain requires both a bound and a reviewed basis")
+        if self.maximum_width_gain_nm is not None and self.maximum_width_um is None:
+            raise ValueError("Track width gain requires a maximum width")
+        if self.maximum_width_um is not None and self.maximum_width_um < self.minimum_width_um:
+            raise ValueError("Maximum track width must be at least the minimum width")
+        if any(
+            item.maximum_width_um != self.maximum_width_um
+            or item.maximum_width_gain_nm != (self.maximum_width_gain_nm or 0)
+            for item in self.tracks
+        ):
+            raise ValueError("PCB track measurements must use their entry's maximum width")
         if self.copper_layers is not None:
             if not self.copper_layers or len(set(self.copper_layers)) != len(self.copper_layers):
                 raise ValueError("PCB track-width coverage requires distinct copper layers")

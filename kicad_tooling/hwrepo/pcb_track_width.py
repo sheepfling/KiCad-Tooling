@@ -38,6 +38,13 @@ def pcb_track_width_entries(
                 start_nm=item.start_nm,
                 end_nm=item.end_nm,
                 maximum_width_loss_nm=requirement.maximum_width_loss_nm or 0,
+                maximum_width_um=requirement.maximum_width_um,
+                maximum_width_gain_nm=requirement.maximum_width_gain_nm or 0,
+                above_maximum=(
+                    requirement.maximum_width_um is not None
+                    and item.width_nm + (requirement.maximum_width_gain_nm or 0)
+                    > requirement.maximum_width_um * 1000
+                ),
                 below_minimum=item.width_nm - (requirement.maximum_width_loss_nm or 0)
                 < requirement.minimum_width_um * 1000,
             )
@@ -73,6 +80,9 @@ def pcb_track_width_entries(
                 maximum_width_loss_nm=requirement.maximum_width_loss_nm,
                 width_loss_basis=requirement.width_loss_basis,
                 copper_layers=requirement.copper_layers,
+                maximum_width_um=requirement.maximum_width_um,
+                maximum_width_gain_nm=requirement.maximum_width_gain_nm,
+                width_gain_basis=requirement.width_gain_basis,
                 tracks=tracks,
                 issues=issues,
             )

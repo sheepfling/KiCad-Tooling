@@ -5158,6 +5158,11 @@ such as `F.Cu` and `In1.Cu`. Each requested layer must contain a matching
 track for coverage to be complete. A missing layer may be intentional or use
 zones, so the report retains the coverage gap for review.
 
+An optional `maximum_width_um` adds an inclusive upper bound. Supply
+`maximum_width_gain_nm` and `width_gain_basis` together to account for
+reviewed fabrication width growth. The upper and lower bounds are evaluated
+independently against the finished-width interval.
+
 The measurement is taken from a native KiCad PCB geometry snapshot bound to
 the board hash, project netlist hash, exact KiCad version/image, and probe
 digest. Synthetic native fault/boundary controls are exercised on pinned KiCad

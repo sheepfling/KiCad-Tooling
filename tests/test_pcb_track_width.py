@@ -233,6 +233,49 @@ def test_width_layer_scope_rejects_invalid_copper(layers: tuple[str, ...]) -> No
         )
 
 
+@pytest.mark.parametrize(("gain", "above"), [(1000, False), (1001, True)])
+def test_finished_maximum_width_boundary(gain: int, above: bool) -> None:
+    item = PcbTrackWidthRequirement(
+        id="rail",
+        basis="Synthetic",
+        net="VDD",
+        minimum_width_um=249,
+        maximum_width_um=251,
+        maximum_width_gain_nm=gain,
+        width_gain_basis="Synthetic fabrication growth",
+    )
+    spec = mapping(item)
+    measured = coverage(spec, snapshot(track("001", "VDD", 250_000)))
+    assert measured.entries[0].tracks[0].above_maximum is above
+    report = evaluate(
+        "synthetic-width",
+        coach(),
+        DesignLintPolicy(pcb_track_width_map=spec),
+        pcb_track_width_coverage=measured,
+    )
+    findings = [finding for finding in report.findings if finding.rule_id == RULE]
+    assert bool(findings) is above
+    if above:
+        assert findings[0].evidence["above_maximum_track_uuids"] == (
+            measured.entries[0].tracks[0].track_uuid,
+        )
+
+
+def test_maximum_width_requires_ordered_bounds_and_gain_basis() -> None:
+    for changes in (
+        {"maximum_width_um": 249},
+        {"maximum_width_gain_nm": 1},
+        {"maximum_width_gain_nm": 1, "width_gain_basis": "Synthetic"},
+        {
+            "maximum_width_um": 250,
+            "maximum_width_gain_nm": 1,
+            "width_gain_basis": "Synthetic",
+        },
+    ):
+        with pytest.raises(ValidationError):
+            PcbTrackWidthRequirement.model_validate({**requirement().model_dump(), **changes})
+
+
 def test_track_order_preserves_measurement_and_finding_but_boundary_repair_clears_it() -> None:
     spec = mapping(requirement(minimum_um=251))
     narrow = track("001", "VDD", 250_000)

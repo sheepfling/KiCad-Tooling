@@ -125,11 +125,22 @@ def pcb_coverage_report_lines(report: DesignLintReport) -> list[str]:
                 f"    Maximum width loss: {entry.maximum_width_loss_nm} nm; "
                 f"basis: {entry.width_loss_basis}"
             )
+        if entry.maximum_width_um is not None:
+            lines.append(f"    Maximum width: {entry.maximum_width_um} um")
+        if entry.maximum_width_gain_nm is not None:
+            lines.append(
+                f"    Maximum width gain: {entry.maximum_width_gain_nm} nm; "
+                f"basis: {entry.width_gain_basis}"
+            )
         for item in entry.tracks:
             width = f"{item.width_nm // 1000}.{item.width_nm % 1000:03d} um"
             state = "below minimum" if item.below_minimum else "meets minimum"
+            if item.above_maximum:
+                state = "above maximum"
             if entry.maximum_width_loss_nm is not None:
                 state += f" at finished minimum {item.finished_minimum_width_nm} nm"
+            if entry.maximum_width_um is not None:
+                state += f"; finished maximum {item.finished_maximum_width_nm} nm"
             lines.append(
                 f"    {item.track_uuid} {item.layer}: {width}; {state}; "
                 f"start {item.start_nm[0]},{item.start_nm[1]} nm; "
