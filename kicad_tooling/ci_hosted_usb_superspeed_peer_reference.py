@@ -263,7 +263,18 @@ def usb_superspeed_peer_reference_fixture_lane(
             for item in report.findings
             if item.rule_id != "bus.usb_peer_reference_review"
         )
-        if unrelated_findings != _EXPECTED_UNRELATED_FINDINGS:
+        expected_unrelated = _EXPECTED_UNRELATED_FINDINGS
+        if case == "fault":
+            # The isolated PHY return has no fitted physical peer in this fixture.
+            expected_unrelated |= frozenset(
+                {
+                    (
+                        "component.power_input_without_physical_peer",
+                        "U1.5: power input has no fitted physical peer on PHY_GND",
+                    )
+                }
+            )
+        if unrelated_findings != expected_unrelated:
             raise ValueError(
                 f"Native {case} fixture produced unexpected non-reference findings: "
                 f"{sorted(unrelated_findings)}"

@@ -11,6 +11,8 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
+from kicad_tooling.hwrepo.netlist_pin_assignments import netlist_pin_net_index
+from kicad_tooling.hwrepo.peer_reference_assignments import peer_reference_assignments
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.ethernet_management_peers import ethernet_management_peer_netlist
 
@@ -26,6 +28,27 @@ pytestmark = [
 
 def _findings(source: NetlistContract):
     return tuple(item for item in candidates(source) if item.rule_id == RULE_ID)
+
+
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2", "U1.3"))
+def test_open_endpoint_or_reference_cannot_establish_split_peer_review(pin: str) -> None:
+    source = ethernet_management_peer_netlist(reference_nets=("GND_A", "GND_B"))
+    assert _findings(source)
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert not _findings(contradictory)
+
+
+def test_shared_reference_resolver_rejects_open_native_return() -> None:
+    source = ethernet_management_peer_netlist(reference_nets=("GND_A", "GND_B"))
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("U1.3",)}})
+    inventory = source.component_pin_numbers["U1"]
+    assert peer_reference_assignments("U1", source, netlist_pin_net_index(source), inventory).net
+    assert (
+        peer_reference_assignments(
+            "U1", contradictory, netlist_pin_net_index(contradictory), inventory
+        ).net
+        is None
+    )
 
 
 def _report(

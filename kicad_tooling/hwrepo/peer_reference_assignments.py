@@ -8,6 +8,7 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .return_nets import is_return_like_net_name
 
 _NON_SIGNAL_REFERENCE = re.compile(
@@ -73,6 +74,7 @@ def peer_reference_assignments(
     electrical_types = {
         pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
     }
+    open_pins = native_open_pins(observed)
     assignments: list[PeerReferencePinAssignment] = []
     for number in pin_numbers:
         pin = f"{reference}.{number}"
@@ -83,7 +85,7 @@ def peer_reference_assignments(
             return PeerReferenceAssignments(net=None, pins=())
         if not is_explicit_reference_pin_function(function):
             continue
-        if not _supported_reference_pin_type(function, electrical_type):
+        if pin_key in open_pins or not _supported_reference_pin_type(function, electrical_type):
             return PeerReferenceAssignments(net=None, pins=())
         nets = pin_nets.get(pin_key, set())
         if len(nets) != 1:

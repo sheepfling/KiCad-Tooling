@@ -101,6 +101,14 @@ def test_usb_pin_net_indexes_have_named_immutable_fields() -> None:
         cast(MutableMapping[str, frozenset[str]], assignments.nets_by_pin_key)["j1.1"] = frozenset()
 
 
+@pytest.mark.parametrize("pin", ("J1.1", "U1.1", "J1.3", "U1.3"))
+def test_contradictory_open_pin_cannot_establish_usb_peer_path(pin: str) -> None:
+    observed = usb_peer_netlist()
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert pin.casefold() not in pin_net_index(contradictory).nets_by_pin_key
+    assert scan_usb_peer_reference_reviews(contradictory).coverage.review_candidate_group_count == 0
+
+
 def test_coverage_marks_missing_usb_endpoints_and_incomplete_groups() -> None:
     empty = NetlistContract(components={}, nets={})
     empty_scan = scan_usb_peer_reference_reviews(empty)

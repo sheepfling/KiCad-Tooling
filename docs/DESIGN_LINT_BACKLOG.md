@@ -31315,3 +31315,10 @@ establish the connected peer. Retained evidence rejects that contradiction.
 The shared named-rail pin scanner and retained source validation reject
 pins explicitly reported open. This applies to the protocol-specific
 review rules that consume the shared evidence.
+
+## LINT-833 — Reject contradictory peer-reference endpoints
+
+Shared peer-reference return resolution excludes explicitly open pins.
+USB endpoint indexing and Ethernet management endpoint discovery also
+exclude contradictory assignments. Synthetic controls cover signal and
+return pins while preserving unrelated endpoint evidence.

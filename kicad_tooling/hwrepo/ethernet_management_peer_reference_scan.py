@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from .bus_signal_pairs import ethernet_management_function_role
 from .component_references import is_integrated_circuit_reference
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 from .peer_reference_assignments import (
     PeerReferencePinAssignment,
     peer_reference_assignments,
@@ -40,6 +40,7 @@ def ethernet_management_peer_reference_groups(
 ) -> tuple[EthernetManagementPeerReferenceGroup, ...]:
     """Find shared MDC/MDIO groups whose known explicit references are split."""
     assignments = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
     inventories = {
         reference.casefold(): tuple(numbers)
         for reference, numbers in observed.component_pin_numbers.items()
@@ -68,6 +69,7 @@ def ethernet_management_peer_reference_groups(
                 not separator
                 or pin_reference.casefold() != reference_key
                 or number.casefold() not in known_numbers
+                or pin.casefold() in open_pins
             ):
                 continue
             role = ethernet_management_function_role(function)

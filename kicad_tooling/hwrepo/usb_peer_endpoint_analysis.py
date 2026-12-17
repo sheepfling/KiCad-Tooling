@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from .bus_signal_pairs import usb_data_function_identity, usb_superspeed_function_identity
 from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .peer_reference_assignments import peer_reference_assignments
 from .usb_peer_reference_types import (
     UsbEndpoint,
@@ -20,6 +21,7 @@ IC_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
 
 
 def pin_net_index(observed: NetlistContract) -> UsbPeerPinNetIndex:
+    open_pins = native_open_pins(observed)
     by_pin: dict[str, set[str]] = {}
     by_net: dict[str, set[str]] = {}
     by_net_name: dict[str, set[str]] = {}
@@ -27,7 +29,8 @@ def pin_net_index(observed: NetlistContract) -> UsbPeerPinNetIndex:
         net_key = net.casefold()
         for pin in pins:
             pin_key = pin.casefold()
-            by_pin.setdefault(pin_key, set()).add(net)
+            if pin_key not in open_pins:
+                by_pin.setdefault(pin_key, set()).add(net)
             by_net.setdefault(net_key, set()).add(pin_key)
             by_net_name.setdefault(net, set()).add(pin_key)
     return UsbPeerPinNetIndex(
