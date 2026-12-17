@@ -12,6 +12,7 @@ from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, li
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.architecture]
 
 _OWNERS = (
+    "design_lint_pcb_drill_minimum_evidence.py",
     "pcb_drill_minimum_models.py",
     "pcb_drill_minimum_review.py",
     "pcb_drc_project_settings.py",
@@ -28,7 +29,7 @@ def test_plated_hole_drill_minimum_owners_stay_below_review_limit() -> None:
 
 def test_rule_model_and_predicate_import_from_their_theme_owner() -> None:
     policy_path = HWREPO / "design_lint_policy_models.py"
-    review_path = HWREPO / "pcb_drill_minimum_review.py"
+    review_path = HWREPO / "design_lint_pcb_drill_minimum_evidence.py"
     policy_tree = ast.parse(policy_path.read_text(encoding="utf-8"))
     review_tree = ast.parse(review_path.read_text(encoding="utf-8"))
 

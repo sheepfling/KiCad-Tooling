@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -63,6 +64,20 @@ def _scan(
 ):
     policy = DesignLintPolicy(pcb_drill_minimum_map=requirement_map or _map())
     return plated_hole_drill_minimum_candidates(root, config, policy, source_hashes)
+
+
+def test_drill_evidence_rejects_changed_projection(tmp_path: Path) -> None:
+    root, _, config, hashes = _project(tmp_path)
+    candidate = _scan(root, config, hashes)[0]
+    with pytest.raises(ValueError, match="source-bound projection"):
+        replace(candidate, evidence={"source_sha256": ("0" * 64,)})
+
+
+def test_drill_evidence_rejects_satisfied_requirement(tmp_path: Path) -> None:
+    root, _, config, hashes = _project(tmp_path)
+    source = _scan(root, config, hashes)[0].source_evidence
+    with pytest.raises(ValueError, match="underconfigured floor"):
+        replace(source, requirement=_map(source.configured_nm))
 
 
 def test_underconfigured_drill_minimum_is_source_bound_to_explicit_contract(
