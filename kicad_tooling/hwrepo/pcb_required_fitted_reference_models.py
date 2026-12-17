@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 from .model_primitives import Digest, Identifier, NonEmptyText, NonNegativeCount, StrictModel
 from .pcb_placement_angle import placement_angle_distance_microdegrees
 from .pcb_placement_position import placement_distance_squared_nm2
+from .pcb_required_fitted_placement_consistency import require_consistent_physical_placements
 
 PcbSide = Literal["F.Cu", "B.Cu"]
 PlacementAngle = Annotated[int, Field(ge=0, lt=360_000_000)]
@@ -73,6 +74,10 @@ class PcbRequiredFittedReferenceMap(StrictModel):
         variants = tuple(item.variant.casefold() for item in self.variants)
         if len(set(variants)) != len(variants):
             raise ValueError("Required fitted-reference variants must be unique case-insensitively")
+        require_consistent_physical_placements(
+            self.requirements
+            + tuple(item for variant in self.variants for item in variant.requirements)
+        )
         return self
 
 

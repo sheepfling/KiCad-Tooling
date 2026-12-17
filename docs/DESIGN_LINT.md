@@ -6831,7 +6831,10 @@ Missing or incomplete exports for a required variant block coverage.
 An entry may include `expected_position_nm` as a board-frame X/Y center.
 An optional `position_tolerance_um` allows an inclusive Euclidean distance
 from that center. Without a tolerance the center must match exactly.
-Named variants use the same physical board placement.
+Named variants use the same physical board placement. The map rejects
+conflicting exact position, orientation, side or footprint requirements for
+the same reference across assemblies. Overlapping tolerance regions are not
+resolved by this consistency check.
 An entry may include `expected_orientation_microdegrees` in the native KiCad
 placement frame from 0 through less than 360 million. An optional
 `orientation_tolerance_microdegrees` permits an inclusive shortest angular

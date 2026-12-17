@@ -48,3 +48,53 @@ def test_position_tolerance_requires_target() -> None:
         PcbRequiredFittedReference(
             reference="U1", footprint="Synthetic:IC", basis="Synthetic", position_tolerance_um=1
         )
+
+
+@pytest.mark.parametrize(
+    "change",
+    (
+        {"footprint": "Synthetic:Other"},
+        {"expected_side": "B.Cu"},
+        {"expected_position_nm": (1, 0)},
+        {"expected_orientation_microdegrees": 1},
+    ),
+)
+def test_shared_board_rejects_conflicting_exact_placement(change: dict[str, object]) -> None:
+    from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
+        PcbRequiredFittedReferenceVariant,
+    )
+
+    base = PcbRequiredFittedReference(
+        reference="U1",
+        footprint="Synthetic:IC",
+        basis="Synthetic",
+        expected_side="F.Cu",
+        expected_position_nm=(0, 0),
+        expected_orientation_microdegrees=0,
+    )
+    other = PcbRequiredFittedReference.model_validate(
+        {**base.model_dump(), "reference": "u1", **change}
+    )
+    variant = PcbRequiredFittedReferenceVariant(variant="A", requirements=(other,))
+    with pytest.raises(ValidationError, match="Conflicting physical"):
+        PcbRequiredFittedReferenceMap(basis="Synthetic", requirements=(base,), variants=(variant,))
+
+
+def test_shared_board_allows_unconstrained_or_toleranced_placement() -> None:
+    from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
+        PcbRequiredFittedReferenceVariant,
+    )
+
+    base = PcbRequiredFittedReference(
+        reference="U1",
+        footprint="Synthetic:IC",
+        basis="Synthetic",
+        expected_position_nm=(0, 0),
+        position_tolerance_um=1,
+    )
+    other = base.model_copy(update={"expected_position_nm": (500, 0)})
+    PcbRequiredFittedReferenceMap(
+        basis="Synthetic",
+        requirements=(base,),
+        variants=(PcbRequiredFittedReferenceVariant(variant="A", requirements=(other,)),),
+    )

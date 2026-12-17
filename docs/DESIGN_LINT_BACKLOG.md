@@ -31729,3 +31729,7 @@ cover matching and mismatched angles.
 The fitted-reference contract also supports an optional board-frame position
 and inclusive center-distance tolerance. This can preserve reviewed fiducial
 or assembly locations without inferring a universal placement rule.
+
+The fitted-reference map rejects conflicting exact physical placements for
+the same reference across base and named assemblies. Nonzero tolerance regions
+are evaluated against the board independently.
