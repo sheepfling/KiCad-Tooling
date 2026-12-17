@@ -199,6 +199,7 @@ def synthetic_design_lint_project(
                     "--format",
                     "json",
                     "--severity-all",
+                    "--exit-code-violations",
                     "--schematic-parity",
                     "--refill-zones",
                     "--output",
@@ -209,7 +210,7 @@ def synthetic_design_lint_project(
                 returncode=0,
             ),
         )
-        checks["drc"] = CheckEvidence(status="PASS", returncode=0)
+        checks["drc"] = CheckEvidence(status="PASS", returncode=0, findings=0)
         artifacts_sha256.update(
             {
                 "drc.json": digest(drc_path),
