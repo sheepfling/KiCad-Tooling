@@ -31593,3 +31593,9 @@ unverified.
 
 Compare explicit saved smoothing levels with authored levels. Native readers
 verify the settings on both pinned versions. Filled geometry remains unverified.
+
+## LINT-877 — Review zone hatch smoothing value
+
+Compare explicit saved smoothing values with authored parts-per-million values.
+Native readers verify the setting on both pinned versions. Filled geometry
+remains unverified.

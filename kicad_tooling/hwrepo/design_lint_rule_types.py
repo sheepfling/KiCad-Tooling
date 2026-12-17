@@ -304,6 +304,7 @@ DesignLintRuleId = Literal[
     "pcb.zone_priority_mismatch",
     "pcb.zone_pad_connection_mismatch",
     "pcb.zone_clearance_below_minimum",
+    "pcb.zone_hatch_smoothing_value_mismatch",
     "pcb.zone_hatch_smoothing_level_mismatch",
     "pcb.zone_hatch_border_algorithm_mismatch",
     "pcb.zone_hatch_hole_area_below_minimum",
