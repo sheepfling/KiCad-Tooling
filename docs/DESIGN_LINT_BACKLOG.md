@@ -29228,25 +29228,25 @@ The signal divider native lane now includes a fitted tap capacitor fault.
 Repeated exports must retain its identity and mark the acquisition estimate
 incomplete on both supported KiCad versions.
 
-## LINT-598 — Require explicit error severity for selected DRC coverage
+## LINT-884 — Require explicit error severity for selected DRC coverage
 
 Pair and signal-path maps can opt into explicit error-level rules. The
 default preserves existing coverage behavior and map fingerprints. Synthetic
 controls distinguish error, warning, exclusion, ignore and implicit severity.
 
-## LINT-597 — Prevent unsupported arcs from being silently excluded
+## LINT-883 — Prevent unsupported arcs from being silently excluded
 
 Reference-plane review now identifies unsupported geometry before applying
 the short-segment exclusion. A short arc chord cannot hide an unreviewed
 curved route from coverage reporting.
 
-## LINT-596 — Retain native net identities in width findings
+## LINT-882 — Retain native net identities in width findings
 
 Width measurements retain each native track's net, including unassigned
 tracks on board-wide screens. Exact-net entries reject foreign or unassigned
 measurements. Findings identify the net beside each track's geometry.
 
-## LINT-595 — Retain native arc geometry in width findings
+## LINT-881 — Retain native arc geometry in width findings
 
 Mapped track-width evidence now retains arc midpoint and length alongside
 endpoints. A source-bound native arc control checks the inclusive width
@@ -31834,3 +31834,10 @@ An optional per-contact voltage limit binds the reviewed reference pin to its
 native net and compares maximum absolute voltage against the derated allowance
 and utilization fraction. Synthetic and pinned native controls cover equality
 and overvoltage. Insulation geometry remains a separate review.
+
+### LINT-885 — Validate retained covered constraint evidence
+
+Retained native DRC constraints marked covered must have matching bounds and
+a named rule, with no ignored severity or unresolved issue. Explicit error
+severity remains an optional project policy. JSON validation rejects
+contradictory records before they can be credited as covered.

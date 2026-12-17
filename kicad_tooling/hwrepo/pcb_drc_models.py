@@ -271,6 +271,10 @@ class PcbDrcConstraintCoverage(StrictModel):
             or self.expected_max_nm != self.observed_max_nm
         ):
             raise ValueError("Covered native DRC constraints must match exact rule bounds")
+        if self.status == "COVERED" and (
+            self.observed_severity == "ignore" or self.issue is not None
+        ):
+            raise ValueError("Covered native DRC constraints cannot be ignored or report an issue")
         if self.status != "COVERED" and self.issue is None:
             raise ValueError("Uncovered native DRC constraints must explain their status")
         return self
