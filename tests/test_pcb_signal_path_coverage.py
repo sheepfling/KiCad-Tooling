@@ -413,3 +413,11 @@ def test_signal_path_coverage_has_review_block_off_ignore_and_missing_evidence_m
     )
     assert no_evidence.status == "BLOCKED"
     assert no_evidence.pcb_signal_path_rules.status == "BLOCKED"
+
+
+def test_duplicate_rule_identity_with_unrecognized_constraint_is_ambiguous() -> None:
+    duplicate = '(rule "SYNTHETIC-CLOCK-LENGTH" (constraint hole_size (min 0.2mm)))'
+    entries = compare(rules=native_rules() + duplicate)
+    clock = next(entry for entry in entries if entry.id == "clock")
+    assert clock.constraints[0].status == "AMBIGUOUS"
+    assert clock.status == "INCOMPLETE"

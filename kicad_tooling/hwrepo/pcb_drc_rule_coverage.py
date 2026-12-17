@@ -19,8 +19,10 @@ from kicad_tooling.hwrepo.pcb_drc_models import (
 
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_drc_rule_identity import ambiguous_rule_identity, coverage_rule_declarations
 from .pcb_drc_rule_parser import (
     RULE_SEVERITY,
+    NativeDrcRuleDeclaration,
     NativeRuleConstraint,
     drc_pad_selector,
     native_clearance_limit_issue,
@@ -58,7 +60,19 @@ def _compare_constraint(
     native: tuple[NativeRuleConstraint, ...],
     ignored_checks: frozenset[str],
     require_explicit_error: bool = False,
+    declarations: tuple[NativeDrcRuleDeclaration, ...] = (),
 ) -> PcbDrcConstraintCoverage:
+    expected_minimum, expected_maximum = _expected(name, bounds)
+    matches = tuple(item for item in native if item.condition == condition and item.name == name)
+    if any(ambiguous_rule_identity(item.rule_name, native, declarations) for item in matches):
+        return PcbDrcConstraintCoverage(
+            constraint=name,
+            status="AMBIGUOUS",
+            expected_min_nm=expected_minimum,
+            expected_max_nm=expected_maximum,
+            rule_names=tuple(sorted({item.rule_name for item in matches})),
+            issue="A matching native rule name is shared by multiple declarations.",
+        )
     result = _compare_constraint_bounds(condition, name, bounds, native, ignored_checks)
     matches = tuple(item for item in native if item.condition == condition and item.name == name)
     if len(matches) == 1 and matches[0].severity in {"error", "warning", "ignore", "exclusion"}:
@@ -225,6 +239,7 @@ def compare_native_rules(
 ) -> tuple[PcbDifferentialPairRuleCoverageEntry, ...]:
     """Compare exact supported `inDiffPair` rules; do not calculate PCB geometry."""
     native = native_constraints(rules_source)
+    declarations = coverage_rule_declarations(rules_source)
     entries: list[PcbDifferentialPairRuleCoverageEntry] = []
     for requirement in requirements.requirements:
         condition = f"A.inDiffPair('{requirement.pair_selector}')"
@@ -261,6 +276,7 @@ def compare_native_rules(
                     native,
                     ignored_checks,
                     requirements.require_explicit_error,
+                    declarations,
                 )
             )
         complete = not entry_issues and all(item.status == "COVERED" for item in constraints)
@@ -288,6 +304,7 @@ def compare_native_signal_path_rules(
 ) -> tuple[PcbSignalPathRuleCoverageEntry, ...]:
     """Audit exact native `fromTo` rules and verify their pads against source evidence."""
     native = native_constraints(rules_source)
+    declarations = coverage_rule_declarations(rules_source)
     source_nets = {name.casefold(): pins for name, pins in observed.nets.items()}
     pads = {item.pad.casefold(): item for item in snapshot.pads}
     paths = {item.id.casefold(): item for item in requirements.paths}
@@ -343,6 +360,7 @@ def compare_native_signal_path_rules(
                     native,
                     ignored_checks,
                     requirements.require_explicit_error,
+                    declarations,
                 )
             )
         if path.edge_clearance is not None:
@@ -354,6 +372,7 @@ def compare_native_signal_path_rules(
                     native,
                     ignored_checks,
                     requirements.require_explicit_error,
+                    declarations,
                 )
             )
         constraints = tuple(constraints_list)
@@ -408,6 +427,7 @@ def compare_native_signal_path_rules(
             native,
             ignored_checks,
             requirements.require_explicit_error,
+            declarations,
         )
         entries.append(
             PcbSignalPathRuleCoverageEntry(

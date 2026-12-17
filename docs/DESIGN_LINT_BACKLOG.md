@@ -32399,3 +32399,9 @@ silently establish an unambiguous project-named rule.
 
 The same identity check applies to courtyard-edge and silkscreen clearance
 coverage, including duplicate rules containing unsupported constraint types.
+
+### LINT-982 — Reject duplicate identities in signal-rule coverage
+
+Differential-pair and signal-path rule coverage now checks complete native
+rule declarations for duplicate names, including unsupported constraints.
+A matching constraint cannot independently establish unique rule identity.

@@ -464,3 +464,11 @@ def test_pair_coverage_without_current_map_cannot_authorize_findings() -> None:
     assert not any(
         item.rule_id == "pcb.differential_pair_rule_coverage" for item in report.findings
     )
+
+
+def test_duplicate_rule_identity_with_unrecognized_constraint_is_ambiguous() -> None:
+    duplicate = '(rule "SYNTHETIC-DP-GAP" (constraint hole_size (min 0.2mm)))'
+    (entry,) = compare_native_rules(pair_map(), rules_text() + duplicate, frozenset())
+    gap = next(item for item in entry.constraints if item.constraint == "diff_pair_gap")
+    assert gap.status == "AMBIGUOUS"
+    assert entry.status == "INCOMPLETE"
