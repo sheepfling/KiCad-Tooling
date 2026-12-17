@@ -38,9 +38,10 @@ fresh `build/findings-view/<view_id>` directory.
 
 Saved DRC findings can show possible saved exclusion markers and the native
 exclusion comment in their evidence. On KiCad 10.0.0 and 10.0.5, ordinary
-two-item markers are compared by rule and item UUIDs. The native JSON does not
-provide the marker position, so multiple matches remain possible. Special
-marker formats and other versions are left uncorrelated.
+two-item markers and unconnected-item markers are compared by rule and item
+UUIDs. The native JSON does not provide the marker position, layer, or marker
+type, so multiple matches remain possible. Other special marker formats and
+other versions are left uncorrelated.
 
 ## Location coverage
 
@@ -73,3 +74,8 @@ decisions. Regenerate the receipt after changing source or review inputs.
 
 The small synthetic drawings and report excerpts used by the review tests are
 documented in the [findings-view fixture guide](../tests/fixtures/findings_view/README.md).
+
+The [unconnected exclusion fixture][unconnected-exclusion] calibrates the
+native marker format with synthetic pads.
+
+[unconnected-exclusion]: ../tests/fixtures/design_lint/drc-unconnected-exclusion/README.md

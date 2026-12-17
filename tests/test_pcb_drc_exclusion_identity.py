@@ -79,3 +79,18 @@ def test_review_projection_labels_matches_as_possible() -> None:
         "possible_saved_exclusion_markers"
         not in drc_finding(FINDING, None, "10.0.5", "mm").evidence
     )
+
+
+def test_unconnected_marker_uses_layer_and_marker_type_before_item_ids() -> None:
+    exclusion = PcbDrcExclusion(f"unconnected_items|-100|200|F.Cu|0|{A}|{B}", "reviewed")
+    finding = replace(FINDING, category="unconnected_items", rule="unconnected_items")
+    assert ordinary_drc_exclusion_identity(exclusion) is None
+    assert possible_drc_exclusion_findings(exclusion, (finding,)) == (finding,)
+    assert possible_drc_exclusion_findings(exclusion, (replace(finding, excluded=False),)) == ()
+    for marker in (
+        f"unconnected_items|-100|200||0|{A}|{B}",
+        f"unconnected_items|-100|200|F.Cu|bad|{A}|{B}",
+        f"unconnected_items|-100|200|F.Cu|0|{A}|bad",
+        f"unconnected_items|-100|200|{A}|{B}",
+    ):
+        assert possible_drc_exclusion_findings(PcbDrcExclusion(marker, ""), (finding,)) == ()

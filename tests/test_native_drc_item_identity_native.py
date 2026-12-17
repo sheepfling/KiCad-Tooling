@@ -101,3 +101,45 @@ def test_native_saved_exclusion_matches_rule_and_item_identity(
     matches = possible_drc_exclusion_findings(exclusion, parsed.findings)
     assert len(matches) == 1
     assert matches[0].exclusion_comment == "synthetic"
+
+
+@pytest.mark.parametrize(("version", "image"), tuple(PINNED_NATIVE_KICAD_IMAGES.items()))
+def test_native_unconnected_exclusion_uses_layer_and_item_ids(
+    tmp_path: Path, version: str, image: str
+) -> None:
+    fixture = Path(__file__).parent / "fixtures/design_lint/drc-unconnected-exclusion"
+    shutil.copyfile(fixture / "board.kicad_pcb", tmp_path / "board.kicad_pcb")
+    exclusion = PcbDrcExclusion(
+        "unconnected_items|5000000|5000000|F.Cu|0|"
+        "00000000-0000-0000-0000-000000000001|00000000-0000-0000-0000-000000000002",
+        "Synthetic open",
+    )
+    project = {
+        "board": {"design_settings": {"drc_exclusions": [[exclusion.marker, exclusion.comment]]}}
+    }
+    (tmp_path / "board.kicad_pro").write_text(json.dumps(project), encoding="utf-8")
+    report = tmp_path / "report.json"
+    command = execute_kicad_cli(
+        image,
+        (
+            "kicad-cli",
+            "pcb",
+            "drc",
+            "--format",
+            "json",
+            "--severity-all",
+            "--output",
+            str(report),
+            str(tmp_path / "board.kicad_pcb"),
+        ),
+        tmp_path,
+        home_directory="kicad-unconnected-exclusion",
+    )
+    assert command.error is None, command.model_dump_json(indent=2)
+    assert command.returncode in {0, 5}, command.model_dump_json(indent=2)
+    parsed = read_kicad_drc_findings(report)
+    assert parsed.version == version
+    matches = possible_drc_exclusion_findings(exclusion, parsed.findings)
+    assert len(matches) == 1
+    assert matches[0].category == "unconnected_items"
+    assert matches[0].exclusion_comment == exclusion.comment
