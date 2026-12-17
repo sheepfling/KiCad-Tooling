@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NonEmptyText, NonNegativeCount, StrictModel
 from .pcb_placement_angle import placement_angle_distance_microdegrees
+from .pcb_placement_position import placement_distance_squared_nm2
 
 PcbSide = Literal["F.Cu", "B.Cu"]
 PlacementAngle = Annotated[int, Field(ge=0, lt=360_000_000)]
@@ -23,11 +24,15 @@ class PcbRequiredFittedReference(StrictModel):
     symbol: NonEmptyText | None = None
     part_id: Identifier | None = None
     expected_side: PcbSide | None = None
+    expected_position_nm: tuple[int, int] | None = None
+    position_tolerance_um: NonNegativeCount | None = None
     expected_orientation_microdegrees: PlacementAngle | None = None
     orientation_tolerance_microdegrees: PlacementTolerance | None = None
 
     @model_validator(mode="after")
     def orientation_requires_target(self) -> PcbRequiredFittedReference:
+        if self.position_tolerance_um is not None and self.expected_position_nm is None:
+            raise ValueError("Placement position tolerance requires an expected position")
         if (
             self.orientation_tolerance_microdegrees is not None
             and self.expected_orientation_microdegrees is None
@@ -84,6 +89,7 @@ PcbRequiredFittedReferenceViolation = Literal[
     "board_footprint_mismatch",
     "board_side_mismatch",
     "board_orientation_mismatch",
+    "board_position_mismatch",
 ]
 
 
@@ -102,6 +108,9 @@ class PcbRequiredFittedReferenceMismatch(StrictModel):
     board_footprint: NonEmptyText | None = None
     expected_side: PcbSide | None = None
     observed_side: PcbSide | None = None
+    expected_position_nm: tuple[int, int] | None = None
+    observed_position_nm: tuple[int, int] | None = None
+    position_tolerance_um: NonNegativeCount | None = None
     expected_orientation_microdegrees: PlacementAngle | None = None
     observed_orientation_microdegrees: PlacementAngle | None = None
     orientation_tolerance_microdegrees: PlacementTolerance | None = None
@@ -121,6 +130,13 @@ class PcbRequiredFittedReferenceMismatch(StrictModel):
             raise ValueError(
                 "PCB side mismatch evidence needs distinct expected and observed sides"
             )
+        if "board_position_mismatch" in self.violations and (
+            self.expected_position_nm is None
+            or self.observed_position_nm is None
+            or placement_distance_squared_nm2(self.expected_position_nm, self.observed_position_nm)
+            <= ((self.position_tolerance_um or 0) * 1000) ** 2
+        ):
+            raise ValueError("PCB position mismatch needs evidence outside the authored tolerance")
         if "board_orientation_mismatch" in self.violations and (
             self.expected_orientation_microdegrees is None
             or self.observed_orientation_microdegrees is None

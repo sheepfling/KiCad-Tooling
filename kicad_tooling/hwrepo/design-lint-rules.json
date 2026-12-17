@@ -16851,7 +16851,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "block",
       "evidence_adapter": "Project-authored required-reference map compared with source-bound native schematic netlist and exact KiCad PCB footprint snapshot schema 12 through 17, including native placement side",
-      "predicate": "For each reference in the project-authored required fitted-reference map for the base assembly or explicitly named variants, require a matching non-DNP schematic component and fitted native PCB footprint with the exact mapped footprint ID. Variant requirements use the same-name source-bound native schematic netlist and board population exports; unavailable or incomplete variant evidence blocks coverage. When supplied, also require exact native symbol, PART_ID, F.Cu or B.Cu placement side, and native placement orientation within an authored circular tolerance. Report each missing, DNP, identity, or authored-side mismatch; do not infer requirements from similar components.",
+      "predicate": "For each reference in the project-authored required fitted-reference map for the base assembly or explicitly named variants, require a matching non-DNP schematic component and fitted native PCB footprint with the exact mapped footprint ID. Variant requirements use the same-name source-bound native schematic netlist and board population exports; unavailable or incomplete variant evidence blocks coverage. When supplied, also require exact native symbol, PART_ID, F.Cu or B.Cu placement side, and native placement orientation and position within authored tolerances. Report each missing, DNP, identity, or authored-side mismatch; do not infer requirements from similar components.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 native pcbnew API; exact project version and digest-pinned image are checked"
       ],
@@ -16862,6 +16862,7 @@
         "The check requires a source-bound native netlist digest and KiCad PCB footprint snapshot schema 12 through 17. Side expectations use the native placement side from that snapshot. Missing, stale, duplicate, or unsupported base evidence is a coverage gap and never a clean result."
       ],
       "fault_fixtures": [
+        "tests.test_pcb_required_fitted_position.test_position_limit_uses_inclusive_euclidean_distance",
         "tests.test_pcb_required_fitted_orientation.test_required_orientation_wraps_and_respects_inclusive_tolerance",
         "tests.test_pcb_required_fitted_orientation.test_named_variant_uses_base_board_orientation",
         "tests.test_pcb_required_fitted_reference.test_explicit_requirement_catches_both_sources_marked_dnp",
@@ -16875,6 +16876,7 @@
         "tests.test_pcb_variant_population_native_fixture_lane.test_native_named_variant_population_faults_and_control_are_source_bound"
       ],
       "valid_control_fixtures": [
+        "tests.test_pcb_required_fitted_position.test_position_limit_uses_inclusive_euclidean_distance",
         "tests.test_pcb_required_fitted_orientation.test_required_orientation_wraps_and_respects_inclusive_tolerance",
         "tests.test_pcb_required_fitted_reference.test_matching_fitted_reference_is_a_quiet_control",
         "tests.test_pcb_required_fitted_reference.test_project_required_board_side_match_is_a_quiet_control",

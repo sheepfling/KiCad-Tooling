@@ -31725,3 +31725,7 @@ extend the fitted-reference check for base and named assemblies. The shortest
 angular distance handles the zero-degree boundary. The project supplies the
 orientation convention and reviewed target. Synthetic and pinned native cases
 cover matching and mismatched angles.
+
+The fitted-reference contract also supports an optional board-frame position
+and inclusive center-distance tolerance. This can preserve reviewed fiducial
+or assembly locations without inferring a universal placement rule.

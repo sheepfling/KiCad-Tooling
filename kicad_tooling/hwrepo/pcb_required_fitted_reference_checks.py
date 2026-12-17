@@ -13,6 +13,7 @@ from .pcb_component_population import PcbVariantPopulationSource
 from .pcb_connectivity_observations import PcbFootprintPlacementObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_placement_angle import placement_angle_distance_microdegrees
+from .pcb_placement_position import placement_distance_squared_nm2
 from .pcb_required_fitted_reference_models import (
     PcbRequiredFittedReference,
     PcbRequiredFittedReferenceMap,
@@ -155,6 +156,8 @@ def _compare_requirements(
                 violations.append("board_footprint_dnp")
             if footprint.footprint.strip() != requirement.footprint:
                 violations.append("board_footprint_mismatch")
+            if _position_mismatch(requirement, footprint):
+                violations.append("board_position_mismatch")
             if _orientation_mismatch(requirement, footprint):
                 violations.append("board_orientation_mismatch")
             if (
@@ -175,6 +178,13 @@ def _compare_requirements(
                     observed_part_id=None if component is None else component.part_id,
                     schematic_footprint=None if component is None else component.footprint,
                     board_footprint=None if footprint is None else footprint.footprint,
+                    expected_position_nm=requirement.expected_position_nm,
+                    position_tolerance_um=requirement.position_tolerance_um,
+                    observed_position_nm=(
+                        footprint.position_nm
+                        if footprint is not None and requirement.expected_position_nm is not None
+                        else None
+                    ),
                     expected_orientation_microdegrees=requirement.expected_orientation_microdegrees,
                     orientation_tolerance_microdegrees=requirement.orientation_tolerance_microdegrees,
                     observed_orientation_microdegrees=(
@@ -239,6 +249,8 @@ def _compare_variant_requirements(
             board_footprint = base_footprint.footprint
             if board_footprint.strip() != requirement.footprint:
                 violations.append("board_footprint_mismatch")
+            if _position_mismatch(requirement, base_footprint):
+                violations.append("board_position_mismatch")
             if _orientation_mismatch(requirement, base_footprint):
                 violations.append("board_orientation_mismatch")
             if (
@@ -261,6 +273,14 @@ def _compare_variant_requirements(
                     observed_part_id=None if component is None else component.part_id,
                     schematic_footprint=None if component is None else component.footprint,
                     board_footprint=board_footprint,
+                    expected_position_nm=requirement.expected_position_nm,
+                    position_tolerance_um=requirement.position_tolerance_um,
+                    observed_position_nm=(
+                        base_footprint.position_nm
+                        if base_footprint is not None
+                        and requirement.expected_position_nm is not None
+                        else None
+                    ),
                     expected_orientation_microdegrees=requirement.expected_orientation_microdegrees,
                     orientation_tolerance_microdegrees=requirement.orientation_tolerance_microdegrees,
                     observed_orientation_microdegrees=(
@@ -283,6 +303,17 @@ def _compare_variant_requirements(
                 )
             )
     return mismatches
+
+
+def _position_mismatch(
+    requirement: PcbRequiredFittedReference, footprint: PcbFootprintPlacementObservation
+) -> bool:
+    expected = requirement.expected_position_nm
+    return (
+        expected is not None
+        and placement_distance_squared_nm2(expected, footprint.position_nm)
+        > ((requirement.position_tolerance_um or 0) * 1000) ** 2
+    )
 
 
 def _orientation_mismatch(
@@ -347,6 +378,8 @@ def _required_reference_payload(requirement: PcbRequiredFittedReference) -> dict
     payload = requirement.model_dump(mode="json")
     for field in (
         "expected_side",
+        "expected_position_nm",
+        "position_tolerance_um",
         "expected_orientation_microdegrees",
         "orientation_tolerance_microdegrees",
     ):

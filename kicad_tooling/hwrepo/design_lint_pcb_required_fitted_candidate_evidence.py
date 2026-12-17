@@ -64,6 +64,12 @@ def project_pcb_required_fitted_reference_evidence(
     if item.expected_side is not None:
         evidence["expected_side"] = (item.expected_side,)
         evidence["observed_side"] = () if item.observed_side is None else (item.observed_side,)
+    if item.expected_position_nm is not None:
+        evidence["expected_position_nm"] = tuple(map(str, item.expected_position_nm))
+        evidence["observed_position_nm"] = (
+            () if item.observed_position_nm is None else tuple(map(str, item.observed_position_nm))
+        )
+        evidence["position_tolerance_um"] = (str(item.position_tolerance_um or 0),)
     if item.expected_orientation_microdegrees is not None:
         evidence["expected_orientation_microdegrees"] = (
             str(item.expected_orientation_microdegrees),

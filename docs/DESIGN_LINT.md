@@ -6828,6 +6828,10 @@ entries use the same-name source-bound schematic netlist and native all/fitted
 board exports; the source-bound PCB snapshot supplies footprint identity.
 Missing or incomplete exports for a required variant block coverage.
 
+An entry may include `expected_position_nm` as a board-frame X/Y center.
+An optional `position_tolerance_um` allows an inclusive Euclidean distance
+from that center. Without a tolerance the center must match exactly.
+Named variants use the same physical board placement.
 An entry may include `expected_orientation_microdegrees` in the native KiCad
 placement frame from 0 through less than 360 million. An optional
 `orientation_tolerance_microdegrees` permits an inclusive shortest angular
