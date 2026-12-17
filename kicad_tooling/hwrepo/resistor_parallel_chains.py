@@ -134,7 +134,7 @@ def parallel_chain_result(
             f"Shared resistor junctions require network review: {', '.join(result.shared_junctions)}",
         )
     resistance = minimum_network_resistance(result.resistance, tolerance_fraction)
-    if tolerances and result.branches:
+    if tolerances:
         if observed is None or nets is None:
             return "NOT_RUN", "Individual tolerance evidence requires native network assignments"
         resistance = mapped_minimum_resistance(observed, nets, result.branches, tolerances)

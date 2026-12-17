@@ -20,8 +20,11 @@ def mapped_minimum_resistance(
     limits = {item.reference.casefold(): Fraction(str(item.fraction)) for item in tolerances}
     components = casefolded_unique_index(observed.components)
     assignments = netlist_pin_net_assignments(observed)
+    participating = {ref.casefold() for branch in branches for ref in branch}
+    if not participating or participating != set(limits):
+        return None
     edges: list[tuple[str, str, Fraction]] = []
-    for ref in sorted({ref.casefold() for branch in branches for ref in branch}):
+    for ref in sorted(participating):
         component = components.get(ref)
         value = resistance_decimal_ohms(component.value) if component is not None else None
         first, second = (assignments.get(f"{ref}.{pin}", ()) for pin in (1, 2))

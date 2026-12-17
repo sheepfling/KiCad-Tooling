@@ -32093,3 +32093,8 @@ invalid fraction is rejected. Synthetic tests cover threshold crossings.
 Parallel chain screens can use reviewed per-reference tolerance bounds.
 Missing participating references require review and duplicate references are
 rejected. The exact network calculation uses each minimum resistance.
+
+### LINT-928 — Reject stale resistor tolerance mappings
+
+Individual tolerance references must exactly match the participating bounded
+native resistors. Missing and extra references require review.

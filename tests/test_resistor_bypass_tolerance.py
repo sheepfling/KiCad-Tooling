@@ -173,3 +173,21 @@ def test_individual_tolerances_reach_capacitor_and_fuse_checks() -> None:
         observed, ("VINPUT", "GND"), fuse, frozenset({"R1", "C1"}), "fuse"
     )
     assert check.status == "FAIL"
+
+
+def test_stale_tolerance_reference_cannot_pass() -> None:
+    from kicad_tooling.hwrepo.resistor_parallel_chains import (
+        parallel_chain_result,
+        parallel_resistor_chains,
+    )
+    from kicad_tooling.hwrepo.resistor_tolerance_models import ResistorTolerance
+
+    observed = branch_netlist()
+    result = parallel_resistor_chains(observed, ("A", "B"), 2, frozenset())
+    limits = tuple(
+        ResistorTolerance(reference=f"R{i}", fraction=0.1, basis="Synthetic") for i in range(1, 6)
+    )
+    assert (
+        parallel_chain_result(result, 0, observed=observed, nets=("A", "B"), tolerances=limits)[0]
+        == "NOT_RUN"
+    )
