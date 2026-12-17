@@ -245,6 +245,8 @@ def _parse_d356_drill_locations(
             _record_d356_diameter(
                 unplated_points, record.point_nm, record.drill_diameter_nm, line_number
             )
+    if plated_points.keys() & unplated_points.keys():
+        raise ValueError("IPC-D-356 plated and unplated drill records repeat a location")
     return plated_points, unplated_points
 
 
@@ -252,10 +254,12 @@ def _record_d356_diameter(
     locations: dict[_Point, int], point: _Point, diameter_nm: int, line_number: int
 ) -> None:
     previous = locations.get(point)
-    if previous is not None and previous != diameter_nm:
-        raise ValueError(
-            f"IPC-D-356 drill records at line {line_number} give one location conflicting sizes"
-        )
+    if previous is not None:
+        if previous != diameter_nm:
+            raise ValueError(
+                f"IPC-D-356 drill records at line {line_number} give one location conflicting sizes"
+            )
+        raise ValueError(f"IPC-D-356 drill records repeat one location at line {line_number}")
     locations[point] = diameter_nm
 
 

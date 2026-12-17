@@ -17,6 +17,7 @@ from kicad_tooling.ci_hosted_fabrication_receipt_models import (
 from kicad_tooling.ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
 
 pytestmark = [
+    pytest.mark.release_lint,
     pytest.mark.evidence_lint,
     pytest.mark.pcb_lint,
     pytest.mark.native_kicad,

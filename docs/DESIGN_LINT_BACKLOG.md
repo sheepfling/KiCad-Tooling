@@ -31671,3 +31671,7 @@ The Excellon profile also checks that its header, unit declaration, absolute
 mode and end command occur in the supported order. Trailing hits and repeated
 mode commands cannot produce a matched review. Native controls pass on both
 pinned versions.
+
+IPC-D-356 drill records also require unique locations. Repeated equal-size
+records and conflicting plated/unplated locations remain unsupported evidence.
+The parser preserves the separate diagnostic for conflicting diameters.

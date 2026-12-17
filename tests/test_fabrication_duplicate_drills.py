@@ -94,3 +94,19 @@ def test_invalid_excellon_command_order_is_unsupported(tmp_path: Path, mutation)
     )
     assert result.status == "REVIEW"
     assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
+
+
+def test_duplicate_ipc_drill_record_is_unsupported(tmp_path: Path) -> None:
+    original = (FIXTURES / "board.d356").read_text(encoding="ascii")
+    record = next(line for line in original.splitlines() if line.startswith("317"))
+    duplicate = tmp_path / "duplicate.d356"
+    duplicate.write_text(original.replace("999\n", f"{record}\n999\n"), encoding="ascii")
+    result = review_plated_drill_locations(
+        duplicate,
+        (FIXTURES / "board-PTH.drl", FIXTURES / "board-NPTH.drl"),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+    assert result.status == "REVIEW"
+    assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
+    assert "repeat one location" in result.findings[0].message
