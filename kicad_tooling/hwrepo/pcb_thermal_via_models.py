@@ -299,6 +299,12 @@ class PcbThermalViaCoverageEntry(StrictModel):
         }
         if len(island_keys) != len(self.direct_plane_islands):
             raise ValueError("Thermal-via direct plane islands must be unique")
+        for peer in self.plane_peers:
+            if any(
+                (item.uuid.casefold(), item.layer.casefold(), item.island_index) not in island_keys
+                for item in peer.shared_islands
+            ):
+                raise ValueError("Shared thermal plane islands must belong to the target pad")
         if self.status == "COMPLETE" and self.required_direct_plane_layers is not None:
             if self.plane_zones_refilled is not True:
                 raise ValueError("Complete thermal-via plane coverage requires refilled zones")
@@ -337,6 +343,23 @@ class PcbThermalViaCoverageEntry(StrictModel):
                 for peer in self.plane_peers
             ):
                 raise ValueError("Shared thermal plane layers require area-qualified contours")
+            qualifying_islands = {
+                (
+                    item.identity.uuid.casefold(),
+                    item.identity.layer.casefold(),
+                    item.identity.island_index,
+                )
+                for item in self.direct_plane_contours
+                if (filled_island_area_twice_nm2(item.contour) or 0)
+                >= 2 * self.minimum_direct_plane_area_um2 * 1_000_000
+            }
+            if any(
+                (item.uuid.casefold(), item.layer.casefold(), item.island_index)
+                not in qualifying_islands
+                for peer in self.plane_peers
+                for item in peer.shared_islands
+            ):
+                raise ValueError("Shared thermal plane islands require area-qualified contours")
             if self.status == "COMPLETE" and any(
                 area < 2 * self.minimum_direct_plane_area_um2 * 1_000_000
                 for area in expected_areas.values()

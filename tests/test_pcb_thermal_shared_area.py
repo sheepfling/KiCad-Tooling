@@ -76,6 +76,11 @@ def test_shared_small_island_cannot_borrow_area_from_another_island() -> None:
     control = evaluate_pcb_thermal_via_requirement(req, corrected, nets)
     assert control.status == "COMPLETE"
     assert control.plane_peers[0].shared_layers == ("B.Cu",)
+    assert control.plane_peers[0].shared_islands == (second,)
+    altered = control.model_dump()
+    altered["plane_peers"][0]["shared_islands"] = (first.model_dump(),)
+    with pytest.raises(ValidationError, match="area-qualified contours"):
+        type(control).model_validate(altered)
     data = control.model_dump()
     data["direct_plane_contours"] = tuple(
         item for item in data["direct_plane_contours"] if item["identity"]["island_index"] == 0

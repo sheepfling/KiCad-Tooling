@@ -19,11 +19,20 @@ class ThermalPlanePeerObservation(StrictModel):
     schematic_net: NetName | None
     dnp: bool | None
     shared_layers: tuple[str, ...]
+    shared_islands: tuple[PcbZoneIslandIdentity, ...] = ()
 
     @model_validator(mode="after")
     def unique_layers(self) -> ThermalPlanePeerObservation:
         if len({layer.casefold() for layer in self.shared_layers}) != len(self.shared_layers):
             raise ValueError("Thermal plane peer layers must be unique")
+        keys = {
+            (item.uuid.casefold(), item.layer.casefold(), item.island_index)
+            for item in self.shared_islands
+        }
+        if len(keys) != len(self.shared_islands) or {key[1] for key in keys} != {
+            layer.casefold() for layer in self.shared_layers
+        }:
+            raise ValueError("Thermal plane peer layers must match unique shared islands")
         return self
 
 
@@ -45,18 +54,24 @@ def shared_plane_peers(
         reference, _, number = name.rpartition(".")
         schematic_net = schematic_nets.get((reference.casefold(), number))
         layers: tuple[str, ...] = ()
+        islands: tuple[PcbZoneIslandIdentity, ...] = ()
         if pad is not None and pad.net == net and not pad.dnp and schematic_net == net:
-            layers = tuple(
+            islands = tuple(
                 sorted(
-                    {
-                        island.layer
+                    (
+                        island
                         for island in pad.connected_islands
                         if (island.uuid.casefold(), island.layer.casefold(), island.island_index)
                         in target
-                    },
-                    key=str.casefold,
+                    ),
+                    key=lambda item: (
+                        item.uuid.casefold(),
+                        item.layer.casefold(),
+                        item.island_index,
+                    ),
                 )
             )
+            layers = tuple(sorted({island.layer for island in islands}, key=str.casefold))
         observations.append(
             ThermalPlanePeerObservation(
                 pad=name,
@@ -64,6 +79,7 @@ def shared_plane_peers(
                 schematic_net=schematic_net,
                 dnp=None if pad is None else pad.dnp,
                 shared_layers=layers,
+                shared_islands=islands,
             )
         )
     return tuple(observations)
