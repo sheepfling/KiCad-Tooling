@@ -37,6 +37,17 @@ def _report(source: NetlistContract, policy: DesignLintPolicy | None = None) -> 
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("pin", ("J1.1", "J1.2", "U1.1", "U1.2"))
+def test_open_endpoint_cannot_establish_crossed_pair(pin: str) -> None:
+    observed = usb_c_cc_endpoint_pairing_netlist()
+    source = crossed_usb_c_cc_endpoint_candidates(observed)[0].source_evidence
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert crossed_usb_c_cc_endpoint_candidates(contradictory) == ()
+    with pytest.raises(ValueError, match="explicitly unconnected"):
+        replace(source, observed=contradictory)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_crossed_connector_controller_cc_assignments_request_review() -> None:
     report = _report(usb_c_cc_endpoint_pairing_netlist())
     findings = tuple(item for item in report.findings if item.rule_id == RULE_ID)

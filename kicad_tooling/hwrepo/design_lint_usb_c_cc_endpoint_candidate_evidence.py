@@ -12,7 +12,7 @@ from .connector_identity import connector_candidate_references
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 USB_C_CC_ENDPOINT_CROSSED_RULE_ID: DesignLintRuleId = "bus.usb_c_cc_endpoint_crossed"
 _EndpointKind = Literal["connector", "controller"]
@@ -78,6 +78,8 @@ def _endpoint_evidence(
     ):
         raise ValueError("USB-C CC endpoint pins must match the current native inventory")
 
+    if {cc1_pin.casefold(), cc2_pin.casefold()} & native_open_pins(observed):
+        raise ValueError("USB-C CC endpoint pins cannot be explicitly unconnected")
     assignments = netlist_pin_net_index(observed)
     cc1_nets = assignments.get(cc1_pin.casefold(), set())
     cc2_nets = assignments.get(cc2_pin.casefold(), set())

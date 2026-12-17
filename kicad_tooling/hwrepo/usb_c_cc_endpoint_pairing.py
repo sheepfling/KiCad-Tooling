@@ -12,7 +12,7 @@ from .design_lint_usb_c_cc_endpoint_candidate_evidence import (
     UsbCcCrossedEndpointEvidence,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 RULE_ID = USB_C_CC_ENDPOINT_CROSSED_RULE_ID
 
@@ -37,6 +37,7 @@ def crossed_usb_c_cc_endpoint_candidates(observed: NetlistContract) -> tuple[Can
         for reference, numbers in observed.component_pin_numbers.items()
     }
     assignments = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
     roles: dict[str, dict[str, list[tuple[str, str]]]] = {}
     for pin, function in observed.pin_functions.items():
         reference, separator, number = pin.rpartition(".")
@@ -55,6 +56,8 @@ def crossed_usb_c_cc_endpoint_candidates(observed: NetlistContract) -> tuple[Can
             continue
         cc1_pin, _ = cc1[0]
         cc2_pin, _ = cc2[0]
+        if {cc1_pin.casefold(), cc2_pin.casefold()} & open_pins:
+            continue
         complete_inventory = inventory.get(key)
         if complete_inventory is None or any(
             pin.rpartition(".")[2].casefold() not in complete_inventory

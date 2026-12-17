@@ -31286,3 +31286,8 @@ Other independently assigned CAN pins remain reviewable.
 Connector and controller CC reviews and controller SBU reviews exclude
 explicitly open role pins. Retained CC and SBU pair evidence rejects
 contradictory native assignments. Synthetic controls cover both roles.
+
+## LINT-828 — Validate crossed USB-C endpoint connectivity
+
+Crossed CC endpoint review and retained evidence exclude explicitly open
+connector and controller pins. Synthetic controls cover all four endpoints.
