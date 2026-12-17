@@ -32004,3 +32004,9 @@ Synthetic controls and CLI/MCP parity cover the threshold crossing.
 RF antenna keepout transforms use the shared fixed decimal context for
 trigonometry and coordinate transforms. A rotated synthetic placement
 remains identical under caller rounding and inexact traps.
+
+### LINT-912 — Isolate decoupling total arithmetic
+
+The mapped IC decoupling total uses the shared fixed decimal context.
+Synthetic regression verifies that caller rounding and traps cannot change
+or interrupt the retained-capacitance comparison.

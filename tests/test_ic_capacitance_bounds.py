@@ -94,3 +94,24 @@ def test_retention_is_independent_of_caller_decimal_context() -> None:
         context.rounding = ROUND_UP
         context.traps[Inexact] = True
         assert capacitor_retention(capacitor) == expected
+
+
+def test_decoupling_total_ignores_caller_decimal_settings() -> None:
+    from decimal import ROUND_UP, Inexact, localcontext
+
+    from kicad_tooling.hwrepo.design_lint_ic_decoupling_candidate_evidence import (
+        ic_decoupling_total_pf,
+        review_ic_decoupling_requirement,
+    )
+
+    mapping = bounded_map()
+    review = review_ic_decoupling_requirement(
+        ic_decoupling_netlist(("123.456789nF",)), mapping.requirements[0]
+    )
+    expected = ic_decoupling_total_pf(review)
+    assert expected is not None
+    with localcontext() as context:
+        context.prec = 3
+        context.rounding = ROUND_UP
+        context.traps[Inexact] = True
+        assert ic_decoupling_total_pf(review) == expected

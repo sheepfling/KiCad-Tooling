@@ -11,6 +11,7 @@ from typing import Any
 
 from .capacitance_values import parse_capacitance_pf
 from .casefold_mapping_lookup import lookup_unique_casefold
+from .decimal_calculation import calculation_context
 from .ic_capacitance_retention import capacitor_retention
 from .ic_capacitor_voltage_checks import capacitor_voltage_issue
 from .ic_decoupling_models import IcDecouplingMap, IcDecouplingRequirement
@@ -262,8 +263,7 @@ def ic_decoupling_total_pf(review: IcDecouplingRequirementReview) -> Decimal | N
     """Return the authored retained capacitance total for a valid mapped network."""
     if review.issues or any(item.capacitance_pf is None for item in review.capacitor_values):
         return None
-    with localcontext() as context:
-        context.prec = 100
+    with localcontext(calculation_context(100)):
         return sum(
             (
                 item.capacitance_pf * item.retained_fraction
