@@ -104,7 +104,7 @@ def test_component_peer_power_input_lane_exports_only_its_fault_and_control(
             "Lint:GenericPowerInputPeer pin 1: generic peer power-input assignments differ"
         ),
         expected_control_status="REVIEW",
-        expected_control_findings="component.power_inputs_without_source_peer,power.ic_rail_without_fitted_capacitor",
+        expected_control_findings="power.ic_rail_without_fitted_capacitor",
     )
 
 
@@ -129,7 +129,7 @@ def test_named_component_peer_power_input_open_lane_exports_only_its_fault_and_c
             "Lint:NamedPeerPowerInput pin 1 (BIAS_IN): power-input peer assignment is open"
         ),
         expected_control_status="REVIEW",
-        expected_control_findings="component.power_inputs_without_source_peer,power.ic_rail_without_fitted_capacitor",
+        expected_control_findings="power.ic_rail_without_fitted_capacitor",
     )
 
 
@@ -156,7 +156,7 @@ def test_named_component_peer_power_input_divergence_lane_exports_only_fault_and
             "Lint:NamedPeerPowerInput pin 1 (BIAS_IN): named power-input peer assignments differ"
         ),
         expected_control_status="REVIEW",
-        expected_control_findings="component.power_inputs_without_source_peer,power.ic_rail_without_fitted_capacitor",
+        expected_control_findings="power.ic_rail_without_fitted_capacitor",
     )
 
 

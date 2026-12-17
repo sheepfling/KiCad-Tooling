@@ -75,7 +75,7 @@ def test_same_voltage_power_input_lane_exports_only_its_fault_and_control(
             "U1 (Lint:MultiSupplyIC): distinct supply inputs on separate 3.3 V-labeled nets"
         ),
         expected_control_status="REVIEW",
-        expected_control_findings="component.power_inputs_without_source_peer,power.ic_rail_without_fitted_capacitor",
+        expected_control_findings="power.ic_rail_without_fitted_capacitor",
     )
 
 

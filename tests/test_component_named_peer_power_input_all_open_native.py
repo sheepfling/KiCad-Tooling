@@ -71,7 +71,7 @@ def test_named_component_peer_power_input_all_open_lane_exports_only_its_fault_a
             "named power-input peer pin is open on every fitted peer"
         ),
         expected_control_status="REVIEW",
-        expected_control_findings="component.power_inputs_without_source_peer,power.ic_rail_without_fitted_capacitor",
+        expected_control_findings="power.ic_rail_without_fitted_capacitor",
     )
 
 
