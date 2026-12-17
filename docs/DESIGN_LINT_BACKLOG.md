@@ -31633,3 +31633,7 @@ continuity. Raw findings remain available for inspection.
 Blocked reports may retain native snapshots for inspection. Reconciliation now
 marks pin and role comparison unavailable when either report is blocked, and
 emits no inferred pin deltas from that evidence.
+
+Serialized reconciliation reports also reject pin changes when comparison is
+unavailable or incompatible, cross-project pin deltas, and finding transitions
+on blocked reports. Raw findings remain retained for inspection.

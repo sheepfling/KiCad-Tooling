@@ -107,6 +107,22 @@ class DesignLintReconciliationReport(StrictModel):
 
     @model_validator(mode="after")
     def status_matches_review_evidence(self) -> DesignLintReconciliationReport:
+        if self.status == "BLOCKED" and self.transitions:
+            raise ValueError("Blocked reconciliation cannot classify finding transitions")
+        if (
+            self.connectivity_comparison in {"UNAVAILABLE", "INCOMPATIBLE"}
+            and self.connectivity_changes
+        ):
+            raise ValueError("Unavailable connectivity comparison cannot contain pin changes")
+        if (
+            self.pin_metadata_comparison in {"UNAVAILABLE", "INCOMPATIBLE"}
+            and self.pin_metadata_changes
+        ):
+            raise ValueError("Unavailable metadata comparison cannot contain pin changes")
+        if self.baseline_project_id != self.current_project_id and (
+            self.status != "BLOCKED" or self.connectivity_changes or self.pin_metadata_changes
+        ):
+            raise ValueError("Cross-project reconciliation must block without pin changes")
         if self.status == "BLOCKED" and self.issue is None:
             raise ValueError("Blocked reconciliation must explain its evidence gap")
         if self.status != "BLOCKED" and self.issue is not None:
