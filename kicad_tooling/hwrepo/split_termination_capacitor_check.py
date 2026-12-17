@@ -3,6 +3,7 @@
 from .capacitance_values import parse_capacitance_pf
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .split_termination_capacitor_models import SplitTerminationCapacitorRequirement
 
 
@@ -105,11 +106,14 @@ def split_termination_capacitor_check(
     for net, pins in observed.nets.items():
         for pin in pins:
             pin_nets.setdefault(pin.casefold(), set()).add(net)
+    open_pins = native_open_pins(observed)
     for pin, expected_net in (
         (requirement.midpoint_pin, midpoint_net),
         (requirement.reference_pin, requirement.reference_net),
     ):
         assigned = pin_nets.get(pin.casefold(), set())
+        if pin.casefold() in open_pins:
+            issues.append(f"{pin} is explicitly reported unconnected by the native export")
         if assigned != {expected_net}:
             actual = ", ".join(sorted(assigned)) if assigned else "unconnected"
             issues.append(f"{pin} is assigned to {actual}; expected only {expected_net}")

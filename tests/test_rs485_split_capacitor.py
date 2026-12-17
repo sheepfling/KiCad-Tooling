@@ -28,3 +28,14 @@ def test_capacitor_rejects_invalid_or_duplicate_pin_owners(pin: str) -> None:
     values["midpoint_pin"] = pin
     with pytest.raises(ValueError):
         SplitTerminationCapacitorRequirement.model_validate(values)
+
+
+def test_explicitly_open_capacitor_pin_cannot_pass_on_contradictory_evidence() -> None:
+    spec = rs485_capacitor_requirement()
+    source = with_rs485_capacitor(spec).model_copy(
+        update={"unconnected_nets": {"OPEN": ("C90.2",)}}
+    )
+    checks = {item.id: item for item in rs485_checks(spec, source)}
+    check = checks["rs485/fieldbus/pair/shared/termination/local-end/midpoint-capacitor"]
+    assert check.status == "FAIL"
+    assert "explicitly reported unconnected" in check.detail
