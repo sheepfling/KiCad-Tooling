@@ -31998,3 +31998,9 @@ The optional direct-parallel mode also applies to mapped downstream and
 upstream fuses. It compares the equivalent of fitted direct resistor bridges
 with the reviewed limit. Unknown or incomplete branches prevent a pass.
 Synthetic controls and CLI/MCP parity cover the threshold crossing.
+
+### LINT-911 — Isolate RF placement arithmetic
+
+RF antenna keepout transforms use the shared fixed decimal context for
+trigonometry and coordinate transforms. A rotated synthetic placement
+remains identical under caller rounding and inexact traps.

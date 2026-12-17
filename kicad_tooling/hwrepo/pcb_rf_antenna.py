@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import TypeVar
 
+from .decimal_calculation import calculation_context
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_observations import (
     PcbFootprintPlacementObservation,
@@ -71,8 +72,7 @@ def _sine_cosine_microdegrees(angle_microdegrees: int) -> tuple[Decimal, Decimal
     normalized = angle_microdegrees % _MICRODEGREES_PER_TURN
     if normalized > _MICRODEGREES_PER_TURN // 2:
         normalized -= _MICRODEGREES_PER_TURN
-    with localcontext() as context:
-        context.prec = 76
+    with localcontext(calculation_context(76)):
         radians = Decimal(normalized) * _PI / Decimal(180_000_000)
         square = radians * radians
         sine = sine_term = radians
@@ -95,8 +95,7 @@ def _transform_point(
     point: tuple[int, int], placement: PcbFootprintPlacementObservation
 ) -> tuple[int, int]:
     sine, cosine = _sine_cosine_microdegrees(placement.orientation_microdegrees)
-    with localcontext() as context:
-        context.prec = 76
+    with localcontext(calculation_context(76)):
         local_x = Decimal(point[0])
         local_y = Decimal(-point[1] if placement.side == "B.Cu" else point[1])
         origin_x = Decimal(placement.position_nm[0])

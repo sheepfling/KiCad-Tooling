@@ -318,3 +318,15 @@ def test_rf_antenna_lint_finding_supports_review_block_off_and_exact_ignore() ->
     )
     ignored_finding = next(item for item in ignored.findings if item.rule_id == finding.rule_id)
     assert ignored_finding.disposition == "IGNORED"
+
+
+def test_rf_transform_ignores_caller_decimal_settings() -> None:
+    from decimal import ROUND_UP, Inexact, localcontext
+
+    position = placement(orientation_microdegrees=37_000_000)
+    expected = _transform_point((1234567, 7654321), position)
+    with localcontext() as context:
+        context.prec = 3
+        context.rounding = ROUND_UP
+        context.traps[Inexact] = True
+        assert _transform_point((1234567, 7654321), position) == expected
