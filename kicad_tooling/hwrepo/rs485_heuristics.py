@@ -23,6 +23,7 @@ from .resistor_paths import (
     DirectResistor,
     direct_resistors,
 )
+from .split_resistor_termination import split_resistor_termination_paths
 
 
 def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[ElectricalCheck, ...]:
@@ -329,6 +330,31 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
                         )
                         if unlisted
                         else "No unlisted fitted resistor directly spans the declared pair."
+                    ),
+                )
+            )
+
+            declared_split_paths = {
+                frozenset(item.reference.casefold() for item in endpoint.resistors)
+                for endpoint in pair.terminations
+                if endpoint.topology == "split"
+            }
+            unlisted_split = tuple(
+                path
+                for path in split_resistor_termination_paths(
+                    observed, pair.line_1_net, pair.line_2_net
+                )
+                if frozenset(ref.casefold() for ref in path.references) not in declared_split_paths
+            )
+            results.append(
+                ElectricalCheck(
+                    id=f"{base}/unlisted-split",
+                    status="FAIL" if unlisted_split else "PASS",
+                    detail=(
+                        "Unlisted fitted two-leg RS-485 paths: "
+                        + ", ".join("/".join(path.references) for path in unlisted_split)
+                        if unlisted_split
+                        else "No unlisted fitted two-leg path with an isolated or capacitor-loaded midpoint."
                     ),
                 )
             )
