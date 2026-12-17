@@ -31060,3 +31060,9 @@ pins that also claim a connected net. Preserve intentional unconnected rules.
 Reject explicitly open output, power-good and enable pins even when another
 native record claims the expected net. Exclude contradictory stages from
 observed cycle evidence while preserving the mapped mismatch finding.
+
+## LINT-796 — Validate sequencing map consistency
+
+Reject duplicate stage output pins and conflicting component identities or
+pin-to-net declarations across stages before evaluating the native source.
+Shared signal nets remain valid when their endpoint declarations agree.

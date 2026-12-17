@@ -95,6 +95,24 @@ class PowerSequenceMap(StrictModel):
         stage_ids = {item.id.casefold() for item in self.stages}
         if len(stage_ids) != len(self.stages):
             raise ValueError("Power-sequence stage IDs must be unique")
+        identities: dict[str, tuple[str, str, str | None]] = {}
+        pin_nets: dict[str, str] = {}
+        outputs: set[str] = set()
+        for stage in self.stages:
+            output_pin = stage.output.pin.casefold()
+            if output_pin in outputs:
+                raise ValueError("Power-sequence stage output pins must be unique")
+            outputs.add(output_pin)
+            for endpoint in (stage.output, stage.power_good, stage.enable):
+                if endpoint is None:
+                    continue
+                reference = endpoint.reference.casefold()
+                identity = (endpoint.symbol, endpoint.footprint, endpoint.part_id)
+                if identities.setdefault(reference, identity) != identity:
+                    raise ValueError("Power-sequence component identities must agree across stages")
+                pin = endpoint.pin.casefold()
+                if pin_nets.setdefault(pin, endpoint.net) != endpoint.net:
+                    raise ValueError("Power-sequence pin net assignments must agree across stages")
         dependency_ids = [item.id.casefold() for item in self.dependencies]
         if len(set(dependency_ids)) != len(dependency_ids):
             raise ValueError("Power-sequence dependency IDs must be unique")
