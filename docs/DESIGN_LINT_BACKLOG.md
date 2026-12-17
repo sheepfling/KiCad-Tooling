@@ -31797,3 +31797,9 @@ precision constant for twice pi as the RC transfer model.
 An explicitly open native pin cannot establish an RC connection even if a
 contradictory net assignment is present. The mapped connection becomes
 incomplete and an open extra capacitor is not counted as a connected branch.
+
+### Source-bound RC receiver load
+
+An optional reviewed receiver identity binds termination assumptions to a
+fitted native input pin. Synthetic and pinned native controls check the
+connection and a wrong-net fault. The impedance itself remains project-authored.

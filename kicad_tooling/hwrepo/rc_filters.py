@@ -19,6 +19,7 @@ from .rc_filter_models import (
     RcFilterRequirement,
 )
 from .rc_passband import evaluate_rc_passband
+from .rc_receiver_load import rc_receiver_load_issues
 from .rc_resistor_power import evaluate_rc_power_for_filter
 from .rc_settling import evaluate_rc_settling
 from .rc_stopband import evaluate_rc_stopband
@@ -117,6 +118,12 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
                 f"expected {sorted(expected_capacitor_nets)}"
             )
 
+    if requirement.receiver_load is not None:
+        structural_issues.extend(
+            rc_receiver_load_issues(
+                requirement.receiver_load, requirement.filtered_net, observed, dnp
+            )
+        )
     extras = unlisted_rc_components(requirement, observed)
     if extras:
         structural_issues.append(
@@ -350,6 +357,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         capacitor_tolerance_percent=requirement.capacitor_tolerance_percent,
         tolerance_basis=requirement.tolerance_basis,
         terminations=requirement.terminations,
+        receiver_load=requirement.receiver_load,
         loaded_corner_minimum_hz=loaded_minimum,
         loaded_corner_maximum_hz=loaded_maximum,
         passband=requirement.passband,

@@ -10935,3 +10935,12 @@ arbitrary active loads or prove their impedance.
 The loaded corner comparison uses rational component bounds and the shared
 finite-precision constant for twice pi. Reported floating-point values can
 round to the same number on either side of a limit.
+
+### Source-bound RC receiver loads
+
+An optional `receiver_load` on an RC filter names a receiver reference, pin,
+expected symbol, footprint, pin function and basis. An optional part ID
+further binds the identity. With terminations configured, the native receiver
+must be fitted, have an input pin with that function and connect to the
+filtered net. A mismatch makes the calculation incomplete. The project still
+supplies and reviews the actual load resistance bounds.

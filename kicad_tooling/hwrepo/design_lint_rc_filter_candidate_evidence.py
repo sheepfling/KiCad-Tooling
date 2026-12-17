@@ -87,6 +87,15 @@ def project_rc_filter_evidence(
             or entry.calculated_corner_maximum_hz is None
             else f"{entry.calculated_corner_minimum_hz:g}–{entry.calculated_corner_maximum_hz:g} Hz",
         )
+    if entry.receiver_load is not None:
+        load = entry.receiver_load
+        evidence["receiver_load_pin"] = (load.pin,)
+        evidence["receiver_load_symbol"] = (load.expected_symbol,)
+        evidence["receiver_load_footprint"] = (load.expected_footprint,)
+        evidence["receiver_load_function"] = (load.expected_pin_function,)
+        evidence["receiver_load_basis"] = (load.basis,)
+        if load.expected_part_id is not None:
+            evidence["receiver_load_part_id"] = (load.expected_part_id,)
     if entry.terminations is not None:
         term = entry.terminations
         evidence["source_resistance_ohms"] = (

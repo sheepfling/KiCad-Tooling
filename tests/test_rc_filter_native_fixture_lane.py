@@ -16,6 +16,7 @@ from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.rc_capacitor_voltage import RcCapacitorVoltageLimit
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_passband import RcPassbandRequirement
+from kicad_tooling.hwrepo.rc_receiver_load import RcReceiverLoad
 from kicad_tooling.hwrepo.rc_resistor_power import RcResistorPowerLimit
 from kicad_tooling.hwrepo.rc_settling import RcSettlingBudget
 from kicad_tooling.hwrepo.rc_stopband import RcStopbandRequirement
@@ -32,6 +33,8 @@ RULE_ID = "filter.rc_corner_mismatch"
 FIXTURES = MappingProxyType(
     {
         "control": "rc-filter-native/control.kicad_sch",
+        "receiver-load-control": "rc-filter-native/receiver-load-control.kicad_sch",
+        "receiver-load-fault": "rc-filter-native/receiver-load-fault.kicad_sch",
         "external-capacitor-fault": "rc-filter-native/external-capacitor-fault.kicad_sch",
         "custom-known-resistor-fault": "rc-filter-native/custom-known-resistor-fault.kicad_sch",
         "custom-resistor-fault": "rc-filter-native/custom-resistor-fault.kicad_sch",
@@ -47,6 +50,8 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
         "custom-resistor-fault": "811796e0694a6300042f16238c744ac779b47327434fdae03ee7fbc7ffef9d81",
         "custom-known-resistor-fault": "7a5c760d5794df22a7812638be611769ebdb1d705b5044bc638d617b31360b04",
         "external-capacitor-fault": "8b3632eef3515a232c6c3c6c110a0716cf9e414e9cefd6a8d1c587761e5bd869",
+        "receiver-load-control": "661f304bdfd3c72e577ed44e7e2c82252edeed4e66f382c2020516ae7b8929a8",
+        "receiver-load-fault": "a90261a333d8a33c97acebc9bc4fb34fb9f62928578d7adbf1f224f81a6a6550",
         "control": "33a94383628894231c5582b2a3d488f567b6fb4e4a64ebbe071c3a0981ce28d6",
         "value-fault": "6f33a63c714db4badb4a45003c692653236e2c23ff8a38ac1ba8ba06b61857b0",
         "split-fault": "3457aae4cefa31a77bff8979e27a44351ee2f1c8e15191a701207c857f9ec03a",
@@ -56,6 +61,8 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
 EXPECTED_SUBJECTS = MappingProxyType(
     {
         "control": None,
+        "receiver-load-control": None,
+        "receiver-load-fault": "sensor-input: mapped first-order RC low-pass filter",
         "external-capacitor-fault": "sensor-input: mapped first-order RC low-pass filter",
         "custom-known-resistor-fault": "sensor-input: mapped first-order RC low-pass filter",
         "custom-resistor-fault": "sensor-input: mapped first-order RC low-pass filter",
@@ -139,6 +146,25 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
         }
     )
     policy = DesignLintPolicy(rc_filter_map=mapping)
+    receiver_map = mapping.model_copy(
+        update={
+            "filters": (
+                mapping.filters[0].model_copy(
+                    update={
+                        "receiver_load": RcReceiverLoad(
+                            reference="U1",
+                            pin="U1.1",
+                            expected_symbol="Synthetic:Receiver",
+                            expected_footprint="Synthetic:SOIC",
+                            expected_pin_function="IN",
+                            basis="Synthetic receiver impedance",
+                        ),
+                    }
+                ),
+            ),
+        }
+    )
+    receiver_policy = DesignLintPolicy(rc_filter_map=receiver_map)
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     root, _ = synthetic_design_lint_project(
         tmp_path,
@@ -159,6 +185,10 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
         fixtures=FIXTURES,
         expected_subjects=EXPECTED_SUBJECTS,
         policy=policy,
+        case_policies={
+            "receiver-load-control": receiver_policy,
+            "receiver-load-fault": receiver_policy,
+        },
     )
 
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
@@ -168,6 +198,8 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
     assert set(results) == {
         "rc-filter-fixture/native-export",
         "rc-filter-fixture/control",
+        "rc-filter-fixture/receiver-load-control",
+        "rc-filter-fixture/receiver-load-fault",
         "rc-filter-fixture/external-capacitor-fault",
         "rc-filter-fixture/custom-known-resistor-fault",
         "rc-filter-fixture/custom-resistor-fault",
@@ -184,6 +216,12 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
         f"{case}:{EXPECTED_SOURCE_HASHES[case]}" for case in FIXTURES
     )
     assert_native_fixture_mounts(root, native["command_receipt"])
+
+    receiver_control = reports["receiver-load-control"].rc_filter_coverage.entries[0]
+    receiver_fault = reports["receiver-load-fault"].rc_filter_coverage.entries[0]
+    assert receiver_control.status == "COMPLETE"
+    assert receiver_fault.status == "INCOMPLETE"
+    assert any("U1.1 must connect" in issue for issue in receiver_fault.issues)
 
     control = reports["control"].rc_filter_coverage
     assert control.status == "COMPLETE"

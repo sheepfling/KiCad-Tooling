@@ -91,6 +91,7 @@ def component_lint_fixture_lane(
     fixtures: Mapping[str, str],
     expected_subjects: Mapping[str, str | tuple[str, ...] | None],
     policy: DesignLintPolicy | None = None,
+    case_policies: Mapping[str, DesignLintPolicy] | None = None,
 ) -> dict[str, DesignLintReport]:
     """Export and compare source-hashed component lint fixtures twice."""
     root = root.resolve()
@@ -99,6 +100,9 @@ def component_lint_fixture_lane(
         raise ValueError("Component lint fixtures require pinned KiCad 10.0.0/10.0.5 images")
     if not fixtures or set(fixtures) != set(expected_subjects):
         raise ValueError("Every native design-lint fixture requires an expected target result")
+
+    if case_policies is not None and not set(case_policies) <= set(fixtures):
+        raise ValueError("Component lint case policies must name known fixtures")
 
     fixture_root = tooling_checkout_root() / "tests/fixtures/design_lint"
     source_hashes = {case: digest(fixture_root / path) for case, path in fixtures.items()}
@@ -215,7 +219,7 @@ def component_lint_fixture_lane(
                     observed=observed,
                     netlist_sha256=digest(netlist_path),
                 ),
-                selected_policy,
+                (case_policies or {}).get(case, selected_policy),
             )
 
     for case, runs in reports.items():

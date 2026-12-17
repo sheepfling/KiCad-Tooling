@@ -21,6 +21,7 @@ from .model_primitives import (
 )
 from .rc_capacitor_voltage import RcCapacitorVoltageLimit
 from .rc_passband import RcPassbandRequirement
+from .rc_receiver_load import RcReceiverLoad
 from .rc_resistor_power import RcResistorPowerLimit
 from .rc_settling import RcSettlingBudget
 from .rc_stopband import RcStopbandRequirement
@@ -65,6 +66,7 @@ class RcFilterCoverageEntry(StrictModel):
     capacitor_tolerance_percent: ElectricalPositive | None = None
     tolerance_basis: NonEmptyText | None = None
     terminations: RcFilterTerminations | None = None
+    receiver_load: RcReceiverLoad | None = None
     loaded_corner_minimum_hz: ElectricalPositive | None = None
     loaded_corner_maximum_hz: ElectricalPositive | None = None
     passband: RcPassbandRequirement | None = None
@@ -178,6 +180,7 @@ class RcFilterRequirement(StrictModel):
     ) = None
     tolerance_basis: NonEmptyText | None = None
     terminations: RcFilterTerminations | None = None
+    receiver_load: RcReceiverLoad | None = None
     passband: RcPassbandRequirement | None = None
     stopband: RcStopbandRequirement | None = None
     settling_budget: RcSettlingBudget | None = None
@@ -190,6 +193,12 @@ class RcFilterRequirement(StrictModel):
 
     @model_validator(mode="after")
     def complete_first_order_map(self) -> RcFilterRequirement:
+        if self.receiver_load is not None and (
+            self.terminations is None
+            or self.receiver_load.reference.casefold()
+            in {self.resistor_reference.casefold(), self.capacitor_reference.casefold()}
+        ):
+            raise ValueError("RC receiver load requires terminations and a distinct component")
         if self.terminations is not None and (
             self.resistor_tolerance_percent is None or self.capacitor_tolerance_percent is None
         ):
