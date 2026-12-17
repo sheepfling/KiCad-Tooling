@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import Field, model_validator
 
 from .model_primitives import Identifier, NetName, NonEmptyText, StrictModel
+from .power_sequence_voltage_models import PowerGoodSupplyVoltage
 
 
 class PowerGoodPullupRequirement(StrictModel):
@@ -17,6 +18,10 @@ class PowerGoodPullupRequirement(StrictModel):
     maximum_ohms: Annotated[float, Field(gt=0, allow_inf_nan=False)]
     basis: NonEmptyText
     part_id: Identifier | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    supply_voltage: PowerGoodSupplyVoltage | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def ordered_bounds(self) -> "PowerGoodPullupRequirement":

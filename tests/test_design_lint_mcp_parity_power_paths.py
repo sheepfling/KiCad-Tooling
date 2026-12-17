@@ -315,10 +315,12 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 (False, "deadline"),
                 (False, "pullup"),
                 (False, "pullup-fault"),
+                (False, "voltage-pass"),
+                (False, "voltage-fault"),
             ):
                 with self.subTest(open_enable=open_enable, timing_fault=timing_fault):
                     timing_data = sequence_data.copy()
-                    if timing_fault in ("pullup", "pullup-fault"):
+                    if timing_fault in ("pullup", "pullup-fault", "voltage-pass", "voltage-fault"):
                         timing_data = PowerSequenceMap.model_validate(sequence_data).model_dump()
                         timing_data["stages"][0]["power_good_pullup"] = {
                             "reference": "R1",
@@ -328,6 +330,20 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "maximum_ohms": 10000,
                             "basis": "Synthetic open-drain PG requirement",
                         }
+                        if timing_fault in ("voltage-pass", "voltage-fault"):
+                            timing_data["stages"][0]["power_good_pullup"]["supply_voltage"] = {
+                                "minimum_v": 3.0,
+                                "maximum_v": 3.3,
+                                "maximum_drop_v": 0.1,
+                                "source": "Synthetic supply",
+                                "conditions": "Static load",
+                            }
+                            timing_data["dependencies"][0]["receiver_voltage"] = {
+                                "high_required_v": 3.0 if timing_fault == "voltage-fault" else 2.9,
+                                "absolute_maximum_v": 3.3,
+                                "source": "Synthetic receiver",
+                                "conditions": "Enabled",
+                            }
                         write_model(
                             contract_path,
                             contract.model_copy(
@@ -373,7 +389,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         )
                     write_netlist(
                         open_enable=open_enable,
-                        pullup=timing_fault in ("pullup", "pullup-fault"),
+                        pullup=timing_fault
+                        in ("pullup", "pullup-fault", "voltage-pass", "voltage-fault"),
                         bad_pullup=timing_fault == "pullup-fault",
                     )
                     cli = await self.cli(
@@ -384,7 +401,9 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "--native-summary",
                         str(native),
                         expected_exit=int(
-                            bool(open_enable or timing_fault not in (False, "pullup"))
+                            bool(
+                                open_enable or timing_fault not in (False, "pullup", "voltage-pass")
+                            )
                         ),
                     )
                     mcp = await self.call(
@@ -402,19 +421,27 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                     ]
                     self.assertEqual(
                         len(findings),
-                        int(bool(open_enable or timing_fault not in (False, "pullup"))),
+                        int(
+                            bool(
+                                open_enable or timing_fault not in (False, "pullup", "voltage-pass")
+                            )
+                        ),
                     )
                     self.assertEqual(
                         mcp.status,
                         "REVIEW"
-                        if open_enable or timing_fault not in (False, "pullup")
+                        if open_enable or timing_fault not in (False, "pullup", "voltage-pass")
                         else "PASS",
                     )
                     if timing_fault == "pullup-fault":
                         self.assertTrue(
                             any("R1 joins" in issue for issue in findings[0].evidence["issues"])
                         )
-                    elif timing_fault and timing_fault != "pullup":
+                    elif timing_fault == "voltage-fault":
+                        self.assertTrue(
+                            any("input high" in issue for issue in findings[0].evidence["issues"])
+                        )
+                    elif timing_fault and timing_fault not in ("pullup", "voltage-pass"):
                         expected = (
                             "latest enable" if timing_fault == "deadline" else "earliest enable"
                         )

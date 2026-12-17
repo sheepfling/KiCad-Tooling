@@ -10153,6 +10153,15 @@ net and the named supply. Bounds are inclusive. Omit this requirement for
 push-pull outputs or externally supplied pull-ups. The check does not establish
 voltage compatibility, rise time, or PCB continuity.
 
+For an optional static high-state check, add `supply_voltage` to the pull-up
+with `minimum_v`, `maximum_v`, `maximum_drop_v`, `source` and `conditions`.
+On the dependency add `receiver_voltage` with `high_required_v`,
+`absolute_maximum_v`, `source` and `conditions`. The minimum supply less
+the reviewed worst-case drop must meet the receiver high threshold. The maximum
+supply must stay within its absolute limit. Equality passes. This comparison
+does not establish low-state voltage, leakage, rise time or operating conditions.
+The supply and receiver bounds require independent review.
+
 ```json
 {
   "design_lint": {

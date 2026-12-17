@@ -10,6 +10,7 @@ from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open
 from .power_sequence_bias import power_good_pullup_issues
 from .power_sequence_models import PowerSequenceMap, PowerSequenceStageRequirement
 from .power_sequence_timing import power_sequence_timing_issues
+from .power_sequence_voltage import power_sequence_voltage_issues
 
 
 @dataclass(frozen=True, slots=True)
@@ -268,6 +269,7 @@ def power_sequence_mismatches(
 ) -> tuple[PowerSequenceMismatch, ...]:
     """Compare explicitly mapped rail and control endpoints with native netlist data."""
     timing_issues = power_sequence_timing_issues(sequence_map)
+    voltage_issues = power_sequence_voltage_issues(sequence_map)
     mismatches = [
         PowerSequenceMismatch(
             stage_id=stage.id,
@@ -288,6 +290,7 @@ def power_sequence_mismatches(
                 *_endpoint_issues(stage, observed),
                 *power_good_pullup_issues(stage, observed),
                 *timing_issues.get(stage.id.casefold(), ()),
+                *voltage_issues.get(stage.id.casefold(), ()),
             ),
         )
         for stage in sequence_map.stages
