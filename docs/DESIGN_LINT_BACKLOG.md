@@ -31612,3 +31612,14 @@ fault/control cases cover the missing endpoint and its connected control.
 Retain the native peer list for mapped signal endpoint findings and compare it
 with the connectivity snapshot when available. Reject altered or duplicate
 contact evidence. The snapshot does not establish external wiring or copper.
+
+### Complete connectivity snapshot membership
+
+Complete snapshots now require each assigned pin to retain every other inventoried
+pin on its native net. Reciprocal but incomplete peer lists previously passed
+validation. Partial snapshots retain their explicit evidence gaps. This validates
+internal consistency and does not establish that the native source itself is correct.
+
+The focused regression covers complete membership, symmetric omissions, and partial
+coverage. The signal endpoint candidate also declares its result list type explicitly
+for strict hosted type checking.

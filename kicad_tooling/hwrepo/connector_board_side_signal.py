@@ -57,7 +57,7 @@ def connector_signal_board_side_candidates(
     """Prompt for mapped signal contacts without a known fitted board endpoint."""
     if coverage is None:
         return ()
-    result = []
+    result: list[SignalBoardSideCandidate] = []
     for contact in unbacked_connector_contacts(observed, coverage, ("signal",)):
         source = SignalBoardSideEvidence(observed, coverage, contact)
         projection = project_signal_board_side(source)
