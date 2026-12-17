@@ -58,6 +58,7 @@ def map_sha256(requirements: BaseModel) -> str:
                         "maximum_width_um",
                         "maximum_width_gain_nm",
                         "width_gain_basis",
+                        "geometry_kind",
                     )
                     if getattr(item, name) is None
                 }

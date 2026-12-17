@@ -104,3 +104,16 @@ def test_disjoint_layer_requirements_can_share_a_net() -> None:
     assert len(mapping(front, back).requirements) == 2
     with pytest.raises(ValidationError, match="overlap"):
         mapping(front, back.model_copy(update={"copper_layers": ("F.Cu",)}))
+
+
+def test_geometry_scope_requires_known_native_kinds() -> None:
+    segment = requirement().model_copy(update={"geometry_kind": "segment"})
+    arc = requirement(id="arc").model_copy(update={"geometry_kind": "arc"})
+    spec = mapping(segment, arc)
+    unknown = track("001", "VDD", 250_000)
+    known = track("002", "VDD", 250_000).model_copy(update={"geometry_kind": "segment"})
+    report = coverage(spec, snapshot(unknown, known))
+    assert report.status == "INCOMPLETE"
+    assert len(report.entries[0].tracks) == 1
+    assert "unknown" in report.entries[0].issues[0]
+    assert not report.entries[1].tracks

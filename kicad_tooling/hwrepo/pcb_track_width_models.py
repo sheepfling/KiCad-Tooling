@@ -32,6 +32,7 @@ class PcbTrackWidthRequirement(StrictModel):
     maximum_width_um: PositiveCount | None = None
     maximum_width_gain_nm: NonNegativeCount | None = None
     width_gain_basis: NonEmptyText | None = None
+    geometry_kind: Literal["segment", "arc"] | None = None
 
     @model_validator(mode="after")
     def reviewed_width_loss(self) -> PcbTrackWidthRequirement:
@@ -74,10 +75,18 @@ class PcbTrackWidthMap(StrictModel):
             )
         for index, item in enumerate(self.requirements):
             for other in self.requirements[index + 1 :]:
-                if item.net.casefold() == other.net.casefold() and (
-                    item.copper_layers is None
-                    or other.copper_layers is None
-                    or set(item.copper_layers).intersection(other.copper_layers)
+                if (
+                    item.net.casefold() == other.net.casefold()
+                    and (
+                        item.copper_layers is None
+                        or other.copper_layers is None
+                        or set(item.copper_layers).intersection(other.copper_layers)
+                    )
+                    and (
+                        item.geometry_kind is None
+                        or other.geometry_kind is None
+                        or item.geometry_kind == other.geometry_kind
+                    )
                 ):
                     raise ValueError("PCB track-width scopes must not overlap")
         return self
@@ -110,6 +119,7 @@ class PcbTrackWidthMeasurement(StrictModel):
     maximum_width_um: PositiveCount | None = None
     maximum_width_gain_nm: NonNegativeCount = 0
     above_maximum: bool = False
+    geometry_kind: Literal["segment", "arc"] | None = None
 
     @property
     def finished_minimum_width_nm(self) -> int:
@@ -146,6 +156,7 @@ class PcbTrackWidthCoverageEntry(StrictModel):
     maximum_width_um: PositiveCount | None = None
     maximum_width_gain_nm: NonNegativeCount | None = None
     width_gain_basis: NonEmptyText | None = None
+    geometry_kind: Literal["segment", "arc"] | None = None
 
     @model_validator(mode="after")
     def coverage_has_measurements_or_issue(self) -> PcbTrackWidthCoverageEntry:
@@ -173,6 +184,10 @@ class PcbTrackWidthCoverageEntry(StrictModel):
             for item in self.tracks
         ):
             raise ValueError("PCB track measurements must use their entry's maximum width")
+        if self.geometry_kind is not None and any(
+            item.geometry_kind != self.geometry_kind for item in self.tracks
+        ):
+            raise ValueError("PCB track measurements must match the requested geometry")
         if self.copper_layers is not None:
             if not self.copper_layers or len(set(self.copper_layers)) != len(self.copper_layers):
                 raise ValueError("PCB track-width coverage requires distinct copper layers")

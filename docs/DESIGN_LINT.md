@@ -5163,6 +5163,9 @@ An optional `maximum_width_um` adds an inclusive upper bound. Supply
 reviewed fabrication width growth. The upper and lower bounds are evaluated
 independently against the finished-width interval.
 
+The optional `geometry_kind` selects `segment` or `arc` tracks. Unknown
+native geometry within the selected net and layers leaves coverage incomplete.
+
 The measurement is taken from a native KiCad PCB geometry snapshot bound to
 the board hash, project netlist hash, exact KiCad version/image, and probe
 digest. Synthetic native fault/boundary controls are exercised on pinned KiCad

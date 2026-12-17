@@ -26,6 +26,10 @@ def pcb_track_width_entries(
                     or (item.net is not None and item.net.casefold() == requirement.net.casefold())
                 )
                 and (requirement.copper_layers is None or item.layer in requirement.copper_layers)
+                and (
+                    requirement.geometry_kind is None
+                    or item.geometry_kind == requirement.geometry_kind
+                )
             ),
             key=lambda item: item.uuid.casefold(),
         )
@@ -45,6 +49,7 @@ def pcb_track_width_entries(
                     and item.width_nm + (requirement.maximum_width_gain_nm or 0)
                     > requirement.maximum_width_um * 1000
                 ),
+                geometry_kind=item.geometry_kind,
                 below_minimum=item.width_nm - (requirement.maximum_width_loss_nm or 0)
                 < requirement.minimum_width_um * 1000,
             )
@@ -70,6 +75,18 @@ def pcb_track_width_entries(
                     "No native tracks were observed on requested copper layers: "
                     + ", ".join(missing),
                 )
+        if requirement.geometry_kind is not None:
+            unknown = any(
+                item.geometry_kind is None
+                and (
+                    requirement.net == "*"
+                    or (item.net or "").casefold() == requirement.net.casefold()
+                )
+                and (requirement.copper_layers is None or item.layer in requirement.copper_layers)
+                for item in snapshot.tracks
+            )
+            if unknown:
+                issues += ("Native track geometry kind is unknown within the requested scope",)
         entries.append(
             PcbTrackWidthCoverageEntry(
                 id=requirement.id,
@@ -83,6 +100,7 @@ def pcb_track_width_entries(
                 maximum_width_um=requirement.maximum_width_um,
                 maximum_width_gain_nm=requirement.maximum_width_gain_nm,
                 width_gain_basis=requirement.width_gain_basis,
+                geometry_kind=requirement.geometry_kind,
                 tracks=tracks,
                 issues=issues,
             )
