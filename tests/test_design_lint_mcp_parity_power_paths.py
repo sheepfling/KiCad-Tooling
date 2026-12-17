@@ -288,7 +288,12 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
         )
 
         async with Client(create_server(self.root), mode="legacy") as client:
-            for open_enable, timing_fault in ((False, False), (True, False), (False, True)):
+            for open_enable, timing_fault in (
+                (False, False),
+                (True, False),
+                (False, True),
+                (False, "deadline"),
+            ):
                 with self.subTest(open_enable=open_enable, timing_fault=timing_fault):
                     timing_data = sequence_data.copy()
                     if timing_fault:
@@ -303,6 +308,13 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "required_separation_ms": 0,
                             "basis": "Synthetic separation requirement",
                         }
+                        if timing_fault == "deadline":
+                            timing_data["stages"][0]["timing"].update(
+                                power_good_earliest_ms=2, power_good_latest_ms=3
+                            )
+                            timing_data["dependencies"][0]["timing"].update(
+                                propagation_maximum_ms=1, enable_deadline_ms=3
+                            )
                         write_model(
                             contract_path,
                             contract.model_copy(
@@ -323,7 +335,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "controller",
                         "--native-summary",
                         str(native),
-                        expected_exit=int(open_enable or timing_fault),
+                        expected_exit=int(bool(open_enable or timing_fault)),
                     )
                     mcp = await self.call(
                         client,
@@ -338,16 +350,16 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                     findings = [
                         item for item in mcp.findings if item.rule_id == POWER_SEQUENCE_RULE_ID
                     ]
-                    self.assertEqual(len(findings), int(open_enable or timing_fault))
+                    self.assertEqual(len(findings), int(bool(open_enable or timing_fault)))
                     self.assertEqual(
                         mcp.status, "REVIEW" if open_enable or timing_fault else "PASS"
                     )
                     if timing_fault:
+                        expected = (
+                            "latest enable" if timing_fault == "deadline" else "earliest enable"
+                        )
                         self.assertTrue(
-                            any(
-                                "earliest enable" in issue
-                                for issue in findings[0].evidence["issues"]
-                            )
+                            any(expected in issue for issue in findings[0].evidence["issues"])
                         )
                     if open_enable:
                         self.assertEqual(

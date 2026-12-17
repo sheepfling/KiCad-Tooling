@@ -30,4 +30,19 @@ def power_sequence_timing_issues(sequence_map: PowerSequenceMap) -> dict[str, tu
                 f"output-valid separation ({required} ms); stage basis: "
                 f"{predecessor.timing.basis}; dependency basis: {timing.basis}"
             )
+        if (
+            timing.enable_deadline_ms is not None
+            and timing.propagation_maximum_ms is not None
+            and predecessor.timing.power_good_latest_ms is not None
+        ):
+            latest = Fraction(str(predecessor.timing.power_good_latest_ms)) + Fraction(
+                str(timing.propagation_maximum_ms)
+            )
+            deadline = Fraction(str(timing.enable_deadline_ms))
+            if latest > deadline:
+                issues.setdefault(dependency.successor_stage.casefold(), []).append(
+                    f"{dependency.id} latest enable ({latest} ms) exceeds deadline "
+                    f"({deadline} ms); stage basis: {predecessor.timing.basis}; "
+                    f"dependency basis: {timing.basis}"
+                )
     return {stage: tuple(messages) for stage, messages in issues.items()}

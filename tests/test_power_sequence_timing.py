@@ -62,3 +62,31 @@ def test_invalid_timing_bounds_are_rejected(invalid: float) -> None:
     data["stages"][0]["timing"]["output_valid_latest_ms"] = invalid
     with pytest.raises(ValidationError):
         PowerSequenceMap.model_validate(data)
+
+
+@pytest.mark.parametrize(("deadline", "fails"), ((0.8, True), (0.9, False), (1.0, False)))
+def test_latest_enable_deadline(deadline: float, fails: bool) -> None:
+    data = _timed_map(0.3).model_dump()
+    data["stages"][0]["timing"]["power_good_latest_ms"] = 0.6
+    data["dependencies"][0]["timing"].update(
+        propagation_maximum_ms=0.3, enable_deadline_ms=deadline
+    )
+    sequence = PowerSequenceMap.model_validate(data)
+    mismatches = power_sequence_mismatches(sequence, power_sequence_netlist())
+    assert bool(mismatches) == fails
+    if fails:
+        assert "latest enable" in mismatches[0].issues[0]
+
+
+@pytest.mark.parametrize("fault", ("missing-latest", "missing-propagation", "reversed"))
+def test_deadline_requires_complete_ordered_bounds(fault: str) -> None:
+    data = _timed_map(0.3).model_dump()
+    data["dependencies"][0]["timing"].update(propagation_maximum_ms=0.3, enable_deadline_ms=1)
+    if fault != "missing-latest":
+        data["stages"][0]["timing"]["power_good_latest_ms"] = 0.6
+    if fault == "missing-propagation":
+        data["dependencies"][0]["timing"].pop("propagation_maximum_ms")
+    elif fault == "reversed":
+        data["stages"][0]["timing"]["power_good_latest_ms"] = 0.2
+    with pytest.raises(ValidationError):
+        PowerSequenceMap.model_validate(data)

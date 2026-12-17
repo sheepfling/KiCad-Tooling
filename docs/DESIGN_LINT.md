@@ -10139,6 +10139,11 @@ control path, including any firmware delay when applicable. Supply bounds
 for the reviewed operating conditions. This calculation does not measure
 startup behavior or establish a device's timing limits.
 
+To check a latest-enable deadline, also supply `power_good_latest_ms` on
+the predecessor and both `propagation_maximum_ms` and `enable_deadline_ms`
+on the dependency. The deadline uses the same upstream enable assertion as
+time zero. Equality passes. Incomplete or reversed bounds are rejected.
+
 ```json
 {
   "design_lint": {

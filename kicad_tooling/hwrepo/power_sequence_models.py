@@ -161,6 +161,13 @@ class PowerSequenceMap(StrictModel):
                 raise ValueError(
                     "Timed power-sequence dependencies require predecessor timing bounds"
                 )
+            if (
+                item.timing is not None
+                and item.timing.enable_deadline_ms is not None
+                and predecessor.timing is not None
+                and predecessor.timing.power_good_latest_ms is None
+            ):
+                raise ValueError("Enable deadline requires latest predecessor power-good time")
             if predecessor.power_good.net != item.signal_net:
                 raise ValueError("Power-sequence dependency net must match its power-good endpoint")
             if successor.enable.net != item.signal_net:
