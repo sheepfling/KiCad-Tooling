@@ -23,6 +23,11 @@ from kicad_tooling.hwrepo.pcb_zone_clearance_models import (
     PcbZoneClearanceRequirement,
 )
 from kicad_tooling.hwrepo.pcb_zone_clearance_review import zone_clearance_candidates
+from kicad_tooling.hwrepo.pcb_zone_pad_connection_models import (
+    PcbZonePadConnectionMap,
+    PcbZonePadConnectionRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_pad_connection_review import zone_pad_connection_candidates
 from kicad_tooling.hwrepo.pcb_zone_thermal_gap_models import (
     PcbZoneThermalGapMap,
     PcbZoneThermalGapRequirement,
@@ -84,6 +89,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 zone_thickness_candidates,
+            ),
+            (
+                "zone-pad-connection",
+                "pcb-zone-pad-connection/solid.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_pad_connection_map=PcbZonePadConnectionMap(
+                        requirements=(
+                            PcbZonePadConnectionRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                mode="thermal",
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_pad_connection_candidates,
             ),
             (
                 "zone-clearance",

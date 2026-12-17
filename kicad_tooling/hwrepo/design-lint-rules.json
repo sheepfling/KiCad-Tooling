@@ -15055,6 +15055,44 @@
       "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_thickness_review.py#zone_thickness_candidates"
     },
     {
+      "rule_id": "pcb.zone_pad_connection_mismatch",
+      "title": "Zone pad connection mode differs from reviewed mode",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad PCB zone settings and project-authored zone UUID requirements",
+      "predicate": "Compare each explicitly saved zone pad connection mode with its project-authored mode.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Zone settings do not establish pad overrides or filled copper connectivity. Missing zone settings require review."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_zone_pad_connection.test_zone_pad_connection_modes",
+        "tests.test_pcb_zone_pad_connection_native.test_native_zone_pad_connection",
+        "tests.test_design_lint_mcp_parity_pcb_zone_pad_connection.test_zone_pad_connection_cli_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_zone_pad_connection.test_zone_pad_connection_modes",
+        "tests.test_pcb_zone_pad_connection_native.test_native_zone_pad_connection"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_zone_pad_connection.test_missing_and_stale_zone"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_ZONE_PAD_CONNECTION"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_zone_pad_connection_review.py#zone_pad_connection_candidates",
+        "kicad_tooling/hwrepo/pcb_zone_pad_connection_source.py#configured_zone_pad_connections"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_pad_connection_review.py#zone_pad_connection_candidates"
+    },
+    {
       "rule_id": "pcb.zone_clearance_below_minimum",
       "title": "Zone copper clearance below reviewed minimum",
       "status": "active",

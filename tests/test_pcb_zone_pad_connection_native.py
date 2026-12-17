@@ -1,0 +1,54 @@
+"""Verify native KiCad zone connection mode interpretation."""
+
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
+
+FIXTURES = Path(__file__).parent / "fixtures/design_lint/pcb-zone-pad-connection"
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.pcb_lint,
+    pytest.mark.native_kicad,
+    pytest.mark.slow,
+    pytest.mark.design_lint_rule(rule_id="pcb.zone_pad_connection_mismatch"),
+    pytest.mark.skipif(
+        os.environ.get("KICAD_RUN_NATIVE_PCB_ZONE_PAD_CONNECTION") != "1",
+        reason="Requires pinned KiCad containers",
+    ),
+]
+
+
+@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
+@pytest.mark.parametrize(("name", "mode"), (("solid", 2), ("thermal", 1), ("none", 0), ("tht", 3)))
+def test_native_zone_pad_connection(version, name, mode):
+    command = [
+        "docker",
+        "run",
+        "--rm",
+        "--platform",
+        "linux/amd64",
+        "--network",
+        "none",
+        "--read-only",
+        "--tmpfs",
+        "/tmp:rw,nosuid,nodev,size=64m",
+        "-e",
+        "HOME=/tmp",
+        "-v",
+        f"{FIXTURES.resolve()}:/probe:ro",
+        "--entrypoint",
+        "python3",
+        PINNED_NATIVE_KICAD_IMAGES[version],
+        "/probe/native_probe.py.in",
+        f"/probe/{name}.kicad_pcb",
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=120, check=True)
+    assert json.loads(result.stdout.strip().splitlines()[-1]) == {
+        "version": version,
+        "modes": [mode],
+    }

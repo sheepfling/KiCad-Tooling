@@ -298,6 +298,7 @@ DesignLintRuleId = Literal[
     "pcb.board_thickness_outside_range",
     "pcb.connection_width_minimum_underconfigured",
     "pcb.zone_thickness_below_minimum",
+    "pcb.zone_pad_connection_mismatch",
     "pcb.zone_clearance_below_minimum",
     "pcb.zone_thermal_gap_below_minimum",
     "pcb.zone_thermal_bridge_width_below_minimum",
