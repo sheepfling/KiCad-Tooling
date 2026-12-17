@@ -13,7 +13,7 @@ from .connector_stateful_contact_models import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 StatefulContactTopologyState: TypeAlias = Literal[
     "unassigned",
@@ -127,8 +127,17 @@ class StatefulContactTopologyEvidence:
             raise ValueError("Unpopulated connectors cannot support contact topology findings")
 
         pin_nets = netlist_pin_net_index(self.observed)
-        expected_first = tuple(sorted(pin_nets.get(self.first_pin.casefold(), ())))
-        expected_second = tuple(sorted(pin_nets.get(self.second_pin.casefold(), ())))
+        open_pins = native_open_pins(self.observed)
+        expected_first = (
+            ()
+            if self.first_pin.casefold() in open_pins
+            else tuple(sorted(pin_nets.get(self.first_pin.casefold(), ())))
+        )
+        expected_second = (
+            ()
+            if self.second_pin.casefold() in open_pins
+            else tuple(sorted(pin_nets.get(self.second_pin.casefold(), ())))
+        )
         if self.first_nets != expected_first or self.second_nets != expected_second:
             raise ValueError("Stateful contact pin assignments must match the current netlist")
 

@@ -31394,3 +31394,9 @@ and duplicate pin inventories. Synthetic controls cover both branch terminals.
 Explicit native open reports take precedence over contradictory assignments
 for named and generic component power-pin reviews. Repeated supply-role checks
 exclude open pins from split-rail evidence. Synthetic controls cover both uses.
+
+## LINT-846 — Validate stateful connector contact assignments
+
+Stateful contact review treats explicitly open pins as unassigned even when
+also listed on separate nets. Retained evidence uses the same interpretation.
+Synthetic controls cover both contact positions.

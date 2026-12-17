@@ -16,7 +16,7 @@ from .design_lint_connector_stateful_contact_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 RULE_ID = _RULE_ID
 
@@ -31,6 +31,7 @@ def stateful_connector_contact_findings(
 
     dnp = {reference.casefold() for reference in observed.dnp_components}
     pin_nets = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
     findings: list[Candidate] = []
     for requirement in sorted(contact_map.requirements, key=lambda item: item.reference.casefold()):
         if requirement.reference.casefold() in dnp:
@@ -60,8 +61,16 @@ def stateful_connector_contact_findings(
         for pair in sorted(requirement.contact_pairs, key=lambda item: item.id.casefold()):
             first_pin = f"{requirement.reference}.{pair.first_pin}"
             second_pin = f"{requirement.reference}.{pair.second_pin}"
-            first_nets = tuple(sorted(pin_nets.get(first_pin.casefold(), ())))
-            second_nets = tuple(sorted(pin_nets.get(second_pin.casefold(), ())))
+            first_nets = (
+                ()
+                if first_pin.casefold() in open_pins
+                else tuple(sorted(pin_nets.get(first_pin.casefold(), ())))
+            )
+            second_nets = (
+                ()
+                if second_pin.casefold() in open_pins
+                else tuple(sorted(pin_nets.get(second_pin.casefold(), ())))
+            )
             if len(first_nets) == 1 and len(second_nets) == 1 and first_nets[0] != second_nets[0]:
                 continue
 

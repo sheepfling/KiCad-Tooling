@@ -120,6 +120,17 @@ def _findings(observed: NetlistContract) -> tuple[Candidate, ...]:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("pin", ("J1.1", "J1.2"))
+def test_open_stateful_contact_cannot_establish_distinct_nets(pin: str) -> None:
+    source = _observed()
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    (finding,) = stateful_connector_contact_findings(contradictory, _map())
+    assert isinstance(finding, StatefulConnectorContactCandidate)
+    assert finding.source_evidence.topology_state == "unassigned"
+    assert not stateful_connector_contact_findings(source, _map())
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_hardwired_stateful_contacts_are_reviewed() -> None:
     observed = _observed(tip_pair_same_net=True)
     findings = _findings(observed)
