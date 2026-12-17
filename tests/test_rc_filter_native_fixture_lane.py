@@ -32,6 +32,7 @@ RULE_ID = "filter.rc_corner_mismatch"
 FIXTURES = MappingProxyType(
     {
         "control": "rc-filter-native/control.kicad_sch",
+        "external-capacitor-fault": "rc-filter-native/external-capacitor-fault.kicad_sch",
         "custom-known-resistor-fault": "rc-filter-native/custom-known-resistor-fault.kicad_sch",
         "custom-resistor-fault": "rc-filter-native/custom-resistor-fault.kicad_sch",
         "custom-reference-fault": "rc-filter-native/custom-reference-fault.kicad_sch",
@@ -45,6 +46,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
         "custom-reference-fault": "8aa994b9b35ab15003be368f324a38255939e9e91fdf5184f4920e2a6c4e5b96",
         "custom-resistor-fault": "811796e0694a6300042f16238c744ac779b47327434fdae03ee7fbc7ffef9d81",
         "custom-known-resistor-fault": "7a5c760d5794df22a7812638be611769ebdb1d705b5044bc638d617b31360b04",
+        "external-capacitor-fault": "8b3632eef3515a232c6c3c6c110a0716cf9e414e9cefd6a8d1c587761e5bd869",
         "control": "33a94383628894231c5582b2a3d488f567b6fb4e4a64ebbe071c3a0981ce28d6",
         "value-fault": "6f33a63c714db4badb4a45003c692653236e2c23ff8a38ac1ba8ba06b61857b0",
         "split-fault": "3457aae4cefa31a77bff8979e27a44351ee2f1c8e15191a701207c857f9ec03a",
@@ -54,6 +56,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
 EXPECTED_SUBJECTS = MappingProxyType(
     {
         "control": None,
+        "external-capacitor-fault": "sensor-input: mapped first-order RC low-pass filter",
         "custom-known-resistor-fault": "sensor-input: mapped first-order RC low-pass filter",
         "custom-resistor-fault": "sensor-input: mapped first-order RC low-pass filter",
         "custom-reference-fault": "sensor-input: mapped first-order RC low-pass filter",
@@ -165,6 +168,7 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
     assert set(results) == {
         "rc-filter-fixture/native-export",
         "rc-filter-fixture/control",
+        "rc-filter-fixture/external-capacitor-fault",
         "rc-filter-fixture/custom-known-resistor-fault",
         "rc-filter-fixture/custom-resistor-fault",
         "rc-filter-fixture/custom-reference-fault",
@@ -208,6 +212,9 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
     split_fault = reports["split-fault"].rc_filter_coverage.entries[0]
     assert split_fault.status == "INCOMPLETE"
     assert split_fault.pin_nets["C1.1"] == ("OTHER",)
+    external = reports["external-capacitor-fault"].rc_filter_coverage.entries[0]
+    assert external.status == "INCOMPLETE"
+    assert external.unlisted_parallel_components == ("C2",)
     unknown = reports["unknown-capacitor-fault"].rc_filter_coverage.entries[0]
     assert unknown.status == "INCOMPLETE"
     assert unknown.unlisted_parallel_components == ("C2",)

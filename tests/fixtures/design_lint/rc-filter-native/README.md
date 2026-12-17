@@ -14,3 +14,6 @@ The custom-resistor fault adds an unsupported Device:R value under reference
 X2 across the mapped resistor. The native export must retain the branch.
 
 The custom-known-resistor fault uses a parsed 10 kΩ value for the same X2 branch.
+
+The external-capacitor fault connects C2 from the output to AUX. Its source
+SHA-256 is `8b3632eef3515a232c6c3c6c110a0716cf9e414e9cefd6a8d1c587761e5bd869`.
