@@ -54,7 +54,9 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
         output.mkdir()
         observed_boards.append(board)
         fixture_id = Path(selected.project).stem
-        is_via_fixture = fixture_id.startswith("alternate-layer-")
+        is_via_fixture = (
+            fixture_id.startswith("alternate-layer-") or fixture_id == "via-layer-widths"
+        )
         is_plane_fixture = fixture_id in {"unstitched-planes", "stitched-planes"}
         is_zone_fixture = fixture_id.startswith("zone-") or is_plane_fixture
         is_unanchored_zone = fixture_id == "zone-unanchored-island"
@@ -65,6 +67,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
         tie_dnp = fixture_id == "net-tie-dnp"
         expected_connected = fixture_id in {
             "alternate-layer-via",
+            "via-layer-widths",
             "stitched-planes",
             "zone-connected",
             "zone-unanchored-island",
@@ -137,8 +140,17 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                     kind="through",
                     multiplicity=1,
                     layer_widths=(
-                        PcbViaLayerWidth(layer="F.Cu", diameter_nm=800_000),
-                        PcbViaLayerWidth(layer="B.Cu", diameter_nm=800_000),
+                        (
+                            PcbViaLayerWidth(layer="F.Cu", diameter_nm=800_000),
+                            PcbViaLayerWidth(layer="In1.Cu", diameter_nm=500_000),
+                            PcbViaLayerWidth(layer="In2.Cu", diameter_nm=800_000),
+                            PcbViaLayerWidth(layer="B.Cu", diameter_nm=800_000),
+                        )
+                        if fixture_id == "via-layer-widths"
+                        else (
+                            PcbViaLayerWidth(layer="F.Cu", diameter_nm=800_000),
+                            PcbViaLayerWidth(layer="B.Cu", diameter_nm=800_000),
+                        )
                     ),
                 ),
             )
@@ -392,7 +404,9 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
             zone_observations = ()
         snapshot = PcbConnectivitySnapshot(
             schema_version="7",
-            copper_layers=("F.Cu", "B.Cu"),
+            copper_layers=("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
+            if fixture_id == "via-layer-widths"
+            else ("F.Cu", "B.Cu"),
             access_probe_observations=(),
             access_probe_requests_sha256=None,
             board_sha256=digest(board),
@@ -459,8 +473,8 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
             hosted_reference_root, project="controller", image=config.image, log=log
         )
 
-    assert run_probe.call_count == 17
-    assert len(observed_boards) == 17
+    assert run_probe.call_count == 18
+    assert len(observed_boards) == 18
     assert all(board.is_file() for board in observed_boards)
     events = [json.loads(line) for line in log.events.read_text().splitlines()]
     results = {
@@ -470,6 +484,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
     }
     for fixture_id, connectivity in (
         ("alternate-layer-via", "connected"),
+        ("via-layer-widths", "connected"),
         ("alternate-layer-open", "open"),
         ("zone-connected", "connected"),
         ("unstitched-planes", "open"),

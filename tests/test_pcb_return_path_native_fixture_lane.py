@@ -32,6 +32,7 @@ pytestmark = [
 EXPECTED_CONNECTIVITY = MappingProxyType(
     {
         "alternate-layer-via": "connected",
+        "via-layer-widths": "connected",
         "alternate-layer-open": "open",
         "zone-connected": "connected",
         "unstitched-planes": "open",

@@ -83,6 +83,16 @@ def prepare_pcb_return_fixture_context(
             None,
         ),
         (
+            "via-layer-widths",
+            "pcb-return-via-layer-widths.kicad_pcb",
+            "direct",
+            True,
+            None,
+            None,
+            None,
+            None,
+        ),
+        (
             "alternate-layer-open",
             "pcb-return-alternate-layer-open.kicad_pcb",
             "direct",
