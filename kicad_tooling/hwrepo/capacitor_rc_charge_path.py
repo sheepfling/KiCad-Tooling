@@ -7,6 +7,7 @@ from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
+from .power_paths import power_path_endpoint_issues
 from .rating_utilization import exact_measure
 from .resistor_paths import resistance_decimal_ohms
 
@@ -16,7 +17,7 @@ def rc_charge_path_check(
 ) -> ElectricalCheck | None:
     charge = requirement.rc_charge
     resistor = charge.resistor if charge is not None else None
-    if resistor is None:
+    if charge is None or resistor is None:
         return None
     part = lookup_unique_casefold(observed.components, resistor.reference)
     symbol = lookup_unique_casefold(observed.component_symbols, resistor.reference)
@@ -36,7 +37,7 @@ def rc_charge_path_check(
         != {p.rpartition(".")[2].casefold() for p in resistor.pins}
     ):
         issues.append("native resistor identity, population or inventory differs")
-    if resistor.tolerance_fraction is not None and charge is not None:
+    if resistor.tolerance_fraction is not None:
         nominal = None if part is None else resistance_decimal_ohms(part.value)
         if nominal is None or nominal <= 0:
             issues.append("native nominal resistance is unavailable")
@@ -56,6 +57,13 @@ def rc_charge_path_check(
         issues.append("resistor pin assignments differ")
     if len(set(requirement.nets) & set(resistor.nets)) != 1:
         issues.append("resistor must meet exactly one capacitor net")
+    if charge.source_endpoint is not None:
+        endpoint = charge.source_endpoint
+        if endpoint.reference.casefold() == requirement.reference.casefold():
+            issues.append("charge source endpoint cannot be the capacitor")
+        if endpoint.net in requirement.nets:
+            issues.append("charge source endpoint must be on the source side")
+        issues.extend(power_path_endpoint_issues(endpoint, observed))
     return ElectricalCheck(
         id=f"{base}/rc-charge-path",
         status="FAIL" if issues else "PASS",

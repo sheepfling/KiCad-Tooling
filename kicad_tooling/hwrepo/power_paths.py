@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
-from .power_path_models import PowerPathMap, PowerPathRequirement
+from .power_path_models import PowerPathEndpointRequirement, PowerPathMap, PowerPathRequirement
 from .power_path_resistive_bypass import low_resistance_bypass_issues
 from .power_path_topology import mapped_power_spans
 
@@ -160,22 +160,29 @@ def _forbidden_bypass_issues(path: PowerPathRequirement, observed: NetlistContra
     return issues
 
 
+def power_path_endpoint_issues(
+    endpoint: PowerPathEndpointRequirement, observed: NetlistContract
+) -> tuple[str, ...]:
+    """Check a reviewed endpoint against native component and pin evidence."""
+    return tuple(
+        _component_issues(
+            observed,
+            endpoint.reference,
+            endpoint.symbol,
+            endpoint.footprint,
+            ((endpoint.pin, endpoint.net),),
+            expected_part_id=endpoint.part_id,
+            expected_pin_function=endpoint.pin_function,
+            expected_pin_electrical_type=endpoint.pin_electrical_type,
+            expected_value=endpoint.value,
+        )
+    )
+
+
 def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple[str, ...]:
     issues: list[str] = []
     for endpoint in (path.start, path.end):
-        issues.extend(
-            _component_issues(
-                observed,
-                endpoint.reference,
-                endpoint.symbol,
-                endpoint.footprint,
-                ((endpoint.pin, endpoint.net),),
-                expected_part_id=endpoint.part_id,
-                expected_pin_function=endpoint.pin_function,
-                expected_pin_electrical_type=endpoint.pin_electrical_type,
-                expected_value=endpoint.value,
-            )
-        )
+        issues.extend(power_path_endpoint_issues(endpoint, observed))
     for element in path.elements:
         issues.extend(
             _component_issues(

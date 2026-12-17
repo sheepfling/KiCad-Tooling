@@ -8849,6 +8849,9 @@ leakage and concurrent loads.
 An optional mapped `resistor` binds the fitted Device:R identity and pin
 assignments to the source and capacitor nets. A failed path check suppresses
 the charge calculations.
+An optional `source_endpoint` uses the power-path endpoint contract to verify
+a fitted source component and pin on the resistor's source side. This
+establishes schematic membership, not the source's electrical behavior.
 An optional tolerance fraction and basis reconcile the native resistor
 value with the minimum and maximum resistance used in the calculation.
 Optional `stress` requires a mapped resistor and compares initial power

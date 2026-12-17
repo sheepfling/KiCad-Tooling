@@ -127,3 +127,32 @@ def test_charge_stress_matches_cli_and_mcp(parity):
             )
 
     asyncio.run(run())
+
+
+def test_charge_source_matches_cli_and_mcp(parity):
+    from tests.test_capacitor_rc_charge_path import charge_resistor
+    from tests.test_capacitor_rc_charge_source import source_endpoint, source_netlist
+
+    async def run():
+        parity.configured()
+        for dnp, expected in ((False, "PASS"), (True, "FAIL")):
+            observed = source_netlist()
+            if dnp:
+                observed = observed.model_copy(update={"dnp_components": ("J1",)})
+            spec = requirement()
+            charge = charge_envelope().model_copy(
+                update={"resistor": charge_resistor(), "source_endpoint": source_endpoint()}
+            )
+            entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+            parity.install_netlist_contract(
+                observed,
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"charge-source-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/rc-charge-path")).status
+                == expected
+            )
+
+    asyncio.run(run())

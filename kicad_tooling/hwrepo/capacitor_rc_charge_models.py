@@ -5,6 +5,7 @@ from pydantic import model_validator
 from .capacitor_rc_charge_path_models import CapacitorChargeResistor
 from .capacitor_rc_charge_stress_models import CapacitorChargeStress
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
+from .power_path_models import PowerPathEndpointRequirement
 
 
 class CapacitorRcCharge(StrictModel):
@@ -27,9 +28,17 @@ class CapacitorRcCharge(StrictModel):
     time_basis: NonEmptyText
     resistor: CapacitorChargeResistor | None = None
     stress: CapacitorChargeStress | None = None
+    source_endpoint: PowerPathEndpointRequirement | None = None
 
     @model_validator(mode="after")
     def ordered_bounds(self) -> "CapacitorRcCharge":
+        if self.source_endpoint is not None:
+            if self.source_endpoint.role != "endpoint":
+                raise ValueError("Charge source must be a power endpoint")
+            if self.resistor is None or self.source_endpoint.net not in self.resistor.nets:
+                raise ValueError("Charge source endpoint must meet the mapped resistor")
+            if self.source_endpoint.reference.casefold() == self.resistor.reference.casefold():
+                raise ValueError("Charge source endpoint must differ from the resistor")
         if self.stress is not None and self.resistor is None:
             raise ValueError("Charge stress requires a mapped resistor")
         if self.minimum_source_voltage_v > self.maximum_source_voltage_v:

@@ -331,3 +331,28 @@ def test_charge_stress_is_replayed(
     )
     assert all(next(c for c in report.checks if c.id == key).status == "PASS" for key in ids)
     reject_omitted_electrical_checks(workspace, ids)
+
+
+def test_charge_source_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    from tests.test_capacitor_rc_charge import charge_envelope
+    from tests.test_capacitor_rc_charge_path import charge_resistor
+    from tests.test_capacitor_rc_charge_source import source_endpoint, source_netlist
+
+    spec = voltage_requirement()
+    charge = charge_envelope().model_copy(
+        update={"resistor": charge_resistor(), "source_endpoint": source_endpoint()}
+    )
+    entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec.model_copy(update={"requirements": (entry,)}),
+        netlist_xml=contract_netlist_xml(source_netlist()),
+        output_name="charge-source-replay",
+    )
+    workspace.verify()
+    check_id = "component-voltage-rating/input-capacitor/rc-charge-path"
+    assert next(c for c in report.checks if c.id == check_id).status == "PASS"
+    reject_omitted_electrical_checks(workspace, (check_id,))

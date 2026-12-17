@@ -30665,3 +30665,10 @@ Compare initial resistor power and full-charge energy with reviewed pulse
 allowances for a mapped resistor. Suppress comparisons when native path
 evidence differs. Synthetic boundaries, replay and CLI/MCP parity cover
 the ideal unloaded RC model.
+
+## LINT-728 — Anchor the capacitor charge source
+
+Optionally verify the mapped resistor's source-side net against an exact
+fitted source endpoint using the existing power-path endpoint checks.
+Missing or changed endpoints suppress dependent comparisons. Synthetic
+faults, replay and CLI/MCP parity cover the path decision.
