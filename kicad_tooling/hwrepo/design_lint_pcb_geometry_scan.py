@@ -55,7 +55,9 @@ from .pcb_switching_loop_models import (
     PcbSwitchingLoopCoverageReport,
     PcbSwitchingLoopMap,
 )
-from .pcb_thermal_via_models import PcbThermalViaCoverageReport
+from .pcb_thermal_via_records import (
+    PcbThermalViaCoverageReport,
+)
 from .pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageReport,
     PcbTouchPadClearanceMap,

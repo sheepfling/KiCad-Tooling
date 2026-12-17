@@ -75,7 +75,9 @@ from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
 from .pcb_switching_loop_models import (
     PcbSwitchingLoopCoverageReport,
 )
-from .pcb_thermal_via_models import PcbThermalViaCoverageReport
+from .pcb_thermal_via_records import (
+    PcbThermalViaCoverageReport,
+)
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 from .pcb_track_width_models import PcbTrackWidthCoverageReport
 from .rc_filter_models import RcFilterCoverageReport

@@ -18,7 +18,9 @@ from .pcb_protection_path_models import PcbProtectionPathCoverageReport, PcbProt
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport, PcbReferencePlaneMap
 from .pcb_reference_plane_transitions import pcb_reference_plane_transition_enabled
 from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport, PcbSwitchingLoopMap
-from .pcb_thermal_via_models import PcbThermalViaCoverageReport
+from .pcb_thermal_via_records import (
+    PcbThermalViaCoverageReport,
+)
 from .source_state_models import SourceHashInventory
 
 

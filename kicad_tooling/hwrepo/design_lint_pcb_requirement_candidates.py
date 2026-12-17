@@ -40,7 +40,9 @@ from .pcb_keepout_models import (
 )
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
 from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport, PcbSwitchingLoopMap
-from .pcb_thermal_via_models import PcbThermalViaCoverageReport
+from .pcb_thermal_via_records import (
+    PcbThermalViaCoverageReport,
+)
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 
 

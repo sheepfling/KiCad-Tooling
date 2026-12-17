@@ -8,8 +8,10 @@ from .design_lint_pcb_coverage_common import map_sha256 as authored_map_sha256
 from .design_lint_policy_models import DesignLintPolicy
 from .pcb_board_source_binding import pcb_board_source_matches
 from .pcb_thermal_via_models import (
-    PcbThermalViaCoverageReport,
     PcbThermalViaMap,
+)
+from .pcb_thermal_via_records import (
+    PcbThermalViaCoverageReport,
 )
 from .source_state_models import SourceHashInventory
 

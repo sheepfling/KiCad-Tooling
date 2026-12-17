@@ -46,11 +46,15 @@ def test_thermal_via_models_have_one_focused_pcb_owner() -> None:
     assert {
         "PcbThermalViaRequirement",
         "PcbThermalViaMap",
+    } == definitions
+    records = HWREPO / "pcb_thermal_via_records.py"
+    record_tree = ast.parse(records.read_text(encoding="utf-8"), filename=records.as_posix())
+    assert {node.name for node in record_tree.body if isinstance(node, ast.ClassDef)} == {
         "PcbThermalViaObservation",
         "PcbThermalViaCoverageEntry",
         "PcbThermalViaCoverageReport",
         "ThermalPlaneContour",
-    } == definitions
+    }
     assert DesignLintPolicy.model_fields["pcb_thermal_via_map"].annotation in {
         PcbThermalViaMap | None,
     }
@@ -61,7 +65,8 @@ def test_thermal_via_policy_and_report_fields_import_from_the_pcb_owner() -> Non
     policy_source = (HWREPO / "design_lint_policy_models.py").read_text(encoding="utf-8")
     report_source = (HWREPO / "design_lint_report_models.py").read_text(encoding="utf-8")
     assert "from .pcb_thermal_via_models import PcbThermalViaMap" in policy_source
-    assert "from .pcb_thermal_via_models import PcbThermalViaCoverageReport" in report_source
+    assert "from .pcb_thermal_via_records import" in report_source
+    assert "PcbThermalViaCoverageReport," in report_source
     annotation = DesignLintReport.model_fields["pcb_thermal_via_coverage"].annotation
     assert PcbThermalViaCoverageReport in {annotation, *get_args(annotation)}
 

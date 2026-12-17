@@ -6,7 +6,9 @@ from .contract_coach_models import ContractCoachReport
 from .design_lint_pcb_coverage_common import PcbGeometrySourceEvidence, PcbRuleMode
 from .design_lint_policy_models import DesignLintPolicy
 from .pcb_thermal_via_coverage import pcb_thermal_via_coverage
-from .pcb_thermal_via_models import PcbThermalViaCoverageReport
+from .pcb_thermal_via_records import (
+    PcbThermalViaCoverageReport,
+)
 
 
 def scan_project_thermal_via_coverage(

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .pcb_thermal_via_models import (
+from .pcb_thermal_via_records import (
     PcbThermalViaCoverageEntry,
     PcbThermalViaCoverageReport,
 )

@@ -16,11 +16,13 @@ from .pcb_pad_net_comparison import schematic_pad_net_assignments
 from .pcb_thermal_via_aspect import thermal_via_aspect_satisfied
 from .pcb_thermal_via_dimensions import DimensionFailure, thermal_via_dimension_failure
 from .pcb_thermal_via_models import (
+    PcbThermalViaMap,
+    PcbThermalViaRequirement,
+)
+from .pcb_thermal_via_records import (
     PcbThermalViaCoverageEntry,
     PcbThermalViaCoverageReport,
-    PcbThermalViaMap,
     PcbThermalViaObservation,
-    PcbThermalViaRequirement,
     ThermalPlaneContour,
 )
 from .pcb_thermal_via_shared_plane import common_thermal_plane_layers, shared_plane_peers

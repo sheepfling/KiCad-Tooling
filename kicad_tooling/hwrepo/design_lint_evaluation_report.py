@@ -14,7 +14,9 @@ from .pcb_keepout_models import (
     PcbKeepoutCoverageReport,
 )
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
-from .pcb_thermal_via_models import PcbThermalViaCoverageReport
+from .pcb_thermal_via_records import (
+    PcbThermalViaCoverageReport,
+)
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 
 

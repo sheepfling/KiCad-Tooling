@@ -28,7 +28,9 @@ from .i2c_pullup_models import I2cPullupHeuristicCoverage
 from .model_primitives import Digest, Identifier, RepositoryPath
 from .pcb_component_inventory_models import PcbComponentInventoryCoverageReport
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
-from .pcb_thermal_via_models import PcbThermalViaCoverageReport
+from .pcb_thermal_via_records import (
+    PcbThermalViaCoverageReport,
+)
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 from .rc_filter_models import RcFilterCoverageReport
 from .regulator_feedback_models import RegulatorFeedbackCoverageReport

@@ -10,7 +10,9 @@ from .design_lint_pcb_thermal_via_candidate_evidence import (
     PcbThermalViaFindingEvidence,
     project_pcb_thermal_via_evidence,
 )
-from .pcb_thermal_via_models import PcbThermalViaCoverageReport
+from .pcb_thermal_via_records import (
+    PcbThermalViaCoverageReport,
+)
 
 
 def validate_thermal_via_findings(
