@@ -32289,3 +32289,8 @@ spans, invalid layers and mismatched transitions.
 Native PCB snapshot v18 retains nominal via diameter on each enabled copper
 layer in the span. Return-via diameter and annular limits use the smallest
 observed width. Legacy evidence without layer widths cannot pass those checks.
+
+### LINT-965 — Screen return via center spacing
+
+An optional authored minimum compares the closest distinct matching via centers
+using exact squared distance. Fewer than two centers remains NOT_RUN.

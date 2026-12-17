@@ -265,6 +265,7 @@ def verify_pcb_return_fixture_case(
                 basis="Synthetic native nominal via limits",
                 layer_span=("F.Cu", "B.Cu"),
                 minimum_count=1,
+                minimum_center_spacing_nm=100_000,
                 minimum_diameter_nm=800_000,
                 minimum_drill_nm=300_000,
                 minimum_annular_width_nm=250_000,
@@ -289,7 +290,16 @@ def verify_pcb_return_fixture_case(
                 )
                 measured = [row for row in via_checks if "/vias/" in row.id]
                 count = next((row for row in measured if row.id.endswith("/minimum-count")), None)
-                geometry = [row for row in measured if not row.id.endswith("/minimum-count")]
+                spacing = next(
+                    (row for row in measured if row.id.endswith("/center-spacing")), None
+                )
+                geometry = [
+                    row
+                    for row in measured
+                    if not row.id.endswith(("/minimum-count", "/center-spacing"))
+                ]
+                if spacing is None or spacing.status != "NOT_RUN":
+                    failures.append("Single native via cannot establish center spacing")
                 if count is None or count.status != "PASS":
                     failures.append("Native via center count did not meet the reviewed minimum")
                 if len(geometry) != 1 or geometry[0].status != expected:
