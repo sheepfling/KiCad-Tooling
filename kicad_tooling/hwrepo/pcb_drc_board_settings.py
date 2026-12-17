@@ -68,7 +68,7 @@ def configured_minimum_solder_mask_sliver_nm(document: str) -> int | None:
     setup_nodes = sexpr_nodes(document, board, "setup")
     if len(setup_nodes) != 1:
         raise ValueError("Expected one setup node in KiCad PCB source")
-    value = sexpr_leaf_scalar(document, setup_nodes[0], "solder_mask_min_width")
+    value = sexpr_leaf_scalar(document, setup_nodes[0], "solder_mask_min_width", allow_quoted=False)
     if value is None:
         return None
     return distance_nanometers(value, "KiCad minimum solder-mask sliver")
@@ -82,7 +82,7 @@ def configured_board_thickness_nm(document: str) -> int | None:
         raise ValueError("Expected at most one KiCad general node")
     if not general:
         return None
-    value = sexpr_leaf_scalar(document, general[0], "thickness")
+    value = sexpr_leaf_scalar(document, general[0], "thickness", allow_quoted=False)
     if value is None:
         return None
     thickness = distance_nanometers(value, "KiCad board thickness")

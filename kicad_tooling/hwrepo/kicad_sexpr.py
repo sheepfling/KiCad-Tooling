@@ -198,7 +198,9 @@ def sexpr_scalar(source: str, parent: SExprSpan, name: str, *, default: str | No
     return values[0]
 
 
-def sexpr_leaf_scalar(source: str, parent: SExprSpan, name: str) -> str | None:
+def sexpr_leaf_scalar(
+    source: str, parent: SExprSpan, name: str, *, allow_quoted: bool = True
+) -> str | None:
     """Read an optional scalar field and reject nested expressions."""
     nodes = sexpr_nodes(source, parent, name)
     if not nodes:
@@ -208,6 +210,8 @@ def sexpr_leaf_scalar(source: str, parent: SExprSpan, name: str) -> str | None:
     node = nodes[0]
     if sexpr_children(source, node.start + 1, node.end - 1):
         raise ValueError(f"Expected a leaf {name} field in CAD source")
+    if not allow_quoted and any(token.quoted for token in sexpr_tokens(source, node)):
+        raise ValueError(f"Expected unquoted {name} in CAD source")
     values = sexpr_atoms(source, node)[1:]
     if len(values) != 1:
         raise ValueError(f"Expected one {name} value in CAD source")
