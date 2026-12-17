@@ -71,7 +71,8 @@ def test_missing_and_stale_board_are_rejected(tmp_path: Path) -> None:
 
 def test_unreviewed_version_and_missing_policy_are_unassessed(tmp_path: Path) -> None:
     root, _, _, config, hashes = _case(tmp_path, version="10.0.6")
-    assert board_thickness_candidates(root, config, _policy(), hashes) == ()
+    with pytest.raises(ValueError, match="do not support KiCad"):
+        board_thickness_candidates(root, config, _policy(), hashes)
     assert board_thickness_candidates(root, config, DesignLintPolicy(), hashes) == ()
 
 

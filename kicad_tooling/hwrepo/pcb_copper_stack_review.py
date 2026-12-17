@@ -20,12 +20,10 @@ def copper_stack_candidates(
 ) -> tuple[CopperStackCandidate, ...]:
     """Review an explicit stack requirement on supported KiCad versions."""
     requirement = policy.pcb_copper_stack_map
-    if (
-        requirement is None
-        or config.kind is not ProjectKind.PCB
-        or config.kicad_version not in {"10.0.0", "10.0.5"}
-    ):
+    if requirement is None or config.kind is not ProjectKind.PCB:
         return ()
+    if config.kicad_version not in {"10.0.0", "10.0.5"}:
+        raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")
     source = source_bound_pcb_board_settings(root, config, source_hashes)
     if source is None:
         raise ValueError("Project-authored copper stack requires a hashed PCB source")

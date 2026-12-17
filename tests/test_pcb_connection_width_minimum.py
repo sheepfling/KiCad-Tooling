@@ -89,7 +89,8 @@ def test_missing_requirement_and_unreviewed_versions_are_out_of_scope(tmp_path: 
     root, _, config, hashes = _case(tmp_path, version="10.0.6")
     assert connection_width_minimum_candidates(root, config, DesignLintPolicy(), hashes) == ()
     policy = DesignLintPolicy(pcb_connection_width_minimum_map=_requirement())
-    assert connection_width_minimum_candidates(root, config, policy, hashes) == ()
+    with pytest.raises(ValueError, match="do not support KiCad"):
+        connection_width_minimum_candidates(root, config, policy, hashes)
 
 
 def test_non_pcb_is_out_of_scope(tmp_path: Path) -> None:

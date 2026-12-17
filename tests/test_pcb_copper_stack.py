@@ -98,7 +98,8 @@ def test_stale_and_unassessed_inputs(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="differ from source-bound"):
         copper_stack_candidates(root, config, _policy(), hashes)
     root2, _, _, config2, hashes2 = _case(tmp_path / "other", version="10.0.6")
-    assert copper_stack_candidates(root2, config2, _policy(), hashes2) == ()
+    with pytest.raises(ValueError, match="do not support KiCad"):
+        copper_stack_candidates(root2, config2, _policy(), hashes2)
 
 
 def test_non_pcb_is_out_of_scope(tmp_path: Path) -> None:
