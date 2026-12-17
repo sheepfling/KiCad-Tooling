@@ -54,13 +54,13 @@ def _gate_report(root, gate: str, name: str):
     return report
 
 
-def _enable_rule(root):
+def _enable_rule(root, rule_id=RULE_ID):
     path = root / "examples/projects/controller/tests/contract.json"
     contract = read_model(path, ProjectTestContract)
     policy = contract.design_lint
     assert policy is not None
     policy = policy.model_copy(
-        update={"rules": tuple(r for r in policy.rules if r.rule_id != RULE_ID)}
+        update={"rules": tuple(r for r in policy.rules if r.rule_id != rule_id)}
     )
     write_model(path, contract.model_copy(update={"design_lint": policy}))
 
