@@ -30627,3 +30627,9 @@ cases cover the comparison and missing-path behavior.
 Compare full discharge energy per minimum repetition period with an
 authored average-power allowance. Require a mapped resistor and both
 rating bases. Synthetic controls, replay and CLI/MCP parity cover the limit.
+
+## LINT-722 — Verify mapped discharge resistance values
+
+Compare the native resistor value with optional authored nominal bounds.
+Unknown or out-of-range values fail the path check and suppress dependent
+comparisons. Synthetic controls, replay and CLI/MCP parity cover the change.

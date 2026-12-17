@@ -420,3 +420,26 @@ def test_discharge_average_is_replayed(
     check_id = "component-voltage-rating/input-capacitor/discharge-average-power"
     assert next(check for check in report.checks if check.id == check_id).status == "PASS"
     reject_omitted_electrical_checks(workspace, (check_id,))
+
+
+def test_discharge_value_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    from tests.test_capacitor_discharge_path import discharge_path_netlist
+    from tests.test_capacitor_discharge_time import discharge_envelope
+    from tests.test_capacitor_discharge_value import bounded_resistor
+
+    spec = voltage_requirement()
+    envelope = discharge_envelope().model_copy(update={"resistor": bounded_resistor()})
+    entry = spec.requirements[0].model_copy(update={"discharge_time": envelope})
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec.model_copy(update={"requirements": (entry,)}),
+        netlist_xml=contract_netlist_xml(discharge_path_netlist()),
+        output_name="discharge-value-replay",
+    )
+    workspace.verify()
+    check_id = "component-voltage-rating/input-capacitor/discharge-path"
+    assert next(check for check in report.checks if check.id == check_id).status == "PASS"
+    reject_omitted_electrical_checks(workspace, (check_id,))

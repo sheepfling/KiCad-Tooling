@@ -5,6 +5,8 @@ from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
+from .rating_utilization import exact_measure
+from .resistor_paths import resistance_decimal_ohms
 
 
 def discharge_path_check(
@@ -33,6 +35,14 @@ def discharge_path_check(
         != {pin.rpartition(".")[2].casefold() for pin in resistor.pins}
     ):
         issues.append("native resistor identity, population or inventory differs")
+    if resistor.minimum_nominal_ohm is not None and resistor.maximum_nominal_ohm is not None:
+        nominal = None if part is None else resistance_decimal_ohms(part.value)
+        if nominal is None or not (
+            exact_measure(resistor.minimum_nominal_ohm)
+            <= nominal
+            <= exact_measure(resistor.maximum_nominal_ohm)
+        ):
+            issues.append("native nominal resistance is missing or outside reviewed bounds")
     assignments = netlist_pin_net_assignments(observed)
     actual = [assignments.get(pin.casefold(), ()) for pin in resistor.pins]
     if (
