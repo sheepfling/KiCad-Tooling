@@ -1,0 +1,68 @@
+"""Verify authored relative footprint placement bounds."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.pcb_placement_anchor import PcbPlacementAnchor
+from kicad_tooling.hwrepo.pcb_required_fitted_reference_checks import (
+    compare_required_fitted_references,
+    required_fitted_reference_map_sha256,
+)
+from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
+    PcbRequiredFittedReference,
+    PcbRequiredFittedReferenceMap,
+)
+from tests.design_lint_fixtures.pcb_component_inventory import netlist, snapshot
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.pcb_lint,
+    pytest.mark.design_lint_rule(rule_id="pcb.required_fitted_reference"),
+]
+
+
+def test_relative_placement_checks_inclusive_bounds_and_missing_anchor() -> None:
+    board = snapshot(
+        "U1", "FID1", footprint_by_reference={"U1": "Synthetic:IC", "FID1": "Synthetic:Mark"}
+    )
+    schematic = netlist(components={"U1": "Synthetic:IC"})
+    mark = board.footprints[1].model_copy(update={"position_nm": (300_000, 400_000)})
+    board = board.model_copy(update={"footprints": (board.footprints[0], mark)})
+    anchor = PcbPlacementAnchor(reference="FID1", minimum_distance_um=500, maximum_distance_um=500)
+    req = PcbRequiredFittedReference(
+        reference="U1",
+        footprint="Synthetic:IC",
+        basis="Synthetic placement",
+        placement_anchor=anchor,
+    )
+    spec = PcbRequiredFittedReferenceMap(basis="Synthetic", requirements=(req,))
+    assert compare_required_fitted_references(spec, schematic, board) == ()
+    for changed, expected in (
+        (
+            anchor.model_copy(update={"maximum_distance_um": 499, "minimum_distance_um": 0}),
+            "board_anchor_distance_mismatch",
+        ),
+        (anchor.model_copy(update={"reference": "FID2"}), "board_anchor_missing"),
+    ):
+        fault = spec.model_copy(
+            update={"requirements": (req.model_copy(update={"placement_anchor": changed}),)}
+        )
+        (mismatch,) = compare_required_fitted_references(fault, schematic, board)
+        assert mismatch.violations == (expected,)
+        assert required_fitted_reference_map_sha256(spec) != required_fitted_reference_map_sha256(
+            fault
+        )
+        with pytest.raises(ValidationError):
+            type(mismatch).model_validate({**mismatch.model_dump(), "anchor_position_nm": (0, 0)})
+
+
+def test_relative_placement_rejects_invalid_anchor() -> None:
+    with pytest.raises(ValidationError, match="minimum"):
+        PcbPlacementAnchor(reference="FID1", minimum_distance_um=2, maximum_distance_um=1)
+    with pytest.raises(ValidationError, match="different footprint"):
+        PcbRequiredFittedReference(
+            reference="U1",
+            footprint="Synthetic:IC",
+            basis="Synthetic",
+            placement_anchor=PcbPlacementAnchor(reference="u1", maximum_distance_um=1),
+        )

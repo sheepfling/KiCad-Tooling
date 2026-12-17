@@ -21,6 +21,7 @@ from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 from .hwrepo.pcb_component_inventory import evaluate_native_component_inventory_coverage
 from .hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .hwrepo.pcb_placement_anchor import PcbPlacementAnchor
 from .hwrepo.pcb_required_fitted_reference_models import (
     PcbRequiredFittedReference,
     PcbRequiredFittedReferenceMap,
@@ -214,6 +215,40 @@ def pcb_population_mismatch_fixture_lane(
             required_violations[case] = ()
 
         if case == "both-fitted":
+            for anchor_reference, expected_violations in (("U2", ("board_anchor_missing",)),):
+                anchor_map = required_map.model_copy(
+                    update={
+                        "requirements": (
+                            required_map.requirements[0].model_copy(
+                                update={
+                                    "placement_anchor": PcbPlacementAnchor(
+                                        reference=anchor_reference, maximum_distance_um=1000
+                                    ),
+                                }
+                            ),
+                        )
+                    }
+                )
+                anchor_coverage = evaluate_native_component_inventory_coverage(
+                    retained_netlist,
+                    retained_snapshot,
+                    mode="off",
+                    netlist_sha256=retained_netlist_hash,
+                    board_path=board.relative_to(context.root).as_posix(),
+                    board_sha256=board_hash,
+                    snapshot_path=retained_snapshot_path.relative_to(context.root).as_posix(),
+                    snapshot_sha256=digest(retained_snapshot_path),
+                    probe_sha256=retained_snapshot.probe_sha256,
+                    required_fitted_reference_map=anchor_map,
+                    required_fitted_reference_mode="block",
+                )
+                observed_violations = tuple(
+                    violation
+                    for mismatch in anchor_coverage.required_fitted_reference_coverage.mismatches
+                    for violation in mismatch.violations
+                )
+                if observed_violations != expected_violations:
+                    raise ValueError("Native PCB missing placement anchor comparison changed")
             for expected_position, expected_violations in (
                 ((20_000_000, 20_000_000), ()),
                 ((20_001_001, 20_000_000), ("board_position_mismatch",)),

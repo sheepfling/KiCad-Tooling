@@ -31734,3 +31734,7 @@ The fitted-reference map rejects conflicting exact physical placements for
 the same reference across base and named assemblies. Position and angle
 tolerance regions are checked jointly. Position feasibility uses continuous
 disks and does not establish an integer-nanometer placement.
+
+The fitted-reference map can also require an inclusive center-distance range
+to a named board footprint. Missing anchors and out-of-range placements are
+reported with native position evidence.

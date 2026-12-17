@@ -281,6 +281,7 @@ def test_map_order_and_observation_order_do_not_change_results() -> None:
                 if key
                 not in {
                     "expected_side",
+                    "placement_anchor",
                     "expected_position_nm",
                     "position_tolerance_um",
                     "expected_orientation_microdegrees",

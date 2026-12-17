@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NonEmptyText, NonNegativeCount, StrictModel
+from .pcb_placement_anchor import PcbPlacementAnchor, anchor_distance_satisfied
 from .pcb_placement_angle import placement_angle_distance_microdegrees
 from .pcb_placement_position import placement_distance_squared_nm2
 from .pcb_required_fitted_placement_consistency import require_consistent_physical_placements
@@ -25,6 +26,7 @@ class PcbRequiredFittedReference(StrictModel):
     symbol: NonEmptyText | None = None
     part_id: Identifier | None = None
     expected_side: PcbSide | None = None
+    placement_anchor: PcbPlacementAnchor | None = None
     expected_position_nm: tuple[int, int] | None = None
     position_tolerance_um: NonNegativeCount | None = None
     expected_orientation_microdegrees: PlacementAngle | None = None
@@ -32,6 +34,11 @@ class PcbRequiredFittedReference(StrictModel):
 
     @model_validator(mode="after")
     def orientation_requires_target(self) -> PcbRequiredFittedReference:
+        if (
+            self.placement_anchor is not None
+            and self.placement_anchor.reference.casefold() == self.reference.casefold()
+        ):
+            raise ValueError("Placement anchor must be a different footprint")
         if self.position_tolerance_um is not None and self.expected_position_nm is None:
             raise ValueError("Placement position tolerance requires an expected position")
         if (
@@ -95,6 +102,8 @@ PcbRequiredFittedReferenceViolation = Literal[
     "board_side_mismatch",
     "board_orientation_mismatch",
     "board_position_mismatch",
+    "board_anchor_missing",
+    "board_anchor_distance_mismatch",
 ]
 
 
@@ -113,6 +122,9 @@ class PcbRequiredFittedReferenceMismatch(StrictModel):
     board_footprint: NonEmptyText | None = None
     expected_side: PcbSide | None = None
     observed_side: PcbSide | None = None
+    placement_anchor: PcbPlacementAnchor | None = None
+    anchor_position_nm: tuple[int, int] | None = None
+    board_position_nm: tuple[int, int] | None = None
     expected_position_nm: tuple[int, int] | None = None
     observed_position_nm: tuple[int, int] | None = None
     position_tolerance_um: NonNegativeCount | None = None
@@ -135,6 +147,19 @@ class PcbRequiredFittedReferenceMismatch(StrictModel):
             raise ValueError(
                 "PCB side mismatch evidence needs distinct expected and observed sides"
             )
+        if "board_anchor_missing" in self.violations and (
+            self.placement_anchor is None or self.anchor_position_nm is not None
+        ):
+            raise ValueError("Missing placement anchor evidence must identify the absent anchor")
+        if "board_anchor_distance_mismatch" in self.violations and (
+            self.placement_anchor is None
+            or self.anchor_position_nm is None
+            or self.board_position_nm is None
+            or anchor_distance_satisfied(
+                self.board_position_nm, self.anchor_position_nm, self.placement_anchor
+            )
+        ):
+            raise ValueError("Placement anchor mismatch requires an out-of-range distance")
         if "board_position_mismatch" in self.violations and (
             self.expected_position_nm is None
             or self.observed_position_nm is None
