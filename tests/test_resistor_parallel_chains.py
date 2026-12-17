@@ -152,3 +152,31 @@ def test_power_path_parallel_branches_are_reported() -> None:
         }
     )
     assert any("0.8 ohm" in issue for issue in low_resistance_bypass_issues(path, observed))
+
+
+def test_unbalanced_bridge_uses_network_equivalent() -> None:
+    observed = branch_netlist()
+    observed = observed.model_copy(
+        update={
+            "components": {
+                **observed.components,
+                **{
+                    ref: observed.components["R1"].model_copy(update={"value": "1"})
+                    for ref in ("R1", "R2", "R3", "R4", "R5")
+                },
+                "R4": observed.components["R4"].model_copy(update={"value": "2"}),
+            },
+            "component_symbols": {**observed.component_symbols, "R5": "Device:R"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "R5": ("1", "2")},
+            "nets": {
+                "A": ("R1.1", "R3.1"),
+                "X": ("R1.2", "R2.1", "R5.1"),
+                "Y": ("R3.2", "R4.1", "R5.2"),
+                "B": ("R2.2", "R4.2"),
+            },
+        }
+    )
+    result = parallel_resistor_chains(observed, ("A", "B"), 3, frozenset())
+    assert result.resistance == Fraction(13, 11)
+    assert parallel_chain_result(result, 1)[0] == "PASS"
+    assert parallel_chain_result(result, 1.2)[0] == "FAIL"

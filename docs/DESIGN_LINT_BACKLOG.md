@@ -32066,3 +32066,8 @@ retained release evidence.
 Shared junctions use exact nodal analysis of verified bounded resistor edges.
 Zero-ohm edges collapse nodes, and oversized or unsolvable networks require
 review. Synthetic bridge and disconnected controls cover the calculation.
+
+### LINT-923 — Exercise unbalanced bridge integration
+
+A synthetic five-resistor bridge verifies the integrated screen uses the
+exact nodal equivalent at both passing and failing thresholds.
