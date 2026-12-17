@@ -28,6 +28,11 @@ from kicad_tooling.hwrepo.pcb_zone_fill_mode_models import (
     PcbZoneFillModeRequirement,
 )
 from kicad_tooling.hwrepo.pcb_zone_fill_mode_review import zone_fill_mode_candidates
+from kicad_tooling.hwrepo.pcb_zone_hatch_border_models import (
+    PcbZoneHatchBorderMap,
+    PcbZoneHatchBorderRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_hatch_border_review import zone_hatch_border_candidates
 from kicad_tooling.hwrepo.pcb_zone_hatch_gap_models import (
     PcbZoneHatchGapMap,
     PcbZoneHatchGapRequirement,
@@ -236,6 +241,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 zone_hatch_orientation_candidates,
+            ),
+            (
+                "zone-hatch-border",
+                "pcb-zone-hatch-border/narrow.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_hatch_border_map=PcbZoneHatchBorderMap(
+                        requirements=(
+                            PcbZoneHatchBorderRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                algorithm=90_000_000,
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_hatch_border_candidates,
             ),
             (
                 "zone-hatch-thickness",

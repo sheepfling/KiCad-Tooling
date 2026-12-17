@@ -15283,6 +15283,44 @@
       "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_clearance_review.py#zone_clearance_candidates"
     },
     {
+      "rule_id": "pcb.zone_hatch_border_algorithm_mismatch",
+      "title": "Zone hatch border algorithm differs from reviewed setting",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad PCB zone settings and project-authored zone UUID requirements",
+      "predicate": "Compare explicit saved hatch border algorithms of reviewed hatch-filled zones with authored settings.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Only hatch-filled zones with explicit algorithm settings can be evaluated. Filled copper geometry remains unverified."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_zone_hatch_border.test_zone_hatch_border_boundary",
+        "tests.test_pcb_zone_hatch_border_native.test_native_zone_hatch_border",
+        "tests.test_design_lint_mcp_parity_pcb_zone_hatch_border.test_authored_zone_hatch_border_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_zone_hatch_border.test_no_authored_requirement_is_quiet",
+        "tests.test_pcb_zone_hatch_border_native.test_native_zone_hatch_border"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_zone_hatch_border.test_missing_hatch_zone_stale_source_and_invalid_requirements"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_ZONE_HATCH_BORDER"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_zone_hatch_border_review.py#zone_hatch_border_candidates",
+        "kicad_tooling/hwrepo/pcb_zone_hatch_border_source.py#configured_zone_hatch_borders"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_hatch_border_review.py#zone_hatch_border_candidates"
+    },
+    {
       "rule_id": "pcb.zone_hatch_orientation_mismatch",
       "title": "Zone hatch orientation differs from reviewed setting",
       "status": "active",
