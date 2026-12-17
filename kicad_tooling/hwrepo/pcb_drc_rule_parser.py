@@ -28,6 +28,7 @@ RULE_SEVERITY = MappingProxyType(
         "edge_clearance": "copper_edge_clearance",
         "silk_clearance": "silk_over_copper",
         "creepage": "creepage",
+        "physical_clearance": "clearance",
     }
 )
 _LENGTH = re.compile(r"^([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))(mm|mil)$")

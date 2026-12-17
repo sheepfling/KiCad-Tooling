@@ -89,6 +89,7 @@ from .pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
 from .pcb_paste_aperture_review import paste_aperture_candidates
 from .pcb_paste_margin_review import paste_margin_candidates
 from .pcb_paste_ratio_review import paste_ratio_candidates
+from .pcb_physical_clearance_rule_review import physical_clearance_rule_candidates
 from .pcb_physical_hole_rule_review import physical_hole_clearance_rule_candidates
 from .pcb_silkscreen_clearance_minimum_review import (
     silkscreen_clearance_minimum_candidates,
@@ -238,6 +239,7 @@ def inspect_design_lint_request(
             *copper_edge_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *hole_to_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
+            *physical_clearance_rule_candidates(root, config, policy, coach.source_hashes, native_summary),
             *physical_hole_clearance_rule_candidates(root, config, policy, coach.source_hashes, native_summary),
             *creepage_rule_candidates(root, config, policy, coach.source_hashes, native_summary),
             *paste_aperture_candidates(root, config, policy, coach.source_hashes),

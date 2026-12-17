@@ -37,6 +37,7 @@ from .pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
 from .pcb_paste_aperture_models import PcbPasteApertureMap
 from .pcb_paste_margin_models import PcbPasteMarginMap
 from .pcb_paste_ratio_models import PcbPasteRatioMap
+from .pcb_physical_clearance_rule_models import PcbPhysicalClearanceRuleMap
 from .pcb_physical_hole_rule_models import PcbPhysicalHoleClearanceRuleMap
 from .pcb_protection_path_models import PcbProtectionPathMap
 from .pcb_reference_plane_models import PcbReferencePlaneMap
@@ -136,6 +137,7 @@ class DesignLintPolicy(StrictModel):
     pcb_copper_hole_clearance_minimum_map: PcbCopperHoleClearanceMinimumMap | None = None
     pcb_hole_to_hole_clearance_minimum_map: PcbHoleToHoleClearanceMinimumMap | None = None
     pcb_silkscreen_clearance_minimum_map: PcbSilkscreenClearanceMinimumMap | None = None
+    pcb_physical_clearance_rule_map: PcbPhysicalClearanceRuleMap | None = None
     pcb_physical_hole_clearance_rule_map: PcbPhysicalHoleClearanceRuleMap | None = None
     pcb_creepage_rule_map: PcbCreepageRuleMap | None = None
     pcb_paste_aperture_map: PcbPasteApertureMap | None = None

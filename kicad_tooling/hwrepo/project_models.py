@@ -253,6 +253,7 @@ class ProjectConfig(StrictModel):
                 or self.design_lint.pcb_copper_hole_clearance_minimum_map is not None
                 or self.design_lint.pcb_hole_to_hole_clearance_minimum_map is not None
                 or self.design_lint.pcb_silkscreen_clearance_minimum_map is not None
+                or self.design_lint.pcb_physical_clearance_rule_map is not None
                 or self.design_lint.pcb_physical_hole_clearance_rule_map is not None
                 or self.design_lint.pcb_creepage_rule_map is not None
                 or self.design_lint.pcb_paste_aperture_map is not None
@@ -399,6 +400,7 @@ class ProjectTestContract(StrictModel):
                 or self.design_lint.pcb_copper_hole_clearance_minimum_map is not None
                 or self.design_lint.pcb_hole_to_hole_clearance_minimum_map is not None
                 or self.design_lint.pcb_silkscreen_clearance_minimum_map is not None
+                or self.design_lint.pcb_physical_clearance_rule_map is not None
                 or self.design_lint.pcb_physical_hole_clearance_rule_map is not None
                 or self.design_lint.pcb_creepage_rule_map is not None
                 or self.design_lint.pcb_paste_aperture_map is not None

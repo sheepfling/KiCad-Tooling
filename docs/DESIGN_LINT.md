@@ -1037,7 +1037,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 384 active rules.
+The catalog currently contains 385 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -11190,3 +11190,7 @@ Set `design_lint.pcb_creepage_rule_map` with a `basis`, `rule_name`, and `minimu
 ## Review physical hole clearance coverage
 
 Set `design_lint.pcb_physical_hole_clearance_rule_map` with a `basis`, `rule_name`, and `minimum_clearance_nm`. The named rule must be unconditional, enabled at error severity, and cover the minimum without a later override. The native physical search radius must cover the minimum. This checks rule configuration; native DRC measures geometry.
+
+## Review physical clearance coverage
+
+Set `design_lint.pcb_physical_clearance_rule_map` with a `basis`, `rule_name`, and `minimum_clearance_nm`. The named rule must be unconditional, enabled at error severity, and cover the minimum without a later override. Native physical clearance includes same-net objects and applicable physical layers. The native search radius must cover the minimum.
