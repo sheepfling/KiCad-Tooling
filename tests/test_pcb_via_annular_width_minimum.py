@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,20 @@ def _scan(
 ):
     policy = DesignLintPolicy(pcb_via_annular_width_map=requirement_map or _map())
     return via_annular_width_minimum_candidates(root, config, policy, source_hashes)
+
+
+def test_via_annular_evidence_rejects_changed_projection(tmp_path: Path) -> None:
+    root, _, config, hashes = _project(tmp_path)
+    candidate = _scan(root, config, hashes)[0]
+    with pytest.raises(ValueError, match="source-bound projection"):
+        replace(candidate, evidence={"source_sha256": ("0" * 64,)})
+
+
+def test_via_annular_evidence_rejects_satisfied_requirement(tmp_path: Path) -> None:
+    root, _, config, hashes = _project(tmp_path)
+    source = _scan(root, config, hashes)[0].source_evidence
+    with pytest.raises(ValueError, match="underconfigured floor"):
+        replace(source, requirement=_map(source.configured_nm))
 
 
 def test_synthetic_fixture_sources_match_reviewed_hashes() -> None:
