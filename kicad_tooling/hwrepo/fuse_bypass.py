@@ -117,6 +117,11 @@ def parallel_fuse_chain_check(
 ) -> ElectricalCheck:
     result = parallel_resistor_chains(observed, nets, screen.maximum_parts, excluded)
     status, detail = parallel_chain_result(
-        result, screen.maximum_resistance_ohm, screen.parallel_tolerance_fraction
+        result,
+        screen.maximum_resistance_ohm,
+        screen.parallel_tolerance_fraction,
+        observed=observed,
+        nets=nets,
+        tolerances=screen.resistor_tolerances,
     )
     return ElectricalCheck(id=check_id, status=status, detail=detail + f". Basis: {screen.basis}.")

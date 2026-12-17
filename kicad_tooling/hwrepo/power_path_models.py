@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .resistor_tolerance_models import ResistorTolerance, validate_resistor_tolerances
 
 
 class PowerPathEndpointRequirement(StrictModel):
@@ -115,6 +116,10 @@ class PowerPathRequirement(StrictModel):
         default=None, exclude_if=lambda value: value is None
     )
 
+    low_resistance_bypass_resistor_tolerances: tuple[ResistorTolerance, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
+
     @model_validator(mode="after")
     def continuous_unique_path(self) -> PowerPathRequirement:
         if self.low_resistance_bypass_parallel_direct and (
@@ -137,6 +142,14 @@ class PowerPathRequirement(StrictModel):
             self.low_resistance_bypass_parallel_direct or self.low_resistance_bypass_parallel_chains
         ):
             raise ValueError("Parallel tolerance requires a parallel screen")
+        validate_resistor_tolerances(self.low_resistance_bypass_resistor_tolerances)
+        if self.low_resistance_bypass_resistor_tolerances and (
+            not self.low_resistance_bypass_parallel_chains
+            or self.low_resistance_bypass_tolerance_fraction is not None
+        ):
+            raise ValueError(
+                "Individual tolerances require parallel chains without uniform tolerance"
+            )
         if self.start.role == "current_controlled_sink":
             raise ValueError("A current-controlled sink must terminate a mapped power path")
         if self.start.pin.casefold() == self.end.pin.casefold():
@@ -221,6 +234,11 @@ def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
                 **(
                     {"low_resistance_bypass_parallel_chains": True}
                     if not path.low_resistance_bypass_parallel_chains
+                    else {}
+                ),
+                **(
+                    {"low_resistance_bypass_resistor_tolerances": True}
+                    if not path.low_resistance_bypass_resistor_tolerances
                     else {}
                 ),
                 **(

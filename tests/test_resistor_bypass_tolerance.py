@@ -93,3 +93,83 @@ def test_power_path_direct_tolerance_crosses_threshold() -> None:
     assert any("0.72 ohm" in issue for issue in low_resistance_bypass_issues(path, observed))
     nominal = path.model_copy(update={"low_resistance_bypass_tolerance_fraction": None})
     assert not low_resistance_bypass_issues(nominal, observed)
+
+
+def test_individual_tolerances_require_complete_unique_evidence() -> None:
+    from kicad_tooling.hwrepo.resistor_parallel_chains import (
+        parallel_chain_result,
+        parallel_resistor_chains,
+    )
+    from kicad_tooling.hwrepo.resistor_tolerance_models import ResistorTolerance
+
+    observed = branch_netlist()
+    result = parallel_resistor_chains(observed, ("A", "B"), 2, frozenset())
+    limits = tuple(
+        ResistorTolerance(reference=f"R{i}", fraction=0.1 if i < 3 else 0, basis="Synthetic")
+        for i in range(1, 5)
+    )
+    status, detail = parallel_chain_result(
+        result, 0.77, observed=observed, nets=("A", "B"), tolerances=limits
+    )
+    assert status == "FAIL"
+    assert "0.757895 ohm" in detail
+    assert (
+        parallel_chain_result(
+            result, 1, observed=observed, nets=("A", "B"), tolerances=limits[:-1]
+        )[0]
+        == "NOT_RUN"
+    )
+    with pytest.raises(ValidationError, match="unique"):
+        FuseBypassScreen(
+            maximum_parts=2,
+            maximum_resistance_ohm=1,
+            basis="Synthetic",
+            include_parallel_chains=True,
+            resistor_tolerances=(*limits, limits[0]),
+        )
+
+
+def test_individual_tolerances_reject_uniform_combination() -> None:
+    from kicad_tooling.hwrepo.resistor_tolerance_models import ResistorTolerance
+
+    with pytest.raises(ValidationError, match="without uniform"):
+        CapacitorResistiveBypass(
+            maximum_parts=2,
+            maximum_resistance_ohm=1,
+            basis="Synthetic",
+            include_parallel_chains=True,
+            parallel_tolerance_fraction=0.1,
+            parallel_tolerance_basis="Synthetic",
+            resistor_tolerances=(
+                ResistorTolerance(reference="R1", fraction=0.1, basis="Synthetic"),
+            ),
+        )
+
+
+def test_individual_tolerances_reach_capacitor_and_fuse_checks() -> None:
+    from kicad_tooling.hwrepo.resistor_tolerance_models import ResistorTolerance
+    from tests.test_capacitor_parallel_bypass import parallel_fixture
+
+    observed = parallel_fixture()
+    limits = (
+        ResistorTolerance(reference="R2", fraction=0.1, basis="Synthetic"),
+        ResistorTolerance(reference="R3", fraction=0.1, basis="Synthetic"),
+    )
+    # Increase the bound to include both direct branches in the chain screen.
+    screen = CapacitorResistiveBypass(
+        maximum_parts=2,
+        maximum_resistance_ohm=0.7,
+        basis="Synthetic",
+        include_parallel_chains=True,
+        resistor_tolerances=limits,
+    )
+    check = capacitor_resistive_bypass_check(
+        observed, "cap", "bypass", ("VINPUT", "GND"), screen, frozenset({"R1", "C1"}), True
+    )
+    assert check.status == "FAIL"
+    assert "0.675 ohm" in check.detail
+    fuse = FuseBypassScreen.model_validate(screen.model_dump())
+    check = parallel_fuse_chain_check(
+        observed, ("VINPUT", "GND"), fuse, frozenset({"R1", "C1"}), "fuse"
+    )
+    assert check.status == "FAIL"

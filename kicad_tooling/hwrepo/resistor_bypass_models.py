@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import Field, model_validator
 
 from .model_primitives import NonEmptyText, StrictModel
+from .resistor_tolerance_models import ResistorTolerance, validate_resistor_tolerances
 
 
 class ResistorBypassScreen(StrictModel):
@@ -22,6 +23,10 @@ class ResistorBypassScreen(StrictModel):
         default=None, exclude_if=lambda value: value is None
     )
 
+    resistor_tolerances: tuple[ResistorTolerance, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
+
     @model_validator(mode="after")
     def valid_parallel_scope(self) -> "ResistorBypassScreen":
         if self.include_parallel_direct and self.maximum_parts != 1:
@@ -36,4 +41,11 @@ class ResistorBypassScreen(StrictModel):
             self.include_parallel_direct or self.include_parallel_chains
         ):
             raise ValueError("Parallel tolerance requires a parallel screen")
+        validate_resistor_tolerances(self.resistor_tolerances)
+        if self.resistor_tolerances and (
+            not self.include_parallel_chains or self.parallel_tolerance_fraction is not None
+        ):
+            raise ValueError(
+                "Individual tolerances require parallel chains without uniform tolerance"
+            )
         return self

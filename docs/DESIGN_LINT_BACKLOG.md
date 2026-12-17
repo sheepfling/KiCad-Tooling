@@ -32087,3 +32087,9 @@ NOT_RUN and requires review, preventing an incomplete search from passing.
 Optional reviewed uniform resistor tolerance scales the minimum equivalent
 resistance for direct and bounded parallel screens. Missing basis or an
 invalid fraction is rejected. Synthetic tests cover threshold crossings.
+
+### LINT-927 — Map individual resistor tolerances
+
+Parallel chain screens can use reviewed per-reference tolerance bounds.
+Missing participating references require review and duplicate references are
+rejected. The exact network calculation uses each minimum resistance.

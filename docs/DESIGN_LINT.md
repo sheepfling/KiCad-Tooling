@@ -11038,3 +11038,8 @@ resistor in the bounded network. The screen evaluates the minimum equivalent
 resistance. Power paths use `low_resistance_bypass_tolerance_fraction` and
 `low_resistance_bypass_tolerance_basis` for the same purpose. Component-specific
 tolerances and temperature coefficients require separate review.
+
+For parallel chains, `resistor_tolerances` can specify a reference, fraction
+and basis for each participating resistor. This mode requires complete
+coverage and excludes the uniform tolerance option. Power paths use
+`low_resistance_bypass_resistor_tolerances`. Missing coverage requires review.

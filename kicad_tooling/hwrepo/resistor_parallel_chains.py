@@ -9,6 +9,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
 from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
+from .resistor_mapped_tolerance import mapped_minimum_resistance
 from .resistor_network_equivalent import resistor_network_equivalent
 from .resistor_paths import resistance_decimal_ohms
 from .resistor_search_limits import (
@@ -17,6 +18,7 @@ from .resistor_search_limits import (
     ResistorSearchLimitExceeded,
 )
 from .resistor_tolerance import minimum_network_resistance
+from .resistor_tolerance_models import ResistorTolerance
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,7 +117,13 @@ def parallel_resistor_chains(
 
 
 def parallel_chain_result(
-    result: ParallelChains, threshold: float, tolerance_fraction: float | None = None
+    result: ParallelChains,
+    threshold: float,
+    tolerance_fraction: float | None = None,
+    *,
+    observed: NetlistContract | None = None,
+    nets: tuple[str, str] | None = None,
+    tolerances: tuple[ResistorTolerance, ...] = (),
 ) -> tuple[Literal["PASS", "FAIL", "NOT_RUN"], str]:
     """Describe a bounded screen without claiming a shared network equivalent."""
     if result.search_limit_reached:
@@ -126,6 +134,15 @@ def parallel_chain_result(
             f"Shared resistor junctions require network review: {', '.join(result.shared_junctions)}",
         )
     resistance = minimum_network_resistance(result.resistance, tolerance_fraction)
+    if tolerances and result.branches:
+        if observed is None or nets is None:
+            return "NOT_RUN", "Individual tolerance evidence requires native network assignments"
+        resistance = mapped_minimum_resistance(observed, nets, result.branches, tolerances)
+        if resistance is None:
+            return (
+                "NOT_RUN",
+                "Individual resistor tolerance coverage is incomplete or exceeds network limits",
+            )
     detail = (
         f"Bounded parallel resistance {float(resistance):g} ohm "
         f"({'; '.join(' → '.join(branch) for branch in result.branches)})"
