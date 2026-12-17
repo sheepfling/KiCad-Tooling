@@ -35,10 +35,14 @@ def validate_thermal_via_map_consistency(
             nets[capacitor.supply_pad.casefold()] = placement.supply_net
             nets[capacitor.return_pad.casefold()] = placement.return_net
     for requirement in thermal.requirements:
-        for key, value, known, label in (
+        declarations = [
             (requirement.reference, requirement.footprint, footprints, "footprint"),
             (requirement.pad, requirement.net, nets, "net"),
-        ):
+        ]
+        declarations.extend(
+            (pad, requirement.net, nets, "net") for pad in requirement.shared_plane_pads or ()
+        )
+        for key, value, known, label in declarations:
             previous = known.get(key.casefold())
             if previous is not None and previous != value:
                 raise ValueError(
