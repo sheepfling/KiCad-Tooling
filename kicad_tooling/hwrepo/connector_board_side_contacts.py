@@ -100,6 +100,9 @@ def project_connector_board_side_evidence(
             "net": contact.nets,
             "interface_pin": (contact.interface_pin_number,),
             "interface_catalog_sha256": (str(source.coverage.interface_catalog_sha256),),
+            "native_peers": tuple(
+                sorted(set(source.observed.nets[contact.nets[0]]) - {contact.component_pin})
+            ),
         },
     )
 

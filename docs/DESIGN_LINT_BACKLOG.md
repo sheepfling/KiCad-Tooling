@@ -31647,3 +31647,10 @@ Retained endpoint findings now verify their fingerprint against the canonical
 rule, subject and evidence digest. Changing the subject or evidence while
 reusing an old fingerprint is rejected. This protects exact-ignore identity
 and does not authenticate the source document.
+
+### Supply and return endpoint peer evidence
+
+Supply and return endpoint findings now retain the same canonical native peer
+list as signal findings. Saved reports compare that list with the connectivity
+snapshot when available. Older saved endpoint findings without peer evidence
+require regeneration before validation.
