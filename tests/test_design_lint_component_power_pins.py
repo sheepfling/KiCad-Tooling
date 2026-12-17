@@ -445,3 +445,24 @@ def test_generic_component_power_input_is_order_stable() -> None:
     ) == tuple(
         (item.fingerprint, item.subject, item.evidence) for item in reordered_report.findings
     )
+
+
+def test_supply_metadata_reference_case_does_not_hide_split() -> None:
+    source = repeated_component_supply_pins().model_copy(
+        update={"pin_functions": {"u1.1": "VDD", "u1.2": "VDD"}}
+    )
+    report = evaluate("synthetic-supply", coach(source), DesignLintPolicy())
+    finding = next(
+        item for item in report.findings if item.rule_id == "component.repeated_supply_pin_function"
+    )
+    assert finding.evidence == {("U1.1"): ("+3V3",), ("U1.2"): ("+1V8",)}
+
+
+def test_duplicate_casefolded_supply_metadata_is_ambiguous() -> None:
+    source = repeated_component_supply_pins().model_copy(
+        update={"pin_functions": {"U1.1": "VDD", "u1.1": "VDD", "U1.2": "VDD"}}
+    )
+    report = evaluate("synthetic-supply", coach(source), DesignLintPolicy())
+    assert not any(
+        item.rule_id == "component.repeated_supply_pin_function" for item in report.findings
+    )

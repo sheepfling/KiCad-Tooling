@@ -30893,3 +30893,10 @@ Case-only net differences remain reviewable, with a synthetic regression.
 Use the shared native pin assignment index for repeated supply checks.
 Case-only reference spelling differences preserve the exact assigned net names.
 A project-gate regression exercises mixed-case native pin references.
+
+## LINT-765 — Reject ambiguous supply metadata identities
+
+Match repeated supply pin metadata references case-insensitively using unique
+component and symbol indexes. Omit ambiguous case-folded pin-function entries
+instead of choosing an insertion-order winner. Preserve multi-net assignment
+evidence for explicit review.

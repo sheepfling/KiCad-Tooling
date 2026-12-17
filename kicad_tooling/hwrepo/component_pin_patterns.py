@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import (
     connector_candidate_references,
     is_named_supply_function,
@@ -200,24 +201,36 @@ def component_supply_pins_on_different_nets(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
+    references = casefolded_unique_index(
+        {reference: reference for reference in observed.components}
+    )
+    symbols = casefolded_unique_index(observed.component_symbols)
+    functions = casefolded_unique_index(observed.pin_functions)
     grouped: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = {}
     for pin, function in observed.pin_functions.items():
-        if "." not in pin:
-            continue
-        reference = pin.rsplit(".", 1)[0]
-        symbol = observed.component_symbols.get(reference)
+        reference, separator, number = pin.rpartition(".")
+        reference_key = reference.casefold()
+        canonical_reference = references.get(reference_key)
         if (
-            symbol is None
-            or reference not in observed.components
-            or reference.casefold() in unpopulated
-            or reference.casefold() in connector_references
+            not separator
+            or pin.casefold() not in functions
+            or canonical_reference is None
+            or reference_key not in symbols
+            or reference_key in unpopulated
+            or reference_key in connector_references
         ):
             continue
         supply_key = power_function_key(function)
         if supply_key is None:
             continue
-        grouped.setdefault((reference.casefold(), supply_key), []).append(
-            (pin, reference, function, tuple(sorted(pin_nets.get(pin.casefold(), ()))))
+        canonical_pin = f"{canonical_reference}.{number}"
+        grouped.setdefault((reference_key, supply_key), []).append(
+            (
+                canonical_pin,
+                canonical_reference,
+                function,
+                tuple(sorted(pin_nets.get(pin.casefold(), ()))),
+            )
         )
 
     results: list[RepeatedComponentSupplyPins] = []
@@ -232,7 +245,7 @@ def component_supply_pins_on_different_nets(
             continue
         entries.sort()
         _, reference, function, _ = entries[0]
-        symbol = observed.component_symbols[reference]
+        symbol = symbols[reference.casefold()]
         results.append(
             RepeatedComponentSupplyPins(
                 reference=reference,
