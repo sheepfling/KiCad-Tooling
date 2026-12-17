@@ -30846,3 +30846,8 @@ conditions. Continuous overload remains a separate failing check.
 Sum authored steady and startup currents as exact decimal quantities before
 comparing limits. Convert only reported measurements to floats. Synthetic
 controls cover equality and a value immediately above the limit.
+
+## LINT-757 — Keep extreme power budget reports finite
+
+Retain exact limit decisions when a sum or calculated power exceeds the
+finite report number range. Omit the display measurement in that case.

@@ -30,7 +30,11 @@ from .electrical_report_models import (
 )
 from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
-from .power_startup_envelope import power_current_totals, startup_overload_duration
+from .power_startup_envelope import (
+    finite_power_measure,
+    power_current_totals,
+    startup_overload_duration,
+)
 from .project_models import (
     ProjectConfig,
     ProjectKind,
@@ -390,20 +394,25 @@ def power_budget_checks(
                 "s",
             ),
         ):
+            display = finite_power_measure(Fraction(str(value)))
             results.append(
                 ElectricalCheck(
                     id=f"power/{rail.id}/{name}",
                     status="PASS" if Fraction(str(value)) <= Fraction(str(limit)) else "FAIL",
-                    observed=float(value),
+                    observed=display,
                     unit=unit,
-                    detail=f"Simultaneous load budget {float(value):g} {unit}; limit {limit:g} {unit}.",
+                    detail=(
+                        f"Simultaneous load budget {display:g} {unit}; limit {limit:g} {unit}."
+                        if display is not None
+                        else f"Simultaneous load budget exceeds report range; limit {limit:g} {unit}."
+                    ),
                 )
             )
         results.append(
             ElectricalCheck(
                 id=f"power/{rail.id}/steady-power",
                 status="PASS",
-                observed=float(steady * Fraction(str(rail.voltage_v))),
+                observed=finite_power_measure(steady * Fraction(str(rail.voltage_v))),
                 unit="W",
                 detail="Calculated input demand at the declared nominal rail voltage; not thermal validation.",
             )

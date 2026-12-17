@@ -170,3 +170,23 @@ def test_current_above_decimal_limit_fails():
     checks = {check.id.rsplit("/", 1)[-1]: check for check in power_budget_checks(_analysis(rail))}
     assert checks["steady-current"].status == "FAIL"
     assert checks["startup-current"].status == "FAIL"
+
+
+def test_extreme_finite_loads_do_not_overflow_report():
+    rail = PowerRail(
+        id="rail",
+        basis="Synthetic rail",
+        voltage_v=1e300,
+        continuous_limit_a=1e300,
+        peak_limit_a=1e300,
+        peak_duration_limit_s=1,
+        loads=(
+            PowerLoad(id="a", basis="Synthetic load", steady_a=1e308, startup_a=1e308, startup_s=0),
+            PowerLoad(id="b", basis="Synthetic load", steady_a=1e308, startup_a=1e308, startup_s=0),
+        ),
+    )
+    checks = {check.id.rsplit("/", 1)[-1]: check for check in power_budget_checks(_analysis(rail))}
+    assert checks["steady-current"].status == "FAIL"
+    assert checks["startup-current"].status == "FAIL"
+    assert checks["steady-current"].observed is None
+    assert checks["steady-power"].observed is None

@@ -36,3 +36,11 @@ def startup_overload_duration(rail: PowerRail) -> float:
         if steady + sum(active, Fraction(0)) > limit:
             duration = max(duration, endpoint)
     return duration
+
+
+def finite_power_measure(value: Fraction) -> float | None:
+    """Return a finite report value when the exact quantity fits a float."""
+    try:
+        return float(value)
+    except OverflowError:
+        return None
