@@ -11,7 +11,7 @@ from .design_lint_component_polarity_candidate_evidence import (
     DiodeRailOrientationEvidence,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = DIODE_RAIL_ORIENTATION_RULE_ID
 
@@ -38,6 +38,7 @@ def diodes_with_anode_below_cathode_on_named_rails(
         if function.strip()
     }
     nets_by_pin = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
 
     findings: list[ComponentPolarityCandidate] = []
     for reference, symbol in sorted(
@@ -59,6 +60,8 @@ def diodes_with_anode_below_cathode_on_named_rails(
 
         anode_pin = f"{reference}.{roles.anode}"
         cathode_pin = f"{reference}.{roles.cathode}"
+        if {anode_pin.casefold(), cathode_pin.casefold()} & open_pins:
+            continue
         anode_nets = nets_by_pin.get(anode_pin.casefold(), ())
         cathode_nets = nets_by_pin.get(cathode_pin.casefold(), ())
         if len(anode_nets) != 1 or len(cathode_nets) != 1:

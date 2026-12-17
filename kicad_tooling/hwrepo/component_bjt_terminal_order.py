@@ -14,7 +14,7 @@ from .design_lint_component_terminal_order_candidate_evidence import (
     ComponentTerminalOrderCandidate,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = BJT_TERMINAL_ORDER_RULE_ID
 
@@ -37,6 +37,7 @@ def bjts_with_unusual_collector_emitter_rail_order(
     }
     functions = normalized_pin_function_index(observed)
     nets_by_pin = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
 
     findings: list[ComponentTerminalOrderCandidate] = []
     for reference, symbol in sorted(
@@ -53,6 +54,8 @@ def bjts_with_unusual_collector_emitter_rail_order(
 
         collector_pin = f"{reference}.{role_to_number.collector}"
         emitter_pin = f"{reference}.{role_to_number.emitter}"
+        if {collector_pin.casefold(), emitter_pin.casefold()} & open_pins:
+            continue
         collector_assignments = nets_by_pin.get(collector_pin.casefold(), ())
         emitter_assignments = nets_by_pin.get(emitter_pin.casefold(), ())
         if len(collector_assignments) != 1 or len(emitter_assignments) != 1:

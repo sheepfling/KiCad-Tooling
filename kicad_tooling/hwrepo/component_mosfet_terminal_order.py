@@ -14,7 +14,7 @@ from .design_lint_component_terminal_order_candidate_evidence import (
     MosfetTerminalOrderEvidence,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = MOSFET_TERMINAL_ORDER_RULE_ID
 
@@ -37,6 +37,7 @@ def mosfets_with_unusual_drain_source_rail_order(
     }
     functions = normalized_pin_function_index(observed)
     nets_by_pin = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
 
     findings: list[ComponentTerminalOrderCandidate] = []
     for reference, symbol in sorted(
@@ -62,6 +63,8 @@ def mosfets_with_unusual_drain_source_rail_order(
 
         drain_pin = f"{reference}.{role_to_number.drain}"
         source_pin = f"{reference}.{role_to_number.source}"
+        if {drain_pin.casefold(), source_pin.casefold()} & open_pins:
+            continue
         drain_assignments = nets_by_pin.get(drain_pin.casefold(), ())
         source_assignments = nets_by_pin.get(source_pin.casefold(), ())
         if len(drain_assignments) != 1 or len(source_assignments) != 1:

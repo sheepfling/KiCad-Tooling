@@ -31241,3 +31241,10 @@ unrelated contact does not invalidate the reviewed contact.
 The same-net input/output heuristic now excludes pins explicitly reported
 open, even when also assigned a net. Both role positions have synthetic
 contradiction controls. The existing shared-net control still requests review.
+
+## LINT-821 — Require connected terminals for named-rail reviews
+
+BJT, MOSFET, diode, and polarized-capacitor rail-order reviews exclude
+terminals explicitly reported open. Retained terminal evidence also rejects
+a newly contradictory native source. Synthetic controls cover each role and
+an unrelated open pin.
