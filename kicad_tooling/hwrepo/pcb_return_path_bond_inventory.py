@@ -33,6 +33,17 @@ def pcb_return_bond_inventory(
                 for pad in group[1:]:
                     copper.join(group[0], pad)
     roots = {copper.find(pad) for pad in verified_pads}
+    detached = sorted(
+        (
+            bond.reference
+            for bond in domain.bonds
+            if any(
+                not any(copper.find(pad) in roots for pad in group if copper.find(pad))
+                for group in bond.pad_groups
+            )
+        ),
+        key=str.casefold,
+    )
     unexpected = sorted(
         (
             tie.reference
@@ -50,12 +61,20 @@ def pcb_return_bond_inventory(
     )
     return ElectricalCheck(
         id=check_id,
-        status="FAIL" if unexpected else "PASS",
+        status="FAIL" if unexpected or detached else "PASS",
         detail=(
-            "Fitted net ties touching reviewed return copper are undeclared: "
-            + ", ".join(unexpected)
-            + "."
-            if unexpected
-            else "No undeclared fitted net ties touch the reviewed return copper."
+            "; ".join(
+                message
+                for message in (
+                    "Undeclared fitted ties on reviewed return copper: " + ", ".join(unexpected)
+                    if unexpected
+                    else "",
+                    "Declared ties detached from reviewed return copper: " + ", ".join(detached)
+                    if detached
+                    else "",
+                )
+                if message
+            )
+            or "All fitted ties on reviewed return copper are declared and connected."
         ),
     )

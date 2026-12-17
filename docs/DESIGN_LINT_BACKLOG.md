@@ -32250,3 +32250,8 @@ or unrefilled zones. A synthetic control verifies the finding is NOT_RUN.
 An opt-in contract flags undeclared fitted KiCad net ties touching reviewed
 return copper, even when the required connectivity already passes. Synthetic
 fault, control, stale-evidence and CLI/MCP checks cover the inventory.
+
+### LINT-958 — Require declared return bonds to reach the domain
+
+A fitted declared tie cannot satisfy the inventory when its bridge group is
+detached from the reviewed endpoint copper. Synthetic controls cover the fault.

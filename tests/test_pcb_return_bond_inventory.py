@@ -99,3 +99,38 @@ def test_declared_bond_is_accepted_and_unrelated_ties_are_ignored() -> None:
     result = checks_for(requirement, evidence)
     assert result["pcb-return-paths/pwm-return/bond-inventory"].status == "PASS"
     assert result["pcb-return-paths/pwm-return/connectivity"].status == "PASS"
+
+
+def test_declared_tie_detached_from_endpoints_cannot_pass_inventory() -> None:
+    bond = PcbReturnBondRequirement(
+        reference="NT1", footprint=NET_TIE, pad_groups=(("NT1.1", "NT1.2"),)
+    )
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic detached bond",
+        domains=(
+            domain(
+                topology="bonded",
+                endpoints=(endpoint("J1.7", "A"), endpoint("J2.7", "B")),
+                bonds=(bond,),
+            ),
+        ),
+        require_declared_bonds=True,
+    )
+    evidence = snapshot(
+        (
+            pad("J1.7", "A"),
+            pad("J2.7", "B"),
+            pad("NT1.1", "A", footprint=NET_TIE),
+            pad("NT1.2", "B", footprint=NET_TIE),
+        ),
+        ties=(
+            PcbNetTieObservation(
+                reference="NT1", footprint=NET_TIE, dnp=False, pad_groups=bond.pad_groups
+            ),
+        ),
+    )
+    result = checks_for(requirement, evidence)
+    assert result["pcb-return-paths/pwm-return/bond/NT1"].status == "PASS"
+    inventory = result["pcb-return-paths/pwm-return/bond-inventory"]
+    assert inventory.status == "FAIL"
+    assert "detached" in inventory.detail and "NT1" in inventory.detail
