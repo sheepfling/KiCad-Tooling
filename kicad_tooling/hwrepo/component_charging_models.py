@@ -56,9 +56,13 @@ class CapacitorConstantPowerHoldUp(StrictModel):
     load_basis: NonEmptyText
     voltage_basis: NonEmptyText
     efficiency_basis: NonEmptyText
+    maximum_series_resistance_ohm: NonNegativeMeasure | None = None
+    series_resistance_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorConstantPowerHoldUp":
+        if (self.maximum_series_resistance_ohm is None) != (self.series_resistance_basis is None):
+            raise ValueError("Constant-power series resistance requires a value and basis")
         if self.minimum_initial_voltage_v <= self.minimum_final_voltage_v:
             raise ValueError("Hold-up initial voltage must exceed the final voltage")
         return self

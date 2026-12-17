@@ -8,6 +8,7 @@ from .capacitor_series_sharing import series_sharing_checks
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_charging_checks import charging_current_check
 from .component_constant_power_hold_up import constant_power_hold_up_check
+from .component_constant_power_series import constant_power_series_check
 from .component_hold_up_checks import hold_up_duration_check
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .component_ripple_current import ripple_current_check
@@ -228,5 +229,8 @@ def component_voltage_rating_checks(
         constant_power = constant_power_hold_up_check(requirement, base, identity_ok and pins_ok)
         if constant_power is not None:
             checks.append(constant_power)
+        series = constant_power_series_check(requirement, base, identity_ok and pins_ok)
+        if series is not None:
+            checks.append(series)
     checks.extend(series_sharing_checks(spec, verified, observed))
     return tuple(checks)

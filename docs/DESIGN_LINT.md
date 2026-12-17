@@ -8834,6 +8834,13 @@ duration with usable capacitor energy times minimum conversion efficiency
 divided by maximum load power. The model uses the difference of squared
 voltage thresholds. It excludes ESR, leakage and converter dropout effects.
 The final voltage must be positive for a finite constant-power load current.
+An optional `maximum_series_resistance_ohm` and `series_resistance_basis`
+add a conservative duration bound. Initial voltage is internal capacitor
+voltage and the cutoff is load terminal voltage. With input power P and cutoff
+V, the bound uses I = P/V, internal cutoff V + IR, and divides usable energy
+by P + I²R. A missing stable operating point or nonpositive voltage window
+gives zero guaranteed duration. The ideal check remains separately reported.
+Leakage and dynamic converter behavior require separate analysis.
 An optional `series_sharing` group on the voltage analysis references an
 ordered chain of capacitor requirement IDs and gives each member's effective
 capacitance bounds and basis. The ideal capacitive calculation checks each

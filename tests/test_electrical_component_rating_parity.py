@@ -370,3 +370,31 @@ async def _run_component_power_rating_parity(parity) -> None:
 
 def test_component_power_rating_requirement_matches_cli_and_mcp(parity) -> None:
     asyncio.run(_run_component_power_rating_parity(parity))
+
+
+def test_constant_power_series_hold_up_matches_cli_and_mcp(parity) -> None:
+    from tests.test_constant_power_series_hold_up import series_envelope
+
+    async def run():
+        parity.configured()
+        for duration, expected in ((0.006, "PASS"), (0.0072, "FAIL")):
+            spec = component_voltage_requirement()
+            entry = spec.requirements[0].model_copy(
+                update={"constant_power_hold_up": series_envelope(duration, 0.1)}
+            )
+            parity.install_netlist_contract(
+                component_voltage_netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(
+                f"constant-power-series-{expected.lower()}"
+            )
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(
+                    c for c in report.checks if c.id.endswith("/constant-power-series-hold-up")
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())
