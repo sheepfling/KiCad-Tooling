@@ -70,3 +70,21 @@ def assert_fuse_rating_events(
         bypass["fuse-bypass-fixture/control"]["netlist_sha256"]
         == (bypass["fuse-bypass-fixture/fault"]["netlist_sha256"])
     )
+
+    membership = {
+        event["stage"]: event
+        for event in events
+        if event.get("stage", "").startswith("power-connectivity-fixture/")
+    }
+    assert set(membership) == {
+        "power-connectivity-fixture/control",
+        "power-connectivity-fixture/fault",
+    }
+    for case, expected in (("control", "PASS"), ("fault", "FAIL")):
+        row = membership[f"power-connectivity-fixture/{case}"]
+        assert row["status"] == "PASS"
+        assert row["membership_status"] == expected
+        assert row["fixture_sha256"] == bypass_hash
+        assert row["kicad_version"] == version
+        assert row["image"] == image
+        assert row["netlist_sha256"] == bypass["fuse-bypass-fixture/control"]["netlist_sha256"]

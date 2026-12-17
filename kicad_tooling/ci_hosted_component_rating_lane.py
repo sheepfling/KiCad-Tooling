@@ -16,6 +16,7 @@ from .ci_hosted_fuse_bypass_fixture import verify_fuse_bypass_fixture
 from .ci_hosted_fuse_coordination_fixture import verify_fuse_coordination_fixture
 from .ci_hosted_fuse_rating_fixture import verify_fuse_rating_fixture
 from .ci_hosted_mosfet_stress_fixture import verify_mosfet_stress_fixture
+from .ci_hosted_power_connectivity_fixture import verify_power_connectivity_fixture
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contracts import write_model
@@ -210,6 +211,7 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
         scratch=scratch,
         output=output,
     )
+    verify_power_connectivity_fixture(context, log)
     verify_fuse_bypass_fixture(context, log)
     verify_fuse_rating_fixture(context, log)
     verify_fuse_coordination_fixture(context, log)

@@ -30863,3 +30863,9 @@ Synthetic controls cover absent and contradictory inventories.
 Use unique case-insensitive component and symbol indexes for power
 connectivity. Duplicate native reference spellings cannot satisfy an
 endpoint, even when their metadata agrees.
+
+## LINT-760 — Verify power membership on native exports
+
+Exercise authored source and load membership against the repeated synthetic
+fuse-bypass native export. Matching and wrong-rail requirements establish
+control and fault behavior on each pinned KiCad version.
