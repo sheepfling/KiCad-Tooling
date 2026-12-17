@@ -32026,19 +32026,23 @@ branches still contribute to the equivalent resistance review.
 
 ### LINT-915 — Replay parallel fuse bypass evidence
 
-A synthetic pair of individually acceptable bridges exceeds the combined bypass threshold. Release verification rejects both the failed report and a falsified passing result.
+A synthetic pair of individually acceptable bridges exceeds the combined bypass threshold.
+Release verification rejects both the failed report and a falsified passing result.
 
 ### LINT-916 — Replay parallel capacitor bypass evidence
 
-A combined direct bypass fails discharge review and cannot be relabeled as passing in retained release evidence.
+A combined direct bypass fails discharge review and cannot be relabeled as passing in retained
+release evidence.
 
 ### LINT-917 — Validate native parallel bridge pin evidence
 
-Contradictory open assignments and extra assigned pins cannot establish a passing direct resistance screen. Explicitly open terminals remain nonconducting.
+Contradictory open assignments and extra assigned pins cannot establish a passing direct
+resistance screen. Explicitly open terminals remain nonconducting.
 
 ### LINT-918 — Preserve missing resistor identity uncertainty
 
-A direct bridge with missing or ambiguous native resistor identity remains unresolved. Explicit non-resistor identities are excluded.
+A direct bridge with missing or ambiguous native resistor identity remains unresolved. Explicit
+non-resistor identities are excluded.
 
 ### LINT-919 — Combine independent bounded resistor branches
 
