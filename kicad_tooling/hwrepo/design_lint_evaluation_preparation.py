@@ -249,7 +249,7 @@ def prepare_evaluation(
         request.pcb_component_inventory_coverage or PcbComponentInventoryCoverageReport()
     )
     pcb_track_width_coverage = normalize_track_width_coverage(
-        policy, request.pcb_track_width_coverage, coach.source_hashes
+        policy, request.pcb_track_width_coverage, coach.source_hashes, coach.netlist_sha256
     )
     pcb_switching_loop_coverage = mapped_pcb_coverage.switching_loop
     if pcb_switching_loop_coverage is None:

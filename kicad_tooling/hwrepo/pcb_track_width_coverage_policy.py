@@ -11,6 +11,7 @@ def normalize_track_width_coverage(
     policy: DesignLintPolicy,
     report: PcbTrackWidthCoverageReport | None,
     source_hashes: SourceHashInventory,
+    netlist_sha256: str | None = None,
 ) -> PcbTrackWidthCoverageReport:
     """Reject stale map or board evidence before evaluating width findings."""
     specification = policy.pcb_track_width_map
@@ -41,6 +42,12 @@ def normalize_track_width_coverage(
         and not pcb_board_source_matches(report.board_path, report.board_sha256, source_hashes)
     ):
         issue = "Track-width coverage differs from the current PCB source"
+    elif (
+        report.status in {"COMPLETE", "INCOMPLETE"}
+        and netlist_sha256 is not None
+        and report.netlist_sha256 != netlist_sha256
+    ):
+        issue = "Track-width coverage differs from the current native netlist"
     else:
         return report.model_copy(update={"mode": mode})
     return PcbTrackWidthCoverageReport(

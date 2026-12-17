@@ -64,6 +64,16 @@ def test_matching_digest_cannot_hide_changed_entry_thresholds() -> None:
     assert "entries differ" in (result.issue or "")
 
 
+def test_width_report_from_different_netlist_is_blocked() -> None:
+    spec = mapping(requirement())
+    report = coverage(spec, snapshot(track("001", "VDD", 250_000)))
+    result = normalize_track_width_coverage(
+        DesignLintPolicy(pcb_track_width_map=spec), report, {}, "a" * 64
+    )
+    assert result.status == "BLOCKED"
+    assert "native netlist" in (result.issue or "")
+
+
 def test_layer_scope_and_missing_layer_remain_distinct() -> None:
     item = requirement().model_copy(update={"copper_layers": ("F.Cu", "B.Cu")})
     report = coverage(mapping(item), snapshot(track("001", "VDD", 250_000)))
