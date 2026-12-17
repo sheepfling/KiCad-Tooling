@@ -2,6 +2,7 @@
 
 import pytest
 
+from kicad_tooling.hwrepo.resistor_inventory import unparsed_resistors_on_net
 from kicad_tooling.hwrepo.signal_dividers import scan_signal_divider_map
 from tests.design_lint_fixtures.signal_divider import signal_divider_map, signal_divider_netlist
 
@@ -34,3 +35,19 @@ def test_extra_resistor_value_and_population_do_not_hide_loading(case: str) -> N
     assert entry.status == ("INCOMPLETE" if case in ("unknown", "zero") else "COMPLETE")
     if case == "unknown":
         assert any("unsupported values" in issue and "R3" in issue for issue in entry.issues)
+
+
+@pytest.mark.parametrize("pin", ("R3.1", "R3.2"))
+def test_open_unknown_resistor_cannot_establish_a_loading_branch(pin: str) -> None:
+    source = signal_divider_netlist(fault="unmapped-load")
+    source = source.model_copy(
+        update={
+            "components": {
+                **source.components,
+                "R3": source.components["R3"].model_copy(update={"value": "unresolved"}),
+            }
+        }
+    )
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    assert unparsed_resistors_on_net(source, "ADC_IN") == ("R3",)
+    assert not unparsed_resistors_on_net(contradictory, "ADC_IN")

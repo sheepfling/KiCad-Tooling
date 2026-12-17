@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 from .resistor_paths import RESISTOR_REFERENCE_PATTERN, resistance_decimal_ohms
 
 
@@ -13,6 +13,7 @@ def unparsed_resistors_on_net(
 ) -> tuple[str, ...]:
     """Return recognized fitted two-pin resistors with unsupported values on a net."""
     pins_by_net = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     found: list[str] = []
     for reference, component in observed.components.items():
@@ -27,7 +28,9 @@ def unparsed_resistors_on_net(
         ):
             continue
         inventory = lookup_unique_casefold(observed.component_pin_numbers, reference)
-        if inventory is None or len(inventory) != 2:
+        if inventory is None or len(inventory) != 2 or len({n.casefold() for n in inventory}) != 2:
+            continue
+        if any(f"{reference}.{number}".casefold() in open_pins for number in inventory):
             continue
         assignments = [
             pins_by_net.get(f"{reference}.{number}".casefold(), frozenset()) for number in inventory

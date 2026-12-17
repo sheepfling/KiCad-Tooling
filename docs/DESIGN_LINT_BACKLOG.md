@@ -31383,3 +31383,8 @@ Synthetic controls cover all four required pins and preserve the connected case.
 
 An explicitly open terminal cannot establish or retain a same-net component
 finding. Synthetic controls cover both terminals and retained evidence.
+
+## LINT-844 — Validate unknown resistor branch evidence
+
+The shared unknown-value resistor inventory excludes explicitly open terminals
+and duplicate pin inventories. Synthetic controls cover both branch terminals.
