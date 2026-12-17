@@ -59,6 +59,8 @@ class DesignLintConnectivitySnapshot(StrictModel):
     def snapshot_is_source_bound_and_consistent(self) -> DesignLintConnectivitySnapshot:
         if not self.source_hashes:
             raise ValueError("A connectivity snapshot needs source hashes")
+        if self.coverage == "COMPLETE" and not self.pin_states:
+            raise ValueError("A complete connectivity snapshot must inventory at least one pin")
         if self.coverage == "COMPLETE" and self.issue is not None:
             raise ValueError("A complete connectivity snapshot cannot have an issue")
         if self.coverage == "PARTIAL" and self.issue is None:

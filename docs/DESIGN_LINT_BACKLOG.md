@@ -31637,3 +31637,6 @@ emits no inferred pin deltas from that evidence.
 Serialized reconciliation reports also reject pin changes when comparison is
 unavailable or incompatible, cross-project pin deltas, and finding transitions
 on blocked reports. Raw findings remain retained for inspection.
+
+A complete connectivity snapshot must also contain at least one inventoried
+pin. Empty inventories remain representable as partial evidence.

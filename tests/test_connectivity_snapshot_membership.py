@@ -55,3 +55,14 @@ def test_partial_snapshot_can_retain_incomplete_membership() -> None:
         },
     )
     assert DesignLintConnectivitySnapshot.model_validate(data).coverage == "PARTIAL"
+
+
+def test_empty_inventory_cannot_claim_complete_coverage() -> None:
+    data = _snapshot_data() | {"pin_states": {}}
+    with pytest.raises(ValidationError, match="inventory at least one pin"):
+        DesignLintConnectivitySnapshot.model_validate(data)
+
+    partial = DesignLintConnectivitySnapshot.model_validate(
+        data | {"coverage": "PARTIAL", "issue": "Native inventory unavailable"}
+    )
+    assert not partial.pin_states
