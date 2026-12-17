@@ -21,6 +21,7 @@ from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, Netl
 from kicad_tooling.hwrepo.two_pin_buzzers import two_pin_buzzer_same_net_candidates
 from kicad_tooling.hwrepo.two_pin_components import (
     TwoPinComponentOnSameNet,
+    two_pin_component_is_current,
     two_pin_components_on_same_net,
 )
 
@@ -82,6 +83,17 @@ def _two_pin_scan(
     findings = two_pin_components_on_same_net(observed, role_map)
     assert len(findings) == 1
     return observed, findings[0]
+
+
+@pytest.mark.design_lint
+@pytest.mark.component_lint
+@pytest.mark.parametrize("pin", ("R1.1", "R1.2"))
+def test_open_pin_cannot_establish_or_retain_same_net_component(pin: str) -> None:
+    observed, component = _two_pin_scan("resistor")
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    assert not two_pin_components_on_same_net(contradictory)
+    assert not two_pin_component_is_current(replace(component, source_netlist=contradictory))
+    assert two_pin_component_is_current(component)
 
 
 @pytest.mark.parametrize(

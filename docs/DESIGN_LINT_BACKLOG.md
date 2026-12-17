@@ -31378,3 +31378,8 @@ terminals independently.
 
 Mapped LED current evidence rejects explicitly open LED and resistor terminals.
 Synthetic controls cover all four required pins and preserve the connected case.
+
+## LINT-843 — Validate two-pin same-net evidence
+
+An explicitly open terminal cannot establish or retain a same-net component
+finding. Synthetic controls cover both terminals and retained evidence.

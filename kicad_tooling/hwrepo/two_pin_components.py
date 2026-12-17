@@ -10,7 +10,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_role_models import ComponentRoleBinding, ComponentRoleMap
 from .component_roles import resolve_component_role_map
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 _SUPPORTED_DEVICE_SYMBOL = re.compile(
     r"^Device:(?P<kind>R|C|L|D|Fuse|Polyfuse|FerriteBead|Crystal|Varistor|Thermistor)"
@@ -135,8 +135,10 @@ def two_pin_component_is_current(component: TwoPinComponentOnSameNet) -> bool:
         return False
 
     assignments = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
     if any(
-        assignments.get(f"{component.reference}.{number}".casefold(), set()) != {component.net}
+        f"{component.reference}.{number}".casefold() in open_pins
+        or assignments.get(f"{component.reference}.{number}".casefold(), set()) != {component.net}
         for number in component.pin_numbers
     ):
         return False
@@ -189,6 +191,7 @@ def two_pin_components_on_same_net(
     """
     role_bindings = resolve_component_role_map(observed, component_role_map).by_reference
     dnp = {reference.casefold() for reference in observed.dnp_components}
+    open_pins = native_open_pins(observed)
     nets_by_pin: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
@@ -225,6 +228,8 @@ def two_pin_components_on_same_net(
             )
         pin_numbers = tuple(sorted(raw_pin_numbers, key=lambda item: (item.casefold(), item)))
         if len(pin_numbers) != 2 or len({item.casefold() for item in pin_numbers}) != 2:
+            continue
+        if any(f"{reference}.{number}".casefold() in open_pins for number in pin_numbers):
             continue
 
         pin_nets = tuple(
