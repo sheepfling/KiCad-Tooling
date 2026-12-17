@@ -61,3 +61,32 @@ def test_discharge_bypass_requires_resistor():
         type(envelope).model_validate(
             {**envelope.model_dump(), "bypass": {"maximum_resistance_ohm": 1, "basis": "Synthetic"}}
         )
+
+
+def test_partial_bridge_prevents_discharge_time_pass():
+    observed = discharge_path_netlist()
+    observed = observed.model_copy(
+        update={
+            "components": {
+                **observed.components,
+                "R2": ComponentContract(value="0.2", footprint="Synthetic:R"),
+            },
+            "component_symbols": {**observed.component_symbols, "R2": "Device:R"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "R2": ("1", "2")},
+            "nets": {**observed.nets, "VINPUT": ("C1.1", "R1.1", "R2.1")},
+        }
+    )
+    spec = requirement()
+    envelope = discharge_envelope().model_copy(
+        update={
+            "resistor": discharge_resistor(),
+            "bypass": CapacitorResistiveBypass(maximum_resistance_ohm=1, basis="Synthetic"),
+        }
+    )
+    entry = spec.requirements[0].model_copy(update={"discharge_time": envelope})
+    checks = component_voltage_rating_checks(
+        spec.model_copy(update={"requirements": (entry,)}), observed
+    )
+    bypass = next(c for c in checks if c.id.endswith("/discharge-bypass"))
+    assert bypass.status == "NOT_RUN" and "R2" in bypass.detail
+    assert next(c for c in checks if c.id.endswith("/discharge-time")).status == "NOT_APPLICABLE"

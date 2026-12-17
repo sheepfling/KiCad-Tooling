@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from fractions import Fraction
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
 from .resistor_paths import resistance_decimal_ohms
@@ -26,12 +27,17 @@ def resistor_chain_paths(
     assignments = netlist_pin_net_assignments(observed)
     excluded = {ref.casefold() for ref in (*observed.dnp_components, *excluded_references)}
     ceiling = Fraction(str(max_ohms))
+    symbols = casefolded_unique_index(observed.component_symbols)
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    components = casefolded_unique_index(observed.components)
     edges: dict[str, list[tuple[str, str, Fraction | None]]] = {}
     for reference, component in observed.components.items():
         if (
             reference.casefold() in excluded
-            or observed.component_symbols.get(reference) != "Device:R"
-            or set(observed.component_pin_numbers.get(reference, ())) != {"1", "2"}
+            or reference.casefold() not in components
+            or symbols.get(reference.casefold()) != "Device:R"
+            or len(inventories.get(reference.casefold(), ())) != 2
+            or set(inventories.get(reference.casefold(), ())) != {"1", "2"}
         ):
             continue
         first = assignments.get(f"{reference}.1".casefold(), ())

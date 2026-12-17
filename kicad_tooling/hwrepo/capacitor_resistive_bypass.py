@@ -3,6 +3,7 @@
 from .capacitor_resistive_bypass_models import CapacitorResistiveBypass
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
 
 
@@ -36,9 +37,14 @@ def capacitor_resistive_bypass_check(
         if path.resistance is not None
     ]
     descriptions.extend(f"{' → '.join(path.references)} (unknown resistance)" for path in unknown)
+    incomplete = incomplete_resistor_bridges(
+        observed, nets, screen.maximum_parts, screen.maximum_resistance_ohm, excluded
+    )
+    if incomplete:
+        descriptions.append(f"incomplete native evidence: {', '.join(incomplete)}")
     return ElectricalCheck(
         id=f"{base}/{name}",
-        status="FAIL" if known else "NOT_RUN" if unknown else "PASS",
+        status="FAIL" if known else "NOT_RUN" if unknown or incomplete else "PASS",
         detail=(
             f"Possible resistive bypass: {'; '.join(descriptions)}. Basis: {screen.basis}."
             if descriptions

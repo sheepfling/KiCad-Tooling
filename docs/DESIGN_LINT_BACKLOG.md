@@ -30935,3 +30935,9 @@ Prevent ideal charging calculations from passing when the screen is incomplete.
 Share the bounded resistor-chain screen with discharge paths. A known bridge
 fails the screen and an unknown bridge remains unverified. Suppress discharge
 time and stress comparisons until the mapped path and screen pass.
+
+## LINT-772 — Preserve incomplete resistor bridge evidence
+
+A fitted resistor with a terminal on a bounded capacitor bypass route and
+missing or ambiguous native assignments cannot establish a clear screen.
+Report the incomplete reference and suppress dependent calculations.

@@ -1,0 +1,88 @@
+"""Find incomplete native resistor evidence that could conceal a bounded bridge."""
+
+from fractions import Fraction
+
+from .casefold_mapping_lookup import casefolded_unique_index
+from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_assignments
+from .resistor_paths import resistance_decimal_ohms
+
+
+def incomplete_resistor_bridges(
+    observed: NetlistContract,
+    nets: tuple[str, str],
+    max_parts: int,
+    max_ohms: float,
+    excluded_references: frozenset[str],
+) -> tuple[str, ...]:
+    """Identify incomplete resistors on a possible bounded route between the nets.
+
+    A missing terminal can reach the destination only when the other terminal
+    is source-bound to the current route. Entirely unassigned parts provide no
+    evidence of a bridge. Known resistance still constrains the route.
+    """
+    assignments = netlist_pin_net_assignments(observed)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    components = casefolded_unique_index(observed.components)
+    excluded = {ref.casefold() for ref in (*observed.dnp_components, *excluded_references)}
+    ceiling = Fraction(str(max_ohms))
+    edges: list[tuple[str, tuple[str, ...], tuple[str, ...], Fraction | None, bool]] = []
+    for ref, component in observed.components.items():
+        key = ref.casefold()
+        if key in excluded:
+            continue
+        symbol = symbols.get(key)
+        if symbol != "Device:R" and (
+            symbol is not None
+            or not any(
+                name.casefold() == key and value == "Device:R"
+                for name, value in observed.component_symbols.items()
+            )
+        ):
+            continue
+        first = assignments.get(f"{ref}.1".casefold(), ())
+        second = assignments.get(f"{ref}.2".casefold(), ())
+        inventory = inventories.get(key)
+        complete = (
+            key in components
+            and symbol == "Device:R"
+            and inventory is not None
+            and len(inventory) == 2
+            and set(inventory) == {"1", "2"}
+            and len(first) == len(second) == 1
+        )
+        value = resistance_decimal_ohms(component.value)
+        resistance = None if value is None else Fraction(value)
+        if resistance is not None and resistance > ceiling:
+            continue
+        if first or second:
+            edges.append((ref, first, second, resistance, complete))
+
+    uncertain: set[str] = set()
+
+    def walk(
+        net: str, target: str, used: frozenset[str], total: Fraction, incomplete: frozenset[str]
+    ) -> None:
+        if len(used) >= max_parts:
+            return
+        for ref, first, second, resistance, complete in edges:
+            if ref in used:
+                continue
+            for start, end in ((first, second), (second, first)):
+                if net not in start:
+                    continue
+                subtotal = total + (resistance or Fraction(0))
+                if subtotal > ceiling:
+                    continue
+                pending = incomplete if complete else incomplete | {ref}
+                # An open terminal could reach the target, but cannot prove it.
+                for neighbor in end or (target,):
+                    if neighbor == target:
+                        uncertain.update(pending)
+                    elif neighbor != net:
+                        walk(neighbor, target, used | {ref}, subtotal, pending)
+
+    for start, target in (nets, tuple(reversed(nets))):
+        walk(start, target, frozenset(), Fraction(0), frozenset())
+    return tuple(sorted(uncertain, key=lambda ref: (ref.casefold(), ref)))
