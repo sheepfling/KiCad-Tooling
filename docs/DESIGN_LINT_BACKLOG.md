@@ -30857,3 +30857,9 @@ finite report number range. Omit the display measurement in that case.
 Power source and load membership now requires an independently exported symbol
 pin inventory. An assigned net alone cannot substitute for missing inventory.
 Synthetic controls cover absent and contradictory inventories.
+
+## LINT-759 — Reject ambiguous native power identities
+
+Use unique case-insensitive component and symbol indexes for power
+connectivity. Duplicate native reference spellings cannot satisfy an
+endpoint, even when their metadata agrees.

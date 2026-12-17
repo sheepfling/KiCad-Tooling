@@ -35,3 +35,21 @@ def test_matching_native_inventory_passes():
         power_connectivity_requirement(), power_connectivity_netlist()
     )
     assert all(check.status == "PASS" for check in checks)
+
+
+@pytest.mark.parametrize("duplicate", ("component", "symbol", "inventory"))
+def test_ambiguous_reference_cannot_satisfy_power_endpoint(duplicate):
+    observed = power_connectivity_netlist()
+    field = {
+        "component": "components",
+        "symbol": "component_symbols",
+        "inventory": "component_pin_numbers",
+    }[duplicate]
+    entries = dict(getattr(observed, field))
+    entries["u40"] = entries["U40"]
+    observed = observed.model_copy(update={field: entries})
+    checks = {
+        check.id: check
+        for check in power_connectivity_checks(power_connectivity_requirement(), observed)
+    }
+    assert checks["power-connectivity/supply/load/load"].status == "FAIL"

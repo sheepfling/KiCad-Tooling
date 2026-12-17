@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_inventory_contains
@@ -20,20 +21,17 @@ def power_connectivity_checks(
     for net, pins in observed.nets.items():
         for pin in pins:
             pin_nets.setdefault(pin.casefold(), set()).add(net)
-    components = {
-        reference.casefold(): (reference, component)
-        for reference, component in observed.components.items()
-    }
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
+    components = casefolded_unique_index(
+        {reference: (reference, component) for reference, component in observed.components.items()}
+    )
+    symbols = casefolded_unique_index(observed.component_symbols)
     dnp = {reference.casefold() for reference in observed.dnp_components}
 
     def endpoint_issues(endpoint: PowerPinEndpointRequirement, expected_net: str) -> list[str]:
         key = endpoint.reference.casefold()
         component_entry = components.get(key)
         if component_entry is None:
-            return [f"{endpoint.reference} is absent from the netlist"]
+            return [f"{endpoint.reference} is absent or ambiguous in the netlist"]
         actual_reference, component = component_entry
         issues: list[str] = []
         if key in dnp:
