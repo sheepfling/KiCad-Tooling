@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from collections.abc import Set as AbstractSet
 from types import MappingProxyType
 from typing import Literal
 
@@ -18,10 +17,12 @@ from .connector_coverage_models import (
     ConnectorInventoryReview,
     ConnectorMappedPinEvidence,
     ConnectorMappedPinEvidenceByComponentPin,
-    ConnectorUnreviewedPinEvidence,
 )
 from .connector_identity import connector_candidate_references
 from .connector_native_identity import connector_native_identity
+from .connector_unreviewed_pins import (
+    unreviewed_component_pin_evidence as collect_unreviewed_connector_pins,
+)
 from .interface_catalog_models import InterfacePin, InterfaceRecord
 from .model_primitives import Reference, RepositoryPath
 from .netlist_contract_models import NetlistContract
@@ -37,25 +38,6 @@ _SCOPE = (
     "references can extend connector-pin heuristics to custom symbols. A project-owned inventory "
     "review is required before connector coverage is complete."
 )
-
-
-def _unreviewed_component_pin_evidence(
-    observed: NetlistContract,
-    reference: str,
-    pin_numbers: tuple[str, ...],
-    nets_by_pin: Mapping[str, AbstractSet[str]],
-) -> tuple[ConnectorUnreviewedPinEvidence, ...]:
-    return tuple(
-        ConnectorUnreviewedPinEvidence(
-            component_pin=f"{reference}.{component_pin_number}",
-            symbol_function=observed.pin_functions.get(f"{reference}.{component_pin_number}"),
-            electrical_type=observed.pin_electrical_types.get(
-                f"{reference}.{component_pin_number}"
-            ),
-            nets=tuple(sorted(nets_by_pin.get(f"{reference}.{component_pin_number}", ()))),
-        )
-        for component_pin_number in pin_numbers
-    )
 
 
 def evaluate(
@@ -75,6 +57,7 @@ def evaluate(
             nets_by_pin.setdefault(pin, set()).add(net)
     contradictory = contradictory_native_pins(observed)
     ambiguous = ambiguous_native_pins(observed)
+    native_identity = connector_native_identity(observed)
     review_by_reference = {item.reference: item for item in reviews}
     review_references = set(review_by_reference)
     candidates = set(
@@ -161,7 +144,7 @@ def evaluate(
                     reference=reference,
                     status="UNDECLARED",
                     component_pins_unaccounted=unaccounted_pins,
-                    unreviewed_component_pin_evidence=_unreviewed_component_pin_evidence(
+                    unreviewed_component_pin_evidence=collect_unreviewed_connector_pins(
                         observed, reference, unaccounted_pins, nets_by_pin
                     ),
                     issues=tuple(issues),
@@ -182,6 +165,11 @@ def evaluate(
         assert interface_id is not None
         bound_interfaces.add(interface_id)
         issues: list[str] = []
+        issues.extend(
+            native_identity.issues(
+                observed, reference, set(review.pin_map.values()) | set(review.unlisted_pin_reasons)
+            )
+        )
         interface = None if interfaces is None else interfaces.get(interface_id)
         interface_pins: dict[str, InterfacePin] = {}
         if interface is None:
@@ -236,7 +224,7 @@ def evaluate(
             if component_pins_unknown:
                 issues.append("Review names component pins absent from the exported symbol")
 
-        unreviewed_component_pin_evidence = _unreviewed_component_pin_evidence(
+        unreviewed_component_pin_evidence = collect_unreviewed_connector_pins(
             observed,
             reference,
             component_pins_unaccounted,

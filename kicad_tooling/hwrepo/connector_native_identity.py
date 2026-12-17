@@ -25,6 +25,19 @@ class ConnectorNativeIdentity:
             and key in self.inventories
         )
 
+    def issues(
+        self, observed: NetlistContract, reference: str, pin_numbers: set[str]
+    ) -> tuple[str, ...]:
+        """Describe ambiguous native identities for coverage reports."""
+        issues: list[str] = []
+        if not self.matches(observed, reference, observed.component_symbols.get(reference)):
+            issues.append(
+                "Native connector symbol or pin inventory identity is ambiguous or missing"
+            )
+        if any(f"{reference}.{number}".casefold() in self.ambiguous_pins for number in pin_numbers):
+            issues.append("Native connector pin evidence has conflicting reference spellings")
+        return tuple(issues)
+
 
 def connector_native_identity(observed: NetlistContract) -> ConnectorNativeIdentity:
     """Build source identity indexes once for a connector coverage scan."""

@@ -93,7 +93,7 @@ def test_multiple_native_nets_make_connector_coverage_incomplete() -> None:
         inventory_review=inventory_review(),
     )
     assert coverage.status == "INCOMPLETE"
-    assert "multiple net assignments" in coverage.entries[0].issues[0]
+    assert any("multiple net assignments" in issue for issue in coverage.entries[0].issues)
     assert not source_matched_connector_pin_evidence(observed, _coverage())
 
 
@@ -130,3 +130,36 @@ def test_case_variant_native_evidence_cannot_validate_connector(duplicate: str) 
     else:
         observed = observed.model_copy(update={"nets": {**observed.nets, "OTHER": ("j1.1",)}})
     assert not source_matched_connector_pin_evidence(observed, coverage)
+
+
+@pytest.mark.parametrize("duplicate", ("symbol", "inventory", "function", "net"))
+def test_ambiguous_native_identity_marks_review_incomplete(duplicate: str) -> None:
+    observed = observed_connector()
+    if duplicate == "symbol":
+        observed = observed.model_copy(
+            update={"component_symbols": {**observed.component_symbols, "j1": "Synthetic:Other"}}
+        )
+    elif duplicate == "inventory":
+        observed = observed.model_copy(
+            update={
+                "component_pin_numbers": {**observed.component_pin_numbers, "j1": ("1", "2", "3")}
+            }
+        )
+    elif duplicate == "function":
+        observed = observed.model_copy(update={"pin_functions": {"J1.1": "TX", "j1.1": "OTHER"}})
+    else:
+        observed = observed.model_copy(update={"nets": {**observed.nets, "OTHER": ("j1.1",)}})
+    coverage = evaluate(
+        observed,
+        ("debug-port",),
+        (_review(),),
+        interfaces={"debug-port": interface_record()},
+        interface_catalog_sha256="9" * 64,
+        inventory_review=inventory_review(),
+    )
+    entry = next(item for item in coverage.entries if item.reference == "J1")
+    assert entry.status == "INCOMPLETE"
+    assert coverage.status == "INCOMPLETE"
+    assert any(
+        "ambiguous" in issue or "conflicting reference spellings" in issue for issue in entry.issues
+    )
