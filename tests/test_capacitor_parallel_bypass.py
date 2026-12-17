@@ -1,0 +1,106 @@
+"""Direct parallel resistor bridges can cross a reviewed bypass threshold."""
+
+from fractions import Fraction
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.capacitor_resistive_bypass import capacitor_resistive_bypass_check
+from kicad_tooling.hwrepo.capacitor_resistive_bypass_models import CapacitorResistiveBypass
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract
+from kicad_tooling.hwrepo.resistor_parallel_paths import direct_parallel_resistance
+from tests.test_capacitor_discharge_path import discharge_path_netlist
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
+
+
+def parallel_fixture():
+    observed = discharge_path_netlist()
+    return observed.model_copy(
+        update={
+            "components": {
+                **observed.components,
+                "R2": ComponentContract(value="1.5", footprint="Synthetic:R"),
+                "R3": ComponentContract(value="1.5", footprint="Synthetic:R"),
+            },
+            "component_symbols": {**observed.component_symbols, "R2": "Device:R", "R3": "Device:R"},
+            "component_pin_numbers": {
+                **observed.component_pin_numbers,
+                "R2": ("1", "2"),
+                "R3": ("1", "2"),
+            },
+            "nets": {
+                "VINPUT": ("C1.1", "R1.1", "R2.1", "R3.1"),
+                "GND": ("C1.2", "R1.2", "R2.2", "R3.2"),
+            },
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("dnp", "value", "expected"),
+    [
+        ((), "1.5", "FAIL"),
+        (("R3",), "1.5", "PASS"),
+        ((), "unknown", "NOT_RUN"),
+    ],
+)
+def test_direct_parallel_screen(dnp: tuple[str, ...], value: str, expected: str) -> None:
+    observed = parallel_fixture()
+    observed = observed.model_copy(
+        update={
+            "dnp_components": dnp,
+            "components": {
+                **observed.components,
+                "R3": observed.components["R3"].model_copy(update={"value": value}),
+            },
+        }
+    )
+    screen = CapacitorResistiveBypass(
+        maximum_resistance_ohm=1, basis="Synthetic limit", include_parallel_direct=True
+    )
+    check = capacitor_resistive_bypass_check(
+        observed, "synthetic", "bypass", ("VINPUT", "GND"), screen, frozenset({"R1", "C1"}), True
+    )
+    assert check.status == expected
+
+
+def test_direct_parallel_exact_and_scope() -> None:
+    equivalent, refs, uncertain = direct_parallel_resistance(
+        parallel_fixture(), ("VINPUT", "GND"), frozenset({"R1", "C1"})
+    )
+    assert (equivalent, refs, uncertain) == (Fraction(3, 4), ("R2", "R3"), ())
+    with pytest.raises(ValidationError, match="maximum_parts=1"):
+        CapacitorResistiveBypass(
+            maximum_parts=2,
+            maximum_resistance_ohm=1,
+            basis="Synthetic",
+            include_parallel_direct=True,
+        )
+
+
+def test_default_parallel_option_preserves_legacy_serialization() -> None:
+    screen = CapacitorResistiveBypass(maximum_resistance_ohm=1, basis="Synthetic")
+    assert "include_parallel_direct" not in screen.model_dump()
+    assert (
+        "include_parallel_direct"
+        in screen.model_copy(update={"include_parallel_direct": True}).model_dump()
+    )
+
+
+def test_incomplete_direct_bridge_cannot_establish_a_pass() -> None:
+    observed = parallel_fixture()
+    observed = observed.model_copy(
+        update={
+            "dnp_components": ("R3",),
+            "nets": {"VINPUT": ("C1.1", "R1.1", "R2.1"), "GND": ("C1.2", "R1.2")},
+        }
+    )
+    screen = CapacitorResistiveBypass(
+        maximum_resistance_ohm=1, basis="Synthetic", include_parallel_direct=True
+    )
+    check = capacitor_resistive_bypass_check(
+        observed, "synthetic", "bypass", ("VINPUT", "GND"), screen, frozenset({"R1", "C1"}), True
+    )
+    assert check.status == "NOT_RUN"
+    assert "R2" in check.detail

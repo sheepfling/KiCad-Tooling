@@ -82,3 +82,69 @@ def test_bypass_matches_cli_and_mcp(parity, kind):
                 )
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("kind", ("charge", "discharge"))
+def test_parallel_bypass_matches_cli_and_mcp(parity, kind: str) -> None:
+    from tests.test_capacitor_parallel_bypass import parallel_fixture
+
+    async def run() -> None:
+        parity.configured()
+        for enabled, expected in ((False, "PASS"), (True, "FAIL")):
+            if kind == "discharge":
+                observed = parallel_fixture()
+                envelope = discharge_envelope().model_copy(
+                    update={"resistor": discharge_resistor()}
+                )
+                field, suffix = "discharge_time", "discharge-bypass"
+            else:
+                observed = charge_path_netlist()
+                observed = observed.model_copy(
+                    update={
+                        "components": {
+                            **observed.components,
+                            "R2": ComponentContract(value="1.5", footprint="Synthetic:R"),
+                            "R3": ComponentContract(value="1.5", footprint="Synthetic:R"),
+                        },
+                        "component_symbols": {
+                            **observed.component_symbols,
+                            "R2": "Device:R",
+                            "R3": "Device:R",
+                        },
+                        "component_pin_numbers": {
+                            **observed.component_pin_numbers,
+                            "R2": ("1", "2"),
+                            "R3": ("1", "2"),
+                        },
+                        "nets": {
+                            **observed.nets,
+                            "SOURCE": (*observed.nets["SOURCE"], "R2.1", "R3.1"),
+                            "VINPUT": (*observed.nets["VINPUT"], "R2.2", "R3.2"),
+                        },
+                    }
+                )
+                envelope = charge_envelope().model_copy(update={"resistor": charge_resistor()})
+                field, suffix = "rc_charge", "rc-charge-bypass"
+            envelope = envelope.model_copy(
+                update={
+                    "bypass": CapacitorResistiveBypass(
+                        maximum_resistance_ohm=1,
+                        basis="Synthetic limit",
+                        include_parallel_direct=enabled,
+                    )
+                }
+            )
+            spec = requirement()
+            entry = spec.requirements[0].model_copy(update={field: envelope})
+            parity.install_netlist_contract(
+                observed,
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"{kind}-parallel-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(item for item in report.checks if item.id.endswith("/" + suffix)).status
+                == expected
+            )
+
+    asyncio.run(run())

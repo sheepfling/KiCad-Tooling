@@ -8953,6 +8953,10 @@ excluding the mapped resistor and capacitor. A bounded known bridge fails;
 an unknown-value bridge makes the screen not run. Either prevents the
 ideal charge calculations from passing. This bounded screen does not cover
 other component types or establish physical continuity.
+With `maximum_parts=1`, optional `include_parallel_direct=true` combines
+all fitted direct Device:R bridges in parallel before comparing the limit.
+Unknown or incomplete branches prevent a passing result. Series chains
+combined in parallel remain outside this option.
 
 The same bounded screen is available as `discharge_time.bypass` for a
 mapped discharge resistor. It checks the capacitor's two declared nets and

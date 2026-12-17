@@ -31984,3 +31984,10 @@ updated artifact digest corresponding to its violation exit code.
 Nominal and loaded corner calculations and transfer-gain checks now derive
 from the same finite decimal representation of twice pi. Focused RC
 boundary and project-gate tests preserve the existing decisions.
+
+### LINT-909 — Screen direct parallel capacitor bypasses
+
+An opt-in direct-only screen combines fitted resistor bridges in parallel
+using exact nominal values. Unknown or incomplete branches prevent a pass.
+Synthetic controls cover DNP, incomplete and unknown branches, and charge
+and discharge CLI/MCP parity. Series chains in parallel remain outside scope.

@@ -1,0 +1,75 @@
+"""Bound equivalent resistance of fitted direct two-terminal bridges."""
+
+from fractions import Fraction
+
+from .casefold_mapping_lookup import casefolded_unique_index
+from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
+from .resistor_paths import resistance_decimal_ohms
+
+
+def direct_parallel_resistance(
+    observed: NetlistContract, nets: tuple[str, str], excluded: frozenset[str]
+) -> tuple[Fraction | None, tuple[str, ...], tuple[str, ...]]:
+    """Return exact equivalent, known references and uncertain direct bridges.
+
+    Uncertain branches cannot establish a passing equivalent. Open pins are
+    excluded from conduction and DNP parts are ignored.
+    """
+    assignments = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    inventory = casefolded_unique_index(observed.component_pin_numbers)
+    components = casefolded_unique_index(observed.components)
+    skip = {ref.casefold() for ref in (*excluded, *observed.dnp_components)}
+    known: list[tuple[str, Fraction]] = []
+    uncertain: set[str] = set()
+    for ref, part in observed.components.items():
+        key = ref.casefold()
+        if key in skip:
+            continue
+        symbol = symbols.get(key)
+        if symbol != "Device:R":
+            if symbol is None and any(
+                name.casefold() == key and value == "Device:R"
+                for name, value in observed.component_symbols.items()
+            ):
+                assigned = set(assignments.get(f"{key}.1", ())) | set(
+                    assignments.get(f"{key}.2", ())
+                )
+                if assigned.intersection(nets):
+                    uncertain.add(ref)
+            continue
+        pins = (f"{key}.1", f"{key}.2")
+        first, second = (assignments.get(pin, ()) for pin in pins)
+        if any(pin in open_pins for pin in pins):
+            continue
+        numbers = inventory.get(key)
+        value = resistance_decimal_ohms(part.value)
+        if len(first) == len(second) == 1:
+            if {first[0], second[0]} != set(nets):
+                continue
+        elif not (set(first) | set(second)).intersection(nets):
+            continue
+        else:
+            uncertain.add(ref)
+            continue
+        if (
+            key not in components
+            or numbers is None
+            or len(numbers) != 2
+            or set(numbers) != {"1", "2"}
+            or value is None
+        ):
+            uncertain.add(ref)
+        else:
+            known.append((ref, Fraction(value)))
+    known.sort()
+    if not known:
+        return None, (), tuple(sorted(uncertain))
+    equivalent = (
+        Fraction(0)
+        if any(value == 0 for _, value in known)
+        else 1 / sum((1 / value for _, value in known), start=Fraction(0))
+    )
+    return equivalent, tuple(ref for ref, _ in known), tuple(sorted(uncertain))

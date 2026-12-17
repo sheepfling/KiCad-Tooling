@@ -1,10 +1,13 @@
 """Evaluate bounded resistor bridges around a verified capacitor path."""
 
+from fractions import Fraction
+
 from .capacitor_resistive_bypass_models import CapacitorResistiveBypass
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
+from .resistor_parallel_paths import direct_parallel_resistance
 
 
 def capacitor_resistive_bypass_check(
@@ -21,6 +24,23 @@ def capacitor_resistive_bypass_check(
             id=f"{base}/{name}",
             status="NOT_APPLICABLE",
             detail="Resistive bypass was not screened because mapped native evidence differs.",
+        )
+    if screen.include_parallel_direct:
+        equivalent, references, uncertain = direct_parallel_resistance(observed, nets, excluded)
+        failed = equivalent is not None and equivalent <= Fraction(
+            str(screen.maximum_resistance_ohm)
+        )
+        status = "FAIL" if failed else "NOT_RUN" if uncertain else "PASS"
+        return ElectricalCheck(
+            id=f"{base}/{name}",
+            status=status,
+            detail=(
+                f"Direct parallel resistance: {float(equivalent):g} ohm ({', '.join(references)})"
+                if equivalent is not None
+                else "No known direct resistor bridge"
+            )
+            + (f"; uncertain: {', '.join(uncertain)}" if uncertain else "")
+            + f". Basis: {screen.basis}.",
         )
     paths = resistor_chain_paths(
         observed,
