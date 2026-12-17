@@ -135,6 +135,7 @@ def test_stm32_trial_produces_reproducible_measurement(tmp_path: Path) -> None:
                 "case": kind,
                 "expected": "prompt" if kind == "fault" else "quiet",
                 "observed": observed,
+                "baseline_observed": "prompt" if local.issues else "quiet",
             }
         )
     evidence = tmp_path / "observations.json"
@@ -162,6 +163,9 @@ def test_stm32_trial_produces_reproducible_measurement(tmp_path: Path) -> None:
     assert summary["seeded_mutations"]["fault:miss"] == 1
     assert summary["seeded_mutations"]["fault:pass"] == 1
     assert summary["seeded_mutations"]["control:unavailable"] == 1
+    assert summary["paired_mutations"]["fault_both"] == 1
+    assert summary["paired_mutations"]["fault_baseline_only"] == 1
+    assert summary["paired_mutations"]["unpaired"] == 1
     output = os.environ.get("KICAD_COHORT_MEASUREMENT_OUTPUT")
     if output:
         destination = Path(output)

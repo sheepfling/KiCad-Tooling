@@ -34,6 +34,12 @@ def summarize_cohort_measurement(record: CohortMeasurement) -> dict[str, object]
             ),
         )
     )
+    paired = Counter(
+        (mutation.case, mutation.baseline_observed, mutation.observed)
+        for mutation in record.mutations
+        if mutation.baseline_observed in {"prompt", "quiet"}
+        and mutation.observed in {"prompt", "quiet"}
+    )
     return {
         "measurement_id": record.measurement_id,
         "evidence_sha256": record.evidence_sha256,
@@ -71,6 +77,17 @@ def summarize_cohort_measurement(record: CohortMeasurement) -> dict[str, object]
                 "control:miss",
                 "control:unavailable",
             )
+        },
+        "paired_mutations": {
+            "fault_candidate_only": paired["fault", "quiet", "prompt"],
+            "fault_baseline_only": paired["fault", "prompt", "quiet"],
+            "fault_both": paired["fault", "prompt", "prompt"],
+            "fault_neither": paired["fault", "quiet", "quiet"],
+            "control_candidate_only_prompt": paired["control", "quiet", "prompt"],
+            "control_baseline_only_prompt": paired["control", "prompt", "quiet"],
+            "control_both_prompt": paired["control", "prompt", "prompt"],
+            "control_both_quiet": paired["control", "quiet", "quiet"],
+            "unpaired": len(record.mutations) - sum(paired.values()),
         },
         "paired_timing": {
             "units": len(timed),

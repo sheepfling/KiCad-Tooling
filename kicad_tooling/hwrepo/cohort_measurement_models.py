@@ -63,6 +63,7 @@ class CohortMutation(StrictModel):
     case: Literal["fault", "control"]
     expected: Literal["prompt", "quiet"]
     observed: Literal["prompt", "quiet", "unavailable"]
+    baseline_observed: Literal["prompt", "quiet", "unavailable"] | None = None
 
     @model_validator(mode="after")
     def expected_case(self) -> "CohortMutation":

@@ -150,3 +150,8 @@ source artifact IDs and hashes, and an optional source commit. Native runs
 also record the exact KiCad version, digest-pinned image, export hashes and
 report hash. Missing identities are reported as unrecorded. These fields
 record supplied identities and do not independently verify a remote checkout.
+
+Synthetic mutations may also record `baseline_observed`. The summary reports
+candidate-only, baseline-only, shared and missed fault prompts, plus control
+prompts. Unavailable or missing observations remain unpaired and do not count
+as successful comparisons.

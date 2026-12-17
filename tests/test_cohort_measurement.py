@@ -121,3 +121,29 @@ def test_cli_checks_local_evidence_digest(tmp_path: Path):
     evidence.write_text("changed", encoding="utf-8")
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     assert result.returncode != 0 and "SHA-256" in result.stderr
+
+
+def test_paired_mutations_distinguish_incremental_and_unavailable():
+    mutations = (
+        CohortMutation(
+            id="a", case="fault", expected="prompt", observed="prompt", baseline_observed="quiet"
+        ),
+        CohortMutation(
+            id="b", case="fault", expected="prompt", observed="quiet", baseline_observed="prompt"
+        ),
+        CohortMutation(
+            id="c", case="control", expected="quiet", observed="prompt", baseline_observed="quiet"
+        ),
+        CohortMutation(
+            id="d",
+            case="control",
+            expected="quiet",
+            observed="unavailable",
+            baseline_observed="quiet",
+        ),
+    )
+    paired = summarize_cohort_measurement(_record(mutations=mutations))["paired_mutations"]
+    assert paired["fault_candidate_only"] == 1
+    assert paired["fault_baseline_only"] == 1
+    assert paired["control_candidate_only_prompt"] == 1
+    assert paired["unpaired"] == 1
