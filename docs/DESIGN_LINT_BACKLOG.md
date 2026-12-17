@@ -32412,3 +32412,10 @@ Source-mapped cross-connector return review selects only pairs containing a
 named function outside native return grouping. Generic mapped returns and native
 return functions already share the existing return comparison key. Synthetic
 controls cover mixed metadata and already-covered pairs.
+
+### LINT-984 — Include compound return labels excluded from native grouping
+
+Mapped cross-connector return review now uses the existing native grouping
+decision. Compound labels such as GND_VCC can contain a return token while
+being excluded from the native return group. An authored return role can
+still request review for these contacts. The label alone establishes no bond.

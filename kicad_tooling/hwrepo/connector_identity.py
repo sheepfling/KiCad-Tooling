@@ -206,6 +206,14 @@ def _function_group(function: str, symbol: str) -> tuple[str, str] | None:
     return symbol.casefold(), function.casefold()
 
 
+
+def native_mapped_return_group(function: str | None) -> bool:
+    """Whether a mapped return enters the existing connector-return group."""
+    if pin_function_is_generic(function):
+        return True
+    return _function_group(function or "", "") == ("<connector-return>", "ground/return")
+
+
 def connector_candidate_references(
     observed: NetlistContract,
     declared_references: tuple[str, ...] = (),

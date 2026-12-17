@@ -1,7 +1,7 @@
 """Identify mapped return pairs missed by native role grouping."""
 
 from .connector_coverage_models import ConnectorMappedPinEvidence
-from .connector_identity import is_return_function, pin_function_is_generic
+from .connector_identity import native_mapped_return_group
 
 
 def cross_return_pair_needs_review(
@@ -15,11 +15,9 @@ def cross_return_pair_needs_review(
         or first.voltage_domain != second.voltage_domain
     ):
         return False
-    first_generic = pin_function_is_generic(first.symbol_function)
-    second_generic = pin_function_is_generic(second.symbol_function)
-    # Generic mapped returns already share the native return comparison key.
-    # Only named functions outside that key need this additional comparison.
-    return any(
-        not generic and not is_return_function(item.symbol_function or "")
-        for item, generic in ((first, first_generic), (second, second_generic))
+    # Compare the actual native grouping behavior, including compound labels
+    # that contain both return and positive-supply tokens.
+    return not (
+        native_mapped_return_group(first.symbol_function)
+        and native_mapped_return_group(second.symbol_function)
     )

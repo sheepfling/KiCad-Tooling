@@ -80,6 +80,8 @@ def test_cross_return_evidence_rejects_distinct_reviewed_scopes() -> None:
         ({"J1.1": "Pin_1", "J2.9": "REFERENCE_B"}, True),
         ({"J1.1": "GND", "J2.9": "REFERENCE_B"}, True),
         ({"J1.1": "GND", "J2.9": "GND"}, False),
+        ({"J1.1": "GND_VCC", "J2.9": "GND"}, True),
+        ({"J1.1": "GND_3V3", "J2.9": "Pin_9"}, True),
         ({"J1.1": "Pin_1", "J2.9": "Pin_9"}, False),
     ],
 )
