@@ -51,3 +51,20 @@ def test_saved_endpoint_evidence_rejects_changed_contact_or_net() -> None:
     altered = snapshot.model_copy(update={"pin_states": {**snapshot.pin_states, pin: state}})
     with pytest.raises(ValueError, match="native connectivity"):
         validate_connector_board_side_findings(coverage, altered, (finding,))
+
+
+def test_endpoint_fingerprint_cannot_be_reused_for_a_changed_subject() -> None:
+    roles = ("signal", "supply", "return")
+    observed = observed_link(roles)
+    coverage = connector_coverage(roles, observed=observed)
+    coach = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id="synthetic",
+        observed=observed,
+        netlist_sha256="a" * 64,
+    )
+    report = evaluate("synthetic", coach, DesignLintPolicy(), connector_coverage=coverage)
+    finding = next(f for f in report.findings if f.rule_id == RULE_ID)
+    altered = finding.model_copy(update={"subject": "A different contact"})
+    with pytest.raises(ValueError, match="fingerprint must match"):
+        validate_connector_board_side_findings(coverage, None, (altered,))

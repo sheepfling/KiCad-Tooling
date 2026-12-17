@@ -31640,3 +31640,10 @@ on blocked reports. Raw findings remain retained for inspection.
 
 A complete connectivity snapshot must also contain at least one inventoried
 pin. Empty inventories remain representable as partial evidence.
+
+### Connector endpoint finding identity
+
+Retained endpoint findings now verify their fingerprint against the canonical
+rule, subject and evidence digest. Changing the subject or evidence while
+reusing an old fingerprint is rejected. This protects exact-ignore identity
+and does not authenticate the source document.

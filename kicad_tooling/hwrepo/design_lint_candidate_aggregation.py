@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Sequence
 from dataclasses import replace
 
@@ -30,6 +28,7 @@ from .design_lint_component_peer_candidates import scan_component_peer_candidate
 from .design_lint_connector_candidates import scan_connector_candidates
 from .design_lint_control_candidates import scan_control_candidates
 from .design_lint_control_inputs import ControlCandidateInputs
+from .design_lint_fingerprint import design_lint_fingerprint
 from .design_lint_mapped_coverage_candidates import (
     MappedCoverageCandidateInputs,
     scan_mapped_coverage_candidates,
@@ -64,13 +63,7 @@ from .peer_reference_candidate_keys import PeerReferenceCandidateKeys
 
 def fingerprint(item: Candidate) -> str:
     """Bind an ignore to exact observed pins/nets, independent of unrelated files."""
-    payload = {
-        "rule_id": item.rule_id,
-        "subject": item.subject,
-        "evidence": {key: sorted(value) for key, value in sorted(item.evidence.items())},
-    }
-    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+    return design_lint_fingerprint(item.rule_id, item.subject, item.evidence)
 
 
 def validate_catalogued_candidates(

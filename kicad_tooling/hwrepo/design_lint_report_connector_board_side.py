@@ -5,6 +5,7 @@ from __future__ import annotations
 from .connector_coverage_models import ConnectorCoverageReport
 from .design_lint_connectivity_snapshot_models import DesignLintConnectivitySnapshot
 from .design_lint_finding_models import DesignLintFinding
+from .design_lint_fingerprint import design_lint_fingerprint
 
 RULE_ID = "connector.board_side_endpoint_missing"
 
@@ -57,7 +58,7 @@ def _validate_board_side_findings(
             or len(contact.nets) != 1
         ):
             raise ValueError("Connector endpoint finding must match a mapped contact role")
-        expected = {
+        expected: dict[str, tuple[str, ...]] = {
             "contact": (pin,),
             "role": (contact.role,),
             "net": contact.nets,
@@ -84,3 +85,7 @@ def _validate_board_side_findings(
                 raise ValueError(
                     "Connector endpoint finding must match the native connectivity snapshot"
                 )
+        if finding.fingerprint != design_lint_fingerprint(
+            finding.rule_id, finding.subject, finding.evidence
+        ):
+            raise ValueError("Connector endpoint fingerprint must match retained evidence")
