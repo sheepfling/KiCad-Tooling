@@ -30809,3 +30809,9 @@ Synthetic controls cover fitted and unrelated DNP components.
 Compare component and pin references case insensitively in grounding checks
 and exemption coverage. Preserve exact net names and detect assignments to
 multiple nets even when the pin spelling differs in case.
+
+## LINT-751 — Match fitted pin relationship endpoints
+
+Require fitted components for assigned, common and separate pin relationships.
+Match reference identities case insensitively and reject duplicate authored
+pins. Intentional unconnected rules retain their separate semantics.

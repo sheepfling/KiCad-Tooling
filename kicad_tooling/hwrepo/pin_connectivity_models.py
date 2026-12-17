@@ -19,7 +19,7 @@ class PinRelationshipRule(StrictModel):
 
     @model_validator(mode="after")
     def valid_relationship(self) -> PinRelationshipRule:
-        if len(set(self.pins)) != len(self.pins):
+        if len({pin.casefold() for pin in self.pins}) != len(self.pins):
             raise ValueError("Pin relationship pins must be unique")
         if self.topology in {"common_net", "separate_nets"} and len(self.pins) < 2:
             raise ValueError("Connected pin relationships need at least two pins")
@@ -37,7 +37,7 @@ class PinConnectivityAnalysis(StrictModel):
 
     @model_validator(mode="after")
     def distinct_rules(self) -> PinConnectivityAnalysis:
-        identifiers = [rule.id for rule in self.rules]
+        identifiers = [rule.id.casefold() for rule in self.rules]
         if len(set(identifiers)) != len(identifiers):
             raise ValueError("Pin relationship IDs must be unique")
         for index, rule in enumerate(self.rules):
