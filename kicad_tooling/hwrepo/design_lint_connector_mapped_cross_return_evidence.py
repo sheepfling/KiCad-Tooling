@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from .connector_coverage import source_matched_connector_return_comparison_groups
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
-from .connector_identity import is_return_function, pin_function_is_generic
+from .connector_mapped_return_comparison import cross_return_pair_needs_review
 from .connector_mapped_role_contacts import (
     contacts_share_comparison_scope,
     source_matched_role_contacts,
@@ -44,11 +44,11 @@ class MappedCrossReturnEvidence:
         if not contacts_share_comparison_scope(self.contacts, tuple(current.values()), scopes):
             raise ValueError("Cross return contacts must belong to one reviewed comparison scope")
         if not any(
-            not pin_function_is_generic(item.symbol_function)
-            and not is_return_function(item.symbol_function or "")
-            for item in self.contacts
+            cross_return_pair_needs_review(first, second)
+            for index, first in enumerate(self.contacts)
+            for second in self.contacts[index + 1 :]
         ):
-            raise ValueError("Native return and generic roles use the existing comparison")
+            raise ValueError("Cross return evidence requires a distinct native comparison")
 
     def project(self) -> CandidateEvidenceProjection:
         return CandidateEvidenceProjection(

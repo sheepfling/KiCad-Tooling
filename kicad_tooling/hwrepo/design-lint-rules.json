@@ -6151,7 +6151,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Source-matched project connector interface roles and KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "Review fitted mapped return contacts across at least two connector references in one exact authored domain on distinct native nets when at least one named function is not recognized as a native return. Honor complete source-matched return comparison scopes.",
+      "predicate": "Review fitted mapped return contacts across at least two connector references in one exact authored domain on distinct native nets when a named function falls outside native return grouping, including mixed generic and unrecognized functions. Honor complete source-matched return comparison scopes.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -6161,6 +6161,7 @@
         "Recognized native returns and generic-only roles use existing comparisons. PCB copper continuity is not evaluated."
       ],
       "fault_fixtures": [
+        "tests.test_connector_mapped_cross_return_domains.test_mixed_native_return_metadata_requests_only_uncovered_pairs",
         "tests.test_connector_comparison_population.test_selected_contacts_cannot_hide_an_unscoped_population_member",
         "tests.test_connector_mapped_cross_return_domains.test_cross_return_evidence_rejects_distinct_reviewed_scopes",
         "tests.test_connector_mapped_cross_return_domains.test_cross_named_return_domain_requests_review",

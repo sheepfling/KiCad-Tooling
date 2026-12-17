@@ -32405,3 +32405,10 @@ coverage, including duplicate rules containing unsupported constraint types.
 Differential-pair and signal-path rule coverage now checks complete native
 rule declarations for duplicate names, including unsupported constraints.
 A matching constraint cannot independently establish unique rule identity.
+
+### LINT-983 — Compare mixed generic and named return contacts
+
+Source-mapped cross-connector return review selects only pairs containing a
+named function outside native return grouping. Generic mapped returns and native
+return functions already share the existing return comparison key. Synthetic
+controls cover mixed metadata and already-covered pairs.

@@ -70,3 +70,20 @@ def test_cross_return_evidence_rejects_distinct_reviewed_scopes() -> None:
         MappedCrossReturnEvidence(source, scoped, contacts)
     unscoped = cross_return_coverage(source)
     assert MappedCrossReturnEvidence(source, unscoped, contacts)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize(
+    ("functions", "expected"),
+    [
+        ({"J1.1": "Pin_1", "J2.9": "GND"}, False),
+        ({"J1.1": "Pin_1", "J2.9": "REFERENCE_B"}, True),
+        ({"J1.1": "GND", "J2.9": "REFERENCE_B"}, True),
+        ({"J1.1": "GND", "J2.9": "GND"}, False),
+        ({"J1.1": "Pin_1", "J2.9": "Pin_9"}, False),
+    ],
+)
+def test_mixed_native_return_metadata_requests_only_uncovered_pairs(functions, expected):
+    source = cross_return_source().model_copy(update={"pin_functions": functions})
+    candidates = mapped_cross_return_domain_candidates(source, cross_return_coverage(source))
+    assert bool(candidates) is expected

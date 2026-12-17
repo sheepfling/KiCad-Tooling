@@ -6,11 +6,8 @@ from collections import defaultdict
 
 from .connector_coverage import source_matched_connector_return_comparison_groups
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
-from .connector_identity import (
-    is_return_function,
-    partition_peer_assignments,
-    pin_function_is_generic,
-)
+from .connector_identity import partition_peer_assignments
+from .connector_mapped_return_comparison import cross_return_pair_needs_review
 from .connector_mapped_role_contacts import source_matched_role_contacts
 from .design_lint_connector_mapped_cross_return_evidence import (
     MappedCrossReturnCandidate,
@@ -36,15 +33,18 @@ def mapped_cross_return_domain_candidates(
         for partition in partition_peer_assignments(assignments, scopes):
             pins = tuple(sorted(partition.assignments_by_pin))
             selected = tuple(by_pin[pin] for pin in pins)
+            participants = {
+                item.component_pin
+                for index, first in enumerate(selected)
+                for second in selected[index + 1 :]
+                if cross_return_pair_needs_review(first, second)
+                for item in (first, second)
+            }
+            if not participants:
+                continue
+            selected = tuple(item for item in selected if item.component_pin in participants)
+            pins = tuple(item.component_pin for item in selected)
             nets = tuple(sorted({item.nets[0] for item in selected}))
-            if len({pin.rpartition(".")[0] for pin in pins}) < 2 or len(nets) < 2:
-                continue
-            if not any(
-                not pin_function_is_generic(item.symbol_function)
-                and not is_return_function(item.symbol_function or "")
-                for item in selected
-            ):
-                continue
             source = MappedCrossReturnEvidence(observed, coverage, selected)
             candidates.append(
                 MappedCrossReturnCandidate.from_source(
