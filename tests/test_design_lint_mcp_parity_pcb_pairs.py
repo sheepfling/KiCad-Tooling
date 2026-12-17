@@ -77,6 +77,8 @@ class _DesignLintMcpParityPcbPairsCases(McpParityHarness):
             drc_path.write_text(
                 json.dumps(
                     {
+                        "$schema": "https://schemas.kicad.org/drc.v1.json",
+                        "included_severities": ["error", "warning", "exclusion"],
                         "kicad_version": config.kicad_version,
                         "source": board.name,
                         "ignored_checks": [{"key": key} for key in ignored],
@@ -98,6 +100,8 @@ class _DesignLintMcpParityPcbPairsCases(McpParityHarness):
                             "--format",
                             "json",
                             "--severity-all",
+                            "--schematic-parity",
+                            "--refill-zones",
                             "--exit-code-violations",
                             "--output",
                             str(drc_path),

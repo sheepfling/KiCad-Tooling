@@ -175,6 +175,8 @@ def synthetic_design_lint_project(
         drc_path.write_text(
             json.dumps(
                 {
+                    "$schema": "https://schemas.kicad.org/drc.v1.json",
+                    "included_severities": ["error", "warning", "exclusion"],
                     "kicad_version": kicad_version,
                     "source": board_path.as_posix(),
                     "ignored_checks": [],
@@ -195,6 +197,8 @@ def synthetic_design_lint_project(
                     "--format",
                     "json",
                     "--severity-all",
+                    "--schematic-parity",
+                    "--refill-zones",
                     "--output",
                     drc_path.as_posix(),
                     board_path.as_posix(),

@@ -84,6 +84,8 @@ def source_bound_fixture(root: Path) -> SourceBoundFixture:
     drc_path.write_text(
         json.dumps(
             {
+                "$schema": "https://schemas.kicad.org/drc.v1.json",
+                "included_severities": ["error", "warning", "exclusion"],
                 "kicad_version": config.kicad_version,
                 "source": board.as_posix(),
                 "ignored_checks": [],
@@ -100,6 +102,8 @@ def source_bound_fixture(root: Path) -> SourceBoundFixture:
             "--format",
             "json",
             "--severity-all",
+            "--schematic-parity",
+            "--refill-zones",
             "--output",
             drc_path.as_posix(),
             board.as_posix(),
@@ -394,4 +398,59 @@ def test_drc_rules_must_parse_the_bound_bytes(
 
     monkeypatch.setattr(drc_evidence, "read_regular_bytes", changed_rules)
     with pytest.raises(ValueError, match="rules changed while checking DRC"):
+        drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
+
+
+@pytest.mark.parametrize("flag", ("--schematic-parity", "--refill-zones"))
+def test_native_drc_requires_project_check_flags(tmp_path: Path, flag: str) -> None:
+    config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
+    command_path = native / "drc.command.json"
+    command = read_model(command_path, CommandEvidence)
+    write_model(
+        command_path,
+        command.model_copy(update={"argv": tuple(arg for arg in command.argv if arg != flag)}),
+    )
+    summary_path = native / "summary.json"
+    summary = read_model(summary_path, ValidationSummary)
+    write_model(
+        summary_path,
+        summary.model_copy(
+            update={
+                "artifacts_sha256": {
+                    **summary.artifacts_sha256,
+                    "drc.command.json": digest(command_path),
+                }
+            }
+        ),
+    )
+    with pytest.raises(ValueError, match="required (schematic parity|zone refill)"):
+        drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    (
+        ("$schema", "https://example.invalid/drc.json", "unexpected schema"),
+        ("included_severities", ["error", "warning"], "required severities"),
+    ),
+)
+def test_native_drc_requires_complete_report_scope(
+    tmp_path: Path, field: str, value: object, message: str
+) -> None:
+    config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
+    report_path = native / "drc.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report[field] = value
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    summary_path = native / "summary.json"
+    summary = read_model(summary_path, ValidationSummary)
+    write_model(
+        summary_path,
+        summary.model_copy(
+            update={
+                "artifacts_sha256": {**summary.artifacts_sha256, "drc.json": digest(report_path)}
+            }
+        ),
+    )
+    with pytest.raises(ValueError, match=message):
         drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)

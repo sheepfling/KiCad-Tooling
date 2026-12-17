@@ -15,7 +15,7 @@ from .evidence import digest, digest_bytes
 from .native_project_validation_models import ValidationSummary
 from .native_summary_binding import validate_native_summary_binding
 from .pcb_drc_models import PcbDifferentialPairRuleCoverageReport, PcbSignalPathRuleCoverageReport
-from .project_models import ProjectConfig
+from .project_models import ProjectConfig, ProjectKind
 from .project_source_hashes import hash_project_sources as hashes
 from .source_state_models import SourceHashInventory
 
@@ -114,6 +114,10 @@ def source_bound_drc_evidence(
         or "--severity-all" not in argv
     ):
         raise ValueError("Native DRC command evidence does not record a JSON all-severity PCB DRC")
+    if config.kind is ProjectKind.PCB and "--schematic-parity" not in argv:
+        raise ValueError("Native PCB DRC command does not include required schematic parity")
+    if "--refill-zones" not in argv:
+        raise ValueError("Native PCB DRC command does not include required zone refill")
     try:
         output_index = argv.index("--output")
         output_argument = argv[output_index + 1]
@@ -141,6 +145,10 @@ def source_bound_drc_evidence(
     if not isinstance(raw_payload, dict):
         raise TypeError("Native DRC report root must be a JSON object")
     payload: dict[str, JsonValue] = raw_payload
+    if payload.get("$schema") != "https://schemas.kicad.org/drc.v1.json":
+        raise ValueError("Native DRC report has an unexpected schema")
+    if payload.get("included_severities") != ["error", "warning", "exclusion"]:
+        raise ValueError("Native DRC report does not include all required severities")
     if payload.get("kicad_version") != config.kicad_version:
         raise ValueError("Native DRC report version differs from the selected project version")
     source = payload.get("source")

@@ -68,6 +68,8 @@ def mechanical_edge_report(*, fault: bool) -> JsonObject:
         drc_bytes = json.dumps(
             {
                 "fixture": "synthetic-only; KiCad was not invoked",
+                "$schema": "https://schemas.kicad.org/drc.v1.json",
+                "included_severities": ["error", "warning", "exclusion"],
                 "kicad_version": _KICAD_VERSION,
                 "source": "board.kicad_pcb",
                 "ignored_checks": [],
@@ -85,6 +87,8 @@ def mechanical_edge_report(*, fault: bool) -> JsonObject:
                 "--format",
                 "json",
                 "--severity-all",
+                "--schematic-parity",
+                "--refill-zones",
                 "--output",
                 drc_relative,
                 _BOARD_RELATIVE,
