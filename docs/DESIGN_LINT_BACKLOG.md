@@ -32520,3 +32520,16 @@ Conflicting stacked-pin or fallback node functions are left unknown, independent
 of XML order. Identical repeated pin metadata remains usable. Synthetic tests,
 CLI/MCP parity and pinned KiCad 10.0.0 and 10.0.5 sequence exports cover the
 supported cases. These checks do not establish startup timing or rail behavior.
+
+### LINT-996 — Compare reviewed power-sequence timing bounds
+
+An optional dependency timing contract compares earliest downstream enable
+with latest upstream output validity plus required separation. Decimal bounds
+are compared exactly, including equality. Missing predecessor timing or PG
+mapping is rejected at contract load. Synthetic boundary and fault cases and
+CLI/MCP parity exercise the calculation. The bounds require independent
+review and do not establish measured startup behavior.
+
+The active-rule reachability sweep also covers native clearance rule and
+paste/mask fault sources, with complete native resistor inventories in the
+CAN excess-termination fixture.

@@ -12,6 +12,7 @@ DIRECT_PATHS = (
     "tests/test_power_sequences.py",
     "tests/test_power_sequence_cycles.py",
     "tests/test_power_sequence_open_pins.py",
+    "tests/test_power_sequence_timing.py",
     "tests/test_power_sequence_map_consistency.py",
 )
 NATIVE_PATH = "tests/test_power_sequence_native_fixture_lane.py"
@@ -38,5 +39,6 @@ def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> 
         f"{GATE_PATH}::test_unconfigured_sequence_check_does_not_infer_requirements[verify]",
         f"{NATIVE_PATH}::test_control_fault_and_cycle_repeat_on_pinned_kicad_versions[controller-kicad-10-0-0]",
         f"{TAG_PATH}::test_mapped_power_sequence_tag_requires_its_native_fixture",
+        "tests/test_power_sequence_timing.py::test_reviewed_timing_bounds_and_decimal_boundary[0.29-True]",
     ):
         assert expected_node in result.stdout
