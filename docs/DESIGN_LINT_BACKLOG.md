@@ -31485,3 +31485,9 @@ Synthetic native controls distinguish signal contacts and recognized rail labels
 
 Review fitted source-matched shield and return contacts sharing an unclassified
 net. Synthetic controls preserve intentional bonding and named-rail ownership.
+
+## LINT-861 — Validate retained mapped contact-sharing findings
+
+Reconcile all six mapped role-sharing findings with retained connector coverage,
+catalog identity and available native connectivity snapshots. Synthetic controls
+reject altered roles, nets, catalog hashes and duplicate findings.

@@ -27,6 +27,7 @@ from .design_lint_report_connector_coverage_validation import (
     validate_connector_peer_pin_coverage,
 )
 from .design_lint_report_evidence_validation import validate_source_bound_evidence
+from .design_lint_report_mapped_contact_sharing import validate_mapped_contact_sharing_findings
 from .design_lint_report_optocoupler_join import validate_optocoupler_join_findings
 from .design_lint_report_pcb_evidence_validation import validate_pcb_source_consistency
 from .design_lint_report_peer_coverage_validation import validate_peer_coverage
@@ -193,6 +194,9 @@ class DesignLintReport(StrictModel):
             mapped_check_runs=self.mapped_check_runs,
         )
         validate_connector_board_side_findings(
+            self.connector_coverage, self.connectivity_snapshot, self.findings
+        )
+        validate_mapped_contact_sharing_findings(
             self.connector_coverage, self.connectivity_snapshot, self.findings
         )
         validate_relay_diode_findings(self.connectivity_snapshot, self.findings)
