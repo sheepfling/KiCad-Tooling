@@ -10,6 +10,7 @@ from .netlist_pin_assignments import netlist_pin_net_assignments
 from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
 from .resistor_mapped_tolerance import mapped_minimum_resistance
+from .resistor_network_current import resistor_current_upper_bounds
 from .resistor_network_equivalent import resistor_network_equivalent
 from .resistor_network_power import resistor_power_upper_bounds
 from .resistor_network_voltage import resistor_voltage_upper_bounds
@@ -156,7 +157,9 @@ def parallel_chain_result(
     if resistance is not None and resistance <= Fraction(str(threshold)):
         return "FAIL", detail
     if maximum_terminal_voltage_v is None and any(
-        item.allowable_voltage_v is not None or item.allowable_power_w is not None
+        item.allowable_voltage_v is not None
+        or item.allowable_power_w is not None
+        or item.allowable_current_a is not None
         for item in tolerances
     ):
         return "NOT_RUN", "Resistor stress allowances require a terminal voltage bound"
@@ -165,6 +168,27 @@ def parallel_chain_result(
     stress_details: list[str] = []
     if maximum_terminal_voltage_v is not None and observed is not None and nets is not None:
         references = frozenset(ref for branch in result.branches for ref in branch)
+        if any(item.allowable_current_a is not None for item in tolerances):
+            current_bounds = resistor_current_upper_bounds(
+                observed,
+                references,
+                tolerances,
+                maximum_terminal_voltage_v,
+                nets,
+                result.branches if not result.shared_junctions else (),
+            )
+            stress_details.append(
+                resistor_stress_summary(current_bounds, tolerances, quantity="current")
+            )
+            current_uncertain = tuple(ref for ref, _, within in current_bounds if not within)
+            if current_uncertain:
+                return (
+                    "NOT_RUN",
+                    detail
+                    + f"; resistor current bounds need review: {', '.join(current_uncertain)}"
+                    + "; "
+                    + "; ".join(stress_details),
+                )
         if any(item.allowable_voltage_v is not None for item in tolerances):
             voltage_bounds = resistor_voltage_upper_bounds(
                 observed,
@@ -187,7 +211,8 @@ def parallel_chain_result(
                     + "; ".join(stress_details),
                 )
         if any(item.allowable_power_w is not None for item in tolerances) or not any(
-            item.allowable_voltage_v is not None for item in tolerances
+            item.allowable_voltage_v is not None or item.allowable_current_a is not None
+            for item in tolerances
         ):
             bounds = resistor_power_upper_bounds(
                 observed,

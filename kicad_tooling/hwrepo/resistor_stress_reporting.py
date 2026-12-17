@@ -12,7 +12,7 @@ def resistor_stress_summary(
     quantity: str,
 ) -> str:
     """Show computed bounds and reviewed allowances without implying measured stress."""
-    if quantity not in ("voltage", "power"):
+    if quantity not in ("voltage", "power", "current"):
         raise ValueError("Unknown resistor stress quantity")
     reviewed = {item.reference.casefold(): item for item in tolerances}
     rows: list[str] = []
@@ -21,6 +21,9 @@ def resistor_stress_summary(
         if quantity == "voltage":
             allowance = item.allowable_voltage_v if item is not None else None
             unit = "V"
+        elif quantity == "current":
+            allowance = item.allowable_current_a if item is not None else None
+            unit = "A"
         else:
             allowance = item.allowable_power_w if item is not None else None
             unit = "W"

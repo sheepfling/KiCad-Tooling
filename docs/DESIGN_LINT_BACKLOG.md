@@ -32171,3 +32171,9 @@ shared screen detail, including unresolved and missing values.
 
 A source-bound release replay rejects both the original unresolved stress
 screen and a report whose status was changed to PASS.
+
+### LINT-943 — Screen reviewed resistor current limits
+
+Bound passive DC current using reviewed minimum resistances. Independent
+series branches use their total minimum resistance and shared networks use
+the conservative full-voltage bound.

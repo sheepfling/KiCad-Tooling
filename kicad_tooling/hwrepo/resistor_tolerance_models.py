@@ -37,6 +37,11 @@ class ResistorTolerance(StrictModel):
     ] = None
     voltage_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda value: value is None)
 
+    allowable_current_a: Annotated[
+        float | None, Field(gt=0, allow_inf_nan=False, exclude_if=lambda value: value is None)
+    ] = None
+    current_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda value: value is None)
+
     @model_validator(mode="after")
     def complete_identity(self) -> "ResistorTolerance":
         if (self.expected_part_id is None) != (self.expected_footprint is None):
@@ -52,6 +57,8 @@ class ResistorTolerance(StrictModel):
             raise ValueError("Resistor power allowance requires a basis")
         if (self.allowable_voltage_v is None) != (self.voltage_basis is None):
             raise ValueError("Resistor voltage allowance requires a basis")
+        if (self.allowable_current_a is None) != (self.current_basis is None):
+            raise ValueError("Resistor current allowance requires a basis")
         if self.minimum_fractional_resistance_loss() >= 1:
             raise ValueError("Combined resistance decrease must be below one")
         return self

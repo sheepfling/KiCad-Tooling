@@ -11071,3 +11071,9 @@ review when any voltage allowance is supplied. These checks exclude transients.
 Stress-screen details include each computed DC upper bound and its reviewed
 allowance. Unresolved bounds and missing allowances are shown explicitly.
 These values are calculated bounds, not measured stress.
+
+Individual bypass resistor records may declare `allowable_current_a` and
+`current_basis` together. The DC screen uses minimum series resistance for
+independent branches and full terminal voltage over minimum resistance for
+shared networks. Partial current coverage requires review. The allowance must
+reflect the reviewed operating conditions and does not establish pulse capability.
