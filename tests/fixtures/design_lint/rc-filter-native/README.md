@@ -19,4 +19,7 @@ The external-capacitor fault connects C2 from the output to AUX. Its source
 SHA-256 is `8b3632eef3515a232c6c3c6c110a0716cf9e414e9cefd6a8d1c587761e5bd869`.
 
 Receiver-load control and fault add a synthetic input pin on FILTER_OUT and OTHER respectively.
-Source SHA-256 values are `661f304bdfd3c72e577ed44e7e2c82252edeed4e66f382c2020516ae7b8929a8` and `a90261a333d8a33c97acebc9bc4fb34fb9f62928578d7adbf1f224f81a6a6550`.
+Source SHA-256 values
+
+- `661f304bdfd3c72e577ed44e7e2c82252edeed4e66f382c2020516ae7b8929a8`
+- `a90261a333d8a33c97acebc9bc4fb34fb9f62928578d7adbf1f224f81a6a6550`
