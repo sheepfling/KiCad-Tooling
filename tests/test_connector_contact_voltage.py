@@ -1,0 +1,60 @@
+"""Reviewed connector voltage limits require exact contact evidence."""
+
+import math
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.connector_contact_ratings import connector_contact_rating_checks
+from kicad_tooling.hwrepo.connector_contact_voltage import ConnectorContactVoltageLimit
+from tests.test_connector_contact_ratings import contact, netlist, requirement
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.power_lint]
+
+
+def _limit() -> ConnectorContactVoltageLimit:
+    return ConnectorContactVoltageLimit(
+        reference_pin_number="2",
+        expected_reference_net="GND",
+        rated_voltage_v=30,
+        allowable_voltage_v=20,
+        maximum_expected_voltage_v=16,
+        maximum_utilization_fraction=0.8,
+        rating_basis="Synthetic rating",
+        conditions="Synthetic environment",
+        load_basis="Synthetic maximum",
+    )
+
+
+@pytest.mark.parametrize("voltage,status", ((16, "PASS"), (math.nextafter(16, math.inf), "FAIL")))
+def test_contact_voltage_uses_inclusive_bound(voltage: float, status: str) -> None:
+    limit = _limit().model_copy(update={"maximum_expected_voltage_v": voltage})
+    item = contact().model_copy(update={"voltage_limit": limit})
+    checks = connector_contact_rating_checks(requirement(contacts=(item,)), netlist())
+    assert next(check for check in checks if check.id.endswith("/voltage")).status == status
+
+
+@pytest.mark.parametrize("fault", ("open", "wrong-net"))
+def test_contact_voltage_requires_reference_net(fault: str) -> None:
+    observed = netlist()
+    changes = (
+        {"unconnected_nets": {"open": ("J1.2",)}}
+        if fault == "open"
+        else {"nets": {"VBUS": ("J1.1",), "OTHER": ("J1.2",)}}
+    )
+    observed = observed.model_copy(update=changes)
+    item = contact().model_copy(update={"voltage_limit": _limit()})
+    checks = connector_contact_rating_checks(requirement(contacts=(item,)), observed)
+    assert next(check for check in checks if check.id.endswith("/voltage")).status == "FAIL"
+
+
+def test_voltage_limit_rejects_invalid_rating_and_reference() -> None:
+    with pytest.raises(ValidationError):
+        ConnectorContactVoltageLimit.model_validate(
+            {**_limit().model_dump(), "allowable_voltage_v": 31}
+        )
+    item = contact().model_copy(
+        update={"voltage_limit": _limit().model_copy(update={"reference_pin_number": "1"})}
+    )
+    with pytest.raises(ValidationError, match="distinct"):
+        requirement(contacts=(item,))

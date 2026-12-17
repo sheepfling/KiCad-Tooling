@@ -14,6 +14,7 @@ from .hwrepo.connector_contact_rating_models import (
     ConnectorContactRatingRequirement,
 )
 from .hwrepo.connector_contact_ratings import connector_contact_rating_checks
+from .hwrepo.connector_contact_voltage import ConnectorContactVoltageLimit
 from .hwrepo.contracts import read_kicad_erc_report
 from .hwrepo.evidence import digest
 from .hwrepo.native_report_parsing import read_netlist
@@ -74,7 +75,9 @@ def verify_connector_contact_rating_fixture(
 
     contact_observed = contact_parsed["first"]
 
-    def contact_check(maximum_expected_current_a: float) -> tuple[str, tuple[str, ...]]:
+    def contact_check(
+        maximum_expected_current_a: float, maximum_expected_voltage_v: float = 1.6
+    ) -> tuple[str, str]:
         contact = ConnectorContactCurrentRequirement(
             id="contact-current",
             pin_number="1",
@@ -88,6 +91,17 @@ def verify_connector_contact_rating_fixture(
             rating_conditions="Synthetic 20 C ambient, two loaded contacts, stated wire gauge",
             derating_basis="Synthetic project review for the stated test conditions",
             load_basis="Synthetic maximum DC load assigned to this individual contact",
+            voltage_limit=ConnectorContactVoltageLimit(
+                reference_pin_number="2",
+                expected_reference_net="GND",
+                rated_voltage_v=3.0,
+                allowable_voltage_v=2.0,
+                maximum_expected_voltage_v=maximum_expected_voltage_v,
+                maximum_utilization_fraction=0.8,
+                rating_basis="Synthetic contact voltage rating",
+                conditions="Synthetic DC conditions",
+                load_basis="Synthetic maximum contact-to-return voltage",
+            ),
         )
         requirement = ConnectorContactRatingRequirement(
             id="host-connector",
@@ -103,22 +117,30 @@ def verify_connector_contact_rating_fixture(
             requirements=(requirement,),
         )
         checks = connector_contact_rating_checks(spec, contact_observed)
-        margin = next(item for item in checks if item.id.rsplit("/", 1)[-1] == "utilization")
+        margins = {
+            item.id.rsplit("/", 1)[-1]: item.status
+            for item in checks
+            if item.id.rsplit("/", 1)[-1] in {"utilization", "voltage"}
+        }
         unexpected = tuple(
             item.id
             for item in checks
-            if item.id.rsplit("/", 1)[-1] != "utilization" and item.status != "PASS"
+            if item.id.rsplit("/", 1)[-1] not in {"utilization", "voltage"}
+            and item.status != "PASS"
         )
         if unexpected:
             raise ValueError(f"Native contact identity and pin map did not pass: {unexpected}")
-        return margin.status, tuple(item.id for item in checks if item.status != "PASS")
+        return margins["utilization"], margins["voltage"]
 
-    contact_control_status, contact_control_open = contact_check(1.6)
-    contact_fault_status, contact_fault_open = contact_check(1.61)
-    if contact_control_status != "PASS" or contact_control_open:
+    contact_control_status, voltage_control = contact_check(1.6)
+    contact_fault_status, voltage_current_fault = contact_check(1.61)
+    voltage_current_control, voltage_fault = contact_check(1.6, 1.61)
+    if (contact_control_status, voltage_control) != ("PASS", "PASS"):
         raise ValueError("Native connector contact-rating equality control did not pass")
-    if contact_fault_status != "FAIL" or len(contact_fault_open) != 1:
+    if (contact_fault_status, voltage_current_fault) != ("FAIL", "PASS"):
         raise ValueError("Native connector contact over-utilization fault was not detected")
+    if (voltage_current_control, voltage_fault) != ("PASS", "FAIL"):
+        raise ValueError("Native connector contact over-voltage fault was not detected")
     group_control = connector_group_fixture_status(contact_observed, 0.8)
     group_fault = connector_group_fixture_status(contact_observed, 0.81)
     if group_control != "PASS" or group_fault != "FAIL":
@@ -165,6 +187,8 @@ def verify_connector_contact_rating_fixture(
             native_erc_error_types="none",
             maximum_expected_current_a=maximum_current_a,
             utilization_status=status,
+            voltage_status=voltage_control if case == "control" else voltage_current_fault,
+            voltage_fault_status=voltage_fault,
             repeatable="true",
         )
     for case, status in (("group-control", group_control), ("group-over-limit-fault", group_fault)):

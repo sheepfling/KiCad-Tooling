@@ -9230,6 +9230,30 @@ connector identity, population, full pin inventory, pin function, or net
 assignment fails the matching check and leaves the current comparison
 `NOT_APPLICABLE`.
 
+An individual contact can also include a reviewed `voltage_limit`. For example
+
+```json
+{
+  "voltage_limit": {
+    "reference_pin_number": "2",
+    "expected_reference_net": "GND",
+    "rated_voltage_v": 30,
+    "allowable_voltage_v": 20,
+    "maximum_expected_voltage_v": 16,
+    "maximum_utilization_fraction": 0.8,
+    "rating_basis": "Exact connector voltage specification",
+    "conditions": "Reviewed DC operating conditions",
+    "load_basis": "Maximum absolute contact-to-return voltage"
+  }
+}
+```
+
+The reference must be a distinct native pin on the same connector and must
+match the authored net. The maximum absolute voltage is compared with the
+allowable voltage times the utilization fraction, including equality. The
+project supplies the applicable voltage rating and conditions. This check
+does not establish creepage, clearance, transients, or insulation suitability.
+
 For a reviewed connector-wide or contact-bank limit, add `current_groups` to
 the connector entry. Each group references two or more distinct contact IDs.
 The checker sums their authored maximum currents and compares the sum with

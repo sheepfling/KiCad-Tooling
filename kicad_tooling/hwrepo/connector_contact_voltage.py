@@ -1,0 +1,61 @@
+"""Reviewed voltage limits for individual connector contacts."""
+
+from fractions import Fraction
+from typing import Annotated
+
+from pydantic import Field, model_validator
+
+from .electrical_report_models import ElectricalCheck
+from .model_primitives import (
+    ElectricalPositive,
+    NetName,
+    NonEmptyText,
+    NonNegativeMeasure,
+    StrictModel,
+)
+
+
+class ConnectorContactVoltageLimit(StrictModel):
+    """Maximum absolute contact voltage against a reviewed derated allowance."""
+
+    reference_pin_number: NonEmptyText
+    expected_reference_net: NetName
+    rated_voltage_v: ElectricalPositive
+    allowable_voltage_v: ElectricalPositive
+    maximum_expected_voltage_v: NonNegativeMeasure
+    maximum_utilization_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
+    rating_basis: NonEmptyText
+    conditions: NonEmptyText
+    load_basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def allowance_within_rating(self) -> "ConnectorContactVoltageLimit":
+        if self.allowable_voltage_v > self.rated_voltage_v:
+            raise ValueError("Contact voltage allowance cannot exceed rated voltage")
+        return self
+
+
+def connector_contact_voltage_check(
+    limit: ConnectorContactVoltageLimit, check_id: str, pin: str, *, assignment_valid: bool
+) -> ElectricalCheck:
+    """Compare exact decimal bounds only when the contact identity is established."""
+    if not assignment_valid:
+        return ElectricalCheck(
+            id=check_id,
+            status="FAIL",
+            detail=f"{pin} voltage limit lacks matching native contact evidence.",
+        )
+    expected = Fraction(str(limit.maximum_expected_voltage_v))
+    allowed = Fraction(str(limit.allowable_voltage_v)) * Fraction(
+        str(limit.maximum_utilization_fraction)
+    )
+    return ElectricalCheck(
+        id=check_id,
+        status="PASS" if expected <= allowed else "FAIL",
+        detail=(
+            f"{pin} maximum reviewed voltage {limit.maximum_expected_voltage_v:g} V "
+            f"against {limit.allowable_voltage_v:g} V × {limit.maximum_utilization_fraction:g}; "
+            f"rated {limit.rated_voltage_v:g} V ({limit.rating_basis}); "
+            f"conditions: {limit.conditions}; load basis: {limit.load_basis}."
+        ),
+    )

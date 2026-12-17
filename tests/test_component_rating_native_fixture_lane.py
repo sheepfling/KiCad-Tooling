@@ -19,6 +19,7 @@ from tests.capacitor_short_native_support import (
     assert_capacitor_short_events,
 )
 from tests.charge_bypass_native_support import assert_capacitor_bypass_events
+from tests.connector_contact_voltage_native_support import assert_contact_voltage_events
 from tests.fuse_rating_native_support import assert_fuse_rating_events
 from tests.ripple_spectrum_native_support import assert_ripple_spectrum_events
 from tests.support import reference_root
@@ -415,6 +416,7 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             contact_results["connector-contact-rating-fixture/group-control"]["utilization_status"]
             == "PASS"
         )
+        assert_contact_voltage_events(contact_results)
         assert (
             contact_results["connector-contact-rating-fixture/group-over-limit-fault"][
                 "utilization_status"

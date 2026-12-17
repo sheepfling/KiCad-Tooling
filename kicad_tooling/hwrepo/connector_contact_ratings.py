@@ -5,6 +5,7 @@ from __future__ import annotations
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_contact_group_ratings import contact_group_checks
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
+from .connector_contact_voltage import connector_contact_voltage_check
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
@@ -123,6 +124,28 @@ def connector_contact_rating_checks(
                     ),
                 )
             )
+
+            if contact.voltage_limit is not None:
+                reference_pin = (
+                    f"{requirement.reference}.{contact.voltage_limit.reference_pin_number}"
+                )
+                reference_nets = pin_nets.get(reference_pin.casefold(), ())
+                voltage_valid = (
+                    identity_ok
+                    and assignment_ok
+                    and reference_pin.casefold() in known_pins
+                    and reference_pin.casefold() not in open_pins
+                    and reference_nets == (contact.voltage_limit.expected_reference_net,)
+                    and reference_nets[0] != contact.expected_net
+                )
+                checks.append(
+                    connector_contact_voltage_check(
+                        contact.voltage_limit,
+                        f"{base}/contact-{contact.id}/voltage",
+                        pin + " to " + reference_pin,
+                        assignment_valid=voltage_valid,
+                    )
+                )
 
             current_id = f"{base}/contact-{contact.id}/utilization"
             if identity_ok and assignment_ok:

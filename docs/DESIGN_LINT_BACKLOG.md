@@ -31803,3 +31803,10 @@ incomplete and an open extra capacitor is not counted as a connected branch.
 An optional reviewed receiver identity binds termination assumptions to a
 fitted native input pin. Synthetic and pinned native controls check the
 connection and a wrong-net fault. The impedance itself remains project-authored.
+
+### Connector contact voltage bounds
+
+An optional per-contact voltage limit binds the reviewed reference pin to its
+native net and compares maximum absolute voltage against the derated allowance
+and utilization fraction. Synthetic and pinned native controls cover equality
+and overvoltage. Insulation geometry remains a separate review.

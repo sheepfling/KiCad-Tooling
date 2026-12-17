@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .connector_contact_voltage import ConnectorContactVoltageLimit
 from .connector_current_allocation_models import (
     ConnectorCurrentAllocation,
     ConnectorOpenContactScenario,
@@ -35,6 +36,16 @@ class ConnectorContactCurrentRequirement(StrictModel):
     rating_conditions: NonEmptyText
     derating_basis: NonEmptyText
     load_basis: NonEmptyText
+    voltage_limit: ConnectorContactVoltageLimit | None = None
+
+    @model_validator(mode="after")
+    def distinct_voltage_nets(self) -> ConnectorContactCurrentRequirement:
+        if (
+            self.voltage_limit is not None
+            and self.voltage_limit.expected_reference_net == self.expected_net
+        ):
+            raise ValueError("Contact voltage reference must use a distinct net")
+        return self
 
     @model_validator(mode="after")
     def allowable_contact_current_within_rating(self) -> ConnectorContactCurrentRequirement:
@@ -124,6 +135,15 @@ class ConnectorContactRatingRequirement(StrictModel):
         if len(set(contact_pins)) != len(contact_pins):
             raise ValueError("A connector pin may have only one contact current requirement")
         inventory = {pin.casefold() for pin in self.native_pin_numbers}
+        for contact in self.contacts:
+            limit = contact.voltage_limit
+            if limit is not None and (
+                limit.reference_pin_number.casefold() not in inventory
+                or limit.reference_pin_number.casefold() == contact.pin_number.casefold()
+            ):
+                raise ValueError(
+                    "Contact voltage reference must be a distinct native connector pin"
+                )
         if any(pin not in inventory for pin in contact_pins):
             raise ValueError("Rated connector contacts must be in the exact native pin inventory")
         group_ids = [group.id.casefold() for group in self.current_groups]
