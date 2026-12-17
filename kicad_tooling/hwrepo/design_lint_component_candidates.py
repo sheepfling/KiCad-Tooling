@@ -18,6 +18,7 @@ from .component_pin_patterns import (
 )
 from .component_polarized_capacitor_orientation import polarized_capacitors_on_reversed_named_rails
 from .component_relay_contacts import relay_contact_candidates
+from .component_relay_diode_orientation import relay_diode_candidates
 from .component_relay_suppression import relay_coil_candidates
 from .component_repeated_signal_pins import (
     component_repeated_signal_pin_unassigned,
@@ -218,6 +219,7 @@ def scan_component_candidates(
     found.extend(two_pin_motor_same_net_candidates(two_pin_components))
     found.extend(two_pin_solar_cell_same_net_candidates(two_pin_components))
     found.extend(two_pin_thermocouple_same_net_candidates(two_pin_components))
+    found.extend(relay_diode_candidates(observed))
     found.extend(relay_contact_candidates(observed))
     found.extend(relay_coil_candidates(observed))
     found.extend(optocoupler_join_candidates(observed))

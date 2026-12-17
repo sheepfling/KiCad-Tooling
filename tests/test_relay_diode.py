@@ -1,0 +1,73 @@
+"""Review forward-biased relay suppression diodes on named rails."""
+
+from dataclasses import replace
+
+import pytest
+
+from kicad_tooling.hwrepo.component_relay_diode_orientation import (
+    relay_diode_candidates,
+    reversed_relay_diodes,
+)
+from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
+from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from tests.design_lint_fixtures.relay_diode import relay_diode_netlist
+
+RULE_ID = "component.relay_suppression_diode_reversed"
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.component_lint,
+    pytest.mark.power_lint,
+    pytest.mark.design_lint_rule(rule_id=RULE_ID),
+]
+
+
+def test_reversed_diode_requests_review():
+    observed = relay_diode_netlist()
+    (source,) = reversed_relay_diodes(observed)
+    assert source.anode == "D1.2"
+    assert source.anode_net == "+12V"
+    coach = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id="synthetic",
+        observed=observed,
+        netlist_sha256="a" * 64,
+    )
+    assert any(
+        f.rule_id == RULE_ID and f.mode == "review"
+        for f in evaluate("synthetic", coach, DesignLintPolicy()).findings
+    )
+
+
+def test_correct_orientation_is_quiet():
+    assert reversed_relay_diodes(relay_diode_netlist(reversed_diode=False)) == ()
+
+
+def test_unknown_rails_dnp_and_ambiguous_paths_are_quiet():
+    observed = relay_diode_netlist()
+    for change in (
+        {"nets": {"UNKNOWN_A": observed.nets["+12V"], "UNKNOWN_B": observed.nets["GND"]}},
+        {"dnp_components": ("D1",)},
+        {"dnp_components": ("K1",)},
+        {"nets": {**observed.nets, "OTHER": ("D1.2",)}},
+    ):
+        assert reversed_relay_diodes(observed.model_copy(update=change)) == ()
+
+
+def test_reordering_preserves_orientation():
+    observed = relay_diode_netlist()
+    (source,) = reversed_relay_diodes(observed)
+    changed = observed.model_copy(
+        update={
+            "nets": {
+                key: tuple(reversed(pins)) for key, pins in reversed(tuple(observed.nets.items()))
+            }
+        }
+    )
+    assert reversed_relay_diodes(changed) == (source,)
+
+
+def test_candidate_rejects_changed_evidence():
+    (candidate,) = relay_diode_candidates(relay_diode_netlist())
+    with pytest.raises(ValueError, match="fields must match"):
+        replace(candidate, evidence={"anode_net": ("OTHER",)})

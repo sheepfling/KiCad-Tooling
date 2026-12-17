@@ -30567,3 +30567,9 @@ methods and diode ratings require separate review.
 Review direct common-to-throw net joins on generic SPDT relays. Synthetic
 fault and control cases cover native exports, project policy, retained
 evidence and CLI/MCP parity.
+
+## LINT-713 — Review relay suppression diode orientation
+
+Compare direct diode A/K assignments across supported relay coils against
+unambiguous named rail ordering. Synthetic controls cover native exports,
+project policy, retained evidence and CLI/MCP parity.

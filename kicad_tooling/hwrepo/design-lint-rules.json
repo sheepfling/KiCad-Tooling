@@ -2,6 +2,42 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "component.relay_suppression_diode_reversed",
+      "title": "Relay suppression diode faces the higher named rail",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "theme": "components",
+      "evidence_adapter": "Native KiCad XML netlist, exact relay and diode identities, named rail potentials",
+      "predicate": "Review a fitted supported diode directly spanning a generic SPDT relay coil when its anode resolves above its cathode from unambiguous named rail evidence.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Actual drive polarity and transients are unknown. The rule does not validate diode ratings, placement or alternate suppression."
+      ],
+      "fault_fixtures": [
+        "tests.test_relay_diode.test_reversed_diode_requests_review",
+        "tests.test_relay_diode_native.test_native_relay_diode_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_relay_diode.test_correct_orientation_is_quiet",
+        "tests.test_relay_diode_native.test_native_relay_diode_fault_and_control"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_relay_diode.test_reordering_preserves_orientation"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_RELAY_DIODE_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_relay_diode_orientation.py#reversed_relay_diodes"
+      ],
+      "implementation_owner": "kicad_tooling/hwrepo/component_relay_diode_orientation.py#reversed_relay_diodes"
+    },
+    {
       "rule_id": "component.relay_contact_bypassed",
       "title": "Relay common and throw share a net",
       "status": "active",

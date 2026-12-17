@@ -69,6 +69,7 @@ DesignLintRuleId = Literal[
     "connector.peer_power_output_named_assignment_divergence",
     "connector.generic_peer_pin_all_open",
     "connector.generic_peer_pin_all_open_unanchored",
+    "component.relay_suppression_diode_reversed",
     "component.relay_contact_bypassed",
     "component.relay_coil_without_direct_diode",
     "component.optocoupler_sides_share_net",

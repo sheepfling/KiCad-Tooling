@@ -10581,3 +10581,12 @@ REVIEW and projects may override or ignore the finding. A bypass can be
 intentional. External wiring and physical continuity remain unverified.
 
 [Native synthetic controls](../tests/fixtures/design_lint/relay-contacts-native/README.md)
+
+## Review relay suppression diode orientation
+
+`component.relay_suppression_diode_reversed` reviews supported diodes
+directly across generic SPDT relay coils when the anode is on the higher
+named rail. The default is REVIEW. Projects can override or ignore findings.
+Actual drive polarity, diode ratings and physical placement require review.
+
+[Native synthetic controls](../tests/fixtures/design_lint/relay-diode-native/README.md)
