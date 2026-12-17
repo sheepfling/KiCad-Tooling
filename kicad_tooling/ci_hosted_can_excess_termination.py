@@ -223,7 +223,7 @@ def can_excess_termination_native_fixture_lane(
                 image=pinned,
                 source_sha256=source_hashes[case],
                 normalized_netlist_sha256=first_hash,
-                evidence=json.dumps(candidates[0].evidence, sort_keys=True),
+                evidence=json.dumps(dict(candidates[0].evidence), sort_keys=True),
                 command_receipt=command_receipt,
             )
             raise ValueError(
@@ -239,7 +239,7 @@ def can_excess_termination_native_fixture_lane(
             normalized_netlist_sha256=first_hash,
             repeat_normalized_netlist_sha256=repeat_hash,
             findings=len(candidates),
-            evidence=json.dumps(candidates[0].evidence, sort_keys=True) if candidates else "none",
+            evidence=json.dumps(dict(candidates[0].evidence), sort_keys=True) if candidates else "none",
             repeatable="true",
             command_receipt=command_receipt,
         )

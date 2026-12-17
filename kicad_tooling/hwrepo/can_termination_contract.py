@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .can_split_termination import split_can_termination_paths
 from .can_termination_models import (
     CanTerminationAnalysis,
     CanTerminationMidpointCapacitorRequirement,
@@ -104,6 +105,33 @@ def can_termination_checks(
                     )
                     if unlisted_direct
                     else f"No unlisted direct resistor across {bus.high_net} and {bus.low_net}."
+                ),
+            )
+        )
+        declared_split_refs = {
+            reference.casefold()
+            for endpoint in bus.endpoints
+            if endpoint.topology == "split"
+            for reference in (
+                *(item.reference for item in endpoint.resistors),
+                *(item.reference for item in endpoint.resistor_arrays),
+            )
+        }
+        unlisted_split = tuple(
+            path for path in split_can_termination_paths(observed, bus.high_net, bus.low_net)
+            if path.resistance is not None
+            and 108 <= path.resistance <= 132
+            and not all(ref.casefold() in declared_split_refs for ref in path.references)
+        )
+        results.append(
+            ElectricalCheck(
+                id=f"can-termination/{bus.id}/unlisted-split",
+                status="FAIL" if unlisted_split else "PASS",
+                detail=(
+                    "Unlisted split CAN termination paths: "
+                    + ", ".join("/".join(path.references) for path in unlisted_split)
+                    if unlisted_split
+                    else "No unlisted two-leg 108–132 Ω termination path was found."
                 ),
             )
         )

@@ -2,21 +2,25 @@
 
 from .capacitor_symbols import is_capacitor_symbol
 from .netlist_contract_models import NetlistContract
-from .resistor_chain_paths import resistor_chain_paths
+from .resistor_chain_paths import ResistorChainPath, resistor_chain_paths
 from .resistor_search_limits import MAX_RESISTOR_SEARCH_STEPS, ResistorSearchBudget
 
 
-def has_split_can_termination(observed: NetlistContract, high: str, low: str) -> bool:
-    """Recognize two fitted series legs totaling 108–132 ohms.
+def split_can_termination_paths(
+    observed: NetlistContract, high: str, low: str
+) -> tuple[ResistorChainPath, ...]:
+    """Find fitted two-leg paths with an unshared or capacitor-loaded midpoint.
 
-    Only exact native Device:R legs and an unshared midpoint, optionally
-    connected to recognized fitted capacitors, qualify. This is a topology hint.
+    The path inventory has no implicit resistance requirement. Callers select
+    their own limits or compare against an independently authored map.
     """
     paths = resistor_chain_paths(
-        observed, (high, low), 2, 132, budget=ResistorSearchBudget(MAX_RESISTOR_SEARCH_STEPS)
+        observed, (high, low), 2, None, budget=ResistorSearchBudget(MAX_RESISTOR_SEARCH_STEPS)
     )
+    dnp = {ref.casefold() for ref in observed.dnp_components}
+    found: list[ResistorChainPath] = []
     for path in paths:
-        if len(path.references) != 2 or path.resistance is None or not 108 <= path.resistance <= 132:
+        if len(path.references) != 2:
             continue
         refs = {ref.casefold() for ref in path.references}
         midpoint = next(
@@ -28,10 +32,7 @@ def has_split_can_termination(observed: NetlistContract, high: str, low: str) ->
             ),
             (),
         )
-        if not midpoint:
-            continue
-        dnp = {ref.casefold() for ref in observed.dnp_components}
-        if all(
+        if midpoint and all(
             (ref := pin.rpartition(".")[0]).casefold() in refs
             or (
                 ref.casefold() not in dnp
@@ -39,5 +40,13 @@ def has_split_can_termination(observed: NetlistContract, high: str, low: str) ->
             )
             for pin in midpoint
         ):
-            return True
-    return False
+            found.append(path)
+    return tuple(found)
+
+
+def has_split_can_termination(observed: NetlistContract, high: str, low: str) -> bool:
+    """Recognize a two-leg path totaling 108–132 ohms."""
+    return any(
+        path.resistance is not None and 108 <= path.resistance <= 132
+        for path in split_can_termination_paths(observed, high, low)
+    )

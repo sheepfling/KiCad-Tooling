@@ -239,6 +239,7 @@ def can_termination_native_fixture_lane(
     expected_check_ids = {
         "can-termination/fieldbus/signal-pins",
         "can-termination/fieldbus/unlisted-direct",
+        "can-termination/fieldbus/unlisted-split",
         "can-termination/fieldbus/local",
         "can-termination/fieldbus/local/midpoint-capacitor",
     }

@@ -32426,3 +32426,11 @@ The missing-termination hint recognizes two fitted native resistor legs
 totaling 108–132 Ω through a midpoint with no unrelated loads. A fitted
 recognized capacitor at the midpoint is permitted. This topology cue does not verify
 capacitor value, physical placement, bus ends, or impedance.
+
+### LINT-986 — Inventory undeclared split CAN termination
+
+The authored CAN contract now checks for extra fitted two-leg native
+resistor paths totaling 108–132 Ω through an otherwise unshared or
+capacitor-loaded midpoint. Declared split legs are excluded from the
+unlisted finding. Array channels and unknown values remain outside this
+discovery check and require explicit mapping.
