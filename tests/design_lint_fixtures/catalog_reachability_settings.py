@@ -28,6 +28,11 @@ from kicad_tooling.hwrepo.pcb_zone_fill_mode_models import (
     PcbZoneFillModeRequirement,
 )
 from kicad_tooling.hwrepo.pcb_zone_fill_mode_review import zone_fill_mode_candidates
+from kicad_tooling.hwrepo.pcb_zone_hatch_gap_models import (
+    PcbZoneHatchGapMap,
+    PcbZoneHatchGapRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_hatch_gap_review import zone_hatch_gap_candidates
 from kicad_tooling.hwrepo.pcb_zone_island_area_models import (
     PcbZoneIslandAreaMap,
     PcbZoneIslandAreaRequirement,
@@ -205,6 +210,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 zone_clearance_candidates,
+            ),
+            (
+                "zone-hatch-gap",
+                "pcb-zone-hatch-gap/narrow.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_hatch_gap_map=PcbZoneHatchGapMap(
+                        requirements=(
+                            PcbZoneHatchGapRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                minimum_gap_nm=500_000,
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_hatch_gap_candidates,
             ),
             (
                 "zone-gap",

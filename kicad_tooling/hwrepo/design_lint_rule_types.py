@@ -304,6 +304,7 @@ DesignLintRuleId = Literal[
     "pcb.zone_priority_mismatch",
     "pcb.zone_pad_connection_mismatch",
     "pcb.zone_clearance_below_minimum",
+    "pcb.zone_hatch_gap_below_minimum",
     "pcb.zone_thermal_gap_below_minimum",
     "pcb.zone_thermal_bridge_width_below_minimum",
     "pcb.thermal_spoke_minimum_underconfigured",
