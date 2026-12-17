@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.cohort_measurement_models import (
     CohortUnit,
 )
 from kicad_tooling.hwrepo.cohort_measurement_summary import summarize_cohort_measurement
+from kicad_tooling.hwrepo.cohort_review_evidence import CohortReviewEvidence
 from kicad_tooling.hwrepo.evidence import digest
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
@@ -160,3 +161,51 @@ def test_measurement_revisions_must_match_run_identity():
         CohortMeasurement.model_validate(data)
     data.update(baseline_revision="a" * 40, candidate_revision="b" * 40)
     assert CohortMeasurement.model_validate(data).run_identity is not None
+
+
+def test_structured_evidence_binds_rows_and_identity(tmp_path: Path):
+    identity = {
+        "baseline_commit": "a" * 40,
+        "candidate_commit": "b" * 40,
+        "sources": ({"id": "synthetic", "sha256": "c" * 64},),
+    }
+    unit = CohortUnit(
+        id="one",
+        applicability="supported",
+        baseline="quiet",
+        candidate="prompt",
+        disposition="actionable_policy_gap",
+    )
+    evidence = CohortReviewEvidence.model_validate(
+        {"measurement_id": "synthetic", "run_identity": identity, "units": (unit,)}
+    )
+    evidence_path = tmp_path / "evidence.json"
+    evidence_path.write_text(evidence.model_dump_json(), encoding="utf-8")
+    record = CohortMeasurement.model_validate(
+        _record(sha=digest(evidence_path)).model_dump()
+        | {
+            "baseline_revision": "a" * 40,
+            "candidate_revision": "b" * 40,
+            "run_identity": identity,
+            "units": (unit,),
+        }
+    )
+    assert evidence.matches(record)
+    record_path = tmp_path / "record.json"
+    record_path.write_text(record.model_dump_json(), encoding="utf-8")
+    command = [
+        sys.executable,
+        "-I",
+        "-m",
+        "kicad_tooling.hwrepo.cohort_measurement",
+        str(record_path),
+        "--evidence",
+        str(evidence_path),
+        "--structured-evidence",
+    ]
+    subprocess.run(command, capture_output=True, check=True)
+    record_path.write_text(
+        record.model_copy(update={"units": ()}).model_dump_json(), encoding="utf-8"
+    )
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    assert result.returncode != 0 and "does not match" in result.stderr

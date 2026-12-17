@@ -155,3 +155,10 @@ Synthetic mutations may also record `baseline_observed`. The summary reports
 candidate-only, baseline-only, shared and missed fault prompts, plus control
 prompts. Unavailable or missing observations remain unpaired and do not count
 as successful comparisons.
+
+For typed evidence, use `--structured-evidence` with a
+`CohortReviewEvidence` JSON file. In addition to its hash, the command checks
+the measurement ID, run identity, units and mutations against the record.
+Measurement revisions must match the recorded commits. A tagged native image
+must agree with its recorded KiCad version. These checks establish internal
+consistency and file identity. Independent review still establishes truth.
