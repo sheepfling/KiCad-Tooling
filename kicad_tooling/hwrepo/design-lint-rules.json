@@ -17836,10 +17836,13 @@
         "The predicate runs only for internal power_in pins with a fitted capacitor to a recognized return. Capacitor symbols are limited to common C, CP, and capacitor-named library symbols. Connector exclusions use numeric J/P/X/CN references, standard Connector libraries, and exact project-reviewed interface references; custom unreviewed symbols can still be treated as internal loads.",
         "An opaque custom capacitor symbol name is not counted as capacitor evidence. When the supply net is otherwise recognized by the existing IC decoupling rule, that separate rule may independently report missing recognizable capacitor evidence.",
         "Only fitted, exactly inventoried two-terminal low-resistance resistors, inductors, ferrite beads, fuses, polyfuses, the exact Jumper:SolderJumper_2_Bridged identity with native pins 1/2 mapped to A/B, and the exact Jumper:SolderJumper_3_Bridged12 or Jumper:SolderJumper_3_Bridged123 identities with complete native pins 1/2/3 mapped to A/C/B count as bidirectional paths. Bridged12 joins only pins 1 and 2; Bridged123 joins all three. Open, DNP, other, or ambiguously mapped solder jumpers remain unsupported and may produce extra review prompts. Exact Device:D and Device:D_Schottky identities count only with one native A pin and one native K pin on distinct nets, and only in the source-to-load direction. Zener, TVS, custom diode, switch, regulator, semiconductor, and ambiguous-pin paths remain unsupported and may produce extra review prompts.",
-        "A fitted power_out pin counts as a source anchor even when a regulator, switch, or other device is not operational. The finding does not prove that a connection is required, that a component conducts, or that current direction, electrical ratings, PCB copper, off-board wiring, assembly state, or manufacturing are valid.",
+        "A fitted, uniquely assigned and inventoried power_out pin counts as a source anchor even when a regulator, switch, or other device is not operational. The finding does not prove that a connection is required, that a component conducts, or that current direction, electrical ratings, PCB copper, off-board wiring, assembly state, or manufacturing are valid.",
         "In addition to the decoupling-based case, the exact case-insensitive VREF net label prompts review only when an internal fitted native power_in pin is assigned to it. VREF signal pins, VREF_OUT and other prefixed labels do not trigger this cue. The name and native electrical type do not prove that a source, common ground, or connection is required."
       ],
       "fault_fixtures": [
+        "tests.test_power_source_anchor_inventory.test_missing_or_ambiguous_source_inventory_cannot_anchor",
+        "tests.test_power_source_anchor_inventory.test_conflicting_source_assignment_cannot_anchor",
+        "tests.test_power_source_anchor_inventory.test_absent_source_component_cannot_anchor",
         "tests.test_power_input_source_paths.test_wrong_rail_with_fitted_decoupling_is_reviewed_without_authored_map",
         "tests.test_power_input_source_paths.test_boot_named_power_input_with_return_capacitor_remains_reviewable",
         "tests.test_power_input_source_paths.test_only_recognized_fitted_paths_and_supported_metadata_count",
@@ -17858,6 +17861,7 @@
         "tests.test_power_reference_input_native_fixture_lane.test_exact_vref_power_input_fault_and_source_control_export_repeatably"
       ],
       "valid_control_fixtures": [
+        "tests.test_power_source_anchor_inventory.test_fitted_inventoried_source_is_control",
         "tests.test_power_input_source_paths.test_bootstrap_pin_capacitor_to_switch_node_is_a_valid_control",
         "tests.test_power_input_source_paths.test_valid_ferrite_low_resistance_and_named_rail_paths_are_controls",
         "tests.test_power_input_source_paths.test_f_referenced_exact_fuse_symbol_remains_a_supported_path",
@@ -17881,6 +17885,7 @@
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
+        "tests.test_power_source_anchor_inventory.test_source_inventory_reference_case_and_order_are_stable",
         "tests.test_power_input_policy.test_finding_is_order_stable_and_valid_path_clears_it",
         "tests.test_power_reference_inputs.test_exact_vref_review_is_order_stable"
       ],

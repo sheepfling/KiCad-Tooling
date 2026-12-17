@@ -100,4 +100,6 @@ def netlist_pin_inventory_contains(observed: NetlistContract, pin: str) -> bool 
     inventory = lookup_unique_casefold(observed.component_pin_numbers, reference)
     if inventory is None:
         return None
+    if len({number.casefold() for number in inventory}) != len(inventory):
+        return None
     return any(str(candidate).casefold() == number.casefold() for candidate in inventory)

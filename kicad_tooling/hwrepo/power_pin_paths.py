@@ -19,6 +19,7 @@ from .netlist_pin_assignments import (
     assigned_pin_numbers_by_reference,
     native_open_pins,
     native_two_pin_nets,
+    netlist_pin_inventory_contains,
 )
 from .resistor_paths import (
     resistance_ohms,
@@ -254,6 +255,9 @@ def power_inputs_without_supported_source_paths(
             observed.pin_electrical_types.get(pin, "").casefold() == "power_out"
             and pin.casefold() not in open_pins
             and pin.rsplit(".", 1)[0].casefold() not in dnp
+            and lookup_unique_casefold(observed.components, pin.rsplit(".", 1)[0]) is not None
+            and netlist_pin_inventory_contains(observed, pin) is True
+            and len(nets_by_pin.get(pin.casefold(), ())) == 1
             for pin in pins
         ):
             source_nets.add(net)

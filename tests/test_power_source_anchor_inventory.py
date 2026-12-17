@@ -1,0 +1,56 @@
+"""Native source anchors require fitted, inventoried, unambiguous outputs."""
+
+from __future__ import annotations
+
+import pytest
+
+from kicad_tooling.hwrepo.power_pin_paths import power_inputs_without_supported_source_paths
+from tests.design_lint_fixtures.power_input_paths import external_source_netlist
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.power_lint,
+    pytest.mark.design_lint_rule(rule_id="power.input_without_supported_source_path"),
+]
+
+
+@pytest.mark.parametrize("inventory", (None, (), ("2",), ("1", "1")))
+def test_missing_or_ambiguous_source_inventory_cannot_anchor(
+    inventory: tuple[str, ...] | None,
+) -> None:
+    source = external_source_netlist(power_out=True)
+    inventories = dict(source.component_pin_numbers)
+    if inventory is None:
+        del inventories["J1"]
+    else:
+        inventories["J1"] = inventory
+    observed = source.model_copy(update={"component_pin_numbers": inventories})
+    assert [gap.net for gap in power_inputs_without_supported_source_paths(observed)] == ["VLOAD"]
+
+
+def test_conflicting_source_assignment_cannot_anchor() -> None:
+    source = external_source_netlist(power_out=True)
+    observed = source.model_copy(update={"nets": {**source.nets, "OTHER": ("j1.1",)}})
+    assert [gap.net for gap in power_inputs_without_supported_source_paths(observed)] == ["VLOAD"]
+
+
+def test_absent_source_component_cannot_anchor() -> None:
+    source = external_source_netlist(power_out=True)
+    components = dict(source.components)
+    del components["J1"]
+    observed = source.model_copy(update={"components": components})
+    assert [gap.net for gap in power_inputs_without_supported_source_paths(observed)] == ["VLOAD"]
+
+
+def test_fitted_inventoried_source_is_control() -> None:
+    assert not power_inputs_without_supported_source_paths(external_source_netlist(power_out=True))
+
+
+def test_source_inventory_reference_case_and_order_are_stable() -> None:
+    source = external_source_netlist(power_out=True)
+    observed = source.model_copy(
+        update={"component_pin_numbers": {**source.component_pin_numbers, "J1": ("2", "1")}}
+    )
+    assert power_inputs_without_supported_source_paths(observed) == (
+        power_inputs_without_supported_source_paths(source)
+    )
