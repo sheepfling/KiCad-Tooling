@@ -30713,3 +30713,9 @@ Verify the mapped upstream fuse and compare downstream total clearing
 with upstream minimum pre-arcing I²t over the reviewed fault range.
 Require matched conditions and interrupting scope for both fuses.
 Synthetic controls, replay and CLI/MCP parity cover the comparison.
+
+## LINT-735 — Screen resistive fuse bypasses
+
+Review fitted Device:R chains across a mapped fuse within an authored
+resistance and part-count bound. Synthetic direct, chained, DNP and
+identity controls, replay and CLI/MCP parity cover the screen.

@@ -10679,3 +10679,8 @@ upstream interrupting scope and matched condition bases. The downstream
 total-clearing I²t must be strictly below upstream minimum pre-arcing I²t.
 This energy screen requires independently reviewed curves and does not
 establish selectivity outside their common range.
+
+Optional `fuse_interrupting.bypass` screens fitted Device:R chains across
+the mapped fuse using a reviewed maximum resistance and up to three parts.
+A finding requires review of the parallel path. Other component types,
+copper paths and paths beyond the declared bounds require separate review.

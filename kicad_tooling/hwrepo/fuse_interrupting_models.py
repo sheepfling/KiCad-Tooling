@@ -2,6 +2,7 @@
 
 from typing import Literal
 
+from .fuse_bypass_models import FuseBypassScreen
 from .fuse_clearing_models import FuseClearingCoordination
 from .fuse_clearing_time_models import FuseClearingTime
 from .fuse_selectivity_models import FuseSelectivity
@@ -26,3 +27,4 @@ class FuseInterruptingRating(StrictModel):
     startup: FuseStartupPulse | None = None
     clearing_time: FuseClearingTime | None = None
     selectivity: FuseSelectivity | None = None
+    bypass: FuseBypassScreen | None = None

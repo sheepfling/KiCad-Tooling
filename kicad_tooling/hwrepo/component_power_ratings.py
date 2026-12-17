@@ -9,6 +9,7 @@ from .component_rating_models import ComponentPowerRatingAnalysis
 from .component_resistive_stress import resistive_stress_check
 from .component_thermal_budget import component_thermal_check
 from .electrical_report_models import ElectricalCheck
+from .fuse_bypass import fuse_bypass_check
 from .fuse_clearing import fuse_clearing_checks
 from .fuse_clearing_time import fuse_clearing_time_checks
 from .fuse_interrupting import fuse_interrupting_checks
@@ -156,6 +157,9 @@ def component_power_rating_checks(
         checks.extend(fuse_clearing_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(fuse_startup_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(fuse_selectivity_checks(requirement, observed, base, identity_ok and pins_ok))
+        bypass = fuse_bypass_check(requirement, observed, base, identity_ok and pins_ok)
+        if bypass is not None:
+            checks.append(bypass)
         thermal = component_thermal_check(requirement, base, identity_ok and pins_ok)
         if thermal is not None:
             checks.append(thermal)
