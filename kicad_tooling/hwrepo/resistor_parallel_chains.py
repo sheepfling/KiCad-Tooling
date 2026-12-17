@@ -12,6 +12,7 @@ from .resistor_chain_paths import resistor_chain_paths
 from .resistor_mapped_tolerance import mapped_minimum_resistance
 from .resistor_network_equivalent import resistor_network_equivalent
 from .resistor_network_power import resistor_power_upper_bounds
+from .resistor_network_voltage import resistor_voltage_upper_bounds
 from .resistor_paths import resistance_decimal_ohms
 from .resistor_search_limits import (
     MAX_RESISTOR_SEARCH_STEPS,
@@ -153,25 +154,49 @@ def parallel_chain_result(
     )
     if resistance is not None and resistance <= Fraction(str(threshold)):
         return "FAIL", detail
+    if maximum_terminal_voltage_v is None and any(
+        item.allowable_voltage_v is not None or item.allowable_power_w is not None
+        for item in tolerances
+    ):
+        return "NOT_RUN", "Resistor stress allowances require a terminal voltage bound"
     if maximum_terminal_voltage_v is not None and (observed is None or nets is None):
         return "NOT_RUN", "Resistor power bounds require native terminal assignments"
     if maximum_terminal_voltage_v is not None and observed is not None and nets is not None:
         references = frozenset(ref for branch in result.branches for ref in branch)
-        bounds = resistor_power_upper_bounds(
-            observed,
-            references,
-            tolerances,
-            maximum_terminal_voltage_v,
-            nets,
-            result.branches if not result.shared_junctions else (),
-        )
-        uncertain = tuple(ref for ref, _, within in bounds if not within)
-        if uncertain:
-            return (
-                "NOT_RUN",
-                detail
-                + f"; conservative resistor power bounds need review: {', '.join(uncertain)}",
+        if any(item.allowable_voltage_v is not None for item in tolerances):
+            voltage_bounds = resistor_voltage_upper_bounds(
+                observed,
+                references,
+                tolerances,
+                maximum_terminal_voltage_v,
+                nets,
+                result.branches if not result.shared_junctions else (),
             )
+            voltage_uncertain = tuple(ref for ref, _, within in voltage_bounds if not within)
+            if voltage_uncertain:
+                return (
+                    "NOT_RUN",
+                    detail
+                    + f"; resistor voltage bounds need review: {', '.join(voltage_uncertain)}",
+                )
+        if any(item.allowable_power_w is not None for item in tolerances) or not any(
+            item.allowable_voltage_v is not None for item in tolerances
+        ):
+            bounds = resistor_power_upper_bounds(
+                observed,
+                references,
+                tolerances,
+                maximum_terminal_voltage_v,
+                nets,
+                result.branches if not result.shared_junctions else (),
+            )
+            uncertain = tuple(ref for ref, _, within in bounds if not within)
+            if uncertain:
+                return (
+                    "NOT_RUN",
+                    detail
+                    + f"; conservative resistor power bounds need review: {', '.join(uncertain)}",
+                )
     if result.unresolved:
         return "NOT_RUN", detail + f"; unresolved: {', '.join(result.unresolved)}"
     return "PASS", detail

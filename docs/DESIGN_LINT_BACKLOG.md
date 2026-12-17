@@ -32151,3 +32151,8 @@ full-terminal-voltage power bound. The screen requires review in that case.
 
 Maximize individual DC dissipation over reviewed resistance intervals for
 independent series branches. Shared junctions retain the full-voltage bound.
+
+### LINT-939 — Screen resistor working voltage
+
+Optional reviewed working-voltage allowances bound individual passive DC
+stress. Shared junctions retain the full terminal voltage bound.

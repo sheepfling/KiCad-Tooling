@@ -11061,3 +11061,9 @@ squared divided by minimum resistance. Both bounds assume a passive DC network w
 no other sources or driven internal nodes. A missing allowance, zero-ohm
 link or exceeded conservative bound requires review. The bound does not
 establish pulse, thermal coupling or transient behavior.
+
+Individual bypass resistor records may also declare `allowable_voltage_v` and
+`voltage_basis` together. The DC screen bounds each working voltage using
+reviewed resistance intervals for independent series branches. Shared
+networks use the full terminal voltage. Partial voltage coverage requires
+review when any voltage allowance is supplied. These checks exclude transients.
