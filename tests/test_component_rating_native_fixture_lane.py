@@ -18,7 +18,7 @@ from tests.capacitor_short_native_support import (
     assert_capacitor_initial_voltage_events,
     assert_capacitor_short_events,
 )
-from tests.charge_bypass_native_support import assert_charge_bypass_events
+from tests.charge_bypass_native_support import assert_capacitor_bypass_events
 from tests.fuse_rating_native_support import assert_fuse_rating_events
 from tests.ripple_spectrum_native_support import assert_ripple_spectrum_events
 from tests.support import reference_root
@@ -90,7 +90,7 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
         component_rating_fixtures_lane(root, project=project, image=config.image, log=log)
         events = tuple(json.loads(line) for line in log.events.read_text().splitlines())
         assert_fuse_rating_events(events, repository, version, config.image)
-        assert_charge_bypass_events(events, version, config.image)
+        assert_capacitor_bypass_events(events, version, config.image)
         results = {
             item["stage"]: item
             for item in events

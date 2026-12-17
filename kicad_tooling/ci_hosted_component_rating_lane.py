@@ -13,6 +13,7 @@ from .ci_hosted_component_power_rating_fixture import verify_component_power_rat
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_component_voltage_rating_fixture import verify_component_voltage_rating_fixture
 from .ci_hosted_connector_contact_rating_fixture import verify_connector_contact_rating_fixture
+from .ci_hosted_discharge_bypass import verify_discharge_bypass
 from .ci_hosted_fuse_bypass_fixture import verify_fuse_bypass_fixture
 from .ci_hosted_fuse_coordination_fixture import verify_fuse_coordination_fixture
 from .ci_hosted_fuse_rating_fixture import verify_fuse_rating_fixture
@@ -62,6 +63,11 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
             'actual="$(kicad-cli version)"\n',
             'printf "kicad_version=%s\\n" "$actual"\n',
             f'test "$actual" = "{config.kicad_version}"\n',
+            (
+                "for run in first repeat; do kicad-cli sch export netlist "
+                '--format kicadxml --output "/output/discharge-bypass.${run}.netlist.xml" '
+                '"/fixtures/discharge-bypass.kicad_sch"; done\n'
+            ),
             (
                 "for run in first repeat; do kicad-cli sch export netlist "
                 '--format kicadxml --output "/output/charge-bypass.${run}.netlist.xml" '
@@ -224,6 +230,7 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
     verify_component_voltage_rating_fixture(context, log)
     verify_capacitor_series(context, log)
     verify_charge_bypass(context, log)
+    verify_discharge_bypass(context, log)
     verify_component_power_rating_fixture(context, log)
     verify_connector_contact_rating_fixture(context, log)
     verify_mosfet_stress_fixture(context, log)
