@@ -14,7 +14,7 @@ from .source_state_models import SourceHashInventory
 
 CORE_ERC_CHECK_IDS = frozenset({"pin_not_connected", "pin_not_driven", "power_pin_not_driven"})
 EXTENDED_CHECK_VERSIONS = frozenset({"10.0.0", "10.0.5"})
-EXTENDED_WARNING_CHECKS = frozenset({"label_dangling"})
+EXTENDED_WARNING_CHECKS = frozenset({"label_dangling", "wire_dangling"})
 EXTENDED_IGNORED_CHECKS = frozenset(
     {
         "pin_to_pin",
@@ -23,6 +23,7 @@ EXTENDED_IGNORED_CHECKS = frozenset(
         "label_dangling",
         "no_connect_dangling",
         "multiple_net_names",
+        "wire_dangling",
     }
 )
 

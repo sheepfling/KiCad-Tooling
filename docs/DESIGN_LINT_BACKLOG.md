@@ -31166,3 +31166,9 @@ Review explicitly ignored `multiple_net_names` on the pinned versions.
 Native synthetic controls connect two differently named labels and verify
 the warning disappears under Ignore. Explicit Warning matches the default.
 The chosen net name and whether the connection is intended require review.
+
+## LINT-810 — Review isolated-wire severity changes
+
+Review ignored or downgraded `wire_dangling` on the pinned versions. Native
+controls distinguish an isolated wire's Error from its separate endpoint
+warnings. Ignore removes the wire finding and Warning downgrades it.
