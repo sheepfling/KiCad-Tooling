@@ -31014,6 +31014,11 @@ Suppress candidates when a member is also explicitly unconnected.
 Suppress source-bias review when the gate or source is explicitly open in
 native evidence, even if another record claims a connected assignment.
 
+## LINT-788 — Exclude open output pins from drive evidence
+
+The shared fitted output-pin helper excludes explicitly unconnected pins.
+Direct-drive and base-drive review cannot use contradictory driver evidence.
+
 ## LINT-779 — Reject explicitly open mapped power pins
 
 Check native open-pin evidence alongside mapped power endpoints and series
