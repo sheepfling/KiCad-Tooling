@@ -10,6 +10,7 @@ from .capacitor_discharge_time import discharge_time_check
 from .capacitor_rc_charge import rc_charge_checks
 from .capacitor_rc_charge_path import rc_charge_path_check
 from .capacitor_rc_charge_stress import rc_charge_stress_checks
+from .capacitor_ripple_spectrum import ripple_spectrum_check
 from .capacitor_series_sharing import series_sharing_checks
 from .capacitor_stored_energy import stored_energy_check
 from .casefold_mapping_lookup import casefolded_unique_index
@@ -258,6 +259,9 @@ def component_voltage_rating_checks(
         ripple = ripple_current_check(requirement, base, identity_ok and pins_ok)
         if ripple is not None:
             checks.append(ripple)
+        spectrum = ripple_spectrum_check(requirement, base, identity_ok and pins_ok)
+        if spectrum is not None:
+            checks.append(spectrum)
         loss = ripple_loss_check(requirement, base, identity_ok and pins_ok)
         if loss is not None:
             checks.append(loss)

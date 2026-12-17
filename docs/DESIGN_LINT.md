@@ -9006,6 +9006,15 @@ the loss allowance at the same utilization fraction. Review the ESR frequency,
 temperature, and thermal allowance for the actual operating conditions.
 The calculation excludes other loss mechanisms and temperature feedback.
 
+For frequency-dependent ESR, supply a `ripple_spectrum` instead of the
+single-ESR loss fields. Its `bands` each require `minimum_hz`, `maximum_hz`,
+`maximum_current_a_rms`, `maximum_esr_ohm`, and `basis`. Inclusive frequency
+bands must be disjoint. Supply `allowable_loss_w`, `allowance_basis`, and
+`spectrum_basis` for the total. The check sums each band's RMS current squared
+times its maximum ESR and applies the same utilization limit. Review band
+coverage, RMS bounds, ESR temperature conditions, and thermal allowance
+independently. The check does not establish those bounds from a waveform.
+
 The checker does not calculate the expected stress from rail names, infer the
 part's rating from its value, or validate the datasheet, operating conditions,
 source envelope, transient/ripple stress, temperature derating, lifetime, or

@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 
 from .capacitor_discharge_time_models import CapacitorDischargeTime
 from .capacitor_rc_charge_models import CapacitorRcCharge
+from .capacitor_ripple_spectrum_models import CapacitorRippleSpectrum
 from .capacitor_series_models import SeriesCapacitorSharing
 from .capacitor_stored_energy_models import CapacitorStoredEnergyLimit
 from .capacitor_symbols import is_capacitor_symbol
@@ -68,6 +69,7 @@ class ComponentVoltageRatingRequirement(StrictModel):
     ripple_esr_max_ohm: ElectricalPositive | None = None
     ripple_loss_allowable_w: ElectricalPositive | None = None
     ripple_loss_basis: NonEmptyText | None = None
+    ripple_spectrum: CapacitorRippleSpectrum | None = None
     maximum_expected_reverse_voltage_v: NonNegativeMeasure | None = None
     allowable_reverse_voltage_v: NonNegativeMeasure | None = None
     reverse_voltage_basis: NonEmptyText | None = None
@@ -81,8 +83,11 @@ class ComponentVoltageRatingRequirement(StrictModel):
             or self.charging_envelope is not None
             or self.hold_up_envelope is not None
             or self.constant_power_hold_up is not None
+            or self.ripple_spectrum is not None
         ) and not is_capacitor_symbol(self.expected_symbol):
-            raise ValueError("Charging envelope requires a recognized capacitor symbol")
+            raise ValueError("Capacitor checks require a recognized capacitor symbol")
+        if self.ripple_spectrum is not None and self.ripple_esr_max_ohm is not None:
+            raise ValueError("Choose a single ESR loss model or a ripple spectrum")
         ripple_fields = (
             self.ripple_allowable_current_a_rms,
             self.maximum_expected_ripple_current_a_rms,

@@ -30869,3 +30869,10 @@ endpoint, even when their metadata agrees.
 Exercise authored source and load membership against the repeated synthetic
 fuse-bypass native export. Matching and wrong-rail requirements establish
 control and fault behavior on each pinned KiCad version.
+
+## LINT-761 — Bound capacitor loss across frequency bands
+
+Compare the sum of reviewed disjoint-band RMS current squared times maximum
+ESR against the authored thermal loss allowance. Require matching native
+component identity and pins. Synthetic controls cover equality, excess loss,
+overlapping bands, and incompatible loss models.
