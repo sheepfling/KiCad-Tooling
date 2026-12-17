@@ -9,6 +9,7 @@ from typing import Literal
 from .design_lint_pcb_thermal_via_policy import normalize_thermal_via_coverage
 from .design_lint_policy_models import DesignLintPolicy
 from .pcb_board_source_binding import pcb_board_source_matches
+from .pcb_drc_coverage_policy import drc_severity_policy_matches
 from .pcb_drc_map_identity import drc_map_sha256
 from .pcb_drc_models import (
     PcbDifferentialPairRuleCoverageReport,
@@ -113,6 +114,22 @@ def normalize_pcb_mapped_coverage_policy(
                 mode=pair_mode,
                 map_sha256=pair_map_sha256,
                 issue="Differential-pair coverage does not bind the current project-authored map",
+            )
+        elif pcb_differential_pair_coverage.status in {"COMPLETE", "INCOMPLETE"} and not (
+            drc_severity_policy_matches(
+                (
+                    constraint
+                    for entry in pcb_differential_pair_coverage.entries
+                    for constraint in entry.constraints
+                ),
+                require_explicit_error=pair_map.require_explicit_error,
+            )
+        ):
+            pcb_differential_pair_coverage = PcbDifferentialPairRuleCoverageReport(
+                status="BLOCKED",
+                mode=pair_mode,
+                map_sha256=pair_map_sha256,
+                issue="Differential-pair coverage does not meet the current severity policy",
             )
         elif pcb_differential_pair_coverage.status in {"COMPLETE", "INCOMPLETE"} and not (
             drc_coverage_matches_sources(pcb_differential_pair_coverage, source_hashes)
