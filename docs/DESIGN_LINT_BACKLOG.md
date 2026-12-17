@@ -31235,3 +31235,9 @@ A connector contact explicitly reported open cannot establish a reviewed
 current path even when the native export also assigns its expected net.
 The contact assignment fails and its utilization is not compared. An open
 unrelated contact does not invalidate the reviewed contact.
+
+## LINT-820 — Suppress unsupported shared power-role findings
+
+The same-net input/output heuristic now excludes pins explicitly reported
+open, even when also assigned a net. Both role positions have synthetic
+contradiction controls. The existing shared-net control still requests review.

@@ -42,6 +42,14 @@ def test_separate_nets_are_quiet():
     assert power_input_output_nets(power_input_output_netlist(shared=False)) == ()
 
 
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2"))
+def test_explicitly_open_role_cannot_establish_shared_power_net(pin):
+    observed = power_input_output_netlist().model_copy(
+        update={"unconnected_nets": {"open": (pin,)}}
+    )
+    assert power_input_output_nets(observed) == ()
+
+
 def test_dnp_ambiguous_and_generic_functions_are_quiet():
     observed = power_input_output_netlist()
     assert power_input_output_nets(observed.model_copy(update={"dnp_components": ("U1",)})) == ()

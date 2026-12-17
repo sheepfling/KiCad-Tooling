@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from .connector_identity import connector_candidate_references
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = "component.power_input_output_same_net"
 
@@ -34,6 +34,7 @@ def power_input_output_nets(
     }
     excluded.update(ref.casefold() for ref in observed.dnp_components)
     assignments = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
     found: list[PowerInputOutputNet] = []
     for reference, symbol in sorted(observed.component_symbols.items()):
         if (
@@ -56,7 +57,7 @@ def power_input_output_nets(
                 else ("output" if kind == "power_out" and function in _OUTPUT else None)
             )
             nets = assignments.get(pin.casefold(), ())
-            if role is None or len(nets) != 1:
+            if role is None or len(nets) != 1 or pin.casefold() in open_pins:
                 continue
             groups.setdefault(nets[0], {"input": [], "output": []})[role].append(pin)
         for net, roles in sorted(groups.items()):
