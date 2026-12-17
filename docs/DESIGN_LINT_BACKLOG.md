@@ -31858,3 +31858,10 @@ authored min/max comparison unchanged.
 
 A recognized native constraint with extra header atoms now remains visible
 as unsupported evidence instead of being credited or silently omitted.
+
+### LINT-889 — Validate power-sequence cycle evidence
+
+Retained cycle groups must be unique, strongly connected in the mapped
+output-to-enable topology, and carry the exact canonical edge descriptions.
+The source-bound scan still determines whether mapped endpoints match the
+native netlist. Synthetic controls reject fabricated groups and edges.

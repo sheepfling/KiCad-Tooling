@@ -29,6 +29,51 @@ class PowerSequenceObservedCycle:
     edges: tuple[str, ...]
 
 
+def power_sequence_cycle_edges(
+    sequence_map: PowerSequenceMap, stage_ids: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Render mapped output-to-enable edges within the named stage group."""
+    stages = {stage.id.casefold(): stage for stage in sequence_map.stages}
+    members = {stage_id.casefold() for stage_id in stage_ids}
+    return tuple(
+        f"{stages[source].id} output {stages[source].output.pin} on "
+        f"{stages[source].output.net} → {stages[target].id} enable {enable.pin}"
+        for source in sorted(members)
+        for target in sorted(members)
+        if (enable := stages[target].enable) is not None and stages[source].output.net == enable.net
+    )
+
+
+def power_sequence_group_is_cyclic(
+    sequence_map: PowerSequenceMap, stage_ids: tuple[str, ...]
+) -> bool:
+    """Require the named group to be one strongly connected output-to-enable component."""
+    stages = {stage.id.casefold(): stage for stage in sequence_map.stages}
+    members = {stage_id.casefold() for stage_id in stage_ids}
+    if not members or len(members) != len(stage_ids) or not members <= stages.keys():
+        return False
+    adjacency = {
+        source: {
+            target
+            for target in members
+            if (enable := stages[target].enable) is not None
+            and stages[source].output.net == enable.net
+        }
+        for source in members
+    }
+    for start in members:
+        reached: set[str] = set()
+        pending = list(adjacency[start])
+        while pending:
+            current = pending.pop()
+            if current not in reached:
+                reached.add(current)
+                pending.extend(adjacency[current] - reached)
+        if reached != members:
+            return False
+    return True
+
+
 def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
     return tuple(
         sorted(
@@ -130,7 +175,6 @@ def power_sequence_observed_enable_cycles(
     """
     stages = {stage.id.casefold(): stage for stage in sequence_map.stages}
     adjacency: dict[str, set[str]] = {stage_id: set() for stage_id in stages}
-    edge_nets: dict[tuple[str, str], str] = {}
     valid_stages = {
         stage_id: stage
         for stage_id, stage in stages.items()
@@ -149,7 +193,6 @@ def power_sequence_observed_enable_cycles(
             if len(enable_nets) != 1 or output_net != enable_nets[0]:
                 continue
             adjacency[predecessor_id].add(successor_id)
-            edge_nets[(predecessor_id, successor_id)] = output_net
 
     next_index = 0
     indices: dict[str, int] = {}
@@ -190,21 +233,9 @@ def power_sequence_observed_enable_cycles(
 
     cycles: list[PowerSequenceObservedCycle] = []
     for component in components:
-        members = set(component)
         if len(component) == 1 and component[0] not in adjacency[component[0]]:
             continue
-        edge_evidence: list[str] = []
-        for source in component:
-            for target in sorted(adjacency[source] & members):
-                target_enable = stages[target].enable
-                if target_enable is None:
-                    continue
-                edge_evidence.append(
-                    f"{stages[source].id} output {stages[source].output.pin} on "
-                    f"{edge_nets[(source, target)]} → {stages[target].id} enable "
-                    f"{target_enable.pin}"
-                )
-        edges = tuple(edge_evidence)
+        edges = power_sequence_cycle_edges(sequence_map, component)
         cycles.append(
             PowerSequenceObservedCycle(
                 stage_ids=tuple(stages[stage_id].id for stage_id in component),

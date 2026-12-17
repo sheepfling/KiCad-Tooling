@@ -12,7 +12,9 @@ from .power_sequence_models import PowerSequenceMap, power_sequence_map_sha256
 from .power_sequences import (
     PowerSequenceMismatch,
     PowerSequenceObservedCycle,
+    power_sequence_cycle_edges,
     power_sequence_graph_has_cycle,
+    power_sequence_group_is_cyclic,
 )
 
 RULE_ID: DesignLintRuleId = "power.mapped_sequence_dependency_mismatch"
@@ -78,6 +80,17 @@ class PowerSequenceCycleFindingEvidence:
             for cycle in self.observed_cycles
         ):
             raise ValueError("Observed power-sequence cycles must name mapped stages")
+        groups = [
+            frozenset(stage.casefold() for stage in cycle.stage_ids)
+            for cycle in self.observed_cycles
+        ]
+        if len(set(groups)) != len(groups):
+            raise ValueError("Observed power-sequence cycle groups must be unique")
+        for cycle in self.observed_cycles:
+            if not power_sequence_group_is_cyclic(self.sequence_map, cycle.stage_ids):
+                raise ValueError("Observed power-sequence cycle must match the mapped topology")
+            if cycle.edges != power_sequence_cycle_edges(self.sequence_map, cycle.stage_ids):
+                raise ValueError("Observed power-sequence cycle edges must match the source map")
         if not self.declared_dependency_cycle and not self.observed_cycles:
             raise ValueError("Power-sequence cycle evidence requires an observed cycle")
 
