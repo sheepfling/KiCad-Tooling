@@ -31120,3 +31120,11 @@ Extend the matrix review to output and power-output conflicts with open
 collectors and open emitters, and tri-state against power output. These
 pairs have Error defaults in the reviewed KiCad 10.0.0 and 10.0.5 sources.
 Other pairs remain outside the bounded rule.
+
+## LINT-803 — Review globally ignored pin conflicts
+
+Review explicit global `pin_to_pin: ignore` settings on KiCad 10.0.0 and
+10.0.5 alongside the independent matrix check. The pinned native synthetic
+probe verifies that global ignore suppresses an output conflict. A global
+warning setting leaves the tested error conflict at Error, so it is not
+classified as a downgrade. Intentional suppression remains a review decision.

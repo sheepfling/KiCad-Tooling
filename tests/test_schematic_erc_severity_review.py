@@ -98,3 +98,19 @@ def test_warning_selection_is_independent_of_setting_order(tmp_path: Path) -> No
     second = _source(tmp_path, dict(reversed(tuple(settings.items()))))
     after = warning_core_erc_check_candidates(tmp_path, _config(), second)
     assert [item.subject for item in before] == [item.subject for item in after]
+
+
+@pytest.mark.parametrize("version", ["10.0.0", "10.0.5"])
+def test_global_pin_conflict_ignore_is_reviewed(tmp_path: Path, version: str) -> None:
+    hashes = _source(tmp_path, {"pin_to_pin": "ignore"})
+    (candidate,) = ignored_core_erc_check_candidates(tmp_path, _config(version=version), hashes)
+    assert candidate.evidence["check_id"] == ("pin_to_pin",)
+    assert candidate.evidence["source_sha256"] == (hashes[PROJECT],)
+    assert not warning_core_erc_check_candidates(tmp_path, _config(version=version), hashes)
+
+
+def test_global_pin_conflict_warning_and_unverified_version_are_quiet(tmp_path: Path) -> None:
+    hashes = _source(tmp_path, {"pin_to_pin": "warning"})
+    assert not warning_core_erc_check_candidates(tmp_path, _config(), hashes)
+    hashes = _source(tmp_path, {"pin_to_pin": "ignore"})
+    assert not ignored_core_erc_check_candidates(tmp_path, _config(version="10.0.6"), hashes)

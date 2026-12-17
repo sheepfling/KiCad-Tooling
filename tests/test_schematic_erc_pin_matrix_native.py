@@ -42,16 +42,24 @@ def test_native_matrix_conflict_and_relaxation(tmp_path: Path, version: str, ima
     inputs = tmp_path / "inputs"
     outputs = tmp_path / "outputs"
     outputs.mkdir()
-    for case in ("default", "relaxed"):
+    for case in ("default", "relaxed", "ignored", "warning"):
         directory = inputs / case
         directory.mkdir(parents=True)
         shutil.copyfile(FIXTURES / "conflict.kicad_sch", directory / "conflict.kicad_sch")
-        shutil.copyfile(FIXTURES / f"{case}.kicad_pro", directory / "conflict.kicad_pro")
+        project = directory / "conflict.kicad_pro"
+        if case in {"ignored", "warning"}:
+            settings = json.loads((FIXTURES / "default.kicad_pro").read_text(encoding="utf-8"))
+            settings["erc"].setdefault("rule_severities", {})["pin_to_pin"] = (
+                "ignore" if case == "ignored" else "warning"
+            )
+            project.write_text(json.dumps(settings), encoding="utf-8")
+        else:
+            shutil.copyfile(FIXTURES / f"{case}.kicad_pro", project)
     user = ("--user", f"{os.getuid()}:{os.getgid()}") if os.name != "nt" else ()
     script = (
         'mkdir -p "$HOME"\n'
         f'test "$(kicad-cli version)" = "{version}"\n'
-        "for case in default relaxed; do\n"
+        "for case in default relaxed ignored warning; do\n"
         "  for run in first repeat; do\n"
         "    kicad-cli sch erc --format json --severity-all "
         '--output "/output/$case.$run.json" "/fixtures/$case/conflict.kicad_sch"\n'
@@ -87,7 +95,7 @@ def test_native_matrix_conflict_and_relaxation(tmp_path: Path, version: str, ima
     receipt.write_text(command.model_dump_json(), encoding="utf-8")
     assert command.returncode == 0, command.stderr or command.error
     assert_native_fixture_mounts(tmp_path, receipt.name)
-    for case in ("default", "relaxed"):
+    for case in ("default", "relaxed", "ignored", "warning"):
         reports = [
             json.loads((outputs / f"{case}.{run}.json").read_text()) for run in ("first", "repeat")
         ]
@@ -97,8 +105,15 @@ def test_native_matrix_conflict_and_relaxation(tmp_path: Path, version: str, ima
             for report in reports
         ]
         assert types[0] == types[1]
-        assert ("pin_to_pin" in types[0]) == (case == "default")
-        document = (FIXTURES / f"{case}.kicad_pro").read_text(encoding="utf-8")
+        assert ("pin_to_pin" in types[0]) == (case in {"default", "warning"})
+        if case == "warning":
+            assert all(
+                violation["severity"] == "error"
+                for sheet in reports[0]["sheets"]
+                for violation in sheet["violations"]
+                if violation["type"] == "pin_to_pin"
+            )
+        document = (inputs / case / "conflict.kicad_pro").read_text(encoding="utf-8")
         assert (("output", "output", 0, 0) in core_pin_matrix_relaxations(document)) == (
             case == "relaxed"
         )

@@ -13,6 +13,7 @@ from .schematic_erc_settings import source_bound_erc_settings
 from .source_state_models import SourceHashInventory
 
 CORE_ERC_CHECK_IDS = frozenset({"pin_not_connected", "pin_not_driven", "power_pin_not_driven"})
+PIN_CONFLICT_GLOBAL_IGNORE_VERSIONS = frozenset({"10.0.0", "10.0.5"})
 
 
 class _SettingsModel(BaseModel):
@@ -67,6 +68,14 @@ def _core_erc_severity_candidates(
                 "configured_severity": (severity,),
             },
         )
-        for check in sorted(CORE_ERC_CHECK_IDS)
+        for check in sorted(
+            CORE_ERC_CHECK_IDS
+            | (
+                {"pin_to_pin"}
+                if severity == "ignore"
+                and config.kicad_version in PIN_CONFLICT_GLOBAL_IGNORE_VERSIONS
+                else frozenset[str]()
+            )
+        )
         if severities and severities.get(check) == severity
     )
