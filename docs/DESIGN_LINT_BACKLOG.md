@@ -30974,6 +30974,11 @@ evidence. Exercise the existing behavior with a digest-pinned native schematic.
 An explicitly open pin cannot establish a fitted resistor bridge even when an
 electrical net also claims that pin. Retain the possible route as unverified.
 
+## LINT-780 — Reject open pins in component ratings
+
+Require consistent native pin evidence for power and voltage ratings. Suppress
+dependent calculations when an authored pin is explicitly unconnected.
+
 ## LINT-779 — Reject explicitly open mapped power pins
 
 Check native open-pin evidence alongside mapped power endpoints and series

@@ -17,7 +17,7 @@ from .fuse_selectivity import fuse_selectivity_checks
 from .fuse_startup import fuse_startup_checks
 from .fuse_upstream_bypass import upstream_fuse_bypass_check
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .rating_utilization import rating_utilization, utilization_text
 
 
@@ -26,6 +26,7 @@ def component_power_rating_checks(
 ) -> tuple[ElectricalCheck, ...]:
     """Compare ratings only when exact native component and pin evidence match."""
     pin_nets = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
 
     known_pins = {
         f"{reference}.{number}".casefold()
@@ -99,7 +100,10 @@ def component_power_rating_checks(
         ):
             pin_key = pin.casefold()
             actual_nets = pin_nets.get(pin_key, ())
-            if pin_key not in known_pins:
+            if pin_key in open_pins:
+                detail = f"{pin} is explicitly unconnected in native evidence"
+                pin_ok = False
+            elif pin_key not in known_pins:
                 detail = f"{pin} is absent from the native symbol pin inventory"
                 pin_ok = False
             elif actual_nets != (expected_net,):
