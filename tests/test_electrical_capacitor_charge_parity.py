@@ -25,7 +25,7 @@ def test_stored_charge_matches_cli_and_mcp(parity: ElectricalParityHarness) -> N
     async def run() -> None:
         parity.configured()
         for allowance, expected in ((0.01, "PASS"), (0.0099, "FAIL")):
-            spec = requirement()
+            spec = requirement(maximum_expected_voltage_v=10)
             entry = spec.requirements[0].model_copy(
                 update={"stored_charge_limit": charge_limit(allowance)}
             )

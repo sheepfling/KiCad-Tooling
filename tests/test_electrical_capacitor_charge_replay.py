@@ -26,7 +26,7 @@ pytestmark = [
 def test_stored_charge_is_replayed(
     electrical_evidence_workspace: ElectricalEvidenceWorkspace,
 ) -> None:
-    spec = requirement()
+    spec = requirement(maximum_expected_voltage_v=10)
     entry = spec.requirements[0].model_copy(update={"stored_charge_limit": charge_limit()})
     workspace = electrical_evidence_workspace
     report = workspace.run_native_requirement(

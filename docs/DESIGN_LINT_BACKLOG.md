@@ -32208,3 +32208,8 @@ check and rejects an omitted retained result.
 
 Passing and failing charge allowances produce matching electrical reports
 and exit status through both interfaces.
+
+### LINT-950 — Require charge voltage envelope coverage
+
+Reject a stored-charge voltage bound below the component's expected maximum
+voltage. Equality is accepted and tested.

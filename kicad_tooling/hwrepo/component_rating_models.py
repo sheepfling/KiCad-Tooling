@@ -89,6 +89,12 @@ class ComponentVoltageRatingRequirement(StrictModel):
             or self.ripple_spectrum is not None
         ) and not is_capacitor_symbol(self.expected_symbol):
             raise ValueError("Capacitor checks require a recognized capacitor symbol")
+        if (
+            self.stored_charge_limit is not None
+            and self.stored_charge_limit.maximum_internal_voltage_v
+            < self.maximum_expected_voltage_v
+        ):
+            raise ValueError("Stored-charge voltage bound cannot be below expected voltage")
         if self.ripple_spectrum is not None and self.ripple_esr_max_ohm is not None:
             raise ValueError("Choose a single ESR loss model or a ripple spectrum")
         ripple_fields = (

@@ -22,7 +22,7 @@ def charge_limit(allowance: float = 0.01) -> CapacitorStoredChargeLimit:
 
 
 def charge_check(limit: CapacitorStoredChargeLimit, fault: str | None = None):
-    spec = requirement()
+    spec = requirement(maximum_expected_voltage_v=10)
     entry = spec.requirements[0].model_copy(update={"stored_charge_limit": limit})
     checks = component_voltage_rating_checks(
         spec.model_copy(update={"requirements": (entry,)}), netlist(fault=fault)
@@ -56,3 +56,17 @@ def test_charge_requires_positive_bounds_and_basis() -> None:
     for change in ({"maximum_effective_capacitance_f": 0}, {"charge_limit_basis": ""}):
         with pytest.raises(ValidationError):
             CapacitorStoredChargeLimit.model_validate({**limit.model_dump(), **change})
+
+
+def test_charge_voltage_must_cover_component_envelope() -> None:
+    entry = requirement().requirements[0]
+    with pytest.raises(ValidationError, match="below expected voltage"):
+        type(entry).model_validate({**entry.model_dump(), "stored_charge_limit": charge_limit()})
+    validated = type(entry).model_validate(
+        {
+            **entry.model_dump(),
+            "maximum_expected_voltage_v": 10,
+            "stored_charge_limit": charge_limit(),
+        }
+    )
+    assert validated.stored_charge_limit is not None
