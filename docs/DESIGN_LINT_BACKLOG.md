@@ -30785,3 +30785,9 @@ Share bounded fitted-resistor chain discovery between fuse and mapped
 power-path review. Compare native decimal values before display conversion,
 including values immediately above and below the authored threshold.
 Unknown values remain outside the power-path review predicate.
+
+## LINT-747 — Review unknown power-path bypass values
+
+When bypass review is enabled, surface fitted resistor chains with unknown
+values if their known subtotal is within the authored limit. The finding
+requests review and does not assert a measured resistance.

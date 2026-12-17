@@ -32,6 +32,10 @@ def low_resistance_bypass_issues(
             excluded_references=frozenset(excluded),
         ):
             if chain.resistance is None:
+                issues.append(
+                    f"{' → '.join(chain.references)} has unknown resistance across "
+                    f"{first} and {second}; review possible series-path bypass"
+                )
                 continue
             resistance = float(chain.resistance)
             if len(chain.references) == 1:

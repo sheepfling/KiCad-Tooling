@@ -19,3 +19,10 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint, pytest.mark.evide
 def test_power_path_chain_uses_native_decimal_values(second_value, finding):
     observed = chain_netlist(second_value)
     assert bool(power_path_mismatches(chain_map(), observed)) is finding
+
+
+def test_unknown_chain_is_reviewed_only_when_known_subtotal_allows_it():
+    observed = chain_netlist("unknown")
+    first = observed.components["R9"].model_copy(update={"value": "2R"})
+    observed = observed.model_copy(update={"components": {**observed.components, "R9": first}})
+    assert not power_path_mismatches(chain_map(), observed)

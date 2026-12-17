@@ -29,14 +29,12 @@ pytestmark = [
 ]
 
 
-@pytest.mark.parametrize("bypass", (False, True), ids=("high-total", "two-part"))
-def test_resistive_chain_matches_between_cli_and_mcp(tmp_path: Path, bypass: bool):
+@pytest.mark.parametrize("value, bypass", (("1", False), ("0R5", True), ("unknown", True)))
+def test_resistive_chain_matches_between_cli_and_mcp(tmp_path: Path, value: str, bypass: bool):
     root, native = synthetic_design_lint_project(
         tmp_path, parity_design_lint_policy(DesignLintPolicy(power_path_map=chain_map()))
     )
-    install_synthetic_netlist(
-        native, contract_netlist_xml(chain_netlist(second_value="0R5" if bypass else "1"))
-    )
+    install_synthetic_netlist(native, contract_netlist_xml(chain_netlist(second_value=value)))
     process = run_design_lint_cli(tmp_path, root, native)
     assert process.returncode in {0, 1}, process.stderr + process.stdout
     cli = DesignLintReport.model_validate_json(process.stdout)
@@ -56,7 +54,9 @@ def test_resistive_chain_matches_between_cli_and_mcp(tmp_path: Path, bypass: boo
     )
     findings = tuple(item for item in cli.findings if item.rule_id == RULE_ID)
     assert len(findings) == int(bypass)
-    if bypass:
+    if bypass and value == "unknown":
+        assert any("unknown resistance" in issue for issue in findings[0].evidence["issues"])
+    elif bypass:
         assert any(
             "R9 → R10 is a 1 ohm resistor chain" in issue
             for issue in findings[0].evidence["issues"]

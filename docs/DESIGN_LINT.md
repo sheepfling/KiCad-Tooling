@@ -9711,13 +9711,14 @@ The optional path-level `review_low_resistance_bypass` flag also reviews fitted
 exact `Device:R` parts of at most 1 ohm directly across the endpoint nets
 or across any contiguous span of mapped elements.
 It defaults to false and avoids duplicate findings for explicitly forbidden
-references. It requires two assigned native pins numbered 1 and 2. Unknown
-values and custom symbols are outside this check. Set
+references. It requires two assigned native pins numbered 1 and 2.
+Custom symbols are outside this check. Set
 `low_resistance_bypass_max_parts` to 2 or 3 to also review simple resistor
 chains with total resistance at most 1 ohm. The default is one part. Set
 `low_resistance_bypass_max_ohms` to a stricter limit between 0 and 1 ohm.
-Chains may use
-intermediate nets; paths through mapped components are excluded. A named
+A fitted resistor chain with an unparseable value prompts review when its
+known resistance remains within the bound. Its actual resistance is unknown.
+Chains may use intermediate nets; paths through mapped components are excluded. A named
 forbidden part can still appear in a multi-part chain; only duplicate direct
 findings are suppressed.
 Neither check establishes conduction through a part.

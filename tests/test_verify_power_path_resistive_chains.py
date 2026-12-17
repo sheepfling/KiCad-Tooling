@@ -25,8 +25,10 @@ pytestmark = [
 
 
 @pytest.mark.parametrize("gate", ("verify", "check_all"))
-@pytest.mark.parametrize("bypass", (False, True), ids=("high-total", "two-part"))
-def test_resistive_chain_reaches_project_gates(tmp_path: Path, gate: ProjectGate, bypass: bool):
+@pytest.mark.parametrize("value, bypass", (("1", False), ("0R5", True), ("unknown", True)))
+def test_resistive_chain_reaches_project_gates(
+    tmp_path: Path, gate: ProjectGate, value: str, bypass: bool
+):
     project = create_component_peer_lint_project(tmp_path / "repository")
     path_map = chain_map()
     contract_path = project / "examples/projects/controller/tests/contract.json"
@@ -42,8 +44,8 @@ def test_resistive_chain_reaches_project_gates(tmp_path: Path, gate: ProjectGate
         project,
         rule_id=RULE_ID,
         gate=gate,
-        observed=chain_netlist(second_value="0R5" if bypass else "1"),
-        output_name=f"chain-{gate}-{bypass}",
+        observed=chain_netlist(second_value=value),
+        output_name=f"chain-{gate}-{value}",
         require_peer_pin_coverage=False,
         preserve_contract_metadata=True,
     )
@@ -51,7 +53,9 @@ def test_resistive_chain_reaches_project_gates(tmp_path: Path, gate: ProjectGate
     assert run.map_sha256 == power_path_map_sha256(path_map)
     findings = tuple(item for item in report.findings if item.rule_id == RULE_ID)
     assert len(findings) == int(bypass)
-    if bypass:
+    if bypass and value == "unknown":
+        assert any("unknown resistance" in issue for issue in findings[0].evidence["issues"])
+    elif bypass:
         assert any(
             "R9 → R10 is a 1 ohm resistor chain" in issue
             for issue in findings[0].evidence["issues"]

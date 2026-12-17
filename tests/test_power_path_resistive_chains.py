@@ -45,14 +45,16 @@ def chain_netlist(second_value="0R5", dnp=False):
         pytest.param(1, "0R5", False, False, id="single-part-default"),
         pytest.param(2, "0R5", False, True, id="two-part-threshold"),
         pytest.param(2, "1", False, False, id="total-too-high"),
-        pytest.param(2, "unknown", False, False, id="unknown-value"),
+        pytest.param(2, "unknown", False, True, id="unknown-value"),
         pytest.param(2, "0R5", True, False, id="dnp"),
     ),
 )
 def test_bounded_resistive_chain(max_parts, value, dnp, expected):
     mismatches = power_path_mismatches(chain_map(max_parts), chain_netlist(value, dnp))
     assert bool(mismatches) == expected
-    if expected:
+    if expected and value == "unknown":
+        assert "unknown resistance" in mismatches[0].issues[0]
+    elif expected:
         expected_issue = (
             "R9 → R10 is a 1 ohm resistor chain across VIN and VLOAD; "
             "review possible series-path bypass"

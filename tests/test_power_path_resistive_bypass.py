@@ -40,7 +40,7 @@ def resistive_netlist(*, value="0R", bypass=True, dnp=False):
         pytest.param("0R5", True, False, True, id="half-ohm"),
         pytest.param("1", True, False, True, id="threshold"),
         pytest.param("1k", True, False, False, id="higher-resistance"),
-        pytest.param("unknown", True, False, False, id="unparsed-value"),
+        pytest.param("unknown", True, False, True, id="unparsed-value"),
         pytest.param("0R", False, False, False, id="other-net"),
         pytest.param("0R", True, True, False, id="dnp"),
     ),
@@ -50,7 +50,9 @@ def test_low_resistance_bypass_requires_opt_in(value, bypass, dnp, expected):
     assert not power_path_mismatches(power_path_map(), observed)
     mismatches = power_path_mismatches(resistive_map(), observed)
     assert bool(mismatches) == expected
-    if expected:
+    if expected and value == "unknown":
+        assert "unknown resistance" in mismatches[0].issues[0]
+    elif expected:
         assert "R9" in mismatches[0].issues[0]
         assert "review possible series-path bypass" in mismatches[0].issues[0]
 
