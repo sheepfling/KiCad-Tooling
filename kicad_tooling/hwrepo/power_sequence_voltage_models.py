@@ -36,3 +36,34 @@ class PowerGoodReceiverVoltage(StrictModel):
         if self.high_required_v > self.absolute_maximum_v:
             raise ValueError("Input high requirement must not exceed its absolute maximum")
         return self
+
+
+class PowerGoodSinkLimits(StrictModel):
+    """Guaranteed low-state voltage and sink capability for the PG output."""
+
+    low_minimum_v: FiniteMeasure
+    low_maximum_v: FiniteMeasure
+    sink_capacity_ma: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    source: NonEmptyText
+    conditions: NonEmptyText
+
+    @model_validator(mode="after")
+    def ordered(self) -> "PowerGoodSinkLimits":
+        if self.low_minimum_v > self.low_maximum_v:
+            raise ValueError("Power-good low voltage bounds must be ordered")
+        return self
+
+
+class PowerGoodReceiverLowLimits(StrictModel):
+    """Reviewed receiver low threshold and absolute lower limit."""
+
+    absolute_minimum_v: FiniteMeasure
+    low_maximum_v: FiniteMeasure
+    source: NonEmptyText
+    conditions: NonEmptyText
+
+    @model_validator(mode="after")
+    def ordered(self) -> "PowerGoodReceiverLowLimits":
+        if self.absolute_minimum_v > self.low_maximum_v:
+            raise ValueError("Receiver absolute minimum must not exceed its low threshold")
+        return self

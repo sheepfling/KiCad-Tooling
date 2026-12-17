@@ -10,7 +10,7 @@ from pydantic import Field, model_validator
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
 from .power_sequence_bias_models import PowerGoodPullupRequirement
 from .power_sequence_timing_models import PowerDependencyTiming, PowerStageTiming
-from .power_sequence_voltage_models import PowerGoodReceiverVoltage
+from .power_sequence_voltage_models import PowerGoodReceiverLowLimits, PowerGoodReceiverVoltage
 
 
 class PowerSequenceEndpointRequirement(StrictModel):
@@ -101,6 +101,10 @@ class PowerSequenceDependencyRequirement(StrictModel):
         default=None, exclude_if=lambda v: v is None
     )
 
+    receiver_low_limits: PowerGoodReceiverLowLimits | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+
     @model_validator(mode="after")
     def distinct_stages(self) -> PowerSequenceDependencyRequirement:
         if self.predecessor_stage.casefold() == self.successor_stage.casefold():
@@ -173,6 +177,14 @@ class PowerSequenceMap(StrictModel):
                 raise ValueError(
                     f"Power-sequence successor {successor.id} cannot be always on "
                     "and require an upstream power-good dependency"
+                )
+            if item.receiver_low_limits is not None and (
+                predecessor.power_good_pullup is None
+                or predecessor.power_good_pullup.supply_voltage is None
+                or predecessor.power_good_pullup.sink_limits is None
+            ):
+                raise ValueError(
+                    "Receiver low check requires predecessor pull-up supply and sink limits"
                 )
             if item.receiver_voltage is not None and (
                 predecessor.power_good_pullup is None

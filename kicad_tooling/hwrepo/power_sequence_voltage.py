@@ -6,33 +6,64 @@ from .power_sequence_models import PowerSequenceMap
 
 
 def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple[str, ...]]:
-    """Check static high-state bounds for explicitly mapped dependencies only."""
+    """Check static logic and sink bounds for explicitly mapped dependencies only."""
     stages = {stage.id.casefold(): stage for stage in sequence.stages}
     issues: dict[str, list[str]] = {}
     for dependency in sorted(sequence.dependencies, key=lambda item: item.id.casefold()):
         receiver = dependency.receiver_voltage
-        if receiver is None:
-            continue
         predecessor = stages[dependency.predecessor_stage.casefold()]
         pullup = predecessor.power_good_pullup
         if pullup is None or pullup.supply_voltage is None:
-            continue  # Contract validation requires these bounds.
+            continue  # No reviewed voltage comparison is configured.
         supply = pullup.supply_voltage
         problems: list[str] = []
-        minimum_high = Decimal(str(supply.minimum_v)) - Decimal(str(supply.maximum_drop_v))
-        if minimum_high < Decimal(str(receiver.high_required_v)):
-            problems.append(
-                f"minimum static input high {minimum_high:g} V is below required input high "
-                f"{receiver.high_required_v:g} V"
+        if receiver is not None:
+            minimum_high = Decimal(str(supply.minimum_v)) - Decimal(str(supply.maximum_drop_v))
+            if minimum_high < Decimal(str(receiver.high_required_v)):
+                problems.append(
+                    f"minimum static input high {minimum_high:g} V is below required input high "
+                    f"{receiver.high_required_v:g} V"
+                )
+            if Decimal(str(supply.maximum_v)) > Decimal(str(receiver.absolute_maximum_v)):
+                problems.append(
+                    f"maximum pull-up supply {supply.maximum_v:g} V exceeds absolute input maximum "
+                    f"{receiver.absolute_maximum_v:g} V"
+                )
+        low = dependency.receiver_low_limits
+        sink = pullup.sink_limits
+        if low is not None and sink is not None:
+            current_ma = (
+                (Decimal(str(supply.maximum_v)) - Decimal(str(sink.low_minimum_v)))
+                * 1000
+                / Decimal(str(pullup.minimum_ohms))
             )
-        if Decimal(str(supply.maximum_v)) > Decimal(str(receiver.absolute_maximum_v)):
-            problems.append(
-                f"maximum pull-up supply {supply.maximum_v:g} V exceeds absolute input maximum "
-                f"{receiver.absolute_maximum_v:g} V"
-            )
+            if current_ma > Decimal(str(sink.sink_capacity_ma)):
+                problems.append(
+                    f"worst-case pull-up current {current_ma:g} mA exceeds sink capacity "
+                    f"{sink.sink_capacity_ma:g} mA"
+                )
+            if sink.low_maximum_v > low.low_maximum_v:
+                problems.append(
+                    f"output low {sink.low_maximum_v:g} V exceeds receiver low threshold "
+                    f"{low.low_maximum_v:g} V"
+                )
+            if sink.low_minimum_v < low.absolute_minimum_v:
+                problems.append(
+                    f"output low {sink.low_minimum_v:g} V is below receiver absolute minimum "
+                    f"{low.absolute_minimum_v:g} V"
+                )
         if problems:
+            sources = [f"supply source={supply.source} ({supply.conditions})"]
+            if receiver is not None:
+                sources.append(f"receiver source={receiver.source} ({receiver.conditions})")
+            if low is not None and sink is not None:
+                sources.extend(
+                    (
+                        f"sink source={sink.source} ({sink.conditions})",
+                        f"receiver low source={low.source} ({low.conditions})",
+                    )
+                )
             issues.setdefault(dependency.successor_stage.casefold(), []).append(
-                f"{dependency.id}: {'; '.join(problems)}; supply source={supply.source} "
-                f"({supply.conditions}); receiver source={receiver.source} ({receiver.conditions})"
+                f"{dependency.id}: {'; '.join(problems)}; {'; '.join(sources)}"
             )
     return {stage: tuple(values) for stage, values in issues.items()}

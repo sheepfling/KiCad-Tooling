@@ -10162,6 +10162,14 @@ supply must stay within its absolute limit. Equality passes. This comparison
 does not establish low-state voltage, leakage, rise time or operating conditions.
 The supply and receiver bounds require independent review.
 
+For low-state and sink-current checks, add `sink_limits` to the pull-up with
+`low_minimum_v`, `low_maximum_v`, `sink_capacity_ma`, `source` and `conditions`.
+Add `receiver_low_limits` to the dependency with `absolute_minimum_v`,
+`low_maximum_v`, `source` and `conditions`. The check uses maximum supply,
+minimum output low and minimum pull-up resistance to bound resistor current.
+Review other loads separately and ensure the sink guarantee applies under the
+stated operating conditions. This calculation does not model transients.
+
 ```json
 {
   "design_lint": {
