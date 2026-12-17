@@ -322,6 +322,13 @@
       ]
     },
     {
+      "module": "kicad_tooling.hwrepo.cohort_measurement",
+      "commands": [],
+      "options": [
+        "--evidence"
+      ]
+    },
+    {
       "module": "kicad_tooling.impact",
       "commands": [],
       "options": [
@@ -2001,7 +2008,7 @@
         "tests.test_design_lint_mcp_parity_protection.test_external_protection_map_parity",
         "tests.test_design_lint_mcp_parity_crystal.test_crystal_network_map_parity",
         "tests.test_design_lint_mcp_parity_regulator_feedback.test_regulator_feedback_map_parity",
-        "tests.test_design_lint_mcp_parity_analog.test_rc_filter_map_parity",
+        "tests.test_design_lint_mcp_parity_rc_filter.test_rc_filter_map_parity",
         "tests.test_design_lint_mcp_parity_usb_data.test_usb_data_path_map_parity",
         "tests.test_design_lint_mcp_parity_usb_protection_shunts.test_usb_protection_shunt_review_cli_mcp_parity",
         "tests.test_design_lint_mcp_parity_usb_reference.test_usb_peer_reference_lint_cli_mcp_parity",
@@ -3048,6 +3055,22 @@
       "parity_tests": [
         "tests.test_supplier_analysis.test_cli_mcp_supplier_analysis_parity"
       ]
+    },
+    {
+      "id": "cohort-measurement",
+      "cli": [
+        "kicad_tooling.hwrepo.cohort_measurement"
+      ],
+      "mcp": [],
+      "alignment": "cli_only",
+      "reason": "Reviewed cohort measurements are summarized by an explicit operator command.",
+      "scope": "administration",
+      "gaps": [],
+      "constraints": [
+        "The evidence file must match the recorded SHA-256."
+      ],
+      "exception": "Cohort measurement is an operator research workflow.",
+      "parity_tests": []
     }
   ]
 }
