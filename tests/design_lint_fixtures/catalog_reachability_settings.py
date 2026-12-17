@@ -28,6 +28,11 @@ from kicad_tooling.hwrepo.pcb_zone_pad_connection_models import (
     PcbZonePadConnectionRequirement,
 )
 from kicad_tooling.hwrepo.pcb_zone_pad_connection_review import zone_pad_connection_candidates
+from kicad_tooling.hwrepo.pcb_zone_priority_models import (
+    PcbZonePriorityMap,
+    PcbZonePriorityRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_priority_review import zone_priority_candidates
 from kicad_tooling.hwrepo.pcb_zone_thermal_gap_models import (
     PcbZoneThermalGapMap,
     PcbZoneThermalGapRequirement,
@@ -89,6 +94,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 zone_thickness_candidates,
+            ),
+            (
+                "zone-priority",
+                "pcb-zone-priority/low.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_priority_map=PcbZonePriorityMap(
+                        requirements=(
+                            PcbZonePriorityRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                priority=2,
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_priority_candidates,
             ),
             (
                 "zone-pad-connection",

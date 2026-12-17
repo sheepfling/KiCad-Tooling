@@ -100,6 +100,7 @@ from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from .pcb_via_diameter_review import via_diameter_minimum_candidates
 from .pcb_zone_clearance_review import zone_clearance_candidates
 from .pcb_zone_pad_connection_review import zone_pad_connection_candidates
+from .pcb_zone_priority_review import zone_priority_candidates
 from .pcb_zone_thermal_gap_review import zone_thermal_gap_candidates
 from .pcb_zone_thermal_width_review import zone_thermal_width_candidates
 from .pcb_zone_thickness_review import zone_thickness_candidates
@@ -215,6 +216,7 @@ def inspect_design_lint_request(
             *thermal_spoke_minimum_candidates(root, config, policy, coach.source_hashes),
             *zone_thickness_candidates(root, config, policy, coach.source_hashes),
             *zone_pad_connection_candidates(root, config, policy, coach.source_hashes),
+            *zone_priority_candidates(root, config, policy, coach.source_hashes),
             *zone_clearance_candidates(root, config, policy, coach.source_hashes),
             *zone_thermal_gap_candidates(root, config, policy, coach.source_hashes),
             *zone_thermal_width_candidates(root, config, policy, coach.source_hashes),
