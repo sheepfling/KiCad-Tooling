@@ -177,6 +177,24 @@ def test_invalid_or_duplicate_exclusion_records_fail_closed(tmp_path: Path) -> N
         _scan(root, config, source_hashes)
 
 
+def test_extra_exclusion_fields_are_not_silently_discarded() -> None:
+    document = json.dumps(
+        {
+            "board": {
+                "design_settings": {"drc_exclusions": [["clearance|1|2", "reviewed", "unexpected"]]}
+            }
+        }
+    )
+    with pytest.raises(ValueError, match="only a marker and optional comment"):
+        pcb_drc_exclusions(document)
+
+
+@pytest.mark.parametrize("record", ("clearance|1|2", ["clearance|1|2"], ["clearance|1|2", ""]))
+def test_single_marker_and_optional_empty_comment_remain_valid(record: object) -> None:
+    document = json.dumps({"board": {"design_settings": {"drc_exclusions": [record]}}})
+    assert pcb_drc_exclusions(document) == (PcbDrcExclusion("clearance|1|2", ""),)
+
+
 def test_unknown_settings_schema_fails_closed(tmp_path: Path) -> None:
     root, project, config, source_hashes = _project(tmp_path)
     project.write_text(

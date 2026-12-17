@@ -373,10 +373,11 @@ def pcb_drc_exclusions(document: str) -> tuple[PcbDrcExclusion, ...]:
         else:
             if not exclusion_record:
                 raise ValueError("PCB DRC exclusion marker/comment pair is empty")
-            marker, comment = (
-                exclusion_record[0],
-                exclusion_record[1] if len(exclusion_record) > 1 else "",
-            )
+            if len(exclusion_record) > 2:
+                raise ValueError(
+                    "PCB DRC exclusion must contain only a marker and optional comment"
+                )
+            marker, comment = (*exclusion_record, "")[:2]
         if not marker or not marker.partition("|")[0]:
             raise ValueError("PCB DRC exclusion marker is empty or missing its rule key")
         if marker in seen_markers:
