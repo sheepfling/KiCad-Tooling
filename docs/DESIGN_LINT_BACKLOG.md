@@ -31576,3 +31576,7 @@ readers verify the saved units on both pinned versions. Filled geometry remains 
 
 Compare explicit hatch thickness with authored minima on hatch-filled zones. Native
 readers verify saved units on both pinned versions. Filled geometry remains unverified.
+
+## LINT-874 — Review zone hatch orientation
+
+Compare explicit saved hatch angles with authored orientations using normalized microdegrees. Native readers verify angles on both pinned versions. Filled copper remains unverified.

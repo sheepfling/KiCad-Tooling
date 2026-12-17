@@ -239,6 +239,7 @@ class ProjectConfig(StrictModel):
                 or self.design_lint.pcb_zone_island_area_map is not None
                 or self.design_lint.pcb_zone_clearance_map is not None
                 or self.design_lint.pcb_zone_thickness_map is not None
+                or self.design_lint.pcb_zone_hatch_orientation_map is not None
                 or self.design_lint.pcb_zone_hatch_thickness_map is not None
                 or self.design_lint.pcb_zone_hatch_gap_map is not None
                 or self.design_lint.pcb_zone_thermal_gap_map is not None
@@ -374,6 +375,7 @@ class ProjectTestContract(StrictModel):
                 or self.design_lint.pcb_zone_island_area_map is not None
                 or self.design_lint.pcb_zone_clearance_map is not None
                 or self.design_lint.pcb_zone_thickness_map is not None
+                or self.design_lint.pcb_zone_hatch_orientation_map is not None
                 or self.design_lint.pcb_zone_hatch_thickness_map is not None
                 or self.design_lint.pcb_zone_hatch_gap_map is not None
                 or self.design_lint.pcb_zone_thermal_gap_map is not None

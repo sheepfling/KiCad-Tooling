@@ -15283,6 +15283,44 @@
       "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_clearance_review.py#zone_clearance_candidates"
     },
     {
+      "rule_id": "pcb.zone_hatch_orientation_mismatch",
+      "title": "Zone hatch orientation differs from reviewed setting",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad PCB zone settings and project-authored zone UUID requirements",
+      "predicate": "Compare explicit saved hatch orientation of reviewed hatch-filled zones with authored angles.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Only hatch-filled zones with explicit orientation settings can be evaluated. Filled copper geometry remains unverified."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_zone_hatch_orientation.test_zone_hatch_orientation_boundary",
+        "tests.test_pcb_zone_hatch_orientation_native.test_native_zone_hatch_orientation",
+        "tests.test_design_lint_mcp_parity_pcb_zone_hatch_orientation.test_authored_zone_hatch_orientation_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_zone_hatch_orientation.test_no_authored_requirement_is_quiet",
+        "tests.test_pcb_zone_hatch_orientation_native.test_native_zone_hatch_orientation"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_zone_hatch_orientation.test_missing_hatch_zone_stale_source_and_invalid_requirements"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_ZONE_HATCH_ORIENTATION"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_zone_hatch_orientation_review.py#zone_hatch_orientation_candidates",
+        "kicad_tooling/hwrepo/pcb_zone_hatch_orientation_source.py#configured_zone_hatch_orientations"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_hatch_orientation_review.py#zone_hatch_orientation_candidates"
+    },
+    {
       "rule_id": "pcb.zone_hatch_thickness_below_minimum",
       "title": "Zone hatch thickness below reviewed minimum",
       "status": "active",

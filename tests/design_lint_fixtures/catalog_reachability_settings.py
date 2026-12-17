@@ -33,6 +33,11 @@ from kicad_tooling.hwrepo.pcb_zone_hatch_gap_models import (
     PcbZoneHatchGapRequirement,
 )
 from kicad_tooling.hwrepo.pcb_zone_hatch_gap_review import zone_hatch_gap_candidates
+from kicad_tooling.hwrepo.pcb_zone_hatch_orientation_models import (
+    PcbZoneHatchOrientationMap,
+    PcbZoneHatchOrientationRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_hatch_orientation_review import zone_hatch_orientation_candidates
 from kicad_tooling.hwrepo.pcb_zone_hatch_thickness_models import (
     PcbZoneHatchThicknessMap,
     PcbZoneHatchThicknessRequirement,
@@ -215,6 +220,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 zone_clearance_candidates,
+            ),
+            (
+                "zone-hatch-orientation",
+                "pcb-zone-hatch-orientation/narrow.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_hatch_orientation_map=PcbZoneHatchOrientationMap(
+                        requirements=(
+                            PcbZoneHatchOrientationRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                orientation_udeg=90_000_000,
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_hatch_orientation_candidates,
             ),
             (
                 "zone-hatch-thickness",
