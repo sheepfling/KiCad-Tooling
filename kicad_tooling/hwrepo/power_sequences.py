@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .power_sequence_models import PowerSequenceMap, PowerSequenceStageRequirement
 
 
@@ -75,6 +76,7 @@ def _endpoint_issues(
         issues.append(f"{stage.output.reference} is marked DNP but is required by the map")
 
     pin_numbers = _lookup(observed.component_pin_numbers, stage.output.reference)
+    open_pins = native_open_pins(observed)
     if pin_numbers is None:
         issues.append(f"{stage.output.reference} native pin inventory is unavailable or ambiguous")
     else:
@@ -85,6 +87,9 @@ def _endpoint_issues(
                 issues.append(f"{endpoint.pin} is absent from the native pin inventory")
                 continue
             actual_nets = _pin_nets(observed, endpoint.pin)
+            if endpoint.pin.casefold() in open_pins:
+                issues.append(f"{endpoint.pin} is explicitly unconnected in native evidence")
+                continue
             if actual_nets != (endpoint.net,):
                 assigned = ", ".join(actual_nets) if actual_nets else "unconnected"
                 issues.append(f"{endpoint.pin} is assigned to {assigned}; expected {endpoint.net}")

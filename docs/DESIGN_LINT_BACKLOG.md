@@ -31054,3 +31054,9 @@ connected-net record claims the expected ground assignment.
 
 Authored common, separate and assigned relationships reject explicitly open
 pins that also claim a connected net. Preserve intentional unconnected rules.
+
+## LINT-795 — Reject open mapped sequencing endpoints
+
+Reject explicitly open output, power-good and enable pins even when another
+native record claims the expected net. Exclude contradictory stages from
+observed cycle evidence while preserving the mapped mismatch finding.

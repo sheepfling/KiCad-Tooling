@@ -16637,6 +16637,8 @@
       ],
       "fault_fixtures": [
         "tests.test_power_sequences.test_missing_net_identity_inventory_part_and_dnp_faults_are_reported",
+        "tests.test_power_sequence_open_pins.test_explicitly_open_mapped_endpoint_cannot_satisfy_sequence",
+        "tests.test_power_sequence_open_pins.test_open_mapped_endpoint_cannot_establish_observed_cycle",
         "tests.test_power_sequence_cycles.test_cycle_in_explicit_requirement_is_reported",
         "tests.test_power_sequence_cycles.test_mapped_output_to_enable_cycle_is_detected_with_acyclic_requirement_graph",
         "tests.test_design_lint_mcp_parity_power_paths.test_power_sequence_map_parity",
