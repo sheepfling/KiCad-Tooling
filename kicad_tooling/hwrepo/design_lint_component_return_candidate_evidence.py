@@ -89,7 +89,7 @@ class ComponentReturnPinFindingEvidence:
             if len(pin.assignments) != 1:
                 raise ValueError("Component return evidence requires unambiguous pin assignments")
 
-        if len({pin.assignments[0].casefold() for pin in self.pins}) < 2:
+        if len({pin.assignments[0] for pin in self.pins}) < 2:
             raise ValueError("Component return evidence requires distinct native nets")
 
     @property

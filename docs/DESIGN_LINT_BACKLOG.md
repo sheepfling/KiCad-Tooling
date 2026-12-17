@@ -30876,3 +30876,9 @@ Compare the sum of reviewed disjoint-band RMS current squared times maximum
 ESR against the authored thermal loss allowance. Require matching native
 component identity and pins. Synthetic controls cover equality, excess loss,
 overlapping bands, and incompatible loss models.
+
+## LINT-762 — Preserve exact return net identity
+
+Treat differently capitalized native return net names as distinct when
+reviewing component return splits. Reference matching remains case-insensitive.
+A synthetic control covers the case-only net difference.

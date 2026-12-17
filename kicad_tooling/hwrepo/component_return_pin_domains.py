@@ -54,7 +54,7 @@ def component_return_pin_net_divergences(
     for entries in grouped.values():
         if len(entries) < 2 or any(len(assignments) != 1 for _, _, assignments in entries):
             continue
-        if len({assignments[0].casefold() for _, _, assignments in entries}) < 2:
+        if len({assignments[0] for _, _, assignments in entries}) < 2:
             continue
         entries.sort(key=lambda item: (item[0].casefold(), item[0]))
         reference = entries[0][0].rsplit(".", 1)[0]

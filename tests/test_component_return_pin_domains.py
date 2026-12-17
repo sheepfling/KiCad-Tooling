@@ -188,3 +188,13 @@ def test_mapping_order_is_stable_and_commoning_clears_the_finding() -> None:
     assert repeated.evidence == original.evidence
     assert repeated.fingerprint == original.fingerprint
     assert not any(item.rule_id == RULE_ID for item in repaired.findings)
+
+
+def test_return_net_names_are_case_sensitive_native_identities() -> None:
+    source = component_return_pin_domains().model_copy(
+        update={"nets": {"GND": ("U1.1",), "gnd": ("U1.2",)}}
+    )
+    candidates = component_return_pin_net_divergences(source)
+    assert len(candidates) == 1
+    assert candidates[0].evidence["U1.1"] == ("GND",)
+    assert candidates[0].evidence["U1.2"] == ("gnd",)
