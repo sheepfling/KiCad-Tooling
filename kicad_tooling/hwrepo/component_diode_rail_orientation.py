@@ -71,10 +71,10 @@ def diodes_with_anode_below_cathode_on_named_rails(
             continue
 
         anode_potential = connected_named_net_potential(
-            anode_net, observed.nets[anode_net], functions, open_pins
+            anode_net, observed.nets[anode_net], functions, open_pins, nets_by_pin
         )
         cathode_potential = connected_named_net_potential(
-            cathode_net, observed.nets[cathode_net], functions, open_pins
+            cathode_net, observed.nets[cathode_net], functions, open_pins, nets_by_pin
         )
         if (
             anode_potential is None

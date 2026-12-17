@@ -69,9 +69,14 @@ def validate_named_rail_terminal(
     # BJT/MOSFET projections use normalized role text; diode/capacitor reports
     # retain the native function spelling in their evidence strings.
     open_pins = native_open_pins(observed)
+    native_assignments = netlist_pin_net_assignments(observed)
     current_potentials = (
-        connected_named_net_potential(terminal.net, tuple(pins), raw_functions, open_pins),
-        connected_named_net_potential(terminal.net, tuple(pins), normalized_functions, open_pins),
+        connected_named_net_potential(
+            terminal.net, tuple(pins), raw_functions, open_pins, native_assignments
+        ),
+        connected_named_net_potential(
+            terminal.net, tuple(pins), normalized_functions, open_pins, native_assignments
+        ),
     )
     if terminal.potential not in current_potentials:
         raise ValueError("Terminal potential evidence must match the current native net")

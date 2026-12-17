@@ -74,10 +74,10 @@ def mosfets_with_unusual_drain_source_rail_order(
             continue
 
         drain_potential = connected_named_net_potential(
-            drain_net, observed.nets[drain_net], functions, open_pins
+            drain_net, observed.nets[drain_net], functions, open_pins, nets_by_pin
         )
         source_potential = connected_named_net_potential(
-            source_net, observed.nets[source_net], functions, open_pins
+            source_net, observed.nets[source_net], functions, open_pins, nets_by_pin
         )
         if drain_potential is None or source_potential is None:
             continue

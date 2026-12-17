@@ -77,12 +77,14 @@ def polarized_capacitors_on_reversed_named_rails(
             observed.nets[positive_net],
             functions,
             open_pins,
+            nets_by_pin,
         )
         negative_potential = connected_named_net_potential(
             negative_net,
             observed.nets[negative_net],
             functions,
             open_pins,
+            nets_by_pin,
         )
         if (
             positive_potential is None

@@ -32,3 +32,15 @@ def test_open_peer_cannot_supply_a_named_rail_role() -> None:
     for pin in ("U1.1", "U2.1"):
         observed = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
         assert not polarized_capacitors_on_reversed_named_rails(observed)
+
+
+def test_ambiguous_peer_cannot_supply_a_named_rail_role() -> None:
+    source = netlist(
+        positive_terminal_net="LOCAL_A",
+        negative_terminal_net="LOCAL_B",
+        positive_peer_function="GND",
+        negative_peer_function="VCC",
+    )
+    for pin in ("U1.1", "U2.1"):
+        observed = source.model_copy(update={"nets": {**source.nets, "OTHER": (pin,)}})
+        assert not polarized_capacitors_on_reversed_named_rails(observed)

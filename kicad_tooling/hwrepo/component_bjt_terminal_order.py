@@ -65,10 +65,10 @@ def bjts_with_unusual_collector_emitter_rail_order(
             continue
 
         collector_potential = connected_named_net_potential(
-            collector_net, observed.nets[collector_net], functions, open_pins
+            collector_net, observed.nets[collector_net], functions, open_pins, nets_by_pin
         )
         emitter_potential = connected_named_net_potential(
-            emitter_net, observed.nets[emitter_net], functions, open_pins
+            emitter_net, observed.nets[emitter_net], functions, open_pins, nets_by_pin
         )
         if collector_potential is None or emitter_potential is None:
             continue

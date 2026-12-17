@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from .connector_identity import is_return_function, power_function_key
+from .netlist_pin_assignments import NetlistPinNetAssignmentsByPin
 from .power_rails import explicit_voltage_rail_value
 from .return_nets import is_return_like_net_name
 
@@ -91,10 +92,17 @@ def connected_named_net_potential(
     pins: tuple[str, ...],
     pin_functions: Mapping[str, str],
     open_pins: frozenset[str],
+    assignments: NetlistPinNetAssignmentsByPin,
 ) -> RailPotential | None:
-    """Resolve rail roles using only pins not explicitly open in native evidence."""
+    """Resolve rail roles using only uniquely assigned, non-open native pins."""
     return named_net_potential(
-        net_name, tuple(pin for pin in pins if pin.casefold() not in open_pins), pin_functions
+        net_name,
+        tuple(
+            pin
+            for pin in pins
+            if pin.casefold() not in open_pins and assignments.get(pin.casefold()) == (net_name,)
+        ),
+        pin_functions,
     )
 
 
