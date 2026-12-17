@@ -18,9 +18,9 @@ RESISTOR_REFERENCE_PATTERN = re.compile(r"^R[A-Z]*[0-9]+$", re.IGNORECASE)
 VISIBLE_PULLUP_MIN_OHMS = 1_000.0
 VISIBLE_PULLUP_MAX_OHMS = 100_000.0
 
-_ENGINEERING_VALUE = re.compile(r"^(?P<whole>[0-9]+)(?P<unit>[krm])(?P<fraction>[0-9]+)$")
+_ENGINEERING_VALUE = re.compile(r"^(?P<whole>[0-9]+)(?P<unit>[kKrRmM])(?P<fraction>[0-9]+)$")
 
-_STANDARD_VALUE = re.compile(r"^(?P<amount>[0-9]+(?:\.[0-9]+)?)(?P<unit>[krm]?)$")
+_STANDARD_VALUE = re.compile(r"^(?P<amount>[0-9]+(?:\.[0-9]+)?)(?P<unit>[kKrRmM]?)$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,8 +49,8 @@ def resistance_decimal_ohms(value: str) -> Decimal | None:
     """Parse supported resistance spellings without rounding to binary floats."""
     if len(value) > 128:
         return None
-    compact = value.strip().replace("Ω", "").replace("Ω", "").casefold()
-    compact = re.sub(r"ohms?$", "", compact).replace(" ", "")
+    compact = value.strip().replace("Ω", "").replace("Ω", "")
+    compact = re.sub(r"ohms?$", "", compact, flags=re.IGNORECASE).replace(" ", "")
     engineering = _ENGINEERING_VALUE.fullmatch(compact)
     if engineering is not None:
         amount = Decimal(f"{engineering['whole']}.{engineering['fraction']}")
@@ -64,7 +64,18 @@ def resistance_decimal_ohms(value: str) -> Decimal | None:
     try:
         with localcontext() as context:
             context.prec = 140
-            return amount * {"": 1, "r": 1, "k": 1000, "m": 1000000}[unit]
+            return (
+                amount
+                * {
+                    "": 1,
+                    "r": 1,
+                    "R": 1,
+                    "k": 1000,
+                    "K": 1000,
+                    "m": Decimal("0.001"),
+                    "M": 1000000,
+                }[unit]
+            )
     except DecimalException:
         return None
 

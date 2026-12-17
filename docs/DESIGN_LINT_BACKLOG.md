@@ -31884,3 +31884,11 @@ all-severity coverage. Synthetic receipt mutations exercise these boundaries.
 A bound DRC report must contain well-formed finding types and recognized
 severities in each required inventory. Malformed rows cannot support a
 coverage decision even when the summary count matches.
+
+### LINT-893 — Preserve resistor SI prefix case
+
+The shared native resistor-value parser distinguishes uppercase M (megaohms)
+from lowercase m (milliohms), including embedded decimal notation. K/k and R/r
+remain accepted. Existing lowercase m values are now interpreted as milli;
+projects using lowercase m for mega must correct their source values.
+Synthetic bypass controls exercise the resulting threshold decisions.
