@@ -70,3 +70,20 @@ def test_changed_source_is_rejected(tmp_path: Path) -> None:
     project.write_text(_document(["marker"]), encoding="utf-8")
     with pytest.raises(ValueError, match="source-bound"):
         schematic_erc_exclusion_candidates(tmp_path, CONFIG, hashes)
+
+
+def test_erc_settings_parse_only_source_bound_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / PROJECT
+    project.parent.mkdir(parents=True, exist_ok=True)
+    project.write_text(_document(["example"]), encoding="utf-8")
+
+    def changed_read(path: Path):
+        return b'{"erc":{"erc_exclusions":[]}}', path.stat()
+
+    monkeypatch.setattr(
+        "kicad_tooling.hwrepo.schematic_erc_settings.read_regular_bytes", changed_read
+    )
+    with pytest.raises(ValueError, match="changed during inspection"):
+        schematic_erc_exclusion_candidates(tmp_path, CONFIG, {PROJECT: digest(project)})

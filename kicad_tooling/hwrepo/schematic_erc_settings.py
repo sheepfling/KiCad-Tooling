@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from .contracts import repo_path
-from .evidence import digest
+from .contracts import read_regular_bytes, repo_path
+from .evidence import digest, digest_bytes
 from .project_models import ProjectConfig, ProjectKind
 from .source_state_models import SourceHashInventory
 
@@ -37,7 +37,10 @@ def source_bound_erc_settings(
         return None
     if not path.is_file() or expected is None or digest(path) != expected:
         raise ValueError("ERC settings differ from source-bound project inputs")
-    document = path.read_text(encoding="utf-8")
+    content, _ = read_regular_bytes(path)
+    if digest_bytes(content) != expected:
+        raise ValueError("ERC settings changed during inspection")
+    document = content.decode("utf-8")
     if digest(path) != expected:
         raise ValueError("ERC settings changed during inspection")
     return SourceBoundErcSettings(relative, expected, config.kicad_version, document)
