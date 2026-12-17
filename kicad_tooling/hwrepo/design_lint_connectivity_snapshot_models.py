@@ -77,7 +77,9 @@ class DesignLintConnectivitySnapshot(StrictModel):
                     members.setdefault(state.net, set()).add(pin)
             for pin, state in self.pin_states.items():
                 if state.net is not None and set(state.peers) != members[state.net] - {pin}:
-                    raise ValueError("Complete pin peer evidence must include every native net member")
+                    raise ValueError(
+                        "Complete pin peer evidence must include every native net member"
+                    )
         if set(self.pin_metadata) - set(self.pin_states):
             raise ValueError("Pin metadata must belong to an inventoried connectivity pin")
         if self.pin_metadata_coverage == "UNAVAILABLE" and self.pin_metadata:

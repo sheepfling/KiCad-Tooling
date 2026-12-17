@@ -11,9 +11,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
 def test_cross_project_snapshots_do_not_compare_pin_assignments() -> None:
     baseline = _report(_snapshot(_netlist()))
     snapshot = _snapshot(_netlist(split_return=True))
-    other = type(snapshot).model_validate(
-        snapshot.model_dump() | {"project_id": "other-board"}
-    )
+    other = type(snapshot).model_validate(snapshot.model_dump() | {"project_id": "other-board"})
     current = type(baseline).model_validate(
         baseline.model_dump() | {"project_id": "other-board", "connectivity_snapshot": other}
     )
