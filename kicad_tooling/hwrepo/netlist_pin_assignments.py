@@ -43,6 +43,25 @@ def connected_pin_net_index(observed: NetlistContract) -> NetlistPinNetIndex:
     )
 
 
+def native_two_pin_nets(
+    observed: NetlistContract, reference: str, nets_by_pin: NetlistPinNetIndex
+) -> tuple[str, str] | None:
+    """Return distinct, unambiguous net assignments for a native two-pin inventory.
+
+    Callers supply a connected index to exclude explicitly open pins.
+    """
+    numbers = lookup_unique_casefold(observed.component_pin_numbers, reference)
+    if numbers is None or len(numbers) != 2 or len({n.casefold() for n in numbers}) != 2:
+        return None
+    assigned = [
+        nets_by_pin.get(f"{reference}.{number}".casefold(), frozenset()) for number in numbers
+    ]
+    if any(len(nets) != 1 for nets in assigned):
+        return None
+    first, second = (next(iter(nets)) for nets in assigned)
+    return (first, second) if first != second else None
+
+
 def contradictory_native_pins(observed: NetlistContract) -> frozenset[str]:
     """Return pins reported both assigned and explicitly unconnected."""
     return frozenset(netlist_pin_net_index(observed)) & native_open_pins(observed)

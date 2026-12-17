@@ -5,9 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .capacitor_symbols import is_capacitor_symbol
+from .casefold_mapping_lookup import lookup_unique_casefold
 from .connector_identity import connector_candidate_references, power_function_key
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
+from .netlist_pin_assignments import (
+    connected_pin_net_index,
+    native_open_pins,
+    native_two_pin_nets,
+)
 from .return_nets import is_return_like_net_name
 
 
@@ -37,7 +42,7 @@ def ic_power_rails_without_fitted_capacitors(
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
     open_pins = native_open_pins(observed)
-    pin_nets = netlist_pin_net_index(observed)
+    pin_nets = connected_pin_net_index(observed)
 
     def connected(pin: str) -> bool:
         return pin.casefold() not in open_pins and len(pin_nets.get(pin.casefold(), ())) == 1
@@ -52,14 +57,14 @@ def ic_power_rails_without_fitted_capacitors(
         for reference in mapped_capacitor_references
         if reference.casefold() not in dnp
     )
-    capacitor_nets_by_reference: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            reference = pin.rsplit(".", 1)[0].casefold()
-            if reference in capacitor_references and connected(pin):
-                capacitor_nets_by_reference.setdefault(reference, set()).add(net)
     fitted_capacitor_nets: set[str] = set()
-    for assigned_nets in capacitor_nets_by_reference.values():
+    for reference in capacitor_references:
+        if lookup_unique_casefold(observed.components, reference) is None:
+            continue
+        endpoints = native_two_pin_nets(observed, reference, pin_nets)
+        if endpoints is None:
+            continue
+        assigned_nets = set(endpoints)
         return_nets = {
             net
             for net in assigned_nets

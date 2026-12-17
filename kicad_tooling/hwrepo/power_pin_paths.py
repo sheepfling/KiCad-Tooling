@@ -8,12 +8,13 @@ from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Literal, TypeVar
+from typing import Literal
 
 from .capacitor_symbols import is_capacitor_symbol
+from .casefold_mapping_lookup import lookup_unique_casefold
 from .connector_identity import connector_candidate_references, power_function_key
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import native_open_pins, native_two_pin_nets
 from .resistor_paths import (
     resistance_ohms,
 )
@@ -47,7 +48,6 @@ _BRIDGED_JUMPER_TOPOLOGIES: Mapping[str, tuple[Mapping[str, str], tuple[tuple[st
     )
 )
 _SUPPORTED_DIRECTIONAL_PATH_SYMBOLS = frozenset({"device:d", "device:d_schottky"})
-_Value = TypeVar("_Value")
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,36 +61,12 @@ class PowerInputSourcePathGap:
     review_basis: Literal["decoupled_input", "exact_vref_supply_label"]
 
 
-def _casefold_lookup(mapping: Mapping[str, _Value], key: str) -> _Value | None:
-    matches = [
-        value for candidate, value in mapping.items() if candidate.casefold() == key.casefold()
-    ]
-    return matches[0] if len(matches) == 1 else None
-
-
 def _is_return_net(observed: NetlistContract, net: str, open_pins: frozenset[str]) -> bool:
     return is_return_like_net_name(net) or any(
         is_return_like_net_name(observed.pin_functions.get(pin, ""))
         for pin in observed.nets.get(net, ())
         if pin.casefold() not in open_pins
     )
-
-
-def _native_two_pin_nets(
-    observed: NetlistContract,
-    reference: str,
-    nets_by_pin: Mapping[str, AbstractSet[str]],
-) -> tuple[str, str] | None:
-    numbers: tuple[str, ...] | None = _casefold_lookup(observed.component_pin_numbers, reference)
-    if not isinstance(numbers, tuple) or len(numbers) != 2 or len(set(numbers)) != 2:
-        return None
-    assigned = [nets_by_pin.get(f"{reference}.{number}".casefold(), set()) for number in numbers]
-    if any(len(item) != 1 for item in assigned):
-        return None
-    first, second = (next(iter(item)) for item in assigned)
-    if first == second:
-        return None
-    return first, second
 
 
 def _fitted_capacitors_to_return(
@@ -103,9 +79,9 @@ def _fitted_capacitors_to_return(
     for reference, symbol in observed.component_symbols.items():
         if reference.casefold() in dnp or not is_capacitor_symbol(symbol):
             continue
-        if _casefold_lookup(observed.components, reference) is None:
+        if lookup_unique_casefold(observed.components, reference) is None:
             continue
-        endpoints = _native_two_pin_nets(observed, reference, nets_by_pin)
+        endpoints = native_two_pin_nets(observed, reference, nets_by_pin)
         if endpoints is None:
             continue
         return_nets = {net for net in endpoints if _is_return_net(observed, net, open_pins)}
@@ -125,14 +101,14 @@ def _supported_path_edges(
     for reference, symbol in observed.component_symbols.items():
         if reference.casefold() in dnp:
             continue
-        component = _casefold_lookup(observed.components, reference)
+        component = lookup_unique_casefold(observed.components, reference)
         if component is None:
             continue
         symbol_key = symbol.casefold()
         jumper_topology = _BRIDGED_JUMPER_TOPOLOGIES.get(symbol_key)
         if jumper_topology is not None:
             expected_roles, bridged_pin_groups = jumper_topology
-            pin_numbers: tuple[str, ...] | None = _casefold_lookup(
+            pin_numbers: tuple[str, ...] | None = lookup_unique_casefold(
                 observed.component_pin_numbers, reference
             )
             if (
@@ -144,7 +120,7 @@ def _supported_path_edges(
             nets_by_pin_number: dict[str, str] = {}
             for number in pin_numbers:
                 pin = f"{reference}.{number}"
-                function: str | None = _casefold_lookup(observed.pin_functions, pin)
+                function: str | None = lookup_unique_casefold(observed.pin_functions, pin)
                 function_key = function.strip().casefold() if isinstance(function, str) else ""
                 number_key = number.casefold()
                 if expected_roles.get(number_key) != function_key:
@@ -164,7 +140,7 @@ def _supported_path_edges(
                             adjacent.setdefault(second, set()).add(first)
             continue
         if symbol_key in _SUPPORTED_DIRECTIONAL_PATH_SYMBOLS:
-            pin_numbers: tuple[str, ...] | None = _casefold_lookup(
+            pin_numbers: tuple[str, ...] | None = lookup_unique_casefold(
                 observed.component_pin_numbers, reference
             )
             if (
@@ -176,7 +152,7 @@ def _supported_path_edges(
             nets_by_role: dict[str, set[str]] = {"a": set(), "k": set()}
             for number in pin_numbers:
                 pin = f"{reference}.{number}"
-                function: str | None = _casefold_lookup(observed.pin_functions, pin)
+                function: str | None = lookup_unique_casefold(observed.pin_functions, pin)
                 function_key = function.strip().casefold() if isinstance(function, str) else ""
                 if function_key not in nets_by_role:
                     break
@@ -202,7 +178,7 @@ def _supported_path_edges(
             _INDUCTOR_SYMBOL.fullmatch(symbol) or symbol.casefold() in _SUPPORTED_FIXED_PATH_SYMBOLS
         ):
             continue
-        endpoints = _native_two_pin_nets(observed, reference, nets_by_pin)
+        endpoints = native_two_pin_nets(observed, reference, nets_by_pin)
         if endpoints is None:
             continue
         first, second = endpoints

@@ -17349,7 +17349,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each unique assigned net recognized as a positive supply by power_function_key or an attached native power_in pin function, report fitted non-connector power_in pins when no fitted recognized capacitor-symbol component connects this net to a distinct net with a recognized return-like name or attached pin function. A project may classify an exact custom capacitor for this rule only through component_role_map entries that match PART_ID, native symbol, footprint, and complete two-pin passive inventory.",
+      "predicate": "For each unique assigned net recognized as a positive supply by power_function_key or an attached native power_in pin function, report fitted non-connector power_in pins when no fitted recognized capacitor-symbol component with exactly two inventoried, unambiguously assigned, non-open terminals connects this net to a distinct net with a recognized return-like name or attached pin function. A project may classify an exact custom capacitor for this rule only through component_role_map entries that match PART_ID, native symbol, footprint, and complete two-pin passive inventory.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -17359,6 +17359,8 @@
         "Unrecognized capacitor symbol IDs and custom return labels without a recognized return pin function may create extra review prompts; off-board or internal decoupling may do the same. A custom capacitor counts only when the project's exact role map matches its PART_ID, symbol, footprint, and complete two-pin passive inventory; stale entries block lint, and the role is used only by this decoupling-presence hint. Custom/unrecognized rail names without a recognized power_in function can evade the rule. Explicitly DNP ICs are excluded, and DNP capacitors do not satisfy the presence check. Numeric J/P/X/CN references, standard Connector libraries, and exact project-reviewed connector references are excluded; other unreviewed component identities may be treated as IC candidates."
       ],
       "fault_fixtures": [
+        "tests.test_power_decoupling_native_inventory.test_incomplete_or_non_two_pin_inventory_cannot_clear_review",
+        "tests.test_power_decoupling_native_inventory.test_ambiguous_capacitor_assignment_cannot_clear_review",
         "tests.test_design_lint_decoupling.test_ic_power_rail_without_fitted_capacitor_needs_review",
         "tests.test_design_lint_decoupling.test_ic_power_decoupling_enforces_capacitor_and_scope_boundaries",
         "tests.test_design_lint_decoupling.test_custom_decoupling_capacitor_requires_exact_project_role",
@@ -17367,6 +17369,7 @@
         "tests.test_ic_rail_capacitor_native_fixture_lane.test_missing_capacitor_and_controls_export_repeatably"
       ],
       "valid_control_fixtures": [
+        "tests.test_power_decoupling_native_inventory.test_two_pin_inventory_and_distinct_nets_clear_review",
         "tests.test_design_lint_decoupling.test_fitted_capacitor_to_return_controls_review",
         "tests.test_design_lint_decoupling.test_custom_decoupling_capacitor_requires_exact_project_role",
         "tests.test_design_lint_decoupling.test_ic_power_decoupling_review_supports_rule_policy_and_exact_ignore",
@@ -17376,6 +17379,7 @@
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
+        "tests.test_power_decoupling_native_inventory.test_inventory_order_and_reference_case_do_not_change_result",
         "tests.test_design_lint_decoupling.test_ic_decoupling_prompt_is_order_stable_and_fitted_capacitor_clears_it",
         "tests.test_design_lint_decoupling.test_custom_decoupling_capacitor_suppression_is_input_order_stable"
       ],
@@ -17383,6 +17387,7 @@
         "KICAD_RUN_NATIVE_IC_RAIL_CAPACITOR_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/netlist_pin_assignments.py#native_two_pin_nets",
         "kicad_tooling/hwrepo/power_decoupling.py#ic_power_rails_without_fitted_capacitors",
         "kicad_tooling/hwrepo/component_roles.py#resolve_component_role_map",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
