@@ -237,7 +237,7 @@ def pcb_return_path_checks(
                 detail=(
                     "Return connectivity requires source-matched native evidence."
                     if not evidence_valid
-                    else "Stacked pad identities cannot establish one physical copper path: "
+                    else "Missing or multiple physical pad centers cannot establish one copper path: "
                     + ", ".join(ambiguous)
                     + "."
                     if ambiguous

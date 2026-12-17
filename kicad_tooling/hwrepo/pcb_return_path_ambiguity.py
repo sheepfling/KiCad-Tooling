@@ -14,8 +14,8 @@ def ambiguous_return_components(
     """Find stacked pad identities in the endpoint copper components.
 
     Native evidence combines same-number physical pads into one logical pad.
-    Distinct centers may belong to disconnected copper, so the merged identity
-    cannot establish a continuous path through that pad.
+    Distinct centers may belong to disconnected copper, and legacy snapshots
+    may omit centers. Neither establishes a continuous physical path.
     """
     roots = {copper.find(pad) for pad in endpoints if copper.find(pad)}
     return tuple(
@@ -23,7 +23,7 @@ def ambiguous_return_components(
             (
                 pad.pad
                 for pad in snapshot.pads
-                if len(pad.positions_nm) > 1 and copper.find(pad.pad) in roots
+                if len(pad.positions_nm) != 1 and copper.find(pad.pad) in roots
             ),
             key=str.casefold,
         )

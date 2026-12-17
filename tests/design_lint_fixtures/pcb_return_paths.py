@@ -60,7 +60,7 @@ def pad(
     connected_vias: tuple[str, ...] = (),
     footprint: str = FOOTPRINT,
     dnp: bool = False,
-    positions_nm: tuple[tuple[int, int], ...] = (),
+    positions_nm: tuple[tuple[int, int], ...] = ((0, 0),),
 ) -> PcbPadConnectivityObservation:
     return PcbPadConnectivityObservation(
         pad=reference,

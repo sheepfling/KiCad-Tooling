@@ -32261,3 +32261,8 @@ detached from the reviewed endpoint copper. Synthetic controls cover the fault.
 Logical pad aggregation cannot establish physical continuity through distinct
 pad centers. Return connectivity, isolation and bond inventory remain NOT_RUN
 when their observed copper components include a stacked pad.
+
+### LINT-960 — Reject missing physical return centers
+
+Legacy snapshots without physical pad centers cannot certify a return path,
+isolation or bond inventory. Synthetic legacy and single-center controls pass.

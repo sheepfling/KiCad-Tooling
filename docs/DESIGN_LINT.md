@@ -3331,8 +3331,9 @@ missing contract is a coverage gap; this tooling does not infer common grounds
 from connector names or similar pin functions.
 
 A logical pad with multiple physical centers can merge disconnected copper
-in the native inventory. Return connectivity touching such a pad remains
-NOT_RUN until individual physical pad connectivity can be established.
+in the native inventory. Legacy evidence can also omit physical centers.
+Return connectivity touching either case remains NOT_RUN until individual
+physical pad connectivity can be established.
 The same limitation applies to isolation and bond inventory.
 
 This check proves connectivity only in KiCad's current board model. It does

@@ -92,7 +92,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
         "for name in ('J1.7', 'J2.7'):\n"
         "    rows.append({'pad': name, 'net': '0V_PWM', 'footprint': 'Synthetic:DB9', "
         "'dnp': False, 'connected_pads': group or [name], 'connected_zones': [], "
-        "'connected_islands': []})\n"
+        "'connected_islands': [], 'positions_nm': [[0, 0]]})\n"
         "data = {'schema_version': '2', 'board_sha256': hashlib.sha256(board.read_bytes()).hexdigest(), "
         f"'kicad_version': {config.kicad_version!r}, "
         "'zones_refilled': True, 'pads': rows, 'net_ties': [], 'zones': []}\n"

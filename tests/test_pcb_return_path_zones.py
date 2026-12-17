@@ -259,3 +259,13 @@ def test_stacked_pad_cannot_certify_physical_return_connectivity() -> None:
         checks_for(requirement, unstacked)["pcb-return-paths/pwm-return/connectivity"].status
         == "PASS"
     )
+
+
+def test_legacy_missing_pad_centers_cannot_certify_return_path() -> None:
+    requirement = PcbReturnPathsAnalysis(basis="Synthetic legacy return", domains=(domain(),))
+    group = ("J1.7", "J2.7")
+    evidence = snapshot(tuple(pad(item, connected=group, positions_nm=()) for item in group))
+    result = checks_for(requirement, evidence)
+    check = result["pcb-return-paths/pwm-return/connectivity"]
+    assert check.status == "NOT_RUN"
+    assert "J1.7" in check.detail and "J2.7" in check.detail
