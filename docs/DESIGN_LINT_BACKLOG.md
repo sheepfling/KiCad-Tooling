@@ -31443,3 +31443,10 @@ connected overlap finding.
 Repeated-signal divergence and unassigned reviews exclude explicitly open
 native pins from connected assignments. Retained evidence uses the same index.
 Synthetic controls distinguish open members from genuinely split assignments.
+
+## LINT-854 — Review the thermal relief spoke floor
+
+Compare a project-authored minimum resolved-spoke count with the source-bound
+KiCad board-wide setting. Synthetic native trials cover clipped spokes, the
+boundary, zero, and the absent-setting default on KiCad 10.0.0 and 10.0.5.
+Actual connection capacity and custom-rule exceptions remain outside this check.

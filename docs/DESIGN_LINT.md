@@ -10725,3 +10725,16 @@ must match before that comparison is made.
 A possible bounded bypass chain containing an unparseable resistor value
 leaves the screen not run unless a known bypass already fails it.
 A required electrical analysis cannot pass with a not-run check.
+
+### Board-wide thermal relief spoke minimum
+
+`pcb.thermal_spoke_minimum_underconfigured` compares an optional
+`pcb_thermal_spoke_minimum_map` with the source-bound KiCad project setting
+`board.design_settings.rules.min_resolved_spokes`. Supply a reviewed `basis`
+and an integer `minimum_resolved_spokes` from 1 to 4. The default mode is
+`review`; normal project rule overrides and fingerprint ignores apply.
+
+For KiCad 10.0.0 and 10.0.5 the audited absent-setting default is two.
+A lower effective count produces a finding. The native fixture refills zones
+and exercises a clipped thermal connection and an exact boundary. This
+setting check does not establish actual spoke geometry or current capacity.

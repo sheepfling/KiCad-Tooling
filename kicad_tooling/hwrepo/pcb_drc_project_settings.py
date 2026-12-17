@@ -130,6 +130,7 @@ class _PcbDesignSettingsRules(BaseModel):
     min_via_diameter: int | float | None = None
     min_via_annular_width: int | float | None = None
     min_copper_edge_clearance: int | float | None = None
+    min_resolved_spokes: int | None = None
     min_text_height: int | float | None = None
     min_text_thickness: int | float | None = None
 
@@ -265,6 +266,19 @@ def configured_minimum_copper_edge_clearance_nm(document: str) -> int | None:
     return _configured_minimum_measure_nm(
         document, "min_copper_edge_clearance", "KiCad minimum copper-to-edge clearance"
     )
+
+
+def configured_minimum_resolved_spokes(document: str) -> int | None:
+    """Read the explicit board-wide thermal relief spoke count."""
+    settings = parse_model_text(document, _PcbProjectSettings)
+    if settings.board is None or settings.board.design_settings is None:
+        return None
+    rules = settings.board.design_settings.rules
+    if rules is None or rules.min_resolved_spokes is None:
+        return None
+    if not 0 <= rules.min_resolved_spokes <= 99:
+        raise ValueError("KiCad minimum resolved spokes must be between 0 and 99")
+    return rules.min_resolved_spokes
 
 
 def configured_minimum_text_height_nm(document: str) -> int | None:

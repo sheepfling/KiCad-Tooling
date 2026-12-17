@@ -38,6 +38,7 @@ from .pcb_silkscreen_text_height_minimum_models import PcbSilkscreenTextHeightMi
 from .pcb_silkscreen_text_thickness_minimum_models import PcbSilkscreenTextThicknessMinimumMap
 from .pcb_solder_mask_web_minimum_models import PcbSolderMaskWebMinimumMap
 from .pcb_switching_loop_models import PcbSwitchingLoopMap
+from .pcb_thermal_spoke_minimum_models import PcbThermalSpokeMinimumMap
 from .pcb_thermal_via_map_consistency import validate_thermal_via_map_consistency
 from .pcb_thermal_via_models import PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceMap
@@ -83,6 +84,7 @@ class DesignLintPolicy(StrictModel):
     connector_stateful_contact_map: ConnectorStatefulContactMap | None = None
     pcb_decoupling_map: PcbDecouplingMap | None = None
     pcb_protection_path_map: PcbProtectionPathMap | None = None
+    pcb_thermal_spoke_minimum_map: PcbThermalSpokeMinimumMap | None = None
     pcb_track_width_map: PcbTrackWidthMap | None = None
     pcb_track_width_minimum_map: PcbTrackWidthMinimumMap | None = None
     pcb_clearance_minimum_map: PcbClearanceMinimumMap | None = None

@@ -756,3 +756,6 @@ python scripts/ci.py --project-root "$KICAD_TEMPLATE_ROOT"
 
 See [configuration](../docs/CONFIGURATION.md) for layout adapters and
 [packaging](../docs/PACKAGING.md) for version and distribution checks.
+
+The [thermal-spoke minimum fixtures](fixtures/design_lint/pcb-thermal-spoke-minimum/README.md)
+exercise native zone refill and board-wide spoke-count settings.

@@ -91,6 +91,7 @@ from .pcb_silkscreen_text_thickness_minimum_review import (
     silkscreen_text_thickness_minimum_candidates,
 )
 from .pcb_solder_mask_web_minimum_review import solder_mask_web_minimum_candidates
+from .pcb_thermal_spoke_minimum_review import thermal_spoke_minimum_candidates
 from .pcb_track_width_minimum_review import track_width_minimum_candidates
 from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from .pcb_via_diameter_review import via_diameter_minimum_candidates
@@ -200,6 +201,7 @@ def inspect_design_lint_request(
             *custom_drc_conflicting_severity_candidates(root, config, coach.source_hashes),
         )
         pcb_native_drc_candidates = (
+            *thermal_spoke_minimum_candidates(root, config, policy, coach.source_hashes),
             *clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_edge_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
