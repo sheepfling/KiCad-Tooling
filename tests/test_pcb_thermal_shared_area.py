@@ -214,3 +214,18 @@ def test_thermal_map_rejects_conflicting_shared_pad_nets() -> None:
     )
     with pytest.raises(ValidationError, match="component footprint"):
         PcbThermalViaMap(basis="Synthetic map", requirements=(first, other))
+
+
+@pytest.mark.parametrize("pad", ["U1", "U1.1.2"])
+def test_thermal_map_requires_exact_component_pad_identities(pad: str) -> None:
+    data = requirement().model_dump()
+    with pytest.raises(ValidationError, match="exact component reference"):
+        type(requirement()).model_validate({**data, "pad": pad})
+    with pytest.raises(ValidationError, match="unique peers"):
+        type(requirement()).model_validate(
+            {
+                **data,
+                "required_direct_plane_layers": ("B.Cu",),
+                "shared_plane_pads": (pad,),
+            }
+        )

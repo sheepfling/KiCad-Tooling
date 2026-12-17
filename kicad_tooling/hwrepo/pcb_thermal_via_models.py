@@ -64,7 +64,9 @@ class PcbThermalViaRequirement(StrictModel):
             raise ValueError("Common thermal plane islands require mapped peer pads")
         if self.minimum_radius_um is not None and self.minimum_radius_um > self.radius_um:
             raise ValueError("Thermal-via minimum radius cannot exceed the outer radius")
-        if not self.pad.casefold().startswith(f"{self.reference}.".casefold()):
+        if self.pad.count(".") != 1 or not self.pad.casefold().startswith(
+            f"{self.reference}.".casefold()
+        ):
             raise ValueError("Thermal-via target pad must belong to its exact component reference")
         if (
             self.minimum_direct_plane_area_um2 is not None
@@ -77,6 +79,7 @@ class PcbThermalViaRequirement(StrictModel):
                 self.required_direct_plane_layers is None
                 or len(peers) != len(self.shared_plane_pads)
                 or self.pad.casefold() in peers
+                or any(pad.count(".") != 1 for pad in self.shared_plane_pads)
             ):
                 raise ValueError(
                     "Thermal-via shared plane pads require unique peers and direct plane layers"
