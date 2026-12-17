@@ -31367,3 +31367,9 @@ and resistor terminals. Synthetic controls cover each of the six terminals.
 Required connected regulator and passive pins cannot be satisfied by a native
 assignment also reported explicitly open. Authored unconnected pins retain
 their existing semantics. Synthetic controls cover both component roles.
+
+## LINT-841 — Validate crystal network terminal connectivity
+
+Native assignments explicitly reported open invalidate mapped crystal-network
+coverage. Synthetic controls cover oscillator, resonator and load-capacitor
+terminals independently.

@@ -16,7 +16,7 @@ from .crystal_network_models import (
     CrystalNetworkRequirement,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_inventory_contains
+from .netlist_pin_assignments import native_open_pins, netlist_pin_inventory_contains
 
 
 def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
@@ -122,7 +122,10 @@ def _entry(
     node_nets = {pin: _pin_nets(observed, pin) for pin in pins}
     extra_capacitors: tuple[str, ...] = ()
     extra_capacitor_pin_nets: dict[str, tuple[str, ...]] = {}
+    open_pins = native_open_pins(observed)
     for pin in pins:
+        if pin.casefold() in open_pins:
+            issues.append(f"Mapped pin {pin} is explicitly unconnected in native evidence")
         in_inventory = netlist_pin_inventory_contains(observed, pin)
         if in_inventory is None:
             issues.append(f"Native pin inventory is unavailable for {pin}")

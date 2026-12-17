@@ -169,6 +169,18 @@ def report(
     return evaluate("synthetic-crystal", coach, policy)
 
 
+@pytest.mark.design_lint_rule(rule_id="oscillator.crystal_load_network_mismatch")
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2", "Y1.1", "Y1.2", "C1.1", "C1.2", "C2.1", "C2.2"))
+def test_open_mapped_crystal_terminal_invalidates_coverage(pin: str) -> None:
+    source = crystal_netlist()
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    result = report(contradictory, crystal_map())
+    entry = result.crystal_network_coverage.entries[0]
+    assert entry.status == "INCOMPLETE"
+    assert any(f"Mapped pin {pin} is explicitly unconnected" in issue for issue in entry.issues)
+    assert report(source, crystal_map()).crystal_network_coverage.entries[0].status == "COMPLETE"
+
+
 def test_exact_network_and_inclusive_target_boundaries_pass() -> None:
     with localcontext() as context:
         context.prec = 3
