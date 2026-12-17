@@ -65,20 +65,20 @@ def _enable_rule(root, rule_id=RULE_ID):
     write_model(path, contract.model_copy(update={"design_lint": policy}))
 
 
-def _set_policy(root, *, mode=None, fingerprint=None):
-    _enable_rule(root)
+def _set_policy(root, *, rule_id=RULE_ID, mode=None, fingerprint=None):
+    _enable_rule(root, rule_id)
     path = root / "examples/projects/controller/tests/contract.json"
     contract = read_model(path, ProjectTestContract)
     policy = contract.design_lint
     assert policy is not None
     if mode is not None:
         override = DesignLintRuleOverride(
-            rule_id=RULE_ID, mode=mode, reason="Synthetic gate policy"
+            rule_id=rule_id, mode=mode, reason="Synthetic gate policy"
         )
         policy = policy.model_copy(update={"rules": (*policy.rules, override)})
     if fingerprint is not None:
         ignore = DesignLintIgnore(
-            rule_id=RULE_ID, fingerprint=fingerprint, reason="Synthetic review"
+            rule_id=rule_id, fingerprint=fingerprint, reason="Synthetic review"
         )
         policy = policy.model_copy(update={"ignores": (*policy.ignores, ignore)})
     write_model(path, contract.model_copy(update={"design_lint": policy}))
