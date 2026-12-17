@@ -82,6 +82,27 @@ def project_pcb_track_width_evidence(
                 if entry.current_screen is not None
                 else {}
             ),
+            **(
+                {
+                    "cross_section_basis": (entry.cross_section_screen.basis,),
+                    "cross_section_conditions": (entry.cross_section_screen.conditions,),
+                    "maximum_expected_current_a": (
+                        str(entry.cross_section_screen.maximum_expected_current_a),
+                    ),
+                    "minimum_finished_copper_thickness_um": (
+                        str(entry.cross_section_screen.minimum_finished_copper_thickness_um),
+                    ),
+                    "maximum_current_density_a_per_mm2": (
+                        str(entry.cross_section_screen.maximum_current_density_a_per_mm2),
+                    ),
+                    "cross_section_required_width_um": (
+                        str(entry.cross_section_screen.required_finished_width_um),
+                    ),
+                    "authored_minimum_track_width_um": (str(entry.authored_minimum_width_um),),
+                }
+                if entry.cross_section_screen is not None
+                else {}
+            ),
             "measured_tracks": measured_tracks,
             "below_minimum_track_uuids": tuple(item.track_uuid for item in below),
             **(

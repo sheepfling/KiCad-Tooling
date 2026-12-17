@@ -98,8 +98,9 @@ def pcb_track_width_entries(
                 net=requirement.net,
                 minimum_width_um=requirement.effective_minimum_width_um,
                 current_screen=requirement.current_screen,
+                cross_section_screen=requirement.cross_section_screen,
                 authored_minimum_width_um=requirement.minimum_width_um
-                if requirement.current_screen
+                if requirement.current_screen or requirement.cross_section_screen
                 else None,
                 maximum_width_loss_nm=requirement.maximum_width_loss_nm,
                 width_loss_basis=requirement.width_loss_basis,

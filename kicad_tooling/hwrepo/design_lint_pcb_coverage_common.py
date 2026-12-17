@@ -52,6 +52,8 @@ def map_sha256(requirements: BaseModel) -> str:
                 index: {
                     name
                     for name in (
+                        "current_screen",
+                        "cross_section_screen",
                         "maximum_width_loss_nm",
                         "width_loss_basis",
                         "copper_layers",

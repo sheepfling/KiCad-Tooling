@@ -17,6 +17,7 @@ from .model_primitives import (
     StrictModel,
 )
 from .pcb_copper_stack_models import is_canonical_copper_layer
+from .pcb_track_cross_section import PcbTrackCrossSectionScreen
 from .pcb_track_current_screen import PcbTrackCurrentScreen
 
 
@@ -28,6 +29,7 @@ class PcbTrackWidthRequirement(StrictModel):
     net: NetName
     minimum_width_um: PositiveCount
     current_screen: PcbTrackCurrentScreen | None = None
+    cross_section_screen: PcbTrackCrossSectionScreen | None = None
     maximum_width_loss_nm: NonNegativeCount | None = None
     width_loss_basis: NonEmptyText | None = None
     copper_layers: Annotated[tuple[NonEmptyText, ...], Field(min_length=1)] | None = None
@@ -42,11 +44,18 @@ class PcbTrackWidthRequirement(StrictModel):
         return max(
             self.minimum_width_um,
             self.current_screen.required_width_um if self.current_screen else 0,
+            self.cross_section_screen.required_finished_width_um
+            if self.cross_section_screen
+            else 0,
         )
 
     @model_validator(mode="after")
     def reviewed_width_loss(self) -> PcbTrackWidthRequirement:
-        if self.net == "*" and self.current_screen is not None:
+        if self.current_screen is not None and self.cross_section_screen is not None:
+            raise ValueError("Choose one current-width model per requirement")
+        if self.net == "*" and (
+            self.current_screen is not None or self.cross_section_screen is not None
+        ):
             raise ValueError("Current screening requires an exact net")
         if (self.maximum_width_loss_nm is None) != (self.width_loss_basis is None):
             raise ValueError("Track width loss requires both a bound and a reviewed basis")
@@ -167,6 +176,7 @@ class PcbTrackWidthMeasurement(StrictModel):
 class PcbTrackWidthCoverageEntry(StrictModel):
     id: Identifier
     current_screen: PcbTrackCurrentScreen | None = None
+    cross_section_screen: PcbTrackCrossSectionScreen | None = None
     authored_minimum_width_um: PositiveCount | None = None
     status: Literal["COMPLETE", "INCOMPLETE"]
     basis: NonEmptyText
@@ -184,15 +194,17 @@ class PcbTrackWidthCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def coverage_has_measurements_or_issue(self) -> PcbTrackWidthCoverageEntry:
-        if (self.current_screen is None) != (self.authored_minimum_width_um is None):
+        has_screen = self.current_screen is not None or self.cross_section_screen is not None
+        if self.current_screen is not None and self.cross_section_screen is not None:
+            raise ValueError("Choose one current-width model per requirement")
+        if has_screen != (self.authored_minimum_width_um is not None):
             raise ValueError("Current-screen coverage requires the authored width floor")
-        if (
-            self.current_screen is not None
-            and self.authored_minimum_width_um is not None
-            and (
-                self.minimum_width_um
-                != max(self.authored_minimum_width_um, self.current_screen.required_width_um)
-            )
+        if self.authored_minimum_width_um is not None and self.minimum_width_um != max(
+            self.authored_minimum_width_um,
+            self.current_screen.required_width_um if self.current_screen else 0,
+            self.cross_section_screen.required_finished_width_um
+            if self.cross_section_screen
+            else 0,
         ):
             raise ValueError("Current-screen coverage must retain the effective width floor")
         if self.status == "COMPLETE" and not self.tracks:

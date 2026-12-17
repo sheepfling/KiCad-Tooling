@@ -68,6 +68,7 @@ def track_width_entries_match(
             entry.basis,
             entry.minimum_width_um,
             entry.current_screen,
+            entry.cross_section_screen,
             entry.authored_minimum_width_um,
             entry.maximum_width_loss_nm,
             entry.width_loss_basis,
@@ -83,7 +84,10 @@ def track_width_entries_match(
             requirement.basis,
             requirement.effective_minimum_width_um,
             requirement.current_screen,
-            requirement.minimum_width_um if requirement.current_screen else None,
+            requirement.cross_section_screen,
+            requirement.minimum_width_um
+            if requirement.current_screen or requirement.cross_section_screen
+            else None,
             requirement.maximum_width_loss_nm,
             requirement.width_loss_basis,
             requirement.copper_layers,

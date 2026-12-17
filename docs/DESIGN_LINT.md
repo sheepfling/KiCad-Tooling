@@ -5214,6 +5214,26 @@ The tool does not derive ampacity or validate the table. It does not account
 for parallel paths, vias or planes. Findings retain the table and selected
 floor as source evidence.
 
+Alternatively, an exact-net requirement can specify a `cross_section_screen`
+instead of `current_screen`. This synthetic example uses a reviewed uniform
+DC current-density limit and minimum finished copper thickness.
+
+```json
+{
+  "basis": "Synthetic reviewed current-density limit",
+  "conditions": "Synthetic steady-state outer copper",
+  "maximum_expected_current_a": 1.0,
+  "minimum_finished_copper_thickness_um": 35,
+  "maximum_current_density_a_per_mm2": 100.0
+}
+```
+
+The required finished width is current divided by density and thickness,
+rounded upward to whole micrometers. The fabrication width floor and optional
+width loss still apply. This calculation does not predict temperature rise,
+current crowding, transient behavior, or via and plane capacity. The project
+must establish the density limit and thickness for the stated conditions.
+
 An optional `copper_layers` list limits the screen to canonical layer names
 such as `F.Cu` and `In1.Cu`. Each requested layer must contain a matching
 track for coverage to be complete. A missing layer may be intentional or use

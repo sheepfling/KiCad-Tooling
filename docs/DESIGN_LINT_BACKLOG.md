@@ -32312,3 +32312,11 @@ Implemented an optional exact-net current-to-width table for the existing
 track-width screen. Inclusive bands select a project-authored minimum while
 retaining the fabrication floor and source evidence. This is a width screen;
 the project remains responsible for the current and thermal calculation.
+
+### LINT-968 — Screen reviewed copper current density
+
+An alternative exact-net width screen derives a finished-width floor from
+authored current, minimum finished copper thickness and a reviewed uniform DC
+current-density limit. It rounds upward and retains the assumptions. Synthetic
+controls cover the boundary and stale contracts. Thermal adequacy remains a
+project responsibility.
