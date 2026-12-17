@@ -190,6 +190,10 @@ class RcFilterRequirement(StrictModel):
 
     @model_validator(mode="after")
     def complete_first_order_map(self) -> RcFilterRequirement:
+        if self.terminations is not None and (
+            self.resistor_tolerance_percent is None or self.capacitor_tolerance_percent is None
+        ):
+            raise ValueError("Loaded RC corner requires component tolerance bounds")
         if self.passband is not None and (
             self.terminations is None
             or self.resistor_tolerance_percent is None

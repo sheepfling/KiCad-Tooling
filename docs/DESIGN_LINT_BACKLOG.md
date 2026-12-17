@@ -31773,3 +31773,9 @@ The optional loaded DC gain window requires reviewed component tolerances.
 Without them, the previous calculation used nominal series resistance for
 both bounds. The capacitor tolerance is included in the existing paired
 component tolerance contract and does not affect the ideal DC gain.
+
+### Loaded RC corner tolerance coverage
+
+Loaded corner calculations require both component tolerance bounds and their
+basis. Missing bounds previously produced nominal-only results labeled as a
+range. The unloaded nominal corner remains available without tolerances.
