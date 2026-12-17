@@ -31678,3 +31678,6 @@ The parser preserves the separate diagnostic for conflicting diameters.
 
 IPC-D-356 parsing now rejects nonblank data after the terminator, including
 a second terminator. Trailing blank lines remain supported.
+
+Conflicting IPC-D-356 code and units headers are rejected before coordinate
+interpretation. Repeated identical headers remain supported.

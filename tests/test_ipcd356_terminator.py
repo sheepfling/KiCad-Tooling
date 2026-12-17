@@ -21,3 +21,10 @@ def test_blank_lines_after_terminator_are_allowed() -> None:
     assert parse_ipcd356_bytes(FIXTURE.read_bytes() + b"\n") == parse_ipcd356_bytes(
         FIXTURE.read_bytes()
     )
+
+
+@pytest.mark.parametrize("header", [b"P  CODE 01\n", b"P  UNITS CUST 1\n"])
+def test_conflicting_headers_cannot_change_coordinate_interpretation(header: bytes) -> None:
+    data = FIXTURE.read_bytes().replace(b"P  arrayDim", header + b"P  arrayDim")
+    with pytest.raises(ValueError, match="conflicting code or units"):
+        parse_ipcd356_bytes(data)

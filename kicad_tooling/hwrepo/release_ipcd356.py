@@ -45,6 +45,15 @@ def parse_ipcd356_bytes(content: bytes) -> tuple[IPCD356Record, ...]:
     except UnicodeError as exc:
         raise ValueError("IPC-D-356 evidence is not ASCII text") from exc
     normalized_headers = {tuple(line.split()) for line in lines if line.startswith("P")}
+    if any(
+        header[:2] == ("P", key) and header != expected
+        for header in normalized_headers
+        for key, expected in (
+            ("CODE", ("P", "CODE", "00")),
+            ("UNITS", ("P", "UNITS", "CUST", "0")),
+        )
+    ):
+        raise ValueError("IPC-D-356 header contains conflicting code or units")
     if ("P", "CODE", "00") not in normalized_headers or (
         "P",
         "UNITS",
