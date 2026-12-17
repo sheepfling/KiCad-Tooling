@@ -4,7 +4,12 @@ from fractions import Fraction
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
+from .netlist_pin_assignments import (
+    assigned_pin_numbers_by_reference,
+    native_open_pins,
+    netlist_pin_net_assignments,
+    netlist_pin_net_index,
+)
 from .resistor_paths import resistance_decimal_ohms
 
 
@@ -17,6 +22,7 @@ def direct_parallel_resistance(
     excluded from conduction and DNP parts are ignored.
     """
     assignments = netlist_pin_net_assignments(observed)
+    assigned_numbers = assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
     open_pins = native_open_pins(observed)
     symbols = casefolded_unique_index(observed.component_symbols)
     inventory = casefolded_unique_index(observed.component_pin_numbers)
@@ -43,6 +49,12 @@ def direct_parallel_resistance(
         pins = (f"{key}.1", f"{key}.2")
         first, second = (assignments.get(pin, ()) for pin in pins)
         if any(pin in open_pins for pin in pins):
+            # An explicitly open pin cannot conduct. Contradictory native
+            # assignments cannot establish an open circuit either.
+            if any(pin in open_pins and assignments.get(pin) for pin in pins) and (
+                set(first) | set(second)
+            ).intersection(nets):
+                uncertain.add(ref)
             continue
         numbers = inventory.get(key)
         value = resistance_decimal_ohms(part.value)
@@ -59,6 +71,7 @@ def direct_parallel_resistance(
             or numbers is None
             or len(numbers) != 2
             or set(numbers) != {"1", "2"}
+            or assigned_numbers.get(key, frozenset()) != {"1", "2"}
             or value is None
         ):
             uncertain.add(ref)

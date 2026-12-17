@@ -104,3 +104,32 @@ def test_incomplete_direct_bridge_cannot_establish_a_pass() -> None:
     )
     assert check.status == "NOT_RUN"
     assert "R2" in check.detail
+
+
+@pytest.mark.parametrize("contradictory", [False, True])
+def test_native_open_and_contradictory_bridge_evidence(contradictory: bool) -> None:
+    observed = parallel_fixture()
+    if contradictory:
+        observed = observed.model_copy(update={"unconnected_nets": {"open": ("R2.1",)}})
+    else:
+        observed = observed.model_copy(
+            update={
+                "nets": {"VINPUT": ("C1.1", "R1.1"), "GND": ("C1.2", "R1.2", "R2.2")},
+                "unconnected_nets": {"open": ("R2.1",)},
+            }
+        )
+    equivalent, references, uncertain = direct_parallel_resistance(
+        observed, ("VINPUT", "GND"), frozenset({"R1", "C1", "R3"})
+    )
+    assert equivalent is None
+    assert references == ()
+    assert uncertain == (("R2",) if contradictory else ())
+
+
+def test_extra_assigned_resistor_pin_requires_review() -> None:
+    observed = parallel_fixture()
+    observed = observed.model_copy(update={"nets": {**observed.nets, "OTHER": ("R2.3",)}})
+    equivalent, references, uncertain = direct_parallel_resistance(
+        observed, ("VINPUT", "GND"), frozenset({"R1", "C1", "R3"})
+    )
+    assert (equivalent, references, uncertain) == (None, (), ("R2",))

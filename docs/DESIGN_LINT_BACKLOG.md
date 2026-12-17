@@ -32031,3 +32031,7 @@ A synthetic pair of individually acceptable bridges exceeds the combined bypass 
 ### LINT-916 — Replay parallel capacitor bypass evidence
 
 A combined direct bypass fails discharge review and cannot be relabeled as passing in retained release evidence.
+
+### LINT-917 — Validate native parallel bridge pin evidence
+
+Contradictory open assignments and extra assigned pins cannot establish a passing direct resistance screen. Explicitly open terminals remain nonconducting.
