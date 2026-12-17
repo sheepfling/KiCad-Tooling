@@ -107,7 +107,7 @@ def source_bound_fixture(root: Path) -> SourceBoundFixture:
         project_id=config.project_id,
         project_kind=config.kind,
         checks={
-            "drc": CheckEvidence(status="PASS", returncode=0),
+            "drc": CheckEvidence(status="PASS", returncode=0, findings=0),
             "source_scope": CheckEvidence(status="PASS", source_hashes=source_hashes),
             "source_unchanged": CheckEvidence(status="PASS", source_hashes=source_hashes),
             "toolchain": CheckEvidence(

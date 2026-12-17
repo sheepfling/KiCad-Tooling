@@ -67,7 +67,7 @@ def test_failed_native_drc_can_still_supply_bound_evidence(tmp_path: Path) -> No
     command = read_model(command_path, CommandEvidence).model_copy(update={"returncode": 5})
     write_model(command_path, command)
     checks = dict(summary.checks)
-    checks["drc"] = CheckEvidence(status="FAIL", returncode=5)
+    checks["drc"] = CheckEvidence(status="FAIL", returncode=5, findings=0)
     summary = summary.model_copy(
         update={
             "status": "FAIL",

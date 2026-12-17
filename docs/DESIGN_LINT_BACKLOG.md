@@ -31865,3 +31865,10 @@ Retained cycle groups must be unique, strongly connected in the mapped
 output-to-enable topology, and carry the exact canonical edge descriptions.
 The source-bound scan still determines whether mapped endpoints match the
 native netlist. Synthetic controls reject fabricated groups and edges.
+
+### LINT-890 — Reconcile native DRC summary and report
+
+Source-bound DRC coverage now checks the summary's return code, status and
+finding count against the command and report inventories. A consistently
+failed native DRC can still supply evidence for review. Synthetic controls
+reject missing or contradictory summary fields.

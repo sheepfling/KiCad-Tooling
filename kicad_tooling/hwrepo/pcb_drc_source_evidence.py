@@ -139,6 +139,8 @@ def source_bound_drc_evidence(
     check = summary.checks.get("drc")
     if check is None or check.status == "NOT_RUN" or check.returncode not in {0, 5}:
         raise ValueError("Native summary does not record a completed PCB DRC check")
+    if check.returncode != drc_command.returncode:
+        raise ValueError("Native DRC summary and command return codes differ")
     drc_text = _bound_text(drc_file, summary.artifacts_sha256[drc_relative], "DRC report")
     validate_json_object(drc_text)
     raw_payload: JsonValue = json.loads(drc_text)
@@ -157,6 +159,14 @@ def source_bound_drc_evidence(
     for category in categories:
         if not isinstance(payload.get(category), list):
             raise ValueError(f"Native DRC report does not include the {category} inventory")  # noqa: TRY004
+    finding_count = sum(
+        len(items) for category in categories if isinstance(items := payload.get(category), list)
+    )
+    if check.findings != finding_count:
+        raise ValueError("Native DRC summary finding count differs from the report")
+    expected_status = "FAIL" if finding_count or drc_command.returncode else "PASS"
+    if check.status != expected_status:
+        raise ValueError("Native DRC summary status differs from the report and command")
     source = payload.get("source")
     if not isinstance(source, str) or PureWindowsPath(source).name != board_file.name:
         raise ValueError("Native DRC report does not name the authoritative PCB")
