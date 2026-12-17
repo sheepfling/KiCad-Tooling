@@ -6159,6 +6159,7 @@
         "Recognized native returns and generic-only roles use existing comparisons. PCB copper continuity is not evaluated."
       ],
       "fault_fixtures": [
+        "tests.test_connector_mapped_cross_return_domains.test_cross_return_evidence_rejects_distinct_reviewed_scopes",
         "tests.test_connector_mapped_cross_return_domains.test_cross_named_return_domain_requests_review",
         "tests.test_connector_mapped_cross_return_native.test_native_cross_return_domain_fault_and_control"
       ],

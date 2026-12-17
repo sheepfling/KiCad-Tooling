@@ -53,3 +53,20 @@ def test_reordered_source_is_stable():
     assert mapped_cross_return_domain_candidates(
         source, cross_return_coverage(source)
     ) == mapped_cross_return_domain_candidates(reordered, cross_return_coverage(reordered))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_cross_return_evidence_rejects_distinct_reviewed_scopes() -> None:
+    from kicad_tooling.hwrepo.connector_mapped_role_contacts import source_matched_role_contacts
+    from kicad_tooling.hwrepo.design_lint_connector_mapped_cross_return_evidence import (
+        MappedCrossReturnEvidence,
+    )
+
+    source = cross_return_source()
+    scoped = cross_return_coverage(source, scopes=True)
+    contacts = source_matched_role_contacts(source, scoped, "return")
+    assert len(contacts) == 2
+    with pytest.raises(ValueError, match="one reviewed comparison scope"):
+        MappedCrossReturnEvidence(source, scoped, contacts)
+    unscoped = cross_return_coverage(source)
+    assert MappedCrossReturnEvidence(source, unscoped, contacts)
