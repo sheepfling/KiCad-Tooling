@@ -24,8 +24,25 @@ from tests.design_lint_fixtures import (
     generic_component_power_output_netlist,
     unconnected_component_power_pins,
 )
+from tests.design_lint_fixtures.named_component_power_pins import named_component_supply_pin_cases
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.evidence_lint]
+
+
+@pytest.mark.parametrize("kind", ("input", "output", "named"))
+def test_explicit_open_pin_remains_reviewable_with_contradictory_assignment(kind: str) -> None:
+    if kind == "named":
+        source = named_component_supply_pin_cases()["unconnected-named-component-power-control"]
+        scan = unconnected_named_component_pins
+    elif kind == "input":
+        source = generic_component_power_input_netlist(connected=True)
+        scan = unconnected_generic_power_input_component_pins
+    else:
+        source = generic_component_power_output_netlist(connected=True)
+        scan = unconnected_generic_power_output_component_pins
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("u1.1",)}})
+    assert not scan(source)
+    assert tuple(item.pin for item in scan(contradictory)) == ("U1.1",)
 
 
 @pytest.mark.parametrize(

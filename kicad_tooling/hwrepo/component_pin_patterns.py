@@ -16,7 +16,7 @@ from .connector_identity import (
     power_function_key,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 UnconnectedNamedComponentPinCategory = Literal["supply", "return"]
 GenericComponentPowerElectricalType = Literal["power_in", "power_out"]
@@ -63,6 +63,7 @@ def _unconnected_generic_power_component_pins(
     component_references = {reference.casefold() for reference in observed.components}
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
     connected = {pin.casefold() for pins in observed.nets.values() for pin in pins}
+    connected.difference_update(native_open_pins(observed))
     functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
     results: list[_UnconnectedGenericPowerComponentPin] = []
     for pin, electrical_type in observed.pin_electrical_types.items():
@@ -144,7 +145,8 @@ def unconnected_named_component_pins(
     declared_references: tuple[str, ...] = (),
 ) -> tuple[UnconnectedNamedComponentPin, ...]:
     """Find named supply/return pins on non-connector parts with no net."""
-    connected = {pin for pins in observed.nets.values() for pin in pins}
+    connected = {pin.casefold() for pins in observed.nets.values() for pin in pins}
+    connected.difference_update(native_open_pins(observed))
     connector_references = {
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
@@ -155,7 +157,7 @@ def unconnected_named_component_pins(
         if (
             reference not in observed.components
             or reference.casefold() in connector_references
-            or pin in connected
+            or pin.casefold() in connected
         ):
             continue
         category: UnconnectedNamedComponentPinCategory | None = (
@@ -195,6 +197,7 @@ def component_supply_pins_on_different_nets(
 ) -> tuple[RepeatedComponentSupplyPins, ...]:
     """Find same-component supply pins with matching roles but distinct nets."""
     pin_nets = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
 
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
     connector_references = {
@@ -229,7 +232,9 @@ def component_supply_pins_on_different_nets(
                 canonical_pin,
                 canonical_reference,
                 function,
-                tuple(sorted(pin_nets.get(pin.casefold(), ()))),
+                ()
+                if pin.casefold() in open_pins
+                else tuple(sorted(pin_nets.get(pin.casefold(), ()))),
             )
         )
 

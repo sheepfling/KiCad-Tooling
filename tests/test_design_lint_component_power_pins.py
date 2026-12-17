@@ -29,6 +29,17 @@ pytestmark = [
 ]
 
 
+def test_open_supply_pin_does_not_establish_a_split_rail() -> None:
+    source = repeated_component_supply_pins()
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("u1.2",)}})
+    report = evaluate("synthetic-open-supply", coach(contradictory), DesignLintPolicy())
+    assert "component.repeated_supply_pin_function" not in {
+        item.rule_id for item in report.findings
+    }
+    control = evaluate("synthetic-open-supply", coach(source), DesignLintPolicy())
+    assert "component.repeated_supply_pin_function" in {item.rule_id for item in control.findings}
+
+
 def test_repeated_component_supply_pins_on_different_nets_need_review() -> None:
     report = evaluate(
         "synthetic-component-supplies",

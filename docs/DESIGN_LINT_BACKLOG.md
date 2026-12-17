@@ -31388,3 +31388,9 @@ finding. Synthetic controls cover both terminals and retained evidence.
 
 The shared unknown-value resistor inventory excludes explicitly open terminals
 and duplicate pin inventories. Synthetic controls cover both branch terminals.
+
+## LINT-845 — Reconcile component open-pin evidence
+
+Explicit native open reports take precedence over contradictory assignments
+for named and generic component power-pin reviews. Repeated supply-role checks
+exclude open pins from split-rail evidence. Synthetic controls cover both uses.

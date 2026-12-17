@@ -119,7 +119,7 @@ def _unconnected_named_pin_candidate(
         pin,
         subject=f"{pin.pin}: {pin.function}",
         message=(
-            f"This component's named {description} pin has no net assignment. "
+            f"This component's named {description} pin has no valid net assignment. "
             "Review whether the pin is intentionally unused or a connection is missing."
         ),
     )
