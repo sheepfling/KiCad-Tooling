@@ -1,0 +1,19 @@
+"""Reviewed fuse breaking capacity at a specified circuit condition."""
+
+from typing import Literal
+
+from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
+
+
+class FuseInterruptingRating(StrictModel):
+    """Compare prospective fault current with a source-rated breaking capacity."""
+
+    circuit_kind: Literal["AC", "DC"]
+    rated_circuit_kind: Literal["AC", "DC"]
+    maximum_circuit_voltage_v: ElectricalPositive
+    rated_interrupting_voltage_v: ElectricalPositive
+    prospective_fault_current_a: ElectricalPositive
+    rated_interrupting_current_a: ElectricalPositive
+    fault_basis: NonEmptyText
+    rating_basis: NonEmptyText
+    conditions_basis: NonEmptyText

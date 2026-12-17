@@ -8797,7 +8797,7 @@ compatibility.
 
 ## Check mapped component voltage-rating margins
 
-Use `component_voltage_ratings` when a project has a reviewed maximum voltage
+Use `component_power_ratings` when a project has a reviewed maximum voltage
 stress envelope and a datasheet working-voltage rating for an exact fitted
 part. This is an opt-in project requirement, not a generic rail-name heuristic.
 Each entry names the component's symbol, footprint, `PART_ID`, two native pins,
@@ -8946,7 +8946,7 @@ and excludes leakage, resistive redistribution and ringing.
 
 ```json
 {
-  "component_voltage_ratings": {
+  "component_power_ratings": {
     "mode": "required",
     "basis": "Reviewed capacitor selection and input-voltage envelope",
     "requirements": [
@@ -10645,3 +10645,12 @@ named rail. The default is REVIEW. Projects can override or ignore findings.
 Actual drive polarity, diode ratings and physical placement require review.
 
 [Native synthetic controls](../tests/fixtures/design_lint/relay-diode-native/README.md)
+
+### Fuse interrupting capacity
+
+A component power-rating requirement may include `fuse_interrupting`
+for an exact `Device:Fuse` identity. Supply circuit and rated AC/DC kinds,
+maximum circuit voltage, rated interrupting voltage, prospective fault
+current, rated interrupting current, and the fault, rating and conditions
+bases. The scope check must pass before comparing current. This comparison
+does not establish clearing time, coordination or conductor protection.

@@ -30678,3 +30678,10 @@ faults, replay and CLI/MCP parity cover the path decision.
 Compare full-charge resistor energy divided by the reviewed minimum
 repetition period with an authored average-power allowance. Synthetic
 boundaries, replay and CLI/MCP parity cover the optional comparison.
+
+## LINT-730 — Check fuse interrupting capacity
+
+Compare a reviewed prospective fault current against the fuse's rated
+interrupting current only within the declared AC/DC and voltage scope.
+Exact native identity and pins are required. Synthetic boundary, scope,
+replay and CLI/MCP parity tests cover the opt-in comparison.

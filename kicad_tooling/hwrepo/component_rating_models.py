@@ -20,6 +20,7 @@ from .component_pulse_models import ComponentPulseBudget
 from .component_resistive_stress_models import ComponentResistiveStress
 from .component_thermal_models import ComponentThermalBudget
 from .component_voltage_transient_models import ComponentVoltageTransient
+from .fuse_interrupting_models import FuseInterruptingRating
 from .model_primitives import (
     ElectricalPositive,
     Identifier,
@@ -176,6 +177,7 @@ class ComponentPowerRatingRequirement(StrictModel):
     rating_conditions: NonEmptyText
     derating_basis: NonEmptyText
     stress_basis: NonEmptyText
+    fuse_interrupting: FuseInterruptingRating | None = None
     thermal_budget: ComponentThermalBudget | None = None
     resistive_stress: ComponentResistiveStress | None = None
     pulse_budget: ComponentPulseBudget | None = None
@@ -189,6 +191,8 @@ class ComponentPowerRatingRequirement(StrictModel):
             raise ValueError("Component power-rating pins must belong to the declared reference")
         if len({pin.casefold() for pin in self.pins}) != 2:
             raise ValueError("Component power-rating pins must be unique")
+        if self.fuse_interrupting is not None and self.expected_symbol != "Device:Fuse":
+            raise ValueError("Fuse interrupting rating requires the Device:Fuse symbol")
         if self.derated_allowable_power_w > self.rated_power_w:
             raise ValueError("Derated allowable power cannot exceed the source-rated power")
         return self
