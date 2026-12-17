@@ -9,10 +9,12 @@ from types import MappingProxyType
 from .analysis_state_models import AnalysisNotApplicable, AnalysisPending
 from .component_rating_models import (
     ComponentPowerRatingAnalysis,
+    ComponentPowerRatingRequirement,
     ComponentVoltageRatingAnalysis,
 )
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .control_input_models import ControlInputsAnalysis
+from .fuse_selectivity_assignments import upstream_fuse_assignments
 from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
 from .mosfet_stress_models import MosfetStressAnalysis
@@ -138,6 +140,13 @@ def validate_exact_assignment_consistency(
                         net=net,
                         source=f"{label} {requirement.id!r}",
                     )
+                )
+            if isinstance(requirement, ComponentPowerRatingRequirement):
+                assignment_rows.extend(
+                    AuthoredPinNetAssignment(
+                        pin=pin, net=net, source=f"upstream fuse selectivity {requirement.id!r}"
+                    )
+                    for pin, net in upstream_fuse_assignments(requirement)
                 )
 
     if isinstance(connector_contact_ratings, ConnectorContactRatingAnalysis):

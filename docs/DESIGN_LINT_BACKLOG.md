@@ -30772,3 +30772,9 @@ values on either side of the authored threshold.
 Run a synthetic fuse and parallel resistor through repeated pinned KiCad
 exports. Compare the same native assignments against bounds above and below
 the resistor value to exercise fault and control behavior.
+
+## LINT-745 — Reconcile upstream fuse pin requirements
+
+Include authored upstream selectivity pins in exact electrical assignment
+consistency checks. Reject contradictions with grounding, power and component
+rating maps before running native analysis.
