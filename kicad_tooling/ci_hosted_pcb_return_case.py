@@ -229,33 +229,38 @@ def verify_pcb_return_fixture_case(
             expected_connectivity_status = "PASS" if expected_connected else "FAIL"
             expected_statuses[connectivity_id] = expected_connectivity_status
         if fixture_id == "via-layer-widths":
-            expected_widths = (
-                ("F.Cu", 800_000),
-                ("In1.Cu", 500_000),
-                ("In2.Cu", 800_000),
-                ("B.Cu", 800_000),
-            )
-            if (
-                len(snapshot.vias) != 1
-                or tuple((item.layer, item.diameter_nm) for item in snapshot.vias[0].layer_widths)
-                != expected_widths
-            ):
+            narrow = next((via for via in snapshot.vias if via.x_nm == 10_000_000), None)
+            if narrow is None or tuple(
+                (item.layer, item.diameter_nm) for item in narrow.layer_widths
+            ) != (("F.Cu", 800_000), ("In1.Cu", 500_000), ("In2.Cu", 800_000), ("B.Cu", 800_000)):
                 failures.append("Multilayer native via widths differ from the synthetic board")
-            limits = PcbReturnViaLimits(
-                basis="Synthetic inner-layer annular floor", minimum_annular_width_nm=150_000
-            )
-            bounded = domains[0].model_copy(update={"via_limits": limits})
-            rows = pcb_return_path_checks(
-                PcbReturnPathsAnalysis(basis="Synthetic multilayer via", domains=(bounded,)),
-                snapshot,
-                board_sha256=digest(board),
-                kicad_version=ctx.config.kicad_version,
-                image=ctx.config.image,
-                probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
-            )
-            geometry = [row for row in rows if "/vias/" in row.id]
-            if len(geometry) != 1 or geometry[0].status != "FAIL":
-                failures.append("Narrow inner via layer did not fail the annular limit")
+            for spacing, expected in ((1_000_000, "PASS"), (1_000_001, "FAIL")):
+                limits = PcbReturnViaLimits(
+                    basis="Synthetic inner-layer annular and spacing limits",
+                    minimum_annular_width_nm=150_000,
+                    minimum_center_spacing_nm=spacing,
+                )
+                bounded = domains[0].model_copy(update={"via_limits": limits})
+                rows = pcb_return_path_checks(
+                    PcbReturnPathsAnalysis(basis="Synthetic multilayer via", domains=(bounded,)),
+                    snapshot,
+                    board_sha256=digest(board),
+                    kicad_version=ctx.config.kicad_version,
+                    image=ctx.config.image,
+                    probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
+                )
+                geometry = next(
+                    (row for row in rows if narrow and row.id.endswith("/" + narrow.id)), None
+                )
+                spacing_check = next(
+                    (row for row in rows if row.id.endswith("/center-spacing")), None
+                )
+                if geometry is None or geometry.status != "FAIL":
+                    failures.append("Narrow inner via layer did not fail the annular limit")
+                if spacing_check is None or spacing_check.status != expected:
+                    failures.append(
+                        f"Native via spacing did not establish {expected} at {spacing} nm"
+                    )
         if fixture_id == "alternate-layer-via":
             if len(snapshot.vias) != 1 or tuple(
                 (item.layer, item.diameter_nm) for item in snapshot.vias[0].layer_widths

@@ -43,5 +43,7 @@
       (layer "In2.Cu" (size 0.8))
       (layer "B.Cu" (size 0.8)))
     (net 1))
+  (via (at 9 5) (size 0.8) (drill 0.3)
+    (layers "F.Cu" "B.Cu") (remove_unused_layers no) (net 1))
   (segment (start 10 5) (end 15 5) (width 0.3) (layer "B.Cu") (net 1))
 )

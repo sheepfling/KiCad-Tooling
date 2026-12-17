@@ -157,6 +157,27 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
             if is_via_fixture or (is_plane_fixture and expected_connected)
             else ()
         )
+        if fixture_id == "via-layer-widths":
+
+            extra = PcbViaObservation(
+                id="e" * 64,
+                net="RETURN",
+                x_nm=9_000_000,
+                y_nm=5_000_000,
+                start_layer="F.Cu",
+                end_layer="B.Cu",
+                diameter_nm=800_000,
+                drill_nm=300_000,
+                kind="through",
+                multiplicity=1,
+                layer_widths=tuple(
+                    PcbViaLayerWidth(layer=layer, diameter_nm=800_000)
+                    for layer in ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
+                ),
+            )
+            via_inventory += (extra,)
+            first_connected_vias += (extra.id,)
+            second_connected_vias += (extra.id,)
         track_inventory = (
             (
                 PcbTrackObservation(
