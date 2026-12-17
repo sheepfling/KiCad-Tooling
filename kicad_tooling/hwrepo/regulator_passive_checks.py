@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .regulator_passive_models import (
     RegulatorPassiveComponentRequirement,
     RegulatorPassiveTopologyMap,
@@ -54,7 +55,10 @@ def _component_issues(
             f"{requirement.reference} native pin inventory differs from the complete authored map"
         )
 
+    open_pins = native_open_pins(observed)
     for pin_requirement in requirement.pins:
+        if pin_requirement.net is not None and pin_requirement.pin.casefold() in open_pins:
+            issues.append(f"{pin_requirement.pin} is explicitly unconnected in native evidence")
         actual_nets = tuple(
             sorted(
                 net

@@ -31361,3 +31361,9 @@ when assigned to the expected net. Synthetic controls cover each terminal.
 
 Mapped regulator feedback calculations require connected output, feedback,
 and resistor terminals. Synthetic controls cover each of the six terminals.
+
+## LINT-840 — Validate regulator passive topology connections
+
+Required connected regulator and passive pins cannot be satisfied by a native
+assignment also reported explicitly open. Authored unconnected pins retain
+their existing semantics. Synthetic controls cover both component roles.

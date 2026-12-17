@@ -211,6 +211,16 @@ def test_exact_present_topology_is_a_valid_control() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2", "C1.1", "C1.2"))
+def test_open_required_topology_pin_is_reviewed(pin: str) -> None:
+    source = regulator_netlist(with_compensation_capacitor=True)
+    observed = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    finding = next(item for item in lint(observed).findings if item.rule_id == RULE_ID)
+    assert f"{pin} is explicitly unconnected" in finding.message
+    assert not any(item.rule_id == RULE_ID for item in lint(source).findings)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_explicitly_approved_alternative_topology_is_a_valid_control() -> None:
     alternate = with_alternate_passive(regulator_netlist())
     dnp_primary = with_alternate_passive(
