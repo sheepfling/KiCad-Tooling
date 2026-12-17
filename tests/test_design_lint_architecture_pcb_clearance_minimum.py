@@ -24,6 +24,7 @@ from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, li
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.architecture]
 
 _OWNERS = (
+    "design_lint_pcb_clearance_minimum_evidence.py",
     "pcb_clearance_minimum_models.py",
     "pcb_clearance_minimum_review.py",
     "pcb_drc_project_settings.py",
@@ -47,7 +48,7 @@ def test_clearance_minimum_owners_and_regressions_stay_below_review_limit() -> N
 def test_policy_and_predicate_import_clearance_map_from_theme_owner() -> None:
     for path in (
         HWREPO / "design_lint_policy_models.py",
-        HWREPO / "pcb_clearance_minimum_review.py",
+        HWREPO / "design_lint_pcb_clearance_minimum_evidence.py",
     ):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         assert any(
