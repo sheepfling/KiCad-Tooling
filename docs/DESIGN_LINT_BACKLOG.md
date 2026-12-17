@@ -30833,3 +30833,10 @@ current excess. A missing time bound cannot establish peak-duration margin.
 Exclude loads without startup current excess from the conservative peak
 duration envelope. Synthetic controls retain the longest excess duration
 and reject a duration beyond the rail limit.
+
+## LINT-755 — Evaluate startup overload duration by interval
+
+Under the simultaneous rectangular-pulse assumption, compute the interval
+until aggregate current falls to the continuous limit. A tail below that
+limit does not extend the overload. Synthetic controls cover both tail
+conditions. Continuous overload remains a separate failing check.

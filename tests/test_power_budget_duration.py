@@ -53,3 +53,77 @@ def test_longer_excess_still_fails_duration():
     assert (
         next(check for check in results if check.id.endswith("startup-duration")).status == "FAIL"
     )
+
+
+def test_duration_ends_when_remaining_tail_is_within_continuous_limit():
+    rail = PowerRail(
+        id="rail",
+        basis="Synthetic rail",
+        voltage_v=5,
+        continuous_limit_a=2,
+        peak_limit_a=6,
+        peak_duration_limit_s=0.01,
+        loads=(
+            PowerLoad(
+                id="short", basis="Synthetic short", steady_a=0.5, startup_a=3, startup_s=0.005
+            ),
+            PowerLoad(id="tail", basis="Synthetic tail", steady_a=0.5, startup_a=1, startup_s=1),
+        ),
+    )
+    duration = next(
+        check
+        for check in power_budget_checks(_analysis(rail))
+        if check.id.endswith("startup-duration")
+    )
+    assert duration.status == "PASS"
+    assert duration.observed == 0.005
+
+
+def test_tail_above_limit_retains_long_duration():
+    rail = PowerRail(
+        id="rail",
+        basis="Synthetic rail",
+        voltage_v=5,
+        continuous_limit_a=2,
+        peak_limit_a=6,
+        peak_duration_limit_s=0.01,
+        loads=(
+            PowerLoad(
+                id="short", basis="Synthetic short", steady_a=0.5, startup_a=3, startup_s=0.005
+            ),
+            PowerLoad(id="tail", basis="Synthetic tail", steady_a=0.5, startup_a=2, startup_s=1),
+        ),
+    )
+    duration = next(
+        check
+        for check in power_budget_checks(_analysis(rail))
+        if check.id.endswith("startup-duration")
+    )
+    assert duration.status == "FAIL"
+    assert duration.observed == 1
+
+
+def test_decimal_boundary_does_not_extend_overload():
+    rail = PowerRail(
+        id="rail",
+        basis="Synthetic rail",
+        voltage_v=5,
+        continuous_limit_a=0.3,
+        peak_limit_a=1,
+        peak_duration_limit_s=0.01,
+        loads=(
+            PowerLoad(
+                id="short", basis="Synthetic short", steady_a=0, startup_a=0.5, startup_s=0.001
+            ),
+            PowerLoad(id="tail", basis="Synthetic tail", steady_a=0.1, startup_a=0.2, startup_s=1),
+            PowerLoad(
+                id="steady", basis="Synthetic steady", steady_a=0.1, startup_a=0.1, startup_s=0
+            ),
+        ),
+    )
+    duration = next(
+        check
+        for check in power_budget_checks(_analysis(rail))
+        if check.id.endswith("startup-duration")
+    )
+    assert duration.observed == 0.001
