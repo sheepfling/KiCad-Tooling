@@ -175,3 +175,15 @@ def test_project_policy_controls_repeated_supply_pin_review(
     assert finding.disposition == disposition
     if decision == "block":
         assert report.status == "FAIL"
+
+
+def test_supply_net_assignments_match_pin_references_case_insensitively(
+    synthetic_project: Path,
+) -> None:
+    source = repeated_component_supply_pins().model_copy(
+        update={"nets": {"+3V3": ("u1.1",), "+1V8": ("u1.2",)}}
+    )
+    report = _run_gate(
+        synthetic_project, gate="verify", observed=source, output_name="mixed-case-pins"
+    )
+    assert _finding(report).evidence == {"U1.1": ("+3V3",), "U1.2": ("+1V8",)}

@@ -30887,3 +30887,9 @@ A synthetic control covers the case-only net difference.
 
 Compare native signal net names exactly for repeated component functions.
 Case-only net differences remain reviewable, with a synthetic regression.
+
+## LINT-764 — Match supply pin references consistently
+
+Use the shared native pin assignment index for repeated supply checks.
+Case-only reference spelling differences preserve the exact assigned net names.
+A project-gate regression exercises mixed-case native pin references.

@@ -15,6 +15,7 @@ from .connector_identity import (
     power_function_key,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 UnconnectedNamedComponentPinCategory = Literal["supply", "return"]
 GenericComponentPowerElectricalType = Literal["power_in", "power_out"]
@@ -192,10 +193,7 @@ def component_supply_pins_on_different_nets(
     declared_references: tuple[str, ...] = (),
 ) -> tuple[RepeatedComponentSupplyPins, ...]:
     """Find same-component supply pins with matching roles but distinct nets."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
     connector_references = {
@@ -219,7 +217,7 @@ def component_supply_pins_on_different_nets(
         if supply_key is None:
             continue
         grouped.setdefault((reference.casefold(), supply_key), []).append(
-            (pin, reference, function, tuple(sorted(pin_nets.get(pin, ()))))
+            (pin, reference, function, tuple(sorted(pin_nets.get(pin.casefold(), ()))))
         )
 
     results: list[RepeatedComponentSupplyPins] = []
