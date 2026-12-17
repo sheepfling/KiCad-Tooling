@@ -28,13 +28,12 @@ class SplitTerminationCapacitorRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_component_pins_and_range(self) -> SplitTerminationCapacitorRequirement:
-        prefix = f"{self.reference}.".casefold()
-        if not self.midpoint_pin.casefold().startswith(
-            prefix
-        ) or not self.reference_pin.casefold().startswith(prefix):
-            raise ValueError(
-                "Split termination midpoint-capacitor pins must belong to the declared component"
-            )
+        for pin in (self.midpoint_pin, self.reference_pin):
+            owner, separator, number = pin.rpartition(".")
+            if not separator or not number or owner.casefold() != self.reference.casefold():
+                raise ValueError(
+                    "Split termination midpoint-capacitor pins must belong to the declared component"
+                )
         if self.midpoint_pin.casefold() == self.reference_pin.casefold():
             raise ValueError("Split termination midpoint-capacitor pins must differ")
         if self.maximum_nominal_capacitance_pf < self.minimum_nominal_capacitance_pf:
