@@ -53,6 +53,10 @@ def native_two_pin_nets(
     numbers = lookup_unique_casefold(observed.component_pin_numbers, reference)
     if numbers is None or len(numbers) != 2 or len({n.casefold() for n in numbers}) != 2:
         return None
+    prefix = f"{reference}.".casefold()
+    expected = {f"{prefix}{number}".casefold() for number in numbers}
+    if any(pin.startswith(prefix) and pin not in expected for pin in nets_by_pin):
+        return None
     assigned = [
         nets_by_pin.get(f"{reference}.{number}".casefold(), frozenset()) for number in numbers
     ]

@@ -35,6 +35,12 @@ def test_ambiguous_capacitor_assignment_cannot_clear_review() -> None:
     assert [gap.net for gap in ic_power_rails_without_fitted_capacitors(observed)] == ["+3V3"]
 
 
+def test_uninventoried_capacitor_pin_cannot_clear_review() -> None:
+    source = ic_power_decoupling_fixture(capacitor_net="+3V3")
+    observed = source.model_copy(update={"nets": {**source.nets, "OTHER": ("C1.3",)}})
+    assert [gap.net for gap in ic_power_rails_without_fitted_capacitors(observed)] == ["+3V3"]
+
+
 def test_two_pin_inventory_and_distinct_nets_clear_review() -> None:
     source = ic_power_decoupling_fixture(capacitor_net="+3V3")
     assert not ic_power_rails_without_fitted_capacitors(source)
@@ -48,3 +54,10 @@ def test_inventory_order_and_reference_case_do_not_change_result() -> None:
     assert ic_power_rails_without_fitted_capacitors(observed) == (
         ic_power_rails_without_fitted_capacitors(source)
     )
+
+
+@pytest.mark.parametrize("extra_pin", ("C1.3", "c1.4"))
+def test_extra_native_assignment_cannot_clear_review(extra_pin: str) -> None:
+    source = ic_power_decoupling_fixture(capacitor_net="+3V3")
+    observed = source.model_copy(update={"nets": {**source.nets, "OTHER": (extra_pin,)}})
+    assert [gap.net for gap in ic_power_rails_without_fitted_capacitors(observed)] == ["+3V3"]

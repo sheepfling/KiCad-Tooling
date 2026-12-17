@@ -17359,6 +17359,7 @@
         "Unrecognized capacitor symbol IDs and custom return labels without a recognized return pin function may create extra review prompts; off-board or internal decoupling may do the same. A custom capacitor counts only when the project's exact role map matches its PART_ID, symbol, footprint, and complete two-pin passive inventory; stale entries block lint, and the role is used only by this decoupling-presence hint. Custom/unrecognized rail names without a recognized power_in function can evade the rule. Explicitly DNP ICs are excluded, and DNP capacitors do not satisfy the presence check. Numeric J/P/X/CN references, standard Connector libraries, and exact project-reviewed connector references are excluded; other unreviewed component identities may be treated as IC candidates."
       ],
       "fault_fixtures": [
+        "tests.test_power_decoupling_native_inventory.test_extra_native_assignment_cannot_clear_review",
         "tests.test_power_decoupling_native_inventory.test_incomplete_or_non_two_pin_inventory_cannot_clear_review",
         "tests.test_power_decoupling_native_inventory.test_ambiguous_capacitor_assignment_cannot_clear_review",
         "tests.test_design_lint_decoupling.test_ic_power_rail_without_fitted_capacitor_needs_review",
