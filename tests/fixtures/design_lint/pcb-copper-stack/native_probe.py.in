@@ -1,0 +1,10 @@
+"""Read enabled copper layers through the pinned native KiCad API."""
+
+import json
+import sys
+
+import pcbnew
+
+board = pcbnew.LoadBoard(sys.argv[1])
+layers = [board.GetLayerName(layer) for layer in board.GetEnabledLayers().CuStack()]
+print(json.dumps({"version": pcbnew.Version(), "layers": layers}))

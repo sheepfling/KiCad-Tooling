@@ -24,6 +24,7 @@ from .pcb_clearance_minimum_models import PcbClearanceMinimumMap
 from .pcb_connection_width_minimum_models import PcbConnectionWidthMinimumMap
 from .pcb_copper_edge_clearance_minimum_models import PcbCopperEdgeClearanceMinimumMap
 from .pcb_copper_hole_clearance_minimum_models import PcbCopperHoleClearanceMinimumMap
+from .pcb_copper_stack_models import PcbCopperStackMap
 from .pcb_decoupling_models import PcbDecouplingMap
 from .pcb_drc_models import PcbDifferentialPairRuleMap, PcbSignalPathRuleMap
 from .pcb_drill_minimum_models import PcbDrillMinimumMap
@@ -88,6 +89,7 @@ class DesignLintPolicy(StrictModel):
     pcb_protection_path_map: PcbProtectionPathMap | None = None
     pcb_connection_width_minimum_map: PcbConnectionWidthMinimumMap | None = None
     pcb_thermal_spoke_minimum_map: PcbThermalSpokeMinimumMap | None = None
+    pcb_copper_stack_map: PcbCopperStackMap | None = None
     pcb_board_thickness_map: PcbBoardThicknessMap | None = None
     pcb_track_width_map: PcbTrackWidthMap | None = None
     pcb_track_width_minimum_map: PcbTrackWidthMinimumMap | None = None

@@ -31463,3 +31463,9 @@ outside this check.
 Compare the explicit saved board thickness with a project-authored inclusive
 range. Native reader fixtures verify thin, boundary, thick and absent inputs
 on both pinned versions. Fabricated thickness and stackup remain unverified.
+
+## LINT-857 — Review the copper layer stack
+
+Compare the source-bound canonical layer inventory with a project-authored
+stack. Pinned native readers verify two-layer and four-layer fixtures.
+Physical stackup and impedance remain outside this check.

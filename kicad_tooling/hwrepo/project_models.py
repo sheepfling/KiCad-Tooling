@@ -229,6 +229,7 @@ class ProjectConfig(StrictModel):
                 or self.design_lint.pcb_protection_path_map is not None
                 or self.design_lint.pcb_track_width_map is not None
                 or self.design_lint.pcb_clearance_minimum_map is not None
+                or self.design_lint.pcb_copper_stack_map is not None
                 or self.design_lint.pcb_board_thickness_map is not None
                 or self.design_lint.pcb_connection_width_minimum_map is not None
                 or self.design_lint.pcb_thermal_spoke_minimum_map is not None
@@ -352,6 +353,7 @@ class ProjectTestContract(StrictModel):
                 or self.design_lint.pcb_protection_path_map is not None
                 or self.design_lint.pcb_track_width_map is not None
                 or self.design_lint.pcb_clearance_minimum_map is not None
+                or self.design_lint.pcb_copper_stack_map is not None
                 or self.design_lint.pcb_board_thickness_map is not None
                 or self.design_lint.pcb_connection_width_minimum_map is not None
                 or self.design_lint.pcb_thermal_spoke_minimum_map is not None

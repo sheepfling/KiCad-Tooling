@@ -52,6 +52,7 @@ from .pcb_clearance_minimum_review import clearance_minimum_candidates
 from .pcb_connection_width_minimum_review import connection_width_minimum_candidates
 from .pcb_copper_edge_clearance_minimum_review import copper_edge_clearance_minimum_candidates
 from .pcb_copper_hole_clearance_minimum_review import copper_hole_clearance_minimum_candidates
+from .pcb_copper_stack_review import copper_stack_candidates
 from .pcb_drc_exclusion_review import source_bound_pcb_drc_exclusion_candidates
 from .pcb_drc_global_severity_review import (
     downgraded_electrical_drc_check_candidates,
@@ -203,6 +204,7 @@ def inspect_design_lint_request(
             *custom_drc_conflicting_severity_candidates(root, config, coach.source_hashes),
         )
         pcb_native_drc_candidates = (
+            *copper_stack_candidates(root, config, policy, coach.source_hashes),
             *board_thickness_candidates(root, config, policy, coach.source_hashes),
             *connection_width_minimum_candidates(root, config, policy, coach.source_hashes),
             *thermal_spoke_minimum_candidates(root, config, policy, coach.source_hashes),

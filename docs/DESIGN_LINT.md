@@ -10763,3 +10763,14 @@ present. KiCad 10.0.0 and 10.0.5 are supported.
 
 This check covers nominal source thickness. Fabricator tolerances and the
 physical stackup require separate approval.
+
+### Copper layer stack
+
+`pcb.copper_stack_mismatch` compares the saved board's ordered canonical
+copper layers with the project-authored `pcb_copper_stack_map.copper_layers`.
+Supply a reviewed `basis` and the full stack from `F.Cu` to `B.Cu`.
+The default mode is REVIEW. The rule supports KiCad 10.0.0 and 10.0.5 and
+rejects malformed layer inventories. Normal overrides and ignores apply.
+
+The layer inventory does not establish dielectric construction, copper weight,
+impedance or fabrication acceptance.

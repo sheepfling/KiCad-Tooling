@@ -765,3 +765,6 @@ exercise a narrow copper neck after native zone refill.
 
 The [board thickness fixtures](fixtures/design_lint/pcb-board-thickness/README.md)
 compare nominal saved values with the pinned native reader.
+
+The [copper stack fixtures](fixtures/design_lint/pcb-copper-stack/README.md)
+compare saved layer inventories with the pinned native reader.
