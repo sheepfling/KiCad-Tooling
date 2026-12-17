@@ -46,3 +46,14 @@ def test_duplicate_native_library_part_is_rejected(tmp_path: Path) -> None:
     _write_netlist(path, "", '<libpart lib="Synthetic" part="Device"><pins/></libpart>')
     with pytest.raises(ValueError, match="Duplicate native library part"):
         read_netlist(path)
+
+
+def test_case_variant_native_component_references_are_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "netlist.xml"
+    path.write_text(
+        '<export><components><comp ref="U1"><value>Synthetic</value></comp>'
+        '<comp ref="u1"><value>Synthetic</value></comp></components></export>',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Duplicate reference"):
+        read_netlist(path)

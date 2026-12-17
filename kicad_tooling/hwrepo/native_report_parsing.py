@@ -138,10 +138,12 @@ def read_netlist(path: Path) -> NetlistContract:
     pin_functions: dict[str, str] = {}
     pin_electrical_types: dict[str, str] = {}
     component_pin_numbers: dict[str, tuple[str, ...]] = {}
+    component_references: set[str] = set()
     for comp in tree.findall("./components/comp"):
         ref = comp.attrib["ref"]
-        if ref in components:
+        if ref.casefold() in component_references:
             raise ValueError("Duplicate reference in netlist")
+        component_references.add(ref.casefold())
         dnp_properties = comp.findall("./property[@name='dnp']")
         if len(dnp_properties) > 1:
             raise ValueError(f"Repeated native dnp property at {ref}")
