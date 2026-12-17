@@ -109,6 +109,7 @@
       "metamorphic_fixtures": [
         "tests.test_schematic_erc_severity_review.test_warning_selection_is_independent_of_setting_order"
       ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES"],
       "implementation_refs": [
         "kicad_tooling/hwrepo/schematic_erc_severity_review.py#warning_core_erc_check_candidates"
       ]
@@ -157,6 +158,7 @@
       "metamorphic_fixtures": [
         "tests.test_schematic_erc_severity_review.test_key_order_does_not_change_check_selection"
       ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_ERC_PIN_MATRIX_FIXTURES"],
       "implementation_refs": [
         "kicad_tooling/hwrepo/schematic_erc_severity_review.py#ignored_core_erc_check_candidates"
       ]
@@ -421,8 +423,8 @@
         "External wiring, connector-only distribution and intentional isolation can be valid. A board-side endpoint does not prove correct voltage, current, copper or physical continuity.",
         "Only current complete project interface maps classify contacts. DNP peers and KiCad power symbols do not count as fitted board endpoints."
       ],
-      "fault_fixtures": ["tests.test_connector_board_side_contacts.test_connector_only_net_requests_review"],
-      "valid_control_fixtures": ["tests.test_connector_board_side_contacts.test_fitted_board_endpoint_clears_review"],
+      "fault_fixtures": ["tests.test_connector_board_side_contacts.test_connector_only_net_requests_review", "tests.test_connector_board_side_native.test_native_board_side_fault_and_control"],
+      "valid_control_fixtures": ["tests.test_connector_board_side_contacts.test_fitted_board_endpoint_clears_review", "tests.test_connector_board_side_native.test_native_board_side_fault_and_control"],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": ["tests.test_connector_board_side_contacts.test_order_and_net_names_do_not_change_detection"],
       "required_native_fixtures": ["KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"],
