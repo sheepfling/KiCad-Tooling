@@ -126,6 +126,9 @@ def test_candidate_rejects_evidence_that_differs_from_its_source_projection(
     with pytest.raises(ValueError, match="source-bound projection"):
         replace(candidate, evidence=changed_evidence)
 
+    with pytest.raises(ValueError, match="source-bound projection"):
+        replace(candidate, subject="projects/other.kicad_pro#rule_severities/unconnected_items")
+
 
 def test_active_core_checks_and_documented_default_ignores_are_valid_controls(
     tmp_path: Path,

@@ -133,6 +133,13 @@ def _rule_matches_configured_severity(
     return False
 
 
+def _severity_subject(source: PcbDrcSeverityFindingEvidence) -> str:
+    return (
+        f"{source.settings.project_path}#board/design_settings/rule_severities/"
+        f"{source.configured_check.check_id}"
+    )
+
+
 def project_pcb_drc_severity_evidence(
     source: PcbDrcSeverityFindingEvidence,
 ) -> CandidateEvidenceProjection:
@@ -160,13 +167,12 @@ class PcbDrcSeverityCandidate(Candidate):
         cls,
         source_evidence: PcbDrcSeverityFindingEvidence,
         *,
-        subject: str,
         message: str,
     ) -> PcbDrcSeverityCandidate:
         projection = project_pcb_drc_severity_evidence(source_evidence)
         return cls(
             rule_id=projection.rule_id,
-            subject=subject,
+            subject=_severity_subject(source_evidence),
             message=message,
             evidence=projection.evidence,
             source_evidence=source_evidence,
@@ -175,5 +181,9 @@ class PcbDrcSeverityCandidate(Candidate):
     def __post_init__(self) -> None:
         Candidate.__post_init__(self)
         projection = project_pcb_drc_severity_evidence(self.source_evidence)
-        if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
+        if (
+            self.rule_id != projection.rule_id
+            or self.subject != _severity_subject(self.source_evidence)
+            or self.evidence != projection.evidence
+        ):
             raise ValueError("DRC severity fields must match their source-bound projection")
