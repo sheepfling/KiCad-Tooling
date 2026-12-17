@@ -14,6 +14,8 @@ class ConnectorNativeIdentity:
 
     symbols: Mapping[str, str]
     inventories: Mapping[str, tuple[str, ...]]
+    component_references: Mapping[str, str]
+    present_component_references: frozenset[str]
     ambiguous_pins: frozenset[str]
 
     def matches(self, observed: NetlistContract, reference: str, symbol: str | None) -> bool:
@@ -23,6 +25,10 @@ class ConnectorNativeIdentity:
             and observed.component_symbols.get(reference) == symbol
             and self.symbols.get(key) == symbol
             and key in self.inventories
+            and (
+                key not in self.present_component_references
+                or self.component_references.get(key) == reference
+            )
         )
 
     def issues(
@@ -44,5 +50,7 @@ def connector_native_identity(observed: NetlistContract) -> ConnectorNativeIdent
     return ConnectorNativeIdentity(
         casefolded_unique_index(observed.component_symbols),
         casefolded_unique_index(observed.component_pin_numbers),
+        casefolded_unique_index({reference: reference for reference in observed.components}),
+        frozenset(reference.casefold() for reference in observed.components),
         ambiguous_native_pin_spellings(observed),
     )

@@ -11,7 +11,7 @@ from kicad_tooling.hwrepo.connector_coverage import (
 from kicad_tooling.hwrepo.connector_coverage_models import ConnectorInterfaceReview
 from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_lint
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
-from kicad_tooling.hwrepo.models import ContractCoachReport
+from kicad_tooling.hwrepo.models import ComponentContract, ContractCoachReport
 from tests.design_lint_fixtures.connector_coverage import (
     interface_record,
     inventory_review,
@@ -41,6 +41,29 @@ def _coverage():
         interface_catalog_sha256="9" * 64,
         inventory_review=inventory_review(),
     )
+
+
+def test_duplicate_native_component_references_cannot_validate_connector() -> None:
+    component = ComponentContract(value="Synthetic connector", footprint="")
+    observed = observed_connector().model_copy(
+        update={"components": {"J1": component, "j1": component}}
+    )
+    coverage = evaluate(
+        observed,
+        ("debug-port",),
+        (_review(),),
+        interfaces={"debug-port": interface_record()},
+        interface_catalog_sha256="9" * 64,
+        inventory_review=inventory_review(),
+    )
+    assert coverage.status == "INCOMPLETE"
+    assert not source_matched_connector_pin_evidence(observed, _coverage())
+
+
+def test_unique_native_component_reference_is_a_valid_control() -> None:
+    component = ComponentContract(value="Synthetic connector", footprint="")
+    observed = observed_connector().model_copy(update={"components": {"J1": component}})
+    assert source_matched_connector_pin_evidence(observed, _coverage())
 
 
 def test_assigned_and_explicitly_open_pin_makes_coverage_incomplete() -> None:
