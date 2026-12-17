@@ -32177,3 +32177,8 @@ screen and a report whose status was changed to PASS.
 Bound passive DC current using reviewed minimum resistances. Independent
 series branches use their total minimum resistance and shared networks use
 the conservative full-voltage bound.
+
+### LINT-944 — Replay current limits through native exports
+
+Synthetic native exports exercise passing and restricted current allowances
+on both pinned KiCad versions alongside voltage and power bounds.
