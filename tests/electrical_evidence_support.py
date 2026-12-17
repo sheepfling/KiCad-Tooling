@@ -6,6 +6,7 @@ import subprocess
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
@@ -58,6 +59,7 @@ class ElectricalEvidenceWorkspace:
         requirement: object,
         netlist_xml: str,
         output_name: str,
+        expected_status: Literal["PASS", "FAIL"] = "PASS",
     ) -> ElectricalAnalysisReport:
         contract_path = self.root / ISLAND / "tests/electrical.json"
         contract = read_model(contract_path, ElectricalAnalysisContract).model_copy(
@@ -112,7 +114,7 @@ class ElectricalEvidenceWorkspace:
             native_summary=native_summary,
             ngspice=str(self.simulator),
         )
-        assert result.status == "PASS", result
+        assert result.status == expected_status, result
         self.path = self.output / "electrical.json"
         return result
 

@@ -30755,3 +30755,8 @@ as not run. Synthetic controls and CLI/MCP parity cover the distinction.
 Use NOT_RUN for an unknown resistor on a possible bypass chain so required
 electrical analysis and evidence verification cannot pass it. Preserve
 NOT_APPLICABLE for checks whose prerequisite identity does not match.
+
+## LINT-742 — Reject incomplete bypass evidence on replay
+
+Exercise a source-bound unknown resistor value through electrical analysis
+and retained-evidence verification. The not-run result must prevent release.
