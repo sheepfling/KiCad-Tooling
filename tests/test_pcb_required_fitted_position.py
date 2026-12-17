@@ -98,3 +98,52 @@ def test_shared_board_allows_unconstrained_or_toleranced_placement() -> None:
         requirements=(base,),
         variants=(PcbRequiredFittedReferenceVariant(variant="A", requirements=(other,)),),
     )
+
+
+@pytest.mark.parametrize(
+    ("base_fields", "overlap_fields", "disjoint_fields"),
+    (
+        (
+            {"expected_position_nm": (0, 0), "position_tolerance_um": 500},
+            {"expected_position_nm": (600_000, 800_000), "position_tolerance_um": 500},
+            {"expected_position_nm": (600_001, 800_000), "position_tolerance_um": 500},
+        ),
+        (
+            {
+                "expected_orientation_microdegrees": 359_000_000,
+                "orientation_tolerance_microdegrees": 1_000_000,
+            },
+            {
+                "expected_orientation_microdegrees": 1_000_000,
+                "orientation_tolerance_microdegrees": 1_000_000,
+            },
+            {
+                "expected_orientation_microdegrees": 1_000_001,
+                "orientation_tolerance_microdegrees": 1_000_000,
+            },
+        ),
+    ),
+)
+def test_shared_board_rejects_disjoint_tolerance_regions(
+    base_fields: dict[str, object],
+    overlap_fields: dict[str, object],
+    disjoint_fields: dict[str, object],
+) -> None:
+    from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
+        PcbRequiredFittedReferenceVariant,
+    )
+
+    identity = {"reference": "U1", "footprint": "Synthetic:IC", "basis": "Synthetic"}
+    base = PcbRequiredFittedReference.model_validate({**identity, **base_fields})
+    for fields, valid in ((overlap_fields, True), (disjoint_fields, False)):
+        other = PcbRequiredFittedReference.model_validate({**identity, **fields})
+        payload = {
+            "basis": "Synthetic",
+            "requirements": (base,),
+            "variants": (PcbRequiredFittedReferenceVariant(variant="A", requirements=(other,)),),
+        }
+        if valid:
+            PcbRequiredFittedReferenceMap.model_validate(payload)
+        else:
+            with pytest.raises(ValidationError, match="Conflicting physical"):
+                PcbRequiredFittedReferenceMap.model_validate(payload)

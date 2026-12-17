@@ -31731,5 +31731,6 @@ and inclusive center-distance tolerance. This can preserve reviewed fiducial
 or assembly locations without inferring a universal placement rule.
 
 The fitted-reference map rejects conflicting exact physical placements for
-the same reference across base and named assemblies. Nonzero tolerance regions
-are evaluated against the board independently.
+the same reference across base and named assemblies. Position and angle
+tolerance regions are checked for pairwise overlap. Three-way feasibility
+remains unverified until the board is evaluated.
