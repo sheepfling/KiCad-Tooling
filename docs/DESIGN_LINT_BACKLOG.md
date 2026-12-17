@@ -32434,3 +32434,9 @@ resistor paths totaling 108–132 Ω through an otherwise unshared or
 capacitor-loaded midpoint. Declared split legs are excluded from the
 unlisted finding. Array channels and unknown values remain outside this
 discovery check and require explicit mapping.
+
+### LINT-987 — Keep split termination endpoint identities separate
+
+The unlisted-path inventory credits both legs only when they belong to the
+same declared split endpoint. A synthetic cross-path assembled from legs of
+different endpoints remains a failure.

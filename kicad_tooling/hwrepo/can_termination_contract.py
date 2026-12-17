@@ -108,20 +108,16 @@ def can_termination_checks(
                 ),
             )
         )
-        declared_split_refs = {
-            reference.casefold()
+        declared_split_paths = tuple(
+            frozenset(item.reference.casefold() for item in endpoint.resistors)
             for endpoint in bus.endpoints
-            if endpoint.topology == "split"
-            for reference in (
-                *(item.reference for item in endpoint.resistors),
-                *(item.reference for item in endpoint.resistor_arrays),
-            )
-        }
+            if endpoint.topology == "split" and endpoint.resistors
+        )
         unlisted_split = tuple(
             path for path in split_can_termination_paths(observed, bus.high_net, bus.low_net)
             if path.resistance is not None
             and 108 <= path.resistance <= 132
-            and not all(ref.casefold() in declared_split_refs for ref in path.references)
+            and frozenset(ref.casefold() for ref in path.references) not in declared_split_paths
         )
         results.append(
             ElectricalCheck(
