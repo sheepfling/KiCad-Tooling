@@ -139,7 +139,7 @@ def component_signal_pin_net_divergences(
     for group in _repeated_signal_pin_groups(observed, declared_connector_references):
         if any(len(pin.assignments) != 1 for pin in group.pins):
             continue
-        if len({pin.assignments[0].casefold() for pin in group.pins}) < 2:
+        if len({pin.assignments[0] for pin in group.pins}) < 2:
             continue
         candidates.append(
             RepeatedSignalPinCandidate.from_source_evidence(

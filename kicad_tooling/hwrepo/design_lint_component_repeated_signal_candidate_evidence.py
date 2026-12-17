@@ -99,7 +99,7 @@ class RepeatedSignalPinFindingEvidence:
             nets = tuple(pin.assignments for pin in self.group.pins)
             if (
                 any(len(assignments) != 1 for assignments in nets)
-                or len({assignments[0].casefold() for assignments in nets}) < 2
+                or len({assignments[0] for assignments in nets}) < 2
                 or self.assigned_signal_pins
                 or self.unassigned_signal_pins
             ):

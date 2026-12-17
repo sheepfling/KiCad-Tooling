@@ -357,3 +357,13 @@ def test_native_repeated_signal_pin_fault_and_control_are_focused_and_repeatable
     assert control["kicad_version"] == version
     assert control["repeatable"] == "true"
     assert control["normalized_netlist_sha256"] == control["repeat_normalized_netlist_sha256"]
+
+
+def test_repeated_signal_pins_preserve_case_sensitive_net_names() -> None:
+    source = repeated_signal_pin_component().model_copy(
+        update={"nets": {"READY": ("U1.1",), "ready": ("U1.2",), "STATUS": ("U1.3",)}}
+    )
+    findings = [item for item in _report(source).findings if item.rule_id == RULE_ID]
+    assert len(findings) == 1
+    assert findings[0].evidence["U1.1"] == ("READY",)
+    assert findings[0].evidence["U1.2"] == ("ready",)

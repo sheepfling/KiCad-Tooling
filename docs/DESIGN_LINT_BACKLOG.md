@@ -30882,3 +30882,8 @@ overlapping bands, and incompatible loss models.
 Treat differently capitalized native return net names as distinct when
 reviewing component return splits. Reference matching remains case-insensitive.
 A synthetic control covers the case-only net difference.
+
+## LINT-763 — Preserve exact repeated-signal net identity
+
+Compare native signal net names exactly for repeated component functions.
+Case-only net differences remain reviewable, with a synthetic regression.
