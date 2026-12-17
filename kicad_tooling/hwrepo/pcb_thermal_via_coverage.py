@@ -15,6 +15,7 @@ from .pcb_filled_island_area import filled_island_area_twice_nm2
 from .pcb_pad_net_comparison import schematic_pad_net_assignments
 from .pcb_thermal_via_aspect import thermal_via_aspect_satisfied
 from .pcb_thermal_via_dimensions import DimensionFailure, thermal_via_dimension_failure
+from .pcb_thermal_via_linkage import thermal_via_group_sizes
 from .pcb_thermal_via_models import (
     PcbThermalViaMap,
     PcbThermalViaRequirement,
@@ -303,6 +304,17 @@ def evaluate_pcb_thermal_via_requirement(
                 f"{requirement.pad} counted via centers do not meet the authored "
                 f"{requirement.minimum_via_spread_um2} um² spread area limit."
             )
+    group_sizes = None
+    if requirement.maximum_via_link_um is not None:
+        group_sizes = thermal_via_group_sizes(
+            tuple(item.position_nm for item in observations if item.counted),
+            requirement.maximum_via_link_um,
+        )
+        if len(group_sizes) != 1:
+            issues.append(
+                f"{requirement.pad} counted vias do not form one spatial group at the authored "
+                f"{requirement.maximum_via_link_um} um link distance."
+            )
     inner_count = None
     if requirement.inner_via_radius_um is not None and requirement.minimum_inner_vias is not None:
         inner_count = (
@@ -393,6 +405,8 @@ def evaluate_pcb_thermal_via_requirement(
         minimum_occupied_quadrants=requirement.minimum_occupied_quadrants,
         occupied_quadrants=quadrants,
         via_spread_area_twice_nm2=spread_area,
+        maximum_via_link_um=requirement.maximum_via_link_um,
+        via_group_sizes=group_sizes,
         inner_via_radius_um=requirement.inner_via_radius_um,
         minimum_inner_vias=requirement.minimum_inner_vias,
         inner_via_count=inner_count,

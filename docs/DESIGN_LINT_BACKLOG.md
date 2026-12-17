@@ -31713,3 +31713,9 @@ An optional inner-radius minimum counts distinct eligible via centers within a
 second, tighter inclusive radius. It distinguishes a single nearby via from a
 cluster meeting the authored local count. The count is retained and checked
 against the source centers. No thermal performance is inferred.
+
+
+An optional maximum via-link distance checks whether counted centers form
+one spatial group using transitive inclusive links. Separate clusters can
+otherwise satisfy count and convex-hull limits. Spatial links do not establish
+copper connectivity beyond the native evidence already used for counting.

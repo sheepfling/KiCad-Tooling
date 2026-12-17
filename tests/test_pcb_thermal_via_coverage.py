@@ -131,6 +131,7 @@ def test_default_thermal_map_digest_preserves_legacy_encoding() -> None:
                     "via_aspect_limit",
                     "minimum_via_annular_ring_um",
                     "minimum_via_spread_um2",
+                    "maximum_via_link_um",
                     "inner_via_radius_um",
                     "minimum_inner_vias",
                     "maximum_nearest_via_distance_um",

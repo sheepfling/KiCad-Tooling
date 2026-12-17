@@ -22,6 +22,7 @@ from .pcb_connectivity_observations import PcbZoneFilledIslandObservation, PcbZo
 from .pcb_filled_island_area import filled_island_area_twice_nm2
 from .pcb_thermal_via_aspect import ThermalViaAspectLimit, require_counted_via_aspect
 from .pcb_thermal_via_dimensions import thermal_via_dimension_failure
+from .pcb_thermal_via_linkage import thermal_via_group_sizes
 from .pcb_thermal_via_shared_plane import ThermalPlanePeerObservation, common_thermal_plane_layers
 from .pcb_thermal_via_spread import (
     nearest_via_center_distance_squared,
@@ -109,6 +110,8 @@ class PcbThermalViaCoverageEntry(StrictModel):
     minimum_via_spread_um2: PositiveCount | None = None
     minimum_occupied_quadrants: Annotated[int, Field(ge=1, le=4)] | None = None
     occupied_quadrants: tuple[str, ...] = ()
+    maximum_via_link_um: PositiveCount | None = None
+    via_group_sizes: tuple[PositiveCount, ...] | None = None
     inner_via_radius_um: PositiveCount | None = None
     minimum_inner_vias: PositiveCount | None = None
     inner_via_count: NonNegativeCount | None = None
@@ -156,6 +159,16 @@ class PcbThermalViaCoverageEntry(StrictModel):
             and len(quadrants) < self.minimum_occupied_quadrants
         ):
             raise ValueError("Complete thermal coverage must meet the authored quadrant limit")
+        if self.maximum_via_link_um is not None:
+            sizes = thermal_via_group_sizes(
+                tuple(v.position_nm for v in self.vias if v.counted), self.maximum_via_link_um
+            )
+            if self.via_group_sizes != sizes:
+                raise ValueError("Thermal via group sizes must match retained centers")
+            if self.status == "COMPLETE" and len(sizes) != 1:
+                raise ValueError("Complete thermal coverage requires one spatial via group")
+        elif self.via_group_sizes is not None:
+            raise ValueError("Thermal via groups require an authored link distance")
         if (self.inner_via_radius_um is None) != (self.minimum_inner_vias is None):
             raise ValueError("Inner thermal-via radius and count must be specified together")
         if self.inner_via_radius_um is not None:

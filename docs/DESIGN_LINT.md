@@ -27,6 +27,9 @@ and drill diameter. These limits do not establish fabrication tolerances.
 Set `minimum_via_spread_um2` to require a minimum convex-hull area of the
 counted via centers. Collinear centers have zero area. A hull can cover empty
 space and does not establish uniform distribution or heat flow.
+Set `maximum_via_link_um` to require the counted centers to form one spatial
+group through inclusive pairwise links. Links can be transitive. This is a
+placement screen and does not establish a copper path between vias.
 Set `inner_via_radius_um` and `minimum_inner_vias` together to require a
 minimum number of distinct counted centers in a tighter inclusive radius.
 The inner limit must lie within the configured search annulus.

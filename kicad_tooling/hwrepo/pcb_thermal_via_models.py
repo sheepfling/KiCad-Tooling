@@ -51,6 +51,7 @@ class PcbThermalViaRequirement(StrictModel):
     minimum_via_annular_ring_um: PositiveCount | None = None
     minimum_via_spread_um2: PositiveCount | None = None
     minimum_occupied_quadrants: Annotated[int, Field(ge=1, le=4)] | None = None
+    maximum_via_link_um: PositiveCount | None = None
     inner_via_radius_um: PositiveCount | None = None
     minimum_inner_vias: PositiveCount | None = None
     maximum_nearest_via_distance_um: PositiveCount | None = None
