@@ -16022,6 +16022,7 @@
         "tests.test_pcb_silkscreen_clearance_minimum_native.test_custom_silk_clearance_rule_enforces_pad_mask_gap"
       ],
       "metamorphic_fixtures": [
+        "tests.test_pcb_silkscreen_clearance_minimum.test_duplicate_rule_identity_without_supported_constraint_is_ambiguous",
         "tests.test_pcb_silkscreen_clearance_minimum.test_unrelated_native_rule_order_does_not_change_clearance_coverage"
       ],
       "required_native_fixtures": [
@@ -16922,6 +16923,7 @@
       "metamorphic_fixtures": [
         "tests.test_pcb_drc_clearance_clamp.test_mechanical_edge_minimum_respects_audited_limit",
         "tests.test_pcb_mechanical_edge_clearance.test_rule_comparison_is_stable_under_native_rule_order",
+        "tests.test_pcb_mechanical_edge_clearance.test_duplicate_rule_identity_without_supported_constraint_is_ambiguous",
         "tests.test_design_lint_determinism_pcb_mechanical_edge.test_mechanical_edge_fault_and_control_reports_are_source_bound_and_deterministic"
       ],
       "required_native_fixtures": [

@@ -14,8 +14,8 @@ from .pcb_drc_rule_parser import (
     NativeRuleConstraint,
     native_clearance_limit_issue,
     native_constraints,
-    native_rule_declarations,
 )
+from .pcb_drc_rule_identity import ambiguous_rule_identity, coverage_rule_declarations
 from .pcb_drc_source_evidence import source_bound_drc_evidence, verify_source_bound_drc_unchanged
 from .project_models import ProjectConfig, ProjectKind
 from .source_state_models import SourceHashInventory
@@ -37,13 +37,7 @@ def physical_hole_clearance_coverage_issue(
         if item.rule_name.casefold() == rule_name.casefold()
         and item.name == "physical_hole_clearance"
     )
-    named_ordinals = {
-        item.ordinal for item in constraints if item.rule_name.casefold() == rule_name.casefold()
-    }
-    named_ordinals.update(
-        item.ordinal for item in declarations if item.name.casefold() == rule_name.casefold()
-    )
-    if len(named_ordinals) > 1:
+    if ambiguous_rule_identity(rule_name, constraints, declarations):
         return "Multiple native rules share the project-named rule identity."
     if len(matches) != 1:
         return "The named rule must contain exactly one physical_hole_clearance constraint."
@@ -100,7 +94,7 @@ def physical_hole_clearance_rule_candidates(
         requirement.minimum_clearance_nm,
         native_constraints(source.rules_source),
         source.ignored_checks,
-        () if "${" in source.rules_source else native_rule_declarations(source.rules_source),
+        coverage_rule_declarations(source.rules_source),
     )
     findings: tuple[PhysicalHoleClearanceRuleCandidate, ...] = ()
     if issue is not None:

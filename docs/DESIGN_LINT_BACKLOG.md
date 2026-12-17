@@ -32396,3 +32396,6 @@ rule bound above that audited limit. The creepage fixture retained 600 mm.
 Clearance coverage also checks the complete native declaration inventory.
 A duplicate name with an unsupported constraint or no constraint cannot
 silently establish an unambiguous project-named rule.
+
+The same identity check applies to courtyard-edge and silkscreen clearance
+coverage, including duplicate rules containing unsupported constraint types.

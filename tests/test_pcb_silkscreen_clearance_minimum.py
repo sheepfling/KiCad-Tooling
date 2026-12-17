@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
-from kicad_tooling.hwrepo.pcb_drc_rule_parser import native_constraints
+from kicad_tooling.hwrepo.pcb_drc_rule_parser import native_constraints, native_rule_declarations
 from kicad_tooling.hwrepo.pcb_silkscreen_clearance_minimum_models import (
     PcbSilkscreenClearanceMinimumMap,
 )
@@ -232,3 +232,13 @@ def test_unrelated_native_rule_order_does_not_change_clearance_coverage() -> Non
 
     assert silkscreen_clearance_rule_coverage_issue(RULE_NAME, MINIMUM_NM, first) is None
     assert silkscreen_clearance_rule_coverage_issue(RULE_NAME, MINIMUM_NM, second) is None
+
+
+def test_duplicate_rule_identity_without_supported_constraint_is_ambiguous() -> None:
+    source = _rule() + f'(rule "{RULE_NAME}" (constraint hole_size (min 0.2mm)))'
+    constraints = native_constraints(source)
+    declarations = native_rule_declarations(source)
+    issue = silkscreen_clearance_rule_coverage_issue(
+        RULE_NAME, MINIMUM_NM, constraints, declarations=declarations
+    )
+    assert issue is not None and "Multiple native rules" in issue

@@ -16,10 +16,12 @@ from .design_lint_pcb_dru_rule_candidate_evidence import (
 )
 from .design_lint_policy_models import DesignLintPolicy
 from .pcb_drc_rule_parser import (
+    NativeDrcRuleDeclaration,
     NativeRuleConstraint,
     native_clearance_limit_issue,
     native_constraints,
 )
+from .pcb_drc_rule_identity import ambiguous_rule_identity, coverage_rule_declarations
 from .pcb_drc_source_evidence import (
     source_bound_drc_evidence,
     verify_source_bound_drc_unchanged,
@@ -37,6 +39,7 @@ def mechanical_edge_rule_coverage_issue(
     constraints: tuple[NativeRuleConstraint, ...],
     *,
     kicad_version: str | None = None,
+    declarations: tuple[NativeDrcRuleDeclaration, ...] = (),
 ) -> str | None:
     if any(item.name == "unresolved_text_variable" for item in constraints):
         return "Native DRC rule text contains a text variable substitution this audit does not evaluate."
@@ -45,6 +48,8 @@ def mechanical_edge_rule_coverage_issue(
         for item in constraints
         if item.rule_name.casefold() == requirement.rule_name.casefold()
     )
+    if ambiguous_rule_identity(requirement.rule_name, constraints, declarations):
+        return "Multiple native rules share the project-named rule identity."
     if not named:
         return "The named native DRC rule is missing."
 
@@ -142,10 +147,11 @@ def mechanical_edge_rule_coverage_candidates(
 
     evidence = source_bound_drc_evidence(root, config, dict(source_hashes), native_summary)
     constraints = native_constraints(evidence.rules_source)
+    declarations = coverage_rule_declarations(evidence.rules_source)
     candidates: list[PcbMechanicalEdgeClearanceCandidate] = []
     for requirement in requirements.requirements:
         issue = mechanical_edge_rule_coverage_issue(
-            requirement, constraints, kicad_version=config.kicad_version
+            requirement, constraints, kicad_version=config.kicad_version, declarations=declarations
         )
         if issue is None:
             continue

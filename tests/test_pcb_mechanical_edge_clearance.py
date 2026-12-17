@@ -23,7 +23,7 @@ from kicad_tooling.hwrepo.models import (
     ProjectConfig,
     ProjectKind,
 )
-from kicad_tooling.hwrepo.pcb_drc_rule_parser import native_constraints
+from kicad_tooling.hwrepo.pcb_drc_rule_parser import native_constraints, native_rule_declarations
 from kicad_tooling.hwrepo.pcb_drc_source_evidence import BoundDrcEvidence
 from kicad_tooling.hwrepo.pcb_mechanical_edge_clearance import (
     mechanical_edge_rule_coverage_candidates,
@@ -340,3 +340,13 @@ def test_mechanical_edge_source_evidence_rejects_detached_requirements() -> None
             kicad_version="10.0.5",
             coverage_issue="The named native DRC rule is missing.",
         )
+
+
+def test_duplicate_rule_identity_without_supported_constraint_is_ambiguous() -> None:
+    source = _rule() + '(rule "front-mechanical-board-edge-clearance" (constraint hole_size (min 0.2mm)))'
+    constraints = native_constraints(source)
+    declarations = native_rule_declarations(source)
+    issue = mechanical_edge_rule_coverage_issue(
+        _requirement(), constraints, declarations=declarations
+    )
+    assert issue is not None and "Multiple native rules" in issue

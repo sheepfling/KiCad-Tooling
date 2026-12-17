@@ -9,7 +9,12 @@ from .design_lint_pcb_silkscreen_clearance_evidence import (
     PcbSilkscreenClearanceFindingEvidence,
 )
 from .design_lint_policy_models import DesignLintPolicy
-from .pcb_drc_rule_parser import NativeRuleConstraint, native_constraints
+from .pcb_drc_rule_parser import (
+    NativeDrcRuleDeclaration,
+    NativeRuleConstraint,
+    native_constraints,
+)
+from .pcb_drc_rule_identity import ambiguous_rule_identity, coverage_rule_declarations
 from .pcb_drc_source_evidence import (
     source_bound_drc_evidence,
     verify_source_bound_drc_unchanged,
@@ -26,11 +31,14 @@ def silkscreen_clearance_rule_coverage_issue(
     minimum_nm: int,
     constraints: tuple[NativeRuleConstraint, ...],
     ignored_checks: frozenset[str] = frozenset(),
+    declarations: tuple[NativeDrcRuleDeclaration, ...] = (),
 ) -> str | None:
     """Require one unconditional, blocking silk-clearance rule with the authored floor."""
     if any(item.name == "unresolved_text_variable" for item in constraints):
         return "Native DRC rule text contains a text variable substitution this audit does not evaluate."
     named = tuple(item for item in constraints if item.rule_name.casefold() == rule_name.casefold())
+    if ambiguous_rule_identity(rule_name, constraints, declarations):
+        return "Multiple native rules share the project-named rule identity."
     if not named:
         return "The project-named native DRC rule is missing."
     silk_rules = tuple(item for item in named if item.name == "silk_clearance")
@@ -90,6 +98,7 @@ def silkscreen_clearance_minimum_candidates(
         requirement.minimum_silkscreen_clearance_nm,
         constraints,
         source.ignored_checks,
+        coverage_rule_declarations(source.rules_source),
     )
     candidate: tuple[PcbSilkscreenClearanceCandidate, ...] = ()
     if issue is not None:
