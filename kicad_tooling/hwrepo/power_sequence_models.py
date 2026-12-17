@@ -19,6 +19,8 @@ class PowerSequenceEndpointRequirement(StrictModel):
     footprint: NonEmptyText
     net: NetName
     part_id: Identifier | None = None
+    native_function: NonEmptyText | None = None
+    native_electrical_type: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def endpoint_pin_belongs_to_component(self) -> PowerSequenceEndpointRequirement:
@@ -97,6 +99,7 @@ class PowerSequenceMap(StrictModel):
             raise ValueError("Power-sequence stage IDs must be unique")
         identities: dict[str, tuple[str, str, str | None]] = {}
         pin_nets: dict[str, str] = {}
+        pin_metadata: dict[tuple[str, str], str] = {}
         outputs: set[str] = set()
         for stage in self.stages:
             output_pin = stage.output.pin.casefold()
@@ -113,6 +116,12 @@ class PowerSequenceMap(StrictModel):
                 pin = endpoint.pin.casefold()
                 if pin_nets.setdefault(pin, endpoint.net) != endpoint.net:
                     raise ValueError("Power-sequence pin net assignments must agree across stages")
+                for field, value in (
+                    ("function", endpoint.native_function),
+                    ("electrical_type", endpoint.native_electrical_type),
+                ):
+                    if value is not None and pin_metadata.setdefault((pin, field), value) != value:
+                        raise ValueError("Power-sequence pin metadata must agree across stages")
         dependency_ids = [item.id.casefold() for item in self.dependencies]
         if len(set(dependency_ids)) != len(dependency_ids):
             raise ValueError("Power-sequence dependency IDs must be unique")
@@ -150,4 +159,18 @@ class PowerSequenceMap(StrictModel):
 
 def power_sequence_map_sha256(sequence_map: PowerSequenceMap) -> Digest:
     """Return the canonical digest used to bind power-sequence findings and reports."""
-    return hashlib.sha256(sequence_map.model_dump_json().encode("utf-8")).hexdigest()
+    omitted = {
+        index: {
+            role: {
+                field
+                for field in ("native_function", "native_electrical_type")
+                if getattr(endpoint, field) is None
+            }
+            for role in ("output", "power_good", "enable")
+            if (endpoint := getattr(stage, role)) is not None
+        }
+        for index, stage in enumerate(sequence_map.stages)
+    }
+    return hashlib.sha256(
+        sequence_map.model_dump_json(exclude={"stages": omitted}).encode("utf-8")
+    ).hexdigest()

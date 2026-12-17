@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+
 import pytest
 
+from kicad_tooling.hwrepo.power_sequence_models import PowerSequenceMap, power_sequence_map_sha256
 from kicad_tooling.hwrepo.power_sequences import (
     power_sequence_mismatches,
     power_sequence_observed_enable_cycles,
@@ -68,3 +71,48 @@ def test_ambiguous_native_endpoint_cannot_satisfy_sequence(fault: str) -> None:
         for item in lint_report(changed, sequence).findings
         if item.rule_id == RULE_ID
     )
+
+
+@pytest.mark.parametrize("fault", ("function", "electrical-type", "missing"))
+def test_authored_native_endpoint_metadata_is_checked(fault: str) -> None:
+    data = power_sequence_map().model_dump()
+    data["stages"][0]["power_good"].update(native_function="PG", native_electrical_type="output")
+    sequence = PowerSequenceMap.model_validate(data)
+    observed = power_sequence_netlist().model_copy(
+        update={"pin_functions": {"U1.3": "PG"}, "pin_electrical_types": {"U1.3": "output"}}
+    )
+    assert not power_sequence_mismatches(sequence, observed)
+    if fault == "function":
+        changed = observed.model_copy(update={"pin_functions": {"U1.3": "FAULT"}})
+        expected = "native function is FAULT"
+    elif fault == "electrical-type":
+        changed = observed.model_copy(update={"pin_electrical_types": {"U1.3": "input"}})
+        expected = "native electrical type is input"
+    else:
+        changed = observed.model_copy(update={"pin_functions": {}})
+        expected = "native function is <unknown>"
+    assert any(
+        expected in issue
+        for mismatch in power_sequence_mismatches(sequence, changed)
+        for issue in mismatch.issues
+    )
+
+
+def test_optional_metadata_preserves_legacy_map_digest() -> None:
+    sequence = power_sequence_map()
+    legacy = sequence.model_dump_json(
+        exclude={
+            "stages": {
+                "__all__": {
+                    role: {"native_function", "native_electrical_type"}
+                    for role in ("output", "power_good", "enable")
+                }
+            }
+        }
+    )
+    assert power_sequence_map_sha256(sequence) == hashlib.sha256(legacy.encode()).hexdigest()
+    data = sequence.model_dump()
+    data["stages"][0]["output"]["native_function"] = "OUT"
+    assert power_sequence_map_sha256(
+        PowerSequenceMap.model_validate(data)
+    ) != power_sequence_map_sha256(sequence)

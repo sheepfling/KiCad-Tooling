@@ -134,6 +134,14 @@ def _endpoint_issues(
             if endpoint.pin.casefold() in ambiguous_pins:
                 issues.append(f"{endpoint.pin} has conflicting native reference spellings")
                 continue
+            for label, expected, metadata in (
+                ("function", endpoint.native_function, observed.pin_functions),
+                ("electrical type", endpoint.native_electrical_type, observed.pin_electrical_types),
+            ):
+                if expected is not None and (actual := _lookup(metadata, endpoint.pin)) != expected:
+                    issues.append(
+                        f"{endpoint.pin} native {label} is {actual or '<unknown>'}; expected {expected}"
+                    )
             if number.casefold() not in native_numbers:
                 issues.append(f"{endpoint.pin} is absent from the native pin inventory")
                 continue

@@ -10121,6 +10121,13 @@ an opt-in source-to-schematic comparison; it does not infer a sequence from
 pin labels or device families. Keep the source document and page in each
 `basis` field so reviewers can trace the requirement.
 
+Each endpoint may also specify `native_function` and
+`native_electrical_type` when the reviewed requirement depends on the KiCad
+pin metadata. These are exact native strings. Missing or different metadata
+produces a mismatch. Duplicate pin inventories and conflicting reference
+spellings cannot establish an endpoint. Omitting the optional fields preserves
+the existing map digest.
+
 ```json
 {
   "design_lint": {
