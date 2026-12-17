@@ -32187,3 +32187,8 @@ on both pinned KiCad versions alongside voltage and power bounds.
 
 Evaluate every requested current, voltage and power bound before returning
 review, preserving each comparison and its allowance in the detail.
+
+### LINT-946 — Preserve stress reporting beyond float range
+
+Exact stress comparisons remain available when a bound exceeds the finite
+display range. Reports identify the display limit without raising an error.

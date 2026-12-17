@@ -87,3 +87,11 @@ def test_all_requested_stress_issues_are_reported() -> None:
     for quantity in ("current", "voltage", "power"):
         assert f"{quantity} bounds need review" in detail
         assert f"DC {quantity} bounds" in detail
+
+
+def test_large_exact_bound_remains_reportable() -> None:
+    limits = (ResistorTolerance(reference="R1", fraction=0, basis="Synthetic"),)
+    detail = resistor_stress_summary(
+        (("R1", Fraction(10) ** 400, False),), limits, quantity="power"
+    )
+    assert "R1 upper beyond report range W" in detail
