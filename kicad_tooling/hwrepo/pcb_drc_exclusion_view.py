@@ -49,7 +49,9 @@ def saved_exclusion_review(
         return SavedExclusionReview({})
     matches: dict[NativeDrcFinding, list[str]] = {}
     issues: list[str] = []
+    comments: dict[str, str] = {}
     for exclusion in pcb_drc_exclusions(settings.document):
+        comments[exclusion.marker] = exclusion.comment
         marker_id = _marker_digest(exclusion.marker)
         if supported_drc_exclusion_identity(exclusion) is None:
             issues.append(f"Saved DRC exclusion {marker_id} uses an unsupported marker format.")
@@ -62,6 +64,29 @@ def saved_exclusion_review(
             )
         for finding in findings:
             matches.setdefault(finding, []).append(exclusion.marker)
+    for index, finding in enumerate(report.findings, 1):
+        if not finding.excluded:
+            continue
+        candidates = matches.get(finding, [])
+        if not candidates:
+            issues.append(
+                f"Native DRC excluded finding {index} ({finding.rule}) has no supported "
+                "saved marker match; its exclusion source remains unresolved."
+            )
+        elif len(candidates) > 1:
+            issues.append(
+                f"Native DRC excluded finding {index} ({finding.rule}) matches multiple "
+                "saved markers; marker position remains unverified."
+            )
+        if (
+            candidates
+            and finding.exclusion_comment is not None
+            and all(comments[marker] != finding.exclusion_comment for marker in candidates)
+        ):
+            issues.append(
+                f"Native DRC excluded finding {index} ({finding.rule}) has a comment "
+                "different from all possible saved markers; review the evidence."
+            )
     return SavedExclusionReview(
         {finding: tuple(sorted(markers)) for finding, markers in matches.items()}, tuple(issues)
     )

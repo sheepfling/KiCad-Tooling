@@ -83,3 +83,35 @@ def test_unmatched_and_unsupported_markers_are_visible_as_issues(tmp_path: Path)
     assert len(result.issues) == 2
     assert any("no matching excluded native finding" in issue for issue in result.issues)
     assert any("unsupported marker format" in issue for issue in result.issues)
+
+
+@pytest.mark.parametrize(
+    ("records", "finding", "expected"),
+    (
+        ([], FINDING, "no supported saved marker match"),
+        (
+            [[EXCLUSION.marker, "different"]],
+            replace(FINDING, exclusion_comment="native"),
+            "comment",
+        ),
+        (
+            [[EXCLUSION.marker, ""], [f"clearance|-101|200|{A}|{B}", ""]],
+            FINDING,
+            "multiple saved markers",
+        ),
+    ),
+)
+def test_native_exclusions_without_unique_consistent_evidence_are_reported(
+    tmp_path: Path, records: list[object], finding: NativeDrcFinding, expected: str
+) -> None:
+    project = tmp_path / "board.kicad_pro"
+    project.write_text(
+        json.dumps({"board": {"design_settings": {"drc_exclusions": records}}}), encoding="utf-8"
+    )
+    config = cast(
+        ProjectConfig,
+        SimpleNamespace(kind=ProjectKind.PCB, project=project.name, kicad_version="10.0.5"),
+    )
+    report = NativeDrcReport("10.0.5", "board.kicad_pcb", "mm", (finding,))
+    result = saved_exclusion_review(tmp_path, config, {project.name: digest(project)}, report)
+    assert any(expected in issue for issue in result.issues)
