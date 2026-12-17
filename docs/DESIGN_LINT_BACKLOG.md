@@ -32507,3 +32507,16 @@ exercise exported topology on KiCad 10.0.0 and 10.0.5.
 These checks establish source identity and schematic assignments for the
 reviewed contracts. They do not establish copper continuity or electrical
 performance.
+
+### LINT-995 — Verify power-sequence pin metadata and native evidence
+
+Reviewed sequence endpoints can optionally require exact native pin function
+and electrical type. Missing or conflicting metadata, duplicate inventories,
+and ambiguous reference spellings cannot establish a mapped endpoint. Maps
+without the optional fields retain their previous digest.
+
+Native parsing rejects duplicate component references and library identities.
+Conflicting stacked-pin or fallback node functions are left unknown, independent
+of XML order. Identical repeated pin metadata remains usable. Synthetic tests,
+CLI/MCP parity and pinned KiCad 10.0.0 and 10.0.5 sequence exports cover the
+supported cases. These checks do not establish startup timing or rail behavior.
