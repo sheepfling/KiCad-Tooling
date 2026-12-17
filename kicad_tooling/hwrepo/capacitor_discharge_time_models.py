@@ -3,6 +3,7 @@
 from pydantic import model_validator
 
 from .capacitor_discharge_path_models import CapacitorDischargeResistor
+from .capacitor_discharge_stress_models import CapacitorDischargeStress
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
 
 
@@ -19,9 +20,15 @@ class CapacitorDischargeTime(StrictModel):
     voltage_basis: NonEmptyText
     duration_basis: NonEmptyText
     resistor: CapacitorDischargeResistor | None = None
+    stress: CapacitorDischargeStress | None = None
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorDischargeTime":
+        if self.stress is not None:
+            if self.resistor is None:
+                raise ValueError("Discharge stress requires a mapped resistor")
+            if self.stress.minimum_resistance_ohm > self.maximum_discharge_resistance_ohm:
+                raise ValueError("Minimum discharge resistance cannot exceed maximum")
         if self.maximum_initial_voltage_v <= self.target_voltage_v:
             raise ValueError("Discharge initial voltage must exceed target voltage")
         return self

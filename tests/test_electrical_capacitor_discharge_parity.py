@@ -1,0 +1,101 @@
+"""CLI/MCP parity for capacitor discharge requirements."""
+
+import asyncio
+
+import pytest
+
+from tests.electrical_parity_support import parity_harness  # noqa: F401
+from tests.test_component_voltage_ratings import netlist as component_voltage_netlist
+from tests.test_component_voltage_ratings import requirement as component_voltage_requirement
+
+pytestmark = [
+    pytest.mark.template_checkout,
+    pytest.mark.design_lint,
+    pytest.mark.component_lint,
+    pytest.mark.power_lint,
+    pytest.mark.parity_lint,
+    pytest.mark.slow,
+]
+
+
+def test_discharge_time_matches_cli_and_mcp(parity) -> None:
+    from tests.test_capacitor_discharge_time import discharge_envelope
+
+    async def run():
+        parity.configured()
+        for duration, expected in ((3, "PASS"), (2, "FAIL")):
+            spec = component_voltage_requirement()
+            entry = spec.requirements[0].model_copy(
+                update={"discharge_time": discharge_envelope(duration)}
+            )
+            parity.install_netlist_contract(
+                component_voltage_netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"discharge-time-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/discharge-time")).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
+def test_discharge_path_matches_cli_and_mcp(parity) -> None:
+    from tests.test_capacitor_discharge_path import discharge_path_netlist, discharge_resistor
+    from tests.test_capacitor_discharge_time import discharge_envelope
+
+    async def run():
+        parity.configured()
+        for fitted, expected in ((True, "PASS"), (False, "FAIL")):
+            observed = discharge_path_netlist()
+            if not fitted:
+                observed = observed.model_copy(update={"dnp_components": ("R1",)})
+            spec = component_voltage_requirement()
+            envelope = discharge_envelope().model_copy(update={"resistor": discharge_resistor()})
+            entry = spec.requirements[0].model_copy(update={"discharge_time": envelope})
+            parity.install_netlist_contract(
+                observed,
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"discharge-path-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/discharge-path")).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
+def test_discharge_stress_matches_cli_and_mcp(parity) -> None:
+    from tests.test_capacitor_discharge_path import discharge_path_netlist, discharge_resistor
+    from tests.test_capacitor_discharge_stress import discharge_stress
+    from tests.test_capacitor_discharge_time import discharge_envelope
+
+    async def run():
+        parity.configured()
+        for power, energy, expected in ((0.2, 0.05, "PASS"), (0.199, 0.049, "FAIL")):
+            spec = component_voltage_requirement()
+            envelope = discharge_envelope().model_copy(
+                update={
+                    "resistor": discharge_resistor(),
+                    "stress": discharge_stress(power=power, energy=energy),
+                }
+            )
+            entry = spec.requirements[0].model_copy(update={"discharge_time": envelope})
+            parity.install_netlist_contract(
+                discharge_path_netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(
+                f"discharge-stress-{expected.lower()}"
+            )
+            assert code == (0 if expected == "PASS" else 1)
+            assert all(
+                next(c for c in report.checks if c.id.endswith("/" + suffix)).status == expected
+                for suffix in ("discharge-peak-power", "discharge-energy")
+            )
+
+    asyncio.run(run())

@@ -8849,6 +8849,10 @@ connected resistor and excludes other loads, leakage and switching delays.
 An optional `resistor` binds the exact fitted Device:R part, footprint,
 and pins directly across the capacitor's declared nets. A mismatched path
 fails the path check and makes the duration comparison not applicable.
+Optional `stress` requires that mapped resistor and compares Vmax²/Rmin and
+½ Cmax Vmax² against reviewed peak-power and pulse-energy allowances.
+These bounds assume the entire initial capacitor energy reaches the resistor.
+Pulse shape, repetition and temperature require separate rating review.
 The optional `stored_energy_limit` compares ½ Cmax Vmax² with a reviewed
 energy allowance in joules. Supply maximum effective capacitance, maximum
 internal voltage and the basis for each value. This bound covers stored energy

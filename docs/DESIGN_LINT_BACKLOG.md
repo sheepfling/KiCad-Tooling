@@ -30602,3 +30602,10 @@ Bind an optional direct discharge resistor to its exact native identity,
 population, inventory and capacitor nets. A missing or changed path fails
 the path check and suppresses the duration comparison. Synthetic controls,
 project replay and CLI/MCP parity cover the change.
+
+## LINT-718 — Bound capacitor discharge resistor stress
+
+Compare initial resistor power and full capacitor energy with authored
+pulse allowances. Require a mapped discharge resistor and suppress stress
+comparisons when native evidence differs. Synthetic boundaries, replay
+and CLI/MCP parity cover the optional checks.

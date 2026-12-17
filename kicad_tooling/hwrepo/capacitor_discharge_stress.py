@@ -1,0 +1,51 @@
+"""Bound initial resistor power and full capacitor discharge energy."""
+
+from math import isfinite
+
+from .component_rating_models import ComponentVoltageRatingRequirement
+from .electrical_report_models import ElectricalCheck
+from .rating_utilization import exact_measure
+
+
+def discharge_stress_checks(
+    requirement: ComponentVoltageRatingRequirement, base: str, evidence_matches: bool
+) -> tuple[ElectricalCheck, ...]:
+    envelope = requirement.discharge_time
+    if envelope is None or envelope.stress is None:
+        return ()
+    stress = envelope.stress
+    voltage = exact_measure(envelope.maximum_initial_voltage_v)
+    power = voltage**2 / exact_measure(stress.minimum_resistance_ohm)
+    energy = exact_measure(envelope.maximum_effective_capacitance_f) * voltage**2 / 2
+    checks: list[ElectricalCheck] = []
+    for name, value, limit, unit, basis in (
+        ("discharge-peak-power", power, stress.allowable_peak_power_w, "W", stress.power_basis),
+        ("discharge-energy", energy, stress.allowable_pulse_energy_j, "J", stress.energy_basis),
+    ):
+        if not evidence_matches:
+            checks.append(
+                ElectricalCheck(
+                    id=f"{base}/{name}",
+                    status="NOT_APPLICABLE",
+                    detail="Discharge stress was not compared because native evidence differs.",
+                )
+            )
+            continue
+        try:
+            display = float(value)
+        except OverflowError:
+            display = float("inf")
+        checks.append(
+            ElectricalCheck(
+                id=f"{base}/{name}",
+                status="PASS" if value <= exact_measure(limit) else "FAIL",
+                detail=(
+                    f"Conservative {name} bound is {display:.6g} {unit}; allowance {limit:g} {unit}. "
+                    f"Rating basis: {basis}. Resistance: {stress.resistance_basis}. "
+                    f"Voltage: {envelope.voltage_basis}. Capacitance: {envelope.capacitance_basis}."
+                ),
+                observed=display if isfinite(display) else None,
+                unit=unit,
+            )
+        )
+    return tuple(checks)

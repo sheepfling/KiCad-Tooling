@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from .capacitor_discharge_path import discharge_path_check
+from .capacitor_discharge_stress import discharge_stress_checks
 from .capacitor_discharge_time import discharge_time_check
 from .capacitor_series_sharing import series_sharing_checks
 from .capacitor_stored_energy import stored_energy_check
@@ -224,6 +225,13 @@ def component_voltage_rating_checks(
         )
         if discharge is not None:
             checks.append(discharge)
+        checks.extend(
+            discharge_stress_checks(
+                requirement,
+                base,
+                identity_ok and pins_ok and (path is None or path.status == "PASS"),
+            )
+        )
         energy = stored_energy_check(requirement, base, identity_ok and pins_ok)
         if energy is not None:
             checks.append(energy)
