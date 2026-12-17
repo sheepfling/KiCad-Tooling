@@ -31944,3 +31944,8 @@ Optional reviewed peak-current and peak-voltage allowances compare the
 maximum initial resistor voltage difference with the mapped resistance and
 rating limits. Each allowance requires a basis. Synthetic boundary and
 CLI/MCP parity tests cover both passing and failing limits.
+
+### LINT-902 — Replay charge peak-limit evidence
+
+Project verification now has a regression proving that omitted charge current
+and voltage checks are rejected during electrical report replay.

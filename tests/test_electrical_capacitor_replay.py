@@ -387,3 +387,39 @@ def test_repeated_charge_power_is_replayed(
     check_id = "component-voltage-rating/input-capacitor/rc-charge-average-power"
     assert next(check for check in report.checks if check.id == check_id).status == "PASS"
     reject_omitted_electrical_checks(workspace, (check_id,))
+
+
+def test_charge_peak_limits_are_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    from tests.test_capacitor_rc_charge import charge_envelope
+    from tests.test_capacitor_rc_charge_path import charge_path_netlist, charge_resistor
+    from tests.test_capacitor_rc_charge_stress import charge_stress
+
+    spec = voltage_requirement()
+    stress = charge_stress().model_copy(
+        update={
+            "allowable_peak_current_a": 0.12,
+            "current_basis": "Synthetic current",
+            "allowable_peak_voltage_v": 12,
+            "voltage_basis": "Synthetic voltage",
+        }
+    )
+    charge = charge_envelope().model_copy(update={"resistor": charge_resistor(), "stress": stress})
+    entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec.model_copy(update={"requirements": (entry,)}),
+        netlist_xml=contract_netlist_xml(charge_path_netlist()),
+        output_name="charge-peaks-replay",
+    )
+    workspace.verify()
+    ids = tuple(
+        "component-voltage-rating/input-capacitor/" + name
+        for name in ("rc-charge-peak-current", "rc-charge-peak-voltage")
+    )
+    assert all(
+        next(item for item in report.checks if item.id == key).status == "PASS" for key in ids
+    )
+    reject_omitted_electrical_checks(workspace, ids)
