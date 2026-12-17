@@ -1015,7 +1015,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 367 active rules.
+The catalog currently contains 368 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -10837,3 +10837,9 @@ and filled copper remain unverified.
 `pcb_zone_priority_map.requirements` using zone UUID, priority and review basis.
 Missing zones block evaluation. An omitted priority uses the native zero default.
 The default is REVIEW.
+
+### Zone island removal mode
+
+`pcb.zone_island_removal_mismatch` compares saved zone island removal modes
+with `pcb_zone_island_removal_map.requirements`, using zone UUID, mode and review
+basis. Missing settings block evaluation. The default is REVIEW.

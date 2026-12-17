@@ -433,8 +433,9 @@ intended requirement.
 
 ## Existing baseline
 
-The following 367 rules are implemented with synthetic regression coverage.
+The following 368 rules are implemented with synthetic regression coverage.
 
+- `pcb.zone_island_removal_mismatch`
 - `pcb.zone_priority_mismatch`
 - `pcb.zone_pad_connection_mismatch`
 - `pcb.zone_thickness_below_minimum`
@@ -450,7 +451,7 @@ The following 367 rules are implemented with synthetic regression coverage.
 - `pcb.zone_thermal_bridge_width_below_minimum`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 367 active rules.
+The catalog currently contains 368 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4740,7 +4741,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 367 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 368 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -31546,3 +31547,8 @@ overrides and filled copper remain outside this check.
 
 Compare explicit saved zone priorities with authored values. Native readers
 verify the priority on both pinned versions. Filled copper remains unverified.
+
+## LINT-869 — Review zone island removal mode
+
+Compare saved island removal modes with authored requirements. Native readers
+verify all three modes on both pinned versions. Filled geometry remains unverified.

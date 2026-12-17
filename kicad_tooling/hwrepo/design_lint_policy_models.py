@@ -50,6 +50,7 @@ from .pcb_via_annular_width_models import PcbViaAnnularWidthMap
 from .pcb_via_diameter_models import PcbViaDiameterMinimumMap
 from .pcb_via_under_body_models import PcbViaUnderBodyConfig
 from .pcb_zone_clearance_models import PcbZoneClearanceMap
+from .pcb_zone_island_removal_models import PcbZoneIslandRemovalMap
 from .pcb_zone_pad_connection_models import PcbZonePadConnectionMap
 from .pcb_zone_priority_models import PcbZonePriorityMap
 from .pcb_zone_thermal_gap_models import PcbZoneThermalGapMap
@@ -97,6 +98,7 @@ class DesignLintPolicy(StrictModel):
     pcb_zone_thickness_map: PcbZoneThicknessMap | None = None
     pcb_zone_pad_connection_map: PcbZonePadConnectionMap | None = None
     pcb_zone_priority_map: PcbZonePriorityMap | None = None
+    pcb_zone_island_removal_map: PcbZoneIslandRemovalMap | None = None
     pcb_zone_clearance_map: PcbZoneClearanceMap | None = None
     pcb_zone_thermal_gap_map: PcbZoneThermalGapMap | None = None
     pcb_zone_thermal_width_map: PcbZoneThermalWidthMap | None = None

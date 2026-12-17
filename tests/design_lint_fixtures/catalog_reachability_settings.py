@@ -23,6 +23,11 @@ from kicad_tooling.hwrepo.pcb_zone_clearance_models import (
     PcbZoneClearanceRequirement,
 )
 from kicad_tooling.hwrepo.pcb_zone_clearance_review import zone_clearance_candidates
+from kicad_tooling.hwrepo.pcb_zone_island_removal_models import (
+    PcbZoneIslandRemovalMap,
+    PcbZoneIslandRemovalRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_island_removal_review import zone_island_removal_candidates
 from kicad_tooling.hwrepo.pcb_zone_pad_connection_models import (
     PcbZonePadConnectionMap,
     PcbZonePadConnectionRequirement,
@@ -94,6 +99,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 zone_thickness_candidates,
+            ),
+            (
+                "zone-island-removal",
+                "pcb-zone-island-removal/always.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_island_removal_map=PcbZoneIslandRemovalMap(
+                        requirements=(
+                            PcbZoneIslandRemovalRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                mode="never",
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_island_removal_candidates,
             ),
             (
                 "zone-priority",
