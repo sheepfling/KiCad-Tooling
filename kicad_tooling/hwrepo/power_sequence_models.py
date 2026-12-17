@@ -136,6 +136,11 @@ class PowerSequenceMap(StrictModel):
                 raise ValueError(
                     f"Power-sequence successor {successor.id} requires a mapped enable endpoint"
                 )
+            if successor.enable_control == "always_on":
+                raise ValueError(
+                    f"Power-sequence successor {successor.id} cannot be always on "
+                    "and require an upstream power-good dependency"
+                )
             if predecessor.power_good.net != item.signal_net:
                 raise ValueError("Power-sequence dependency net must match its power-good endpoint")
             if successor.enable.net != item.signal_net:

@@ -55,3 +55,10 @@ def test_map_rejects_conflicting_stage_evidence(fault: str) -> None:
 def test_consistent_maps_and_shared_signal_nets_remain_valid() -> None:
     for sequence in (power_sequence_map(), power_sequence_output_cycle_map(cycle=False)):
         assert PowerSequenceMap.model_validate(sequence.model_dump()) == sequence
+
+
+def test_always_on_stage_cannot_require_power_good_enable_dependency() -> None:
+    data = power_sequence_map().model_dump()
+    data["stages"][1]["enable_control"] = "always_on"
+    with pytest.raises(ValidationError, match="cannot be always on"):
+        PowerSequenceMap.model_validate(data)

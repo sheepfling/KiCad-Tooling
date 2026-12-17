@@ -31912,3 +31912,9 @@ Both RC time calculations scale decimal precision to the voltage magnitude
 span before evaluating the logarithm. The shared helper preserves small
 positive steps against large voltages and remains independent of the caller's
 decimal context.
+
+### LINT-897 — Reject contradictory power-sequence control
+
+A stage declared always on cannot also require an upstream power-good
+signal to enable it. Validate this relationship in the authored map before
+using it as evidence. Synthetic controls retain valid always-on predecessors.
