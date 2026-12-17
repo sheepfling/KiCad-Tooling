@@ -83,7 +83,7 @@ def test_non_pcb_is_out_of_scope(tmp_path: Path) -> None:
     assert board_thickness_candidates(root, config, _policy(), hashes) == ()
 
 
-@pytest.mark.parametrize("value", ["0", "-1", "0.0000001", "nan", "1 2"])
+@pytest.mark.parametrize("value", ["0", "-1", "0.0000001", "nan", "1 2", "", "1.6 (unexpected 2)"])
 def test_invalid_saved_thickness_is_rejected(value: str) -> None:
     with pytest.raises(ValueError):
         configured_board_thickness_nm(f"(kicad_pcb (general (thickness {value})))")

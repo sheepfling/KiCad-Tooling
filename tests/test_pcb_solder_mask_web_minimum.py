@@ -169,6 +169,8 @@ def test_missing_requirement_is_not_applicable(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("source", "error"),
     (
+        ("(kicad_pcb (setup (solder_mask_min_width)))", "one solder_mask_min_width value"),
+        ("(kicad_pcb (setup (solder_mask_min_width 0.2 (extra 1))))", "leaf solder_mask_min_width"),
         ("(kicad_pcb (setup (solder_mask_min_width -0.1)))", "non-negative finite"),
         ("(kicad_pcb (setup (solder_mask_min_width 0.0000001)))", "integer-nanometer precision"),
         ("(kicad_pcb (setup (solder_mask_min_width nan)))", "non-negative finite"),

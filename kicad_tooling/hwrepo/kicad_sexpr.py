@@ -198,6 +198,22 @@ def sexpr_scalar(source: str, parent: SExprSpan, name: str, *, default: str | No
     return values[0]
 
 
+def sexpr_leaf_scalar(source: str, parent: SExprSpan, name: str) -> str | None:
+    """Read an optional scalar field and reject nested expressions."""
+    nodes = sexpr_nodes(source, parent, name)
+    if not nodes:
+        return None
+    if len(nodes) != 1:
+        raise ValueError(f"Expected one {name} node in CAD source")
+    node = nodes[0]
+    if sexpr_children(source, node.start + 1, node.end - 1):
+        raise ValueError(f"Expected a leaf {name} field in CAD source")
+    values = sexpr_atoms(source, node)[1:]
+    if len(values) != 1:
+        raise ValueError(f"Expected one {name} value in CAD source")
+    return values[0]
+
+
 def sexpr_properties(source: str, parent: SExprSpan) -> SExprProperties:
     """Index quoted CAD property names and value spans, rejecting duplicates."""
     result: dict[str, SExprSpan] = {}

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .contracts import read_regular_bytes, repo_path
 from .evidence import digest, digest_bytes
-from .kicad_sexpr import sexpr_field, sexpr_nodes, sexpr_root
+from .kicad_sexpr import sexpr_leaf_scalar, sexpr_nodes, sexpr_root
 from .pcb_drc_measurements import distance_nanometers
 from .project_models import ProjectConfig, ProjectKind
 from .source_state_models import SourceHashInventory
@@ -68,12 +68,10 @@ def configured_minimum_solder_mask_sliver_nm(document: str) -> int | None:
     setup_nodes = sexpr_nodes(document, board, "setup")
     if len(setup_nodes) != 1:
         raise ValueError("Expected one setup node in KiCad PCB source")
-    values = sexpr_field(document, setup_nodes[0], "solder_mask_min_width", required=False)
-    if not values:
+    value = sexpr_leaf_scalar(document, setup_nodes[0], "solder_mask_min_width")
+    if value is None:
         return None
-    if len(values) != 1:
-        raise ValueError("Expected one KiCad minimum solder-mask sliver value")
-    return distance_nanometers(values[0], "KiCad minimum solder-mask sliver")
+    return distance_nanometers(value, "KiCad minimum solder-mask sliver")
 
 
 def configured_board_thickness_nm(document: str) -> int | None:
@@ -84,12 +82,10 @@ def configured_board_thickness_nm(document: str) -> int | None:
         raise ValueError("Expected at most one KiCad general node")
     if not general:
         return None
-    values = sexpr_field(document, general[0], "thickness", required=False)
-    if not values:
+    value = sexpr_leaf_scalar(document, general[0], "thickness")
+    if value is None:
         return None
-    if len(values) != 1:
-        raise ValueError("Expected one KiCad board thickness")
-    thickness = distance_nanometers(values[0], "KiCad board thickness")
+    thickness = distance_nanometers(value, "KiCad board thickness")
     if thickness <= 0:
         raise ValueError("KiCad board thickness must be positive")
     return thickness
