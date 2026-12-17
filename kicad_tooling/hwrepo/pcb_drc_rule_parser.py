@@ -194,7 +194,7 @@ def _parse_constraint(
     layer_issue: str | None,
 ) -> NativeRuleConstraint | None:
     atoms = _atoms(source, span)
-    if len(atoms) != 2 or atoms[1] not in {
+    if len(atoms) < 2 or atoms[1] not in {
         *RULE_SEVERITY,
         "physical_clearance",
         "physical_hole_clearance",
@@ -203,7 +203,9 @@ def _parse_constraint(
     name = atoms[1]
     fields: dict[str, int] = {}
     has_optimum = False
-    issue: str | None = layer_issue
+    issue: str | None = (
+        f"Malformed constraint header in rule {rule_name!r}." if len(atoms) != 2 else layer_issue
+    )
     for child in _children(source, span.start + 1, span.end - 1):
         values = _atoms(source, child)
         if not values:

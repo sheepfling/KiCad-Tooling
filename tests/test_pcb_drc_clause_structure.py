@@ -56,3 +56,12 @@ def test_well_formed_optimum_preserves_bound_coverage() -> None:
     source = rules_text().replace("(min 0.25mm)", "(min 0.25mm) (opt 0.3mm)", 1)
     (entry,) = compare_native_rules(pair_map(), source, frozenset())
     assert entry.status == "COMPLETE"
+
+
+@pytest.mark.parametrize("header", ["track_width extra", 'track_width ""'])
+def test_malformed_constraint_header_cannot_be_credited(header: str) -> None:
+    source = rules_text().replace("constraint track_width", f"constraint {header}", 1)
+    (entry,) = compare_native_rules(pair_map(), source, frozenset())
+    width = next(item for item in entry.constraints if item.constraint == "track_width")
+    assert width.status == "UNSUPPORTED"
+    assert "Malformed constraint header" in (width.issue or "")

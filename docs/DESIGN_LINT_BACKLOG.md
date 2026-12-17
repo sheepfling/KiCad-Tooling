@@ -31853,3 +31853,8 @@ exercise malformed bounds and severity alongside the existing rule checks.
 Malformed, repeated or unsupported optimum clauses now prevent coverage credit
 even when minimum and maximum bounds match. A well-formed optimum leaves the
 authored min/max comparison unchanged.
+
+### LINT-888 — Reject malformed native constraint headers
+
+A recognized native constraint with extra header atoms now remains visible
+as unsupported evidence instead of being credited or silently omitted.
