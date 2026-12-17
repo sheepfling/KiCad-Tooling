@@ -2,6 +2,7 @@
 
 from pydantic import model_validator
 
+from .capacitor_rc_charge_path_models import CapacitorChargeResistor
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
 
 
@@ -23,6 +24,7 @@ class CapacitorRcCharge(StrictModel):
     target_basis: NonEmptyText
     current_basis: NonEmptyText
     time_basis: NonEmptyText
+    resistor: CapacitorChargeResistor | None = None
 
     @model_validator(mode="after")
     def ordered_bounds(self) -> "CapacitorRcCharge":

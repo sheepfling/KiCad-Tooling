@@ -30646,3 +30646,9 @@ Compare initial current and time to target with authored limits for an
 ideal source and series resistance. Use the maximum source voltage for
 inrush and minimum source voltage for charging time. Synthetic controls,
 project replay and CLI/MCP parity cover both comparisons.
+
+## LINT-725 — Verify mapped capacitor charge paths
+
+Verify the exact fitted series resistor and native assignments between
+source and capacitor nets. A failed path suppresses charge comparisons.
+Synthetic controls, replay and CLI/MCP parity cover the path check.

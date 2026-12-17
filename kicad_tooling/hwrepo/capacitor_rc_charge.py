@@ -19,7 +19,7 @@ def rc_charge_checks(
             ElectricalCheck(
                 id=f"{base}/{name}",
                 status="NOT_APPLICABLE",
-                detail="RC charging was not compared because native identity or pins differ.",
+                detail="RC charging was not compared because native identity, pins or mapped path differ.",
             )
             for name in ("rc-charge-inrush", "rc-charge-time")
         )

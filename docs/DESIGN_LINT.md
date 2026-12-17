@@ -8846,6 +8846,9 @@ to a target voltage. It uses the maximum source voltage and minimum series
 resistance for current, and minimum source voltage and maximum R and C for
 time. Supply the reviewed bounds and bases. The model excludes source limiting,
 leakage and concurrent loads.
+An optional mapped `resistor` binds the fitted Device:R identity and pin
+assignments to the source and capacitor nets. A failed path check suppresses
+the charge calculations.
 The optional `discharge_time` compares the ideal passive RC duration
 Cmax Rmax ln(Vinitial / Vtarget) with an authored maximum time. Both voltage
 thresholds must be positive and descending. Provide the effective capacitance,
