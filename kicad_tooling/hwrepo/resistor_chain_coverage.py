@@ -4,8 +4,13 @@ from fractions import Fraction
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
-from .resistor_paths import resistance_decimal_ohms
+from .netlist_pin_assignments import (
+    assigned_pin_numbers_by_reference,
+    native_open_pins,
+    netlist_pin_net_assignments,
+    netlist_pin_net_index,
+)
+from .resistor_paths import RESISTOR_REFERENCE_PATTERN, resistance_decimal_ohms
 
 
 def incomplete_resistor_bridges(
@@ -23,22 +28,26 @@ def incomplete_resistor_bridges(
     """
     assignments = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
+    assigned_numbers = assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
     symbols = casefolded_unique_index(observed.component_symbols)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     components = casefolded_unique_index(observed.components)
     excluded = {ref.casefold() for ref in (*observed.dnp_components, *excluded_references)}
     ceiling = None if max_ohms is None else Fraction(str(max_ohms))
     edges: list[tuple[str, tuple[str, ...], tuple[str, ...], Fraction | None, bool]] = []
-    for ref, component in observed.components.items():
+    for ref in sorted(set(observed.components) | set(observed.component_symbols)):
         key = ref.casefold()
         if key in excluded:
             continue
         symbol = symbols.get(key)
         if symbol != "Device:R" and (
             symbol is not None
-            or not any(
-                name.casefold() == key and value == "Device:R"
-                for name, value in observed.component_symbols.items()
+            or not (
+                RESISTOR_REFERENCE_PATTERN.fullmatch(ref)
+                or any(
+                    name.casefold() == key and value == "Device:R"
+                    for name, value in observed.component_symbols.items()
+                )
             )
         ):
             continue
@@ -51,11 +60,13 @@ def incomplete_resistor_bridges(
             and inventory is not None
             and len(inventory) == 2
             and set(inventory) == {"1", "2"}
+            and assigned_numbers.get(key, frozenset()) == {"1", "2"}
             and len(first) == len(second) == 1
             and f"{ref}.1".casefold() not in open_pins
             and f"{ref}.2".casefold() not in open_pins
         )
-        value = resistance_decimal_ohms(component.value)
+        component = components.get(key)
+        value = resistance_decimal_ohms(component.value) if component is not None else None
         resistance = None if value is None else Fraction(value)
         if ceiling is not None and resistance is not None and resistance > ceiling:
             continue

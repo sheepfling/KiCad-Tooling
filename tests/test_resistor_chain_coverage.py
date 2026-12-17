@@ -60,3 +60,26 @@ def test_casefolded_duplicate_resistor_identity_is_not_a_known_bridge():
     )
     assert not resistor_chain_paths(source, ("A", "B"), 1, 1)
     assert incomplete_resistor_bridges(source, ("A", "B"), 1, 1, frozenset()) == ("R2", "r2")
+
+
+def test_extra_assigned_pin_cannot_certify_a_chain() -> None:
+    from kicad_tooling.hwrepo.resistor_chain_paths import resistor_chain_paths
+
+    source = _source({"A": ("R2.1",), "B": ("R2.2",), "C": ("R2.3",)})
+    assert not resistor_chain_paths(source, ("A", "B"), 1, 1)
+    assert incomplete_resistor_bridges(source, ("A", "B"), 1, 1, frozenset()) == ("R2",)
+
+
+def test_missing_symbol_cannot_certify_a_chain() -> None:
+    from kicad_tooling.hwrepo.resistor_chain_paths import resistor_chain_paths
+
+    source = _source({"A": ("R2.1",), "B": ("R2.2",)})
+    source = source.model_copy(
+        update={
+            "component_symbols": {
+                key: value for key, value in source.component_symbols.items() if key != "R2"
+            }
+        }
+    )
+    assert not resistor_chain_paths(source, ("A", "B"), 1, 1)
+    assert incomplete_resistor_bridges(source, ("A", "B"), 1, 1, frozenset()) == ("R2",)

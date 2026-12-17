@@ -32050,3 +32050,8 @@ Opt-in fuse, capacitor and mapped power-path screens combine independent
 series branches in parallel using exact nominal resistance. Shared junctions
 and unresolved evidence require review. Synthetic controls cover threshold
 crossings, shared junctions and configuration boundaries.
+
+### LINT-920 — Validate bounded chain pin inventories
+
+Unexpected assigned pins or missing resistor symbols leave bounded chain
+evidence unresolved. Synthetic tests cover both malformed native exports.
