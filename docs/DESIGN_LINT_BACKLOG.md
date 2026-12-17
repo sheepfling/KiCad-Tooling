@@ -30778,3 +30778,10 @@ the resistor value to exercise fault and control behavior.
 Include authored upstream selectivity pins in exact electrical assignment
 consistency checks. Reject contradictions with grounding, power and component
 rating maps before running native analysis.
+
+## LINT-746 — Preserve exact power-path bypass resistance
+
+Share bounded fitted-resistor chain discovery between fuse and mapped
+power-path review. Compare native decimal values before display conversion,
+including values immediately above and below the authored threshold.
+Unknown values remain outside the power-path review predicate.

@@ -2,15 +2,14 @@
 
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathRequirement
-from .power_path_resistive_chains import low_resistance_chains
 from .power_path_topology import mapped_power_spans
-from .resistor_paths import direct_resistors
+from .resistor_chain_paths import resistor_chain_paths
 
 
 def low_resistance_bypass_issues(
     path: PowerPathRequirement, observed: NetlistContract
 ) -> list[str]:
-    """Review direct fitted Device:R bridges of at most one ohm when requested."""
+    """Review fitted Device:R bridges within the authored bounds when requested."""
     if not path.review_low_resistance_bypass:
         return []
     spans = {frozenset(pair) for pair in mapped_power_spans(path)}
@@ -23,35 +22,28 @@ def low_resistance_bypass_issues(
         )
     }
     explicitly_forbidden = {reference.casefold() for reference in path.forbidden_bypass_references}
-    eligible = tuple(
-        resistor
-        for resistor in direct_resistors(
-            observed, include_zero_ohm=True, include_device_r_symbol=True
-        )
-        if resistor.reference.casefold() not in excluded
-        and observed.component_symbols.get(resistor.reference) == "Device:R"
-        and set(observed.component_pin_numbers.get(resistor.reference, ())) == {"1", "2"}
-        and resistor.resistance_ohms <= path.low_resistance_bypass_max_ohms
-    )
     issues: list[str] = []
     for first, second in sorted(tuple(sorted(span)) for span in spans):
-        for chain in low_resistance_chains(
-            eligible,
-            first,
-            second,
+        for chain in resistor_chain_paths(
+            observed,
+            (first, second),
             path.low_resistance_bypass_max_parts,
             path.low_resistance_bypass_max_ohms,
+            excluded_references=frozenset(excluded),
         ):
+            if chain.resistance is None:
+                continue
+            resistance = float(chain.resistance)
             if len(chain.references) == 1:
                 if chain.references[0].casefold() in explicitly_forbidden:
                     continue
                 issues.append(
-                    f"{chain.references[0]} is a {chain.resistance_ohms:g} ohm resistor "
+                    f"{chain.references[0]} is a {resistance:g} ohm resistor "
                     f"across {first} and {second}; review possible series-path bypass"
                 )
             else:
                 issues.append(
-                    f"{' → '.join(chain.references)} is a {chain.resistance_ohms:g} ohm resistor chain "
+                    f"{' → '.join(chain.references)} is a {resistance:g} ohm resistor chain "
                     f"across {first} and {second}; review possible series-path bypass"
                 )
     return issues

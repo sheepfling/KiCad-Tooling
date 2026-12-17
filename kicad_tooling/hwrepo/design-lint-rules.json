@@ -16607,7 +16607,7 @@
         "KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"
       ],
       "implementation_refs": [
-        "kicad_tooling/hwrepo/power_path_resistive_chains.py#low_resistance_chains",
+        "kicad_tooling/hwrepo/resistor_chain_paths.py#resistor_chain_paths",
         "kicad_tooling/hwrepo/power_path_topology.py#mapped_power_spans",
         "kicad_tooling/hwrepo/power_path_resistive_bypass.py#low_resistance_bypass_issues",
         "kicad_tooling/hwrepo/power_path_models.py#PowerPathElementRequirement",
