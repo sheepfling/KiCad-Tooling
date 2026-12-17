@@ -93,6 +93,7 @@ def bjts_without_visible_emitter_bias(observed: NetlistContract) -> tuple[Candid
                     pin
                     for pin in assigned_base_pins
                     if pin.casefold() != base_pin.casefold()
+                    and pin.casefold() not in open_pins
                     and "." in pin
                     and pin.rsplit(".", 1)[0].casefold() in fitted
                     and pin.rsplit(".", 1)[0].casefold() not in dnp

@@ -26,6 +26,7 @@ SOURCE_BIAS_RULE_ID = MOSFET_GATE_WITHOUT_SOURCE_BIAS_RULE_ID
 def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...]:
     """Find exact supported MOSFET gates with no other fitted pin on their net."""
     components = {reference.casefold() for reference in observed.components}
+    open_pins = native_open_pins(observed)
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
     inventories = {
         reference.casefold(): pin_numbers
@@ -67,6 +68,8 @@ def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...
             continue
 
         gate_pin = gate_pins[0]
+        if gate_pin.casefold() in open_pins and nets_by_pin.get(gate_pin.casefold()):
+            continue
         assignments = nets_by_pin.get(gate_pin.casefold(), [])
         if len(assignments) > 1:
             continue
@@ -80,6 +83,7 @@ def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...
                         member
                         for member in observed.nets[net]
                         if member.casefold() != gate_pin.casefold()
+                        and member.casefold() not in open_pins
                         and member.rsplit(".", 1)[0].casefold() in components
                         and member.rsplit(".", 1)[0].casefold() not in unpopulated
                     ),
@@ -187,6 +191,7 @@ def mosfet_gates_without_visible_source_bias(observed: NetlistContract) -> tuple
                     member
                     for member in observed.nets.get(gate_net, ())
                     if member.casefold() != gate_pin.casefold()
+                    and member.casefold() not in open_pins
                     and "." in member
                     and member.rsplit(".", 1)[0].casefold() in components
                     and member.rsplit(".", 1)[0].casefold() not in unpopulated

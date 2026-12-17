@@ -25,3 +25,10 @@ def test_open_base_or_emitter_cannot_support_bias(pin):
         update={"unconnected_nets": {"unconnected-test": (pin,)}}
     )
     assert not bias_findings(bias_lint(observed))
+
+
+def test_open_base_peer_cannot_support_bias():
+    observed = bjt_base_bias_netlist().model_copy(
+        update={"unconnected_nets": {"unconnected-test": ("R1.2",)}}
+    )
+    assert not bias_findings(bias_lint(observed))

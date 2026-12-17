@@ -69,12 +69,14 @@ def _base_net_peers(
         raise ValueError("BJT base evidence requires a unique current base net")
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
+    open_pins = native_open_pins(observed)
     return tuple(
         sorted(
             (
                 pin
                 for pin in pin_members
                 if pin.casefold() != base_pin.casefold()
+                and pin.casefold() not in open_pins
                 and "." in pin
                 and pin.rsplit(".", 1)[0].casefold() in fitted
                 and pin.rsplit(".", 1)[0].casefold() not in dnp

@@ -31033,3 +31033,9 @@ elements. A contradictory connected assignment cannot satisfy the authored path.
 
 Exclude explicitly open base and emitter pins from drive and bias reviews.
 Validate the same conditions when constructing typed candidate evidence.
+
+## LINT-791 — Preserve open-gate warnings while rejecting conflicts
+
+An unconnected MOSFET gate remains eligible for the no-peer review. Exclude
+contradictory connected/open records and explicitly open peer pins from
+gate and base review evidence.

@@ -42,12 +42,14 @@ def _fitted_net_members(
 ) -> tuple[str, ...]:
     components = {reference.casefold() for reference in observed.components}
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
+    open_pins = native_open_pins(observed)
     return tuple(
         sorted(
             (
                 member
                 for member in observed.nets[net]
                 if member.casefold() != pin.casefold()
+                and member.casefold() not in open_pins
                 and (not require_pin_separator or "." in member)
                 and member.rsplit(".", 1)[0].casefold() in components
                 and member.rsplit(".", 1)[0].casefold() not in unpopulated
@@ -119,6 +121,10 @@ class MosfetGateWithoutPeerEvidence:
 
     def __post_init__(self) -> None:
         assignments = _pin_assignments(self.device.observed, self.device.gate_pin)
+        if assignments and self.device.gate_pin.casefold() in native_open_pins(
+            self.device.observed
+        ):
+            raise ValueError("MOSFET gate has conflicting native open and net assignments")
         if len(assignments) > 1:
             raise ValueError("MOSFET gate source must retain at most one native net assignment")
         current_net = assignments[0] if assignments else None
@@ -152,6 +158,8 @@ class MosfetGateWithoutSourceBiasEvidence:
 
     def __post_init__(self) -> None:
         observed = self.device.observed
+        if self.device.gate_pin.casefold() in native_open_pins(observed):
+            raise ValueError("MOSFET source-bias gate must not be explicitly unconnected")
         reference_key = self.device.reference.casefold()
         inventories = {
             reference.casefold(): tuple(numbers)
@@ -166,6 +174,8 @@ class MosfetGateWithoutSourceBiasEvidence:
         )
         if len(source_pins) != 1 or source_pins[0].casefold() != self.source_pin.casefold():
             raise ValueError("MOSFET source-bias evidence requires its unique native source pin")
+        if self.source_pin.casefold() in native_open_pins(observed):
+            raise ValueError("MOSFET source must not be explicitly unconnected")
         if functions.get(self.source_pin.casefold()) != self.source_function:
             raise ValueError("MOSFET source function must match the current native netlist")
         if mosfet_terminal_role(self.source_function) != "source":
