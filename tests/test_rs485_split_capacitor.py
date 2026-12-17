@@ -39,3 +39,13 @@ def test_explicitly_open_capacitor_pin_cannot_pass_on_contradictory_evidence() -
     check = checks["rs485/fieldbus/pair/shared/termination/local-end/midpoint-capacitor"]
     assert check.status == "FAIL"
     assert "explicitly reported unconnected" in check.detail
+
+
+def test_capacitor_reference_cannot_be_a_pair_line() -> None:
+    values = rs485_capacitor_requirement().model_dump()
+    pair = values["buses"][0]["pairs"][0]
+    pair["terminations"][0]["midpoint_capacitor"]["reference_net"] = pair["line_1_net"]
+    from kicad_tooling.hwrepo.rs485_models import Rs485Analysis
+
+    with pytest.raises(ValueError, match="reference must differ from pair nets"):
+        Rs485Analysis.model_validate(values)

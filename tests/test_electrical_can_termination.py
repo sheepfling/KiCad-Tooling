@@ -375,3 +375,11 @@ def test_invalid_can_termination_shapes_are_rejected() -> None:
                 ),
             ),
         )
+
+
+def test_split_capacitor_reference_cannot_be_a_bus_line() -> None:
+    values = _split_requirement(with_midpoint_capacitor=True).model_dump()
+    bus = values["buses"][0]
+    bus["endpoints"][0]["midpoint_capacitor"]["reference_net"] = bus["high_net"]
+    with pytest.raises(ValueError, match="reference must differ from bus nets"):
+        CanTerminationAnalysis.model_validate(values)

@@ -322,6 +322,13 @@ class Rs485BusRequirement(StrictModel):
                     assert midpoint is not None
                     if midpoint in line_nets:
                         raise ValueError("RS-485 termination midpoint must differ from pair nets")
+                    if (
+                        endpoint.midpoint_capacitor is not None
+                        and endpoint.midpoint_capacitor.reference_net in line_nets
+                    ):
+                        raise ValueError(
+                            "RS-485 midpoint capacitor reference must differ from pair nets"
+                        )
                     if set(paths) != {
                         frozenset((pair.line_1_net, midpoint)),
                         frozenset((pair.line_2_net, midpoint)),

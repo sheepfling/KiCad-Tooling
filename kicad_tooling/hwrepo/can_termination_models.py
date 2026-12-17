@@ -220,6 +220,11 @@ class CanTerminationBusRequirement(StrictModel):
                 assert midpoint is not None
                 if midpoint in {self.high_net, self.low_net}:
                     raise ValueError("Split CAN termination midpoint must differ from bus nets")
+                if (
+                    endpoint.midpoint_capacitor is not None
+                    and endpoint.midpoint_capacitor.reference_net in {self.high_net, self.low_net}
+                ):
+                    raise ValueError("CAN midpoint capacitor reference must differ from bus nets")
                 expected = {
                     frozenset((self.high_net, midpoint)),
                     frozenset((self.low_net, midpoint)),
