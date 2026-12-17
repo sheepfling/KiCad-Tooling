@@ -32,13 +32,16 @@ def verify_generic_component_power_input_cases(ctx: ConnectorReturnFixtureContex
         ):
             raise ValueError(f"{case} lost its exact native power-input review finding")
 
-    for case in (
-        "unconnected-generic-component-power-input-control",
-        "unconnected-generic-component-power-input-dnp-control",
-    ):
-        report = ctx.reports[case, "first"]
-        if report.status != "PASS" or report.findings:
-            raise ValueError(f"{case} no longer passes without lint findings")
+    control = ctx.reports["unconnected-generic-component-power-input-control", "first"]
+    if control.status != "REVIEW" or {item.rule_id for item in control.findings} != {
+        "component.power_input_without_physical_peer"
+    }:
+        raise ValueError(
+            f"Assigned power-input control has unexpected findings: {control.findings}"
+        )
+    dnp = ctx.reports["unconnected-generic-component-power-input-dnp-control", "first"]
+    if dnp.status != "PASS" or dnp.findings:
+        raise ValueError("DNP power-input control no longer passes without lint findings")
 
     if (
         ctx.observed_contracts[

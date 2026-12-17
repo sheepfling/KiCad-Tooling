@@ -103,13 +103,16 @@ def test_component_power_input_lane_exports_only_its_faults_and_controls(
         assert result["lint_status"] == "REVIEW"
         assert result["findings"] == "component.unconnected_power_input"
         assert result["subjects"] == "U1.1: generic native power-input pin is unassigned"
-    for case in (
-        "unconnected-generic-component-power-input-control",
-        "unconnected-generic-component-power-input-dnp-control",
-    ):
-        result = results[f"component-power-input-fixture/{case}"]
-        assert result["lint_status"] == "PASS"
-        assert result["findings"] == "none"
+    control = results[
+        "component-power-input-fixture/unconnected-generic-component-power-input-control"
+    ]
+    assert control["lint_status"] == "REVIEW"
+    assert control["findings"] == "component.power_input_without_physical_peer"
+    dnp = results[
+        "component-power-input-fixture/unconnected-generic-component-power-input-dnp-control"
+    ]
+    assert dnp["lint_status"] == "PASS"
+    assert dnp["findings"] == "none"
 
 
 @pytest.mark.native_kicad
@@ -171,7 +174,11 @@ def test_native_generic_component_power_input_cases_are_focused_and_repeatable(
             "REVIEW",
             "component.unconnected_power_input",
         ),
-        ("unconnected-generic-component-power-input-control", "PASS", "none"),
+        (
+            "unconnected-generic-component-power-input-control",
+            "REVIEW",
+            "component.power_input_without_physical_peer",
+        ),
         ("unconnected-generic-component-power-input-dnp-control", "PASS", "none"),
     ):
         result = results[f"component-power-input-fixture/{case}"]
