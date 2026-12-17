@@ -11050,3 +11050,12 @@ reference temperature, and a temperature basis. The screen adds the resulting
 fractional decrease to the initial tolerance. Combined decrease must remain
 below one. Nonlinear behavior and temperature-dependent power ratings require
 separate review.
+
+Fuse and capacitor parallel-chain screens may also declare
+`maximum_terminal_voltage_v` and `terminal_voltage_basis` with individual
+resistor tolerances. Each resistor may specify a derated `allowable_power_w`
+and `power_basis`. The conservative bound uses the full terminal voltage
+squared divided by minimum resistance. It assumes a passive DC network with
+no other sources or driven internal nodes. A missing allowance, zero-ohm
+link or exceeded conservative bound requires review. The bound does not
+establish pulse, thermal coupling or transient behavior.

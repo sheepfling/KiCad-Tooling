@@ -23,6 +23,13 @@ class ResistorBypassScreen(StrictModel):
         default=None, exclude_if=lambda value: value is None
     )
 
+    maximum_terminal_voltage_v: Annotated[
+        float | None, Field(ge=0, allow_inf_nan=False, exclude_if=lambda value: value is None)
+    ] = None
+    terminal_voltage_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
     resistor_tolerances: tuple[ResistorTolerance, ...] = Field(
         default=(), exclude_if=lambda value: not value
     )
@@ -41,6 +48,12 @@ class ResistorBypassScreen(StrictModel):
             self.include_parallel_direct or self.include_parallel_chains
         ):
             raise ValueError("Parallel tolerance requires a parallel screen")
+        if (self.maximum_terminal_voltage_v is None) != (self.terminal_voltage_basis is None):
+            raise ValueError("Terminal voltage requires a basis")
+        if self.maximum_terminal_voltage_v is not None and (
+            not self.include_parallel_chains or not self.resistor_tolerances
+        ):
+            raise ValueError("Terminal voltage requires individual parallel resistor tolerances")
         validate_resistor_tolerances(self.resistor_tolerances)
         if self.resistor_tolerances and (
             not self.include_parallel_chains or self.parallel_tolerance_fraction is not None

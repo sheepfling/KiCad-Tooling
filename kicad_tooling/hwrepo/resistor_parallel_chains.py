@@ -11,6 +11,7 @@ from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
 from .resistor_mapped_tolerance import mapped_minimum_resistance
 from .resistor_network_equivalent import resistor_network_equivalent
+from .resistor_network_power import resistor_power_upper_bounds
 from .resistor_paths import resistance_decimal_ohms
 from .resistor_search_limits import (
     MAX_RESISTOR_SEARCH_STEPS,
@@ -124,6 +125,7 @@ def parallel_chain_result(
     observed: NetlistContract | None = None,
     nets: tuple[str, str] | None = None,
     tolerances: tuple[ResistorTolerance, ...] = (),
+    maximum_terminal_voltage_v: float | None = None,
 ) -> tuple[Literal["PASS", "FAIL", "NOT_RUN"], str]:
     """Describe a bounded screen without claiming a shared network equivalent."""
     if result.search_limit_reached:
@@ -151,6 +153,18 @@ def parallel_chain_result(
     )
     if resistance is not None and resistance <= Fraction(str(threshold)):
         return "FAIL", detail
+    if maximum_terminal_voltage_v is not None and observed is not None:
+        references = frozenset(ref for branch in result.branches for ref in branch)
+        bounds = resistor_power_upper_bounds(
+            observed, references, tolerances, maximum_terminal_voltage_v
+        )
+        uncertain = tuple(ref for ref, _, within in bounds if not within)
+        if uncertain:
+            return (
+                "NOT_RUN",
+                detail
+                + f"; conservative resistor power bounds need review: {', '.join(uncertain)}",
+            )
     if result.unresolved:
         return "NOT_RUN", detail + f"; unresolved: {', '.join(result.unresolved)}"
     return "PASS", detail

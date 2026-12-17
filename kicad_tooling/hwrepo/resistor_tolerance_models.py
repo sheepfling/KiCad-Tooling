@@ -27,6 +27,10 @@ class ResistorTolerance(StrictModel):
     temperature_basis: NonEmptyText | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    allowable_power_w: Annotated[
+        float | None, Field(gt=0, allow_inf_nan=False, exclude_if=lambda value: value is None)
+    ] = None
+    power_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def complete_identity(self) -> "ResistorTolerance":
@@ -39,6 +43,8 @@ class ResistorTolerance(StrictModel):
         )
         if any(value is not None for value in thermal) and any(value is None for value in thermal):
             raise ValueError("Temperature tolerance requires coefficient, excursion and basis")
+        if (self.allowable_power_w is None) != (self.power_basis is None):
+            raise ValueError("Resistor power allowance requires a basis")
         if self.minimum_fractional_resistance_loss() >= 1:
             raise ValueError("Combined resistance decrease must be below one")
         return self

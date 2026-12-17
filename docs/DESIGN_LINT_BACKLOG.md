@@ -32124,3 +32124,9 @@ individual tolerance comparison on both supported versions.
 Individual tolerance records may include a reviewed absolute temperature
 coefficient and excursion. The additive minimum-resistance bound rejects
 incomplete inputs and decreases of one or more.
+
+### LINT-934 — Screen conservative resistor power bounds
+
+Optional reviewed terminal voltage and derated resistor allowances bound
+individual passive DC dissipation. Incomplete or exceeded conservative bounds
+require review. Zero-ohm links remain unresolved.
