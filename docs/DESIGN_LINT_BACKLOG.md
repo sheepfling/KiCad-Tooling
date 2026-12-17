@@ -32203,3 +32203,8 @@ the comparison.
 
 Source-bound electrical release verification reproduces the stored-charge
 check and rejects an omitted retained result.
+
+### LINT-949 — Verify stored-charge CLI and MCP parity
+
+Passing and failing charge allowances produce matching electrical reports
+and exit status through both interfaces.
