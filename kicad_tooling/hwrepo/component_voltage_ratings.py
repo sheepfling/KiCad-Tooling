@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from .capacitor_series_sharing import series_sharing_checks
+from .capacitor_stored_energy import stored_energy_check
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_charging_checks import charging_current_check
 from .component_constant_power_hold_up import constant_power_hold_up_check
@@ -213,6 +214,9 @@ def component_voltage_rating_checks(
                         detail="Reverse voltage was not compared because native identity or pin/net evidence differs.",
                     )
                 )
+        energy = stored_energy_check(requirement, base, identity_ok and pins_ok)
+        if energy is not None:
+            checks.append(energy)
         ripple = ripple_current_check(requirement, base, identity_ok and pins_ok)
         if ripple is not None:
             checks.append(ripple)

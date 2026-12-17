@@ -8841,6 +8841,10 @@ V, the bound uses I = P/V, internal cutoff V + IR, and divides usable energy
 by P + I²R. A missing stable operating point or nonpositive voltage window
 gives zero guaranteed duration. The ideal check remains separately reported.
 Leakage and dynamic converter behavior require separate analysis.
+The optional `stored_energy_limit` compares ½ Cmax Vmax² with a reviewed
+energy allowance in joules. Supply maximum effective capacitance, maximum
+internal voltage and the basis for each value. This bound covers stored energy
+and does not establish discharge time or safe handling.
 An optional `series_sharing` group on the voltage analysis references an
 ordered chain of capacitor requirement IDs and gives each member's effective
 capacitance bounds and basis. The ideal capacitive calculation checks each

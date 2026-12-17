@@ -398,3 +398,26 @@ def test_constant_power_series_hold_up_matches_cli_and_mcp(parity) -> None:
             )
 
     asyncio.run(run())
+
+
+def test_stored_energy_matches_cli_and_mcp(parity) -> None:
+    from tests.test_capacitor_stored_energy import stored_energy_limit
+
+    async def run():
+        parity.configured()
+        for allowance, expected in ((0.05, "PASS"), (0.0499, "FAIL")):
+            spec = component_voltage_requirement()
+            entry = spec.requirements[0].model_copy(
+                update={"stored_energy_limit": stored_energy_limit(allowance)}
+            )
+            parity.install_netlist_contract(
+                component_voltage_netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"stored-energy-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/stored-energy")).status == expected
+            )
+
+    asyncio.run(run())

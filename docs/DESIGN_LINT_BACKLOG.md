@@ -30581,3 +30581,10 @@ capacitor envelope. Use the cutoff current to bound resistive losses and
 internal cutoff voltage. Compare exact arithmetic before display rounding.
 Synthetic controls cover zero resistance, loss, and an unavailable operating
 window. Project replay and CLI/MCP parity verify the additional check.
+
+## LINT-715 — Compare authored capacitor stored-energy limits
+
+Compare maximum effective capacitance and internal voltage against an
+explicit energy allowance using exact arithmetic. Native identity and pin
+matching are required. Synthetic boundary, project replay and CLI/MCP
+parity cases cover the optional check.
