@@ -21,7 +21,10 @@ from .model_primitives import (
 from .pcb_connectivity_observations import PcbZoneFilledIslandObservation, PcbZoneIslandIdentity
 from .pcb_filled_island_area import filled_island_area_twice_nm2
 from .pcb_thermal_via_dimensions import thermal_via_dimension_failure
-from .pcb_thermal_via_shared_plane import ThermalPlanePeerObservation
+from .pcb_thermal_via_shared_plane import (
+    ThermalPlanePeerObservation,
+    common_thermal_plane_layers,
+)
 from .pcb_thermal_via_spread import (
     via_center_centroid_offset_squared,
     via_center_hull_area_twice_nm2,
@@ -51,11 +54,14 @@ class PcbThermalViaRequirement(StrictModel):
         Annotated[tuple[NonEmptyText, ...], Field(min_length=1)] | None
     ) = None
     shared_plane_pads: Annotated[tuple[Reference, ...], Field(min_length=1)] | None = None
+    require_common_plane_island: bool = False
     minimum_direct_plane_area_um2: PositiveCount | None = None
     copper_stack: Annotated[tuple[NonEmptyText, ...], Field(min_length=2)]
 
     @model_validator(mode="after")
     def exact_pad_and_stack(self) -> PcbThermalViaRequirement:
+        if self.require_common_plane_island and self.shared_plane_pads is None:
+            raise ValueError("Common thermal plane islands require mapped peer pads")
         if self.minimum_radius_um is not None and self.minimum_radius_um > self.radius_um:
             raise ValueError("Thermal-via minimum radius cannot exceed the outer radius")
         if not self.pad.casefold().startswith(f"{self.reference}.".casefold()):
@@ -183,6 +189,7 @@ class PcbThermalViaCoverageEntry(StrictModel):
     direct_plane_areas_twice_nm2: dict[str, NonNegativeCount] = Field(default_factory=dict)
     direct_plane_contours: tuple[ThermalPlaneContour, ...] = ()
     shared_plane_pads: tuple[Reference, ...] | None = None
+    require_common_plane_island: bool = False
     plane_peers: tuple[ThermalPlanePeerObservation, ...] = ()
     connected_via_count: NonNegativeCount
     vias: tuple[PcbThermalViaObservation, ...] = ()
@@ -379,6 +386,16 @@ class PcbThermalViaCoverageEntry(StrictModel):
                 raise ValueError(
                     "Complete thermal-via coverage must share the required filled islands"
                 )
+        if self.require_common_plane_island:
+            if (
+                not self.shared_plane_pads
+                or tuple(item.pad for item in self.plane_peers) != self.shared_plane_pads
+            ):
+                raise ValueError("Common thermal plane islands require mapped peer evidence")
+            if self.status == "COMPLETE" and not common_thermal_plane_layers(self.plane_peers) >= {
+                layer.casefold() for layer in self.required_direct_plane_layers or ()
+            }:
+                raise ValueError("Complete thermal coverage requires common shared islands")
         if self.connected_via_count != len(
             {item.position_nm for item in self.vias if item.counted}
         ):

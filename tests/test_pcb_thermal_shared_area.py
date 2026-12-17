@@ -10,6 +10,7 @@ from kicad_tooling.hwrepo.pcb_connectivity_observations import (
     PcbZoneObservation,
 )
 from kicad_tooling.hwrepo.pcb_thermal_via_coverage import evaluate_pcb_thermal_via_requirement
+from kicad_tooling.hwrepo.pcb_thermal_via_shared_plane import common_thermal_plane_layers
 from tests.pcb_thermal_via_support import requirement, snapshot
 
 pytestmark = [
@@ -90,3 +91,93 @@ def test_shared_small_island_cannot_borrow_area_from_another_island() -> None:
     data["issues"] = ("Synthetic incomplete result.",)
     with pytest.raises(ValidationError, match="area-qualified contours"):
         type(control).model_validate(data)
+
+
+def test_all_peers_must_share_one_island_when_required() -> None:
+    from kicad_tooling.hwrepo.pcb_thermal_via_shared_plane import ThermalPlanePeerObservation
+
+    first = PcbZoneIslandIdentity(
+        uuid="12345678-1234-5678-1234-567812345678", layer="B.Cu", island_index=0
+    )
+    second = first.model_copy(update={"island_index": 1})
+    peer = ThermalPlanePeerObservation(
+        pad="U2.1",
+        observed_net="PGND",
+        schematic_net="PGND",
+        dnp=False,
+        shared_layers=("B.Cu",),
+        shared_islands=(first,),
+    )
+    other = peer.model_copy(update={"pad": "U3.1", "shared_islands": (second,)})
+    assert common_thermal_plane_layers((peer, other)) == set()
+    assert common_thermal_plane_layers(
+        (peer, other.model_copy(update={"shared_islands": (first,)}))
+    ) == {"b.cu"}
+    with pytest.raises(ValidationError, match="mapped peer pads"):
+        type(requirement()).model_validate(
+            {**requirement().model_dump(), "require_common_plane_island": True}
+        )
+
+
+def test_common_island_policy_changes_coverage_and_validates_saved_evidence() -> None:
+    observed = snapshot()
+    zone_id = "12345678-1234-5678-1234-567812345678"
+    first = PcbZoneIslandIdentity(uuid=zone_id, layer="B.Cu", island_index=0)
+    second = first.model_copy(update={"island_index": 1})
+    zone = PcbZoneObservation(
+        uuid=zone_id,
+        layer="B.Cu",
+        name="Synthetic",
+        net="PGND",
+        filled_island_count=2,
+        unanchored_pad_island_indexes=(),
+        filled_islands=tuple(
+            PcbZoneFilledIslandObservation(
+                island_index=i, outline_nm=((0, 0), (1000, 0), (0, 1000))
+            )
+            for i in range(2)
+        ),
+    )
+    target = observed.pads[0].model_copy(
+        update={
+            "connected_zones": (PcbZoneIdentity(uuid=zone_id, layer="B.Cu"),),
+            "connected_islands": (first, second),
+        }
+    )
+    peers = tuple(
+        target.model_copy(
+            update={
+                "pad": f"U{i}.1",
+                "connected_pads": (f"U{i}.1",),
+                "connected_islands": (island,),
+            }
+        )
+        for i, island in ((2, first), (3, second))
+    )
+    observed = type(observed).model_validate(
+        {
+            **observed.model_dump(),
+            "pads": (target, *peers),
+            "zones": (zone,),
+            "footprints": tuple(
+                observed.footprints[0].model_copy(update={"reference": f"U{i}"})
+                for i in range(1, 4)
+            ),
+        }
+    )
+    req = requirement().model_copy(
+        update={
+            "required_direct_plane_layers": ("B.Cu",),
+            "shared_plane_pads": ("U2.1", "U3.1"),
+        }
+    )
+    nets = {(f"u{i}", "1"): "PGND" for i in range(1, 4)}
+    assert evaluate_pcb_thermal_via_requirement(req, observed, nets).status == "COMPLETE"
+    strict = req.model_copy(update={"require_common_plane_island": True})
+    fault = evaluate_pcb_thermal_via_requirement(strict, observed, nets)
+    assert fault.status == "INCOMPLETE"
+    with pytest.raises(ValidationError, match="common shared islands"):
+        type(fault).model_validate({**fault.model_dump(), "status": "COMPLETE", "issues": ()})
+    peer = peers[1].model_copy(update={"connected_islands": (first,)})
+    corrected = observed.model_copy(update={"pads": (target, peers[0], peer)})
+    assert evaluate_pcb_thermal_via_requirement(strict, corrected, nets).status == "COMPLETE"

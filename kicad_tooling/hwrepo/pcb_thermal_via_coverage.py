@@ -22,7 +22,7 @@ from .pcb_thermal_via_models import (
     PcbThermalViaRequirement,
     ThermalPlaneContour,
 )
-from .pcb_thermal_via_shared_plane import shared_plane_peers
+from .pcb_thermal_via_shared_plane import common_thermal_plane_layers, shared_plane_peers
 from .pcb_thermal_via_spread import (
     via_center_centroid_offset_squared,
     via_center_hull_area_twice_nm2,
@@ -273,6 +273,13 @@ def evaluate_pcb_thermal_via_requirement(
                 issues.append(
                     f"{requirement.pad} and {peer.pad} do not share the required filled islands."
                 )
+        if (
+            requirement.require_common_plane_island
+            and not required_layers <= common_thermal_plane_layers(plane_peers)
+        ):
+            issues.append(
+                f"{requirement.pad} and all mapped peers must share one filled island on each required layer."
+            )
     spread_area = None
     if requirement.minimum_via_spread_um2 is not None:
         spread_area = via_center_hull_area_twice_nm2(
@@ -333,6 +340,7 @@ def evaluate_pcb_thermal_via_requirement(
         if requirement.required_direct_plane_layers is not None
         else None,
         shared_plane_pads=requirement.shared_plane_pads,
+        require_common_plane_island=requirement.require_common_plane_island,
         plane_peers=plane_peers,
         connected_via_count=connected_via_count,
         vias=observations,

@@ -36,6 +36,21 @@ class ThermalPlanePeerObservation(StrictModel):
         return self
 
 
+def common_thermal_plane_layers(peers: tuple[ThermalPlanePeerObservation, ...]) -> set[str]:
+    """Return layers with one exact island shared by every mapped peer."""
+    if not peers:
+        return set()
+    keys = [
+        {
+            (item.uuid.casefold(), item.layer.casefold(), item.island_index)
+            for item in peer.shared_islands
+        }
+        for peer in peers
+    ]
+    common = keys[0].intersection(*keys[1:])
+    return {key[1] for key in common}
+
+
 def shared_plane_peers(
     pads: tuple[str, ...],
     target_islands: tuple[PcbZoneIslandIdentity, ...],
