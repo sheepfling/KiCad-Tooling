@@ -36,6 +36,12 @@ It accepts `project_id`, `view_id`, `native_summary`, and optional `lint_report`
 the saved inputs must be allowed repository artifacts, and its output uses a
 fresh `build/findings-view/<view_id>` directory.
 
+Saved DRC findings can show possible saved exclusion markers and the native
+exclusion comment in their evidence. On KiCad 10.0.0 and 10.0.5, ordinary
+two-item markers are compared by rule and item UUIDs. The native JSON does not
+provide the marker position, so multiple matches remain possible. Special
+marker formats and other versions are left uncorrelated.
+
 ## Location coverage
 
 - Native PCB DRC item coordinates are marked only for KiCad 10.0.0, 10.0.5,
