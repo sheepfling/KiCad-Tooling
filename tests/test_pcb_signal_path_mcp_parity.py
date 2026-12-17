@@ -31,7 +31,10 @@ from tests.synthetic_design_lint_project import (
 
 
 @pytest.mark.parametrize("edge_only", (False, True))
-def test_disabled_signal_path_coverage_matches_cli_and_mcp(tmp_path: Path, edge_only: bool) -> None:
+@pytest.mark.parametrize("require_error", (False, True))
+def test_disabled_signal_path_coverage_matches_cli_and_mcp(
+    tmp_path: Path, edge_only: bool, require_error: bool
+) -> None:
     requirements = (
         PcbSignalPathRuleMap(
             basis="Synthetic edge-only interface requirement",
@@ -49,6 +52,7 @@ def test_disabled_signal_path_coverage_matches_cli_and_mcp(tmp_path: Path, edge_
         if edge_only
         else path_map()
     )
+    requirements = requirements.model_copy(update={"require_explicit_error": require_error})
     policy = DesignLintPolicy(
         pcb_signal_path_rule_map=requirements,
         rules=(

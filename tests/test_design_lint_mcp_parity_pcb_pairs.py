@@ -138,6 +138,7 @@ class _DesignLintMcpParityPcbPairsCases(McpParityHarness):
                 ("exact", "COMPLETE", (), "review"),
                 ("missing", "INCOMPLETE", (), "review"),
                 ("ignored", "INCOMPLETE", ("skew_out_of_range",), "review"),
+                ("explicit-error-required", "INCOMPLETE", (), "strict"),
                 ("disabled", "DISABLED", (), "off"),
             ):
                 with self.subTest(scenario=scenario):
@@ -172,7 +173,9 @@ class _DesignLintMcpParityPcbPairsCases(McpParityHarness):
                                     }
                                 ),
                                 "design_lint": DesignLintPolicy(
-                                    pcb_differential_pair_rule_map=synthetic_differential_pair_map(),
+                                    pcb_differential_pair_rule_map=synthetic_differential_pair_map().model_copy(
+                                        update={"require_explicit_error": mode == "strict"}
+                                    ),
                                     rules=(
                                         DesignLintRuleOverride(
                                             rule_id="pcb.differential_pair_rule_coverage",
