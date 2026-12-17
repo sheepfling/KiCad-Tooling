@@ -139,7 +139,9 @@ def verify_pcb_return_fixture_case(
                 ),
             )
         requirement = PcbReturnPathsAnalysis(
-            basis="Synthetic native PCB return-path fixture", domains=domains
+            basis="Synthetic native PCB return-path fixture",
+            domains=domains,
+            require_declared_bonds=scenario == "bond",
         )
         (command, snapshot) = pcb_return_path_capture.capture_native_pcb_connectivity(
             ctx.root, fixture_config, receipt
@@ -229,6 +231,42 @@ def verify_pcb_return_fixture_case(
             expected_statuses[f"pcb-return-paths/{fixture_id}/bond/NT1"] = (
                 "FAIL" if expected_tie_dnp else "PASS"
             )
+            expected_statuses[f"pcb-return-paths/{fixture_id}/bond-inventory"] = (
+                "NOT_RUN" if expected_tie_dnp else "PASS"
+            )
+            if not expected_tie_dnp:
+                direct_domain = PcbReturnDomainRequirement(
+                    id="undeclared",
+                    basis="Synthetic single-side return inventory",
+                    topology="direct",
+                    endpoints=(
+                        PcbReturnEndpointRequirement(
+                            pad="J1.1", net="RETURN_A", footprint="Synthetic:TestPad"
+                        ),
+                        PcbReturnEndpointRequirement(
+                            pad="NT1.1", net="RETURN_A", footprint="Synthetic:NetTie-2"
+                        ),
+                    ),
+                )
+                undeclared = PcbReturnPathsAnalysis(
+                    basis="Synthetic undeclared fitted bond",
+                    domains=(direct_domain,),
+                    require_declared_bonds=True,
+                )
+                inventory = next(
+                    check
+                    for check in pcb_return_path_checks(
+                        undeclared,
+                        snapshot,
+                        board_sha256=digest(board),
+                        kicad_version=ctx.config.kicad_version,
+                        image=ctx.config.image,
+                        probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
+                    )
+                    if check.id == "pcb-return-paths/undeclared/bond-inventory"
+                )
+                if inventory.status != "FAIL":
+                    failures.append("Native undeclared fitted bond was not detected")
         failures.extend(
             [
                 f"{check.id}: {check.detail}"
