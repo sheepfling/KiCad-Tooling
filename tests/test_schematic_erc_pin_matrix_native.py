@@ -134,6 +134,7 @@ def test_native_matrix_conflict_and_relaxation(tmp_path: Path, version: str, ima
         "multiple_net_names",
         "wire_dangling",
         "unresolved_variable",
+        "ground_pin_not_ground",
     ],
 )
 @pytest.mark.design_lint_rule(rule_id="schematic.core_erc_check_ignored")
@@ -185,7 +186,7 @@ def test_native_erc_severity_settings(tmp_path: Path, version: str, image: str, 
             "  (sheet_instances",
         )
         expected = ["error"]
-    else:
+    elif check == "unresolved_variable":
         assert schematic.count("  (sheet_instances") == 1
         schematic = schematic.replace(
             "  (sheet_instances",
@@ -194,15 +195,28 @@ def test_native_erc_severity_settings(tmp_path: Path, version: str, image: str, 
             "  (sheet_instances",
         )
         expected = ["error"]
+    else:
+        schematic = (
+            schematic.replace("(pin output line", "(pin power_in line")
+            .replace("(pin passive line", "(pin power_in line")
+            .replace('(name "CAN1_TX"', '(name "GND"')
+            .replace('(name "CAN1_RX"', '(name "GND"')
+            .replace('(label "CAN1_RX"', '(label "GND"')
+            .replace('(label "CAN2_RX"', '(label "GND"')
+        )
+        expected = ["warning", "warning"]
     cases = (
         ("default", "ignored", "warning")
         if check in {"label_dangling", "wire_dangling", "unresolved_variable"}
+        else ("default", "ignored", "control")
+        if check == "ground_pin_not_ground"
         else ("default", "ignored")
     )
     for case in cases:
         directory = inputs / case
         directory.mkdir(parents=True)
-        (directory / "conflict.kicad_sch").write_text(schematic, encoding="utf-8")
+        source = schematic.replace('"CAN_TX_SHARED"', '"GND"') if case == "control" else schematic
+        (directory / "conflict.kicad_sch").write_text(source, encoding="utf-8")
         settings = json.loads((FIXTURES / "default.kicad_pro").read_text(encoding="utf-8"))
         if case == "ignored":
             settings["erc"].setdefault("rule_severities", {})[check] = "ignore"

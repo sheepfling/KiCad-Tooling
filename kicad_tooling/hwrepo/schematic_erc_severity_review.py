@@ -28,6 +28,7 @@ EXTENDED_IGNORED_CHECKS = frozenset(
         "wire_dangling",
         "unresolved_variable",
         "hier_label_mismatch",
+        "ground_pin_not_ground",
     }
 )
 

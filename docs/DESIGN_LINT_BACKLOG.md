@@ -31186,3 +31186,10 @@ versions. A synthetic root and child sheet compare mismatched labels with
 a matching control. Native runs repeat each case and compare only the
 hierarchical mismatch diagnostics. Other dangling diagnostics remain active.
 [Synthetic sheet controls](../tests/fixtures/design_lint/erc-hier-label/README.md)
+
+## LINT-813 — Review ignored ground-pin warnings
+
+Review explicitly ignored `ground_pin_not_ground` on the pinned versions.
+Native synthetic controls use two ground-named power pins on one symbol,
+with one on a non-ground net. A common ground control removes the warning.
+The native warning depends on symbol pin types and ground recognition.
