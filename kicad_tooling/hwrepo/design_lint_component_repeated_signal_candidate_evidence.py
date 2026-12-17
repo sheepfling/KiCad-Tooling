@@ -8,7 +8,7 @@ from typing import Literal, TypeAlias
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index
 
 RepeatedSignalFindingKind: TypeAlias = Literal["divergent", "unassigned"]
 
@@ -73,7 +73,7 @@ class RepeatedSignalPinFindingEvidence:
             pin.casefold(): value.strip().casefold().replace("-", "_")
             for pin, value in self.observed.pin_electrical_types.items()
         }
-        nets_by_pin = netlist_pin_net_index(self.observed)
+        nets_by_pin = connected_pin_net_index(self.observed)
 
         if reference_key not in components or reference_key in dnp_references:
             raise ValueError("Repeated signal evidence requires a current fitted component")

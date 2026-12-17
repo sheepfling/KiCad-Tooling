@@ -31437,3 +31437,9 @@ signal and return counts. Synthetic controls cover named inputs and shields.
 Explicitly open winding pins invalidate the authored map before cross-side
 overlap evaluation. Synthetic controls cover each terminal and retain the
 connected overlap finding.
+
+## LINT-853 — Reconcile repeated signal pin assignments
+
+Repeated-signal divergence and unassigned reviews exclude explicitly open
+native pins from connected assignments. Retained evidence uses the same index.
+Synthetic controls distinguish open members from genuinely split assignments.

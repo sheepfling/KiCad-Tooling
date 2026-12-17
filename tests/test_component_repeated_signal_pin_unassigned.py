@@ -64,6 +64,19 @@ def _review_policy(mode: Literal["review", "block", "off"] = "review") -> Design
     )
 
 
+def test_explicit_open_member_is_reviewed_despite_assignment() -> None:
+    source = repeated_signal_pin_component(split=False)
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("u1.2",)}})
+    finding = next(
+        item
+        for item in _report(contradictory, _review_policy()).findings
+        if item.rule_id == RULE_ID
+    )
+    assert finding.evidence["U1.2"] == ()
+    assert finding.evidence["assigned_signal_pins"] == ("U1.1",)
+    assert not any(item.rule_id == RULE_ID for item in _report(source, _review_policy()).findings)
+
+
 def test_open_repeated_signal_pin_requests_configurable_review_with_exact_evidence() -> None:
     report = _report(policy=_review_policy())
     finding = next(item for item in report.findings if item.rule_id == RULE_ID)
@@ -222,14 +235,18 @@ def _connector_open_repeated_group() -> NetlistContract:
         ),
         pytest.param(
             repeated_signal_pin_with_unassigned_member().model_copy(
-                update={"nets": {"SIGNAL": ("U1.1",), "OTHER": ("U1.2",), "STATUS": ("U1.3",)}}
+                update={
+                    "nets": {"SIGNAL": ("U1.1",), "OTHER": ("U1.2",), "STATUS": ("U1.3",)},
+                    "unconnected_nets": {},
+                }
             ),
             id="all-members-assigned-to-separate-nets",
         ),
         pytest.param(
             repeated_signal_pin_with_unassigned_member().model_copy(
                 update={
-                    "nets": {"SIGNAL": ("U1.1", "U1.2"), "OTHER": ("U1.2",), "STATUS": ("U1.3",)}
+                    "nets": {"SIGNAL": ("U1.1", "U1.2"), "OTHER": ("U1.2",), "STATUS": ("U1.3",)},
+                    "unconnected_nets": {},
                 }
             ),
             id="ambiguous-net-assignment",
