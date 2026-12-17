@@ -27,12 +27,10 @@ def thermal_spoke_minimum_candidates(
 ) -> tuple[ThermalSpokeMinimumCandidate, ...]:
     """Review only a project-authored board-wide minimum on audited versions."""
     requirement = policy.pcb_thermal_spoke_minimum_map
-    if (
-        requirement is None
-        or config.kind is not ProjectKind.PCB
-        or config.kicad_version not in DEFAULT_SPOKES
-    ):
+    if requirement is None or config.kind is not ProjectKind.PCB:
         return ()
+    if config.kicad_version not in DEFAULT_SPOKES:
+        raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")
     source = source_bound_pcb_drc_project_settings(root, config, source_hashes)
     if source is None:
         raise ValueError("Project-authored thermal-spoke minimum requires KiCad settings")

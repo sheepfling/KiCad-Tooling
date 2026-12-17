@@ -33,12 +33,10 @@ def clearance_minimum_candidates(
 ) -> tuple[ClearanceMinimumCandidate, ...]:
     """Review explicit authored minimums against the current KiCad project source."""
     requirement_map = policy.pcb_clearance_minimum_map
-    if (
-        requirement_map is None
-        or config.kind is not ProjectKind.PCB
-        or config.kicad_version not in SUPPORTED_KICAD_VERSIONS
-    ):
+    if requirement_map is None or config.kind is not ProjectKind.PCB:
         return ()
+    if config.kicad_version not in SUPPORTED_KICAD_VERSIONS:
+        raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")
     source = source_bound_pcb_drc_project_settings(root, config, source_hashes)
     if source is None:
         raise ValueError("Project-authored copper-clearance minimum requires hashed KiCad settings")

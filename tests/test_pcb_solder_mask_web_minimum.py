@@ -184,10 +184,11 @@ def test_board_setting_parser_rejects_invalid_or_ambiguous_values(source: str, e
 
 
 @pytest.mark.parametrize("version", ("9.0.7", "10.0.6", "11.0.0"))
-def test_unreviewed_native_versions_are_out_of_scope(tmp_path: Path, version: str) -> None:
+def test_unreviewed_native_versions_are_rejected(tmp_path: Path, version: str) -> None:
     root, _project_path, _board, config, source_hashes = _project(tmp_path, version=version)
 
-    assert _scan(root, config, source_hashes) == ()
+    with pytest.raises(ValueError, match="do not support KiCad"):
+        _scan(root, config, source_hashes)
 
 
 def test_non_pcb_project_is_out_of_scope(tmp_path: Path) -> None:

@@ -33,12 +33,10 @@ def track_width_minimum_candidates(
 ) -> tuple[TrackWidthMinimumCandidate, ...]:
     """Review the track-width DRC floor only when the project authors a minimum."""
     requirement_map = policy.pcb_track_width_minimum_map
-    if (
-        requirement_map is None
-        or config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}
-        or config.kicad_version not in SUPPORTED_KICAD_VERSIONS
-    ):
+    if requirement_map is None or config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
         return ()
+    if config.kicad_version not in SUPPORTED_KICAD_VERSIONS:
+        raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")
     source = source_bound_pcb_drc_project_settings(root, config, source_hashes)
     if source is None:
         raise ValueError("Project-authored track-width minimum requires KiCad settings")

@@ -86,11 +86,12 @@ def test_stale_settings_are_rejected(tmp_path: Path) -> None:
         )
 
 
-def test_missing_requirement_and_unreviewed_versions_are_out_of_scope(tmp_path: Path) -> None:
+def test_missing_requirement_is_quiet_and_unreviewed_versions_are_rejected(tmp_path: Path) -> None:
     root, _, config, hashes = _case(tmp_path, version="10.0.6")
     assert thermal_spoke_minimum_candidates(root, config, DesignLintPolicy(), hashes) == ()
     policy = DesignLintPolicy(pcb_thermal_spoke_minimum_map=_requirement())
-    assert thermal_spoke_minimum_candidates(root, config, policy, hashes) == ()
+    with pytest.raises(ValueError, match="do not support KiCad"):
+        thermal_spoke_minimum_candidates(root, config, policy, hashes)
 
 
 def test_non_pcb_is_out_of_scope(tmp_path: Path) -> None:
