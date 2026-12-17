@@ -70,6 +70,10 @@ def test_return_distribution_rejects_altered_ratio_evidence() -> None:
     for field, value in (("required_return_pin_count", 1), ("signal_to_return_ratio", 1.0)):
         with pytest.raises(ValidationError, match="ratio must match"):
             ConnectorReturnDistributionEntry.model_validate({**entry.model_dump(), field: value})
+    with pytest.raises(ValidationError, match="contact ratio"):
+        ConnectorReturnDistributionEntry.model_validate(
+            {**entry.model_dump(), "status": "COMPLETE"}
+        )
 
 
 @pytest.mark.parametrize("fault", (False, True), ids=("control", "fault"))

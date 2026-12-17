@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, field_serializer, field_validator, model_validator
 
-from .connector_return_ratio import required_return_contacts
+from .connector_return_ratio import qualifying_return_count, required_return_contacts
 from .model_primitives import (
     Digest,
     ElectricalPositive,
@@ -155,6 +155,27 @@ class ConnectorReturnDistributionEntry(StrictModel):
             ratio = self.signal_pin_count / self.return_pin_count if self.return_pin_count else None
             if self.required_return_pin_count != expected or self.signal_to_return_ratio != ratio:
                 raise ValueError("Return-distribution ratio must match retained contact counts")
+            if (self.status == "BELOW_SCOPE") != (
+                self.signal_pin_count < self.minimum_signal_pin_count
+            ):
+                raise ValueError("Return-distribution scope must match retained signal count")
+            if self.status == "COMPLETE":
+                if self.return_pin_count < expected:
+                    raise ValueError("Complete return distribution must meet the contact ratio")
+                if self.minimum_connected_return_pins is not None:
+                    count = (
+                        qualifying_return_count(
+                            tuple(self.return_net_memberships.items()),
+                            self.allowed_return_nets,
+                            True,
+                        )
+                        if self.require_common_return_net
+                        else len(matching if self.allowed_return_nets else connected)
+                    )
+                    if count < self.minimum_connected_return_pins:
+                        raise ValueError(
+                            "Complete return distribution must meet the connected minimum"
+                        )
         return self
 
     @field_validator("return_net_memberships")
@@ -223,6 +244,13 @@ class ConnectorReturnDistributionCoverageReport(StrictModel):
             raise ValueError(
                 "Configured return-distribution coverage must bind netlist and interface catalog"
             )
+        if any(
+            entry.status == "COMPLETE"
+            and entry.require_shared_return_net
+            and not entry.shared_return_nets
+            for entry in self.entries
+        ):
+            raise ValueError("Complete return distribution requires shared return nets")
         if self.status == "BLOCKED" and self.issue is None:
             raise ValueError("Blocked return-distribution coverage must explain the evidence gap")
         return self
