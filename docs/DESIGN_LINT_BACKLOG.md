@@ -32182,3 +32182,8 @@ the conservative full-voltage bound.
 
 Synthetic native exports exercise passing and restricted current allowances
 on both pinned KiCad versions alongside voltage and power bounds.
+
+### LINT-945 — Report all requested resistor stress comparisons
+
+Evaluate every requested current, voltage and power bound before returning
+review, preserving each comparison and its allowance in the detail.

@@ -166,6 +166,7 @@ def parallel_chain_result(
     if maximum_terminal_voltage_v is not None and (observed is None or nets is None):
         return "NOT_RUN", "Resistor power bounds require native terminal assignments"
     stress_details: list[str] = []
+    stress_issues: list[str] = []
     if maximum_terminal_voltage_v is not None and observed is not None and nets is not None:
         references = frozenset(ref for branch in result.branches for ref in branch)
         if any(item.allowable_current_a is not None for item in tolerances):
@@ -182,12 +183,8 @@ def parallel_chain_result(
             )
             current_uncertain = tuple(ref for ref, _, within in current_bounds if not within)
             if current_uncertain:
-                return (
-                    "NOT_RUN",
-                    detail
-                    + f"; resistor current bounds need review: {', '.join(current_uncertain)}"
-                    + "; "
-                    + "; ".join(stress_details),
+                stress_issues.append(
+                    f"resistor current bounds need review: {', '.join(current_uncertain)}"
                 )
         if any(item.allowable_voltage_v is not None for item in tolerances):
             voltage_bounds = resistor_voltage_upper_bounds(
@@ -203,12 +200,8 @@ def parallel_chain_result(
             )
             voltage_uncertain = tuple(ref for ref, _, within in voltage_bounds if not within)
             if voltage_uncertain:
-                return (
-                    "NOT_RUN",
-                    detail
-                    + f"; resistor voltage bounds need review: {', '.join(voltage_uncertain)}"
-                    + "; "
-                    + "; ".join(stress_details),
+                stress_issues.append(
+                    f"resistor voltage bounds need review: {', '.join(voltage_uncertain)}"
                 )
         if any(item.allowable_power_w is not None for item in tolerances) or not any(
             item.allowable_voltage_v is not None or item.allowable_current_a is not None
@@ -225,13 +218,11 @@ def parallel_chain_result(
             stress_details.append(resistor_stress_summary(bounds, tolerances, quantity="power"))
             uncertain = tuple(ref for ref, _, within in bounds if not within)
             if uncertain:
-                return (
-                    "NOT_RUN",
-                    detail
-                    + f"; conservative resistor power bounds need review: {', '.join(uncertain)}"
-                    + "; "
-                    + "; ".join(stress_details),
+                stress_issues.append(
+                    f"conservative resistor power bounds need review: {', '.join(uncertain)}"
                 )
+    if stress_issues:
+        return "NOT_RUN", detail + "; " + "; ".join((*stress_issues, *stress_details))
     if stress_details:
         detail += "; " + "; ".join(stress_details)
     if result.unresolved:

@@ -59,3 +59,31 @@ def test_missing_bound_is_explicit() -> None:
     )
     with pytest.raises(ValueError, match="quantity"):
         resistor_stress_summary((), limits, quantity="unknown")
+
+
+def test_all_requested_stress_issues_are_reported() -> None:
+    observed = branch_netlist()
+    chains = parallel_resistor_chains(observed, ("A", "B"), 2, frozenset())
+    limits = tuple(
+        item.model_copy(
+            update={
+                "allowable_current_a": 0.01,
+                "current_basis": "Synthetic",
+                "allowable_voltage_v": 0.01,
+                "allowable_power_w": 0.01,
+            }
+        )
+        for item in voltage_limits(1)
+    )
+    status, detail = parallel_chain_result(
+        chains,
+        0.5,
+        observed=observed,
+        nets=("A", "B"),
+        tolerances=limits,
+        maximum_terminal_voltage_v=1,
+    )
+    assert status == "NOT_RUN"
+    for quantity in ("current", "voltage", "power"):
+        assert f"{quantity} bounds need review" in detail
+        assert f"DC {quantity} bounds" in detail
