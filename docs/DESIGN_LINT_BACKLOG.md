@@ -30918,3 +30918,8 @@ identity. The project must establish band orthogonality and completeness.
 Allow current-only frequency bands without inventing ESR or thermal limits.
 Require a complete ESR bound for every band when a loss allowance is
 provided, and reject incomplete allowance evidence.
+
+## LINT-769 — Verify ripple spectrum order invariance
+
+Exercise reordered bands against both loss and total-current results.
+Reject reversed, zero and nonfinite frequency boundaries in synthetic tests.

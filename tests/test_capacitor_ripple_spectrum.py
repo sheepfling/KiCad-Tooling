@@ -165,3 +165,22 @@ def test_spectrum_requires_at_least_one_allowance():
             ),
             spectrum_basis="Synthetic",
         )
+
+
+def test_band_order_does_not_change_loss_or_current_results():
+    spec = _current_spectrum_spec(3)
+    entry = spec.requirements[0].model_dump()
+    entry["ripple_spectrum"]["bands"] = tuple(reversed(entry["ripple_spectrum"]["bands"]))
+    reordered = type(spec).model_validate({**spec.model_dump(), "requirements": (entry,)})
+    original = component_voltage_rating_checks(spec, netlist())
+    changed = component_voltage_rating_checks(reordered, netlist())
+    assert changed == original
+
+
+@pytest.mark.parametrize(
+    "low, high",
+    ((200, 100), (0, 100), (100, float("inf")), (float("nan"), 100)),
+)
+def test_invalid_frequency_bounds_are_rejected(low, high):
+    with pytest.raises(ValidationError):
+        _band(low, high, 1, 0.1)
