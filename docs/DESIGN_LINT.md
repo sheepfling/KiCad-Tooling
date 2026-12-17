@@ -11026,3 +11026,8 @@ exact nodal analysis of the bounded known edges, with a limit of 64 nodes.
 Networks outside that bound require review. Unknown values and incomplete
 native evidence cannot establish a pass. The bound applies to each branch and does not establish
 behavior of other component types, tolerances, or the complete circuit.
+
+The bounded series-branch export is covered on both pinned KiCad versions. See the
+[native fixture notes][parallel-resistor-native].
+
+[parallel-resistor-native]: ../tests/fixtures/design_lint/resistor-parallel-native/README.md
