@@ -122,3 +122,25 @@ blocking comparison.
 - [LINT-086](DESIGN_LINT_BACKLOG.md#lint-086--usb-peers-use-different-explicit-reference-nets)
   adds USB path counts, reference-policy dispositions, and mutation
   sensitivity fields for its supported topology.
+
+## Deterministic summary of reviewed records
+
+The installed module summarizes a strict JSON record and verifies the supplied
+local evidence file's SHA-256. Run it with the active interpreter.
+
+```sh
+python -I -m kicad_tooling.hwrepo.cohort_measurement measurement.json --evidence review-evidence.json
+```
+
+The record contains `measurement_id`, `baseline_revision`,
+`candidate_revision`, `permission_basis`, `evidence_sha256`, `units` and
+`mutations`. The schema is defined by `CohortMeasurement` in
+`cohort_measurement_models.py`. Unit outcomes and dispositions use the
+vocabulary above. Use opaque unit IDs and keep sensitive evidence outside the
+repository. Paired times are optional and must be supplied together.
+
+The summary separates supported prompts, baseline-only prompts, quiet units,
+applicability gaps and seeded mutation results. It withholds the false-prompt
+rate while any supported prompt is unresolved. An actionable prompt is counted
+as incremental only when the baseline was quiet. The evidence digest verifies
+file identity, and independent review must establish the truth of the entries.

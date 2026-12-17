@@ -1,0 +1,123 @@
+"""Deterministic cohort summaries preserve evidence-class boundaries."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.cohort_measurement_models import (
+    CohortMeasurement,
+    CohortMutation,
+    CohortUnit,
+)
+from kicad_tooling.hwrepo.cohort_measurement_summary import summarize_cohort_measurement
+from kicad_tooling.hwrepo.evidence import digest
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
+
+
+def _record(units=(), mutations=(), sha="a" * 64):
+    return CohortMeasurement(
+        measurement_id="synthetic",
+        baseline_revision="baseline",
+        candidate_revision="candidate",
+        permission_basis="Tooling-owned synthetic inputs",
+        evidence_sha256=sha,
+        units=units,
+        mutations=mutations,
+    )
+
+
+def test_summary_keeps_review_and_seeded_evidence_separate():
+    units = (
+        CohortUnit(
+            id="a",
+            applicability="supported",
+            baseline="quiet",
+            candidate="prompt",
+            disposition="actionable_policy_gap",
+            baseline_minutes=4,
+            assisted_minutes=2,
+        ),
+        CohortUnit(
+            id="b",
+            applicability="supported",
+            baseline="prompt",
+            candidate="prompt",
+            disposition="baseline_duplicate",
+        ),
+        CohortUnit(id="c", applicability="supported", baseline="quiet", candidate="prompt"),
+        CohortUnit(id="d", applicability="supported", baseline="prompt", candidate="quiet"),
+        CohortUnit(
+            id="e", applicability="unsupported", baseline="unavailable", candidate="unavailable"
+        ),
+    )
+    mutations = (
+        CohortMutation(id="fault", case="fault", expected="prompt", observed="prompt"),
+        CohortMutation(id="control", case="control", expected="quiet", observed="prompt"),
+    )
+    result = summarize_cohort_measurement(_record(units, mutations))
+    assert result["unique_actionable_prompts"] == 1
+    assert result["baseline_only_prompts"] == 1
+    assert result["false_prompt_rate"] is None
+    assert result["supported_non_findings"] == 1
+    assert result["seeded_mutations"]["fault:pass"] == 1
+    assert result["seeded_mutations"]["control:miss"] == 1
+    assert result["paired_timing"] == {
+        "units": 1,
+        "baseline_mean_minutes": 4,
+        "assisted_mean_minutes": 2,
+    }
+
+
+def test_resolved_prompt_rate_and_empty_denominator():
+    unit = CohortUnit(
+        id="a",
+        applicability="supported",
+        baseline="quiet",
+        candidate="prompt",
+        disposition="documented_no_action",
+    )
+    assert summarize_cohort_measurement(_record((unit,)))["false_prompt_rate"] == 1
+    assert summarize_cohort_measurement(_record())["false_prompt_rate"] is None
+    with pytest.raises(ValidationError, match="unique"):
+        _record((unit, unit))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    (
+        {"candidate": "quiet", "disposition": "actionable_policy_gap"},
+        {"candidate": "prompt", "disposition": "baseline_duplicate"},
+        {"candidate": "prompt", "baseline_minutes": 1},
+        {"candidate": "prompt", "applicability": "DNP"},
+    ),
+)
+def test_inconsistent_records_are_rejected(changes):
+    values = {"id": "a", "applicability": "supported", "baseline": "quiet", "candidate": "quiet"}
+    with pytest.raises(ValidationError):
+        CohortUnit(**(values | changes))
+
+
+def test_cli_checks_local_evidence_digest(tmp_path: Path):
+    evidence = tmp_path / "review.json"
+    evidence.write_text("synthetic review", encoding="utf-8")
+    record = tmp_path / "measurement.json"
+    record.write_text(_record(sha=digest(evidence)).model_dump_json(), encoding="utf-8")
+    command = [
+        sys.executable,
+        "-I",
+        "-m",
+        "kicad_tooling.hwrepo.cohort_measurement",
+        str(record),
+        "--evidence",
+        str(evidence),
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, check=True)
+    assert json.loads(result.stdout)["measurement_id"] == "synthetic"
+    evidence.write_text("changed", encoding="utf-8")
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    assert result.returncode != 0 and "SHA-256" in result.stderr
