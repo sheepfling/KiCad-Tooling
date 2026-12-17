@@ -184,3 +184,13 @@ def test_band_order_does_not_change_loss_or_current_results():
 def test_invalid_frequency_bounds_are_rejected(low, high):
     with pytest.raises(ValidationError):
         _band(low, high, 1, 0.1)
+
+
+def test_spectrum_cannot_mix_with_single_current_model() -> None:
+    from tests.test_component_ripple_current import ripple_spec
+
+    spec = ripple_spec(1)
+    entry = spec.requirements[0].model_dump()
+    entry["ripple_spectrum"] = _spectrum(0.375).model_dump()
+    with pytest.raises(ValidationError, match="single ripple-current model"):
+        type(spec).model_validate({**spec.model_dump(), "requirements": (entry,)})

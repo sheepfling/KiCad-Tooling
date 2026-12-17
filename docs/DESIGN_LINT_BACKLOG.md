@@ -32223,3 +32223,8 @@ Synthetic tests cover the rejected and inclusive boundary cases.
 
 Existing energy replay and parity fixtures now use an expected voltage
 covered by their reviewed stored-energy envelope.
+
+### LINT-953 — Reject conflicting ripple-current models
+
+A component requirement cannot combine a single RMS ripple-current model
+with a frequency-banded spectrum. Synthetic controls verify the rejection.

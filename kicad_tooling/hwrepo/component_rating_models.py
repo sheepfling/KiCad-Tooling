@@ -103,6 +103,11 @@ class ComponentVoltageRatingRequirement(StrictModel):
             raise ValueError("Stored-charge voltage bound cannot be below expected voltage")
         if self.ripple_spectrum is not None and self.ripple_esr_max_ohm is not None:
             raise ValueError("Choose a single ESR loss model or a ripple spectrum")
+        if (
+            self.ripple_spectrum is not None
+            and self.maximum_expected_ripple_current_a_rms is not None
+        ):
+            raise ValueError("Choose a single ripple-current model or a ripple spectrum")
         ripple_fields = (
             self.ripple_allowable_current_a_rms,
             self.maximum_expected_ripple_current_a_rms,
