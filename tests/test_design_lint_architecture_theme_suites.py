@@ -244,6 +244,7 @@ PCB_THEME_SUITES = (
     "test_design_lint_architecture_pcb_clearance_minimum.py",
     "test_pcb_connection_width_minimum.py",
     "test_pcb_copper_stack.py",
+    "test_pcb_board_settings_source_binding.py",
     "test_pcb_board_thickness.py",
     "test_pcb_thermal_spoke_minimum.py",
     "test_pcb_connection_width_minimum_native.py",

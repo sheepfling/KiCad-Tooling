@@ -122,6 +122,7 @@ PCB_LINT_TEST_MODULES = frozenset(
         "tests/test_pcb_copper_edge_clearance_minimum.py",
         "tests/test_pcb_connection_width_minimum.py",
         "tests/test_pcb_copper_stack.py",
+        "tests/test_pcb_board_settings_source_binding.py",
         "tests/test_pcb_board_thickness.py",
         "tests/test_pcb_thermal_spoke_minimum.py",
         "tests/test_pcb_connection_width_minimum_native.py",

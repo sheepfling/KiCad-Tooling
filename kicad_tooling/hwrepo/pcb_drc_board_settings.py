@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from .contracts import repo_path
-from .evidence import digest
+from .contracts import read_regular_bytes, repo_path
+from .evidence import digest, digest_bytes
 from .kicad_sexpr import sexpr_field, sexpr_nodes, sexpr_root
 from .pcb_drc_measurements import distance_nanometers
 from .project_models import ProjectConfig, ProjectKind
@@ -46,7 +46,10 @@ def source_bound_pcb_board_settings(
     if digest(board_file) != expected_hash:
         raise ValueError("KiCad board settings differ from source-bound project inputs")
     try:
-        document = board_file.read_text(encoding="utf-8")
+        content, _ = read_regular_bytes(board_file)
+        if digest_bytes(content) != expected_hash:
+            raise ValueError("KiCad board settings changed during design-lint inspection")
+        document = content.decode("utf-8")
     except (OSError, UnicodeError) as exc:
         raise ValueError(f"{relative}: could not read KiCad board settings: {exc}") from exc
     if digest(board_file) != expected_hash:
