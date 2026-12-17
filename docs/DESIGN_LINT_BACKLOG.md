@@ -32055,3 +32055,8 @@ crossings, shared junctions and configuration boundaries.
 
 Unexpected assigned pins or missing resistor symbols leave bounded chain
 evidence unresolved. Synthetic tests cover both malformed native exports.
+
+### LINT-921 — Replay bounded parallel chain evidence
+
+A failed synthetic parallel fuse screen cannot be relabeled as passing in
+retained release evidence.
