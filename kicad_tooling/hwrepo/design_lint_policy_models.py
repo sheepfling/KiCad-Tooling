@@ -25,6 +25,7 @@ from .pcb_connection_width_minimum_models import PcbConnectionWidthMinimumMap
 from .pcb_copper_edge_clearance_minimum_models import PcbCopperEdgeClearanceMinimumMap
 from .pcb_copper_hole_clearance_minimum_models import PcbCopperHoleClearanceMinimumMap
 from .pcb_copper_stack_models import PcbCopperStackMap
+from .pcb_creepage_rule_models import PcbCreepageRuleMap
 from .pcb_decoupling_models import PcbDecouplingMap
 from .pcb_drc_models import PcbDifferentialPairRuleMap, PcbSignalPathRuleMap
 from .pcb_drill_minimum_models import PcbDrillMinimumMap
@@ -134,6 +135,7 @@ class DesignLintPolicy(StrictModel):
     pcb_copper_hole_clearance_minimum_map: PcbCopperHoleClearanceMinimumMap | None = None
     pcb_hole_to_hole_clearance_minimum_map: PcbHoleToHoleClearanceMinimumMap | None = None
     pcb_silkscreen_clearance_minimum_map: PcbSilkscreenClearanceMinimumMap | None = None
+    pcb_creepage_rule_map: PcbCreepageRuleMap | None = None
     pcb_paste_aperture_map: PcbPasteApertureMap | None = None
     pcb_paste_margin_map: PcbPasteMarginMap | None = None
     pcb_paste_ratio_map: PcbPasteRatioMap | None = None

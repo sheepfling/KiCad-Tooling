@@ -1,0 +1,5 @@
+(version 1)
+(rule "SYNTHETIC_CREEPAGE"
+  (severity error)
+  (constraint creepage (min 0.4mm))
+)

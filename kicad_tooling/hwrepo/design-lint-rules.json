@@ -16041,6 +16041,46 @@
       ]
     },
     {
+      "rule_id": "pcb.creepage_rule_underconfigured",
+      "title": "Reviewed creepage minimum lacks active native rule coverage",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_creepage_rule_review.py#creepage_rule_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored board-wide minimum and named custom rule, bound to board, project, rules and native DRC receipts.",
+      "predicate": "Require exactly one named unconditional error-severity creepage constraint with a minimum covering the authored bound and no later creepage override.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 native custom creepage constraints"
+      ],
+      "limitations": [
+        "Conditional and layer-specific requirements are unsupported. No safety standard, clearance requirement, or appropriate minimum is inferred."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_creepage_rule.test_creepage_missing_or_ambiguous_rule_is_reviewed",
+        "tests.test_pcb_creepage_rule.test_ignored_creepage_does_not_claim_coverage",
+        "tests.test_pcb_creepage_rule_native.test_custom_creepage_rule_enforces_gap",
+        "tests.test_design_lint_mcp_parity_pcb_creepage_rule.test_underconfigured_rule_evidence_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_creepage_rule.test_creepage_exact_and_stricter_controls",
+        "tests.test_pcb_creepage_rule_native.test_custom_creepage_rule_enforces_gap"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_creepage_rule.test_unrelated_rule_order_preserves_creepage"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_CREEPAGE_RULE_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_creepage_rule_review.py#creepage_rule_candidates",
+        "kicad_tooling/hwrepo/pcb_creepage_rule_review.py#creepage_coverage_issue",
+        "kicad_tooling/hwrepo/pcb_creepage_rule_models.py#PcbCreepageRuleMap",
+        "kicad_tooling/hwrepo/design_lint_pcb_creepage_evidence.py#project_creepage_rule"
+      ]
+    },
+    {
       "rule_id": "pcb.paste_aperture_outside_range",
       "title": "Mapped rectangular paste aperture is outside reviewed dimensions",
       "theme": "pcb",

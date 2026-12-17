@@ -1037,7 +1037,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 382 active rules.
+The catalog currently contains 383 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -11182,3 +11182,7 @@ Set `design_lint.pcb_paste_margin_map` to a reviewed signed range, for example `
 Set `design_lint.pcb_paste_aperture_map` to a basis and exact pad requirements with footprint identity and inclusive `minimum_x_nm`, `maximum_x_nm`, `minimum_y_nm`, and `maximum_y_nm`. Dimensions use the pad’s local axes and effective paste margin and ratio. The check supports rectangular SMD pads on explicit paste layers. Stencil thickness and paste transfer remain outside the model.
 
 An optional stencil area-ratio screen on each mapped rectangular pad requires `stencil_thickness_nm`, `minimum_area_ratio_ppm`, and `stencil_basis` together. It compares opening area to wall area, using the nominal rectangular aperture. A ratio of 500000 represents 0.5. It does not predict paste transfer.
+
+## Review native creepage coverage
+
+Set `design_lint.pcb_creepage_rule_map` with a `basis`, `rule_name`, and `minimum_creepage_nm`. The named native rule must be unconditional, enabled at error severity, and cover the minimum without a later creepage override. Conditional rules and safety-standard selection require separate review.

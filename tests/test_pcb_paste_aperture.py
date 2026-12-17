@@ -129,3 +129,12 @@ def test_stencil_area_ratio_finding_when_dimensions_pass(tmp_path: Path) -> None
     assert len(findings) == 1
     assert findings[0].evidence["aperture_size_nm"] == ("880000", "1780000")
     assert findings[0].evidence["wall_area_nm2"] == ("532000000000",)
+
+
+def test_unrelated_fields_preserve_aperture() -> None:
+    source = (FIXTURES / "boundary.kicad_pcb").read_text(encoding="utf-8")
+    changed = source.replace('(property "Value" "TestPad")', '(property "Value" "OtherValue")')
+    assert changed != source
+    assert rectangular_paste_source(
+        changed, "J1.1", "Synthetic:TestPad"
+    ) == rectangular_paste_source(source, "J1.1", "Synthetic:TestPad")
