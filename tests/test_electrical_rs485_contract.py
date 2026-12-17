@@ -161,3 +161,19 @@ def test_rs485_dnp_option_requires_native_pin_inventory() -> None:
     )
     checks = {item.id: item for item in rs485_checks(spec, source)}
     assert checks["rs485/fieldbus/pair/shared/termination/remote-end/dnp-options"].status == "FAIL"
+
+
+@pytest.mark.parametrize("duplicate", ("component", "symbol"))
+def test_ambiguous_native_identity_cannot_satisfy_rs485_endpoint(duplicate: str) -> None:
+    spec = rs485_requirement()
+    source = rs485_netlist(spec)
+    if duplicate == "component":
+        source = source.model_copy(
+            update={"components": {**source.components, "u20": source.components["U20"]}}
+        )
+    else:
+        source = source.model_copy(
+            update={"component_symbols": {**source.component_symbols, "u20": "Synthetic:Other"}}
+        )
+    checks = {item.id: item for item in rs485_checks(spec, source)}
+    assert checks["rs485/fieldbus/endpoint/controller/identity"].status == "FAIL"

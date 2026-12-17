@@ -17,6 +17,7 @@ from kicad_tooling.hwrepo.rs485_models import (
     Rs485TerminationResistorRequirement,
 )
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
@@ -51,13 +52,10 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
     }
     known_pins.update(pin.casefold() for pin in observed.pin_functions)
     known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
-    components = {
-        reference.casefold(): (reference, component)
-        for reference, component in observed.components.items()
-    }
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
+    components = casefolded_unique_index(
+        {reference: (reference, component) for reference, component in observed.components.items()}
+    )
+    symbols = casefolded_unique_index(observed.component_symbols)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     resistors = {item.reference.casefold(): item for item in direct_resistors(observed)}
 
