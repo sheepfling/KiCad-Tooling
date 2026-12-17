@@ -31193,3 +31193,10 @@ Review explicitly ignored `ground_pin_not_ground` on the pinned versions.
 Native synthetic controls use two ground-named power pins on one symbol,
 with one on a non-ground net. A common ground control removes the warning.
 The native warning depends on symbol pin types and ground recognition.
+
+## LINT-814 — Review ignored bus-member warnings
+
+Review explicitly ignored `net_not_bus_member` on the pinned versions.
+[Native synthetic controls](../tests/fixtures/design_lint/erc-bus-member/README.md)
+compare a mismatched member with a matching member and the Ignore setting.
+This checks native settings, not the intended bus assignment.

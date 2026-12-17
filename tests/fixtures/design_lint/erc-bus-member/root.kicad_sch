@@ -1,0 +1,8 @@
+(kicad_sch (version 20231120) (generator "eeschema")
+ (uuid "99000000-0000-4000-8000-000000000201") (paper "A4") (lib_symbols)
+ (bus (pts (xy 40.64 40.64) (xy 40.64 55.88)) (stroke (width 0) (type default)) (uuid "99000000-0000-4000-8000-000000000290"))
+ (bus_entry (at 40.64 48.26) (size 2.54 -2.54) (stroke (width 0) (type default)) (uuid "99000000-0000-4000-8000-000000000291"))
+ (wire (pts (xy 43.18 45.72) (xy 50.80 45.72)) (stroke (width 0) (type default)) (uuid "99000000-0000-4000-8000-000000000292"))
+ (label "DATA0" (at 50.80 45.72 0) (effects (font (size 1.27 1.27))) (uuid "99000000-0000-4000-8000-000000000294"))
+ (label "DATA[0..3]" (at 40.64 40.64 0) (effects (font (size 1.27 1.27))) (uuid "99000000-0000-4000-8000-000000000293"))
+ (sheet_instances (path "/" (page "1"))))

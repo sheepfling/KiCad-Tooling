@@ -81,7 +81,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Source-hashed KiCad 10.0 project JSON erc.rule_severities",
-      "predicate": "Prompt for explicit Warning settings on pin_not_connected, pin_not_driven and power_pin_not_driven in schematic and PCB projects, and on KiCad 10.0.0 and 10.0.5 for label_dangling, wire_dangling, unresolved_variable, hier_label_mismatch and ground_pin_not_ground.",
+      "predicate": "Prompt for explicit Warning settings on pin_not_connected, pin_not_driven and power_pin_not_driven in schematic and PCB projects, and on KiCad 10.0.0 and 10.0.5 for label_dangling, wire_dangling, unresolved_variable, hier_label_mismatch, ground_pin_not_ground and net_not_bus_member.",
       "supported_kicad_versions": [
         "KiCad 10.0.x project settings; no native execution"
       ],
@@ -96,6 +96,8 @@
         "tests.test_schematic_erc_severity_review.test_unresolved_variable_severity_changes_are_reviewed",
         "tests.test_schematic_erc_severity_review.test_hierarchical_label_severity_changes_are_reviewed",
         "tests.test_schematic_erc_severity_review.test_ignored_ground_pin_warning_is_reviewed",
+        "tests.test_schematic_erc_severity_review.test_ignored_bus_member_warning_is_reviewed",
+        "tests.test_schematic_erc_bus_member_native.test_native_bus_member_suppression",
         "tests.test_schematic_erc_pin_matrix_native.test_native_erc_severity_settings",
         "tests.test_schematic_erc_hier_label_native.test_native_hierarchical_label_severity",
         "tests.test_design_lint_mcp_parity_schematic_erc_severity.test_core_erc_check_finding_matches_cli_and_mcp"
@@ -120,7 +122,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Source-hashed KiCad 10.0 project JSON erc.rule_severities",
-      "predicate": "For schematic and PCB projects, prompt for explicitly ignored pin_not_connected, pin_not_driven or power_pin_not_driven settings. On KiCad 10.0.0 and 10.0.5 also review ignored pin_to_pin, no_connect_connected, unconnected_wire_endpoint, label_dangling, no_connect_dangling, multiple_net_names, wire_dangling, unresolved_variable, hier_label_mismatch and ground_pin_not_ground.",
+      "predicate": "For schematic and PCB projects, prompt for explicitly ignored pin_not_connected, pin_not_driven or power_pin_not_driven settings. On KiCad 10.0.0 and 10.0.5 also review ignored pin_to_pin, no_connect_connected, unconnected_wire_endpoint, label_dangling, no_connect_dangling, multiple_net_names, wire_dangling, unresolved_variable, hier_label_mismatch, ground_pin_not_ground and net_not_bus_member.",
       "supported_kicad_versions": [
         "KiCad 10.0.x project settings; no native execution"
       ],
@@ -140,6 +142,8 @@
         "tests.test_schematic_erc_severity_review.test_unresolved_variable_severity_changes_are_reviewed",
         "tests.test_schematic_erc_severity_review.test_hierarchical_label_severity_changes_are_reviewed",
         "tests.test_schematic_erc_severity_review.test_ignored_ground_pin_warning_is_reviewed",
+        "tests.test_schematic_erc_severity_review.test_ignored_bus_member_warning_is_reviewed",
+        "tests.test_schematic_erc_bus_member_native.test_native_bus_member_suppression",
         "tests.test_schematic_erc_severity_review.test_ignored_dangling_label_is_reviewed",
         "tests.test_schematic_erc_severity_review.test_ignored_wire_endpoint_is_reviewed",
         "tests.test_design_lint_mcp_parity_schematic_erc_severity.test_core_erc_check_finding_matches_cli_and_mcp",

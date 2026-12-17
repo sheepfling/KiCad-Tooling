@@ -29,6 +29,7 @@ EXTENDED_IGNORED_CHECKS = frozenset(
         "unresolved_variable",
         "hier_label_mismatch",
         "ground_pin_not_ground",
+        "net_not_bus_member",
     }
 )
 
