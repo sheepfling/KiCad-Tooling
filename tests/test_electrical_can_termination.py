@@ -413,3 +413,25 @@ def test_resistor_reference_with_nonresistor_symbol_is_not_credited() -> None:
     check = _checks(spec, source)["can-termination/fieldbus/local"]
     assert check.status == "FAIL"
     assert "not a recognized fitted two-terminal resistor" in check.detail
+
+
+@pytest.mark.parametrize("fault", ("missing", "wrong-numbers", "duplicate-symbol"))
+def test_can_resistor_requires_unambiguous_native_pin_inventory(fault: str) -> None:
+    spec = _split_requirement()
+    source = can_termination_netlist(
+        {
+            "R4": ("60R", "CAN_H", "CAN_TERM_MID"),
+            "R5": ("60R", "CAN_L", "CAN_TERM_MID"),
+        }
+    )
+    if fault == "missing":
+        source = source.model_copy(update={"component_pin_numbers": {"R4": ("1", "2")}})
+    elif fault == "wrong-numbers":
+        source = source.model_copy(
+            update={"component_pin_numbers": {**source.component_pin_numbers, "R5": ("3", "4")}}
+        )
+    else:
+        source = source.model_copy(
+            update={"component_symbols": {**source.component_symbols, "r5": "Device:R"}}
+        )
+    assert _checks(spec, source)["can-termination/fieldbus/local"].status == "FAIL"

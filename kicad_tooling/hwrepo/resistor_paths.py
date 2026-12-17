@@ -10,10 +10,17 @@ from decimal import Decimal, DecimalException, localcontext
 from types import MappingProxyType
 from typing import TypeAlias
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import power_function_key
 from .decimal_calculation import calculation_context
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import (
+    assigned_pin_numbers_by_reference,
+    connected_pin_net_index,
+    native_open_pins,
+    native_two_pin_nets,
+    netlist_pin_net_index,
+)
 
 RESISTOR_REFERENCE_PATTERN = re.compile(r"^R[A-Z]*[0-9]+$", re.IGNORECASE)
 VISIBLE_PULLUP_MIN_OHMS = 1_000.0
@@ -110,11 +117,20 @@ def direct_resistors(
     for pin in set(observed.pin_functions) | set(pin_nets):
         component_pins.setdefault(pin.rsplit(".", 1)[0], set()).add(pin)
     dnp = {reference.casefold() for reference in observed.dnp_components}
+    symbols = casefolded_unique_index(observed.component_symbols) if require_device_r_symbol else {}
+    components = casefolded_unique_index(observed.components) if require_device_r_symbol else {}
+    connected = connected_pin_net_index(observed) if require_device_r_symbol else {}
+    assigned = (
+        assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
+        if require_device_r_symbol
+        else {}
+    )
     resistors: list[DirectResistor] = []
     for reference, component in observed.components.items():
-        if (
-            require_device_r_symbol
-            and (observed.component_symbols.get(reference) or "").casefold() != "device:r"
+        if require_device_r_symbol and (
+            reference.casefold() not in components
+            or symbols.get(reference.casefold(), "").casefold() != "device:r"
+            or native_two_pin_nets(observed, reference, connected, assigned) is None
         ):
             continue
         symbol_identified = (
