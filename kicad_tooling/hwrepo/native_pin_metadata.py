@@ -18,3 +18,15 @@ def native_library_pin_metadata(
         {number: next(iter(items)) for number, items in values.items() if len(items) == 1},
         frozenset(number for number, items in values.items() if len(items) > 1),
     )
+
+
+def native_node_pin_functions(nodes: list[Element]) -> dict[str, str]:
+    """Resolve fallback node functions only when all occurrences agree."""
+    values: dict[str, set[str]] = {}
+    for node in nodes:
+        number = node.get("pin", "")
+        reference = node.get("ref", "")
+        function = node.get("pinfunction", "").removesuffix(f"_{number}").strip()
+        if number and reference and function and function != "~":
+            values.setdefault(f"{reference}.{number}", set()).add(function)
+    return {pin: next(iter(items)) for pin, items in values.items() if len(items) == 1}

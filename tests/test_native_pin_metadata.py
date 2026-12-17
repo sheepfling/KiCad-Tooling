@@ -57,3 +57,22 @@ def test_case_variant_native_component_references_are_rejected(tmp_path: Path) -
     )
     with pytest.raises(ValueError, match="Duplicate reference"):
         read_netlist(path)
+
+
+@pytest.mark.parametrize("reverse", (False, True))
+def test_conflicting_node_fallback_functions_are_not_selected(
+    tmp_path: Path, reverse: bool
+) -> None:
+    nodes = [
+        '<node ref="U1" pin="1" pinfunction="PG"/>',
+        '<node ref="U1" pin="1" pinfunction="EN"/>',
+    ]
+    if reverse:
+        nodes.reverse()
+    path = tmp_path / "netlist.xml"
+    path.write_text(
+        '<export><components><comp ref="U1"><value>Synthetic</value></comp></components>'
+        f'<nets><net name="SIGNAL">{"".join(nodes)}</net></nets></export>',
+        encoding="utf-8",
+    )
+    assert "U1.1" not in read_netlist(path).pin_functions

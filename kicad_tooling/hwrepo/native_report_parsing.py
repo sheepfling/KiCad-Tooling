@@ -12,7 +12,7 @@ from pydantic import JsonValue
 
 from .connector_identity import similar_connector_pin_groups
 from .kicad_compatibility import require_cli_profile
-from .native_pin_metadata import native_library_pin_metadata
+from .native_pin_metadata import native_library_pin_metadata, native_node_pin_functions
 from .netlist_contract_models import ComponentContract, NetlistContract
 from .project_models import (
     PcbValidationContract,
@@ -192,21 +192,16 @@ def read_netlist(path: Path) -> NetlistContract:
         for node in net.findall("node"):
             pin = f"{node.attrib['ref']}.{node.attrib['pin']}"
             pins.append(pin)
-            if (
-                pin not in pin_functions
-                and node.attrib["pin"]
-                not in ambiguous_functions_by_reference.get(node.attrib["ref"], ())
-                and (function := node.get("pinfunction", ""))
-            ):
-                normalized = function.removesuffix(f"_{node.attrib['pin']}").strip()
-                if normalized and normalized != "~":
-                    pin_functions[pin] = normalized
             reference, number = pin.rsplit(".", 1)
             if reference in components:
                 component_pin_numbers[reference] = tuple(
                     sorted(set(component_pin_numbers.get(reference, ())) | {number})
                 )
         nets[name] = tuple(sorted(pins))
+    for pin, function in native_node_pin_functions(tree.findall("./nets/net/node")).items():
+        reference, number = pin.rsplit(".", 1)
+        if number not in ambiguous_functions_by_reference.get(reference, ()):
+            pin_functions.setdefault(pin, function)
     return NetlistContract(
         components=components,
         nets=nets,
