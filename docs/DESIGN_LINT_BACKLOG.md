@@ -31937,3 +31937,10 @@ when the caller enables inexact traps and changes rounding.
 A native DRC violation exit without any reported findings cannot establish
 source-bound coverage. The synthetic receipt test distinguishes this contradiction
 from a failed run with matching findings.
+
+### LINT-901 — Bound charge resistor peak current and voltage
+
+Optional reviewed peak-current and peak-voltage allowances compare the
+maximum initial resistor voltage difference with the mapped resistance and
+rating limits. Each allowance requires a basis. Synthetic boundary and
+CLI/MCP parity tests cover both passing and failing limits.

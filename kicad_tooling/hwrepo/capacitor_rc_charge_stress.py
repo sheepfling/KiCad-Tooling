@@ -24,6 +24,26 @@ def rc_charge_stress_checks(
         ("rc-charge-peak-power", power, stress.allowable_peak_power_w, "W", stress.power_basis),
         ("rc-charge-energy", energy, stress.allowable_pulse_energy_j, "J", stress.energy_basis),
     ]
+    if stress.allowable_peak_current_a is not None and stress.current_basis is not None:
+        limits.append(
+            (
+                "rc-charge-peak-current",
+                delta / exact_measure(charge.minimum_series_resistance_ohm),
+                stress.allowable_peak_current_a,
+                "A",
+                stress.current_basis,
+            )
+        )
+    if stress.allowable_peak_voltage_v is not None and stress.voltage_basis is not None:
+        limits.append(
+            (
+                "rc-charge-peak-voltage",
+                delta,
+                stress.allowable_peak_voltage_v,
+                "V",
+                stress.voltage_basis,
+            )
+        )
     if (
         stress.minimum_repetition_period_s is not None
         and stress.allowable_average_power_w is not None

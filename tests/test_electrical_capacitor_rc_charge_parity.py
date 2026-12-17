@@ -190,3 +190,38 @@ def test_repeated_charge_power_matches_cli_and_mcp(parity):
             )
 
     asyncio.run(run())
+
+
+def test_charge_peak_limits_match_cli_and_mcp(parity) -> None:
+    from tests.test_capacitor_rc_charge_path import charge_path_netlist, charge_resistor
+    from tests.test_capacitor_rc_charge_stress import charge_stress
+
+    async def run() -> None:
+        parity.configured()
+        for current, voltage, expected in ((0.12, 12, "PASS"), (0.119, 11.9, "FAIL")):
+            spec = requirement()
+            stress = charge_stress().model_copy(
+                update={
+                    "allowable_peak_current_a": current,
+                    "current_basis": "Synthetic current",
+                    "allowable_peak_voltage_v": voltage,
+                    "voltage_basis": "Synthetic voltage",
+                }
+            )
+            charge = charge_envelope().model_copy(
+                update={"resistor": charge_resistor(), "stress": stress}
+            )
+            entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+            parity.install_netlist_contract(
+                charge_path_netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"charge-peaks-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            for suffix in ("rc-charge-peak-current", "rc-charge-peak-voltage"):
+                assert (
+                    next(item for item in report.checks if item.id.endswith("/" + suffix)).status
+                    == expected
+                )
+
+    asyncio.run(run())

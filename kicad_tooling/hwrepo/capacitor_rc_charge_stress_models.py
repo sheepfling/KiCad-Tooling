@@ -13,6 +13,11 @@ class CapacitorChargeStress(StrictModel):
     power_basis: NonEmptyText
     energy_basis: NonEmptyText
 
+    allowable_peak_current_a: ElectricalPositive | None = None
+    current_basis: NonEmptyText | None = None
+    allowable_peak_voltage_v: ElectricalPositive | None = None
+    voltage_basis: NonEmptyText | None = None
+
     minimum_repetition_period_s: ElectricalPositive | None = None
     allowable_average_power_w: ElectricalPositive | None = None
     repetition_basis: NonEmptyText | None = None
@@ -20,6 +25,10 @@ class CapacitorChargeStress(StrictModel):
 
     @model_validator(mode="after")
     def repetition_requires_complete_limits(self) -> "CapacitorChargeStress":
+        if (self.allowable_peak_current_a is None) != (self.current_basis is None):
+            raise ValueError("Peak charge current allowance requires a basis")
+        if (self.allowable_peak_voltage_v is None) != (self.voltage_basis is None):
+            raise ValueError("Peak charge voltage allowance requires a basis")
         values = (
             self.minimum_repetition_period_s,
             self.allowable_average_power_w,

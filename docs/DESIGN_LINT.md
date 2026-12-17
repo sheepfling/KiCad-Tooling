@@ -8939,6 +8939,10 @@ Optional `stress` requires a mapped resistor and compares initial power
 allowances. ΔV is the maximum source voltage minus the minimum initial
 voltage. These bounds assume an ideal unloaded RC path charged to the
 source voltage. Pulse shape and thermal derating require separate review.
+Optional `allowable_peak_current_a` and `current_basis` compare ΔV/Rmin
+with the reviewed current limit. Optional `allowable_peak_voltage_v` and
+`voltage_basis` compare ΔV across the resistor with its reviewed voltage limit.
+Each allowance requires its basis.
 An optional minimum repetition period and average-power allowance compare
 full-charge energy per period with the reviewed average limit. Both values
 require supporting bases.

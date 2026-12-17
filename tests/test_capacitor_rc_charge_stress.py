@@ -88,3 +88,41 @@ def test_repetition_requires_all_limits():
     stress = charge_stress()
     with pytest.raises(ValidationError):
         type(stress).model_validate({**stress.model_dump(), "minimum_repetition_period_s": 2})
+
+
+@pytest.mark.parametrize(
+    ("current", "voltage", "expected"), [(0.12, 12, "PASS"), (0.119, 11.9, "FAIL")]
+)
+def test_charge_peak_current_and_voltage(current: float, voltage: float, expected: str) -> None:
+    spec = requirement()
+    stress = charge_stress().model_copy(
+        update={
+            "allowable_peak_current_a": current,
+            "current_basis": "Synthetic current rating",
+            "allowable_peak_voltage_v": voltage,
+            "voltage_basis": "Synthetic voltage rating",
+        }
+    )
+    charge = charge_envelope().model_copy(update={"resistor": charge_resistor(), "stress": stress})
+    entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+    checks = component_voltage_rating_checks(
+        spec.model_copy(update={"requirements": (entry,)}), charge_path_netlist()
+    )
+    for name, observed in (("rc-charge-peak-current", 0.12), ("rc-charge-peak-voltage", 12)):
+        check = next(item for item in checks if item.id.endswith("/" + name))
+        assert check.status == expected
+        assert check.observed == pytest.approx(observed)
+
+
+@pytest.mark.parametrize(
+    "field",
+    ["allowable_peak_current_a", "current_basis", "allowable_peak_voltage_v", "voltage_basis"],
+)
+def test_charge_peak_limits_require_matching_basis(field: str) -> None:
+    with pytest.raises(ValidationError):
+        type(charge_stress()).model_validate(
+            {
+                **charge_stress().model_dump(),
+                field: 1 if field.startswith("allowable") else "Synthetic basis",
+            }
+        )
