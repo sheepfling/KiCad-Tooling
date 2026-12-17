@@ -14,6 +14,7 @@ from .capacitor_rc_charge_path import rc_charge_path_check
 from .capacitor_rc_charge_stress import rc_charge_stress_checks
 from .capacitor_ripple_spectrum import ripple_spectrum_check, ripple_spectrum_current_check
 from .capacitor_series_sharing import series_sharing_checks
+from .capacitor_stored_charge import stored_charge_check
 from .capacitor_stored_energy import stored_energy_check
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_charging_checks import charging_current_check
@@ -278,6 +279,9 @@ def component_voltage_rating_checks(
                 discharge_evidence_ok,
             )
         )
+        charge = stored_charge_check(requirement, base, identity_ok and pins_ok)
+        if charge is not None:
+            checks.append(charge)
         energy = stored_energy_check(requirement, base, identity_ok and pins_ok)
         if energy is not None:
             checks.append(energy)

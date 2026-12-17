@@ -11077,3 +11077,9 @@ Individual bypass resistor records may declare `allowable_current_a` and
 independent branches and full terminal voltage over minimum resistance for
 shared networks. Partial current coverage requires review. The allowance must
 reflect the reviewed operating conditions and does not establish pulse capability.
+
+The optional `stored_charge_limit` compares Cmax Vmax with a reviewed
+`allowable_stored_charge_c`. Supply maximum effective capacitance, internal
+voltage and a basis for each bound and the allowance. The exact capacitor
+identity and pins must match. This calculation does not establish discharge
+time or accessible charge at a connector.

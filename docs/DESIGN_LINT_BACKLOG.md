@@ -32192,3 +32192,9 @@ review, preserving each comparison and its allowance in the detail.
 
 Exact stress comparisons remain available when a bound exceeds the finite
 display range. Reports identify the display limit without raising an error.
+
+### LINT-947 — Compare reviewed capacitor stored charge
+
+An exact-part capacitor contract can compare maximum CV with an independently
+authored charge allowance. Synthetic boundary and identity controls cover
+the comparison.
