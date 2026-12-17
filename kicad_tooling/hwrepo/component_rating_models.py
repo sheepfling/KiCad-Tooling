@@ -90,6 +90,12 @@ class ComponentVoltageRatingRequirement(StrictModel):
         ) and not is_capacitor_symbol(self.expected_symbol):
             raise ValueError("Capacitor checks require a recognized capacitor symbol")
         if (
+            self.stored_energy_limit is not None
+            and self.stored_energy_limit.maximum_internal_voltage_v
+            < self.maximum_expected_voltage_v
+        ):
+            raise ValueError("Stored-energy voltage bound cannot be below expected voltage")
+        if (
             self.stored_charge_limit is not None
             and self.stored_charge_limit.maximum_internal_voltage_v
             < self.maximum_expected_voltage_v

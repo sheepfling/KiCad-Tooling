@@ -32213,3 +32213,8 @@ and exit status through both interfaces.
 
 Reject a stored-charge voltage bound below the component's expected maximum
 voltage. Equality is accepted and tested.
+
+### LINT-951 — Require stored-energy voltage envelope coverage
+
+Stored-energy bounds must cover the component's expected maximum voltage.
+Synthetic tests cover the rejected and inclusive boundary cases.

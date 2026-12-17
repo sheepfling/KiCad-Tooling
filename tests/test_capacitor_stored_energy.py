@@ -10,7 +10,7 @@ from tests.test_component_voltage_ratings import netlist, requirement
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
 
 
-def stored_energy_limit(allowance=0.05):
+def stored_energy_limit(allowance: float = 0.05) -> CapacitorStoredEnergyLimit:
     return CapacitorStoredEnergyLimit(
         maximum_effective_capacitance_f=0.001,
         maximum_internal_voltage_v=10,
@@ -21,7 +21,7 @@ def stored_energy_limit(allowance=0.05):
     )
 
 
-def energy_check(limit, *, fault=None):
+def energy_check(limit: CapacitorStoredEnergyLimit, *, fault: str | None = None):
     spec = requirement()
     entry = spec.requirements[0].model_copy(update={"stored_energy_limit": limit})
     checks = component_voltage_rating_checks(
@@ -31,7 +31,7 @@ def energy_check(limit, *, fault=None):
 
 
 @pytest.mark.parametrize(("allowance", "status"), ((0.05, "PASS"), (0.0499, "FAIL")))
-def test_energy_boundary(allowance, status):
+def test_energy_boundary(allowance: float, status: str) -> None:
     check = energy_check(stored_energy_limit(allowance))
     assert check.status == status
     assert check.observed == pytest.approx(0.05)
@@ -56,3 +56,19 @@ def test_energy_requires_positive_bounds_and_basis():
     for change in ({"maximum_effective_capacitance_f": 0}, {"energy_limit_basis": ""}):
         with pytest.raises(ValidationError):
             CapacitorStoredEnergyLimit.model_validate({**limit.model_dump(), **change})
+
+
+def test_energy_voltage_must_cover_component_envelope() -> None:
+    entry = requirement().requirements[0]
+    with pytest.raises(ValidationError, match="below expected voltage"):
+        type(entry).model_validate(
+            {**entry.model_dump(), "stored_energy_limit": stored_energy_limit()}
+        )
+    validated = type(entry).model_validate(
+        {
+            **entry.model_dump(),
+            "maximum_expected_voltage_v": 10,
+            "stored_energy_limit": stored_energy_limit(),
+        }
+    )
+    assert validated.stored_energy_limit is not None
