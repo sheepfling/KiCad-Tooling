@@ -6,6 +6,8 @@ from kicad_tooling.hwrepo.design_lint_fingerprint import design_lint_fingerprint
 
 RULES = (
     "pcb.creepage_rule_underconfigured",
+    "pcb.mechanical_edge_clearance_rule_coverage",
+    "pcb.silkscreen_clearance_minimum_underconfigured",
     "pcb.physical_clearance_rule_underconfigured",
     "pcb.physical_hole_clearance_rule_underconfigured",
 )
@@ -23,6 +25,8 @@ def test_equivalent_native_runs_keep_exact_ignore_identity(rule_id: str) -> None
         "rules_sha256": ("rules-a",),
         "native_summary_sha256": ("run-a",),
         "native_drc_sha256": ("drc-a",),
+        "native_summary_path": ("build/run-a/summary.json",),
+        "native_drc_path": ("build/run-a/drc.json",),
     }
     original = design_lint_fingerprint(rule_id, "reviewed", evidence)
     rerun = {**evidence, "native_summary_sha256": ("run-b",), "native_drc_sha256": ("drc-b",)}

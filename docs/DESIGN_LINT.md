@@ -11197,7 +11197,7 @@ Set `design_lint.pcb_physical_clearance_rule_map` with a `basis`, `rule_name`, a
 
 ### Native clearance finding identity
 
-For creepage, physical clearance, and physical hole clearance rule coverage,
+For creepage, courtyard-edge, silkscreen, physical clearance, and physical hole clearance rule coverage,
 exact ignores retain their identity across equivalent native runs. Native
 summary and DRC receipt hashes remain visible in the finding evidence.
 Changes to the board, project, custom rules, or authored requirement invalidate

@@ -32367,3 +32367,7 @@ through verify and check_all for the three native clearance coverage rules.
 Receipt hashes remain in evidence while run-specific receipt hashes are excluded
 from these rules' fingerprints. Changes to the source or requirement still
 invalidate the decision.
+
+The same receipt normalization also covers the existing courtyard-edge and
+silkscreen clearance coverage rules. Their source and requirement digests
+remain part of exact review identity.

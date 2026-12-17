@@ -9,11 +9,20 @@ from collections.abc import Mapping
 _NATIVE_RULE_COVERAGE_IDS = frozenset(
     {
         "pcb.creepage_rule_underconfigured",
+        "pcb.mechanical_edge_clearance_rule_coverage",
+        "pcb.silkscreen_clearance_minimum_underconfigured",
         "pcb.physical_clearance_rule_underconfigured",
         "pcb.physical_hole_clearance_rule_underconfigured",
     }
 )
-_RUN_RECEIPT_FIELDS = frozenset({"native_summary_sha256", "native_drc_sha256"})
+_RUN_RECEIPT_FIELDS = frozenset(
+    {
+        "native_summary_sha256",
+        "native_drc_sha256",
+        "native_summary_path",
+        "native_drc_path",
+    }
+)
 
 
 def design_lint_fingerprint(
