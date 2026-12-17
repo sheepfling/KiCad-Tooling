@@ -41,6 +41,7 @@ EXPECTED_SOURCE_SHA256 = "3716e8019bc5d5572d8a4f2e9112e01aecd69a8c035354c37e92aa
 @pytest.mark.design_lint_rule(rule_id=SIGNAL_RETURN_RULE_ID)
 @pytest.mark.design_lint_rule(rule_id=SIGNAL_SUPPLY_RULE_ID)
 @pytest.mark.design_lint_rule(rule_id="connector.mapped_supply_return_share_net")
+@pytest.mark.design_lint_rule(rule_id="connector.mapped_shield_supply_share_net")
 @pytest.mark.skipif(
     os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
     reason="exact-version native connector fixtures run in package acceptance",
@@ -201,3 +202,23 @@ def test_native_shared_net_is_reviewed_only_for_distinct_mapped_signals(
     assert supply_coverage.status == "COMPLETE"
     assert any(item.rule_id == SIGNAL_SUPPLY_RULE_ID for item in supply_fault.findings)
     assert not any(item.rule_id == SIGNAL_SUPPLY_RULE_ID for item in return_control.findings)
+
+    shield_supply_coverage = signal_sharing_coverage(
+        observed, signal_names=("SUPPLY", "CABLE_SHIELD"), roles=("supply", "shield")
+    )
+    shield_supply, _ = signal_sharing_report(observed, coverage=shield_supply_coverage)
+    (shield_supply_finding,) = tuple(
+        item
+        for item in shield_supply.findings
+        if item.rule_id == "connector.mapped_shield_supply_share_net"
+    )
+    assert shield_supply_finding.evidence["supply_component_pin"] == ("J1.1",)
+    assert shield_supply_finding.evidence["shield_component_pin"] == ("J1.2",)
+    shield_control_coverage = signal_sharing_coverage(
+        observed, signal_names=("SUPPLY", "CABLE_SHIELD"), roles=("supply", "signal")
+    )
+    shield_control, _ = signal_sharing_report(observed, coverage=shield_control_coverage)
+    assert all(
+        item.rule_id != "connector.mapped_shield_supply_share_net"
+        for item in shield_control.findings
+    )

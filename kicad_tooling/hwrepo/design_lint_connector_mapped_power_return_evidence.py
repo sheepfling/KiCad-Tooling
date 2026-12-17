@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
@@ -12,6 +13,7 @@ from .netlist_contract_models import NetlistContract
 from .resistor_paths import positive_power_nets
 
 RULE_ID = "connector.mapped_supply_return_share_net"
+SHIELD_SUPPLY_RULE_ID = "connector.mapped_shield_supply_share_net"
 
 
 def unclassified_power_return_net(observed: NetlistContract, net: str) -> bool:
@@ -26,15 +28,20 @@ class MappedPowerReturnEvidence:
     net: str
     supplies: tuple[ConnectorMappedPinEvidence, ...]
     returns: tuple[ConnectorMappedPinEvidence, ...]
+    secondary_role: Literal["return", "shield"] = "return"
 
     def __post_init__(self) -> None:
+        if self.secondary_role not in {"return", "shield"}:
+            raise ValueError("Unsupported secondary power contact role")
         if self.coverage.status != "COMPLETE" or not self.coverage.interface_catalog_sha256:
             raise ValueError("Complete catalog evidence is required")
         current = source_matched_connector_pin_evidence(self.observed, self.coverage)
+        if self.secondary_role == "shield" and named_rail_role_clue(self.net) is not None:
+            raise ValueError("Named rails belong to existing role checks")
         if not unclassified_power_return_net(self.observed, self.net):
             raise ValueError("Recognized rails belong to existing role checks")
         dnp = {ref.casefold() for ref in self.observed.dnp_components}
-        for role, contacts in (("supply", self.supplies), ("return", self.returns)):
+        for role, contacts in (("supply", self.supplies), (self.secondary_role, self.returns)):
             expected = tuple(
                 contact
                 for _, contact in sorted(current.items())
@@ -50,13 +57,17 @@ class MappedPowerReturnEvidence:
 def project_mapped_power_return(source: MappedPowerReturnEvidence) -> CandidateEvidenceProjection:
     """Project the exact mapped contacts and catalog identity."""
     return CandidateEvidenceProjection(
-        rule_id=RULE_ID,
+        rule_id=SHIELD_SUPPLY_RULE_ID if source.secondary_role == "shield" else RULE_ID,
         evidence={
             "assigned_net": (source.net,),
             "supply_component_pin": tuple(c.component_pin for c in source.supplies),
-            "return_component_pin": tuple(c.component_pin for c in source.returns),
+            f"{source.secondary_role}_component_pin": tuple(
+                c.component_pin for c in source.returns
+            ),
             "supply_interface_signal": tuple(sorted({c.interface_signal for c in source.supplies})),
-            "return_interface_signal": tuple(sorted({c.interface_signal for c in source.returns})),
+            f"{source.secondary_role}_interface_signal": tuple(
+                sorted({c.interface_signal for c in source.returns})
+            ),
             "interface_catalog_sha256": (str(source.coverage.interface_catalog_sha256),),
         },
     )
@@ -71,9 +82,9 @@ class MappedPowerReturnCandidate(Candidate):
         projection = project_mapped_power_return(source)
         return cls(
             rule_id=projection.rule_id,
-            subject=f"Mapped supply and return contacts share native net {source.net}",
+            subject=f"Mapped supply and {source.secondary_role} contacts share native net {source.net}",
             message=(
-                f"Source-matched connector supply and return contacts share {source.net}. "
+                f"Source-matched connector supply and {source.secondary_role} contacts share {source.net}. "
                 "Review the pin map and intended connection. Roles alone do not establish "
                 "electrical potential or PCB copper continuity."
             ),

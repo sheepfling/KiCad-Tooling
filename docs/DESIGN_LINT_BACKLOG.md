@@ -31475,3 +31475,8 @@ Physical stackup and impedance remain outside this check.
 Review source-matched signal and supply contacts sharing an unclassified net.
 Synthetic controls cover intentional opens, stale maps, separate nets and
 unpopulated connectors. The review does not establish voltage or intent.
+
+## LINT-859 — Review mapped shield-to-supply ties
+
+Review source-matched shield and supply contacts sharing an unclassified net.
+Synthetic native controls distinguish signal contacts and recognized rail labels.

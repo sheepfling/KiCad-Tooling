@@ -59,7 +59,7 @@ def _install_reviewed_contact_interface(
     *,
     primary_role: Literal["shield", "return", "supply"],
     primary_signal: str,
-    secondary_role: Literal["signal", "return"] = "signal",
+    secondary_role: Literal["signal", "return", "shield"] = "signal",
 ) -> Path:
     primary_voltage = {"shield": "chassis", "return": "signal-return", "supply": "logic-supply"}[
         primary_role
@@ -80,11 +80,19 @@ def _install_reviewed_contact_interface(
             ),
             InterfacePin(
                 number="2",
-                signal="UART_RX" if secondary_role == "signal" else "RETURN",
+                signal={"signal": "UART_RX", "return": "RETURN", "shield": "CABLE_SHIELD"}[
+                    secondary_role
+                ],
                 role=secondary_role,
                 direction="input" if secondary_role == "signal" else "passive",
-                voltage_domain="logic-3v3" if secondary_role == "signal" else "signal-return",
-                mating="UART_TX" if secondary_role == "signal" else "RETURN",
+                voltage_domain={
+                    "signal": "logic-3v3",
+                    "return": "signal-return",
+                    "shield": "chassis",
+                }[secondary_role],
+                mating={"signal": "UART_TX", "return": "RETURN", "shield": "CABLE_SHIELD"}[
+                    secondary_role
+                ],
                 orientation="straight",
                 mechanical_clearance="synthetic",
             ),
@@ -251,5 +259,46 @@ def test_mapped_supply_signal_sharing_cli_mcp_parity(tmp_path: Path) -> None:
     )
     (finding,) = tuple(
         item for item in cli.findings if item.rule_id == "connector.mapped_signal_supply_share_net"
+    )
+    assert finding.evidence["interface_catalog_sha256"] == (digest(catalog),)
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.mapped_shield_supply_share_net")
+def test_mapped_shield_supply_sharing_cli_mcp_parity(tmp_path: Path) -> None:
+    root, native = synthetic_design_lint_project(
+        tmp_path, parity_design_lint_policy(DesignLintPolicy())
+    )
+    catalog = _install_reviewed_contact_interface(
+        root, primary_role="supply", primary_signal="SUPPLY", secondary_role="shield"
+    )
+    observed = NetlistContract(
+        components={
+            "J1": ComponentContract(value="Synthetic connector", footprint="Synthetic:2Pin")
+        },
+        nets={"SHARED": ("J1.1", "J1.2")},
+        component_symbols={"J1": "Connector_Generic:Conn_02"},
+        component_pin_numbers={"J1": ("1", "2")},
+        pin_functions={"J1.1": "Pin_1", "J1.2": "Pin_2"},
+        pin_electrical_types={"J1.1": "passive", "J1.2": "passive"},
+    )
+    install_synthetic_netlist(native, contract_netlist_xml(observed))
+
+    async def inspect_mcp() -> DesignLintReport:
+        async with Client(create_server(root), mode="legacy") as client:
+            result = await client.call_tool(
+                "inspect_design_lint",
+                {"project_id": "controller", "native_summary": native.relative_to(root).as_posix()},
+            )
+            assert not result.is_error, result.content
+            return DesignLintReport.model_validate_json(json.dumps(result.structured_content))
+
+    process = run_design_lint_cli(tmp_path, root, native)
+    assert process.returncode in {0, 1}, process.stderr + process.stdout
+    cli = DesignLintReport.model_validate_json(process.stdout)
+    assert semantic_design_lint_report(cli) == semantic_design_lint_report(
+        asyncio.run(inspect_mcp())
+    )
+    (finding,) = tuple(
+        item for item in cli.findings if item.rule_id == "connector.mapped_shield_supply_share_net"
     )
     assert finding.evidence["interface_catalog_sha256"] == (digest(catalog),)

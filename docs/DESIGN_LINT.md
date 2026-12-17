@@ -10781,3 +10781,9 @@ impedance or fabrication acceptance.
 current connector maps assign fitted signal and supply contacts to the same
 unclassified native net. Intentional straps can be valid. Named rails remain
 with the named-rail checks. Project overrides and fingerprint ignores apply.
+
+### Mapped shield and supply sharing a net
+
+`connector.mapped_shield_supply_share_net` requests REVIEW for fitted mapped
+shield and supply contacts on one unclassified native net. An intentional
+shield bias may be valid. Named rails remain with the named-rail checks.

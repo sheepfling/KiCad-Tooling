@@ -156,6 +156,7 @@ DesignLintRuleId = Literal[
     "connector.mapped_signal_return_share_net",
     "connector.mapped_signal_supply_share_net",
     "connector.mapped_supply_return_share_net",
+    "connector.mapped_shield_supply_share_net",
     "connector.return_pin_on_positive_rail",
     "connector.return_pin_shares_protocol_signal_net",
     "connector.return_domains_across_interfaces",
