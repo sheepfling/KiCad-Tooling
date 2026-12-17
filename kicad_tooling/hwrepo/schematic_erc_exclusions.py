@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
 from .contracts import parse_model_text
-from .design_lint_types import Candidate
+from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .project_models import ProjectConfig
-from .schematic_erc_settings import source_bound_erc_settings
+from .schematic_erc_settings import SourceBoundErcSettings, source_bound_erc_settings
 from .source_state_models import SourceHashInventory
 
 
@@ -32,6 +32,78 @@ class _ProjectSettings(_Settings):
 class ErcExclusion:
     marker: str
     comment: str
+
+
+@dataclass(frozen=True, slots=True)
+class ErcExclusionSnapshot:
+    settings: SourceBoundErcSettings
+    exclusions: tuple[ErcExclusion, ...] = field(init=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "exclusions", schematic_erc_exclusions(self.settings.document))
+
+
+@dataclass(frozen=True, slots=True)
+class ErcExclusionFindingEvidence:
+    snapshot: ErcExclusionSnapshot
+    exclusion: ErcExclusion
+
+    def __post_init__(self) -> None:
+        if self.exclusion not in self.snapshot.exclusions:
+            raise ValueError("ERC exclusion must belong to the source-bound settings")
+
+    @property
+    def settings(self) -> SourceBoundErcSettings:
+        return self.snapshot.settings
+
+
+def _marker_hash(source: ErcExclusionFindingEvidence) -> str:
+    return hashlib.sha256(source.exclusion.marker.encode("utf-8")).hexdigest()
+
+
+def _exclusion_subject(source: ErcExclusionFindingEvidence) -> str:
+    return f"{source.settings.path}#erc/erc_exclusions/{_marker_hash(source)}"
+
+
+def _exclusion_projection(source: ErcExclusionFindingEvidence) -> CandidateEvidenceProjection:
+    return CandidateEvidenceProjection(
+        rule_id="schematic.erc_exclusion_present",
+        evidence={
+            "source_path": (source.settings.path,),
+            "source_sha256": (source.settings.sha256,),
+            "kicad_version": (source.settings.kicad_version,),
+            "exclusion_marker_sha256": (_marker_hash(source),),
+            "serialized_marker": (source.exclusion.marker,),
+            "exclusion_comment": (source.exclusion.comment,),
+        },
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class ErcExclusionCandidate(Candidate):
+    source_evidence: ErcExclusionFindingEvidence
+
+    @classmethod
+    def from_source(cls, source: ErcExclusionFindingEvidence) -> ErcExclusionCandidate:
+        projection = _exclusion_projection(source)
+        return cls(
+            rule_id=projection.rule_id,
+            subject=_exclusion_subject(source),
+            message="A saved ERC exclusion requires review of the individual exception.",
+            evidence=projection.evidence,
+            source_evidence=source,
+        )
+
+    def __post_init__(self) -> None:
+        Candidate.__post_init__(self)
+        projection = _exclusion_projection(self.source_evidence)
+        if (
+            self.rule_id != projection.rule_id
+            or self.subject != _exclusion_subject(self.source_evidence)
+            or self.evidence != projection.evidence
+            or self.message != "A saved ERC exclusion requires review of the individual exception."
+        ):
+            raise ValueError("ERC exclusion candidate must match its source projection")
 
 
 def schematic_erc_exclusions(document: str) -> tuple[ErcExclusion, ...]:
@@ -72,22 +144,8 @@ def schematic_erc_exclusion_candidates(
     source = source_bound_erc_settings(root, config, source_hashes)
     if source is None:
         return ()
-    candidates: list[Candidate] = []
-    for exclusion in schematic_erc_exclusions(source.document):
-        marker_hash = hashlib.sha256(exclusion.marker.encode("utf-8")).hexdigest()
-        candidates.append(
-            Candidate(
-                rule_id="schematic.erc_exclusion_present",
-                subject=f"{source.path}#erc/erc_exclusions/{marker_hash}",
-                message="A saved ERC exclusion requires review of the individual exception.",
-                evidence={
-                    "source_path": (source.path,),
-                    "source_sha256": (source.sha256,),
-                    "kicad_version": (source.kicad_version,),
-                    "exclusion_marker_sha256": (marker_hash,),
-                    "serialized_marker": (exclusion.marker,),
-                    "exclusion_comment": (exclusion.comment,),
-                },
-            )
-        )
-    return tuple(candidates)
+    snapshot = ErcExclusionSnapshot(source)
+    return tuple(
+        ErcExclusionCandidate.from_source(ErcExclusionFindingEvidence(snapshot, exclusion))
+        for exclusion in snapshot.exclusions
+    )

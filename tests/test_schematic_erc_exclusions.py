@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -12,6 +13,7 @@ import pytest
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
 from kicad_tooling.hwrepo.schematic_erc_exclusions import (
+    ErcExclusionCandidate,
     schematic_erc_exclusion_candidates,
     schematic_erc_exclusions,
 )
@@ -98,3 +100,19 @@ def test_erc_settings_parse_only_source_bound_bytes(
     )
     with pytest.raises(ValueError, match="changed during inspection"):
         schematic_erc_exclusion_candidates(tmp_path, CONFIG, {PROJECT: digest(project)})
+
+
+def test_erc_exclusion_candidate_rejects_forged_source_and_projection(tmp_path: Path) -> None:
+    project = tmp_path / PROJECT
+    project.write_text(_document(["marker"]), encoding="utf-8")
+    (candidate,) = schematic_erc_exclusion_candidates(tmp_path, CONFIG, {PROJECT: digest(project)})
+    assert isinstance(candidate, ErcExclusionCandidate)
+    source = candidate.source_evidence
+    with pytest.raises(ValueError, match="source-bound settings"):
+        replace(source, exclusion=replace(source.exclusion, marker="other"))
+    with pytest.raises(ValueError, match="source projection"):
+        replace(candidate, subject="other")
+    with pytest.raises(ValueError, match="source projection"):
+        replace(candidate, evidence={**candidate.evidence, "serialized_marker": ("other",)})
+    with pytest.raises(ValueError, match="source projection"):
+        replace(candidate, message="Approved")
