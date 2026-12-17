@@ -12,6 +12,7 @@ from pydantic import JsonValue
 
 from .connector_identity import similar_connector_pin_groups
 from .kicad_compatibility import require_cli_profile
+from .native_pin_metadata import native_library_pin_metadata
 from .netlist_contract_models import ComponentContract, NetlistContract
 from .project_models import (
     PcbValidationContract,
@@ -114,24 +115,23 @@ def read_netlist(path: Path) -> NetlistContract:
     library_pins: dict[tuple[str, str], dict[str, str]] = {}
     library_pin_types: dict[tuple[str, str], dict[str, str]] = {}
     library_pin_numbers: dict[tuple[str, str], tuple[str, ...]] = {}
+    conflicting_functions: dict[str, frozenset[str]] = {}
     for part in tree.findall("./libparts/libpart"):
         identity = (part.get("lib", ""), part.get("part", ""))
         if all(identity):
+            if identity in library_pin_numbers:
+                raise ValueError(f"Duplicate native library part: {':'.join(identity)}")
             library_elements = part.findall("./pins/pin")
-            library_pins[identity] = {
-                pin.attrib["num"]: name
-                for pin in library_elements
-                if "num" in pin.attrib
-                if (name := pin.get("name", "").strip()) and name != "~"
-            }
+            library_pins[identity], ambiguous_functions = native_library_pin_metadata(
+                library_elements, "name"
+            )
+            conflicting_functions[":".join(identity)] = ambiguous_functions
             library_pin_numbers[identity] = tuple(
                 sorted({pin.attrib["num"] for pin in library_elements if pin.get("num")})
             )
-            library_pin_types[identity] = {
-                pin.attrib["num"]: pin.get("type", "").strip().casefold()
-                for pin in library_elements
-                if pin.get("num") and pin.get("type", "").strip()
-            }
+            library_pin_types[identity], _ = native_library_pin_metadata(
+                library_elements, "type", casefold=True
+            )
     components: dict[str, ComponentContract] = {}
     dnp_components: list[str] = []
     component_symbols: dict[str, str] = {}
@@ -177,6 +177,10 @@ def read_netlist(path: Path) -> NetlistContract:
                         pin_functions[f"{ref}.{number}"] = function
                     if electrical_type := available_types.get(number):
                         pin_electrical_types[f"{ref}.{number}"] = electrical_type
+    ambiguous_functions_by_reference = {
+        ref: conflicting_functions.get(symbol, frozenset())
+        for ref, symbol in component_symbols.items()
+    }
     nets: dict[str, tuple[str, ...]] = {}
     for net in tree.findall("./nets/net"):
         name = net.attrib["name"].lstrip("/")
@@ -186,7 +190,12 @@ def read_netlist(path: Path) -> NetlistContract:
         for node in net.findall("node"):
             pin = f"{node.attrib['ref']}.{node.attrib['pin']}"
             pins.append(pin)
-            if pin not in pin_functions and (function := node.get("pinfunction", "")):
+            if (
+                pin not in pin_functions
+                and node.attrib["pin"]
+                not in ambiguous_functions_by_reference.get(node.attrib["ref"], ())
+                and (function := node.get("pinfunction", ""))
+            ):
                 normalized = function.removesuffix(f"_{node.attrib['pin']}").strip()
                 if normalized and normalized != "~":
                     pin_functions[pin] = normalized
