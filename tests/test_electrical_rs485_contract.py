@@ -131,3 +131,33 @@ def test_native_open_endpoint_pin_cannot_pass_with_an_assignment(pin: str, check
     checks = {item.id: item for item in rs485_checks(spec, source)}
     assert checks[check_id].status == "FAIL"
     assert "explicitly reported unconnected" in checks[check_id].detail
+
+
+@pytest.mark.parametrize("inventory", ("missing", "wrong", "extra"))
+def test_rs485_termination_requires_exact_native_resistor_inventory(inventory: str) -> None:
+    spec = rs485_requirement()
+    source = rs485_netlist(spec)
+    numbers = dict(source.component_pin_numbers)
+    if inventory == "missing":
+        numbers.pop("R20")
+    else:
+        numbers["R20"] = ("3", "4") if inventory == "wrong" else ("1", "2", "3")
+    source = source.model_copy(update={"component_pin_numbers": numbers})
+    checks = {item.id: item for item in rs485_checks(spec, source)}
+    check = checks["rs485/fieldbus/pair/shared/termination/local-end"]
+    assert check.status == "FAIL"
+    assert "R20" in check.detail
+
+
+def test_rs485_dnp_option_requires_native_pin_inventory() -> None:
+    spec = rs485_requirement(dnp_option=True)
+    source = rs485_netlist(spec)
+    source = source.model_copy(
+        update={
+            "component_pin_numbers": {
+                ref: pins for ref, pins in source.component_pin_numbers.items() if ref != "R28"
+            }
+        }
+    )
+    checks = {item.id: item for item in rs485_checks(spec, source)}
+    assert checks["rs485/fieldbus/pair/shared/termination/remote-end/dnp-options"].status == "FAIL"

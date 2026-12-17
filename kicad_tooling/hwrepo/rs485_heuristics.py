@@ -19,7 +19,13 @@ from kicad_tooling.hwrepo.rs485_models import (
 
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import (
+    assigned_pin_numbers_by_reference,
+    connected_pin_net_index,
+    native_open_pins,
+    native_two_pin_nets,
+    netlist_pin_net_index,
+)
 from .resistor_paths import (
     DirectResistor,
     direct_resistors,
@@ -36,6 +42,8 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
             pin_nets.setdefault(pin.casefold(), set()).add(net)
 
     open_pins = native_open_pins(observed)
+    connected = connected_pin_net_index(observed)
+    assigned_numbers = assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
     known_pins = {
         f"{reference}.{number}".casefold()
         for reference, numbers in observed.component_pin_numbers.items()
@@ -133,6 +141,10 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
                 failures.append(
                     f"{requirement.reference} is not a recognized fitted two-terminal resistor"
                 )
+        elif native_two_pin_nets(observed, actual.reference, connected, assigned_numbers) is None:
+            failures.append(
+                f"{requirement.reference} lacks complete unambiguous native pin inventory"
+            )
         elif {actual.first_net, actual.second_net} != set(expected_nets):
             failures.append(
                 f"{requirement.reference} connects {actual.first_net}/{actual.second_net}; "
@@ -170,7 +182,8 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
         assigned = [pin_nets.get(pin, set()) for pin in pins]
         expected = {requirement.first_net, requirement.second_net}
         if (
-            bool(pins & open_pins)
+            native_two_pin_nets(observed, actual_reference, connected, assigned_numbers) is None
+            or bool(pins & open_pins)
             or len(pins) != 2
             or (pin_numbers is not None and len(pin_numbers) != 2)
             or any(len(nets) != 1 for nets in assigned)
