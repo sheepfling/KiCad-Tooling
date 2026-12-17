@@ -176,6 +176,41 @@ def test_common_island_policy_changes_coverage_and_validates_saved_evidence() ->
     strict = req.model_copy(update={"require_common_plane_island": True})
     fault = evaluate_pcb_thermal_via_requirement(strict, observed, nets)
     assert fault.status == "INCOMPLETE"
+    from kicad_tooling.hwrepo.design_lint_pcb_thermal_via_candidate_evidence import (
+        pcb_thermal_via_coverage_candidates,
+    )
+    from kicad_tooling.hwrepo.pcb_thermal_via_coverage import pcb_thermal_via_coverage
+    from tests.pcb_thermal_via_support import NETLIST_SHA256, netlist, source_evidence, thermal_map
+
+    native_netlist = netlist()
+    from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract
+
+    native_netlist = native_netlist.model_copy(
+        update={
+            "nets": {"PGND": ("U1.1", "U2.1", "U3.1")},
+            "components": {
+                **native_netlist.components,
+                **{
+                    f"U{i}": ComponentContract(value="Synthetic", footprint="Synthetic:ThermalPad")
+                    for i in (2, 3)
+                },
+            },
+            "component_pin_numbers": {f"U{i}": ("1",) for i in (1, 2, 3)},
+        }
+    )
+    report = pcb_thermal_via_coverage(
+        thermal_map(strict),
+        evidence=source_evidence(observed),
+        netlist_sha256=NETLIST_SHA256,
+        netlist=native_netlist,
+        mode="review",
+    )
+    (finding,) = pcb_thermal_via_coverage_candidates(report)
+    assert finding.evidence["require_common_plane_island"] == ("true",)
+    assert finding.evidence["peer_shared_islands"] == (
+        f"U2.1:{zone_id}:B.Cu:0",
+        f"U3.1:{zone_id}:B.Cu:1",
+    )
     with pytest.raises(ValidationError, match="mapped peer evidence"):
         type(fault).model_validate({**fault.model_dump(), "required_direct_plane_layers": None})
     with pytest.raises(ValidationError, match="common shared islands"):
