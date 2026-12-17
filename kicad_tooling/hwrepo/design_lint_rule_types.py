@@ -328,6 +328,7 @@ DesignLintRuleId = Literal[
     "pcb.custom_drc_conflicting_severities",
     "pcb.custom_drc_text_variable_review",
     "pcb.core_drc_check_ignored",
+    "schematic.core_erc_check_ignored",
     "pcb.core_drc_check_warning",
     "pcb.dfm_drc_check_ignored",
     "pcb.dfm_drc_check_warning",

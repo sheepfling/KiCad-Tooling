@@ -433,10 +433,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 342 rules are implemented with synthetic regression coverage.
+The following 351 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 342 active rules.
+The catalog currently contains 351 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -794,6 +794,15 @@ skipped under prerelease policy.
 - `connector.mapped_cross_return_domain_split`
 - `connector.mapped_return_contacts_split_nets`
 - `connector.mapped_supply_contacts_split_nets`
+- `component.optocoupler_sides_share_net`
+- `component.power_input_output_same_net`
+- `component.power_input_without_physical_peer`
+- `component.power_inputs_without_source_peer`
+- `component.relay_coil_without_direct_diode`
+- `component.relay_contact_bypassed`
+- `component.relay_suppression_diode_reversed`
+- `connector.board_side_endpoint_missing`
+- `schematic.core_erc_check_ignored`
 
 This baseline catches suspicious connector symmetry and missing named pins,
 plus narrow netlist patterns for I2C, SPI, USB-C, and CAN. It does not know that
@@ -4715,7 +4724,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 342 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 351 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -31066,3 +31075,10 @@ observed cycle evidence while preserving the mapped mismatch finding.
 Reject duplicate stage output pins and conflicting component identities or
 pin-to-net declarations across stages before evaluating the native source.
 Shared signal nets remain valid when their endpoint declarations agree.
+
+## LINT-797 — Review suppressed core schematic ERC checks
+
+Inspect source-hashed KiCad 10.0 project settings for explicitly ignored
+unconnected-pin and undriven-pin checks. Report each suppression for review.
+Missing settings and unrelated checks remain outside this predicate. A clean
+ERC run cannot establish that a suppressed check was evaluated.

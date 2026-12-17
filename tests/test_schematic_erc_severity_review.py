@@ -1,0 +1,72 @@
+"""Source-bound review of explicitly suppressed core schematic ERC checks."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
+
+import pytest
+
+from kicad_tooling.hwrepo.evidence import digest
+from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
+from kicad_tooling.hwrepo.schematic_erc_severity_review import ignored_core_erc_check_candidates
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.schematic_lint, pytest.mark.evidence_lint]
+
+PROJECT = "projects/demo.kicad_pro"
+
+
+def _source(root: Path, severities: dict[str, str]) -> dict[str, str]:
+    path = root / PROJECT
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"erc": {"rule_severities": severities}}), encoding="utf-8")
+    return {PROJECT: digest(path)}
+
+
+def _config(kind: ProjectKind = ProjectKind.SCHEMATIC, version: str = "10.0.5") -> ProjectConfig:
+    return cast(ProjectConfig, SimpleNamespace(kind=kind, project=PROJECT, kicad_version=version))
+
+
+def test_ignored_core_checks_are_source_bound_and_sorted(tmp_path: Path) -> None:
+    hashes = _source(tmp_path, {"power_pin_not_driven": "ignore", "pin_not_connected": "ignore"})
+    candidates = ignored_core_erc_check_candidates(tmp_path, _config(), hashes)
+    assert [item.evidence["check_id"][0] for item in candidates] == [
+        "pin_not_connected",
+        "power_pin_not_driven",
+    ]
+    assert all(item.rule_id == "schematic.core_erc_check_ignored" for item in candidates)
+    assert all(item.evidence["source_sha256"] == (hashes[PROJECT],) for item in candidates)
+
+
+def test_active_and_unrelated_checks_are_quiet(tmp_path: Path) -> None:
+    hashes = _source(
+        tmp_path,
+        {
+            "pin_not_connected": "error",
+            "pin_not_driven": "warning",
+            "simulation_model_issue": "ignore",
+        },
+    )
+    assert not ignored_core_erc_check_candidates(tmp_path, _config(), hashes)
+
+
+def test_stale_source_and_unsupported_scope(tmp_path: Path) -> None:
+    hashes = _source(tmp_path, {"pin_not_connected": "ignore"})
+    assert not ignored_core_erc_check_candidates(tmp_path, _config(version="9.0.0"), hashes)
+    assert not ignored_core_erc_check_candidates(tmp_path, _config(ProjectKind.PCB_ONLY), hashes)
+    (tmp_path / PROJECT).write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="source-bound"):
+        ignored_core_erc_check_candidates(tmp_path, _config(), hashes)
+
+
+def test_key_order_does_not_change_check_selection(tmp_path: Path) -> None:
+    checks = {"pin_not_driven": "ignore", "power_pin_not_driven": "ignore"}
+    first = _source(tmp_path, checks)
+    before = ignored_core_erc_check_candidates(tmp_path, _config(), first)
+    second = _source(tmp_path, dict(reversed(tuple(checks.items()))))
+    after = ignored_core_erc_check_candidates(tmp_path, _config(), second)
+    assert [(item.rule_id, item.subject) for item in before] == [
+        (item.rule_id, item.subject) for item in after
+    ]

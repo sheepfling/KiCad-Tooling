@@ -1,0 +1,67 @@
+"""Review suppressed core ERC checks in source-bound KiCad project settings."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic import BaseModel, ConfigDict
+
+from .contracts import parse_model_text, repo_path
+from .design_lint_types import Candidate
+from .evidence import digest
+from .project_models import ProjectConfig, ProjectKind
+from .source_state_models import SourceHashInventory
+
+CORE_ERC_CHECK_IDS = frozenset({"pin_not_connected", "pin_not_driven", "power_pin_not_driven"})
+
+
+class _SettingsModel(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+
+class _ErcSettings(_SettingsModel):
+    rule_severities: dict[str, str] | None = None
+
+
+class _ProjectSettings(_SettingsModel):
+    erc: _ErcSettings | None = None
+
+
+def ignored_core_erc_check_candidates(
+    root: Path, config: ProjectConfig, source_hashes: SourceHashInventory
+) -> tuple[Candidate, ...]:
+    """Prompt for explicitly ignored core ERC checks in the current project source."""
+    if config.kind not in {ProjectKind.PCB, ProjectKind.SCHEMATIC} or not (
+        config.kicad_version.startswith("10.0.")
+    ):
+        return ()
+    relative = str(config.project)
+    path = repo_path(root.resolve(), relative)
+    expected = source_hashes.get(relative)
+    if not path.exists():
+        if expected is not None:
+            raise ValueError("Source-bound ERC settings disappeared during inspection")
+        return ()
+    if not path.is_file() or expected is None or digest(path) != expected:
+        raise ValueError("ERC settings differ from source-bound project inputs")
+    document = path.read_text(encoding="utf-8")
+    if digest(path) != expected:
+        raise ValueError("ERC settings changed during inspection")
+    settings = parse_model_text(document, _ProjectSettings)
+    severities = settings.erc.rule_severities if settings.erc else None
+    return tuple(
+        Candidate(
+            rule_id="schematic.core_erc_check_ignored",
+            subject=f"{relative}#erc/rule_severities/{check}",
+            message=f"Core native ERC check {check!r} is ignored. Review this suppression.",
+            evidence={
+                "source_path": (relative,),
+                "source_sha256": (expected,),
+                "kicad_version": (config.kicad_version,),
+                "check_id": (check,),
+                "configured_severity": ("ignore",),
+            },
+        )
+        for check in sorted(CORE_ERC_CHECK_IDS)
+        if severities and severities.get(check) == "ignore"
+    )
