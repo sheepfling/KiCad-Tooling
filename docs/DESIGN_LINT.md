@@ -6828,6 +6828,12 @@ entries use the same-name source-bound schematic netlist and native all/fitted
 board exports; the source-bound PCB snapshot supplies footprint identity.
 Missing or incomplete exports for a required variant block coverage.
 
+An entry may include `expected_orientation_microdegrees` in the native KiCad
+placement frame from 0 through less than 360 million. An optional
+`orientation_tolerance_microdegrees` permits an inclusive shortest angular
+distance up to 180 million. Without a tolerance the angle must match exactly.
+The same base placement is used for named variants. These angles follow
+KiCad's native footprint orientation convention, including for back-side parts.
 An entry may include `expected_side` as exactly `F.Cu` or `B.Cu`. The check
 compares it with the native footprint placement side and reports a mismatch
 alongside the other exact identity differences. This can preserve a project's

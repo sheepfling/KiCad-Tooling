@@ -64,6 +64,18 @@ def project_pcb_required_fitted_reference_evidence(
     if item.expected_side is not None:
         evidence["expected_side"] = (item.expected_side,)
         evidence["observed_side"] = () if item.observed_side is None else (item.observed_side,)
+    if item.expected_orientation_microdegrees is not None:
+        evidence["expected_orientation_microdegrees"] = (
+            str(item.expected_orientation_microdegrees),
+        )
+        evidence["observed_orientation_microdegrees"] = (
+            ()
+            if item.observed_orientation_microdegrees is None
+            else (str(item.observed_orientation_microdegrees),)
+        )
+        evidence["orientation_tolerance_microdegrees"] = (
+            str(item.orientation_tolerance_microdegrees or 0),
+        )
     if item.variant is not None:
         evidence["variant"] = (item.variant,)
         evidence["variant_evidence"] = _variant_evidence(

@@ -12,6 +12,7 @@ from .netlist_contract_models import ComponentContract, NetlistContract
 from .pcb_component_population import PcbVariantPopulationSource
 from .pcb_connectivity_observations import PcbFootprintPlacementObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_placement_angle import placement_angle_distance_microdegrees
 from .pcb_required_fitted_reference_models import (
     PcbRequiredFittedReference,
     PcbRequiredFittedReferenceMap,
@@ -154,6 +155,8 @@ def _compare_requirements(
                 violations.append("board_footprint_dnp")
             if footprint.footprint.strip() != requirement.footprint:
                 violations.append("board_footprint_mismatch")
+            if _orientation_mismatch(requirement, footprint):
+                violations.append("board_orientation_mismatch")
             if (
                 requirement.expected_side is not None
                 and footprint.side != requirement.expected_side
@@ -172,6 +175,14 @@ def _compare_requirements(
                     observed_part_id=None if component is None else component.part_id,
                     schematic_footprint=None if component is None else component.footprint,
                     board_footprint=None if footprint is None else footprint.footprint,
+                    expected_orientation_microdegrees=requirement.expected_orientation_microdegrees,
+                    orientation_tolerance_microdegrees=requirement.orientation_tolerance_microdegrees,
+                    observed_orientation_microdegrees=(
+                        footprint.orientation_microdegrees
+                        if footprint is not None
+                        and requirement.expected_orientation_microdegrees is not None
+                        else None
+                    ),
                     expected_side=requirement.expected_side,
                     observed_side=(
                         None
@@ -228,6 +239,8 @@ def _compare_variant_requirements(
             board_footprint = base_footprint.footprint
             if board_footprint.strip() != requirement.footprint:
                 violations.append("board_footprint_mismatch")
+            if _orientation_mismatch(requirement, base_footprint):
+                violations.append("board_orientation_mismatch")
             if (
                 requirement.expected_side is not None
                 and base_footprint.side != requirement.expected_side
@@ -248,6 +261,14 @@ def _compare_variant_requirements(
                     observed_part_id=None if component is None else component.part_id,
                     schematic_footprint=None if component is None else component.footprint,
                     board_footprint=board_footprint,
+                    expected_orientation_microdegrees=requirement.expected_orientation_microdegrees,
+                    orientation_tolerance_microdegrees=requirement.orientation_tolerance_microdegrees,
+                    observed_orientation_microdegrees=(
+                        base_footprint.orientation_microdegrees
+                        if base_footprint is not None
+                        and requirement.expected_orientation_microdegrees is not None
+                        else None
+                    ),
                     expected_side=requirement.expected_side,
                     observed_side=(
                         None
@@ -262,6 +283,15 @@ def _compare_variant_requirements(
                 )
             )
     return mismatches
+
+
+def _orientation_mismatch(
+    requirement: PcbRequiredFittedReference, footprint: PcbFootprintPlacementObservation
+) -> bool:
+    expected = requirement.expected_orientation_microdegrees
+    return expected is not None and placement_angle_distance_microdegrees(
+        expected, footprint.orientation_microdegrees
+    ) > (requirement.orientation_tolerance_microdegrees or 0)
 
 
 def _unique_variants(
@@ -315,8 +345,13 @@ def required_fitted_reference_map_sha256(requirements: PcbRequiredFittedReferenc
 
 def _required_reference_payload(requirement: PcbRequiredFittedReference) -> dict[str, object]:
     payload = requirement.model_dump(mode="json")
-    if requirement.expected_side is None:
-        payload.pop("expected_side", None)
+    for field in (
+        "expected_side",
+        "expected_orientation_microdegrees",
+        "orientation_tolerance_microdegrees",
+    ):
+        if getattr(requirement, field) is None:
+            payload.pop(field, None)
     return payload
 
 

@@ -278,7 +278,12 @@ def test_map_order_and_observation_order_do_not_change_results() -> None:
             {
                 key: value
                 for key, value in item.model_dump(mode="json").items()
-                if key != "expected_side"
+                if key
+                not in {
+                    "expected_side",
+                    "expected_orientation_microdegrees",
+                    "orientation_tolerance_microdegrees",
+                }
             }
             for item in sorted(
                 requirements.requirements, key=lambda item: item.reference.casefold()

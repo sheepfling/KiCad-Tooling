@@ -214,6 +214,42 @@ def pcb_population_mismatch_fixture_lane(
             required_violations[case] = ()
 
         if case == "both-fitted":
+            for expected_angle, expected_violations in (
+                (359_000_000, ()),
+                (358_999_999, ("board_orientation_mismatch",)),
+            ):
+                orientation_map = required_map.model_copy(
+                    update={
+                        "requirements": (
+                            required_map.requirements[0].model_copy(
+                                update={
+                                    "expected_orientation_microdegrees": expected_angle,
+                                    "orientation_tolerance_microdegrees": 1_000_000,
+                                }
+                            ),
+                        )
+                    }
+                )
+                orientation_coverage = evaluate_native_component_inventory_coverage(
+                    retained_netlist,
+                    retained_snapshot,
+                    mode="off",
+                    netlist_sha256=retained_netlist_hash,
+                    board_path=board.relative_to(context.root).as_posix(),
+                    board_sha256=board_hash,
+                    snapshot_path=retained_snapshot_path.relative_to(context.root).as_posix(),
+                    snapshot_sha256=digest(retained_snapshot_path),
+                    probe_sha256=retained_snapshot.probe_sha256,
+                    required_fitted_reference_map=orientation_map,
+                    required_fitted_reference_mode="block",
+                )
+                observed_violations = tuple(
+                    violation
+                    for mismatch in orientation_coverage.required_fitted_reference_coverage.mismatches
+                    for violation in mismatch.violations
+                )
+                if observed_violations != expected_violations:
+                    raise ValueError("Native PCB orientation comparison changed")
             wrong_side_requirement = required_map.requirements[0].model_copy(
                 update={"expected_side": "B.Cu"}
             )

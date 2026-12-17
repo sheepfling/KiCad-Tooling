@@ -31719,3 +31719,12 @@ An optional maximum via-link distance checks whether counted centers form
 one spatial group using transitive inclusive links. Separate clusters can
 otherwise satisfy count and convex-hull limits. Spatial links do not establish
 copper connectivity beyond the native evidence already used for counting.
+
+
+### Required fitted-reference orientation
+
+An optional authored native placement angle and inclusive circular tolerance
+extend the fitted-reference check for base and named assemblies. The shortest
+angular distance handles the zero-degree boundary. The project supplies the
+orientation convention and reviewed target. Synthetic and pinned native cases
+cover matching and mismatched angles.
