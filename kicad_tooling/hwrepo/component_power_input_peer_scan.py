@@ -16,7 +16,6 @@ from .connector_identity import (
     pin_function_is_generic,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
 
 
 def scan_component_peer_power_input_assignments(
@@ -65,7 +64,10 @@ def scan_component_peer_power_input_assignments(
         pin.casefold(): electrical_type.strip().casefold()
         for pin, electrical_type in observed.pin_electrical_types.items()
     }
-    pin_nets = connected_pin_net_index(observed)
+    pin_nets: dict[str, set[str]] = {}
+    for net, pins in observed.nets.items():
+        for pin in pins:
+            pin_nets.setdefault(pin.casefold(), set()).add(net)
 
     incomplete_inventory_group_count = 0
     incomplete_inventory_references: set[str] = set()

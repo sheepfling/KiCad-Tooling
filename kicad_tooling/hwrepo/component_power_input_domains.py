@@ -9,7 +9,6 @@ from types import MappingProxyType
 
 from .connector_identity import power_function_key
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
 from .power_rails import explicit_voltage_rail_value
 
 _IC_REFERENCE = re.compile(r"^(?:U|IC)\d+$", re.IGNORECASE)
@@ -51,7 +50,10 @@ def same_voltage_power_inputs_on_different_nets(
         reference.casefold(): numbers
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    assignments = connected_pin_net_index(observed)
+    assignments: dict[str, list[str]] = {}
+    for net, pins in observed.nets.items():
+        for pin in pins:
+            assignments.setdefault(pin.casefold(), []).append(net)
     dnp = {reference.casefold() for reference in observed.dnp_components}
 
     findings: list[SplitPowerInputDomains] = []
@@ -79,16 +81,15 @@ def same_voltage_power_inputs_on_different_nets(
             function_key = power_function_key(function)
             if function_key is None or electrical_types[pin_key] != "power_in":
                 continue
-            nets = assignments.get(pin_key, frozenset())
+            nets = assignments.get(pin_key, [])
             if len(nets) != 1:
                 supply_pins = []
                 break
-            net = next(iter(nets))
-            voltage = explicit_voltage_rail_value(net)
+            voltage = explicit_voltage_rail_value(nets[0])
             if voltage is None:
                 supply_pins = []
                 break
-            supply_pins.append((pin, function_key, net, str(voltage)))
+            supply_pins.append((pin, function_key, nets[0], str(voltage)))
 
         if len(supply_pins) < 2:
             continue
