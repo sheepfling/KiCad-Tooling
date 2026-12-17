@@ -31172,3 +31172,9 @@ The chosen net name and whether the connection is intended require review.
 Review ignored or downgraded `wire_dangling` on the pinned versions. Native
 controls distinguish an isolated wire's Error from its separate endpoint
 warnings. Ignore removes the wire finding and Warning downgrades it.
+
+## LINT-811 — Review unresolved-variable severity changes
+
+Review ignored or downgraded `unresolved_variable` on the pinned versions.
+Native synthetic controls compare an unresolved schematic text variable at
+Error, Warning and Ignore. A resolved variable requires separate context.

@@ -133,12 +133,11 @@ def test_native_matrix_conflict_and_relaxation(tmp_path: Path, version: str, ima
         "no_connect_dangling",
         "multiple_net_names",
         "wire_dangling",
+        "unresolved_variable",
     ],
 )
 @pytest.mark.design_lint_rule(rule_id="schematic.core_erc_check_ignored")
-def test_native_connection_marker_suppression(
-    tmp_path: Path, version: str, image: str, check: str
-) -> None:
+def test_native_erc_severity_settings(tmp_path: Path, version: str, image: str, check: str) -> None:
     assert {
         name: hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest() for name in SOURCE_HASHES
     } == SOURCE_HASHES
@@ -177,7 +176,7 @@ def test_native_connection_marker_suppression(
             "  (sheet_instances",
         )
         expected = ["warning"]
-    else:
+    elif check == "wire_dangling":
         assert schematic.count("  (sheet_instances") == 1
         schematic = schematic.replace(
             "  (sheet_instances",
@@ -186,9 +185,18 @@ def test_native_connection_marker_suppression(
             "  (sheet_instances",
         )
         expected = ["error"]
+    else:
+        assert schematic.count("  (sheet_instances") == 1
+        schematic = schematic.replace(
+            "  (sheet_instances",
+            '  (text "${MISSING_VALUE}" (at 40.64 50.80 0) (effects (font (size 1.27 1.27))) '
+            '(uuid "99000000-0000-4000-8000-000000000299"))\n'
+            "  (sheet_instances",
+        )
+        expected = ["error"]
     cases = (
         ("default", "ignored", "warning")
-        if check in {"label_dangling", "wire_dangling"}
+        if check in {"label_dangling", "wire_dangling", "unresolved_variable"}
         else ("default", "ignored")
     )
     for case in cases:

@@ -221,3 +221,26 @@ def test_wire_dangling_default_error_is_quiet(tmp_path: Path) -> None:
     hashes = _source(tmp_path, {"wire_dangling": "error"})
     assert not ignored_core_erc_check_candidates(tmp_path, _config(), hashes)
     assert not warning_core_erc_check_candidates(tmp_path, _config(), hashes)
+
+
+@pytest.mark.parametrize("severity", ["ignore", "warning"])
+@pytest.mark.parametrize("version", ["10.0.0", "10.0.5"])
+def test_unresolved_variable_severity_changes_are_reviewed(
+    tmp_path: Path, severity: str, version: str
+) -> None:
+    hashes = _source(tmp_path, {"unresolved_variable": severity})
+    check = (
+        ignored_core_erc_check_candidates
+        if severity == "ignore"
+        else warning_core_erc_check_candidates
+    )
+    (candidate,) = check(tmp_path, _config(version=version), hashes)
+    assert candidate.evidence["check_id"] == ("unresolved_variable",)
+    assert candidate.evidence["configured_severity"] == (severity,)
+    assert candidate.evidence["source_sha256"] == (hashes[PROJECT],)
+
+
+def test_unresolved_variable_default_error_is_quiet(tmp_path: Path) -> None:
+    hashes = _source(tmp_path, {"unresolved_variable": "error"})
+    assert not ignored_core_erc_check_candidates(tmp_path, _config(), hashes)
+    assert not warning_core_erc_check_candidates(tmp_path, _config(), hashes)
