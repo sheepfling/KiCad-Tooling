@@ -32,6 +32,7 @@ pytestmark = [
 def test_board_side_review_reaches_project_gates(tmp_path, gate: str, split: bool) -> None:
     root = create_project(tmp_path / "repository", maximum_ratio=None, split_return=split)
     # The fixture helper owns the synthetic XML. Its split case has J3.4 alone.
+    _enable_rule(root)
     report = _gate_report(root, gate, f"board-side-{split}")
 
     findings = tuple(item for item in report.findings if item.rule_id == RULE_ID)
@@ -53,7 +54,19 @@ def _gate_report(root, gate: str, name: str):
     return report
 
 
+def _enable_rule(root):
+    path = root / "examples/projects/controller/tests/contract.json"
+    contract = read_model(path, ProjectTestContract)
+    policy = contract.design_lint
+    assert policy is not None
+    policy = policy.model_copy(
+        update={"rules": tuple(r for r in policy.rules if r.rule_id != RULE_ID)}
+    )
+    write_model(path, contract.model_copy(update={"design_lint": policy}))
+
+
 def _set_policy(root, *, mode=None, fingerprint=None):
+    _enable_rule(root)
     path = root / "examples/projects/controller/tests/contract.json"
     contract = read_model(path, ProjectTestContract)
     policy = contract.design_lint
@@ -90,6 +103,7 @@ def test_project_policy_controls_board_side_review(tmp_path, gate, mode):
 @pytest.mark.parametrize("gate", ("verify", "check_all"))
 def test_exact_fingerprint_ignore_reaches_project_gates(tmp_path, gate):
     root = create_project(tmp_path / "repository", maximum_ratio=None, split_return=True)
+    _enable_rule(root)
     initial = _gate_report(root, gate, "initial")
     finding = next(item for item in initial.findings if item.rule_id == RULE_ID)
     _set_policy(root, fingerprint=finding.fingerprint)
