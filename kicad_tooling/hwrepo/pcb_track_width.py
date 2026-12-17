@@ -39,7 +39,7 @@ def pcb_track_width_entries(
                 net=item.net,
                 layer=item.layer,
                 width_nm=item.width_nm,
-                minimum_width_um=requirement.minimum_width_um,
+                minimum_width_um=requirement.effective_minimum_width_um,
                 start_nm=item.start_nm,
                 end_nm=item.end_nm,
                 maximum_width_loss_nm=requirement.maximum_width_loss_nm or 0,
@@ -54,7 +54,7 @@ def pcb_track_width_entries(
                 arc_mid_nm=item.arc_mid_nm,
                 arc_length_nm=item.arc_length_nm,
                 below_minimum=item.width_nm - (requirement.maximum_width_loss_nm or 0)
-                < requirement.minimum_width_um * 1000,
+                < requirement.effective_minimum_width_um * 1000,
             )
             for item in observed
         )
@@ -96,7 +96,11 @@ def pcb_track_width_entries(
                 status="COMPLETE" if tracks and not issues else "INCOMPLETE",
                 basis=requirement.basis,
                 net=requirement.net,
-                minimum_width_um=requirement.minimum_width_um,
+                minimum_width_um=requirement.effective_minimum_width_um,
+                current_screen=requirement.current_screen,
+                authored_minimum_width_um=requirement.minimum_width_um
+                if requirement.current_screen
+                else None,
                 maximum_width_loss_nm=requirement.maximum_width_loss_nm,
                 width_loss_basis=requirement.width_loss_basis,
                 copper_layers=requirement.copper_layers,

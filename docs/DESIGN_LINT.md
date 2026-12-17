@@ -1037,7 +1037,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 372 active rules.
+The catalog currently contains 378 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -5188,6 +5188,31 @@ An optional `maximum_width_loss_nm` and `width_loss_basis` pair subtracts
 the reviewed total fabrication width loss from each saved track width before
 comparison. Supply the total width loss across both edges. The resulting
 screen uses the project's bound and does not establish fabrication capability.
+
+For an exact net, an optional `current_screen` selects a width from a
+project-reviewed table. For example, the following synthetic screen selects
+500 µm for 1.5 A. The effective minimum is the larger of the selected width
+and `minimum_width_um`. Each band includes its upper current boundary.
+
+```json
+{
+  "basis": "Synthetic reviewed current-width table",
+  "conditions": "Synthetic external copper, steady state",
+  "maximum_expected_current_a": 1.5,
+  "bands": [
+    {"maximum_current_a": 1.0, "minimum_width_um": 300},
+    {"maximum_current_a": 2.0, "minimum_width_um": 500}
+  ]
+}
+```
+
+Place this object under `current_screen` in the net requirement. Current
+bounds must increase strictly, widths must not decrease, and the table must
+cover the stated maximum. Record the actual stack, copper thickness, thermal
+conditions and operating assumptions in the reviewed basis and conditions.
+The tool does not derive ampacity or validate the table. It does not account
+for parallel paths, vias or planes. Findings retain the table and selected
+floor as source evidence.
 
 An optional `copper_layers` list limits the screen to canonical layer names
 such as `F.Cu` and `In1.Cu`. Each requested layer must contain a matching

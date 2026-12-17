@@ -433,7 +433,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 372 rules are implemented with synthetic regression coverage.
+The following 378 rules are implemented with synthetic regression coverage.
 
 - `pcb.zone_hatch_thickness_below_minimum`
 - `pcb.zone_hatch_gap_below_minimum`
@@ -453,9 +453,15 @@ The following 372 rules are implemented with synthetic regression coverage.
 - `pcb.copper_stack_mismatch`
 - `pcb.thermal_spoke_minimum_underconfigured`
 - `pcb.zone_thermal_bridge_width_below_minimum`
+- `connector.signal_board_side_endpoint_missing`
+- `pcb.zone_hatch_hole_area_below_minimum`
+- `pcb.zone_hatch_smoothing_value_mismatch`
+- `pcb.zone_hatch_smoothing_level_mismatch`
+- `pcb.zone_hatch_border_algorithm_mismatch`
+- `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 372 active rules.
+The catalog currently contains 378 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4745,7 +4751,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 372 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 378 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -32299,3 +32305,10 @@ using exact squared distance. Fewer than two centers remains NOT_RUN.
 
 An authored maximum center distance checks each reviewed pad against matching
 native vias on the connected return component. Missing evidence stays NOT_RUN.
+
+### LINT-967 — Screen track width against a reviewed current envelope
+
+Implemented an optional exact-net current-to-width table for the existing
+track-width screen. Inclusive bands select a project-authored minimum while
+retaining the fabrication floor and source evidence. This is a width screen;
+the project remains responsible for the current and thermal calculation.

@@ -66,6 +66,22 @@ def project_pcb_track_width_evidence(
         evidence={
             "net": (entry.net,),
             "minimum_track_width_um": (str(entry.minimum_width_um),),
+            **(
+                {
+                    "authored_minimum_track_width_um": (str(entry.authored_minimum_width_um),),
+                    "current_screen_basis": (entry.current_screen.basis,),
+                    "current_screen_conditions": (entry.current_screen.conditions,),
+                    "maximum_expected_current_a": (
+                        str(entry.current_screen.maximum_expected_current_a),
+                    ),
+                    "current_width_bands_a_um": tuple(
+                        f"{band.maximum_current_a} A: {band.minimum_width_um} um"
+                        for band in entry.current_screen.bands
+                    ),
+                }
+                if entry.current_screen is not None
+                else {}
+            ),
             "measured_tracks": measured_tracks,
             "below_minimum_track_uuids": tuple(item.track_uuid for item in below),
             **(
