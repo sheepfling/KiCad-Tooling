@@ -31480,3 +31480,8 @@ unpopulated connectors. The review does not establish voltage or intent.
 
 Review source-matched shield and supply contacts sharing an unclassified net.
 Synthetic native controls distinguish signal contacts and recognized rail labels.
+
+## LINT-860 — Review mapped shield-to-return bonds
+
+Review fitted source-matched shield and return contacts sharing an unclassified
+net. Synthetic controls preserve intentional bonding and named-rail ownership.

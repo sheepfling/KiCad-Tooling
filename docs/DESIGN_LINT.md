@@ -10787,3 +10787,9 @@ with the named-rail checks. Project overrides and fingerprint ignores apply.
 `connector.mapped_shield_supply_share_net` requests REVIEW for fitted mapped
 shield and supply contacts on one unclassified native net. An intentional
 shield bias may be valid. Named rails remain with the named-rail checks.
+
+### Mapped shield and return sharing a net
+
+`connector.mapped_shield_return_share_net` requests REVIEW when fitted mapped
+shield and return contacts share an unclassified native net. Direct bonding
+can be intentional. Named rails remain with the named-rail checks.

@@ -33,6 +33,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_mapped_shield_signal_sharing.py",
         "tests/test_connector_mapped_signal_supply_sharing.py",
         "tests/test_connector_mapped_shield_supply_sharing.py",
+        "tests/test_connector_mapped_shield_return_sharing.py",
         "tests/test_connector_mapped_signal_return_sharing.py",
         "tests/test_connector_mapped_power_return_sharing.py",
         "tests/test_verify_connector_mapped_power_return.py",

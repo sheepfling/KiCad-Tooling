@@ -6,11 +6,13 @@ from collections import defaultdict
 
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
+from .connector_mapped_shield_return_sharing import mapped_shield_return_shared_net_candidates
 from .design_lint_connector_mapped_power_return_evidence import (
     MappedPowerReturnCandidate,
     MappedPowerReturnEvidence,
     unclassified_power_return_net,
 )
+from .design_lint_connector_mapped_shield_return_evidence import MappedShieldReturnCandidate
 from .named_rail_roles import named_rail_role_clue
 from .netlist_contract_models import NetlistContract
 
@@ -80,9 +82,10 @@ def mapped_shield_supply_shared_net_candidates(
 
 def mapped_power_contact_sharing_candidates(
     observed: NetlistContract, coverage: ConnectorCoverageReport | None
-) -> tuple[MappedPowerReturnCandidate, ...]:
-    """Collect mapped supply conflicts with return and shield contacts."""
+) -> tuple[MappedPowerReturnCandidate | MappedShieldReturnCandidate, ...]:
+    """Collect mapped supply, return and shield contact-sharing reviews."""
     return (
         *mapped_supply_return_shared_net_candidates(observed, coverage),
         *mapped_shield_supply_shared_net_candidates(observed, coverage),
+        *mapped_shield_return_shared_net_candidates(observed, coverage),
     )
