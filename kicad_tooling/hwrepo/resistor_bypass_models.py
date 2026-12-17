@@ -15,6 +15,12 @@ class ResistorBypassScreen(StrictModel):
     basis: NonEmptyText
     include_parallel_direct: bool = Field(default=False, exclude_if=lambda value: not value)
     include_parallel_chains: bool = Field(default=False, exclude_if=lambda value: not value)
+    parallel_tolerance_fraction: Annotated[
+        float | None, Field(ge=0, lt=1, allow_inf_nan=False, exclude_if=lambda value: value is None)
+    ] = None
+    parallel_tolerance_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def valid_parallel_scope(self) -> "ResistorBypassScreen":
@@ -24,4 +30,10 @@ class ResistorBypassScreen(StrictModel):
             self.include_parallel_direct or self.maximum_parts < 2
         ):
             raise ValueError("Parallel chains require two or more parts and direct mode disabled")
+        if (self.parallel_tolerance_fraction is None) != (self.parallel_tolerance_basis is None):
+            raise ValueError("Parallel tolerance requires a fraction and basis")
+        if self.parallel_tolerance_fraction is not None and not (
+            self.include_parallel_direct or self.include_parallel_chains
+        ):
+            raise ValueError("Parallel tolerance requires a parallel screen")
         return self

@@ -9,6 +9,7 @@ from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
 from .resistor_parallel_chains import parallel_chain_result, parallel_resistor_chains
 from .resistor_parallel_paths import direct_parallel_resistance
+from .resistor_tolerance import minimum_network_resistance
 
 
 def low_resistance_bypass_issues(
@@ -44,7 +45,11 @@ def low_resistance_bypass_issues(
                 )
             ):
                 continue
-            status, detail = parallel_chain_result(result, path.low_resistance_bypass_max_ohms)
+            status, detail = parallel_chain_result(
+                result,
+                path.low_resistance_bypass_max_ohms,
+                path.low_resistance_bypass_tolerance_fraction,
+            )
             if status != "PASS":
                 issues.append(
                     f"{detail} across {first} and {second}; review possible series-path bypass"
@@ -54,6 +59,9 @@ def low_resistance_bypass_issues(
         for first, second in sorted(tuple(sorted(span)) for span in spans):
             equivalent, references, uncertain = direct_parallel_resistance(
                 observed, (first, second), frozenset(excluded)
+            )
+            equivalent = minimum_network_resistance(
+                equivalent, path.low_resistance_bypass_tolerance_fraction
             )
             if (
                 references

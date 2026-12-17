@@ -11031,3 +11031,10 @@ The bounded series-branch export is covered on both pinned KiCad versions. See t
 [native fixture notes][parallel-resistor-native].
 
 [parallel-resistor-native]: ../tests/fixtures/design_lint/resistor-parallel-native/README.md
+
+Parallel bypass screens may supply a `parallel_tolerance_fraction` below one
+and a `parallel_tolerance_basis`. The same reviewed fraction applies to every
+resistor in the bounded network. The screen evaluates the minimum equivalent
+resistance. Power paths use `low_resistance_bypass_tolerance_fraction` and
+`low_resistance_bypass_tolerance_basis` for the same purpose. Component-specific
+tolerances and temperature coefficients require separate review.

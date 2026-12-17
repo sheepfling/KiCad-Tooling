@@ -32081,3 +32081,9 @@ images. The exact equivalent is checked against the native netlist.
 
 Parallel screens share a deterministic traversal budget. Exhaustion returns
 NOT_RUN and requires review, preventing an incomplete search from passing.
+
+### LINT-926 — Bound parallel resistance tolerance
+
+Optional reviewed uniform resistor tolerance scales the minimum equivalent
+resistance for direct and bounded parallel screens. Missing basis or an
+invalid fraction is rejected. Synthetic tests cover threshold crossings.

@@ -108,6 +108,13 @@ class PowerPathRequirement(StrictModel):
         default=False, exclude_if=lambda value: not value
     )
 
+    low_resistance_bypass_tolerance_fraction: Annotated[
+        float | None, Field(ge=0, lt=1, allow_inf_nan=False, exclude_if=lambda value: value is None)
+    ] = None
+    low_resistance_bypass_tolerance_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
     @model_validator(mode="after")
     def continuous_unique_path(self) -> PowerPathRequirement:
         if self.low_resistance_bypass_parallel_direct and (
@@ -122,6 +129,14 @@ class PowerPathRequirement(StrictModel):
             raise ValueError(
                 "Parallel chains require enabled review and at least two parts, without direct mode"
             )
+        if (self.low_resistance_bypass_tolerance_fraction is None) != (
+            self.low_resistance_bypass_tolerance_basis is None
+        ):
+            raise ValueError("Parallel tolerance requires a fraction and basis")
+        if self.low_resistance_bypass_tolerance_fraction is not None and not (
+            self.low_resistance_bypass_parallel_direct or self.low_resistance_bypass_parallel_chains
+        ):
+            raise ValueError("Parallel tolerance requires a parallel screen")
         if self.start.role == "current_controlled_sink":
             raise ValueError("A current-controlled sink must terminate a mapped power path")
         if self.start.pin.casefold() == self.end.pin.casefold():
@@ -206,6 +221,16 @@ def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
                 **(
                     {"low_resistance_bypass_parallel_chains": True}
                     if not path.low_resistance_bypass_parallel_chains
+                    else {}
+                ),
+                **(
+                    {"low_resistance_bypass_tolerance_fraction": True}
+                    if path.low_resistance_bypass_tolerance_fraction is None
+                    else {}
+                ),
+                **(
+                    {"low_resistance_bypass_tolerance_basis": True}
+                    if path.low_resistance_bypass_tolerance_basis is None
                     else {}
                 ),
                 **(

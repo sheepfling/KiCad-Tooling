@@ -16,6 +16,7 @@ from .resistor_search_limits import (
     ResistorSearchBudget,
     ResistorSearchLimitExceeded,
 )
+from .resistor_tolerance import minimum_network_resistance
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +115,7 @@ def parallel_resistor_chains(
 
 
 def parallel_chain_result(
-    result: ParallelChains, threshold: float
+    result: ParallelChains, threshold: float, tolerance_fraction: float | None = None
 ) -> tuple[Literal["PASS", "FAIL", "NOT_RUN"], str]:
     """Describe a bounded screen without claiming a shared network equivalent."""
     if result.search_limit_reached:
@@ -124,13 +125,14 @@ def parallel_chain_result(
             "NOT_RUN",
             f"Shared resistor junctions require network review: {', '.join(result.shared_junctions)}",
         )
+    resistance = minimum_network_resistance(result.resistance, tolerance_fraction)
     detail = (
-        f"Bounded parallel resistance {float(result.resistance):g} ohm "
+        f"Bounded parallel resistance {float(resistance):g} ohm "
         f"({'; '.join(' → '.join(branch) for branch in result.branches)})"
-        if result.resistance is not None
+        if resistance is not None
         else "No known bounded resistor branches"
     )
-    if result.resistance is not None and result.resistance <= Fraction(str(threshold)):
+    if resistance is not None and resistance <= Fraction(str(threshold)):
         return "FAIL", detail
     if result.unresolved:
         return "NOT_RUN", detail + f"; unresolved: {', '.join(result.unresolved)}"

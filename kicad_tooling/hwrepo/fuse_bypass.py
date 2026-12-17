@@ -10,6 +10,7 @@ from .netlist_contract_models import NetlistContract
 from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_parallel_chains import parallel_chain_result, parallel_resistor_chains
 from .resistor_parallel_paths import direct_parallel_resistance
+from .resistor_tolerance import minimum_network_resistance
 
 
 def fuse_bypass_check(
@@ -92,6 +93,7 @@ def parallel_fuse_bypass_check(
 ) -> ElectricalCheck:
     """Compare direct fitted parallel bridges with the reviewed fuse limit."""
     equivalent, references, uncertain = direct_parallel_resistance(observed, nets, excluded)
+    equivalent = minimum_network_resistance(equivalent, screen.parallel_tolerance_fraction)
     failed = equivalent is not None and equivalent <= Fraction(str(screen.maximum_resistance_ohm))
     return ElectricalCheck(
         id=check_id,
@@ -114,5 +116,7 @@ def parallel_fuse_chain_check(
     check_id: str,
 ) -> ElectricalCheck:
     result = parallel_resistor_chains(observed, nets, screen.maximum_parts, excluded)
-    status, detail = parallel_chain_result(result, screen.maximum_resistance_ohm)
+    status, detail = parallel_chain_result(
+        result, screen.maximum_resistance_ohm, screen.parallel_tolerance_fraction
+    )
     return ElectricalCheck(id=check_id, status=status, detail=detail + f". Basis: {screen.basis}.")
