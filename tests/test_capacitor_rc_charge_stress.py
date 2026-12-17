@@ -1,0 +1,63 @@
+"""Synthetic pulse stress for a mapped RC charge resistor."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.capacitor_rc_charge_stress_models import CapacitorChargeStress
+from kicad_tooling.hwrepo.component_voltage_ratings import component_voltage_rating_checks
+from tests.test_capacitor_rc_charge import charge_envelope
+from tests.test_capacitor_rc_charge_path import charge_path_netlist, charge_resistor
+from tests.test_component_voltage_ratings import requirement
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
+
+
+def charge_stress(power=1.44, energy=0.072):
+    return CapacitorChargeStress(
+        allowable_peak_power_w=power,
+        allowable_pulse_energy_j=energy,
+        power_basis="Synthetic pulse power allowance",
+        energy_basis="Synthetic pulse energy allowance",
+    )
+
+
+@pytest.mark.parametrize(
+    ("power", "energy", "expected"),
+    [(1.44, 0.072, "PASS"), (1.439, 0.0719, "FAIL")],
+)
+def test_charge_stress_bounds(power, energy, expected):
+    spec = requirement()
+    charge = charge_envelope().model_copy(
+        update={"resistor": charge_resistor(), "stress": charge_stress(power, energy)}
+    )
+    entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+    checks = component_voltage_rating_checks(
+        spec.model_copy(update={"requirements": (entry,)}), charge_path_netlist()
+    )
+    for name, observed in (("rc-charge-peak-power", 1.44), ("rc-charge-energy", 0.072)):
+        check = next(c for c in checks if c.id.endswith("/" + name))
+        assert check.status == expected
+        assert check.observed == pytest.approx(observed)
+
+
+def test_charge_stress_requires_path_evidence():
+    spec = requirement()
+    charge = charge_envelope().model_copy(
+        update={"resistor": charge_resistor(), "stress": charge_stress()}
+    )
+    entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+    observed = charge_path_netlist().model_copy(update={"dnp_components": ("R1",)})
+    checks = component_voltage_rating_checks(
+        spec.model_copy(update={"requirements": (entry,)}), observed
+    )
+    assert all(
+        c.status == "NOT_APPLICABLE"
+        for c in checks
+        if "/rc-charge-" in c.id and c.id.endswith(("power", "energy"))
+    )
+
+
+def test_charge_stress_requires_mapped_resistor():
+    data = charge_envelope().model_dump()
+    with pytest.raises(ValidationError):
+        type(charge_envelope()).model_validate({**data, "stress": charge_stress().model_dump()})

@@ -101,3 +101,29 @@ def test_charge_tolerance_matches_cli_and_mcp(parity):
             )
 
     asyncio.run(run())
+
+
+def test_charge_stress_matches_cli_and_mcp(parity):
+    from tests.test_capacitor_rc_charge_path import charge_path_netlist, charge_resistor
+    from tests.test_capacitor_rc_charge_stress import charge_stress
+
+    async def run():
+        parity.configured()
+        for power, expected in ((1.44, "PASS"), (1.439, "FAIL")):
+            spec = requirement()
+            charge = charge_envelope().model_copy(
+                update={"resistor": charge_resistor(), "stress": charge_stress(power=power)}
+            )
+            entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+            parity.install_netlist_contract(
+                charge_path_netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"charge-stress-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/rc-charge-peak-power")).status
+                == expected
+            )
+
+    asyncio.run(run())

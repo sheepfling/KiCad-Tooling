@@ -30658,3 +30658,10 @@ Synthetic controls, replay and CLI/MCP parity cover the path check.
 Compare native nominal resistance with the authored tolerance and RC
 resistance bounds. Unknown or out-of-range values fail the path check.
 Synthetic controls, replay and CLI/MCP parity cover the comparison.
+
+## LINT-727 — Bound capacitor charge resistor stress
+
+Compare initial resistor power and full-charge energy with reviewed pulse
+allowances for a mapped resistor. Suppress comparisons when native path
+evidence differs. Synthetic boundaries, replay and CLI/MCP parity cover
+the ideal unloaded RC model.

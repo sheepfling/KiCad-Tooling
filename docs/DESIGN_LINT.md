@@ -8851,6 +8851,11 @@ assignments to the source and capacitor nets. A failed path check suppresses
 the charge calculations.
 An optional tolerance fraction and basis reconcile the native resistor
 value with the minimum and maximum resistance used in the calculation.
+Optional `stress` requires a mapped resistor and compares initial power
+(ΔV²/Rmin) and full-charge energy (½ Cmax ΔV²) with reviewed pulse
+allowances. ΔV is the maximum source voltage minus the minimum initial
+voltage. These bounds assume an ideal unloaded RC path charged to the
+source voltage. Pulse shape and thermal derating require separate review.
 The optional `discharge_time` compares the ideal passive RC duration
 Cmax Rmax ln(Vinitial / Vtarget) with an authored maximum time. Both voltage
 thresholds must be positive and descending. Provide the effective capacitance,
