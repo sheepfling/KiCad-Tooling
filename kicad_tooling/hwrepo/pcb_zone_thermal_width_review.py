@@ -20,12 +20,10 @@ def zone_thermal_width_candidates(
 ) -> tuple[ZoneThermalWidthCandidate, ...]:
     """Review explicit settings for each authored zone; missing evidence blocks the scan."""
     requirements = policy.pcb_zone_thermal_width_map
-    if (
-        requirements is None
-        or config.kind is not ProjectKind.PCB
-        or config.kicad_version not in {"10.0.0", "10.0.5"}
-    ):
+    if requirements is None or config.kind is not ProjectKind.PCB:
         return ()
+    if config.kicad_version not in {"10.0.0", "10.0.5"}:
+        raise ValueError(f"Zone requirements do not support KiCad {config.kicad_version}")
     source = source_bound_pcb_board_settings(root, config, hashes)
     if source is None:
         raise ValueError("Zone thermal width requirements need a hashed PCB source")

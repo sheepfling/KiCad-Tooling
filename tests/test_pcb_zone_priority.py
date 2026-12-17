@@ -47,3 +47,13 @@ def test_missing_and_stale_priority(tmp_path):
     board.write_text(text.replace("(priority 1)", "(priority 3)"))
     with pytest.raises(ValueError, match="differ from source-bound"):
         zone_priority_candidates(root, config, _policy(), hashes)
+
+
+def test_authored_priority_rejects_unsupported_version(tmp_path):
+    root, _, _, config, hashes = synthetic_pcb_board_settings_project(
+        tmp_path, (FIXTURES / "low.kicad_pcb").read_text()
+    )
+    unsupported = type(config)(**{**vars(config), "kicad_version": "10.0.99"})
+    with pytest.raises(ValueError, match="do not support KiCad 10.0.99"):
+        zone_priority_candidates(root, unsupported, _policy(), hashes)
+    assert not zone_priority_candidates(root, unsupported, DesignLintPolicy(), hashes)
