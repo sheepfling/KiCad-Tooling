@@ -30554,3 +30554,10 @@ supported single-channel symbols. Synthetic fault and separate-side controls
 exercise native exports, policy overrides, retained evidence, and CLI/MCP parity.
 An intentional common reference remains possible. Physical isolation and
 clearance require separate verification.
+
+## LINT-711 — Review relay coils without a visible direct diode
+
+Compare the generic SPDT coil's exact native nets with fitted supported
+diode paths. Synthetic fault and control fixtures cover native exports,
+project policy, retained evidence and CLI/MCP parity. Other suppression
+methods and diode ratings require separate review.

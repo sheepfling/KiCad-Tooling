@@ -2,6 +2,42 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "component.relay_coil_without_direct_diode",
+      "title": "Relay coil lacks a visible direct diode",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "theme": "components",
+      "evidence_adapter": "Native KiCad XML netlist and exact relay and diode symbol identities",
+      "predicate": "Review a complete fitted Relay:Relay_SPDT coil with uniquely assigned distinct A1/A2 nets and no fitted Device:D or Device:D_Schottky with unique A/K roles directly across those nets.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Integrated clamps, TVS devices, RC networks, and remote suppression can be valid. This check does not establish diode orientation, ratings, coil drive, or physical placement."
+      ],
+      "fault_fixtures": [
+        "tests.test_relay_coil_suppression.test_missing_direct_diode_requests_review",
+        "tests.test_relay_coil_native.test_native_relay_coil_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_relay_coil_suppression.test_direct_diode_is_quiet",
+        "tests.test_relay_coil_native.test_native_relay_coil_fault_and_control"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_relay_coil_suppression.test_reordering_and_diode_direction_do_not_change_review"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_RELAY_COIL_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_relay_suppression.py#relay_coils_without_direct_diode"
+      ],
+      "implementation_owner": "kicad_tooling/hwrepo/component_relay_suppression.py#relay_coils_without_direct_diode"
+    },
+    {
       "rule_id": "component.optocoupler_sides_share_net",
       "title": "Optocoupler sides share a schematic net",
       "status": "active",

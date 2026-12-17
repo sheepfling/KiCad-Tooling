@@ -10561,3 +10561,14 @@ can override or ignore a finding. A common reference may be intentional.
 The check cannot establish isolation ratings, external paths, or PCB clearance.
 
 [Native synthetic controls](../tests/fixtures/design_lint/optocoupler-join-native/README.md)
+
+## Review relay coils without a visible direct diode
+
+`component.relay_coil_without_direct_diode` reviews fitted
+`Relay:Relay_SPDT` coils with distinct assigned A1/A2 nets and no fitted
+supported two-terminal diode directly across them. The default is REVIEW.
+Projects can override the rule or ignore a finding. Integrated clamps, TVS
+devices and other suppression networks can be valid. This check does not
+establish diode orientation, ratings, placement or driver protection.
+
+[Native synthetic controls](../tests/fixtures/design_lint/relay-coil-native/README.md)
