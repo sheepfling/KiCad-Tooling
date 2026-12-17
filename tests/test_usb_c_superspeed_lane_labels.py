@@ -25,6 +25,21 @@ from tests.design_lint_fixtures.usb_c_superspeed_lanes import usb_c_superspeed_l
 RULE_ID = "bus.usb_c_superspeed_lane_label_mismatch"
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
 
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_explicit_open_lane_cannot_establish_label_mismatch() -> None:
+    observed = usb_c_superspeed_lane_netlist(swap_tx_lane_labels=True)
+    findings = _findings(observed)
+    assert findings
+    pin = findings[0].evidence["pin"][0]
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert len(_findings(contradictory)) == len(findings) - 1
+    candidate = findings[0]
+    assert isinstance(candidate, UsbCSuperspeedLaneMismatchCandidate)
+    with pytest.raises(ValueError, match="explicitly unconnected"):
+        replace(candidate.source_evidence, observed=contradictory)
+
+
 _CORRECT_LABELS = MappingProxyType(
     {
         "J1.1": "USB_TX1_P",

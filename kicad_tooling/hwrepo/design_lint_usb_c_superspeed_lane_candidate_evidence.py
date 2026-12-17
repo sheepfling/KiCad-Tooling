@@ -15,7 +15,7 @@ from .component_references import is_integrated_circuit_reference
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 _RULE_ID: DesignLintRuleId = "bus.usb_c_superspeed_lane_label_mismatch"
 _SUPER_SPEED_LABEL = re.compile(r"(?:usb(?:3)?(?:ss)?|ss|usbc[0-9]+)(tx|rx)([12])([pn+\-])")
@@ -73,6 +73,8 @@ class UsbCSuperspeedLaneMismatchEvidence:
             raise ValueError("USB SuperSpeed pin function must match the retained netlist")
         if reference.casefold() in {item.casefold() for item in self.observed.dnp_components}:
             raise ValueError("USB SuperSpeed lane evidence requires a fitted endpoint")
+        if self.pin.casefold() in native_open_pins(self.observed):
+            raise ValueError("USB SuperSpeed lane endpoint cannot be explicitly unconnected")
 
         pin_role = usb_superspeed_pin_function_role(reference, self.function)
         if pin_role != (self.pin_lane, self.pin_side):

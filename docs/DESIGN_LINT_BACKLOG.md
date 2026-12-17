@@ -31291,3 +31291,9 @@ contradictory native assignments. Synthetic controls cover both roles.
 
 Crossed CC endpoint review and retained evidence exclude explicitly open
 connector and controller pins. Synthetic controls cover all four endpoints.
+
+## LINT-829 — Validate SuperSpeed lane evidence
+
+SuperSpeed label review excludes explicitly open pins and uses the shared
+case-folded native assignment index. Retained lane evidence rejects an open
+report while other lanes remain independently reviewable.
