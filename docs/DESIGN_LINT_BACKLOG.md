@@ -31297,3 +31297,9 @@ connector and controller pins. Synthetic controls cover all four endpoints.
 SuperSpeed label review excludes explicitly open pins and uses the shared
 case-folded native assignment index. Retained lane evidence rejects an open
 report while other lanes remain independently reviewable.
+
+## LINT-830 — Require connected USB-C VBUS evidence
+
+An explicitly open port role cannot establish a capacitance gap. An open
+capacitor terminal cannot satisfy the fitted VBUS-to-return path.
+Synthetic controls exercise each port role and both capacitor terminals.

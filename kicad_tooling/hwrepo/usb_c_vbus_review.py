@@ -15,7 +15,7 @@ from .connector_identity import (
     is_return_function,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
+from .netlist_pin_assignments import NetlistPinNetIndex, native_open_pins, netlist_pin_net_index
 from .usb_c_ports import UsbCPortRosterContext
 
 
@@ -58,6 +58,7 @@ def usb_c_vbus_capacitance_gaps(
         for reference, numbers in observed.component_pin_numbers.items()
     }
     assignments = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
     cap_scope_by_connector = _capacitance_scopes(roster)
 
     roles_by_connector: dict[str, dict[str, list[tuple[str, str]]]] = {}
@@ -101,7 +102,10 @@ def usb_c_vbus_capacitance_gaps(
             for role in ("CC1", "CC2", "VBUS", "RETURN")
             for pin, _function in roles.get(role, ())
         )
-        if any(pin.rpartition(".")[2].casefold() not in inventory for pin in role_pins):
+        if any(
+            pin.rpartition(".")[2].casefold() not in inventory or pin.casefold() in open_pins
+            for pin in role_pins
+        ):
             continue
 
         cc1_pins = tuple(sorted((pin for pin, _ in roles["CC1"]), key=str.casefold))
@@ -167,6 +171,7 @@ def _has_fitted_capacitor(
     return_net: str,
 ) -> bool:
     dnp = {reference.casefold() for reference in observed.dnp_components}
+    open_pins = native_open_pins(observed)
     for reference, symbol in observed.component_symbols.items():
         reference_key = reference.casefold()
         if reference_key in dnp or not is_capacitor_symbol(symbol):
@@ -176,6 +181,8 @@ def _has_fitted_capacitor(
             continue
         folded_numbers = tuple(number.casefold() for number in pin_numbers)
         if len(set(folded_numbers)) != 2:
+            continue
+        if any(f"{reference}.{number}".casefold() in open_pins for number in pin_numbers):
             continue
         pin_nets = tuple(
             assignments.get(f"{reference}.{number}".casefold(), ()) for number in pin_numbers

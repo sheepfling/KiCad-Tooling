@@ -50,6 +50,23 @@ def test_fitted_exact_two_pin_capacitor_clears_candidate_and_dnp_does_not() -> N
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("pin", ("C1.1", "C1.2"))
+def test_open_capacitor_pin_cannot_clear_vbus_review(pin: str) -> None:
+    observed = usb_c_vbus_netlist(capacitor=True)
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert RULE_ID not in {item.rule_id for item in usb_c_vbus_report(observed).findings}
+    assert RULE_ID in {item.rule_id for item in usb_c_vbus_report(contradictory).findings}
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("pin", ("J1.1", "J1.2", "J1.3", "J1.4"))
+def test_open_port_role_cannot_establish_vbus_gap(pin: str) -> None:
+    observed = usb_c_vbus_netlist()
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert RULE_ID not in {item.rule_id for item in usb_c_vbus_report(contradictory).findings}
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_capacitor_on_another_return_or_ambiguous_pin_assignment_does_not_satisfy() -> None:
     split_return = usb_c_vbus_report(
         usb_c_vbus_netlist(capacitor=True, capacitor_return_net="ISOLATED_RETURN")
