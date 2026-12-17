@@ -38,7 +38,7 @@ def upstream_fuse_bypass_check(
         paths = "; ".join(" → ".join(path) for path in unknown)
         return ElectricalCheck(
             id=check_id,
-            status="NOT_APPLICABLE",
+            status="NOT_RUN",
             detail=f"Possible upstream bypass with unknown resistance: {paths}. Basis: {rating.bypass.basis}.",
         )
     return ElectricalCheck(

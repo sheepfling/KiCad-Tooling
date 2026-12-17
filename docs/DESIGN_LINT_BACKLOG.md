@@ -30748,4 +30748,10 @@ and startup pulse bounds with valid and fault controls on both KiCad versions.
 
 Identify bounded fitted resistor chains with unknown values. If no known
 bypass is found and an unknown chain could meet the bound, report the screen
-as not applicable. Synthetic controls and CLI/MCP parity cover the distinction.
+as not run. Synthetic controls and CLI/MCP parity cover the distinction.
+
+## LINT-741 — Block incomplete fuse bypass evidence
+
+Use NOT_RUN for an unknown resistor on a possible bypass chain so required
+electrical analysis and evidence verification cannot pass it. Preserve
+NOT_APPLICABLE for checks whose prerequisite identity does not match.

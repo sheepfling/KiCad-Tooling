@@ -44,10 +44,12 @@ def test_unknown_bypass_matches_cli_and_mcp(parity):
         observed = unknown_resistor(bypass_netlist(), "R1")
         rating = fuse_rating().model_copy(update={"bypass": bypass_screen(2)})
         parity.install_netlist_contract(observed, {"component_power_ratings": fuse_spec(rating)})
-        report, _, _ = await parity.analyze_electrical("fuse-bypass-unknown")
+        report, _, code = await parity.analyze_electrical("fuse-bypass-unknown")
+        assert code == 1
+        assert report.status == "FAIL"
         assert (
             next(c for c in report.checks if c.id.endswith("/fuse-resistive-bypass")).status
-            == "NOT_APPLICABLE"
+            == "NOT_RUN"
         )
 
     asyncio.run(run())

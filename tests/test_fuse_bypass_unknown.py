@@ -16,7 +16,7 @@ def test_unknown_on_possible_chain_is_inconclusive():
     observed = unknown_resistor(bypass_netlist(), "R1")
     assert bypass_result(observed, 1).status == "PASS"
     check = bypass_result(observed, 2)
-    assert check.status == "NOT_APPLICABLE"
+    assert check.status == "NOT_RUN"
     assert "R1 → R2" in check.detail
     assert (
         bypass_result(observed.model_copy(update={"dnp_components": ("R2",)}), 2).status == "PASS"

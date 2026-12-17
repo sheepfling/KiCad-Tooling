@@ -10693,4 +10693,5 @@ resistor screen also checks the mapped upstream fuse. The upstream path
 must match before that comparison is made.
 
 A possible bounded bypass chain containing an unparseable resistor value
-makes the screen not applicable unless a known bypass already fails it.
+leaves the screen not run unless a known bypass already fails it.
+A required electrical analysis cannot pass with a not-run check.
