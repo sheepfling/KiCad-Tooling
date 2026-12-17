@@ -47,3 +47,13 @@ def test_upstream_bypass_and_fitted_control():
 def test_upstream_bypass_requires_mapped_path():
     observed = upstream_bypass_netlist().model_copy(update={"dnp_components": ("F2",)})
     assert upstream_result(observed).status == "NOT_APPLICABLE"
+
+
+def test_incomplete_upstream_bridge_cannot_pass():
+    observed = upstream_bypass_netlist().model_copy(
+        update={"nets": {"SOURCE": ("F2.1", "R1.1"), "VIN": ("F2.2", "F1.1"), "FUSED": ("F1.2",)}}
+    )
+    check = upstream_result(observed)
+    assert check.status == "NOT_RUN"
+    assert "R1" in check.detail
+    assert upstream_result(observed.model_copy(update={"dnp_components": ("R1",)})).status == "PASS"

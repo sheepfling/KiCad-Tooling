@@ -6,6 +6,7 @@ from .fuse_bypass import resistive_fuse_bypass_description
 from .fuse_bypass_coverage import unknown_resistive_bypass_paths
 from .fuse_selectivity import fuse_selectivity_checks
 from .netlist_contract_models import NetlistContract
+from .resistor_chain_coverage import incomplete_resistor_bridges
 
 
 def upstream_fuse_bypass_check(
@@ -34,6 +35,20 @@ def upstream_fuse_bypass_check(
         rating.bypass.maximum_parts,
         rating.bypass.maximum_resistance_ohm,
     )
+    incomplete = incomplete_resistor_bridges(
+        observed,
+        rating.selectivity.upstream_nets,
+        rating.bypass.maximum_parts,
+        rating.bypass.maximum_resistance_ohm,
+        frozenset({rating.selectivity.upstream_reference}),
+    )
+    if not description and incomplete:
+        return ElectricalCheck(
+            id=check_id,
+            status="NOT_RUN",
+            detail=f"Incomplete native upstream bypass evidence: {', '.join(incomplete)}. "
+            f"Basis: {rating.bypass.basis}.",
+        )
     if not description and unknown:
         paths = "; ".join(" → ".join(path) for path in unknown)
         return ElectricalCheck(

@@ -30952,3 +30952,8 @@ reference recorded.
 
 When the optional resistive bypass screen is enabled, flag partial or ambiguous
 native resistor evidence along a bounded mapped span for review.
+
+## LINT-775 — Preserve incomplete upstream-fuse bridge evidence
+
+Apply the same bounded native resistor evidence screen to the mapped upstream
+fuse. An incomplete route remains unverified and identifies the affected part.
