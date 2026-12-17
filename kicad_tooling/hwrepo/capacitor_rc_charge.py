@@ -6,6 +6,7 @@ from math import isfinite
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import exact_measure
+from .rc_log_precision import rc_log_precision
 
 
 def rc_charge_checks(
@@ -42,9 +43,7 @@ def rc_charge_checks(
         )
         # Preserve a small target step relative to a large source voltage when
         # forming the logarithm. Float inputs can span hundreds of decades.
-        voltages = (source, initial, target)
-        exponents = [value.adjusted() for value in voltages if value]
-        context.prec = 60 + max(exponents) - min(exponents)
+        context.prec = rc_log_precision(source, initial, target)
         duration = resistance * cap * ((source - initial) / (source - target)).ln()
         time_pass = duration <= Decimal(str(envelope.allowable_charge_time_s))
     checks: list[ElectricalCheck] = []

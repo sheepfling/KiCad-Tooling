@@ -31905,3 +31905,10 @@ The RC charge logarithm now uses decimal precision scaled to the voltage
 magnitude span. Small positive target steps against large source voltages
 cannot round to zero duration merely while forming the logarithm. A synthetic
 boundary checks the resulting charge-time decision.
+
+### LINT-896 — Share RC logarithm precision across charge and discharge
+
+Both RC time calculations scale decimal precision to the voltage magnitude
+span before evaluating the logarithm. The shared helper preserves small
+positive steps against large voltages and remains independent of the caller's
+decimal context.
