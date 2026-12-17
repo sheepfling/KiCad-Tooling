@@ -164,12 +164,21 @@ def source_bound_drc_evidence(
     categories: tuple[str, ...] = ("violations", "unconnected_items")
     if config.kind is ProjectKind.PCB:
         categories += ("schematic_parity",)
+    finding_count = 0
     for category in categories:
-        if not isinstance(payload.get(category), list):
+        rows = payload.get(category)
+        if not isinstance(rows, list):
             raise ValueError(f"Native DRC report does not include the {category} inventory")  # noqa: TRY004
-    finding_count = sum(
-        len(items) for category in categories if isinstance(items := payload.get(category), list)
-    )
+        for row in rows:
+            if (
+                not isinstance(row, dict)
+                or not isinstance(rule := row.get("type"), str)
+                or not rule.strip()
+                or not isinstance(severity := row.get("severity"), str)
+                or severity not in {"error", "warning", "exclusion"}
+            ):
+                raise ValueError(f"Native DRC report has malformed {category} findings")
+        finding_count += len(rows)
     if check.findings != finding_count:
         raise ValueError("Native DRC summary finding count differs from the report")
     expected_status = "FAIL" if finding_count or drc_command.returncode else "PASS"

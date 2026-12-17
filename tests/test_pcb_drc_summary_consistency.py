@@ -38,7 +38,7 @@ def test_failed_drc_with_matching_findings_remains_usable(tmp_path: Path) -> Non
 
     report_path = native / "drc.json"
     report = json.loads(report_path.read_text(encoding="utf-8"))
-    report["unconnected_items"] = [{"type": "unconnected_items"}]
+    report["unconnected_items"] = [{"type": "unconnected_items", "severity": "error"}]
     report_path.write_text(json.dumps(report), encoding="utf-8")
     command_path = native / "drc.command.json"
     command = read_model(command_path, CommandEvidence)
@@ -65,3 +65,27 @@ def test_failed_drc_with_matching_findings_remains_usable(tmp_path: Path) -> Non
     assert source_bound_drc_evidence(tmp_path, config, hashes, native).native_drc_sha256 == digest(
         report_path
     )
+
+
+@pytest.mark.parametrize(
+    "row",
+    [None, {}, {"type": "", "severity": "error"}, {"type": "clearance", "severity": []}],
+)
+def test_malformed_finding_cannot_establish_coverage(tmp_path: Path, row: object) -> None:
+    config, hashes, native, *_ = source_bound_fixture(tmp_path)
+    report_path = native / "drc.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report["violations"] = [row]
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    summary_path = native / "summary.json"
+    summary = read_model(summary_path, ValidationSummary)
+    write_model(
+        summary_path,
+        summary.model_copy(
+            update={
+                "artifacts_sha256": {**summary.artifacts_sha256, "drc.json": digest(report_path)}
+            }
+        ),
+    )
+    with pytest.raises(ValueError, match="malformed violations findings"):
+        source_bound_drc_evidence(tmp_path, config, hashes, native)

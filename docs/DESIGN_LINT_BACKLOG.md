@@ -31878,3 +31878,9 @@ reject missing or contradictory summary fields.
 Bound DRC receipts must include violation exit codes and unambiguous format
 and output arguments. Conflicting severity selectors cannot establish
 all-severity coverage. Synthetic receipt mutations exercise these boundaries.
+
+### LINT-892 — Validate native DRC finding records
+
+A bound DRC report must contain well-formed finding types and recognized
+severities in each required inventory. Malformed rows cannot support a
+coverage decision even when the summary count matches.
