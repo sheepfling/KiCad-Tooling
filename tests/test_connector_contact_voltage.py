@@ -58,3 +58,17 @@ def test_voltage_limit_rejects_invalid_rating_and_reference() -> None:
     )
     with pytest.raises(ValidationError, match="distinct"):
         requirement(contacts=(item,))
+    with pytest.raises(ValidationError, match="distinct net"):
+        contact().model_validate(
+            {
+                **contact().model_dump(),
+                "voltage_limit": {**_limit().model_dump(), "expected_reference_net": "VBUS"},
+            }
+        )
+
+
+@pytest.mark.parametrize("fault", ("wrong-part-id", "wrong-function", "dnp"))
+def test_voltage_cannot_pass_without_contact_identity(fault: str) -> None:
+    item = contact().model_copy(update={"voltage_limit": _limit()})
+    checks = connector_contact_rating_checks(requirement(contacts=(item,)), netlist(fault=fault))
+    assert next(check for check in checks if check.id.endswith("/voltage")).status == "FAIL"

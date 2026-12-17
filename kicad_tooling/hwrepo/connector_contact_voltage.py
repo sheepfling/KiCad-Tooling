@@ -1,6 +1,5 @@
 """Reviewed voltage limits for individual connector contacts."""
 
-from fractions import Fraction
 from typing import Annotated
 
 from pydantic import Field, model_validator
@@ -13,6 +12,7 @@ from .model_primitives import (
     NonNegativeMeasure,
     StrictModel,
 )
+from .rating_utilization import rating_utilization, utilization_text
 
 
 class ConnectorContactVoltageLimit(StrictModel):
@@ -45,17 +45,21 @@ def connector_contact_voltage_check(
             status="FAIL",
             detail=f"{pin} voltage limit lacks matching native contact evidence.",
         )
-    expected = Fraction(str(limit.maximum_expected_voltage_v))
-    allowed = Fraction(str(limit.allowable_voltage_v)) * Fraction(
-        str(limit.maximum_utilization_fraction)
+    utilization, passed = rating_utilization(
+        limit.maximum_expected_voltage_v,
+        limit.allowable_voltage_v,
+        limit.maximum_utilization_fraction,
     )
     return ElectricalCheck(
         id=check_id,
-        status="PASS" if expected <= allowed else "FAIL",
+        status="PASS" if passed else "FAIL",
         detail=(
             f"{pin} maximum reviewed voltage {limit.maximum_expected_voltage_v:g} V "
-            f"against {limit.allowable_voltage_v:g} V × {limit.maximum_utilization_fraction:g}; "
+            f"uses {utilization_text(utilization)} of {limit.allowable_voltage_v:g} V; "
+            f"limit {limit.maximum_utilization_fraction:g}; "
             f"rated {limit.rated_voltage_v:g} V ({limit.rating_basis}); "
             f"conditions: {limit.conditions}; load basis: {limit.load_basis}."
         ),
+        observed=utilization,
+        unit="fraction",
     )
