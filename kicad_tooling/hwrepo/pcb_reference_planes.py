@@ -285,7 +285,7 @@ def pcb_reference_plane_entries(
                                 track_uuid=track.uuid,
                                 signal_layer=track.layer,
                                 reference_layer=reference_layer,
-                                segment_length_nm=max(length_nm, 1),
+                                segment_length_nm=None,
                                 connected_track_uuids=tuple(
                                     sorted(
                                         {*track.start_tracks, *track.end_tracks},
@@ -312,7 +312,7 @@ def pcb_reference_plane_entries(
                                 track_uuid=track.uuid,
                                 signal_layer=track.layer,
                                 reference_layer=reference_layer,
-                                segment_length_nm=max(length_nm, 1),
+                                segment_length_nm=length_nm,
                                 connected_track_uuids=tuple(
                                     sorted(
                                         {*track.start_tracks, *track.end_tracks},

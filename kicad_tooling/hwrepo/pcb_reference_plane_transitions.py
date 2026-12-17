@@ -94,6 +94,8 @@ def _aggregate_coverage_nm(
 ) -> dict[str, tuple[str, Fraction]]:
     coverage: dict[str, tuple[str, Fraction]] = {}
     for track in tracks:
+        if track.segment_length_nm is None:
+            continue
         for item in track.net_coverages:
             key = item.net.casefold()
             previous_name, previous_length = coverage.get(key, (item.net, Fraction()))

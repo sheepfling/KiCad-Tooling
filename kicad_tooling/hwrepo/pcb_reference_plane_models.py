@@ -137,7 +137,7 @@ class PcbReferencePlaneTransitionTrack(StrictModel):
     track_uuid: NativePcbUuid
     signal_layer: NonEmptyText
     reference_layer: NonEmptyText
-    segment_length_nm: PositiveCount
+    segment_length_nm: PositiveCount | None
     connected_track_uuids: tuple[NativePcbUuid, ...] = ()
     net_coverages: tuple[PcbReferencePlaneNetCoverage, ...] = ()
     issue: NonEmptyText | None = None
@@ -156,6 +156,8 @@ class PcbReferencePlaneTransitionTrack(StrictModel):
             raise ValueError(
                 "Unsupported reference-plane transition geometry cannot carry coverage"
             )
+        if self.segment_length_nm is None and self.issue is None:
+            raise ValueError("Reference-plane transition coverage needs a measured segment length")
         return self
 
 

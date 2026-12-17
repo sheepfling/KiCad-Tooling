@@ -222,6 +222,9 @@ def test_unsupported_arc_surfaces_transition_coverage_review() -> None:
 
     finding = next(item for item in result.findings if item.rule_id == RULE)
     assert "unsupported arc" in finding.evidence["transition_coverage_issues"][0]
+    transition = result.pcb_reference_plane.entries[0].transition_tracks[0]
+    assert transition.segment_length_nm is None
+    assert not transition.net_coverages
 
 
 def test_zero_length_segment_cannot_contribute_transition_coverage() -> None:
