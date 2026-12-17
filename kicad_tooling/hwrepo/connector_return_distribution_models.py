@@ -107,6 +107,46 @@ class ConnectorReturnDistributionEntry(StrictModel):
     basis: NonEmptyText
     issues: tuple[NonEmptyText, ...] = ()
 
+    @model_validator(mode="after")
+    def consistent_pin_inventory(self) -> ConnectorReturnDistributionEntry:
+        if self.signal_pin_count != len(self.signal_pin_map) or self.return_pin_count != len(
+            self.return_pin_map
+        ):
+            raise ValueError("Return-distribution counts must match the retained pin maps")
+        maps = (
+            self.signal_pin_map,
+            self.return_pin_map,
+            self.supply_pin_map,
+            self.shield_pin_map,
+            self.other_pin_map,
+            self.unclassified_pin_map,
+        )
+        numbers = [number.casefold() for mapping in maps for number in mapping]
+        pins = [pin.casefold() for mapping in maps for pin in mapping.values()]
+        if len(set(numbers)) != len(numbers) or len(set(pins)) != len(pins):
+            raise ValueError("Return-distribution role maps must be disjoint")
+        if self.connector_reference is not None and any(
+            pin.rpartition(".")[0].casefold() != self.connector_reference.casefold() for pin in pins
+        ):
+            raise ValueError("Return-distribution pins must belong to the connector")
+        returns = {pin.casefold() for pin in self.return_pin_map.values()}
+        connected = {pin.casefold() for pin in self.connected_return_pins}
+        matching = {pin.casefold() for pin in self.matching_return_pins}
+        members = [
+            pin.casefold() for group in self.return_net_memberships.values() for pin in group
+        ]
+        if (
+            len(connected) != len(self.connected_return_pins)
+            or len(matching) != len(self.matching_return_pins)
+            or not matching <= connected <= returns
+            or len(set(members)) != len(members)
+            or not set(members) <= connected
+            or self.require_common_return_net
+            and set(members) != connected
+        ):
+            raise ValueError("Return-distribution memberships must match connected return pins")
+        return self
+
     @field_validator("return_net_memberships")
     @classmethod
     def freeze_net_memberships(

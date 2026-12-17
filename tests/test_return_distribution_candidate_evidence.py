@@ -37,7 +37,7 @@ def _entry(
         shield_pin_map={"5": "J1.5"},
         other_pin_map={"6": "J1.6"},
         unclassified_pin_map={"7": "J1.7"},
-        signal_pin_count=2,
+        signal_pin_count=2 if signal_pin_map is None else len(signal_pin_map),
         return_pin_count=1,
         required_return_pin_count=2,
         signal_to_return_ratio=2.0,
@@ -98,7 +98,12 @@ def test_projection_preserves_existing_evidence_and_retains_source_report() -> N
 def test_unbound_connector_and_undefined_ratio_keep_the_existing_projection() -> None:
     entry = _entry(status="INCOMPLETE", signal_pin_map={})
     entry = entry.model_copy(
-        update={"connector_reference": None, "return_pin_count": 0, "signal_to_return_ratio": None}
+        update={
+            "connector_reference": None,
+            "return_pin_count": 0,
+            "return_pin_map": {},
+            "signal_to_return_ratio": None,
+        }
     )
     coverage = ConnectorReturnDistributionCoverageReport(
         status="INCOMPLETE",

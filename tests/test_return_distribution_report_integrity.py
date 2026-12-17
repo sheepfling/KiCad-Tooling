@@ -1,10 +1,14 @@
 """Validate return-distribution findings against their retained coverage."""
 
 import json
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
 
+from kicad_tooling.hwrepo.connector_return_distribution_models import (
+    ConnectorReturnDistributionEntry,
+)
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from tests.design_lint_fixtures.connector_return_distribution import distribution_map
@@ -16,6 +20,38 @@ pytestmark = [
     pytest.mark.return_path_lint,
     pytest.mark.design_lint_rule(rule_id="connector.return_distribution"),
 ]
+
+
+def test_return_distribution_entry_rejects_inconsistent_inventory() -> None:
+    mapping = distribution_map(minimum_signal_pin_count=1, maximum_signal_to_return_ratio=1)
+    mapping = mapping.model_copy(
+        update={
+            "requirements": (
+                mapping.requirements[0].model_copy(
+                    update={
+                        "minimum_connected_return_pins": 1,
+                        "require_common_return_net": True,
+                    }
+                ),
+            )
+        }
+    )
+    report = lint_report(
+        ("signal", "return"),
+        policy=DesignLintPolicy(connector_return_distribution_map=mapping),
+    )
+    (entry,) = report.connector_return_distribution.entries
+    data = entry.model_dump()
+    assert ConnectorReturnDistributionEntry.model_validate(data) == entry
+    cases: tuple[tuple[dict[str, Any], str], ...] = (
+        ({"signal_pin_count": 9}, "counts"),
+        ({"return_pin_map": data["signal_pin_map"]}, "counts|disjoint"),
+        ({"connected_return_pins": ("J9.1",)}, "memberships"),
+        ({"return_net_memberships": {}}, "memberships"),
+    )
+    for changes, reason in cases:
+        with pytest.raises(ValidationError, match=reason):
+            ConnectorReturnDistributionEntry.model_validate({**data, **changes})
 
 
 @pytest.mark.parametrize("fault", (False, True), ids=("control", "fault"))
