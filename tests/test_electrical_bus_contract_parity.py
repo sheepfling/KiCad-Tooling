@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import xml.etree.ElementTree as ET
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -77,6 +78,28 @@ def _faulty_bus_netlist(source: str) -> str:
     spi_cs1.remove(moved[0])
     wrong_cs = ET.SubElement(nets, "net", {"name": "WRONG_CS"})
     wrong_cs.append(moved[0])
+    # Add a second synthetic split terminator without changing the mapped legs.
+    component_list = root.find("components")
+    if component_list is None:
+        raise ValueError("Synthetic multi-bus fixture has no components")
+    for original, added in (("R4", "R90"), ("R5", "R91")):
+        clone = deepcopy(components[original])
+        clone.set("ref", added)
+        value = clone.find("value")
+        if value is None:
+            raise ValueError("Synthetic split leg has no value")
+        value.text = "60R"
+        component_list.append(clone)
+    for name, refs in (
+        ("CAN_H", ("R90",)),
+        ("CAN_L", ("R91",)),
+        ("CAN_EXTRA_MID", ("R90", "R91")),
+    ):
+        net = next((item for item in nets.findall("net") if item.get("name") == name), None)
+        if net is None:
+            net = ET.SubElement(nets, "net", {"name": name})
+        for index, ref in enumerate(refs):
+            ET.SubElement(net, "node", {"ref": ref, "pin": "1" if name != "CAN_EXTRA_MID" else "2"})
     return ET.tostring(root, encoding="unicode")
 
 
@@ -183,6 +206,7 @@ async def _run_bus_requirements_match_cli_and_mcp_analysis(parity: ElectricalPar
     assert (
         checks["i2c-pullup/control/sda/electrical-window/maximum-rise-resistance"].status == "PASS"
     )
+    assert checks["can-termination/fieldbus/unlisted-split"].status == "PASS"
     assert checks["can-termination/fieldbus/local"].status == "PASS"
     assert checks["can-termination/fieldbus/local/midpoint-capacitor"].status == "PASS"
     assert checks["usb-c/host-port/connector-pins"].status == "PASS"
@@ -230,6 +254,8 @@ async def _run_bus_requirements_match_cli_and_mcp_analysis(parity: ElectricalPar
     fault_checks = {item.id: item for item in cli_fault.checks}
     assert fault_checks["i2c-pullup/control/sda"].status == "FAIL"
     assert fault_checks["i2c-pullup/control/sda"].observed == 500
+    assert fault_checks["can-termination/fieldbus/unlisted-split"].status == "FAIL"
+    assert "R90/R91" in fault_checks["can-termination/fieldbus/unlisted-split"].detail
     assert fault_checks["can-termination/fieldbus/local"].status == "FAIL"
     assert fault_checks["can-termination/fieldbus/local/midpoint-capacitor"].status == "FAIL"
     assert fault_checks["usb-c/host-port/cc1-attachment"].status == "FAIL"
