@@ -32010,3 +32010,10 @@ remains identical under caller rounding and inexact traps.
 The mapped IC decoupling total uses the shared fixed decimal context.
 Synthetic regression verifies that caller rounding and traps cannot change
 or interrupt the retained-capacitance comparison.
+
+### LINT-913 — Screen parallel power-path bridges
+
+An opt-in direct-only mode compares the equivalent resistance of fitted
+resistor bridges across each mapped contiguous span. Unknown or incomplete
+branches prompt review. Synthetic controls and project gates cover the
+threshold crossing. Multi-part parallel networks remain outside scope.

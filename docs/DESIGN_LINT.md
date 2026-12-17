@@ -9857,6 +9857,9 @@ Custom symbols are outside this check. Set
 `low_resistance_bypass_max_parts` to 2 or 3 to also review simple resistor
 chains with total resistance at most 1 ohm. The default is one part. Set
 `low_resistance_bypass_max_ohms` to a stricter limit between 0 and 1 ohm.
+With direct-only review enabled, `low_resistance_bypass_parallel_direct=true`
+compares the equivalent resistance of fitted direct bridges. Unknown or
+incomplete branches prompt review.
 A fitted resistor chain with an unparseable value prompts review when its
 known resistance remains within the bound. Its actual resistance is unknown.
 Chains may use intermediate nets; paths through mapped components are excluded. A named
