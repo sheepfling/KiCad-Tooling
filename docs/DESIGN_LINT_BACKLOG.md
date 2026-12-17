@@ -30923,3 +30923,9 @@ provided, and reject incomplete allowance evidence.
 
 Exercise reordered bands against both loss and total-current results.
 Reject reversed, zero and nonfinite frequency boundaries in synthetic tests.
+
+## LINT-770 — Screen mapped charge-resistor bypasses
+
+Optionally screen bounded fitted resistor chains across a verified charge
+resistor. Known bridges fail and unknown resistance remains unverified.
+Prevent ideal charging calculations from passing when the screen is incomplete.

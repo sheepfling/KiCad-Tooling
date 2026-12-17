@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from .capacitor_charge_bypass import charge_bypass_check
 from .capacitor_discharge_path import discharge_path_check
 from .capacitor_discharge_stress import discharge_stress_checks
 from .capacitor_discharge_time import discharge_time_check
@@ -224,18 +225,32 @@ def component_voltage_rating_checks(
         charge_path = rc_charge_path_check(requirement, observed, base)
         if charge_path is not None:
             checks.append(charge_path)
+        charge_bypass = charge_bypass_check(
+            requirement,
+            observed,
+            base,
+            identity_ok and pins_ok and charge_path is not None and charge_path.status == "PASS",
+        )
+        if charge_bypass is not None:
+            checks.append(charge_bypass)
+        charge_evidence_ok = (
+            identity_ok
+            and pins_ok
+            and (charge_path is None or charge_path.status == "PASS")
+            and (charge_bypass is None or charge_bypass.status == "PASS")
+        )
         checks.extend(
             rc_charge_checks(
                 requirement,
                 base,
-                identity_ok and pins_ok and (charge_path is None or charge_path.status == "PASS"),
+                charge_evidence_ok,
             )
         )
         checks.extend(
             rc_charge_stress_checks(
                 requirement,
                 base,
-                identity_ok and pins_ok and (charge_path is None or charge_path.status == "PASS"),
+                charge_evidence_ok,
             )
         )
         path = discharge_path_check(requirement, observed, base)

@@ -8862,6 +8862,14 @@ source voltage. Pulse shape and thermal derating require separate review.
 An optional minimum repetition period and average-power allowance compare
 full-charge energy per period with the reviewed average limit. Both values
 require supporting bases.
+An optional `rc_charge.bypass` screen requires a mapped charge resistor,
+`maximum_parts` (1–3), `maximum_resistance_ohm`, and a reviewed `basis`.
+It searches fitted native Device:R chains across the resistor's two nets,
+excluding the mapped resistor and capacitor. A bounded known bridge fails;
+an unknown-value bridge makes the screen not run. Either prevents the
+ideal charge calculations from passing. This bounded screen does not cover
+other component types or establish physical continuity.
+
 The optional `discharge_time` compares the ideal passive RC duration
 Cmax Rmax ln(Vinitial / Vtarget) with an authored maximum time. Both voltage
 thresholds must be positive and descending. Provide the effective capacitance,

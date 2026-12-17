@@ -2,6 +2,7 @@
 
 from pydantic import model_validator
 
+from .capacitor_charge_bypass_models import CapacitorChargeBypass
 from .capacitor_rc_charge_path_models import CapacitorChargeResistor
 from .capacitor_rc_charge_stress_models import CapacitorChargeStress
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
@@ -28,6 +29,7 @@ class CapacitorRcCharge(StrictModel):
     time_basis: NonEmptyText
     resistor: CapacitorChargeResistor | None = None
     stress: CapacitorChargeStress | None = None
+    bypass: CapacitorChargeBypass | None = None
     source_endpoint: PowerPathEndpointRequirement | None = None
 
     @model_validator(mode="after")
@@ -41,6 +43,8 @@ class CapacitorRcCharge(StrictModel):
                 raise ValueError("Charge source endpoint must differ from the resistor")
         if self.stress is not None and self.resistor is None:
             raise ValueError("Charge stress requires a mapped resistor")
+        if self.bypass is not None and self.resistor is None:
+            raise ValueError("Charge bypass screening requires a mapped resistor")
         if self.minimum_source_voltage_v > self.maximum_source_voltage_v:
             raise ValueError("Charge source bounds must be ordered")
         if self.minimum_series_resistance_ohm > self.maximum_series_resistance_ohm:
