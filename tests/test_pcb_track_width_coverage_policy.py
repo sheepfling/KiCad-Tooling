@@ -7,6 +7,7 @@ from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintRuleOverride
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.pcb_track_width_coverage_policy import normalize_track_width_coverage
+from kicad_tooling.hwrepo.pcb_track_width_models import PcbTrackWidthCoverageReport
 from tests.test_pcb_track_width import coach, coverage, mapping, requirement, snapshot, track
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
@@ -72,6 +73,17 @@ def test_width_report_from_different_netlist_is_blocked() -> None:
     )
     assert result.status == "BLOCKED"
     assert "native netlist" in (result.issue or "")
+
+
+def test_scanned_report_requires_consistent_nonempty_entries() -> None:
+    report = coverage(mapping(requirement()), snapshot(track("001", "VDD", 250_000)))
+    for changes in (
+        {"entries": ()},
+        {"entries": report.entries * 2},
+        {"status": "INCOMPLETE"},
+    ):
+        with pytest.raises(ValidationError):
+            PcbTrackWidthCoverageReport.model_validate({**report.model_dump(), **changes})
 
 
 def test_layer_scope_and_missing_layer_remain_distinct() -> None:

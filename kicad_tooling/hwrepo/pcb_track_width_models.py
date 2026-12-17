@@ -212,6 +212,14 @@ class PcbTrackWidthCoverageReport(StrictModel):
 
     @model_validator(mode="after")
     def source_bound_when_scanned(self) -> PcbTrackWidthCoverageReport:
+        if self.status in {"COMPLETE", "INCOMPLETE"}:
+            if not self.entries:
+                raise ValueError("Scanned PCB track-width coverage requires entries")
+            if len({entry.id.casefold() for entry in self.entries}) != len(self.entries):
+                raise ValueError("PCB track-width coverage repeats a requirement ID")
+            complete = all(entry.status == "COMPLETE" for entry in self.entries)
+            if (self.status == "COMPLETE") != complete:
+                raise ValueError("PCB track-width coverage status must match its entries")
         if self.status in {"COMPLETE", "INCOMPLETE"} and any(
             item is None
             for item in (
