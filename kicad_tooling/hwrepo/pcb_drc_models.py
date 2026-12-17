@@ -258,6 +258,7 @@ class PcbDrcConstraintCoverage(StrictModel):
     observed_min_nm: PositiveCount | None = None
     observed_max_nm: PositiveCount | None = None
     rule_names: tuple[NonEmptyText, ...] = ()
+    observed_severity: Literal["error", "warning", "ignore", "exclusion"] | None = None
     issue: NonEmptyText | None = None
 
     @model_validator(mode="after")

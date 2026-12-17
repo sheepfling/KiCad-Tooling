@@ -58,6 +58,20 @@ def _compare_constraint(
     native: tuple[NativeRuleConstraint, ...],
     ignored_checks: frozenset[str],
 ) -> PcbDrcConstraintCoverage:
+    result = _compare_constraint_bounds(condition, name, bounds, native, ignored_checks)
+    matches = tuple(item for item in native if item.condition == condition and item.name == name)
+    if len(matches) == 1 and matches[0].severity in {"error", "warning", "ignore", "exclusion"}:
+        return result.model_copy(update={"observed_severity": matches[0].severity})
+    return result
+
+
+def _compare_constraint_bounds(
+    condition: str,
+    name: PcbDrcConstraintName,
+    bounds: PcbDrcMinMaxRequirement | PcbDrcMaximumRequirement,
+    native: tuple[NativeRuleConstraint, ...],
+    ignored_checks: frozenset[str],
+) -> PcbDrcConstraintCoverage:
     expected_minimum, expected_maximum = _expected(name, bounds)
     if any(item.name == "unresolved_text_variable" for item in native):
         return PcbDrcConstraintCoverage(

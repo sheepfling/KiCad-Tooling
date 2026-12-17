@@ -52,7 +52,8 @@ def pcb_drc_rule_coverage_report_lines(report: DesignLintReport) -> list[str]:
             rules = ", ".join(item.rule_names) or "none"
             lines.append(
                 f"    {item.constraint}: {item.status}; expected {expected}; "
-                f"observed {observed}; rules {rules}"
+                f"observed {observed}; rules {rules}; "
+                f"explicit severity {item.observed_severity or 'unavailable or implicit'}"
             )
             if item.issue is not None:
                 lines.append(f"      Issue: {item.issue}")
@@ -117,7 +118,8 @@ def pcb_drc_rule_coverage_report_lines(report: DesignLintReport) -> list[str]:
             rules = ", ".join(item.rule_names) or "none"
             lines.append(
                 f"    {item.constraint}: {item.status}; expected {expected}; "
-                f"observed {observed}; rules {rules}"
+                f"observed {observed}; rules {rules}; "
+                f"explicit severity {item.observed_severity or 'unavailable or implicit'}"
             )
             if item.issue is not None:
                 lines.append(f"      Issue: {item.issue}")

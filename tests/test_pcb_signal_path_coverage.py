@@ -121,6 +121,7 @@ def test_custom_rule_ignore_severity_is_not_credited_for_a_path_or_bundle() -> N
     clock = next(entry for entry in entries if entry.id == "clock")
     assert clock.status == "INCOMPLETE"
     assert clock.constraints[0].status == "IGNORED"
+    assert clock.constraints[0].observed_severity == "ignore"
     assert "custom-rule severity is 'ignore'" in (clock.constraints[0].issue or "")
     assert all(entry.status == "COMPLETE" for entry in entries if entry.id != "clock")
 
@@ -137,6 +138,7 @@ def test_supported_nonignored_custom_rule_severities_preserve_coverage(
     clock = next(entry for entry in compare(rules=_clock_rule_last(rules)) if entry.id == "clock")
     assert clock.status == "COMPLETE"
     assert clock.constraints[0].status == "COVERED"
+    assert clock.constraints[0].observed_severity == severity
 
 
 def test_source_net_and_copper_faults_remain_incomplete() -> None:

@@ -65,3 +65,14 @@ def test_later_distinct_pair_selector_is_not_assumed_disjoint() -> None:
     assert entry.status == "INCOMPLETE"
     assert width.status == "UNSUPPORTED"
     assert "other-pair" in (width.issue or "")
+
+
+def test_pair_coverage_retains_explicit_rule_severity() -> None:
+    source = rules_text().replace(
+        '(rule "synthetic-dp-width"', '(rule "synthetic-dp-width" (severity warning)', 1
+    )
+    assert source != rules_text()
+    (entry,) = compare_native_rules(pair_map(), source, frozenset())
+    width = next(item for item in entry.constraints if item.constraint == "track_width")
+    assert width.status == "COVERED"
+    assert width.observed_severity == "warning"
