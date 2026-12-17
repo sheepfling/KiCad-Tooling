@@ -67,3 +67,9 @@ def test_inventory_lookup_distinguishes_missing_inventory_from_missing_pin() -> 
     assert netlist_pin_inventory_contains(observed, "U1.3") is False
     assert netlist_pin_inventory_contains(observed, "U1") is False
     assert netlist_pin_inventory_contains(observed, "J1.1") is None
+
+
+@pytest.mark.parametrize("inventory", (("1", "1"), ("A", "a")))
+def test_duplicate_native_inventory_is_unavailable(inventory: tuple[str, ...]) -> None:
+    observed = NetlistContract(components={}, nets={}, component_pin_numbers={"U1": inventory})
+    assert netlist_pin_inventory_contains(observed, f"U1.{inventory[0]}") is None
