@@ -41,6 +41,8 @@ def check_track_width_arc(snapshot: PcbConnectivitySnapshot) -> None:
             or len(entry.tracks) != 1
             or entry.tracks[0].geometry_kind != "arc"
             or entry.tracks[0].width_nm != 300_000
+            or entry.tracks[0].arc_mid_nm != (7_000_000, 8_000_000)
+            or not entry.tracks[0].arc_length_nm
             or entry.tracks[0].below_minimum != expected_below
         ):
             raise ValueError("Native arc-width fault/boundary controls changed")

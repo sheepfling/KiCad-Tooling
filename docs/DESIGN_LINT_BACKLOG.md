@@ -29228,6 +29228,12 @@ The signal divider native lane now includes a fitted tap capacitor fault.
 Repeated exports must retain its identity and mark the acquisition estimate
 incomplete on both supported KiCad versions.
 
+## LINT-595 — Retain native arc geometry in width findings
+
+Mapped track-width evidence now retains arc midpoint and length alongside
+endpoints. A source-bound native arc control checks the inclusive width
+boundary and a one-micrometer fault on both supported KiCad versions.
+
 ## LINT-594 — Guard acquisition estimates against unmodeled capacitors
 
 A recognized fitted two pin capacitor touching a mapped ADC tap makes the

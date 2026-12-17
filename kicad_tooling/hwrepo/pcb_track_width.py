@@ -50,6 +50,8 @@ def pcb_track_width_entries(
                     > requirement.maximum_width_um * 1000
                 ),
                 geometry_kind=item.geometry_kind,
+                arc_mid_nm=item.arc_mid_nm,
+                arc_length_nm=item.arc_length_nm,
                 below_minimum=item.width_nm - (requirement.maximum_width_loss_nm or 0)
                 < requirement.minimum_width_um * 1000,
             )

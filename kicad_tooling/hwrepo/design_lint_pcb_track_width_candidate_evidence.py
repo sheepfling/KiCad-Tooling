@@ -51,6 +51,13 @@ def project_pcb_track_width_evidence(
         + f"minimum {item.minimum_width_um} um; "
         f"start {item.start_nm[0]},{item.start_nm[1]} nm; "
         f"end {item.end_nm[0]},{item.end_nm[1]} nm"
+        + (f"; geometry {item.geometry_kind}" if item.geometry_kind else "")
+        + (
+            f"; midpoint {item.arc_mid_nm[0]},{item.arc_mid_nm[1]} nm; "
+            f"arc length {item.arc_length_nm} nm"
+            if item.arc_mid_nm is not None
+            else ""
+        )
         for item in entry.tracks
     )
     return CandidateEvidenceProjection(

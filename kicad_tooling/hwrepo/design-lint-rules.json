@@ -14045,6 +14045,7 @@
         "tests.test_pcb_track_width.test_below_minimum_width_is_exactly_measured",
         "tests.test_pcb_track_width.test_missing_track_inventory_remains_incomplete_review",
         "tests.test_pcb_track_width.test_board_wide_scope_measures_every_net_and_unassigned_track_deterministically",
+        "tests.test_pcb_track_width_arc_evidence.test_arc_finding_retains_midpoint_and_length",
         "tests.test_pcb_track_width_native_fixture_lane.test_native_track_width_controls_on_supported_kicad"
       ],
       "valid_control_fixtures": [

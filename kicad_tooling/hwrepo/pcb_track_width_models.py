@@ -120,6 +120,8 @@ class PcbTrackWidthMeasurement(StrictModel):
     maximum_width_gain_nm: NonNegativeCount = 0
     above_maximum: bool = False
     geometry_kind: Literal["segment", "arc"] | None = None
+    arc_mid_nm: tuple[int, int] | None = None
+    arc_length_nm: PositiveCount | None = None
 
     @property
     def finished_minimum_width_nm(self) -> int:
@@ -132,6 +134,10 @@ class PcbTrackWidthMeasurement(StrictModel):
 
     @model_validator(mode="after")
     def exact_threshold_result(self) -> PcbTrackWidthMeasurement:
+        if (self.arc_mid_nm is None) != (self.arc_length_nm is None):
+            raise ValueError("Track-width arc midpoint and length must be supplied together")
+        if self.geometry_kind != "arc" and self.arc_mid_nm is not None:
+            raise ValueError("Only arc track-width measurements may carry arc geometry")
         if self.below_minimum != (self.finished_minimum_width_nm < self.minimum_width_um * 1000):
             raise ValueError("PCB track-width result does not match the exact nanometer boundary")
         if self.above_maximum != (
