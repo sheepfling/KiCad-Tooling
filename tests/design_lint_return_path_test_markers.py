@@ -95,6 +95,7 @@ RETURN_PATH_LINT_TEST_MODULES = frozenset(
         "tests/test_pcb_return_path_native_fixture_lane.py",
         "tests/test_pcb_return_path_zones.py",
         "tests/test_pcb_return_paths.py",
+        "tests/test_pcb_return_path_bonds_isolation.py",
         "tests/test_pcb_signal_path_coverage.py",
         "tests/test_pcb_signal_path_evidence.py",
         "tests/test_pcb_signal_path_hosted_schedule.py",

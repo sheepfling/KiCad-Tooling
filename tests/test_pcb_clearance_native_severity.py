@@ -106,3 +106,66 @@ def test_native_clearance_global_severity_precedence(
     # Explicit custom-rule severity overrides global warning, while a globally
     # ignored diagnostic suppresses the check on both pinned versions.
     assert observed == {"error": {"error"}, "warning": {"error"}, "ignore": set()}
+
+
+@pytest.mark.parametrize(
+    ("fixture", "constraint", "diagnostic", "switch"),
+    [
+        pytest.param(
+            case[1],
+            case[2],
+            case[3],
+            case[4],
+            marks=[
+                pytest.mark.design_lint_rule(rule_id=case[0]),
+                pytest.mark.skipif(
+                    os.environ.get(case[4]) != "1", reason="Requires pinned native clearance lane"
+                ),
+            ],
+        )
+        for case in CASES
+    ],
+)
+@pytest.mark.parametrize(("version", "image"), tuple(PINNED_NATIVE_KICAD_IMAGES.items()))
+def test_native_clearance_large_minimum(
+    tmp_path: Path,
+    fixture: str,
+    constraint: str,
+    diagnostic: str,
+    switch: str,
+    version: str,
+    image: str,
+) -> None:
+    del switch
+    source = FIXTURES / fixture
+    for filename in ("board.kicad_pcb", "board.kicad_pro"):
+        shutil.copyfile(source / filename, tmp_path / filename)
+    (tmp_path / "board.kicad_dru").write_text(
+        f'(version 1) (rule "LARGE" (severity error) (constraint {constraint} (min 600mm)))'
+    )
+    report = tmp_path / "drc.json"
+    command = execute_kicad_cli(
+        image,
+        (
+            "kicad-cli",
+            "pcb",
+            "drc",
+            "--format",
+            "json",
+            "--severity-all",
+            "--exit-code-violations",
+            "--output",
+            str(report),
+            str(tmp_path / "board.kicad_pcb"),
+        ),
+        tmp_path,
+        home_directory="kicad-clearance-large",
+    )
+    assert command.error is None and command.returncode in {0, 5}
+    payload = json.loads(report.read_text())
+    assert payload["kicad_version"] == version
+    descriptions = tuple(
+        row["description"] for row in payload["violations"] if row["type"] == diagnostic
+    )
+    expected = "600.0000 mm" if constraint == "creepage" else "500.0000 mm"
+    assert descriptions and all(expected in description for description in descriptions)

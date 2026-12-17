@@ -16070,7 +16070,8 @@
       ],
       "metamorphic_fixtures": [
         "tests.test_pcb_physical_clearance_rule.test_unrelated_rule_order_preserves_physical_clearance",
-        "tests.test_pcb_physical_clearance_rule.test_duplicate_named_rule_with_different_constraint_is_ambiguous"
+        "tests.test_pcb_physical_clearance_rule.test_duplicate_named_rule_with_different_constraint_is_ambiguous",
+        "tests.test_pcb_clearance_native_severity.test_native_clearance_large_minimum"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_PCB_PHYSICAL_CLEARANCE_RULE_FIXTURES"
@@ -16112,7 +16113,8 @@
       ],
       "metamorphic_fixtures": [
         "tests.test_pcb_physical_hole_rule.test_unrelated_rule_order_preserves_physical_hole",
-        "tests.test_pcb_physical_hole_rule.test_duplicate_named_rule_with_different_constraint_is_ambiguous"
+        "tests.test_pcb_physical_hole_rule.test_duplicate_named_rule_with_different_constraint_is_ambiguous",
+        "tests.test_pcb_clearance_native_severity.test_native_clearance_large_minimum"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_PCB_PHYSICAL_HOLE_RULE_FIXTURES"

@@ -53,7 +53,7 @@ def physical_clearance_coverage_issue(
         item.name == "physical_clearance" and item.ordinal > rule.ordinal for item in constraints
     ):
         return "A later physical_clearance constraint may override the named rule."
-    limit_issue = native_clearance_limit_issue(minimum_nm)
+    limit_issue = native_clearance_limit_issue(max(minimum_nm, rule.minimum_nm))
     if limit_issue is not None:
         return limit_issue
     radius_rules = tuple(

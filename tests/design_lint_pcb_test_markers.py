@@ -71,6 +71,7 @@ PCB_LINT_TEST_MODULES = frozenset(
         "tests/test_ci_hosted_pcb_reference_planes.py",
         "tests/test_ci_hosted_pcb_return_paths.py",
         "tests/test_pcb_return_paths.py",
+        "tests/test_pcb_return_path_bonds_isolation.py",
         "tests/test_hosted_pcb_lane_boundaries.py",
         "tests/test_pcb_rf_antenna.py",
         "tests/test_pcb_rf_antenna_mcp_parity.py",

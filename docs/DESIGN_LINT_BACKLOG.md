@@ -32384,3 +32384,9 @@ clearance coverage predicates reject ignored diagnostics.
 The three native clearance coverage checks now reject multiple rules sharing
 the requested name, even when the second rule uses a different recognized
 constraint. Duplicate-name review remains a separate native source check.
+
+### LINT-980 — Respect the native physical-clearance clamp
+
+Both pinned KiCad versions clamp physical and physical-hole clearance to
+500 mm in the synthetic native fixture. Reject an authored minimum or observed
+rule bound above that audited limit. The creepage fixture retained 600 mm.

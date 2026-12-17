@@ -73,3 +73,10 @@ def test_duplicate_named_rule_with_different_constraint_is_ambiguous() -> None:
         "SYNTHETIC_PHYSICAL_CLEARANCE", 300_000, native_constraints(source), frozenset()
     )
     assert issue is not None and "Multiple native rules" in issue
+
+
+def test_native_clearance_limit_is_not_credited_above_clamp() -> None:
+    issue = physical_clearance_coverage_issue(
+        "SYNTHETIC_PHYSICAL_CLEARANCE", 600_000_000, native_constraints(rule("600mm")), frozenset()
+    )
+    assert issue is not None and "500 mm" in issue
