@@ -127,3 +127,46 @@ def test_decimal_boundary_does_not_extend_overload():
         if check.id.endswith("startup-duration")
     )
     assert duration.observed == 0.001
+
+
+def test_current_limits_use_decimal_sums():
+    rail = PowerRail(
+        id="rail",
+        basis="Synthetic rail",
+        voltage_v=5,
+        continuous_limit_a=0.3,
+        peak_limit_a=0.3,
+        peak_duration_limit_s=0.01,
+        loads=(
+            PowerLoad(id="a", basis="Synthetic load", steady_a=0.1, startup_a=0.1, startup_s=0),
+            PowerLoad(id="b", basis="Synthetic load", steady_a=0.2, startup_a=0.2, startup_s=0),
+        ),
+    )
+    checks = {check.id.rsplit("/", 1)[-1]: check for check in power_budget_checks(_analysis(rail))}
+    assert checks["steady-current"].status == "PASS"
+    assert checks["startup-current"].status == "PASS"
+    assert checks["steady-power"].observed == 1.5
+
+
+def test_current_above_decimal_limit_fails():
+    rail = PowerRail(
+        id="rail",
+        basis="Synthetic rail",
+        voltage_v=5,
+        continuous_limit_a=0.3,
+        peak_limit_a=0.3,
+        peak_duration_limit_s=0.01,
+        loads=(
+            PowerLoad(id="a", basis="Synthetic load", steady_a=0.1, startup_a=0.1, startup_s=0),
+            PowerLoad(
+                id="b",
+                basis="Synthetic load",
+                steady_a=0.20000000000000004,
+                startup_a=0.20000000000000004,
+                startup_s=0,
+            ),
+        ),
+    )
+    checks = {check.id.rsplit("/", 1)[-1]: check for check in power_budget_checks(_analysis(rail))}
+    assert checks["steady-current"].status == "FAIL"
+    assert checks["startup-current"].status == "FAIL"

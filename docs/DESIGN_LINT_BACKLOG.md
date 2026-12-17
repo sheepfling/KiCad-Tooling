@@ -30840,3 +30840,9 @@ Under the simultaneous rectangular-pulse assumption, compute the interval
 until aggregate current falls to the continuous limit. A tail below that
 limit does not extend the overload. Synthetic controls cover both tail
 conditions. Continuous overload remains a separate failing check.
+
+## LINT-756 — Compare power budgets at exact decimal boundaries
+
+Sum authored steady and startup currents as exact decimal quantities before
+comparing limits. Convert only reported measurements to floats. Synthetic
+controls cover equality and a value immediately above the limit.

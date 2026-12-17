@@ -5,6 +5,16 @@ from fractions import Fraction
 from .electrical_simulation_models import PowerRail
 
 
+def power_current_totals(rail: PowerRail) -> tuple[Fraction, Fraction]:
+    """Sum authored decimal currents without binary rounding at limit boundaries."""
+    steady = sum((Fraction(str(load.steady_a)) for load in rail.loads), Fraction(0))
+    peak = sum(
+        (max(Fraction(str(load.startup_a)), Fraction(str(load.steady_a))) for load in rail.loads),
+        Fraction(0),
+    )
+    return steady, peak
+
+
 def startup_overload_duration(rail: PowerRail) -> float:
     """Return the time until simultaneous startup demand falls to the limit.
 
@@ -12,7 +22,7 @@ def startup_overload_duration(rail: PowerRail) -> float:
     startup excess until its declared duration. A steady overload is handled
     separately by the continuous-current check.
     """
-    steady = sum((Fraction(str(load.steady_a)) for load in rail.loads), Fraction(0))
+    steady, _ = power_current_totals(rail)
     limit = Fraction(str(rail.continuous_limit_a))
     excess_by_duration: dict[float, list[Fraction]] = {}
     for load in rail.loads:

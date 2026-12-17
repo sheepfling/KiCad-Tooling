@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import stat
+from fractions import Fraction
 from pathlib import Path
 from typing import Protocol
 
@@ -29,7 +30,7 @@ from .electrical_report_models import (
 )
 from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
-from .power_startup_envelope import startup_overload_duration
+from .power_startup_envelope import power_current_totals, startup_overload_duration
 from .project_models import (
     ProjectConfig,
     ProjectKind,
@@ -377,9 +378,7 @@ def power_budget_checks(
         return (ElectricalCheck(id="power", status="NOT_APPLICABLE", detail=spec.reason),)
     results: list[ElectricalCheck] = []
     for rail in spec.rails:
-        steady = sum(load.steady_a for load in rail.loads)
-        # A load cannot contribute less than its steady demand to a worst-case startup budget.
-        peak = sum(max(load.startup_a, load.steady_a) for load in rail.loads)
+        steady, peak = power_current_totals(rail)
         duration = startup_overload_duration(rail)
         for name, value, limit, unit in (
             ("steady-current", steady, rail.continuous_limit_a, "A"),
@@ -394,17 +393,17 @@ def power_budget_checks(
             results.append(
                 ElectricalCheck(
                     id=f"power/{rail.id}/{name}",
-                    status="PASS" if value <= limit else "FAIL",
-                    observed=value,
+                    status="PASS" if Fraction(str(value)) <= Fraction(str(limit)) else "FAIL",
+                    observed=float(value),
                     unit=unit,
-                    detail=f"Simultaneous load budget {value:g} {unit}; limit {limit:g} {unit}.",
+                    detail=f"Simultaneous load budget {float(value):g} {unit}; limit {limit:g} {unit}.",
                 )
             )
         results.append(
             ElectricalCheck(
                 id=f"power/{rail.id}/steady-power",
                 status="PASS",
-                observed=steady * rail.voltage_v,
+                observed=float(steady * Fraction(str(rail.voltage_v))),
                 unit="W",
                 detail="Calculated input demand at the declared nominal rail voltage; not thermal validation.",
             )
