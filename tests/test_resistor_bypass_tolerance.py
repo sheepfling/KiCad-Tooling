@@ -240,3 +240,73 @@ def test_tolerance_can_bind_reviewed_part_identity() -> None:
         ResistorTolerance(
             reference="R1", fraction=0.1, basis="Synthetic", expected_part_id="PART-R1"
         )
+
+
+def test_temperature_loss_uses_reviewed_reference_resistance() -> None:
+    from kicad_tooling.hwrepo.resistor_tolerance_models import ResistorTolerance
+
+    limit = ResistorTolerance(
+        reference="R1",
+        fraction=0.01,
+        basis="Synthetic tolerance",
+        temperature_coefficient_ppm_per_c=100,
+        maximum_temperature_excursion_c=100,
+        temperature_basis="Synthetic absolute coefficient and reference temperature",
+    )
+    assert limit.minimum_fractional_resistance_loss() == Fraction(1, 50)
+    with pytest.raises(ValidationError, match="below one"):
+        ResistorTolerance(
+            reference="R1",
+            fraction=0.5,
+            basis="Synthetic",
+            temperature_coefficient_ppm_per_c=5000,
+            maximum_temperature_excursion_c=100,
+            temperature_basis="Synthetic",
+        )
+
+
+@pytest.mark.parametrize(
+    "thermal",
+    [
+        {"temperature_coefficient_ppm_per_c": 100},
+        {"maximum_temperature_excursion_c": 50, "temperature_basis": "Synthetic"},
+        {
+            "temperature_coefficient_ppm_per_c": -1,
+            "maximum_temperature_excursion_c": 50,
+            "temperature_basis": "Synthetic",
+        },
+    ],
+)
+def test_temperature_bounds_require_complete_nonnegative_inputs(thermal) -> None:
+    from kicad_tooling.hwrepo.resistor_tolerance_models import ResistorTolerance
+
+    with pytest.raises(ValidationError):
+        ResistorTolerance(reference="R1", fraction=0.01, basis="Synthetic", **thermal)
+
+
+def test_temperature_loss_changes_parallel_threshold() -> None:
+    from kicad_tooling.hwrepo.resistor_parallel_chains import (
+        parallel_chain_result,
+        parallel_resistor_chains,
+    )
+    from kicad_tooling.hwrepo.resistor_tolerance_models import ResistorTolerance
+
+    observed = branch_netlist()
+    result = parallel_resistor_chains(observed, ("A", "B"), 2, frozenset())
+    limits = tuple(
+        ResistorTolerance(
+            reference=ref,
+            fraction=0.01,
+            basis="Synthetic",
+            temperature_coefficient_ppm_per_c=100,
+            maximum_temperature_excursion_c=100,
+            temperature_basis="Synthetic temperature range",
+        )
+        for ref in observed.components
+    )
+    assert parallel_chain_result(result, 0.79)[0] == "PASS"
+    status, detail = parallel_chain_result(
+        result, 0.79, observed=observed, nets=("A", "B"), tolerances=limits
+    )
+    assert status == "FAIL"
+    assert "0.784 ohm" in detail

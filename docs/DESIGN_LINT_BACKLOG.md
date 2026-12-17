@@ -32118,3 +32118,9 @@ A mismatched native identity requires review before the bound is used.
 
 Pinned KiCad exports retain synthetic part IDs and footprints for the
 individual tolerance comparison on both supported versions.
+
+### LINT-933 — Bound temperature-related resistance loss
+
+Individual tolerance records may include a reviewed absolute temperature
+coefficient and excursion. The additive minimum-resistance bound rejects
+incomplete inputs and decreases of one or more.

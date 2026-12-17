@@ -18,7 +18,7 @@ def mapped_minimum_resistance(
 ) -> Fraction | None:
     """Return None when any participating edge lacks reviewed tolerance evidence."""
     reviewed = {item.reference.casefold(): item for item in tolerances}
-    limits = {ref: Fraction(str(item.fraction)) for ref, item in reviewed.items()}
+    limits = {ref: item.minimum_fractional_resistance_loss() for ref, item in reviewed.items()}
     components = casefolded_unique_index(observed.components)
     assignments = netlist_pin_net_assignments(observed)
     participating = {ref.casefold() for branch in branches for ref in branch}

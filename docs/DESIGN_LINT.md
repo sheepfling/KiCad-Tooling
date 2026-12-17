@@ -11043,3 +11043,10 @@ For parallel chains, `resistor_tolerances` can specify a reference, fraction
 and basis for each participating resistor. This mode requires complete
 coverage and excludes the uniform tolerance option. Power paths use
 `low_resistance_bypass_resistor_tolerances`. Missing coverage requires review.
+
+Individual tolerance records may also declare an absolute temperature
+coefficient in ppm per degree Celsius, a maximum excursion from the reviewed
+reference temperature, and a temperature basis. The screen adds the resulting
+fractional decrease to the initial tolerance. Combined decrease must remain
+below one. Nonlinear behavior and temperature-dependent power ratings require
+separate review.
