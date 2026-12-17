@@ -30609,3 +30609,9 @@ Compare initial resistor power and full capacitor energy with authored
 pulse allowances. Require a mapped discharge resistor and suppress stress
 comparisons when native evidence differs. Synthetic boundaries, replay
 and CLI/MCP parity cover the optional checks.
+
+## LINT-719 — Bound capacitor discharge peak current
+
+Compare Vmax/Rmin against an optional reviewed peak-current allowance
+for the mapped discharge resistor. Synthetic controls, replay and
+CLI/MCP parity cover the limit and missing-path behavior.

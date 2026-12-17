@@ -99,3 +99,35 @@ def test_discharge_stress_matches_cli_and_mcp(parity) -> None:
             )
 
     asyncio.run(run())
+
+
+def test_discharge_current_matches_cli_and_mcp(parity) -> None:
+    from tests.test_capacitor_discharge_current import current_stress
+    from tests.test_capacitor_discharge_path import discharge_path_netlist, discharge_resistor
+    from tests.test_capacitor_discharge_time import discharge_envelope
+
+    async def run():
+        parity.configured()
+        for limit, expected in ((0.02, "PASS"), (0.0199, "FAIL")):
+            spec = component_voltage_requirement()
+            envelope = discharge_envelope().model_copy(
+                update={
+                    "resistor": discharge_resistor(),
+                    "stress": current_stress(limit),
+                }
+            )
+            entry = spec.requirements[0].model_copy(update={"discharge_time": envelope})
+            parity.install_netlist_contract(
+                discharge_path_netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(
+                f"discharge-current-{expected.lower()}"
+            )
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/discharge-peak-current")).status
+                == expected
+            )
+
+    asyncio.run(run())

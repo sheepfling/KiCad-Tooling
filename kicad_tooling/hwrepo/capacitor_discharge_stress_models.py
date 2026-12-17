@@ -1,5 +1,7 @@
 """Reviewed pulse allowances for a mapped capacitor discharge resistor."""
 
+from pydantic import model_validator
+
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
 
 
@@ -12,3 +14,11 @@ class CapacitorDischargeStress(StrictModel):
     resistance_basis: NonEmptyText
     power_basis: NonEmptyText
     energy_basis: NonEmptyText
+    allowable_peak_current_a: ElectricalPositive | None = None
+    current_basis: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def current_requires_basis(self) -> "CapacitorDischargeStress":
+        if (self.allowable_peak_current_a is None) != (self.current_basis is None):
+            raise ValueError("Peak current allowance requires a basis")
+        return self

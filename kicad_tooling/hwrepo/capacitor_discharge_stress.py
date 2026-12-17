@@ -18,10 +18,22 @@ def discharge_stress_checks(
     power = voltage**2 / exact_measure(stress.minimum_resistance_ohm)
     energy = exact_measure(envelope.maximum_effective_capacitance_f) * voltage**2 / 2
     checks: list[ElectricalCheck] = []
-    for name, value, limit, unit, basis in (
+    limits = [
         ("discharge-peak-power", power, stress.allowable_peak_power_w, "W", stress.power_basis),
         ("discharge-energy", energy, stress.allowable_pulse_energy_j, "J", stress.energy_basis),
-    ):
+    ]
+    if stress.allowable_peak_current_a is not None and stress.current_basis is not None:
+        current = voltage / exact_measure(stress.minimum_resistance_ohm)
+        limits.append(
+            (
+                "discharge-peak-current",
+                current,
+                stress.allowable_peak_current_a,
+                "A",
+                stress.current_basis,
+            )
+        )
+    for name, value, limit, unit, basis in limits:
         if not evidence_matches:
             checks.append(
                 ElectricalCheck(
