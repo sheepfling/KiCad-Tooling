@@ -31960,3 +31960,9 @@ A synthetic regression exercises a caller with low precision and inexact traps.
 
 Native capacitance parsing now preserves its bounded precision independently
 of caller rounding and traps. Synthetic tests exercise modified decimal settings.
+
+### LINT-905 — Isolate decoupling retention arithmetic
+
+Reviewed capacitance retention factors now combine under a fixed decimal
+context. A synthetic regression verifies the same product when caller
+precision, rounding and traps differ.

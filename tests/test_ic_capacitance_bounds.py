@@ -66,3 +66,31 @@ def test_bounds_reject_invalid_factors_and_double_counting():
         IcDecouplingCapacitorRequirement.model_validate(
             {**values, "retained_capacitance_fraction": 0.8}
         )
+
+
+def test_retention_is_independent_of_caller_decimal_context() -> None:
+    from decimal import ROUND_UP, Inexact, localcontext
+
+    from kicad_tooling.hwrepo.ic_capacitance_retention import capacitor_retention
+
+    capacitor = (
+        bounded_map()
+        .requirements[0]
+        .capacitors[0]
+        .model_copy(
+            update={
+                "capacitance_bounds": IcCapacitanceBounds(
+                    tolerance_fraction=0.8123456789012345,
+                    bias_fraction=0.7123456789012345,
+                    temperature_fraction=0.9123456789012345,
+                    basis="Synthetic sequential bounds",
+                )
+            }
+        )
+    )
+    expected = capacitor_retention(capacitor)
+    with localcontext() as context:
+        context.prec = 2
+        context.rounding = ROUND_UP
+        context.traps[Inexact] = True
+        assert capacitor_retention(capacitor) == expected
