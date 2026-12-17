@@ -16,6 +16,9 @@ def connector_role_sharing_rule_ids() -> set[str]:
         (signal_sharing_netlist(), ("CONTROL_A", "CONTROL_B"), ("signal", "signal")),
         (signal_sharing_netlist(), ("CABLE_SHIELD", "UART_RX"), ("shield", "signal")),
         (signal_sharing_netlist(), ("SIGNAL_RETURN", "UART_RX"), ("return", "signal")),
+        (signal_sharing_netlist(), ("SUPPLY", "UART_RX"), ("supply", "signal")),
+        (signal_sharing_netlist(), ("SUPPLY", "CABLE_SHIELD"), ("supply", "shield")),
+        (signal_sharing_netlist(), ("SUPPLY", "RETURN"), ("supply", "return")),
         (
             signal_sharing_netlist(first_net="CONTACT_NET_A", second_net="CONTACT_NET_B"),
             ("CONTROL_A", "control_a"),

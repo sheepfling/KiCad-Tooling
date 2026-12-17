@@ -1,0 +1,124 @@
+"""Source-bound PCB and schematic settings reachability cases."""
+
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from typing import cast
+
+from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.evidence import digest
+from kicad_tooling.hwrepo.pcb_board_thickness_models import PcbBoardThicknessMap
+from kicad_tooling.hwrepo.pcb_board_thickness_review import board_thickness_candidates
+from kicad_tooling.hwrepo.pcb_connection_width_minimum_models import PcbConnectionWidthMinimumMap
+from kicad_tooling.hwrepo.pcb_connection_width_minimum_review import (
+    connection_width_minimum_candidates,
+)
+from kicad_tooling.hwrepo.pcb_copper_stack_models import PcbCopperStackMap
+from kicad_tooling.hwrepo.pcb_copper_stack_review import copper_stack_candidates
+from kicad_tooling.hwrepo.pcb_thermal_spoke_minimum_models import PcbThermalSpokeMinimumMap
+from kicad_tooling.hwrepo.pcb_thermal_spoke_minimum_review import thermal_spoke_minimum_candidates
+from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
+from kicad_tooling.hwrepo.schematic_erc_exclusions import schematic_erc_exclusion_candidates
+from kicad_tooling.hwrepo.schematic_erc_pin_matrix import core_pin_matrix_relaxation_candidates
+from kicad_tooling.hwrepo.schematic_erc_severity_review import (
+    ignored_core_erc_check_candidates,
+    warning_core_erc_check_candidates,
+)
+from tests.pcb_board_settings_support import synthetic_pcb_board_settings_project
+from tests.pcb_drill_minimum_support import synthetic_pcb_settings_project
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures/design_lint"
+
+
+def settings_rule_ids() -> set[str]:
+    """Run source-bound settings checks against synthetic files."""
+    result: set[str] = set()
+    with TemporaryDirectory(prefix="lint-catalog-settings-") as temporary:
+        root = Path(temporary)
+        for name, source, policy, scan in (
+            (
+                "thickness",
+                "pcb-board-thickness/thin.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_board_thickness_map=PcbBoardThicknessMap(
+                        basis="Synthetic",
+                        minimum_thickness_nm=1_500_000,
+                        maximum_thickness_nm=1_700_000,
+                    )
+                ),
+                board_thickness_candidates,
+            ),
+            (
+                "stack",
+                "pcb-copper-stack/two.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_copper_stack_map=PcbCopperStackMap(
+                        basis="Synthetic", copper_layers=("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
+                    )
+                ),
+                copper_stack_candidates,
+            ),
+        ):
+            project, _, _, config, hashes = synthetic_pcb_board_settings_project(
+                root / name, (FIXTURES / source).read_text(encoding="utf-8")
+            )
+            result.update(item.rule_id for item in scan(project, config, policy, hashes))
+        for name, source, policy, scan in (
+            (
+                "spokes",
+                "pcb-thermal-spoke-minimum/underconfigured.kicad_pro",
+                DesignLintPolicy(
+                    pcb_thermal_spoke_minimum_map=PcbThermalSpokeMinimumMap(
+                        basis="Synthetic", minimum_resolved_spokes=3
+                    )
+                ),
+                thermal_spoke_minimum_candidates,
+            ),
+            (
+                "width",
+                "pcb-connection-width-minimum/underconfigured.kicad_pro",
+                DesignLintPolicy(
+                    pcb_connection_width_minimum_map=PcbConnectionWidthMinimumMap(
+                        basis="Synthetic", minimum_connection_width_nm=400_000
+                    )
+                ),
+                connection_width_minimum_candidates,
+            ),
+        ):
+            project, _, config, hashes = synthetic_pcb_settings_project(
+                root / name, (FIXTURES / source).read_text(encoding="utf-8")
+            )
+            result.update(item.rule_id for item in scan(project, config, policy, hashes))
+        relative = "synthetic.kicad_pro"
+        project = root / relative
+        matrix = [[0] * 12 for _ in range(12)]
+        matrix[8][8] = 1
+        project.write_text(
+            json.dumps(
+                {
+                    "erc": {
+                        "rule_severities": {
+                            "power_pin_not_driven": "ignore",
+                            "pin_not_connected": "warning",
+                        },
+                        "erc_exclusions": ["pin_not_connected|10|20|id|aux"],
+                        "pin_map": matrix,
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        config = cast(
+            ProjectConfig,
+            SimpleNamespace(kind=ProjectKind.SCHEMATIC, project=relative, kicad_version="10.0.5"),
+        )
+        hashes = {relative: digest(project)}
+        for scan in (
+            ignored_core_erc_check_candidates,
+            warning_core_erc_check_candidates,
+            schematic_erc_exclusion_candidates,
+            core_pin_matrix_relaxation_candidates,
+        ):
+            result.update(item.rule_id for item in scan(root, config, hashes))
+    return result

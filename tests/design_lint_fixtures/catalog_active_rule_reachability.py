@@ -73,6 +73,7 @@ from tests.design_lint_fixtures.catalog_reachability import (
     protocol_peer_candidate_rule_ids,
     usb_c_vbus_and_connector_return_review_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_component_joins import component_join_rule_ids
 from tests.design_lint_fixtures.catalog_reachability_connector import (
     connector_peer_rule_ids,
     mapped_cross_return_rule_ids,
@@ -90,6 +91,7 @@ from tests.design_lint_fixtures.catalog_reachability_reviewed_domains import (
 from tests.design_lint_fixtures.catalog_reachability_schematic_property import (
     schematic_property_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_settings import settings_rule_ids
 from tests.design_lint_fixtures.component_catalog_reachability import (
     reachable_component_rule_ids,
 )
@@ -278,6 +280,8 @@ def reachable_active_rule_ids() -> set[str]:
             i2c_pullup_heuristic_coverage=i2c_pullup_coverage,
         )
     )
+    emitted.update(component_join_rule_ids())
+    emitted.update(settings_rule_ids())
     emitted.update(pcb_rule_ids())
     emitted.update(pcb_drc_minimum_rule_ids())
     emitted.update(mapped_connector_rule_ids())
