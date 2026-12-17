@@ -148,3 +148,13 @@ def test_three_stage_partial_span_is_reviewed():
     assert mismatch.issues == (
         "R9 is a 0 ohm resistor across VIN and VSWITCH; review possible series-path bypass",
     )
+
+
+def test_partial_resistor_bridge_requires_review_when_enabled():
+    observed = resistive_netlist()
+    nets = dict(observed.nets)
+    nets = {net: tuple(pin for pin in pins if pin != "R9.2") for net, pins in nets.items()}
+    observed = observed.model_copy(update={"nets": nets})
+    assert not power_path_mismatches(power_path_map(), observed)
+    (mismatch,) = power_path_mismatches(resistive_map(), observed)
+    assert any("Incomplete native resistor evidence for R9" in issue for issue in mismatch.issues)

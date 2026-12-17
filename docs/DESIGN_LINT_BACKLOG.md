@@ -30947,3 +30947,8 @@ Report the incomplete reference and suppress dependent calculations.
 Apply bounded incomplete-terminal screening to mapped fuse bypasses.
 A partial native resistor route leaves the check not run, with the affected
 reference recorded.
+
+## LINT-774 — Review incomplete power-path bypass evidence
+
+When the optional resistive bypass screen is enabled, flag partial or ambiguous
+native resistor evidence along a bounded mapped span for review.

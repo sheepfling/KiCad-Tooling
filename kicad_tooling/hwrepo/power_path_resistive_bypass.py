@@ -3,6 +3,7 @@
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathRequirement
 from .power_path_topology import mapped_power_spans
+from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
 
 
@@ -24,6 +25,18 @@ def low_resistance_bypass_issues(
     explicitly_forbidden = {reference.casefold() for reference in path.forbidden_bypass_references}
     issues: list[str] = []
     for first, second in sorted(tuple(sorted(span)) for span in spans):
+        incomplete = incomplete_resistor_bridges(
+            observed,
+            (first, second),
+            path.low_resistance_bypass_max_parts,
+            path.low_resistance_bypass_max_ohms,
+            frozenset(excluded | explicitly_forbidden),
+        )
+        if incomplete:
+            issues.append(
+                f"Incomplete native resistor evidence for {', '.join(incomplete)} across "
+                f"{first} and {second}; review possible series-path bypass"
+            )
         for chain in resistor_chain_paths(
             observed,
             (first, second),
