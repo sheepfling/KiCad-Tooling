@@ -29228,6 +29228,12 @@ The signal divider native lane now includes a fitted tap capacitor fault.
 Repeated exports must retain its identity and mark the acquisition estimate
 incomplete on both supported KiCad versions.
 
+## LINT-598 — Require explicit error severity for selected DRC coverage
+
+Pair and signal-path maps can opt into explicit error-level rules. The
+default preserves existing coverage behavior and map fingerprints. Synthetic
+controls distinguish error, warning, exclusion, ignore and implicit severity.
+
 ## LINT-597 — Prevent unsupported arcs from being silently excluded
 
 Reference-plane review now identifies unsupported geometry before applying

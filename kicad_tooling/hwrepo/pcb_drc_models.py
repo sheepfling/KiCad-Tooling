@@ -107,6 +107,7 @@ class PcbSignalPathRuleMap(StrictModel):
 
     schema_version: Literal["1"] = "1"
     basis: NonEmptyText
+    require_explicit_error: bool = False
     paths: Annotated[tuple[PcbSignalPathRequirement, ...], Field(min_length=1)]
     bundles: tuple[PcbSignalPathBundleRequirement, ...] = ()
 
@@ -217,6 +218,7 @@ class PcbDifferentialPairRuleMap(StrictModel):
 
     schema_version: Literal["1"] = "1"
     basis: NonEmptyText
+    require_explicit_error: bool = False
     requirements: Annotated[tuple[PcbDifferentialPairRuleRequirement, ...], Field(min_length=1)]
 
     @model_validator(mode="after")

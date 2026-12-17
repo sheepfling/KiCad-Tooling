@@ -21,6 +21,7 @@ from kicad_tooling.hwrepo.models import (
     PcbSignalPathRuleCoverageReport,
     PcbSignalPathRuleMap,
 )
+from kicad_tooling.hwrepo.pcb_drc_map_identity import drc_map_sha256
 from kicad_tooling.hwrepo.pcb_drc_rule_coverage import compare_native_signal_path_rules
 from kicad_tooling.hwrepo.pcb_drc_source_evidence import source_inventory_sha256
 
@@ -199,7 +200,7 @@ def design_lint_report(*, fault: bool):
 
     netlist_sha256 = digest(observed_netlist.model_dump_json())
     snapshot_sha256 = digest(observed_snapshot.model_dump_json())
-    map_sha256 = digest(requirements.model_dump_json())
+    map_sha256 = drc_map_sha256(requirements)
     source_hashes = {
         "hardware/synthetic-paths.kicad_pro": digest("synthetic project source"),
         "hardware/synthetic-paths.kicad_dru": digest(rules),
@@ -271,7 +272,7 @@ def incomplete_signal_report(requirements: PcbSignalPathRuleMap) -> PcbSignalPat
             ),
         ),
     )
-    map_sha = hashlib.sha256(requirements.model_dump_json().encode("utf-8")).hexdigest()
+    map_sha = drc_map_sha256(requirements)
     return PcbSignalPathRuleCoverageReport(
         status="INCOMPLETE",
         mode="review",

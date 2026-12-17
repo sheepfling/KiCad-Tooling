@@ -5562,6 +5562,12 @@ ignored checks, unsupported syntax or units, and unrecognized pair names
 remain incomplete review findings. A missing `.kicad_dru` file is reported as
 missing coverage.
 
+Both the differential-pair and signal-path maps support an optional
+`require_explicit_error: true` setting. With this enabled, a matching rule must
+declare `(severity error)` to count as covered. Warning, exclusion and implicit
+severities remain incomplete. The default is false. This setting audits rule
+configuration and does not establish that native DRC found no violations.
+
 These maps do not declare a layer scope. A matching native rule with a layer
 clause, or an invalid or repeated layer clause, therefore remains unsupported
 rather than counting as complete coverage. A later rule with the same

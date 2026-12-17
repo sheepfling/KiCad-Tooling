@@ -27,6 +27,7 @@ from kicad_tooling.hwrepo.models import (
     PcbDrcMaximumRequirement,
     PcbDrcMinMaxRequirement,
 )
+from kicad_tooling.hwrepo.pcb_drc_map_identity import drc_map_sha256
 from kicad_tooling.hwrepo.pcb_drc_rule_coverage import compare_native_rules
 from kicad_tooling.hwrepo.pcb_drc_source_evidence import source_inventory_sha256
 
@@ -75,7 +76,7 @@ def incomplete_report() -> PcbDifferentialPairRuleCoverageReport:
     return PcbDifferentialPairRuleCoverageReport(
         status="INCOMPLETE",
         mode="review",
-        map_sha256=hashlib.sha256(pair_map().model_dump_json().encode("utf-8")).hexdigest(),
+        map_sha256=drc_map_sha256(pair_map()),
         source_inventory_sha256=source_inventory_sha256(pair_source_hashes()),
         project_path="kicad/controller.kicad_pro",
         project_sha256="c" * 64,

@@ -9,6 +9,7 @@ from typing import Literal
 from .design_lint_pcb_thermal_via_policy import normalize_thermal_via_coverage
 from .design_lint_policy_models import DesignLintPolicy
 from .pcb_board_source_binding import pcb_board_source_matches
+from .pcb_drc_map_identity import drc_map_sha256
 from .pcb_drc_models import (
     PcbDifferentialPairRuleCoverageReport,
     PcbDifferentialPairRuleMap,
@@ -78,11 +79,7 @@ def normalize_pcb_mapped_coverage_policy(
 
     pair_map = policy.pcb_differential_pair_rule_map
 
-    pair_map_sha256 = (
-        hashlib.sha256(pair_map.model_dump_json().encode("utf-8")).hexdigest()
-        if pair_map is not None
-        else None
-    )
+    pair_map_sha256 = drc_map_sha256(pair_map) if pair_map is not None else None
 
     if pair_mode == "off":
         pcb_differential_pair_coverage = PcbDifferentialPairRuleCoverageReport(

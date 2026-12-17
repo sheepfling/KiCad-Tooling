@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 from typing import Literal
 
@@ -10,6 +9,7 @@ from .command_evidence_models import CommandEvidence
 from .evidence import digest
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_drc_map_identity import drc_map_sha256
 from .pcb_drc_models import (
     PcbDifferentialPairRuleCoverageEntry,
     PcbDifferentialPairRuleCoverageReport,
@@ -39,7 +39,7 @@ def scan_source_bound_rule_map(
 ) -> PcbDifferentialPairRuleCoverageReport:
     """Read exact KiCad DRC inputs and bind coverage to the native receipt."""
     root = root.resolve()
-    requirement_hash = hashlib.sha256(requirements.model_dump_json().encode("utf-8")).hexdigest()
+    requirement_hash = drc_map_sha256(requirements)
     if mode == "off":
         return PcbDifferentialPairRuleCoverageReport(
             status="DISABLED", mode="off", map_sha256=requirement_hash
@@ -99,7 +99,7 @@ def scan_source_bound_signal_path_map(
 ) -> PcbSignalPathRuleCoverageReport:
     """Bind mapped pad paths to both source-bound DRC and exact native copper evidence."""
     root = root.resolve()
-    requirement_hash = hashlib.sha256(requirements.model_dump_json().encode("utf-8")).hexdigest()
+    requirement_hash = drc_map_sha256(requirements)
     if mode == "off":
         return PcbSignalPathRuleCoverageReport(
             status="DISABLED", mode="off", map_sha256=requirement_hash

@@ -57,11 +57,23 @@ def _compare_constraint(
     bounds: PcbDrcMinMaxRequirement | PcbDrcMaximumRequirement,
     native: tuple[NativeRuleConstraint, ...],
     ignored_checks: frozenset[str],
+    require_explicit_error: bool = False,
 ) -> PcbDrcConstraintCoverage:
     result = _compare_constraint_bounds(condition, name, bounds, native, ignored_checks)
     matches = tuple(item for item in native if item.condition == condition and item.name == name)
     if len(matches) == 1 and matches[0].severity in {"error", "warning", "ignore", "exclusion"}:
-        return result.model_copy(update={"observed_severity": matches[0].severity})
+        result = result.model_copy(update={"observed_severity": matches[0].severity})
+    if (
+        require_explicit_error
+        and result.status == "COVERED"
+        and result.observed_severity != "error"
+    ):
+        return result.model_copy(
+            update={
+                "status": "UNSUPPORTED",
+                "issue": "The project requires an explicit native rule severity of 'error'.",
+            }
+        )
     return result
 
 
@@ -241,7 +253,16 @@ def compare_native_rules(
             if bounds is None:
                 continue
             name = raw_name
-            constraints.append(_compare_constraint(condition, name, bounds, native, ignored_checks))
+            constraints.append(
+                _compare_constraint(
+                    condition,
+                    name,
+                    bounds,
+                    native,
+                    ignored_checks,
+                    requirements.require_explicit_error,
+                )
+            )
         complete = not entry_issues and all(item.status == "COVERED" for item in constraints)
         entries.append(
             PcbDifferentialPairRuleCoverageEntry(
@@ -315,7 +336,14 @@ def compare_native_signal_path_rules(
         constraints_list: list[PcbDrcConstraintCoverage] = []
         if path.length is not None:
             constraints_list.append(
-                _compare_constraint(condition, "length", path.length, native, ignored_checks)
+                _compare_constraint(
+                    condition,
+                    "length",
+                    path.length,
+                    native,
+                    ignored_checks,
+                    requirements.require_explicit_error,
+                )
             )
         if path.edge_clearance is not None:
             constraints_list.append(
@@ -325,6 +353,7 @@ def compare_native_signal_path_rules(
                     path.edge_clearance,
                     native,
                     ignored_checks,
+                    requirements.require_explicit_error,
                 )
             )
         constraints = tuple(constraints_list)
@@ -372,7 +401,14 @@ def compare_native_signal_path_rules(
         for path in members:
             bundle_issues.extend(endpoint_issues(path))
         condition = f"A.fromTo('{bundle.from_pad_pattern}', '{bundle.to_pad_pattern}')"
-        constraint = _compare_constraint(condition, "skew", bundle.max_skew, native, ignored_checks)
+        constraint = _compare_constraint(
+            condition,
+            "skew",
+            bundle.max_skew,
+            native,
+            ignored_checks,
+            requirements.require_explicit_error,
+        )
         entries.append(
             PcbSignalPathRuleCoverageEntry(
                 id=bundle.id,

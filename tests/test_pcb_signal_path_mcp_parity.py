@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 from pathlib import Path
 
@@ -22,6 +21,7 @@ from kicad_tooling.hwrepo.models import (
     PcbSignalPathRequirement,
     PcbSignalPathRuleMap,
 )
+from kicad_tooling.hwrepo.pcb_drc_map_identity import drc_map_sha256
 from tests.design_lint_fixtures.pcb_signal_path import path_map
 from tests.mcp_parity_support import semantic_design_lint_report
 from tests.synthetic_design_lint_project import (
@@ -80,7 +80,4 @@ def test_disabled_signal_path_coverage_matches_cli_and_mcp(tmp_path: Path, edge_
     mcp_report = asyncio.run(inspect_mcp())
     assert semantic_design_lint_report(cli_report) == semantic_design_lint_report(mcp_report)
     assert mcp_report.pcb_signal_path_rules.status == "DISABLED"
-    assert (
-        mcp_report.pcb_signal_path_rules.map_sha256
-        == hashlib.sha256(requirements.model_dump_json().encode("utf-8")).hexdigest()
-    )
+    assert mcp_report.pcb_signal_path_rules.map_sha256 == drc_map_sha256(requirements)

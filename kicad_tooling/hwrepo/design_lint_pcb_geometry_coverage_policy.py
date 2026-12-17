@@ -8,6 +8,7 @@ from typing import Literal
 
 from .design_lint_policy_models import DesignLintPolicy
 from .pcb_board_source_binding import pcb_board_source_matches
+from .pcb_drc_map_identity import drc_map_sha256
 from .pcb_drc_models import PcbSignalPathRuleCoverageReport
 from .pcb_drc_source_evidence import drc_coverage_matches_sources
 from .pcb_keepout_models import PcbKeepoutCoverageReport
@@ -59,9 +60,7 @@ def normalize_pcb_input_coverage_policy(
     )
 
     signal_path_map_sha256 = (
-        hashlib.sha256(signal_path_map.model_dump_json().encode("utf-8")).hexdigest()
-        if signal_path_map is not None
-        else None
+        drc_map_sha256(signal_path_map) if signal_path_map is not None else None
     )
 
     if signal_path_mode == "off":
