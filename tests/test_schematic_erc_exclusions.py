@@ -50,7 +50,18 @@ def test_legacy_and_structured_exclusions_retain_identity(tmp_path: Path) -> Non
     }
 
 
-@pytest.mark.parametrize("records", ([""], [None], [["marker", 1]], ["same", "same"], [{}]))
+@pytest.mark.parametrize(
+    "records",
+    (
+        [""],
+        [None],
+        [["marker", 1]],
+        [["marker", "", "extra"]],
+        [{"marker": "id", "extra": 1}],
+        ["same", "same"],
+        [{}],
+    ),
+)
 def test_invalid_records_do_not_silently_pass(records: list[object]) -> None:
     with pytest.raises(ValueError, match="exclusion"):
         schematic_erc_exclusions(_document(records))

@@ -49,6 +49,8 @@ def schematic_erc_exclusions(document: str) -> tuple[ErcExclusion, ...]:
             if len(record) == 2:
                 comment = record[1]
         elif isinstance(record, dict) and "marker" in record:
+            if record.keys() - {"marker", "comment"}:
+                raise ValueError("Unsupported schematic ERC exclusion fields")
             marker = record["marker"]
             comment = record.get("comment", "")
         else:
