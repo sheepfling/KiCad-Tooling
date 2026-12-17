@@ -8,7 +8,7 @@ from .connector_identity import connector_candidate_references, is_return_functi
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index
 
 _RULE_ID: DesignLintRuleId = "component.repeated_return_pin_function"
 _MESSAGE = (
@@ -53,7 +53,7 @@ class ComponentReturnPinFindingEvidence:
         functions = {
             pin.casefold(): function for pin, function in self.observed.pin_functions.items()
         }
-        assignments_by_pin = netlist_pin_net_index(self.observed)
+        assignments_by_pin = connected_pin_net_index(self.observed)
 
         if reference_key not in components or reference_key in unpopulated:
             raise ValueError("Component return evidence requires a current fitted component")

@@ -14,6 +14,7 @@ from .connector_identity import (
     pin_function_is_generic,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 
 GENERIC_COMPONENT_PIN_TYPES = frozenset(
     {
@@ -222,10 +223,7 @@ def scan_component_peer_pin_assignments(
         for pin, electrical_type in observed.pin_electrical_types.items()
     }
     functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
 
     results: list[PeerPinAssignmentOutlier] = []
     exact_symbol_peer_group_count = 0

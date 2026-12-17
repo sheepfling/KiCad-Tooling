@@ -90,6 +90,15 @@ def test_common_return_pins_are_a_quiet_control() -> None:
     assert not any(item.rule_id == RULE_ID for item in report.findings)
 
 
+@pytest.mark.parametrize("pin", ("u1.1", "U1.2"))
+def test_native_open_return_cannot_establish_split_domains(pin: str) -> None:
+    observed = component_return_pin_domains().model_copy(
+        update={"unconnected_nets": {"open": (pin,)}}
+    )
+    assert component_return_pin_net_divergences(observed) == ()
+    assert not any(item.rule_id == RULE_ID for item in _report(observed).findings)
+
+
 @pytest.mark.parametrize(
     "source",
     [
