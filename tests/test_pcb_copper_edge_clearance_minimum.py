@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -108,6 +109,21 @@ def test_underconfigured_edge_clearance_is_bound_to_project_requirement(tmp_path
         "configured_minimum_copper_edge_clearance_nm": ("200000",),
         "effective_minimum_copper_edge_clearance_nm": ("200000",),
     }
+
+
+def test_copper_edge_candidate_rejects_changed_projection(tmp_path: Path) -> None:
+    root, _, config, hashes = _project(tmp_path)
+    finding = _scan(root, config, hashes)[0]
+    assert finding.source_evidence.configured_nm == 200_000
+    with pytest.raises(ValueError, match="source-bound projection"):
+        replace(finding, evidence={"source_sha256": ("0" * 64,)})
+
+
+def test_copper_edge_evidence_rejects_a_satisfied_requirement(tmp_path: Path) -> None:
+    root, _, config, hashes = _project(tmp_path, "enforced.kicad_pro")
+    source = _scan(root, config, hashes, _map(1_000_000))[0].source_evidence
+    with pytest.raises(ValueError, match="underconfigured floor"):
+        replace(source, requirement=_map(100_000))
 
 
 @pytest.mark.parametrize("settings", ("boundary.kicad_pro", "enforced.kicad_pro"))
