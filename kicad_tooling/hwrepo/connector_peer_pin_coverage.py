@@ -42,6 +42,7 @@ from .connector_peer_pin_scan import (
     scan_connector_part_id_peer_pins,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 def connector_peer_pin_heuristic_coverage(
@@ -136,10 +137,7 @@ def connector_peer_pin_heuristic_coverage(
         sorted(incomplete_inventory_reference_set, key=lambda item: (item.casefold(), item))
     )
 
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
     peer_pin_group_count = 0
     peer_pin_groups_with_unknown_function_count = 0
     peer_pin_groups_with_meaningful_functions_count = 0
@@ -154,7 +152,7 @@ def connector_peer_pin_heuristic_coverage(
         for pin_number in sorted(pin_numbers, key=lambda item: (item.casefold(), item)):
             assignments = {
                 f"{reference}.{pin_number}": tuple(
-                    sorted(pin_nets.get(f"{reference}.{pin_number}", ()))
+                    sorted(pin_nets.get(f"{reference}.{pin_number}".casefold(), ()))
                 )
                 for reference in references
                 if pin_number in pins_by_reference[reference.casefold()]

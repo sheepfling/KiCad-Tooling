@@ -14,6 +14,7 @@ from .connector_identity import (
     partition_peer_assignments,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,10 +149,7 @@ def scan_connector_part_id_peer_pins(
         pin.casefold(): electrical_type
         for pin, electrical_type in observed.pin_electrical_types.items()
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
 
     observed_pin_numbers: dict[str, set[str]] = {}
     for pin in observed.pin_functions:

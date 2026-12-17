@@ -32,6 +32,15 @@ _RULE_ID = "connector.generic_peer_pin_all_open"
 _REFERENCES = ("J1", "J2", "J3")
 
 
+def test_contradictory_open_contacts_cannot_supply_peer_anchor() -> None:
+    source = generic_open_peer_netlist()
+    contradictory = source.model_copy(
+        update={"unconnected_nets": {"open": ("J1.1", "J2.1", "J3.1")}}
+    )
+    assert all_open_generic_connector_peer_pin_candidates(source)
+    assert not all_open_generic_connector_peer_pin_candidates(contradictory)
+
+
 class GenericPeerNetlistUpdates(TypedDict, total=False):
     """Supported netlist fields varied by the generic all-open regressions."""
 

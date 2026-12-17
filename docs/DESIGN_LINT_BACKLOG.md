@@ -31406,3 +31406,10 @@ Synthetic controls cover both contact positions.
 Footprint peer scans, metadata comparisons and retained evidence use a shared
 connected-pin index. A contradictory open report cannot supply an anchor or
 clear an open-contact review. Synthetic controls cover the anchored case.
+
+## LINT-848 — Reconcile connector peer open evidence
+
+Exact-symbol and part-identity peer scans, footprint metadata open checks,
+coverage and retained evidence use the connected-pin index. Explicitly open
+pins cannot establish shared anchors. A synthetic control covers all peers
+reporting an otherwise assigned anchor open.

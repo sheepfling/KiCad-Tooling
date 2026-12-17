@@ -8,7 +8,7 @@ from .connector_identity import pin_function_is_generic
 from .connector_peer_pin_types import GENERIC_CONNECTOR_PEER_PIN_TYPES
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index
 
 UNANCHORED_ALL_OPEN_RULE_ID = "connector.generic_peer_pin_all_open_unanchored"
 
@@ -30,7 +30,7 @@ def unanchored_peer_assignment_context(
     open_pin_number: str,
 ) -> tuple[str, ...]:
     """Describe assigned peer contacts that do not form a common-net anchor."""
-    nets_by_pin = netlist_pin_net_index(observed)
+    nets_by_pin = connected_pin_net_index(observed)
     displays: list[str] = []
     for number in pin_numbers:
         if number.casefold() == open_pin_number.casefold():
@@ -110,7 +110,7 @@ class UnanchoredAllOpenPeerPinEvidence:
             pin.casefold(): value.strip().casefold()
             for pin, value in self.observed.pin_electrical_types.items()
         }
-        nets_by_pin = netlist_pin_net_index(self.observed)
+        nets_by_pin = connected_pin_net_index(self.observed)
         inventory_sets = {
             frozenset(number.casefold() for number in inventories.get(reference.casefold(), ()))
             for reference in references

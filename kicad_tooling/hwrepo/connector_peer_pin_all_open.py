@@ -25,6 +25,7 @@ from .design_lint_connector_all_open_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 def _contact_description(pin_type: str) -> str:
@@ -98,10 +99,7 @@ def all_open_generic_connector_peer_pin_candidates(
         pin.casefold(): value.strip().casefold()
         for pin, value in observed.pin_electrical_types.items()
     }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin = connected_pin_net_index(observed)
 
     inventory_by_reference = {
         reference.casefold(): tuple(numbers)

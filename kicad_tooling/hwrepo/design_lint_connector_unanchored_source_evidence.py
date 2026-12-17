@@ -20,7 +20,7 @@ from .connector_footprint_peer_pin_types import (
     ConnectorFootprintPeerPinScan,
 )
 from .connector_identity import native_pin_metadata_is_missing, pin_function_is_generic
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,7 +152,7 @@ def validate_current_unanchored_peer_contacts(
         ):
             raise ValueError("Unanchored peer metadata must still match across aliases")
 
-    pin_nets = netlist_pin_net_index(observed)
+    pin_nets = connected_pin_net_index(observed)
     for item in items:
         scope_matches = (
             item.peer_assignment_group is None

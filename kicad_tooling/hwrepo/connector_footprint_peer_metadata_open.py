@@ -19,6 +19,7 @@ from .design_lint_connector_footprint_peer_metadata_evidence import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 
 RULE_ID: DesignLintRuleId = "connector.footprint_peer_pin_metadata_open_outlier"
 
@@ -38,10 +39,7 @@ def connector_footprint_peer_pin_metadata_open_outliers(
         declared_references=declared_references,
         peer_assignment_groups=peer_assignment_groups,
     )
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
 
     candidates: list[Candidate] = []
     groups = connector_footprint_peer_candidate_groups(observed, declared_references)

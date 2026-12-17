@@ -15,6 +15,7 @@ from .connector_peer_pin_scan import (
     unique_peer_pin_majority,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 def connector_peer_pin_assignment_outliers(
@@ -36,10 +37,7 @@ def connector_peer_pin_assignment_outliers(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
 
     grouped: dict[tuple[str, str], dict[str, tuple[str, ...]]] = {}
     symbols: dict[str, str] = {}
@@ -56,7 +54,7 @@ def connector_peer_pin_assignment_outliers(
         for pin_number in pin_numbers:
             pin = f"{reference}.{pin_number}"
             grouped.setdefault((symbol.casefold(), pin_number), {})[pin] = tuple(
-                sorted(pin_nets.get(pin, ()))
+                sorted(pin_nets.get(pin.casefold(), ()))
             )
             symbols[symbol.casefold()] = symbol
 
@@ -216,10 +214,7 @@ def connector_peer_pin_assignment_divergences(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
 
     grouped: dict[tuple[str, str], dict[str, tuple[str, ...]]] = {}
     symbols: dict[str, str] = {}

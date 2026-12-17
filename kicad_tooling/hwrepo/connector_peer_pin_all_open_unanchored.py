@@ -18,7 +18,7 @@ from .design_lint_connector_unanchored_all_open_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 def unanchored_all_open_generic_connector_peer_pin_candidates(
@@ -54,7 +54,7 @@ def unanchored_all_open_generic_connector_peer_pin_candidates(
         pin.casefold(): value.strip().casefold()
         for pin, value in observed.pin_electrical_types.items()
     }
-    nets_by_pin = netlist_pin_net_index(observed)
+    nets_by_pin = connected_pin_net_index(observed)
     observed_pins: dict[str, set[str]] = {}
     for pin in (*observed.pin_functions, *observed.pin_electrical_types):
         reference, number = pin.rsplit(".", 1)

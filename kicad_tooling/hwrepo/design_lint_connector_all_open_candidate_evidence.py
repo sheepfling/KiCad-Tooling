@@ -9,7 +9,7 @@ from .connector_identity import native_pin_metadata_is_missing, pin_function_is_
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index
 
 ALL_OPEN_GENERIC_CONNECTOR_RULE_ID: DesignLintRuleId = "connector.generic_peer_pin_all_open"
 ConnectorPeerIdentityBasis = Literal["exact_symbol", "part_id"]
@@ -101,7 +101,7 @@ class ConnectorAllOpenPeerPinEvidence:
             reference.casefold(): tuple(numbers)
             for reference, numbers in self.observed.component_pin_numbers.items()
         }
-        current_pin_nets = netlist_pin_net_index(self.observed)
+        current_pin_nets = connected_pin_net_index(self.observed)
         for peer_pin, reference in zip(self.open_pins, references, strict=True):
             pin = peer_pin.pin
             if symbols.get(reference.casefold()) is None:
