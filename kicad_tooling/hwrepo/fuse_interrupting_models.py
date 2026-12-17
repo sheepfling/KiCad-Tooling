@@ -3,6 +3,7 @@
 from typing import Literal
 
 from .fuse_clearing_models import FuseClearingCoordination
+from .fuse_startup_models import FuseStartupPulse
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
 
 
@@ -20,3 +21,4 @@ class FuseInterruptingRating(StrictModel):
     conditions_basis: NonEmptyText
 
     clearing: FuseClearingCoordination | None = None
+    startup: FuseStartupPulse | None = None

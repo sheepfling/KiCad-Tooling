@@ -10662,3 +10662,8 @@ clearing and withstand bases. The comparison requires the interrupting scope
 and both current ranges to cover the declared fault conditions. The clearing
 bound must include arcing energy and applicable tolerances. This does not
 establish selectivity or protection outside the reviewed range.
+
+Optional `fuse_interrupting.startup` screens startup pulse I²t against a
+minimum pre-arcing bound. Supply the pulse and rating durations and bases,
+including matched waveform and temperature conditions. The pulse must be
+strictly below the bound. Repeated pulses and ageing require separate review.

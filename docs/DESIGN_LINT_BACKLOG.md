@@ -30692,3 +30692,10 @@ Compare a reviewed total-clearing upper bound with protected-element
 withstand across the declared fault range. Require the interrupting scope
 and clearing-bound range to cover that range. Synthetic controls, replay
 and CLI/MCP parity cover the opt-in comparison.
+
+## LINT-732 — Screen fuse startup pulse withstand
+
+Compare the authored startup pulse I²t with a reviewed minimum pre-arcing
+bound using a matched pulse duration, waveform and temperature basis.
+Equality fails the non-opening screen. Synthetic controls, replay and
+CLI/MCP parity cover the optional comparison.
