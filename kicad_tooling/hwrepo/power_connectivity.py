@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_inventory_contains
 from .power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerPinEndpointRequirement,
@@ -19,17 +20,6 @@ def power_connectivity_checks(
     for net, pins in observed.nets.items():
         for pin in pins:
             pin_nets.setdefault(pin.casefold(), set()).add(net)
-    pin_numbers = {
-        reference.casefold(): {number.casefold() for number in numbers}
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
-    known_pins = {
-        f"{reference}.{number}".casefold()
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    }
-    known_pins.update(pin.casefold() for pin in observed.pin_functions)
-    known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
     components = {
         reference.casefold(): (reference, component)
         for reference, component in observed.components.items()
@@ -60,12 +50,11 @@ def power_connectivity_checks(
             )
         for pin in endpoint.pins:
             pin_key = pin.casefold()
-            reference, number = pin.rsplit(".", 1)
-            inventory = pin_numbers.get(reference.casefold())
-            if inventory is not None and number.casefold() not in inventory:
-                issues.append(f"{pin} is absent from the native symbol pin inventory")
+            inventory_match = netlist_pin_inventory_contains(observed, pin)
+            if inventory_match is None:
+                issues.append(f"{pin} native symbol pin inventory is unavailable or ambiguous")
                 continue
-            if pin_key not in known_pins:
+            if not inventory_match:
                 issues.append(f"{pin} is absent from the native symbol pin inventory")
                 continue
             actual_nets = pin_nets.get(pin_key, set())

@@ -30851,3 +30851,9 @@ controls cover equality and a value immediately above the limit.
 
 Retain exact limit decisions when a sum or calculated power exceeds the
 finite report number range. Omit the display measurement in that case.
+
+## LINT-758 — Require native power pin inventory
+
+Power source and load membership now requires an independently exported symbol
+pin inventory. An assigned net alone cannot substitute for missing inventory.
+Synthetic controls cover absent and contradictory inventories.
