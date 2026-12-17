@@ -31991,3 +31991,10 @@ An opt-in direct-only screen combines fitted resistor bridges in parallel
 using exact nominal values. Unknown or incomplete branches prevent a pass.
 Synthetic controls cover DNP, incomplete and unknown branches, and charge
 and discharge CLI/MCP parity. Series chains in parallel remain outside scope.
+
+### LINT-910 — Screen direct parallel fuse bypasses
+
+The optional direct-parallel mode also applies to mapped downstream and
+upstream fuses. It compares the equivalent of fitted direct resistor bridges
+with the reviewed limit. Unknown or incomplete branches prevent a pass.
+Synthetic controls and CLI/MCP parity cover the threshold crossing.

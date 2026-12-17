@@ -74,3 +74,43 @@ def test_decimal_bypass_matches_cli_and_mcp(parity):
             )
 
     asyncio.run(run())
+
+
+def test_parallel_fuse_bypass_parity(parity) -> None:
+    from kicad_tooling.hwrepo.fuse_bypass_models import FuseBypassScreen
+    from tests.test_fuse_bypass import bypass_netlist
+    from tests.test_fuse_interrupting import fuse_rating, fuse_spec
+
+    async def run() -> None:
+        parity.configured()
+        observed = bypass_netlist()
+        observed = observed.model_copy(
+            update={
+                "components": {
+                    **observed.components,
+                    "R1": observed.components["R1"].model_copy(update={"value": "0.8"}),
+                    "R2": observed.components["R2"].model_copy(update={"value": "0.8"}),
+                },
+                "nets": {"VIN": ("F1.1", "R1.1", "R2.1"), "FUSED": ("F1.2", "R1.2", "R2.2")},
+            }
+        )
+        rating = fuse_rating().model_copy(
+            update={
+                "bypass": FuseBypassScreen(
+                    maximum_resistance_ohm=0.5,
+                    basis="Synthetic",
+                    include_parallel_direct=True,
+                )
+            }
+        )
+        parity.install_netlist_contract(observed, {"component_power_ratings": fuse_spec(rating)})
+        report, _, code = await parity.analyze_electrical("parallel-fuse")
+        assert code == 1
+        assert (
+            next(
+                item for item in report.checks if item.id.endswith("/fuse-resistive-bypass")
+            ).status
+            == "FAIL"
+        )
+
+    asyncio.run(run())

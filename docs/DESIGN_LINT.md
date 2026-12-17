@@ -10834,6 +10834,11 @@ When both `selectivity` and `bypass` are configured, the same bounded
 resistor screen also checks the mapped upstream fuse. The upstream path
 must match before that comparison is made.
 
+For `maximum_parts=1`, optional `include_parallel_direct=true` compares the
+equivalent resistance of all fitted direct bridges with the reviewed limit.
+The option also applies to the mapped upstream fuse. Series chains combined
+in parallel are outside this screen.
+
 A possible bounded bypass chain containing an unparseable resistor value
 leaves the screen not run unless a known bypass already fails it.
 A required electrical analysis cannot pass with a not-run check.

@@ -1,11 +1,14 @@
 """Review low-resistance paths around a source-mapped fuse."""
 
+from fractions import Fraction
+
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .fuse_bypass_coverage import fuse_bypass_paths, unknown_resistive_bypass_paths
 from .fuse_bypass_models import FuseBypassScreen
 from .netlist_contract_models import NetlistContract
 from .resistor_chain_coverage import incomplete_resistor_bridges
+from .resistor_parallel_paths import direct_parallel_resistance
 
 
 def fuse_bypass_check(
@@ -24,6 +27,10 @@ def fuse_bypass_check(
             id=check_id,
             status="NOT_APPLICABLE",
             detail="Fuse bypass was not reviewed because native identity or pins differ.",
+        )
+    if screen.include_parallel_direct:
+        return parallel_fuse_bypass_check(
+            observed, requirement.nets, screen, frozenset({requirement.reference}), check_id
         )
     description = resistive_fuse_bypass_description(observed, requirement.nets, screen)
     unknown = unknown_resistive_bypass_paths(
@@ -68,4 +75,27 @@ def resistive_fuse_bypass_description(
         f"{' → '.join(path.references)} ({float(path.resistance):g} ohm)"
         for path in paths
         if path.resistance is not None
+    )
+
+
+def parallel_fuse_bypass_check(
+    observed: NetlistContract,
+    nets: tuple[str, str],
+    screen: FuseBypassScreen,
+    excluded: frozenset[str],
+    check_id: str,
+) -> ElectricalCheck:
+    """Compare direct fitted parallel bridges with the reviewed fuse limit."""
+    equivalent, references, uncertain = direct_parallel_resistance(observed, nets, excluded)
+    failed = equivalent is not None and equivalent <= Fraction(str(screen.maximum_resistance_ohm))
+    return ElectricalCheck(
+        id=check_id,
+        status="FAIL" if failed else "NOT_RUN" if uncertain else "PASS",
+        detail=(
+            f"Direct parallel bypass: {float(equivalent):g} ohm ({', '.join(references)})."
+            if equivalent is not None
+            else "No known direct resistor bridge."
+        )
+        + (f" Uncertain: {', '.join(uncertain)}." if uncertain else "")
+        + f" Basis: {screen.basis}.",
     )
