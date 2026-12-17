@@ -9006,15 +9006,18 @@ the loss allowance at the same utilization fraction. Review the ESR frequency,
 temperature, and thermal allowance for the actual operating conditions.
 The calculation excludes other loss mechanisms and temperature feedback.
 
-For frequency-dependent ESR, supply a `ripple_spectrum` instead of the
+For frequency-banded checks, supply a `ripple_spectrum` instead of the
 single-ESR loss fields. Its `bands` each require `minimum_hz`, `maximum_hz`,
-`maximum_current_a_rms`, `maximum_esr_ohm`, and `basis`. Inclusive frequency
-bands must be disjoint. Supply `allowable_loss_w`, `allowance_basis`, and
-`spectrum_basis` for the total. The check sums each band's RMS current squared
+`maximum_current_a_rms`, and `basis`. Inclusive frequency bands must be
+disjoint. For loss comparison, supply `maximum_esr_ohm` on every band plus
+`allowable_loss_w` and `allowance_basis`. Supply `spectrum_basis` for the total.
+The check sums each band's RMS current squared
 times its maximum ESR and applies the same utilization limit. Review band
 coverage, RMS bounds, ESR temperature conditions, and thermal allowance
 independently. The check does not establish those bounds from a waveform.
-Optionally supply `allowable_total_current_a_rms` and
+A current-only spectrum can omit the ESR and loss fields. Supply at least one
+of the loss or total-current allowances. To compare total RMS, supply
+`allowable_total_current_a_rms` and
 `total_current_rating_basis` in the spectrum. The additional check compares
 the sum of squared band currents against the squared derated total-current
 allowance. This assumes mutually orthogonal bands and complete RMS coverage.

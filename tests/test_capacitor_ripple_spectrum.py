@@ -125,3 +125,43 @@ def test_total_rms_equality_is_inclusive():
     result = next(c for c in checks if c.id.endswith("/ripple-spectrum-current"))
     assert result.status == "PASS"
     assert result.observed == 0.64
+
+
+def test_current_only_spectrum_does_not_invent_esr_or_thermal_allowance():
+    spec = _current_spectrum_spec(3)
+    entry = spec.requirements[0].model_dump()
+    spectrum = entry["ripple_spectrum"]
+    spectrum["allowable_loss_w"] = None
+    spectrum["allowance_basis"] = None
+    for band in spectrum["bands"]:
+        band["maximum_esr_ohm"] = None
+    spec = type(spec).model_validate({**spec.model_dump(), "requirements": (entry,)})
+    checks = component_voltage_rating_checks(spec, netlist())
+    assert any(c.id.endswith("/ripple-spectrum-current") and c.status == "PASS" for c in checks)
+    assert not any(c.id.endswith("/ripple-spectrum-loss") for c in checks)
+
+
+def test_loss_spectrum_requires_every_esr_bound():
+    with pytest.raises(ValidationError, match="ESR for every band"):
+        CapacitorRippleSpectrum(
+            bands=(
+                CapacitorRippleBand(
+                    minimum_hz=1, maximum_hz=2, maximum_current_a_rms=1, basis="Synthetic"
+                ),
+            ),
+            allowable_loss_w=1,
+            allowance_basis="Synthetic",
+            spectrum_basis="Synthetic",
+        )
+
+
+def test_spectrum_requires_at_least_one_allowance():
+    with pytest.raises(ValidationError, match="loss or total-current"):
+        CapacitorRippleSpectrum(
+            bands=(
+                CapacitorRippleBand(
+                    minimum_hz=1, maximum_hz=2, maximum_current_a_rms=1, basis="Synthetic"
+                ),
+            ),
+            spectrum_basis="Synthetic",
+        )

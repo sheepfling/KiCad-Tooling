@@ -30912,3 +30912,9 @@ respective assignments.
 Compare squared total RMS current against the reviewed broadband allowance
 without rounding a square root. Require a rating basis and matching native
 identity. The project must establish band orthogonality and completeness.
+
+## LINT-768 — Separate RMS and loss spectrum evidence
+
+Allow current-only frequency bands without inventing ESR or thermal limits.
+Require a complete ESR bound for every band when a loss allowance is
+provided, and reject incomplete allowance evidence.

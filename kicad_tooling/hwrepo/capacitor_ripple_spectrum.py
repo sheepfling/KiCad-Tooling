@@ -16,7 +16,7 @@ def ripple_spectrum_check(
     requirement: ComponentVoltageRatingRequirement, base: str, evidence_matches: bool
 ) -> ElectricalCheck | None:
     spectrum = requirement.ripple_spectrum
-    if spectrum is None:
+    if spectrum is None or spectrum.allowable_loss_w is None:
         return None
     check_id = f"{base}/ripple-spectrum-loss"
     if not evidence_matches:
@@ -29,6 +29,7 @@ def ripple_spectrum_check(
         (
             exact_measure(band.maximum_current_a_rms) ** 2 * exact_measure(band.maximum_esr_ohm)
             for band in spectrum.bands
+            if band.maximum_esr_ohm is not None
         ),
         Fraction(0),
     )
