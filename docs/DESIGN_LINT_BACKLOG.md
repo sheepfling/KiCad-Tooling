@@ -31373,3 +31373,8 @@ their existing semantics. Synthetic controls cover both component roles.
 Native assignments explicitly reported open invalidate mapped crystal-network
 coverage. Synthetic controls cover oscillator, resonator and load-capacitor
 terminals independently.
+
+## LINT-842 — Validate mapped LED current terminals
+
+Mapped LED current evidence rejects explicitly open LED and resistor terminals.
+Synthetic controls cover all four required pins and preserve the connected case.

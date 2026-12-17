@@ -66,6 +66,16 @@ def _finding(report: DesignLintReport) -> DesignLintFinding:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("pin", ("D1.1", "D1.2", "R1.1", "R1.2"))
+def test_open_mapped_led_terminal_invalidates_current_evidence(pin: str) -> None:
+    source = led_current_netlist()
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    finding = _finding(_report(contradictory, led_current_map()))
+    assert f"{pin} is explicitly unconnected in native evidence" in finding.evidence["issues"]
+    assert not any(item.rule_id == RULE_ID for item in _report(source, led_current_map()).findings)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_authored_led_and_resistor_current_envelope_is_a_valid_control() -> None:
     report = _report(led_current_netlist(), led_current_map())
 

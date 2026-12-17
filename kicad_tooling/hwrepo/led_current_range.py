@@ -17,7 +17,11 @@ from .led_current_models import (
 )
 from .led_resistor_power import led_device_power_maximum, led_resistor_power_maximum
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
+from .netlist_pin_assignments import (
+    native_open_pins,
+    netlist_pin_inventory_contains,
+    netlist_pin_net_index,
+)
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
 
@@ -86,7 +90,11 @@ def evaluate_led_current_requirement(
             *(item for net_pins in observed.nets.values() for item in net_pins),
         )
     }
+    open_pins = native_open_pins(observed)
     for pin in mapped_pins:
+        if pin.casefold() in open_pins:
+            issues.append(f"{pin} is explicitly unconnected in native evidence")
+            incomplete = True
         inventory = netlist_pin_inventory_contains(observed, pin)
         if inventory is None:
             issues.append(f"{pin} has no native component-pin inventory")
