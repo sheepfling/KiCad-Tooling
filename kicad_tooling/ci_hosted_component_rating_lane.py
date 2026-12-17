@@ -12,6 +12,7 @@ from .ci_hosted_component_power_rating_fixture import verify_component_power_rat
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_component_voltage_rating_fixture import verify_component_voltage_rating_fixture
 from .ci_hosted_connector_contact_rating_fixture import verify_connector_contact_rating_fixture
+from .ci_hosted_fuse_rating_fixture import verify_fuse_rating_fixture
 from .ci_hosted_mosfet_stress_fixture import verify_mosfet_stress_fixture
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
@@ -33,6 +34,8 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
     pinned = pinned_image(config.image)
     fixture_root = tooling_checkout_root() / "tests/fixtures/design_lint/component-voltage-ratings"
     fixture = fixture_root / "rating-control.kicad_sch"
+    fuse_fixture = fixture_root / "fuse-rating-control.kicad_sch"
+    fuse_sha256 = digest(fuse_fixture)
     fixture_sha256 = digest(fixture)
     power_fixture = fixture_root / "power-control.kicad_sch"
     power_fixture_sha256 = digest(power_fixture)
@@ -55,6 +58,11 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
             'actual="$(kicad-cli version)"\n',
             'printf "kicad_version=%s\\n" "$actual"\n',
             f'test "$actual" = "{config.kicad_version}"\n',
+            (
+                "for run in first repeat; do kicad-cli sch export netlist "
+                '--format kicadxml --output "/output/fuse.${run}.netlist.xml" '
+                '"/fixtures/fuse-rating-control.kicad_sch"; done\n'
+            ),
             (
                 "for run in first repeat; do kicad-cli sch export netlist "
                 '--format kicadxml --output "/output/series-balanced.${run}.netlist.xml" '
@@ -146,6 +154,14 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
         source,
     )
     log.event(
+        "fuse-rating-fixture/native-export",
+        "START",
+        project=project,
+        kicad_version=config.kicad_version,
+        image=pinned,
+        fixture_sha256=fuse_sha256,
+    )
+    log.event(
         "component-voltage-rating-fixture/native-export",
         "START",
         project=project,
@@ -187,6 +203,7 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
         scratch=scratch,
         output=output,
     )
+    verify_fuse_rating_fixture(context, log)
     verify_component_voltage_rating_fixture(context, log)
     verify_capacitor_series(context, log)
     verify_component_power_rating_fixture(context, log)

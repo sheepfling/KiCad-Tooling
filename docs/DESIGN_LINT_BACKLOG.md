@@ -30732,3 +30732,9 @@ When series-fuse selectivity and bypass review are both enabled, screen the
 mapped upstream fuse for fitted resistor chains within the same bounds.
 Require the upstream identity and path to match. Synthetic controls,
 replay and CLI/MCP parity cover the additional comparison.
+
+## LINT-738 — Verify fuse interruption on native exports
+
+Add a synthetic source schematic to the pinned component-rating lane.
+Repeat native exports and compare exact fuse identity and assignments before
+checking the interrupting-current boundary and fault.

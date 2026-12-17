@@ -18,6 +18,7 @@ from tests.capacitor_short_native_support import (
     assert_capacitor_initial_voltage_events,
     assert_capacitor_short_events,
 )
+from tests.fuse_rating_native_support import assert_fuse_rating_events
 from tests.support import reference_root
 
 pytestmark = [
@@ -86,6 +87,7 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
         log = HostedLog(root, f"native-component-rating-{project}")
         component_rating_fixtures_lane(root, project=project, image=config.image, log=log)
         events = tuple(json.loads(line) for line in log.events.read_text().splitlines())
+        assert_fuse_rating_events(events, repository, version, config.image)
         results = {
             item["stage"]: item
             for item in events

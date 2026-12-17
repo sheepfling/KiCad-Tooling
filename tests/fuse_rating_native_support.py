@@ -1,0 +1,32 @@
+"""Assertions for the pinned native fuse-rating fixture."""
+
+import hashlib
+from pathlib import Path
+from typing import Any
+
+
+def assert_fuse_rating_events(
+    events: tuple[dict[str, Any], ...], repository: Path, version: str, image: str
+) -> None:
+    fixture = (
+        repository
+        / "tests/fixtures/design_lint/component-voltage-ratings/fuse-rating-control.kicad_sch"
+    )
+    expected_hash = hashlib.sha256(fixture.read_bytes()).hexdigest()
+    rows = {
+        event["stage"]: event
+        for event in events
+        if event.get("stage", "").startswith("fuse-rating-fixture/")
+    }
+    assert set(rows) == {
+        "fuse-rating-fixture/native-export",
+        "fuse-rating-fixture/control",
+        "fuse-rating-fixture/fault",
+    }
+    for case, expected in (("control", "PASS"), ("fault", "FAIL")):
+        row = rows[f"fuse-rating-fixture/{case}"]
+        assert row["status"] == "PASS"
+        assert row["interrupting_status"] == expected
+        assert row["fixture_sha256"] == expected_hash
+        assert row["kicad_version"] == version
+        assert row["image"] == image
