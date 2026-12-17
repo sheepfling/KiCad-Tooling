@@ -7,11 +7,13 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .contracts import repo_path
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .evidence import digest
-from .pcb_drc_project_settings import PcbDrcExclusion, pcb_drc_exclusions
+from .pcb_drc_project_settings import (
+    PcbDrcExclusion,
+    pcb_drc_exclusions,
+    source_bound_pcb_drc_project_settings,
+)
 from .project_models import (
     ProjectConfig,
     ProjectKind,
@@ -122,35 +124,22 @@ def source_bound_pcb_drc_exclusion_candidates(
     if _SUPPORTED_KICAD_VERSION.fullmatch(config.kicad_version) is None:
         return ()
 
-    root = root.resolve()
-    relative = str(config.project)
-    settings_file = repo_path(root, relative)
-    expected_hash = source_hashes.get(relative)
-    if not settings_file.exists():
-        if expected_hash is not None:
-            raise ValueError("Source-bound KiCad project settings disappeared during inspection")
+    settings = source_bound_pcb_drc_project_settings(root, config, source_hashes)
+    if settings is None:
         return ()
-    if not settings_file.is_file():
-        raise ValueError("KiCad project settings path is not a regular file")
-    if expected_hash is None:
-        raise ValueError("KiCad project settings are outside source-bound project inputs")
-    if digest(settings_file) != expected_hash:
-        raise ValueError("KiCad project settings differ from source-bound project inputs")
-
     try:
-        document = settings_file.read_text(encoding="utf-8")
-        exclusions = pcb_drc_exclusions(document)
-    except (OSError, UnicodeError, ValueError, TypeError) as exc:
-        raise ValueError(f"{relative}: could not read supported PCB DRC exclusions: {exc}") from exc
-    if digest(settings_file) != expected_hash:
-        raise ValueError("KiCad project settings changed during design-lint inspection")
+        exclusions = pcb_drc_exclusions(settings.document)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(
+            f"{settings.project_path}: could not read supported PCB DRC exclusions: {exc}"
+        ) from exc
 
     candidates: list[Candidate] = []
     for exclusion in exclusions:
         source_evidence = PcbDrcExclusionFindingEvidence(
-            source_path=relative,
-            source_sha256=expected_hash,
-            kicad_version=config.kicad_version,
+            source_path=settings.project_path,
+            source_sha256=settings.source_sha256,
+            kicad_version=settings.kicad_version,
             exclusion=exclusion,
         )
         candidates.append(PcbDrcExclusionCandidate.from_source_evidence(source_evidence))
