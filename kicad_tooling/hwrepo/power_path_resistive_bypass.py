@@ -32,7 +32,11 @@ def low_resistance_bypass_issues(
             equivalent, references, uncertain = direct_parallel_resistance(
                 observed, (first, second), frozenset(excluded)
             )
-            if references and not uncertain and all(ref.casefold() in explicitly_forbidden for ref in references):
+            if (
+                references
+                and not uncertain
+                and all(ref.casefold() in explicitly_forbidden for ref in references)
+            ):
                 continue
             if equivalent is not None and equivalent <= Fraction(
                 str(path.low_resistance_bypass_max_ohms)

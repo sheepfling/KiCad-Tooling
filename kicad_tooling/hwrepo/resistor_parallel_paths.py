@@ -47,10 +47,7 @@ def direct_parallel_resistance(
             if ambiguous_symbol:
                 first = assignments.get(f"{key}.1", ())
                 second = assignments.get(f"{key}.2", ())
-                if (
-                    len(first) == len(second) == 1
-                    and {first[0], second[0]} == set(nets)
-                ) or (
+                if (len(first) == len(second) == 1 and {first[0], second[0]} == set(nets)) or (
                     (len(first) != 1 or len(second) != 1)
                     and (set(first) | set(second)).intersection(nets)
                 ):
