@@ -30821,3 +30821,9 @@ pins. Intentional unconnected rules retain their separate semantics.
 Reject authored separate-net rules and conflicting named nets when a chain
 of common-net rules implies the same electrical net. Preserve independent
 domains and case-insensitive pin identities.
+
+## LINT-753 — Require a duration for startup current excess
+
+Reject a load whose declared startup current exceeds steady current while
+its startup duration is zero. Preserve zero-duration controls without
+current excess. A missing time bound cannot establish peak-duration margin.

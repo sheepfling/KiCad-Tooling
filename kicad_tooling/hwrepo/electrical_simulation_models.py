@@ -32,6 +32,12 @@ class PowerLoad(StrictModel):
     startup_a: NonNegativeMeasure
     startup_s: NonNegativeMeasure
 
+    @model_validator(mode="after")
+    def startup_excess_has_duration(self) -> PowerLoad:
+        if self.startup_a > self.steady_a and self.startup_s == 0:
+            raise ValueError("Startup current above steady current requires a positive duration")
+        return self
+
 
 class PowerRail(StrictModel):
     id: Identifier
