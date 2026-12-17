@@ -502,7 +502,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "Pins with matching meaningful normalized functions on repeated connector symbols, or within one symbol, use different or missing net assignments. Exact return aliases and compound pin-function names with token-bounded return terms are grouped as one review role; compound names containing shield, chassis, earth, frame, or FG terms are excluded from signal-return grouping. Exact supply aliases and compound connector functions with one unambiguous supply-category token, such as USB_VBUS and SERIAL_VBUS, are grouped by that preserved category; compound supply candidates with return, shield, negative-polarity, sense, detection, monitoring, feedback, switching, enable, status, or multiple-rail qualifiers are excluded. These roles prompt review only and do not establish commonality. A complete source-matched project interface map can supply a return role when native function text is absent, generic Pin_N, or numeric-only; this can compare returns across different connector symbols. The same map can compare generic or numeric-only supply contacts across symbols only when their exact authored voltage_domain values match. Numeric function text can identify a comparable contact within an exact repeated symbol by itself, but does not establish an electrical role. Generic KiCad Pin_N labels remain unknown unless the source-matched map supplies a supported role. When every participating connector has a current source-matched peer_assignment_group, non-return and non-supply comparisons are partitioned by that group. Return comparisons are partitioned only when every mapped return participant has complete source-matched return_comparison_group evidence; otherwise the broad comparison is retained. Supply role comparisons are partitioned by supply_comparison_group only when every participating mapped supply contact has complete source-matched supply_comparison_group evidence; otherwise the broad comparison is retained.",
+      "predicate": "Pins with matching meaningful normalized functions on repeated connector symbols, or within one symbol, use different or missing net assignments. Pins explicitly marked unconnected by native evidence cannot establish a common assignment. Exact return aliases and compound pin-function names with token-bounded return terms are grouped as one review role; compound names containing shield, chassis, earth, frame, or FG terms are excluded from signal-return grouping. Exact supply aliases and compound connector functions with one unambiguous supply-category token, such as USB_VBUS and SERIAL_VBUS, are grouped by that preserved category; compound supply candidates with return, shield, negative-polarity, sense, detection, monitoring, feedback, switching, enable, status, or multiple-rail qualifiers are excluded. These roles prompt review only and do not establish commonality. A complete source-matched project interface map can supply a return role when native function text is absent, generic Pin_N, or numeric-only; this can compare returns across different connector symbols. The same map can compare generic or numeric-only supply contacts across symbols only when their exact authored voltage_domain values match. Numeric function text can identify a comparable contact within an exact repeated symbol by itself, but does not establish an electrical role. Generic KiCad Pin_N labels remain unknown unless the source-matched map supplies a supported role. When every participating connector has a current source-matched peer_assignment_group, non-return and non-supply comparisons are partitioned by that group. Return comparisons are partitioned only when every mapped return participant has complete source-matched return_comparison_group evidence; otherwise the broad comparison is retained. Supply role comparisons are partitioned by supply_comparison_group only when every participating mapped supply contact has complete source-matched supply_comparison_group evidence; otherwise the broad comparison is retained.",
       "supported_kicad_versions": [
         "10.0.0",
         "10.0.5"
@@ -522,6 +522,7 @@
         "A supply_comparison_group partitions same-voltage-domain mapped supply prompts only when every participating connector has a complete current source-matched group and review basis. Missing, stale, or incomplete scope restores the broad comparison; a group without a mapped voltage-domain supply role makes connector coverage incomplete. Group membership narrows heuristic comparisons only and does not require common power nets or assert that other domains are isolated."
       ],
       "fault_fixtures": [
+        "tests.test_connector_repeated_open_evidence.test_native_open_return_cannot_appear_common",
         "tests.test_design_lint_component_power_pins.test_open_findings_include_missing_power_and_separate_returns",
         "tests.test_verify_connector_power_peer_lint.test_open_peer_power_contact_reaches_verify_and_ci",
         "tests.test_verify_design_lint.test_empty_connectivity_expectations_still_raise_native_connector_review",
@@ -559,6 +560,7 @@
         "tests.test_connector_peer_candidate_evidence.test_repeated_pin_evidence_rejects_a_group_from_another_netlist"
       ],
       "valid_control_fixtures": [
+        "tests.test_connector_repeated_open_evidence.test_common_native_return_is_control",
         "tests.test_design_lint_connector_returns.test_common_return_across_symbols_keeps_shield_separate",
         "tests.test_design_lint_connector_returns.test_compound_return_functions_on_one_common_net_are_a_control",
         "tests.test_design_lint_connector_returns.test_compound_shield_ground_functions_stay_outside_return_comparison",
@@ -599,6 +601,7 @@
         "tests.test_connector_peer_candidate_evidence.test_repeated_pin_candidate_retains_scan_and_reviewed_role_context"
       ],
       "metamorphic_fixtures": [
+        "tests.test_connector_repeated_open_evidence.test_open_return_order_and_case_are_stable",
         "tests.test_design_lint_connector_returns.test_cross_connector_return_order_preserves_finding_and_commoning_clears_it",
         "tests.test_design_lint_connector_returns.test_compound_return_functions_remain_order_stable",
         "tests.test_design_lint_numbered_returns.test_neutral_net_renaming_preserves_repeated_pin_review",

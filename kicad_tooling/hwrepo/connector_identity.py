@@ -11,6 +11,7 @@ from .connector_comparison_scope_types import ConnectorComparisonScopes
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_peer_pin_models import SimilarConnectorPinGroup
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 
 _CONNECTOR_REFERENCE = re.compile(r"^(?:J|P|X|CN)[0-9]+$", re.IGNORECASE)
 
@@ -288,10 +289,7 @@ def similar_connector_pin_groups(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
     grouped: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = {}
     for pin in sorted(set(observed.pin_functions) | set(reviewed_connector_pins)):
         function = observed.pin_functions.get(pin)
@@ -318,7 +316,7 @@ def similar_connector_pin_groups(
         if key is None:
             continue
         grouped.setdefault(key, []).append(
-            (pin, symbol, function or "", tuple(sorted(pin_nets.get(pin, ()))))
+            (pin, symbol, function or "", tuple(sorted(pin_nets.get(pin.casefold(), ()))))
         )
     result: list[SimilarConnectorPinGroup] = []
     for key, entries in sorted(grouped.items()):
