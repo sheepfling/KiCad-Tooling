@@ -92,7 +92,7 @@ def can_buses_without_local_termination(
 ) -> tuple[CanTerminationGap, ...]:
     """Find CAN pairs without a visible direct or two-leg 108–132 Ω path."""
     terminated_pairs: set[tuple[str, str]] = set()
-    for resistor in direct_resistors(observed):
+    for resistor in direct_resistors(observed, require_device_r_symbol=True):
         if CAN_TERMINATION_MIN_OHMS <= resistor.resistance_ohms <= CAN_TERMINATION_MAX_OHMS:
             terminated_pairs.add((resistor.first_net, resistor.second_net))
 
@@ -119,7 +119,7 @@ def can_buses_with_excessive_local_termination(
 ) -> tuple[CanTerminationExcess, ...]:
     """Find a recognized CAN pair with more than two fitted direct 108–132 Ω resistors."""
     by_pair: dict[tuple[str, str], list[DirectResistor]] = {}
-    for resistor in direct_resistors(observed):
+    for resistor in direct_resistors(observed, require_device_r_symbol=True):
         if CAN_TERMINATION_MIN_OHMS <= resistor.resistance_ohms <= CAN_TERMINATION_MAX_OHMS:
             by_pair.setdefault((resistor.first_net, resistor.second_net), []).append(resistor)
 

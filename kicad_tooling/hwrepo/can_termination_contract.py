@@ -26,7 +26,7 @@ def can_termination_checks(
     spec: CanTerminationAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare exact authored CAN termination paths with a native netlist."""
-    resistors = direct_resistors(observed)
+    resistors = direct_resistors(observed, require_device_r_symbol=True)
     array_evidence = ResistorArrayNetlistEvidence.from_netlist(observed)
     resistors_by_reference = {item.reference.casefold(): item for item in resistors}
     components = {

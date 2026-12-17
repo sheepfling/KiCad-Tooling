@@ -397,3 +397,19 @@ def test_explicitly_open_can_signal_pin_cannot_pass_with_assignment(pin: str) ->
     check = _checks(spec, source)["can-termination/fieldbus/signal-pins"]
     assert check.status == "FAIL"
     assert "explicitly reported unconnected" in check.detail
+
+
+def test_resistor_reference_with_nonresistor_symbol_is_not_credited() -> None:
+    spec = _split_requirement()
+    source = can_termination_netlist(
+        {
+            "R4": ("60R", "CAN_H", "CAN_TERM_MID"),
+            "R5": ("60R", "CAN_L", "CAN_TERM_MID"),
+        }
+    )
+    source = source.model_copy(
+        update={"component_symbols": {**source.component_symbols, "R5": "Device:C"}}
+    )
+    check = _checks(spec, source)["can-termination/fieldbus/local"]
+    assert check.status == "FAIL"
+    assert "not a recognized fitted two-terminal resistor" in check.detail

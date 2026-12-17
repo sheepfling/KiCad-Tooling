@@ -108,3 +108,22 @@ def test_midpoint_capacitor_requires_complete_unambiguous_native_evidence(fault:
     else:
         source = source.model_copy(update={"nets": {**source.nets, "OTHER": ("C1.2",)}})
     assert not has_split_can_termination(source, "CAN_HIGH", "CAN_LOW")
+
+
+def test_nonresistor_symbol_does_not_supply_direct_can_termination() -> None:
+    source = split_source()
+    source = source.model_copy(
+        update={
+            "nets": {"CAN_HIGH": ("U1.1", "R1.1"), "CAN_LOW": ("U1.2", "R1.2")},
+            "components": {
+                **source.components,
+                "R1": ComponentContract(value="120R", footprint="Synthetic:R"),
+            },
+            "component_symbols": {**source.component_symbols, "R1": "Device:C"},
+        }
+    )
+    assert len(can_buses_without_local_termination(source)) == 1
+    valid = source.model_copy(
+        update={"component_symbols": {**source.component_symbols, "R1": "Device:R"}}
+    )
+    assert not can_buses_without_local_termination(valid)

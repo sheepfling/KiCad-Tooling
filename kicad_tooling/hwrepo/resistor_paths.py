@@ -90,6 +90,7 @@ def direct_resistors(
     *,
     include_zero_ohm: bool = False,
     include_device_r_symbol: bool = False,
+    require_device_r_symbol: bool = False,
 ) -> tuple[DirectResistor, ...]:
     """Return fitted two-terminal resistors with two unique net assignments.
 
@@ -97,7 +98,8 @@ def direct_resistors(
     topology completeness check can include them because they can bypass a
     mapped series element. Callers may opt into the exact native ``Device:R``
     identity for non-R references; that path requires complete pins 1 and 2
-    with one unique net assignment per pin.
+    with one unique net assignment per pin. Strict callers may require the
+    native Device:R symbol even for resistor-shaped references.
     """
     pin_nets: dict[str, set[str]] = {}
     open_pins = native_open_pins(observed)
@@ -110,6 +112,11 @@ def direct_resistors(
     dnp = {reference.casefold() for reference in observed.dnp_components}
     resistors: list[DirectResistor] = []
     for reference, component in observed.components.items():
+        if (
+            require_device_r_symbol
+            and (observed.component_symbols.get(reference) or "").casefold() != "device:r"
+        ):
+            continue
         symbol_identified = (
             RESISTOR_REFERENCE_PATTERN.fullmatch(reference) is None
             and include_device_r_symbol
