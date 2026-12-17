@@ -11,7 +11,11 @@ from fractions import Fraction
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_source_identity import component_identity_issues
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
+from .netlist_pin_assignments import (
+    native_open_pins,
+    netlist_pin_inventory_contains,
+    netlist_pin_net_index,
+)
 from .regulator_divider_power import feedback_resistor_power_maxima
 from .regulator_feedback_models import (
     RegulatorFeedbackCoverageEntry,
@@ -86,7 +90,11 @@ def _entry(
         )
     }
     pins_valid = True
+    open_pins = native_open_pins(observed)
     for pin in all_pins:
+        if pin.casefold() in open_pins:
+            issues.append(f"{pin} is explicitly unconnected in native evidence")
+            pins_valid = False
         inventory = netlist_pin_inventory_contains(observed, pin)
         if inventory is None:
             issues.append(f"{pin} has no native component-pin inventory")

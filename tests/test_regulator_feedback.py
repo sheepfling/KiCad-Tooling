@@ -42,6 +42,23 @@ pytestmark = [
 ]
 
 
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2", "R1.1", "R1.2", "R2.1", "R2.2"))
+def test_open_mapped_regulator_terminal_invalidates_coverage(pin: str) -> None:
+    from kicad_tooling.hwrepo.regulator_feedback import scan_regulator_feedback_map
+
+    source = regulator_netlist()
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    coverage = scan_regulator_feedback_map(regulator_feedback_map(), contradictory, "a" * 64)
+    entry = coverage.entries[0]
+    assert entry.status == "INCOMPLETE"
+    assert any(f"{pin} is explicitly unconnected" in issue for issue in entry.issues)
+    assert entry.calculated_output_minimum_v is None
+    assert (
+        scan_regulator_feedback_map(regulator_feedback_map(), source, "a" * 64).entries[0].status
+        == "COMPLETE"
+    )
+
+
 def regulator_feedback_map() -> RegulatorFeedbackMap:
     return RegulatorFeedbackMap(
         basis="Synthetic regulator data sheet and reviewed divider topology",

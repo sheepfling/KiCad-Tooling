@@ -31356,3 +31356,8 @@ the independent power-input singleton review.
 Mapped signal-divider coverage requires all five terminals to be connected
 in native evidence. Explicitly open terminals invalidate the calculation even
 when assigned to the expected net. Synthetic controls cover each terminal.
+
+## LINT-839 — Reject open regulator feedback terminals
+
+Mapped regulator feedback calculations require connected output, feedback,
+and resistor terminals. Synthetic controls cover each of the six terminals.
