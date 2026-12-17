@@ -4,6 +4,7 @@ from collections import Counter
 from statistics import mean
 
 from .cohort_measurement_models import CohortMeasurement
+from .cohort_paired_metrics import paired_mutation_metrics
 
 
 def summarize_cohort_measurement(record: CohortMeasurement) -> dict[str, object]:
@@ -89,6 +90,7 @@ def summarize_cohort_measurement(record: CohortMeasurement) -> dict[str, object]
             "control_both_quiet": paired["control", "quiet", "quiet"],
             "unpaired": len(record.mutations) - sum(paired.values()),
         },
+        "paired_mutation_metrics": paired_mutation_metrics(record.mutations),
         "paired_timing": {
             "units": len(timed),
             "baseline_mean_minutes": mean(

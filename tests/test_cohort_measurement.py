@@ -234,3 +234,33 @@ def test_cli_rejects_symlink_inputs(tmp_path: Path, link_target: str):
         check=False,
     )
     assert result.returncode != 0 and "without symlinks" in result.stderr
+
+
+def test_paired_rates_exclude_unavailable_and_empty_denominators():
+    rows = (
+        CohortMutation(
+            id="a", case="fault", expected="prompt", observed="prompt", baseline_observed="quiet"
+        ),
+        CohortMutation(
+            id="b", case="fault", expected="prompt", observed="quiet", baseline_observed="prompt"
+        ),
+        CohortMutation(
+            id="c",
+            case="fault",
+            expected="prompt",
+            observed="unavailable",
+            baseline_observed="prompt",
+        ),
+        CohortMutation(id="d", case="control", expected="quiet", observed="quiet"),
+    )
+    metrics = summarize_cohort_measurement(_record(mutations=rows))["paired_mutation_metrics"]
+    assert metrics["fault"] == {
+        "total": 3,
+        "paired": 2,
+        "unpaired": 1,
+        "baseline_prompt_rate": 0.5,
+        "candidate_prompt_rate": 0.5,
+        "prompt_rate_delta": 0,
+    }
+    assert metrics["control"]["paired"] == 0
+    assert metrics["control"]["candidate_prompt_rate"] is None

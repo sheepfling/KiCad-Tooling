@@ -156,6 +156,10 @@ candidate-only, baseline-only, shared and missed fault prompts, plus control
 prompts. Unavailable or missing observations remain unpaired and do not count
 as successful comparisons.
 
+Paired mutation metrics report prompt rates separately for fault and control
+cases. Both rates use the same paired denominator. A rate is null when no
+paired observations exist. These synthetic rates do not measure field precision.
+
 For typed evidence, use `--structured-evidence` with a
 `CohortReviewEvidence` JSON file. In addition to its hash, the command checks
 the measurement ID, run identity, units and mutations against the record.
