@@ -189,6 +189,41 @@ def test_board_wide_scope_cannot_overlap_per_net_scopes() -> None:
         mapping(requirement(net="*"), requirement(net="VDD", id="vdd"))
 
 
+@pytest.mark.parametrize(("loss_nm", "below"), [(1000, False), (1001, True)])
+def test_finished_width_loss_boundary(loss_nm: int, below: bool) -> None:
+    item = PcbTrackWidthRequirement(
+        id="rail",
+        basis="Synthetic rail requirement",
+        net="VDD",
+        minimum_width_um=249,
+        maximum_width_loss_nm=loss_nm,
+        width_loss_basis="Synthetic etch loss bound",
+    )
+    measured = coverage(mapping(item), snapshot(track("001", "VDD", 250_000)))
+    assert measured.entries[0].tracks[0].below_minimum is below
+    report = evaluate(
+        "synthetic-width",
+        coach(),
+        DesignLintPolicy(pcb_track_width_map=mapping(item)),
+        pcb_track_width_coverage=measured,
+    )
+    findings = [finding for finding in report.findings if finding.rule_id == RULE]
+    assert bool(findings) is below
+    if findings:
+        assert findings[0].evidence["maximum_width_loss_nm"] == (str(loss_nm),)
+
+
+def test_width_loss_requires_reviewed_basis() -> None:
+    with pytest.raises(ValidationError, match="reviewed basis"):
+        PcbTrackWidthRequirement(
+            id="rail",
+            basis="Synthetic",
+            net="VDD",
+            minimum_width_um=250,
+            maximum_width_loss_nm=1000,
+        )
+
+
 def test_track_order_preserves_measurement_and_finding_but_boundary_repair_clears_it() -> None:
     spec = mapping(requirement(minimum_um=251))
     narrow = track("001", "VDD", 250_000)

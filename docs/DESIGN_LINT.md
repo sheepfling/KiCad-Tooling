@@ -5148,6 +5148,11 @@ connectivity, or calculate ampacity, temperature rise, pulse-current limits,
 or electrical performance. It is not a replacement for native DRC or a
 project-specific copper calculation.
 
+An optional `maximum_width_loss_nm` and `width_loss_basis` pair subtracts
+the reviewed total fabrication width loss from each saved track width before
+comparison. Supply the total width loss across both edges. The resulting
+screen uses the project's bound and does not establish fabrication capability.
+
 The measurement is taken from a native KiCad PCB geometry snapshot bound to
 the board hash, project netlist hash, exact KiCad version/image, and probe
 digest. Synthetic native fault/boundary controls are exercised on pinned KiCad

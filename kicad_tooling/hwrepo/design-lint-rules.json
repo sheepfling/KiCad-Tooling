@@ -14032,7 +14032,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "Project-authored net-width map compared with source-bound KiCad 10 pcbnew track inventory in connectivity snapshot schema 6",
-      "predicate": "For each exact-net requirement, compare every native KiCad track item assigned to that net with its project-authored minimum micrometer screen. An explicit net='*' requirement instead screens every board track item, including items without an assigned net, and cannot be combined with exact-net requirements. Report exact track UUID, layer, width, and endpoint coordinates; exact-net coverage is incomplete when no native item is assigned to that net.",
+      "predicate": "For each exact-net requirement, compare every native KiCad track item assigned to that net with its project-authored minimum micrometer screen, subtracting any reviewed maximum fabrication width loss. An explicit net='*' requirement instead screens every board track item, including items without an assigned net, and cannot be combined with exact-net requirements. Report exact track UUID, layer, width, and endpoint coordinates; exact-net coverage is incomplete when no native item is assigned to that net.",
       "supported_kicad_versions": [
         "KiCad 10 native pcbnew API; each configured project's exact version and digest-pinned image are checked"
       ],

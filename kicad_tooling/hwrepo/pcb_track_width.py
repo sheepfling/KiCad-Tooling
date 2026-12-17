@@ -34,7 +34,9 @@ def pcb_track_width_entries(
                 minimum_width_um=requirement.minimum_width_um,
                 start_nm=item.start_nm,
                 end_nm=item.end_nm,
-                below_minimum=item.width_nm < requirement.minimum_width_um * 1000,
+                maximum_width_loss_nm=requirement.maximum_width_loss_nm or 0,
+                below_minimum=item.width_nm - (requirement.maximum_width_loss_nm or 0)
+                < requirement.minimum_width_um * 1000,
             )
             for item in observed
         )
@@ -58,6 +60,8 @@ def pcb_track_width_entries(
                 basis=requirement.basis,
                 net=requirement.net,
                 minimum_width_um=requirement.minimum_width_um,
+                maximum_width_loss_nm=requirement.maximum_width_loss_nm,
+                width_loss_basis=requirement.width_loss_basis,
                 tracks=tracks,
                 issues=issues,
             )

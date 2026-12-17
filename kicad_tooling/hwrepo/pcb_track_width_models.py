@@ -11,6 +11,7 @@ from .model_primitives import (
     Identifier,
     NetName,
     NonEmptyText,
+    NonNegativeCount,
     PositiveCount,
     RepositoryPath,
     StrictModel,
@@ -24,6 +25,14 @@ class PcbTrackWidthRequirement(StrictModel):
     basis: NonEmptyText
     net: NetName
     minimum_width_um: PositiveCount
+    maximum_width_loss_nm: NonNegativeCount | None = None
+    width_loss_basis: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def reviewed_width_loss(self) -> PcbTrackWidthRequirement:
+        if (self.maximum_width_loss_nm is None) != (self.width_loss_basis is None):
+            raise ValueError("Track width loss requires both a bound and a reviewed basis")
+        return self
 
 
 class PcbTrackWidthMap(StrictModel):
@@ -70,10 +79,16 @@ class PcbTrackWidthMeasurement(StrictModel):
     start_nm: tuple[int, int]
     end_nm: tuple[int, int]
     below_minimum: bool
+    maximum_width_loss_nm: NonNegativeCount = 0
+
+    @property
+    def finished_minimum_width_nm(self) -> int:
+        """A physical width cannot fall below zero."""
+        return max(0, self.width_nm - self.maximum_width_loss_nm)
 
     @model_validator(mode="after")
     def exact_threshold_result(self) -> PcbTrackWidthMeasurement:
-        if self.below_minimum != (self.width_nm < self.minimum_width_um * 1000):
+        if self.below_minimum != (self.finished_minimum_width_nm < self.minimum_width_um * 1000):
             raise ValueError("PCB track-width result does not match the exact nanometer boundary")
         return self
 
@@ -86,6 +101,8 @@ class PcbTrackWidthCoverageEntry(StrictModel):
     minimum_width_um: PositiveCount
     tracks: tuple[PcbTrackWidthMeasurement, ...]
     issues: tuple[NonEmptyText, ...] = ()
+    maximum_width_loss_nm: NonNegativeCount | None = None
+    width_loss_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def coverage_has_measurements_or_issue(self) -> PcbTrackWidthCoverageEntry:
@@ -95,6 +112,12 @@ class PcbTrackWidthCoverageEntry(StrictModel):
             raise ValueError("Incomplete PCB track-width coverage must explain its gap")
         if any(item.minimum_width_um != self.minimum_width_um for item in self.tracks):
             raise ValueError("PCB track measurements must use their entry's exact threshold")
+        if (self.maximum_width_loss_nm is None) != (self.width_loss_basis is None):
+            raise ValueError("Track width loss requires both a bound and a reviewed basis")
+        if any(
+            item.maximum_width_loss_nm != (self.maximum_width_loss_nm or 0) for item in self.tracks
+        ):
+            raise ValueError("PCB track measurements must use their entry's width loss")
         if len({item.track_uuid.casefold() for item in self.tracks}) != len(self.tracks):
             raise ValueError("PCB track-width entry repeats a native track identity")
         return self

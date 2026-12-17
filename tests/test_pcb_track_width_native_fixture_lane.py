@@ -43,6 +43,8 @@ def test_native_track_width_controls_on_supported_kicad(
     assert result["status"] == "PASS"
     assert result["kicad_version"] == version
     assert result["measured_width_nm"] == 250_000
-    assert result["boundary_minimum_um"] == 250
-    assert result["fault_minimum_um"] == 251
+    assert result["boundary_minimum_um"] == 249
+    assert result["fault_minimum_um"] == 249
+    assert result["boundary_width_loss_nm"] == 1000
+    assert result["fault_width_loss_nm"] == 1001
     assert result["repeatable"] == "true"

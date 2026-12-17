@@ -38,7 +38,12 @@ def project_pcb_track_width_evidence(
     measured_tracks = tuple(
         f"{item.track_uuid} {item.layer}: "
         f"{item.width_nm // 1000}.{item.width_nm % 1000:03d} um; "
-        f"minimum {item.minimum_width_um} um; "
+        + (
+            f"finished minimum {item.finished_minimum_width_nm} nm; "
+            if entry.maximum_width_loss_nm is not None
+            else ""
+        )
+        + f"minimum {item.minimum_width_um} um; "
         f"start {item.start_nm[0]},{item.start_nm[1]} nm; "
         f"end {item.end_nm[0]},{item.end_nm[1]} nm"
         for item in entry.tracks
@@ -53,6 +58,14 @@ def project_pcb_track_width_evidence(
             "coverage_status": (entry.status,),
             "basis": (entry.basis,),
             "issues": entry.issues,
+            **(
+                {
+                    "maximum_width_loss_nm": (str(entry.maximum_width_loss_nm),),
+                    "width_loss_basis": (entry.width_loss_basis,),
+                }
+                if entry.maximum_width_loss_nm is not None and entry.width_loss_basis is not None
+                else {}
+            ),
             "metric": (
                 "KiCad native track item GetWidth in integer nanometers compared "
                 + "with the project-authored minimum",
