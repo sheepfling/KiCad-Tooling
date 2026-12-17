@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .power_sequence_models import PowerSequenceMap, PowerSequenceStageRequirement
 
 
@@ -122,12 +122,18 @@ def _endpoint_issues(
 
     pin_numbers = _lookup(observed.component_pin_numbers, stage.output.reference)
     open_pins = native_open_pins(observed)
+    ambiguous_pins = ambiguous_native_pin_spellings(observed)
     if pin_numbers is None:
         issues.append(f"{stage.output.reference} native pin inventory is unavailable or ambiguous")
+    elif len({number.casefold() for number in pin_numbers}) != len(pin_numbers):
+        issues.append(f"{stage.output.reference} native pin inventory contains duplicate numbers")
     else:
         native_numbers = {str(number).casefold() for number in pin_numbers}
         for endpoint in endpoints:
             number = endpoint.pin.rsplit(".", 1)[1]
+            if endpoint.pin.casefold() in ambiguous_pins:
+                issues.append(f"{endpoint.pin} has conflicting native reference spellings")
+                continue
             if number.casefold() not in native_numbers:
                 issues.append(f"{endpoint.pin} is absent from the native pin inventory")
                 continue
