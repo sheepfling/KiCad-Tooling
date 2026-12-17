@@ -147,3 +147,36 @@ def test_shared_board_rejects_disjoint_tolerance_regions(
         else:
             with pytest.raises(ValidationError, match="Conflicting physical"):
                 PcbRequiredFittedReferenceMap.model_validate(payload)
+
+
+def test_shared_board_rejects_three_pairwise_overlapping_angle_ranges() -> None:
+    from kicad_tooling.hwrepo.pcb_placement_angle import placement_angle_ranges_overlap
+    from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
+        PcbRequiredFittedReferenceVariant,
+    )
+
+    angles = ((0, 70_000_000), (120_000_000, 70_000_000), (240_000_000, 70_000_000))
+    for index in range(3):
+        assert placement_angle_ranges_overlap(angles[:index] + angles[index + 1 :])
+    assert not placement_angle_ranges_overlap(angles)
+    assert placement_angle_ranges_overlap(((359_000_000, 1_000_000), (1_000_000, 1_000_000)))
+    assert placement_angle_ranges_overlap(((0, 180_000_000), (180_000_000, 0)))
+    requirements = tuple(
+        PcbRequiredFittedReference(
+            reference="U1",
+            footprint="Synthetic:IC",
+            basis="Synthetic",
+            expected_orientation_microdegrees=center,
+            orientation_tolerance_microdegrees=tolerance,
+        )
+        for center, tolerance in angles
+    )
+    with pytest.raises(ValidationError, match="Conflicting physical orientation"):
+        PcbRequiredFittedReferenceMap(
+            basis="Synthetic",
+            requirements=(requirements[0],),
+            variants=tuple(
+                PcbRequiredFittedReferenceVariant(variant=str(index), requirements=(item,))
+                for index, item in enumerate(requirements[1:])
+            ),
+        )

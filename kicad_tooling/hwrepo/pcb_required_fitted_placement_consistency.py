@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .pcb_placement_angle import placement_angle_distance_microdegrees
+from .pcb_placement_angle import (
+    placement_angle_distance_microdegrees,
+    placement_angle_ranges_overlap,
+)
 from .pcb_placement_position import placement_distance_squared_nm2
 
 if TYPE_CHECKING:
@@ -21,6 +24,13 @@ def require_consistent_physical_placements(
         for other in prior:
             _compare_placements(item, other)
         prior.append(item)
+        angles = tuple(
+            (entry.expected_orientation_microdegrees, entry.orientation_tolerance_microdegrees or 0)
+            for entry in prior
+            if entry.expected_orientation_microdegrees is not None
+        )
+        if not placement_angle_ranges_overlap(angles):
+            raise ValueError(f"Conflicting physical orientation requirements for {item.reference}")
 
 
 def _compare_placements(

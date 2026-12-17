@@ -31732,5 +31732,6 @@ or assembly locations without inferring a universal placement rule.
 
 The fitted-reference map rejects conflicting exact physical placements for
 the same reference across base and named assemblies. Position and angle
-tolerance regions are checked for pairwise overlap. Three-way feasibility
-remains unverified until the board is evaluated.
+tolerance regions are checked for overlap. Angles are checked jointly, while
+position regions are checked pairwise. Three-way position feasibility remains
+unverified until the board is evaluated.

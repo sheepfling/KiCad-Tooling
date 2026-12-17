@@ -16862,6 +16862,7 @@
         "The check requires a source-bound native netlist digest and KiCad PCB footprint snapshot schema 12 through 17. Side expectations use the native placement side from that snapshot. Missing, stale, duplicate, or unsupported base evidence is a coverage gap and never a clean result."
       ],
       "fault_fixtures": [
+        "tests.test_pcb_required_fitted_position.test_shared_board_rejects_three_pairwise_overlapping_angle_ranges",
         "tests.test_pcb_required_fitted_position.test_shared_board_rejects_conflicting_exact_placement",
         "tests.test_pcb_required_fitted_position.test_position_limit_uses_inclusive_euclidean_distance",
         "tests.test_pcb_required_fitted_orientation.test_required_orientation_wraps_and_respects_inclusive_tolerance",
