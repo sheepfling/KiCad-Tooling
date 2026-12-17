@@ -12,8 +12,38 @@ from .ci_hosted_pcb_fixture_support import (
 )
 from .ci_hosted_support import HostedLog
 from .hwrepo.evidence import digest
+from .hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .hwrepo.pcb_track_width import pcb_track_width_entries
 from .hwrepo.pcb_track_width_models import PcbTrackWidthMap, PcbTrackWidthRequirement
+
+
+def check_track_width_arc(snapshot: PcbConnectivitySnapshot) -> None:
+    """Verify native arc classification and width boundaries independently of segments."""
+    kinds = [item.geometry_kind for item in snapshot.tracks]
+    if kinds.count("arc") != 1 or kinds.count("segment") != 3 or len(kinds) != 4:
+        raise ValueError("Native arc fixture inventory differs from one arc and three segments")
+    for minimum, expected_below in ((300, False), (301, True)):
+        specification = PcbTrackWidthMap(
+            basis="Synthetic arc control",
+            requirements=(
+                PcbTrackWidthRequirement(
+                    id="arc-width",
+                    basis="Synthetic arc width threshold",
+                    net="RETURN_A",
+                    minimum_width_um=minimum,
+                    geometry_kind="arc",
+                ),
+            ),
+        )
+        entry = pcb_track_width_entries(specification, snapshot)[0]
+        if (
+            entry.status != "COMPLETE"
+            or len(entry.tracks) != 1
+            or entry.tracks[0].geometry_kind != "arc"
+            or entry.tracks[0].width_nm != 300_000
+            or entry.tracks[0].below_minimum != expected_below
+        ):
+            raise ValueError("Native arc-width fault/boundary controls changed")
 
 
 def track_width_fixture_lane(root: Path, *, project: str, image: str, log: HostedLog) -> None:
@@ -105,6 +135,18 @@ def track_width_fixture_lane(root: Path, *, project: str, image: str, log: Hoste
                 retained_snapshot = snapshot
             elif retained_snapshot != snapshot:
                 raise ValueError("Repeated native track inventory changed for identical input")
+        arc_project = context.scratch.relative_to(root) / "arc-width.kicad_pro"
+        arc_board = root / arc_project.with_suffix(".kicad_pcb")
+        shutil.copyfile(context.fixture_root / "pcb-fabrication-gerber-arc.kicad_pcb", arc_board)
+        arc_hash = digest(arc_board)
+        arc_snapshot = capture_verified_pcb_snapshot(
+            context,
+            config.model_copy(update={"project": arc_project.as_posix()}),
+            context.scratch / "receipt-arc",
+            expected_board_sha256=arc_hash,
+            purpose="PCB arc-width fixture",
+        )
+        check_track_width_arc(arc_snapshot)
         log.event(
             "pcb-track-width-fixture/screen",
             "PASS",
@@ -119,6 +161,9 @@ def track_width_fixture_lane(root: Path, *, project: str, image: str, log: Hoste
             requested_layer="F.Cu",
             requested_geometry="segment",
             maximum_width_gain_nm=1000,
+            arc_fixture_sha256=arc_hash,
+            arc_boundary_minimum_um=300,
+            arc_fault_minimum_um=301,
             repeatable="true",
             receipt=(context.scratch.relative_to(root) / "receipt-first").as_posix(),
         )

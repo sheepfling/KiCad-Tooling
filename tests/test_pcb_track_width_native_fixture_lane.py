@@ -50,4 +50,7 @@ def test_native_track_width_controls_on_supported_kicad(
     assert result["requested_layer"] == "F.Cu"
     assert result["requested_geometry"] == "segment"
     assert result["maximum_width_gain_nm"] == 1000
+    assert len(result["arc_fixture_sha256"]) == 64
+    assert result["arc_boundary_minimum_um"] == 300
+    assert result["arc_fault_minimum_um"] == 301
     assert result["repeatable"] == "true"
