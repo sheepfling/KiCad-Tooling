@@ -51,3 +51,13 @@ def test_stale_board_and_disabled_rule() -> None:
         ),
     )
     assert normalize_track_width_coverage(off, report, {}).status == "DISABLED"
+
+
+def test_matching_digest_cannot_hide_changed_entry_thresholds() -> None:
+    spec = mapping(requirement())
+    report = coverage(spec, snapshot(track("001", "VDD", 250_000)))
+    changed = report.entries[0].model_copy(update={"minimum_width_um": 251, "tracks": ()})
+    altered = report.model_copy(update={"entries": (changed,)})
+    result = normalize_track_width_coverage(DesignLintPolicy(pcb_track_width_map=spec), altered, {})
+    assert result.status == "BLOCKED"
+    assert "entries differ" in (result.issue or "")

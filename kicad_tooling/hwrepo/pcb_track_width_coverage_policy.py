@@ -3,7 +3,7 @@
 from .design_lint_pcb_coverage_common import map_sha256
 from .design_lint_policy_models import DesignLintPolicy
 from .pcb_board_source_binding import pcb_board_source_matches
-from .pcb_track_width_models import PcbTrackWidthCoverageReport
+from .pcb_track_width_models import PcbTrackWidthCoverageReport, PcbTrackWidthMap
 from .source_state_models import SourceHashInventory
 
 
@@ -31,6 +31,10 @@ def normalize_track_width_coverage(
         issue = "Native PCB geometry evidence was not supplied for the configured track-width map"
     elif report.status in {"COMPLETE", "INCOMPLETE"} and report.map_sha256 != fingerprint:
         issue = "Track-width coverage does not bind the current project-authored map"
+    elif report.status in {"COMPLETE", "INCOMPLETE"} and not track_width_entries_match(
+        specification, report
+    ):
+        issue = "Track-width coverage entries differ from the current project-authored map"
     elif (
         report.status in {"COMPLETE", "INCOMPLETE"}
         and source_hashes
@@ -41,4 +45,31 @@ def normalize_track_width_coverage(
         return report.model_copy(update={"mode": mode})
     return PcbTrackWidthCoverageReport(
         status="BLOCKED", mode=mode, map_sha256=fingerprint, issue=issue
+    )
+
+
+def track_width_entries_match(
+    specification: PcbTrackWidthMap, report: PcbTrackWidthCoverageReport
+) -> bool:
+    """Check retained entry identities and thresholds independently of the map digest."""
+    if len(specification.requirements) != len(report.entries):
+        return False
+    return all(
+        (
+            entry.id,
+            entry.net,
+            entry.basis,
+            entry.minimum_width_um,
+            entry.maximum_width_loss_nm,
+            entry.width_loss_basis,
+        )
+        == (
+            requirement.id,
+            requirement.net,
+            requirement.basis,
+            requirement.minimum_width_um,
+            requirement.maximum_width_loss_nm,
+            requirement.width_loss_basis,
+        )
+        for requirement, entry in zip(specification.requirements, report.entries, strict=True)
     )
