@@ -31847,3 +31847,9 @@ contradictory records before they can be credited as covered.
 Nested expressions in version, bounds, severity, layer, and condition clauses
 cannot establish the corresponding direct declaration. Synthetic controls
 exercise malformed bounds and severity alongside the existing rule checks.
+
+### LINT-887 — Validate optional native DRC optimum clauses
+
+Malformed, repeated or unsupported optimum clauses now prevent coverage credit
+even when minimum and maximum bounds match. A well-formed optimum leaves the
+authored min/max comparison unchanged.

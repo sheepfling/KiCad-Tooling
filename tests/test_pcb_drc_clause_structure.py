@@ -39,3 +39,20 @@ def test_nested_severity_is_not_a_direct_declaration() -> None:
 def test_nested_version_is_rejected() -> None:
     with pytest.raises(ValueError, match="version 1"):
         native_constraints('(version 1 (unexpected)) (rule "bad")')
+
+
+@pytest.mark.parametrize(
+    "clause",
+    ["(opt)", "(opt 0.3mm (unexpected))", "(opt invalid)", "(opt 0.3mm) (opt 0.4mm)", "()"],
+)
+def test_invalid_optional_clauses_cannot_hide_behind_matching_bounds(clause: str) -> None:
+    source = rules_text().replace("(min 0.25mm)", f"(min 0.25mm) {clause}", 1)
+    (entry,) = compare_native_rules(pair_map(), source, frozenset())
+    width = next(item for item in entry.constraints if item.constraint == "track_width")
+    assert width.status == "UNSUPPORTED"
+
+
+def test_well_formed_optimum_preserves_bound_coverage() -> None:
+    source = rules_text().replace("(min 0.25mm)", "(min 0.25mm) (opt 0.3mm)", 1)
+    (entry,) = compare_native_rules(pair_map(), source, frozenset())
+    assert entry.status == "COMPLETE"

@@ -202,13 +202,28 @@ def _parse_constraint(
         return None
     name = atoms[1]
     fields: dict[str, int] = {}
+    has_optimum = False
     issue: str | None = layer_issue
     for child in _children(source, span.start + 1, span.end - 1):
         values = _atoms(source, child)
-        if not values or values[0] == "opt":
-            continue
-        if values[0] not in {"min", "max"} or len(values) != 2 or not _leaf_atoms(source, child):
+        if not values:
             issue = f"Unsupported bound expression in rule {rule_name!r}"
+            continue
+        if (
+            values[0] not in {"min", "opt", "max"}
+            or len(values) != 2
+            or not _leaf_atoms(source, child)
+        ):
+            issue = f"Unsupported bound expression in rule {rule_name!r}"
+            continue
+        if values[0] == "opt":
+            if has_optimum:
+                issue = f"Repeated opt bound in rule {rule_name!r}"
+            has_optimum = True
+            try:
+                _length_nm(values[1])
+            except ValueError as exc:
+                issue = str(exc)
             continue
         if values[0] in fields:
             issue = f"Repeated {values[0]} bound in rule {rule_name!r}"
