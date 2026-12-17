@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from .capacitor_discharge_time import discharge_time_check
 from .capacitor_series_sharing import series_sharing_checks
 from .capacitor_stored_energy import stored_energy_check
 from .casefold_mapping_lookup import casefolded_unique_index
@@ -214,6 +215,9 @@ def component_voltage_rating_checks(
                         detail="Reverse voltage was not compared because native identity or pin/net evidence differs.",
                     )
                 )
+        discharge = discharge_time_check(requirement, base, identity_ok and pins_ok)
+        if discharge is not None:
+            checks.append(discharge)
         energy = stored_energy_check(requirement, base, identity_ok and pins_ok)
         if energy is not None:
             checks.append(energy)

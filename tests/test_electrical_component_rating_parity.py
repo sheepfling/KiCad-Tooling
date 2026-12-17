@@ -421,3 +421,27 @@ def test_stored_energy_matches_cli_and_mcp(parity) -> None:
             )
 
     asyncio.run(run())
+
+
+def test_discharge_time_matches_cli_and_mcp(parity) -> None:
+    from tests.test_capacitor_discharge_time import discharge_envelope
+
+    async def run():
+        parity.configured()
+        for duration, expected in ((3, "PASS"), (2, "FAIL")):
+            spec = component_voltage_requirement()
+            entry = spec.requirements[0].model_copy(
+                update={"discharge_time": discharge_envelope(duration)}
+            )
+            parity.install_netlist_contract(
+                component_voltage_netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"discharge-time-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/discharge-time")).status
+                == expected
+            )
+
+    asyncio.run(run())

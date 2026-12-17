@@ -30588,3 +30588,10 @@ Compare maximum effective capacitance and internal voltage against an
 explicit energy allowance using exact arithmetic. Native identity and pin
 matching are required. Synthetic boundary, project replay and CLI/MCP
 parity cases cover the optional check.
+
+## LINT-716 — Bound passive capacitor discharge time
+
+Compare an authored maximum ideal RC discharge duration using maximum
+capacitance and resistance and positive voltage thresholds. Synthetic
+controls, retained report replay and CLI/MCP parity cover the check.
+The model assumes a continuously connected discharge resistor.

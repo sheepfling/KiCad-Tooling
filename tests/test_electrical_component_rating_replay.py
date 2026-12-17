@@ -263,3 +263,23 @@ def test_stored_energy_is_replayed(
     check_id = "component-voltage-rating/input-capacitor/stored-energy"
     assert next(check for check in report.checks if check.id == check_id).status == "PASS"
     reject_omitted_electrical_checks(workspace, (check_id,))
+
+
+def test_discharge_time_is_replayed(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+) -> None:
+    from tests.test_capacitor_discharge_time import discharge_envelope
+
+    spec = voltage_requirement()
+    entry = spec.requirements[0].model_copy(update={"discharge_time": discharge_envelope()})
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="component_voltage_ratings",
+        requirement=spec.model_copy(update={"requirements": (entry,)}),
+        netlist_xml=contract_netlist_xml(voltage_netlist()),
+        output_name="discharge-time-replay",
+    )
+    workspace.verify()
+    check_id = "component-voltage-rating/input-capacitor/discharge-time"
+    assert next(check for check in report.checks if check.id == check_id).status == "PASS"
+    reject_omitted_electrical_checks(workspace, (check_id,))
