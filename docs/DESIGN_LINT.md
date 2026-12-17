@@ -3330,6 +3330,11 @@ schematic-only project or when no PCB return-path requirement applies. A
 missing contract is a coverage gap; this tooling does not infer common grounds
 from connector names or similar pin functions.
 
+A logical pad with multiple physical centers can merge disconnected copper
+in the native inventory. Return connectivity touching such a pad remains
+NOT_RUN until individual physical pad connectivity can be established.
+The same limitation applies to isolation and bond inventory.
+
 This check proves connectivity only in KiCad's current board model. It does
 not prove manufactured continuity, electrical capacity, bond impedance,
 fabrication readiness, or first-article acceptance. A separate review and

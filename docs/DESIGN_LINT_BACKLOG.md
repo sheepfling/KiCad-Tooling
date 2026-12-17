@@ -32255,3 +32255,9 @@ fault, control, stale-evidence and CLI/MCP checks cover the inventory.
 
 A fitted declared tie cannot satisfy the inventory when its bridge group is
 detached from the reviewed endpoint copper. Synthetic controls cover the fault.
+
+### LINT-959 — Bound stacked-pad return evidence
+
+Logical pad aggregation cannot establish physical continuity through distinct
+pad centers. Return connectivity, isolation and bond inventory remain NOT_RUN
+when their observed copper components include a stacked pad.

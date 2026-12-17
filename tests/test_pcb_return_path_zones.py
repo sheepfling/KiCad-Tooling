@@ -230,3 +230,32 @@ def test_unverified_native_evidence_cannot_establish_connectivity() -> None:
     result = checks_for(requirement, evidence)
     assert result["pcb-return-paths/evidence/refilled-zones"].status == "FAIL"
     assert result["pcb-return-paths/pwm-return/connectivity"].status == "NOT_RUN"
+
+
+def test_stacked_pad_cannot_certify_physical_return_connectivity() -> None:
+    requirement = PcbReturnPathsAnalysis(basis="Synthetic direct return", domains=(domain(),))
+    group = ("J1.7", "J2.7", "U1.1")
+    evidence = snapshot(
+        (
+            pad("J1.7", connected=group, positions_nm=((0, 0),)),
+            pad("J2.7", connected=group, positions_nm=((10, 0),)),
+            pad("U1.1", connected=group, positions_nm=((5, 0), (50, 0))),
+        )
+    )
+    result = checks_for(requirement, evidence)
+    check = result["pcb-return-paths/pwm-return/connectivity"]
+    assert check.status == "NOT_RUN"
+    assert "U1.1" in check.detail
+
+    unstacked = evidence.model_copy(
+        update={
+            "pads": (
+                *evidence.pads[:2],
+                evidence.pads[2].model_copy(update={"positions_nm": ((5, 0),)}),
+            )
+        }
+    )
+    assert (
+        checks_for(requirement, unstacked)["pcb-return-paths/pwm-return/connectivity"].status
+        == "PASS"
+    )

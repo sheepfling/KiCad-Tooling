@@ -11,6 +11,7 @@ from .pcb_connectivity_observations import (
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
+from .pcb_return_path_ambiguity import ambiguous_return_components
 from .pcb_return_path_bond_inventory import pcb_return_bond_inventory
 from .pcb_return_path_models import PcbReturnPathsAnalysis
 
@@ -139,26 +140,30 @@ def pcb_return_path_checks(
                 if group:
                     for pad in group[1:]:
                         local.join(group[0], pad)
+        complete = len(verified_pads) == len(domain.endpoints) and bonds_valid
+        ambiguous = ambiguous_return_components(snapshot, local, tuple(verified_pads))
         if spec.require_declared_bonds:
             checks.append(
                 pcb_return_bond_inventory(
                     domain,
                     snapshot,
                     tuple(verified_pads),
-                    evidence_valid=evidence_valid,
+                    evidence_valid=evidence_valid and not ambiguous,
                     bonds_valid=bonds_valid,
                 )
             )
 
-        complete = len(verified_pads) == len(domain.endpoints) and bonds_valid
         connected = (
-            evidence_valid and complete and len({local.find(pad) for pad in verified_pads}) == 1
+            evidence_valid
+            and complete
+            and not ambiguous
+            and len({local.find(pad) for pad in verified_pads}) == 1
         )
         domain_pads.append(
             (
                 domain.id,
                 tuple(verified_pads),
-                len(verified_pads) == len(domain.endpoints) and bonds_valid,
+                len(verified_pads) == len(domain.endpoints) and bonds_valid and not ambiguous,
             )
         )
         components: dict[str, list[str]] = {}
@@ -222,10 +227,20 @@ def pcb_return_path_checks(
         checks.append(
             ElectricalCheck(
                 id=f"pcb-return-paths/{domain.id}/connectivity",
-                status="NOT_RUN" if not evidence_valid else "PASS" if connected else "FAIL",
+                status=(
+                    "NOT_RUN"
+                    if not evidence_valid or ambiguous
+                    else "PASS"
+                    if connected
+                    else "FAIL"
+                ),
                 detail=(
                     "Return connectivity requires source-matched native evidence."
                     if not evidence_valid
+                    else "Stacked pad identities cannot establish one physical copper path: "
+                    + ", ".join(ambiguous)
+                    + "."
+                    if ambiguous
                     else f"All reviewed return pads share the declared {domain.topology} copper path: "
                     f"{'; '.join(observed_groups)}. Zone observations: {zone_evidence}. "
                     "Native component-via membership (no serial route inferred): "
