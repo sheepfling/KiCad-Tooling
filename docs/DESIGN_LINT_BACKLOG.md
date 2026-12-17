@@ -30791,3 +30791,9 @@ Unknown values remain outside the power-path review predicate.
 When bypass review is enabled, surface fitted resistor chains with unknown
 values if their known subtotal is within the authored limit. The finding
 requests review and does not assert a measured resistance.
+
+## LINT-748 — Reject duplicate ground pin identities
+
+Ground-domain contracts reject repeated pin references even when their
+capitalization differs. Synthetic controls cover duplicates within and across
+domains and distinct isolated pins.

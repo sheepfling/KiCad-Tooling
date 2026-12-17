@@ -27,7 +27,7 @@ class GroundingAnalysis(StrictModel):
     def distinct_domains(self) -> GroundingAnalysis:
         names = [domain.net for domain in self.domains]
         pins = [pin for domain in self.domains for pin in domain.pins]
-        if len(set(names)) != len(names) or len(set(pins)) != len(pins):
+        if len(set(names)) != len(names) or len({pin.casefold() for pin in pins}) != len(pins):
             raise ValueError("Ground domains and their pins must be unique")
         if any(
             PurePosixPath(name).is_absolute() for name in (*names, *self.reviewed_return_exceptions)
