@@ -75,7 +75,7 @@ def contract_netlist_xml(observed: NetlistContract) -> str:
                 type=library_pin_types[(library, part)].get(number, "passive"),
             )
     nets = ET.SubElement(root, "nets")
-    for net_name, assignments in sorted(observed.nets.items()):
+    for net_name, assignments in sorted({**observed.nets, **observed.unconnected_nets}.items()):
         net = ET.SubElement(nets, "net", name=net_name)
         for pin in assignments:
             reference, number = pin.rsplit(".", 1)

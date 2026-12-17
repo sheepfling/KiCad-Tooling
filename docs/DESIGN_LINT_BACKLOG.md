@@ -30989,6 +30989,11 @@ Suppress timing comparisons when a mapped resistor pin is explicitly open.
 Invalidate DC balancing evidence when a mapped resistor pin is explicitly
 unconnected. Suppress dependent sharing calculations until evidence matches.
 
+## LINT-783 — Replay native open-pin evidence across surfaces
+
+Preserve explicit unconnected-net records in the electrical parity fixture.
+Verify CLI and MCP both reject a conflicting mapped discharge resistor pin.
+
 ## LINT-779 — Reject explicitly open mapped power pins
 
 Check native open-pin evidence alongside mapped power endpoints and series
