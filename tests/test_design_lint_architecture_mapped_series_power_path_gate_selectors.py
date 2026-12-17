@@ -67,8 +67,8 @@ def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> 
             "open-element]"
         ),
         f"{TAG_PATH}::test_mapped_power_path_tag_requires_its_native_fixture",
-        f"{CHAIN_PATH}::test_resistive_chain_reaches_project_gates[two-part-check_all]",
-        f"{CHAIN_PARITY}::test_resistive_chain_matches_between_cli_and_mcp[two-part]",
+        f"{CHAIN_PATH}::test_resistive_chain_reaches_project_gates[0R5-True-check_all]",
+        f"{CHAIN_PARITY}::test_resistive_chain_matches_between_cli_and_mcp[0R5-True]",
         f"{RESISTIVE_PATH}::test_resistive_bypass_reaches_project_gates[low-resistance-check_all]",
         f"{RESISTIVE_PARITY}::test_resistive_bypass_matches_between_cli_and_mcp[low-resistance]",
         f"{BYPASS_PATH}::test_forbidden_bypass_reaches_project_gates[fitted-bypass-check_all]",

@@ -14807,7 +14807,7 @@
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_microvia_drill_minimum.test_matching_or_stricter_microvia_minimum_is_a_valid_control",
-        "tests.test_pcb_microvia_drill_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_microvia_drill_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_microvia_drill_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_microvia_drill_minimum_native.test_native_microvia_drc_enforces_configured_minimum_and_exact_boundary"
       ],
@@ -14855,7 +14855,7 @@
       "valid_control_fixtures": [
         "tests.test_pcb_via_annular_width_minimum.test_matching_or_stricter_minimum_is_a_valid_control",
         "tests.test_pcb_via_annular_width_minimum.test_missing_authored_requirement_is_not_applicable",
-        "tests.test_pcb_via_annular_width_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_via_annular_width_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_via_annular_width_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_via_annular_width_minimum_native.test_native_drc_enforces_via_annular_minimum_and_exact_boundary"
       ],
@@ -14904,7 +14904,7 @@
       "valid_control_fixtures": [
         "tests.test_pcb_track_width_minimum.test_matching_or_stricter_minimum_is_a_valid_control",
         "tests.test_pcb_track_width_minimum.test_missing_authored_requirement_is_not_applicable",
-        "tests.test_pcb_track_width_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_track_width_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_track_width_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_track_width_minimum_native.test_native_drc_enforces_track_width_floor_and_exact_boundary"
       ],
@@ -14953,7 +14953,7 @@
       "valid_control_fixtures": [
         "tests.test_pcb_clearance_minimum.test_matching_or_stricter_clearance_minimum_is_a_valid_control",
         "tests.test_pcb_clearance_minimum.test_missing_authored_requirement_is_not_applicable",
-        "tests.test_pcb_clearance_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_clearance_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_clearance_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_clearance_minimum_native.test_native_drc_enforces_clearance_floor_and_exact_boundary"
       ],
@@ -15118,7 +15118,7 @@
         "tests.test_pcb_zone_fill_mode_native.test_native_zone_fill_mode"
       ],
       "metamorphic_fixtures": [
-        "tests.test_pcb_zone_fill_mode.test_missing_and_stale_fill_mode"
+        "tests.test_pcb_zone_fill_mode.test_missing_invalid_and_stale_fill_mode"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_PCB_ZONE_FILL_MODE"
@@ -15225,7 +15225,7 @@
       "fault_fixtures": [
         "tests.test_pcb_zone_pad_connection.test_zone_pad_connection_modes",
         "tests.test_pcb_zone_pad_connection_native.test_native_zone_pad_connection",
-        "tests.test_design_lint_mcp_parity_pcb_zone_pad_connection.test_zone_pad_connection_cli_mcp"
+        "tests.test_design_lint_mcp_parity_pcb_zone_pad_connection.test_authored_zone_pad_connection_cli_mcp"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_zone_pad_connection.test_zone_pad_connection_modes",
@@ -15550,7 +15550,7 @@
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_thermal_spoke_minimum.test_spoke_floor_boundary_and_default",
-        "tests.test_pcb_thermal_spoke_minimum.test_missing_requirement_and_unreviewed_versions_are_out_of_scope",
+        "tests.test_pcb_thermal_spoke_minimum.test_missing_requirement_is_quiet_and_unreviewed_versions_are_rejected",
         "tests.test_pcb_thermal_spoke_minimum_native.test_native_thermal_spoke_floor_and_boundary"
       ],
       "metamorphic_fixtures": [
@@ -15600,7 +15600,7 @@
         "tests.test_pcb_copper_edge_clearance_minimum.test_matching_or_stricter_edge_clearance_is_a_valid_control",
         "tests.test_pcb_copper_edge_clearance_minimum.test_missing_explicit_edge_floor_uses_audited_native_default_when_sufficient",
         "tests.test_pcb_copper_edge_clearance_minimum.test_missing_requirement_is_not_applicable",
-        "tests.test_pcb_copper_edge_clearance_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_copper_edge_clearance_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_copper_edge_clearance_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_copper_edge_clearance_minimum_native.test_native_drc_enforces_copper_edge_floor_and_exact_boundary"
       ],
@@ -15651,7 +15651,7 @@
         "tests.test_pcb_copper_hole_clearance_minimum.test_matching_or_stricter_minimum_is_a_valid_control",
         "tests.test_pcb_copper_hole_clearance_minimum.test_missing_setting_is_quiet_when_audited_default_meets_requirement",
         "tests.test_pcb_copper_hole_clearance_minimum.test_missing_requirement_is_not_applicable",
-        "tests.test_pcb_copper_hole_clearance_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_copper_hole_clearance_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_copper_hole_clearance_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_copper_hole_clearance_minimum_native.test_native_drc_enforces_copper_hole_floor_and_exact_boundary"
       ],
@@ -15702,7 +15702,7 @@
       "valid_control_fixtures": [
         "tests.test_pcb_hole_to_hole_clearance_minimum.test_matching_or_stricter_minimum_is_quiet",
         "tests.test_pcb_hole_to_hole_clearance_minimum.test_missing_requirement_is_not_applicable",
-        "tests.test_pcb_hole_to_hole_clearance_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_hole_to_hole_clearance_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_hole_to_hole_clearance_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_hole_to_hole_clearance_minimum_native.test_native_drc_enforces_hole_to_hole_floor_and_exact_boundary"
       ],
@@ -15806,7 +15806,7 @@
       "valid_control_fixtures": [
         "tests.test_pcb_solder_mask_web_minimum.test_matching_or_stricter_solder_mask_floor_is_quiet",
         "tests.test_pcb_solder_mask_web_minimum.test_missing_requirement_is_not_applicable",
-        "tests.test_pcb_solder_mask_web_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_solder_mask_web_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_solder_mask_web_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_solder_mask_web_minimum_native.test_native_drc_enforces_solder_mask_web_floor_and_boundary"
       ],
@@ -15857,7 +15857,7 @@
       "valid_control_fixtures": [
         "tests.test_pcb_silkscreen_text_height_minimum.test_matching_or_stricter_project_floor_is_quiet",
         "tests.test_pcb_silkscreen_text_height_minimum.test_missing_requirement_is_not_applicable",
-        "tests.test_pcb_silkscreen_text_height_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_silkscreen_text_height_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_silkscreen_text_height_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_silkscreen_text_height_minimum_native.test_native_drc_enforces_text_height_floor_and_exact_boundary"
       ],
@@ -15908,7 +15908,7 @@
       "valid_control_fixtures": [
         "tests.test_pcb_silkscreen_text_thickness_minimum.test_matching_or_stricter_project_floor_is_quiet",
         "tests.test_pcb_silkscreen_text_thickness_minimum.test_missing_requirement_is_not_applicable",
-        "tests.test_pcb_silkscreen_text_thickness_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_silkscreen_text_thickness_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_silkscreen_text_thickness_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_silkscreen_text_thickness_minimum_native.test_native_drc_enforces_text_thickness_floor_and_exact_boundary"
       ],
@@ -15961,7 +15961,7 @@
       "valid_control_fixtures": [
         "tests.test_pcb_via_diameter_minimum.test_matching_or_stricter_minimum_is_a_valid_control",
         "tests.test_pcb_via_diameter_minimum.test_missing_authored_requirement_is_not_applicable",
-        "tests.test_pcb_via_diameter_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_via_diameter_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_via_diameter_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_via_diameter_minimum_native.test_native_drc_enforces_via_diameter_minimum_and_exact_boundary"
       ],
@@ -16008,7 +16008,7 @@
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_drill_minimum.test_matching_or_stricter_native_minimum_is_a_valid_control",
-        "tests.test_pcb_drill_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_drill_minimum.test_unreviewed_native_versions_are_rejected",
         "tests.test_pcb_drill_minimum.test_non_pcb_project_is_out_of_scope",
         "tests.test_pcb_drill_minimum_native.test_native_drill_drc_enforces_configured_minimum_and_exact_boundary"
       ],
