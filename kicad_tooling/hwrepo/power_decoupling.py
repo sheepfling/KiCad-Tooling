@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from .capacitor_symbols import is_capacitor_symbol
 from .connector_identity import connector_candidate_references, power_function_key
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 from .return_nets import is_return_like_net_name
 
 
@@ -35,10 +36,11 @@ def ic_power_rails_without_fitted_capacitors(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    open_pins = native_open_pins(observed)
+    pin_nets = netlist_pin_net_index(observed)
+
+    def connected(pin: str) -> bool:
+        return pin.casefold() not in open_pins and len(pin_nets.get(pin.casefold(), ())) == 1
 
     capacitor_references = {
         reference.casefold()
@@ -54,7 +56,7 @@ def ic_power_rails_without_fitted_capacitors(
     for net, pins in observed.nets.items():
         for pin in pins:
             reference = pin.rsplit(".", 1)[0].casefold()
-            if reference in capacitor_references:
+            if reference in capacitor_references and connected(pin):
                 capacitor_nets_by_reference.setdefault(reference, set()).add(net)
     fitted_capacitor_nets: set[str] = set()
     for assigned_nets in capacitor_nets_by_reference.values():
@@ -65,6 +67,7 @@ def ic_power_rails_without_fitted_capacitors(
             or any(
                 is_return_like_net_name(observed.pin_functions.get(pin, ""))
                 for pin in observed.nets.get(net, ())
+                if connected(pin)
             )
         }
         if return_nets and len(assigned_nets) >= 2:
@@ -72,7 +75,7 @@ def ic_power_rails_without_fitted_capacitors(
 
     input_pins_by_net: dict[str, set[str]] = {}
     for pin, electrical_type in observed.pin_electrical_types.items():
-        if electrical_type.casefold() != "power_in":
+        if electrical_type.casefold() != "power_in" or not connected(pin):
             continue
         reference = pin.rsplit(".", 1)[0]
         if (
@@ -89,6 +92,7 @@ def ic_power_rails_without_fitted_capacitors(
         recognized_positive_rail = power_function_key(net) is not None or any(
             power_function_key(observed.pin_functions.get(net_pin, "")) is not None
             for net_pin in net_pins
+            if connected(net_pin)
         )
         if recognized_positive_rail:
             input_pins_by_net.setdefault(net, set()).add(pin)

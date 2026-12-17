@@ -31343,3 +31343,10 @@ The bounded power-source path review excludes explicitly open input, output,
 passive-path and decoupling terminals. An independently named supply rail
 remains a heuristic anchor even without a connected output pin. Synthetic
 controls distinguish a broken path from a missing review trigger.
+
+## LINT-837 — Validate decoupling presence evidence
+
+The IC rail presence heuristic excludes explicitly open or multiply assigned
+pins from supply, capacitor and return-function evidence. Synthetic controls
+cover both capacitor terminals and an open IC input. Policy tests preserve
+the independent power-input singleton review.

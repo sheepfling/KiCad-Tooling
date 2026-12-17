@@ -65,6 +65,29 @@ def test_fitted_capacitor_to_return_controls_review() -> None:
     }
 
 
+@pytest.mark.parametrize("pin", ("C1.1", "C1.2"))
+def test_open_capacitor_terminal_cannot_clear_decoupling_review(pin: str) -> None:
+    source = ic_power_decoupling_fixture(capacitor_net="+3V3")
+    observed = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    report = evaluate("synthetic-open-decoupling", coach(observed), DesignLintPolicy())
+    assert "power.ic_rail_without_fitted_capacitor" in {item.rule_id for item in report.findings}
+    control = evaluate("synthetic-open-decoupling", coach(source), DesignLintPolicy())
+    assert "power.ic_rail_without_fitted_capacitor" not in {
+        item.rule_id for item in control.findings
+    }
+
+
+def test_open_ic_supply_pin_cannot_trigger_decoupling_review() -> None:
+    source = ic_power_decoupling_fixture()
+    observed = source.model_copy(update={"unconnected_nets": {"open": ("U1.1",)}})
+    report = evaluate("synthetic-open-supply", coach(observed), DesignLintPolicy())
+    assert "power.ic_rail_without_fitted_capacitor" not in {
+        item.rule_id for item in report.findings
+    }
+    control = evaluate("synthetic-open-supply", coach(source), DesignLintPolicy())
+    assert "power.ic_rail_without_fitted_capacitor" in {item.rule_id for item in control.findings}
+
+
 def test_custom_decoupling_capacitor_requires_exact_project_role() -> None:
     rule_id = "power.ic_rail_without_fitted_capacitor"
     source = custom_ic_decoupling_capacitor_fixture()
@@ -344,7 +367,11 @@ def test_ic_power_decoupling_review_supports_rule_policy_and_exact_ignore() -> N
             )
         ),
     )
-    assert disabled.status == "PASS"
+    assert disabled.status == "REVIEW"
+    assert any(
+        item.rule_id == "component.power_input_without_physical_peer" and item.disposition == "OPEN"
+        for item in disabled.findings
+    )
     assert (
         next(
             item
@@ -367,7 +394,11 @@ def test_ic_power_decoupling_review_supports_rule_policy_and_exact_ignore() -> N
             )
         ),
     )
-    assert ignored.status == "PASS"
+    assert ignored.status == "REVIEW"
+    assert any(
+        item.rule_id == "component.power_input_without_physical_peer" and item.disposition == "OPEN"
+        for item in ignored.findings
+    )
     assert (
         next(
             item
