@@ -74,9 +74,10 @@ def pcb_return_path_checks(
                         active_ties.join(group[0], pad)
 
     valid_bonds: dict[str, bool] = {}
-    domain_pads: list[tuple[str, tuple[str, ...]]] = []
+    domain_pads: list[tuple[str, tuple[str, ...], bool]] = []
     for domain in spec.domains:
         endpoint_pads: list[str] = []
+        verified_pads: list[str] = []
         for endpoint in domain.endpoints:
             observed = pads.get(endpoint.pad.casefold())
             passed = (
@@ -87,6 +88,8 @@ def pcb_return_path_checks(
             )
             if observed is not None:
                 endpoint_pads.append(observed.pad)
+                if passed:
+                    verified_pads.append(observed.pad)
             checks.append(
                 ElectricalCheck(
                     id=f"pcb-return-paths/{domain.id}/pad/{endpoint.pad}",
@@ -134,9 +137,15 @@ def pcb_return_path_checks(
                 if group:
                     for pad in group[1:]:
                         local.join(group[0], pad)
-        complete = len(endpoint_pads) == len(domain.endpoints) and bonds_valid
-        connected = complete and len({local.find(pad) for pad in endpoint_pads}) == 1
-        domain_pads.append((domain.id, tuple(endpoint_pads)))
+        complete = len(verified_pads) == len(domain.endpoints) and bonds_valid
+        connected = complete and len({local.find(pad) for pad in verified_pads}) == 1
+        domain_pads.append(
+            (
+                domain.id,
+                tuple(verified_pads),
+                len(verified_pads) == len(domain.endpoints) and bonds_valid,
+            )
+        )
         components: dict[str, list[str]] = {}
         for endpoint_pad in endpoint_pads:
             components.setdefault(local.find(endpoint_pad), []).append(endpoint_pad)
@@ -217,8 +226,9 @@ def pcb_return_path_checks(
             )
         )
 
-    for left_index, (left_id, left_pads) in enumerate(domain_pads):
-        for right_id, right_pads in domain_pads[left_index + 1 :]:
+    evidence_valid = all(passed for _, passed in provenance)
+    for left_index, (left_id, left_pads, left_complete) in enumerate(domain_pads):
+        for right_id, right_pads, right_complete in domain_pads[left_index + 1 :]:
             shared_pair = next(
                 (
                     (left, right)
@@ -233,11 +243,19 @@ def pcb_return_path_checks(
             checks.append(
                 ElectricalCheck(
                     id=f"pcb-return-paths/isolation/{left_id}/{right_id}",
-                    status="FAIL" if shared_pair is not None else "PASS",
+                    status=(
+                        "FAIL"
+                        if shared_pair is not None and evidence_valid
+                        else "PASS"
+                        if left_complete and right_complete and evidence_valid
+                        else "NOT_RUN"
+                    ),
                     detail=(
                         f"Separately declared return domains share a physical copper or fitted net-tie path: "
                         f"{shared_pair[0]} and {shared_pair[1]} are connected."
-                        if shared_pair is not None
+                        if shared_pair is not None and evidence_valid
+                        else "Return-domain isolation requires complete verified endpoints, bonds and native evidence."
+                        if not (left_complete and right_complete and evidence_valid)
                         else "Separately declared return domains remain physically disconnected in the board evidence."
                     ),
                 )

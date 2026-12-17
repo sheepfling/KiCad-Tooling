@@ -460,3 +460,58 @@ def test_requirements_reject_ambiguous_direct_and_bonded_topologies() -> None:
         domain(endpoints=(endpoint("J1.7", "GND_A"), endpoint("J2.7", "GND_B")))
     with pytest.raises(ValidationError, match="must declare exact net-tie groups"):
         domain(topology="bonded")
+
+
+def test_missing_endpoint_cannot_establish_isolation() -> None:
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic isolation",
+        domains=(
+            domain("signal", endpoints=(endpoint("J1.7", "A"), endpoint("J2.7", "A"))),
+            domain("isolated", endpoints=(endpoint("J3.7", "B"), endpoint("J4.7", "B"))),
+        ),
+    )
+    evidence = snapshot(
+        (
+            pad("J1.7", "A"),
+            pad("J2.7", "A"),
+            pad("J3.7", "B"),
+        )
+    )
+    result = checks_for(requirement, evidence)
+    assert result["pcb-return-paths/isolated/pad/J4.7"].status == "FAIL"
+    assert result["pcb-return-paths/isolation/signal/isolated"].status == "NOT_RUN"
+
+
+def test_unverified_native_evidence_cannot_establish_isolation() -> None:
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic isolation",
+        domains=(
+            domain("signal", endpoints=(endpoint("J1.7", "A"), endpoint("J2.7", "A"))),
+            domain("isolated", endpoints=(endpoint("J3.7", "B"), endpoint("J4.7", "B"))),
+        ),
+    )
+    evidence = snapshot(
+        (
+            pad("J1.7", "A"),
+            pad("J2.7", "A"),
+            pad("J3.7", "B"),
+            pad("J4.7", "B"),
+        )
+    ).model_copy(update={"zones_refilled": False})
+    assert (
+        checks_for(requirement, evidence)["pcb-return-paths/isolation/signal/isolated"].status
+        == "NOT_RUN"
+    )
+
+
+def test_wrong_endpoint_identity_cannot_certify_connectivity() -> None:
+    requirement = PcbReturnPathsAnalysis(basis="Synthetic direct return", domains=(domain(),))
+    evidence = snapshot(
+        (
+            pad("J1.7", connected=("J1.7", "J2.7")),
+            pad("J2.7", footprint="Synthetic:Wrong", connected=("J1.7", "J2.7")),
+        )
+    )
+    result = checks_for(requirement, evidence)
+    assert result["pcb-return-paths/pwm-return/pad/J2.7"].status == "FAIL"
+    assert result["pcb-return-paths/pwm-return/connectivity"].status == "FAIL"

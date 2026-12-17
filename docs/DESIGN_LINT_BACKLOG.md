@@ -32228,3 +32228,14 @@ covered by their reviewed stored-energy envelope.
 
 A component requirement cannot combine a single RMS ripple-current model
 with a frequency-banded spectrum. Synthetic controls verify the rejection.
+
+### LINT-954 — Require complete PCB return-isolation evidence
+
+Isolation comparisons require verified endpoint identities, declared bonds
+and source-matched native evidence. Missing or unverified evidence yields
+NOT_RUN instead of a false isolation pass.
+
+### LINT-955 — Require verified PCB return endpoints
+
+A pad with the wrong net, footprint or population cannot establish domain
+connectivity. The source-bound check requires every endpoint to match.
