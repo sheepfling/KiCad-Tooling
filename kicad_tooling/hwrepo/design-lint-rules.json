@@ -15017,6 +15017,44 @@
       ]
     },
     {
+      "rule_id": "pcb.zone_clearance_below_minimum",
+      "title": "Zone copper clearance below reviewed minimum",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad PCB zone settings and project-authored zone UUID requirements",
+      "predicate": "Compare the explicit saved copper clearance of each reviewed zone UUID with its authored minimum on supported KiCad versions.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "The setting does not establish filled copper clearance or compliance with custom rules. Missing zones or settings require review of the source contract."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_zone_clearance.test_zone_clearance_boundary",
+        "tests.test_pcb_zone_clearance_native.test_native_zone_clearance",
+        "tests.test_design_lint_mcp_parity_pcb_zone_clearance.test_authored_zone_clearance_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_zone_clearance.test_no_authored_requirement_is_quiet",
+        "tests.test_pcb_zone_clearance_native.test_native_zone_clearance"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_zone_clearance.test_missing_zone_stale_source_and_invalid_requirements"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_ZONE_CLEARANCE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_zone_clearance_review.py#zone_clearance_candidates",
+        "kicad_tooling/hwrepo/pcb_zone_clearance_source.py#configured_zone_clearances"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_clearance_review.py#zone_clearance_candidates"
+    },
+    {
       "rule_id": "pcb.zone_thermal_gap_below_minimum",
       "title": "Zone thermal gap below reviewed minimum",
       "status": "active",

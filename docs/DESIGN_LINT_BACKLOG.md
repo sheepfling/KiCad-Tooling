@@ -433,8 +433,9 @@ intended requirement.
 
 ## Existing baseline
 
-The following 363 rules are implemented with synthetic regression coverage.
+The following 364 rules are implemented with synthetic regression coverage.
 
+- `pcb.zone_clearance_below_minimum`
 - `pcb.zone_thermal_gap_below_minimum`
 - `connector.mapped_shield_return_share_net`
 - `connector.mapped_shield_supply_share_net`
@@ -446,7 +447,7 @@ The following 363 rules are implemented with synthetic regression coverage.
 - `pcb.zone_thermal_bridge_width_below_minimum`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 363 active rules.
+The catalog currently contains 364 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4736,7 +4737,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 363 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 364 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -31519,3 +31520,9 @@ versions. Missing settings block evaluation. Copper performance remains unverifi
 Compare source-bound zone thermal gaps with authored minima. Native readers verify narrow and
 boundary settings on both pinned versions. The saved setting does not establish filled copper
 geometry.
+
+## LINT-865 — Review zone copper clearance
+
+Compare saved per-zone copper clearances with authored minima. Native readers
+verify narrow and boundary settings on both pinned versions. Filled copper
+clearance and custom rules remain outside this check.

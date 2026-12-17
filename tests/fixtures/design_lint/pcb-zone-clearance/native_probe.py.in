@@ -1,0 +1,13 @@
+import json
+import sys
+
+import pcbnew
+
+board = pcbnew.LoadBoard(sys.argv[1])
+print(json.dumps({
+    "version": pcbnew.GetBuildVersion().split("+")[0],
+    "zones": {
+        zone.m_Uuid.AsString(): int(zone.GetLocalClearance())
+        for zone in board.Zones()
+    },
+}, sort_keys=True))

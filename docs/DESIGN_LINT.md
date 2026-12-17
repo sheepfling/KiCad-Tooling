@@ -1015,7 +1015,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 363 active rules.
+The catalog currently contains 364 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -10808,3 +10808,10 @@ The default is REVIEW. The setting does not prove filled copper or thermal capac
 project-authored `pcb_zone_thermal_gap_map.requirements` UUID, minimum in nanometers and review
 basis. Missing settings block evaluation. The default is REVIEW. Filled copper remains
 unverified.
+
+### Zone copper clearance
+
+`pcb.zone_clearance_below_minimum` compares explicit saved zone copper
+clearance with `pcb_zone_clearance_map.requirements` UUIDs, minima in
+nanometers and review basis. Missing settings block evaluation. The default
+is REVIEW. Filled copper clearance remains unverified.

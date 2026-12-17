@@ -18,6 +18,11 @@ from kicad_tooling.hwrepo.pcb_copper_stack_models import PcbCopperStackMap
 from kicad_tooling.hwrepo.pcb_copper_stack_review import copper_stack_candidates
 from kicad_tooling.hwrepo.pcb_thermal_spoke_minimum_models import PcbThermalSpokeMinimumMap
 from kicad_tooling.hwrepo.pcb_thermal_spoke_minimum_review import thermal_spoke_minimum_candidates
+from kicad_tooling.hwrepo.pcb_zone_clearance_models import (
+    PcbZoneClearanceMap,
+    PcbZoneClearanceRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_clearance_review import zone_clearance_candidates
 from kicad_tooling.hwrepo.pcb_zone_thermal_gap_models import (
     PcbZoneThermalGapMap,
     PcbZoneThermalGapRequirement,
@@ -58,6 +63,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 board_thickness_candidates,
+            ),
+            (
+                "zone-clearance",
+                "pcb-zone-clearance/narrow.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_clearance_map=PcbZoneClearanceMap(
+                        requirements=(
+                            PcbZoneClearanceRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                minimum_clearance_nm=500_000,
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_clearance_candidates,
             ),
             (
                 "zone-gap",
