@@ -240,9 +240,27 @@ def evaluate_pcb_thermal_via_requirement(
                 )
     plane_peers = ()
     if requirement.shared_plane_pads is not None:
+        peer_islands = direct_plane_islands
+        if requirement.minimum_direct_plane_area_um2 is not None:
+            minimum_area = 2 * requirement.minimum_direct_plane_area_um2 * 1_000_000
+            qualifying = {
+                (
+                    item.identity.uuid.casefold(),
+                    item.identity.layer.casefold(),
+                    item.identity.island_index,
+                )
+                for item in plane_contours
+                if (filled_island_area_twice_nm2(item.contour) or 0) >= minimum_area
+            }
+            peer_islands = tuple(
+                island
+                for island in direct_plane_islands
+                if (island.uuid.casefold(), island.layer.casefold(), island.island_index)
+                in qualifying
+            )
         plane_peers = shared_plane_peers(
             requirement.shared_plane_pads,
-            direct_plane_islands,
+            peer_islands,
             snapshot,
             schematic_nets,
             requirement.net,

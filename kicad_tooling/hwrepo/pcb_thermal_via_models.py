@@ -326,6 +326,17 @@ class PcbThermalViaCoverageEntry(StrictModel):
                     )
             if self.direct_plane_areas_twice_nm2 != expected_areas:
                 raise ValueError("Thermal plane areas must match retained contours")
+            qualifying_layers = {
+                item.identity.layer.casefold()
+                for item in self.direct_plane_contours
+                if (filled_island_area_twice_nm2(item.contour) or 0)
+                >= 2 * self.minimum_direct_plane_area_um2 * 1_000_000
+            }
+            if any(
+                not {layer.casefold() for layer in peer.shared_layers} <= qualifying_layers
+                for peer in self.plane_peers
+            ):
+                raise ValueError("Shared thermal plane layers require area-qualified contours")
             if self.status == "COMPLETE" and any(
                 area < 2 * self.minimum_direct_plane_area_um2 * 1_000_000
                 for area in expected_areas.values()
