@@ -138,3 +138,29 @@ def test_invalid_through_drill_file_function_is_unsupported(tmp_path: Path, func
     )
     assert result.status == "REVIEW"
     assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]
+
+
+@pytest.mark.parametrize("mutation", ["late_function", "late_format", "duplicate_format"])
+def test_drill_metadata_must_be_unique_and_in_header(tmp_path: Path, mutation: str) -> None:
+    original = (FIXTURES / "board-PTH.drl").read_text(encoding="ascii")
+    lines = original.splitlines(keepends=True)
+    index = next(i for i, line in enumerate(lines) if "TF.FileFunction" in line)
+    format_index = next(i for i, line in enumerate(lines) if "FORMAT=" in line)
+    if mutation == "late_function":
+        header = lines.pop(index)
+        lines.insert(lines.index("M30\n"), header)
+    elif mutation == "late_format":
+        header = lines.pop(format_index)
+        lines.insert(lines.index("M30\n"), header)
+    else:
+        lines.insert(format_index, lines[format_index])
+    drill = tmp_path / "metadata.drl"
+    drill.write_text("".join(lines), encoding="ascii")
+    result = review_plated_drill_locations(
+        FIXTURES / "board.d356",
+        (drill, FIXTURES / "board-NPTH.drl"),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+    assert result.status == "REVIEW"
+    assert [finding.code for finding in result.findings] == ["UNSUPPORTED_EVIDENCE"]

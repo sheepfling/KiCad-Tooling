@@ -25,6 +25,10 @@ def excellon_file_kind(
         return None
     if len(file_functions) != 1:
         raise ValueError(f"Drill file {path.name} has multiple file-function declarations")
+    if "%" not in lines or lines.index(file_functions[0]) > lines.index("%"):
+        raise ValueError(f"Drill file {path.name} has a file function outside the header")
+    if not file_functions[0].startswith("; #@! TF.FileFunction,"):
+        raise ValueError(f"Drill file {path.name} has an unsupported file-function declaration")
     fields = tuple(
         field.strip()
         for field in file_functions[0].split("TF.FileFunction,", maxsplit=1)[1].split(",")
@@ -52,7 +56,8 @@ def parse_excellon_drills(
         lines = raw_content.decode("ascii").splitlines()
     except UnicodeError as exc:
         raise ValueError(f"Drill file {path.name} is not ASCII text") from exc
-    format_header = next((line for line in lines if "FORMAT=" in line), "")
+    format_headers = tuple(line for line in lines if "FORMAT=" in line)
+    format_header = format_headers[0] if len(format_headers) == 1 else ""
     if (
         not lines
         or lines[0] != "M48"
@@ -60,6 +65,7 @@ def parse_excellon_drills(
         or "G90" not in lines
         or "%" not in lines
         or "M30" not in lines
+        or lines.index(format_header) > lines.index("%")
         or not all(token in format_header for token in ("absolute", "metric", "decimal"))
         or any(line in {"G91", "INCH", "ICI,ON"} for line in lines)
     ):

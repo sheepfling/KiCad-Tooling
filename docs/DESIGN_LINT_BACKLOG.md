@@ -31695,3 +31695,6 @@ extra fields remain unsupported evidence.
 
 IPC-D-356 headers must precede records. Late headers cannot alter the
 interpretation of already read coordinates.
+
+Excellon file-function and format declarations must be unique and occur in the
+header. Late or repeated metadata cannot establish a matched drill review.
