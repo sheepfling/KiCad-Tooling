@@ -32098,3 +32098,8 @@ rejected. The exact network calculation uses each minimum resistance.
 
 Individual tolerance references must exactly match the participating bounded
 native resistors. Missing and extra references require review.
+
+### LINT-929 — Verify tolerance CLI and MCP parity
+
+Synthetic passing and failing individual tolerance bounds produce matching
+electrical reports and exit status on both interfaces.
