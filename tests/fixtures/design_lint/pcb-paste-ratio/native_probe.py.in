@@ -1,0 +1,16 @@
+import json
+import sys
+
+import pcbnew
+
+board = pcbnew.LoadBoard(sys.argv[1])
+values = {}
+for footprint in board.GetFootprints():
+    for pad in footprint.Pads():
+        x, y = pad.GetSolderPasteMargin(pcbnew.F_Paste)
+        values[footprint.GetReference() + "." + pad.GetNumber()] = [int(x), int(y)]
+print(json.dumps({
+    "version": pcbnew.Version(),
+    "board_ratio_ppm": round(board.GetDesignSettings().m_SolderPasteMarginRatio * 1_000_000),
+    "pad_margins_nm": values,
+}))

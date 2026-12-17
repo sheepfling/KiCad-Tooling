@@ -16041,6 +16041,47 @@
       ]
     },
     {
+      "rule_id": "pcb.paste_ratio_outside_range",
+      "title": "Solder-paste aperture ratio is outside the reviewed range",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_paste_ratio_review.py#paste_ratio_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored signed ratio range and source-hashed KiCad board, footprint and pad paste ratios in parts per million",
+      "predicate": "Compare board paste ratio and effective explicit pad or footprint overrides against inclusive authored bounds. Pad overrides take precedence including zero. Use the audited zero board default on supported KiCad versions.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 native board reader"
+      ],
+      "limitations": [
+        "This compares the ratio component only. Absolute paste margins and pad geometry also affect aperture size.",
+        "The check does not establish stencil performance or fabricated aperture dimensions."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_paste_ratio.test_paste_ratio_range_and_source_binding",
+        "tests.test_pcb_paste_ratio.test_paste_ratio_pad_finding_is_scoped",
+        "tests.test_pcb_paste_ratio_native.test_native_paste_ratio",
+        "tests.test_design_lint_mcp_parity_pcb_paste_ratio.test_authored_paste_ratio_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_paste_ratio.test_paste_ratio_override_precedence",
+        "tests.test_pcb_paste_ratio.test_invalid_range_and_missing_policy"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_paste_ratio.test_unrelated_fields_preserve_ratio"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_PASTE_RATIO_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_paste_ratio_review.py#paste_ratio_candidates",
+        "kicad_tooling/hwrepo/pcb_paste_ratio_source.py#paste_ratio_settings",
+        "kicad_tooling/hwrepo/pcb_paste_ratio_models.py#PcbPasteRatioMap",
+        "kicad_tooling/hwrepo/design_lint_pcb_paste_ratio_evidence.py#project_paste_ratio"
+      ]
+    },
+    {
       "rule_id": "pcb.mask_expansion_outside_range",
       "title": "Board solder-mask expansion is outside the reviewed range",
       "theme": "pcb",

@@ -319,6 +319,7 @@ DesignLintRuleId = Literal[
     "pcb.copper_hole_clearance_minimum_underconfigured",
     "pcb.hole_to_hole_clearance_minimum_underconfigured",
     "pcb.silkscreen_clearance_minimum_underconfigured",
+    "pcb.paste_ratio_outside_range",
     "pcb.mask_expansion_outside_range",
     "pcb.solder_mask_web_minimum_underconfigured",
     "pcb.silkscreen_text_height_minimum_underconfigured",
