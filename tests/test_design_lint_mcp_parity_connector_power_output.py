@@ -81,6 +81,7 @@ def test_generic_connector_power_output_review_cli_mcp_parity(tmp_path: Path) ->
                     reason="Synthetic parity fixture isolates connector power-output review",
                 )
                 for rule_id in (
+                    "connector.signal_board_side_endpoint_missing",
                     "schematic.duplicate_datasheet_property_conflict",
                     "schematic.duplicate_description_property_conflict",
                     "schematic.duplicate_footprint_property_conflict",
@@ -208,7 +209,10 @@ def test_generic_connector_power_output_review_cli_mcp_parity(tmp_path: Path) ->
         mcp = asyncio.run(inspect_mcp())
 
         assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
-        assert cli.status == expected_status, (cli.issues, [item.rule_id for item in cli.findings])
+        assert cli.status == expected_status, (
+            cli.issues,
+            [(item.rule_id, item.disposition) for item in cli.findings],
+        )
         expected_rules = {RULE_ID} if not connected else set()
         assert {
             item.rule_id for item in cli.findings if item.disposition != "RULE_OFF"

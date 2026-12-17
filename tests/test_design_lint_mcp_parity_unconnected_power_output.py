@@ -68,6 +68,16 @@ def test_generic_power_output_review_cli_mcp_parity(tmp_path: Path) -> None:
                 mode="off",
                 reason="Synthetic parity fixture isolates the component power-output heuristic",
             ),
+            DesignLintRuleOverride(
+                rule_id="schematic.duplicate_datasheet_property_conflict",
+                mode="off",
+                reason="Synthetic parity fixture isolates the component power-output heuristic",
+            ),
+            DesignLintRuleOverride(
+                rule_id="schematic.duplicate_description_property_conflict",
+                mode="off",
+                reason="Synthetic parity fixture isolates the component power-output heuristic",
+            ),
         )
     )
     root, native = synthetic_design_lint_project(tmp_path, policy)
@@ -139,4 +149,6 @@ def test_generic_power_output_review_cli_mcp_parity(tmp_path: Path) -> None:
 
         assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
         assert cli.status == expected_status, (cli.issues, [item.rule_id for item in cli.findings])
-        assert {item.rule_id for item in cli.findings} == expected_rule_ids
+        assert {
+            item.rule_id for item in cli.findings if item.disposition != "RULE_OFF"
+        } == expected_rule_ids
