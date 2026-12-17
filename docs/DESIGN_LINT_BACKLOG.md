@@ -31019,6 +31019,11 @@ native evidence, even if another record claims a connected assignment.
 The shared fitted output-pin helper excludes explicitly unconnected pins.
 Direct-drive and base-drive review cannot use contradictory driver evidence.
 
+## LINT-789 — Exclude open MOSFET direct-drive gates
+
+Require the gate itself to have consistent native evidence before reviewing
+direct output drive. Enforce the same condition in the typed evidence record.
+
 ## LINT-779 — Reject explicitly open mapped power pins
 
 Check native open-pin evidence alongside mapped power endpoints and series

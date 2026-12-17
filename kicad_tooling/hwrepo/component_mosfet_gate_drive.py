@@ -15,6 +15,7 @@ from .design_lint_mosfet_gate_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 RULE_ID = MOSFET_GATE_DIRECT_DRIVE_RULE_ID
 
@@ -30,6 +31,7 @@ def mosfets_with_direct_output_gate_drive(
     """
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
+    open_pins = native_open_pins(observed)
     inventories = {
         reference.casefold(): tuple(numbers)
         for reference, numbers in observed.component_pin_numbers.items()
@@ -74,7 +76,7 @@ def mosfets_with_direct_output_gate_drive(
 
         gate_pin = f"{reference}.{roles['gate']}"
         gate_assignments = nets_by_pin.get(gate_pin.casefold(), ())
-        if len(gate_assignments) != 1:
+        if len(gate_assignments) != 1 or gate_pin.casefold() in open_pins:
             continue
         gate_net = gate_assignments[0]
         output_peers = fitted_output_pins_on_net(

@@ -14,6 +14,7 @@ from .component_pin_types import fitted_output_pins_on_net
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .resistor_paths import DirectResistor, direct_resistors
 
 MOSFET_GATE_WITHOUT_PEER_RULE_ID: DesignLintRuleId = "component.mosfet_gate_without_peer"
@@ -233,6 +234,8 @@ class MosfetGateDirectDriveEvidence:
         gate_assignments = _pin_assignments(observed, self.device.gate_pin)
         if len(gate_assignments) != 1 or gate_assignments[0] != self.gate_net:
             raise ValueError("Direct-drive gate net must match one current native assignment")
+        if self.device.gate_pin.casefold() in native_open_pins(observed):
+            raise ValueError("Direct-drive gate must not be explicitly unconnected")
         output_peers = fitted_output_pins_on_net(
             observed,
             self.gate_net,
