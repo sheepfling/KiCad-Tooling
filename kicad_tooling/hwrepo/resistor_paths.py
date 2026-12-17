@@ -6,7 +6,7 @@ import re
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
-from decimal import Decimal, DecimalException, localcontext
+from decimal import ROUND_HALF_EVEN, Context, Decimal, DecimalException, localcontext
 from types import MappingProxyType
 from typing import TypeAlias
 
@@ -61,8 +61,11 @@ def resistance_decimal_ohms(value: str) -> Decimal | None:
         amount = Decimal(standard["amount"])
         unit = standard["unit"]
     try:
-        with localcontext() as context:
-            context.prec = 140
+        with localcontext(
+            Context(
+                prec=140, rounding=ROUND_HALF_EVEN, Emin=-999999, Emax=999999, clamp=0, traps=[]
+            )
+        ):
             return (
                 amount
                 * {

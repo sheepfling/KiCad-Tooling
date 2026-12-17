@@ -1,6 +1,6 @@
 """Preserve SI case in native resistor values used by electrical checks."""
 
-from decimal import Decimal
+from decimal import ROUND_UP, Decimal, Inexact, localcontext
 
 import pytest
 
@@ -45,3 +45,13 @@ def test_fuse_bypass_uses_distinct_unit_scales(value: str, status: str) -> None:
         }
     )
     assert bypass_result(observed, 1).status == status
+
+
+def test_resistance_parser_is_independent_of_caller_decimal_context() -> None:
+    value = "1.00000000000000001k"
+    expected = resistance_decimal_ohms(value)
+    with localcontext() as context:
+        context.prec = 2
+        context.rounding = ROUND_UP
+        context.traps[Inexact] = True
+        assert resistance_decimal_ohms(value) == expected == Decimal("1000.00000000000001")

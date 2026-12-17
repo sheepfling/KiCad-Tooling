@@ -31949,3 +31949,9 @@ CLI/MCP parity tests cover both passing and failing limits.
 
 Project verification now has a regression proving that omitted charge current
 and voltage checks are rejected during electrical report replay.
+
+### LINT-903 — Isolate resistor parsing context
+
+The shared native resistor parser uses an explicit decimal context so caller
+rounding and traps cannot alter parsed values or turn valid values unknown.
+A synthetic regression exercises a caller with low precision and inexact traps.

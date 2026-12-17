@@ -3,8 +3,9 @@
 import pytest
 
 from kicad_tooling.hwrepo.component_power_ratings import component_power_rating_checks
+from kicad_tooling.hwrepo.electrical_report_models import ElectricalCheck
 from kicad_tooling.hwrepo.fuse_bypass_models import FuseBypassScreen
-from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
 from tests.test_fuse_interrupting import fuse_netlist, fuse_rating, fuse_spec
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
@@ -36,7 +37,7 @@ def bypass_netlist():
     )
 
 
-def bypass_result(observed, parts):
+def bypass_result(observed: NetlistContract, parts: int) -> ElectricalCheck:
     rating = fuse_rating().model_copy(update={"bypass": bypass_screen(parts)})
     checks = component_power_rating_checks(fuse_spec(rating), observed)
     return next(c for c in checks if c.id.endswith("/fuse-resistive-bypass"))
