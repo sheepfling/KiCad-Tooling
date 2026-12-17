@@ -6836,7 +6836,13 @@ must exist in the board snapshot. Optional `expected_footprint` and
 Set `require_fitted` to reject a board anchor marked DNP. It defaults to
 false for board-only features. The map rejects disjoint distance ranges for
 the same physical pair across assemblies, including reversed pairs.
-This does not establish fiducial suitability.
+An optional `placement_triangle` names two additional physical footprint
+references and a positive `minimum_twice_area_um2`. Together with the entry's
+reference, their native centers must form a triangle with at least that doubled
+area on the same copper side. Missing anchors, mixed sides, and insufficient
+area are reported separately. The integer cross product makes the boundary
+inclusive. Anchor population and identity can be required through separate
+fitted-reference entries. This does not establish fiducial suitability.
 An entry may include `expected_position_nm` as a board-frame X/Y center.
 An optional `position_tolerance_um` allows an inclusive Euclidean distance
 from that center. Without a tolerance the center must match exactly.

@@ -14,6 +14,7 @@ from .pcb_connectivity_observations import PcbFootprintPlacementObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_placement_angle import placement_angle_distance_microdegrees
 from .pcb_placement_position import placement_distance_squared_nm2
+from .pcb_placement_triangle import triangle_observations, triangle_violations
 from .pcb_required_fitted_anchor_checks import (
     anchor_dnp,
     anchor_footprint,
@@ -164,6 +165,15 @@ def _compare_requirements(
             if footprint.footprint.strip() != requirement.footprint:
                 violations.append("board_footprint_mismatch")
             violations.extend(anchor_violations(requirement, footprint, board))
+            if requirement.placement_triangle is not None:
+                violations.extend(
+                    triangle_violations(
+                        requirement.placement_triangle,
+                        footprint.position_nm,
+                        footprint.side,
+                        triangle_observations(requirement.placement_triangle, board),
+                    )
+                )
             if _position_mismatch(requirement, footprint):
                 violations.append("board_position_mismatch")
             if _orientation_mismatch(requirement, footprint):
@@ -186,6 +196,17 @@ def _compare_requirements(
                     observed_part_id=None if component is None else component.part_id,
                     schematic_footprint=None if component is None else component.footprint,
                     board_footprint=None if footprint is None else footprint.footprint,
+                    placement_triangle=requirement.placement_triangle,
+                    triangle_anchors=(
+                        ()
+                        if footprint is None or requirement.placement_triangle is None
+                        else triangle_observations(requirement.placement_triangle, board)
+                    ),
+                    board_triangle_side=(
+                        None
+                        if footprint is None or requirement.placement_triangle is None
+                        else footprint.side
+                    ),
                     placement_anchor=requirement.placement_anchor,
                     anchor_dnp=anchor_dnp(requirement, board),
                     anchor_footprint=anchor_footprint(requirement, board),
@@ -193,7 +214,11 @@ def _compare_requirements(
                     anchor_position_nm=anchor_position(requirement, board),
                     board_position_nm=(
                         footprint.position_nm
-                        if footprint is not None and requirement.placement_anchor is not None
+                        if footprint is not None
+                        and (
+                            requirement.placement_anchor is not None
+                            or requirement.placement_triangle is not None
+                        )
                         else None
                     ),
                     expected_position_nm=requirement.expected_position_nm,
@@ -268,6 +293,15 @@ def _compare_variant_requirements(
             if board_footprint.strip() != requirement.footprint:
                 violations.append("board_footprint_mismatch")
             violations.extend(anchor_violations(requirement, base_footprint, base_board))
+            if requirement.placement_triangle is not None:
+                violations.extend(
+                    triangle_violations(
+                        requirement.placement_triangle,
+                        base_footprint.position_nm,
+                        base_footprint.side,
+                        triangle_observations(requirement.placement_triangle, base_board),
+                    )
+                )
             if _position_mismatch(requirement, base_footprint):
                 violations.append("board_position_mismatch")
             if _orientation_mismatch(requirement, base_footprint):
@@ -292,6 +326,21 @@ def _compare_variant_requirements(
                     observed_part_id=None if component is None else component.part_id,
                     schematic_footprint=None if component is None else component.footprint,
                     board_footprint=board_footprint,
+                    placement_triangle=requirement.placement_triangle,
+                    triangle_anchors=(
+                        ()
+                        if base_footprint is None
+                        or key not in board_references
+                        or requirement.placement_triangle is None
+                        else triangle_observations(requirement.placement_triangle, base_board)
+                    ),
+                    board_triangle_side=(
+                        None
+                        if base_footprint is None
+                        or key not in board_references
+                        or requirement.placement_triangle is None
+                        else base_footprint.side
+                    ),
                     placement_anchor=requirement.placement_anchor,
                     anchor_dnp=anchor_dnp(requirement, base_board),
                     anchor_footprint=anchor_footprint(requirement, base_board),
@@ -299,7 +348,14 @@ def _compare_variant_requirements(
                     anchor_position_nm=anchor_position(requirement, base_board),
                     board_position_nm=(
                         base_footprint.position_nm
-                        if base_footprint is not None and requirement.placement_anchor is not None
+                        if base_footprint is not None
+                        and (
+                            requirement.placement_anchor is not None
+                            or (
+                                requirement.placement_triangle is not None
+                                and key in board_references
+                            )
+                        )
                         else None
                     ),
                     expected_position_nm=requirement.expected_position_nm,
@@ -408,6 +464,7 @@ def _required_reference_payload(requirement: PcbRequiredFittedReference) -> dict
     for field in (
         "expected_side",
         "placement_anchor",
+        "placement_triangle",
         "expected_position_nm",
         "position_tolerance_um",
         "expected_orientation_microdegrees",

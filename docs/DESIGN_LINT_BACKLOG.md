@@ -31748,3 +31748,12 @@ The default permits board-only anchors.
 
 Relative placement ranges for the same physical pair must overlap across
 assemblies, including when the anchor and target references are reversed.
+
+### Authored placement triangle area
+
+An optional fitted-reference placement triangle checks the target and two
+named anchors for same-side placement and a minimum doubled area. This catches
+collinear or tightly grouped marks even when pairwise distance checks pass.
+The project supplies the area threshold and identities. Footprint centers do
+not establish optical fiducial quality, panel geometry, or assembly approval.
+Synthetic controls and the pinned native PCB lane exercise the boundary.

@@ -10,6 +10,11 @@ from .model_primitives import Digest, Identifier, NonEmptyText, NonNegativeCount
 from .pcb_placement_anchor import PcbPlacementAnchor, anchor_distance_satisfied
 from .pcb_placement_angle import placement_angle_distance_microdegrees
 from .pcb_placement_position import placement_distance_squared_nm2
+from .pcb_placement_triangle import (
+    PcbPlacementTriangle,
+    PcbTriangleAnchorObservation,
+    triangle_violations,
+)
 from .pcb_required_fitted_placement_consistency import require_consistent_physical_placements
 
 PcbSide = Literal["F.Cu", "B.Cu"]
@@ -27,6 +32,7 @@ class PcbRequiredFittedReference(StrictModel):
     part_id: Identifier | None = None
     expected_side: PcbSide | None = None
     placement_anchor: PcbPlacementAnchor | None = None
+    placement_triangle: PcbPlacementTriangle | None = None
     expected_position_nm: tuple[int, int] | None = None
     position_tolerance_um: NonNegativeCount | None = None
     expected_orientation_microdegrees: PlacementAngle | None = None
@@ -39,6 +45,10 @@ class PcbRequiredFittedReference(StrictModel):
             and self.placement_anchor.reference.casefold() == self.reference.casefold()
         ):
             raise ValueError("Placement anchor must be a different footprint")
+        if self.placement_triangle is not None and self.reference.casefold() in {
+            ref.casefold() for ref in self.placement_triangle.references
+        }:
+            raise ValueError("Placement triangle must use three distinct footprints")
         if self.position_tolerance_um is not None and self.expected_position_nm is None:
             raise ValueError("Placement position tolerance requires an expected position")
         if (
@@ -107,6 +117,9 @@ PcbRequiredFittedReferenceViolation = Literal[
     "board_anchor_identity_mismatch",
     "board_anchor_side_mismatch",
     "board_anchor_distance_mismatch",
+    "board_triangle_anchor_missing",
+    "board_triangle_side_mismatch",
+    "board_triangle_area_mismatch",
 ]
 
 
@@ -126,6 +139,9 @@ class PcbRequiredFittedReferenceMismatch(StrictModel):
     expected_side: PcbSide | None = None
     observed_side: PcbSide | None = None
     placement_anchor: PcbPlacementAnchor | None = None
+    placement_triangle: PcbPlacementTriangle | None = None
+    triangle_anchors: tuple[PcbTriangleAnchorObservation, ...] = ()
+    board_triangle_side: PcbSide | None = None
     anchor_dnp: bool | None = None
     anchor_footprint: NonEmptyText | None = None
     anchor_side: PcbSide | None = None
@@ -153,6 +169,31 @@ class PcbRequiredFittedReferenceMismatch(StrictModel):
             raise ValueError(
                 "PCB side mismatch evidence needs distinct expected and observed sides"
             )
+        triangle_codes = {
+            "board_triangle_anchor_missing",
+            "board_triangle_side_mismatch",
+            "board_triangle_area_mismatch",
+        }
+        if self.placement_triangle is None:
+            if (
+                self.triangle_anchors
+                or self.board_triangle_side
+                or triangle_codes.intersection(self.violations)
+            ):
+                raise ValueError("Triangle evidence requires an authored placement triangle")
+        elif self.triangle_anchors:
+            if self.board_position_nm is None or self.board_triangle_side is None:
+                raise ValueError("Triangle evidence requires target position and side")
+            expected = triangle_violations(
+                self.placement_triangle,
+                self.board_position_nm,
+                self.board_triangle_side,
+                self.triangle_anchors,
+            )
+            if set(expected) != triangle_codes.intersection(self.violations):
+                raise ValueError("Triangle violations must match native observations")
+        elif triangle_codes.intersection(self.violations):
+            raise ValueError("Triangle violations require native observations")
         if "board_anchor_dnp" in self.violations and (
             self.placement_anchor is None
             or not self.placement_anchor.require_fitted

@@ -91,6 +91,24 @@ def project_pcb_required_fitted_reference_evidence(
             str(item.placement_anchor.minimum_distance_um),
             str(item.placement_anchor.maximum_distance_um),
         )
+    if item.placement_triangle is not None:
+        evidence["triangle_references"] = item.placement_triangle.references
+        evidence["triangle_minimum_twice_area_um2"] = (
+            str(item.placement_triangle.minimum_twice_area_um2),
+        )
+        evidence["triangle_target_side"] = (
+            () if item.board_triangle_side is None else (item.board_triangle_side,)
+        )
+        evidence["triangle_target_position_nm"] = (
+            () if item.board_position_nm is None else tuple(map(str, item.board_position_nm))
+        )
+        for index, anchor in enumerate(item.triangle_anchors, 1):
+            evidence[f"triangle_anchor_{index}_position_nm"] = (
+                () if anchor.position_nm is None else tuple(map(str, anchor.position_nm))
+            )
+            evidence[f"triangle_anchor_{index}_side"] = (
+                () if anchor.side is None else (anchor.side,)
+            )
     if item.expected_position_nm is not None:
         evidence["expected_position_nm"] = tuple(map(str, item.expected_position_nm))
         evidence["observed_position_nm"] = (

@@ -10,6 +10,7 @@ from .ci_hosted_pcb_fixture_support import (
     HostedPcbFixtureContext,
     capture_verified_pcb_snapshot,
 )
+from .ci_hosted_pcb_triangle_fixture import verify_native_placement_triangle
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import ContainerNetlistRunner
 from .hwrepo.contract_coach_models import ContractCoachReport
@@ -35,6 +36,7 @@ def pcb_population_mismatch_fixture_lane(
     log: HostedLog,
 ) -> None:
     """Check both DNP mismatch directions and matched controls with repeated native evidence."""
+    verify_native_placement_triangle(context)
     fixture_root = tooling_checkout_root() / (
         "tests/fixtures/design_lint/component-inventory-footprint-identity"
     )
