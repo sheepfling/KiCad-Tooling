@@ -85,6 +85,9 @@ from tests.design_lint_fixtures.catalog_reachability_pcb import pcb_rule_ids
 from tests.design_lint_fixtures.catalog_reachability_pcb_drc_minimums import (
     pcb_drc_minimum_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_pcb_settings_extra import (
+    additional_pcb_settings_rule_ids,
+)
 from tests.design_lint_fixtures.catalog_reachability_reviewed_domains import (
     reviewed_domain_rule_ids,
 )
@@ -180,6 +183,7 @@ def reachable_active_rule_ids() -> set[str]:
         _usb_peer_reference_support.usb_peer_netlist(),
     )
     emitted = {item.rule_id for source in cases for item in candidates(source)}
+    emitted.update(additional_pcb_settings_rule_ids())
     emitted.update(
         item.rule_id
         for item in return_domain_candidates(_connector_return_domains.connector_return_domains())

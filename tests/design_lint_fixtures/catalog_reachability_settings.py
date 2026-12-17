@@ -283,7 +283,7 @@ def settings_rule_ids() -> set[str]:
                         requirements=(
                             PcbZoneHatchSmoothingValueRequirement(
                                 zone_uuid="12345678-1234-5678-1234-567812345678",
-                                algorithm=90_000_000,
+                                value_ppm=900_000,
                                 basis="Synthetic",
                             ),
                         )
@@ -299,7 +299,7 @@ def settings_rule_ids() -> set[str]:
                         requirements=(
                             PcbZoneHatchSmoothingRequirement(
                                 zone_uuid="12345678-1234-5678-1234-567812345678",
-                                algorithm=90_000_000,
+                                level=2,
                                 basis="Synthetic",
                             ),
                         )
@@ -315,7 +315,7 @@ def settings_rule_ids() -> set[str]:
                         requirements=(
                             PcbZoneHatchBorderRequirement(
                                 zone_uuid="12345678-1234-5678-1234-567812345678",
-                                algorithm=90_000_000,
+                                algorithm="hatch_thickness",
                                 basis="Synthetic",
                             ),
                         )

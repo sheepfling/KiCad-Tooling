@@ -52,11 +52,13 @@ def _can_netlist_with_direct_terminators(
     components = dict(source.components)
     symbols = dict(source.component_symbols)
     pin_functions = dict(source.pin_functions)
+    inventories = dict(source.component_pin_numbers)
     nets = dict(source.nets)
     for index, value in enumerate(values, start=1):
         reference = f"R{index}"
         components[reference] = ComponentContract(value=value, footprint="Synthetic:R")
         symbols[reference] = "Device:R"
+        inventories[reference] = ("1", "2")
         pin_functions[f"{reference}.1"] = "1"
         pin_functions[f"{reference}.2"] = "2"
         nets["CAN_HIGH"] = (*nets["CAN_HIGH"], f"{reference}.1")
@@ -66,6 +68,7 @@ def _can_netlist_with_direct_terminators(
             "components": components,
             "component_symbols": symbols,
             "pin_functions": pin_functions,
+            "component_pin_numbers": inventories,
             "nets": nets,
             "dnp_components": dnp,
         }
