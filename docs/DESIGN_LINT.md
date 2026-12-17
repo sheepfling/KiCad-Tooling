@@ -8852,6 +8852,8 @@ fails the path check and makes the duration comparison not applicable.
 Optional nominal resistance bounds and a value basis compare the native
 resistor value with the reviewed range. These nominal bounds do not establish
 tolerance or temperature drift.
+An optional tolerance fraction and basis check the native nominal value's
+lower and upper bounds against the discharge stress and time assumptions.
 Optional `stress` requires that mapped resistor and compares Vmax²/Rmin and
 ½ Cmax Vmax² against reviewed peak-power and pulse-energy allowances.
 These bounds assume the entire initial capacitor energy reaches the resistor.

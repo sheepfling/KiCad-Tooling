@@ -30633,3 +30633,9 @@ rating bases. Synthetic controls, replay and CLI/MCP parity cover the limit.
 Compare the native resistor value with optional authored nominal bounds.
 Unknown or out-of-range values fail the path check and suppress dependent
 comparisons. Synthetic controls, replay and CLI/MCP parity cover the change.
+
+## LINT-723 — Reconcile discharge resistance tolerance
+
+Check that the native nominal resistance with authored tolerance fits the
+maximum discharge-time and minimum stress resistance bounds. Synthetic
+controls, replay and CLI/MCP parity cover the path decision.

@@ -4,7 +4,14 @@ from typing import Annotated
 
 from pydantic import Field, model_validator
 
-from .model_primitives import ElectricalPositive, Identifier, NonEmptyText, Reference, StrictModel
+from .model_primitives import (
+    ElectricalPositive,
+    Identifier,
+    NonEmptyText,
+    NonNegativeMeasure,
+    Reference,
+    StrictModel,
+)
 
 
 class CapacitorDischargeResistor(StrictModel):
@@ -18,6 +25,8 @@ class CapacitorDischargeResistor(StrictModel):
     minimum_nominal_ohm: ElectricalPositive | None = None
     maximum_nominal_ohm: ElectricalPositive | None = None
     value_basis: NonEmptyText | None = None
+    tolerance_fraction: NonNegativeMeasure | None = None
+    tolerance_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def distinct_pins(self) -> "CapacitorDischargeResistor":
@@ -35,6 +44,14 @@ class CapacitorDischargeResistor(StrictModel):
             and self.minimum_nominal_ohm > self.maximum_nominal_ohm
         ):
             raise ValueError("Nominal resistance bounds must be ordered")
+        if (self.tolerance_fraction is None) != (self.tolerance_basis is None):
+            raise ValueError("Resistance tolerance requires a fraction and basis")
+        if self.tolerance_fraction is not None and (
+            self.tolerance_fraction >= 1 or self.minimum_nominal_ohm is None
+        ):
+            raise ValueError(
+                "Resistance tolerance requires nominal bounds and a fraction below one"
+            )
         if self.expected_symbol.casefold() != "device:r":
             raise ValueError("Discharge path requires an exact Device:R symbol")
         return self

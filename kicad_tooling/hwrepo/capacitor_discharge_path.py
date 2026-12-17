@@ -1,5 +1,7 @@
 """Verify a mapped resistor directly spans the capacitor's native nets."""
 
+from fractions import Fraction
+
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
@@ -14,7 +16,7 @@ def discharge_path_check(
 ) -> ElectricalCheck | None:
     envelope = requirement.discharge_time
     resistor = envelope.resistor if envelope is not None else None
-    if resistor is None:
+    if resistor is None or envelope is None:
         return None
     issues: list[str] = []
     part = lookup_unique_casefold(observed.components, resistor.reference)
@@ -43,6 +45,20 @@ def discharge_path_check(
             <= exact_measure(resistor.maximum_nominal_ohm)
         ):
             issues.append("native nominal resistance is missing or outside reviewed bounds")
+    if resistor.tolerance_fraction is not None and part is not None:
+        nominal = resistance_decimal_ohms(part.value)
+        if nominal is None:
+            issues.append("native resistance is unavailable for tolerance review")
+        else:
+            tolerance = exact_measure(resistor.tolerance_fraction)
+            low = Fraction(nominal) * (1 - tolerance)
+            high = Fraction(nominal) * (1 + tolerance)
+            if high > exact_measure(envelope.maximum_discharge_resistance_ohm):
+                issues.append("toleranced resistance exceeds the discharge-time bound")
+            if envelope.stress is not None and low < exact_measure(
+                envelope.stress.minimum_resistance_ohm
+            ):
+                issues.append("toleranced resistance falls below the discharge-stress bound")
     assignments = netlist_pin_net_assignments(observed)
     actual = [assignments.get(pin.casefold(), ()) for pin in resistor.pins]
     if (
