@@ -31350,3 +31350,9 @@ The IC rail presence heuristic excludes explicitly open or multiply assigned
 pins from supply, capacitor and return-function evidence. Synthetic controls
 cover both capacitor terminals and an open IC input. Policy tests preserve
 the independent power-input singleton review.
+
+## LINT-838 — Reject open mapped divider terminals
+
+Mapped signal-divider coverage requires all five terminals to be connected
+in native evidence. Explicitly open terminals invalidate the calculation even
+when assigned to the expected net. Synthetic controls cover each terminal.

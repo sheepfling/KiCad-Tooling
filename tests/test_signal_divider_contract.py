@@ -35,6 +35,19 @@ RULE_ID = "interface.signal_divider_input_range_mismatch"
 NETLIST_HASH = "a" * 64
 
 
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("pin", ("U1.2", "R1.1", "R1.2", "R2.1", "R2.2"))
+def test_explicitly_open_mapped_pin_invalidates_divider_coverage(pin: str) -> None:
+    source = signal_divider_netlist()
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    report = _report(observed=contradictory)
+    entry = report.signal_divider_coverage.entries[0]
+    assert entry.status == "INCOMPLETE"
+    assert any(f"{pin} is explicitly unconnected" in issue for issue in entry.issues)
+    assert entry.calculated_input_minimum_v is None
+    assert _report(observed=source).signal_divider_coverage.entries[0].status == "COMPLETE"
+
+
 def _report(
     *,
     fault: str | None = None,

@@ -11,7 +11,11 @@ from fractions import Fraction
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_source_identity import component_identity_issues
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
+from .netlist_pin_assignments import (
+    native_open_pins,
+    netlist_pin_inventory_contains,
+    netlist_pin_net_index,
+)
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
 from .signal_divider_capacitors import unmodeled_divider_capacitors
@@ -82,8 +86,12 @@ def evaluate_signal_divider_requirement(
         )
     }
     observed_pin_nets: dict[str, tuple[str, ...]] = {}
+    open_pins = native_open_pins(observed)
     pins_valid = True
     for pin in mapped_pins:
+        if pin.casefold() in open_pins:
+            issues.append(f"{pin} is explicitly unconnected in native evidence")
+            pins_valid = False
         inventory = netlist_pin_inventory_contains(observed, pin)
         if inventory is None:
             issues.append(f"{pin} has no native component-pin inventory")
