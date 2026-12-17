@@ -320,13 +320,13 @@ def pcb_reference_plane_entries(
                                 ),
                             )
                         )
-            if length_nm < minimum_length_nm:
-                excluded_short.append(track.uuid)
-                continue
             if track.geometry_kind != "segment":
                 issues.append(
                     f"Track {track.uuid} uses unsupported {track.geometry_kind or 'unknown'} geometry"
                 )
+                continue
+            if length_nm < minimum_length_nm:
+                excluded_short.append(track.uuid)
                 continue
             neighbors = _adjacent_layers(stack, track.layer)
             if not neighbors:

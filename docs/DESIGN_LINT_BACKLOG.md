@@ -29228,6 +29228,12 @@ The signal divider native lane now includes a fitted tap capacitor fault.
 Repeated exports must retain its identity and mark the acquisition estimate
 incomplete on both supported KiCad versions.
 
+## LINT-597 — Prevent unsupported arcs from being silently excluded
+
+Reference-plane review now identifies unsupported geometry before applying
+the short-segment exclusion. A short arc chord cannot hide an unreviewed
+curved route from coverage reporting.
+
 ## LINT-596 — Retain native net identities in width findings
 
 Width measurements retain each native track's net, including unassigned

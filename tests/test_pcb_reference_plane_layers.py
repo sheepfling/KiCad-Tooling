@@ -167,6 +167,16 @@ class PcbReferencePlaneLayerTests:
         assert "unsupported arc geometry" in arc_entry.issues[0]
         assert arc_entry.tracks == ()
 
+    def test_short_arc_chord_cannot_hide_unsupported_geometry(self) -> None:
+        arc = track("4", start=(0, 0), end=(100, 0), geometry="arc")
+        entry = pcb_reference_plane_entries(
+            mapping(requirement(minimum_length_um=1000, review_excluded_short_tracks=False)),
+            snapshot(arc, track("5")),
+        )[0]
+        assert entry.status == "INCOMPLETE"
+        assert arc.uuid not in entry.excluded_short_track_uuids
+        assert any(arc.uuid in issue and "unsupported arc" in issue for issue in entry.issues)
+
     def test_excluded_short_track_review_is_opt_in_and_cli_text_keeps_ids_visible(self) -> None:
         long_track = track("2", start=(0, 0), end=(5_000_000, 0))
         short_track = track("3", start=(0, 1_000_000), end=(999_999, 1_000_000))
