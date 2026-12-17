@@ -250,7 +250,7 @@ def test_stored_energy_is_replayed(
 ) -> None:
     from tests.test_capacitor_stored_energy import stored_energy_limit
 
-    spec = voltage_requirement()
+    spec = voltage_requirement(maximum_expected_voltage_v=10)
     entry = spec.requirements[0].model_copy(update={"stored_energy_limit": stored_energy_limit()})
     workspace = electrical_evidence_workspace
     report = workspace.run_native_requirement(

@@ -22,7 +22,7 @@ def stored_energy_limit(allowance: float = 0.05) -> CapacitorStoredEnergyLimit:
 
 
 def energy_check(limit: CapacitorStoredEnergyLimit, *, fault: str | None = None):
-    spec = requirement()
+    spec = requirement(maximum_expected_voltage_v=10)
     entry = spec.requirements[0].model_copy(update={"stored_energy_limit": limit})
     checks = component_voltage_rating_checks(
         spec.model_copy(update={"requirements": (entry,)}), netlist(fault=fault)

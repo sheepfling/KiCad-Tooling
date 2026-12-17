@@ -32218,3 +32218,8 @@ voltage. Equality is accepted and tested.
 
 Stored-energy bounds must cover the component's expected maximum voltage.
 Synthetic tests cover the rejected and inclusive boundary cases.
+
+### LINT-952 — Align retained energy fixtures with voltage bounds
+
+Existing energy replay and parity fixtures now use an expected voltage
+covered by their reviewed stored-energy envelope.

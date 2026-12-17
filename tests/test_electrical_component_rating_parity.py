@@ -406,7 +406,7 @@ def test_stored_energy_matches_cli_and_mcp(parity) -> None:
     async def run():
         parity.configured()
         for allowance, expected in ((0.05, "PASS"), (0.0499, "FAIL")):
-            spec = component_voltage_requirement()
+            spec = component_voltage_requirement(maximum_expected_voltage_v=10)
             entry = spec.requirements[0].model_copy(
                 update={"stored_energy_limit": stored_energy_limit(allowance)}
             )
