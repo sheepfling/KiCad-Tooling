@@ -14,6 +14,7 @@ class NativeDrcItem:
     description: str
     x_mm: float | None
     y_mm: float | None
+    uuid: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,11 +82,15 @@ def parse_native_drc(document: JsonValue) -> NativeDrcReport:
                 description = item.get("description", "")
                 if not isinstance(description, str):
                     raise TypeError("DRC item description must be text")
+                uuid = item.get("uuid")
+                if uuid is not None and (not isinstance(uuid, str) or not uuid.strip()):
+                    raise ValueError("DRC item UUID must be nonempty text when present")
                 items.append(
                     NativeDrcItem(
                         description=description,
                         x_mm=_coordinate(position.get("x"), "DRC x"),
                         y_mm=_coordinate(position.get("y"), "DRC y"),
+                        uuid=uuid,
                     )
                 )
             findings.append(
