@@ -64,11 +64,23 @@ def _validate_board_side_findings(
             "interface_pin": (contact.interface_pin_number,),
             "interface_catalog_sha256": (coverage.interface_catalog_sha256,),
         }
+        if rule_id == "connector.signal_board_side_endpoint_missing":
+            peers = evidence.get("native_peers", ())
+            if tuple(sorted(set(peers))) != peers or pin in peers:
+                raise ValueError("Signal endpoint finding needs canonical native peers")
+            expected["native_peers"] = peers
         if dict(evidence) != expected:
             raise ValueError("Connector endpoint finding must match retained interface evidence")
         if snapshot is not None:
             state = snapshot.pin_states.get(pin)
-            if state is None or state.net != contact.nets[0]:
+            if (
+                state is None
+                or state.net != contact.nets[0]
+                or (
+                    rule_id == "connector.signal_board_side_endpoint_missing"
+                    and state.peers != evidence["native_peers"]
+                )
+            ):
                 raise ValueError(
                     "Connector endpoint finding must match the native connectivity snapshot"
                 )

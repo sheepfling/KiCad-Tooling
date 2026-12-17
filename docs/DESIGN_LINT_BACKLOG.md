@@ -31606,3 +31606,9 @@ A source-matched signal contact with no known fitted board-side endpoint
 requests review. External pass-through and test access can be intentional.
 Unknown or ambiguous peers suppress the prompt. Synthetic and pinned native
 fault/control cases cover the missing endpoint and its connected control.
+
+## LINT-879 — Reconcile retained signal endpoint evidence
+
+Retain the native peer list for mapped signal endpoint findings and compare it
+with the connectivity snapshot when available. Reject altered or duplicate
+contact evidence. The snapshot does not establish external wiring or copper.

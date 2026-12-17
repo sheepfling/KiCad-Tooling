@@ -33,6 +33,9 @@ def project_signal_board_side(source: SignalBoardSideEvidence) -> CandidateEvide
             "net": contact.nets,
             "interface_pin": (contact.interface_pin_number,),
             "interface_catalog_sha256": (str(source.coverage.interface_catalog_sha256),),
+            "native_peers": tuple(
+                sorted(set(source.observed.nets[contact.nets[0]]) - {contact.component_pin})
+            ),
         },
     )
 
