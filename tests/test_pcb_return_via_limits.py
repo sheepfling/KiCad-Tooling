@@ -14,7 +14,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.return_
 
 
 def test_via_limits_require_a_reviewed_dimension() -> None:
-    with pytest.raises(ValidationError, match="at least one reviewed dimension"):
+    with pytest.raises(ValidationError, match="at least one reviewed dimension or count"):
         PcbReturnViaLimits(basis="Synthetic fabrication limit")
 
 
@@ -68,3 +68,55 @@ def test_unrelated_via_cannot_satisfy_return_limit() -> None:
     )
     evidence = snapshot((pad("J1.7"), pad("J2.7")))
     assert checks_for(requirement, evidence)["pcb-return-paths/pwm-return/vias"].status == "NOT_RUN"
+
+
+def test_minimum_via_count_uses_distinct_centers_on_connected_return() -> None:
+    first = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=1,
+        y_nm=1,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=2,
+    )
+    coincident = first.model_copy(update={"id": "e" * 64, "diameter_nm": 900_000})
+    separate = first.model_copy(update={"id": "f" * 64, "x_nm": 2, "multiplicity": 1})
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic reviewed return",
+        domains=(
+            domain().model_copy(
+                update={
+                    "via_limits": PcbReturnViaLimits(
+                        basis="Synthetic minimum stitching count",
+                        minimum_count=2,
+                    )
+                }
+            ),
+        ),
+    )
+    group = ("J1.7", "J2.7")
+
+    def observed(vias: tuple[PcbViaObservation, ...]):
+        return snapshot(
+            tuple(
+                pad(item, connected=group, connected_vias=tuple(v.id for v in vias))
+                for item in group
+            ),
+            vias=vias,
+        )
+
+    key = "pcb-return-paths/pwm-return/vias/minimum-count"
+    assert checks_for(requirement, observed((first, coincident)))[key].status == "FAIL"
+    assert checks_for(requirement, observed((first, coincident, separate)))[key].status == "PASS"
+    disconnected = snapshot(
+        (pad("J1.7", connected_vias=(first.id,)), pad("J2.7")),
+        vias=(first,),
+    )
+    assert (
+        checks_for(requirement, disconnected)["pcb-return-paths/pwm-return/vias"].status
+        == "NOT_RUN"
+    )

@@ -12,6 +12,7 @@ class PcbReturnViaLimits(StrictModel):
 
     basis: NonEmptyText
     kind: Literal["through", "blind", "buried", "micro"] | None = None
+    minimum_count: PositiveCount | None = None
     minimum_diameter_nm: PositiveCount | None = None
     minimum_drill_nm: PositiveCount | None = None
     minimum_annular_width_nm: PositiveCount | None = None
@@ -21,10 +22,11 @@ class PcbReturnViaLimits(StrictModel):
         if all(
             value is None
             for value in (
+                self.minimum_count,
                 self.minimum_diameter_nm,
                 self.minimum_drill_nm,
                 self.minimum_annular_width_nm,
             )
         ):
-            raise ValueError("Return via limits require at least one reviewed dimension")
+            raise ValueError("Return via limits require at least one reviewed dimension or count")
         return self

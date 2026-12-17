@@ -38,6 +38,14 @@ def pcb_return_via_checks(
         if copper.find(pad.pad) in roots
         for via_id in pad.connected_vias
     }
+    if len(roots) != 1:
+        return (
+            ElectricalCheck(
+                id=prefix,
+                status="NOT_RUN",
+                detail="Via geometry requires one connected reviewed return component.",
+            ),
+        )
     vias = sorted(
         (
             via
@@ -46,7 +54,22 @@ def pcb_return_via_checks(
         ),
         key=lambda via: via.id,
     )
+    checks: list[ElectricalCheck] = []
+    if limits.minimum_count is not None:
+        centers = {(via.x_nm, via.y_nm) for via in vias}
+        checks.append(
+            ElectricalCheck(
+                id=f"{prefix}/minimum-count",
+                status="PASS" if len(centers) >= limits.minimum_count else "FAIL",
+                detail=(
+                    f"Observed {len(centers)} distinct matching via centers on reviewed return "
+                    f"copper; required at least {limits.minimum_count}."
+                ),
+            )
+        )
     if not vias:
+        if checks:
+            return tuple(checks)
         return (
             ElectricalCheck(
                 id=prefix,
@@ -54,7 +77,6 @@ def pcb_return_via_checks(
                 detail="No native vias of the requested kind were observed on reviewed return copper.",
             ),
         )
-    checks: list[ElectricalCheck] = []
     for via in vias:
         invalid = via.drill_nm >= via.diameter_nm
         failures: list[str] = []

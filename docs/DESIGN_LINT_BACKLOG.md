@@ -32272,3 +32272,8 @@ isolation or bond inventory. Synthetic legacy and single-center controls pass.
 An optional per-domain contract compares native via diameter, drill and nominal
 annular width against authored limits. It excludes unrelated vias and reports
 missing or stale evidence as NOT_RUN. No ampacity or thermal claim is made.
+
+### LINT-962 — Count reviewed return via centers
+
+An optional minimum count requires distinct matching via centers on one
+connected return component. Coincident vias do not inflate the count.
