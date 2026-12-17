@@ -30738,3 +30738,8 @@ replay and CLI/MCP parity cover the additional comparison.
 Add a synthetic source schematic to the pinned component-rating lane.
 Repeat native exports and compare exact fuse identity and assignments before
 checking the interrupting-current boundary and fault.
+
+## LINT-739 — Verify fuse coordination on native exports
+
+Use the pinned synthetic fuse export to test clearing energy, clearing time
+and startup pulse bounds with valid and fault controls on both KiCad versions.

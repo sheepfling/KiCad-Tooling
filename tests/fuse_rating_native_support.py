@@ -30,3 +30,23 @@ def assert_fuse_rating_events(
         assert row["fixture_sha256"] == expected_hash
         assert row["kicad_version"] == version
         assert row["image"] == image
+
+    coordination = {
+        event["stage"]: event
+        for event in events
+        if event.get("stage", "").startswith("fuse-coordination-fixture/")
+    }
+    assert set(coordination) == {
+        "fuse-coordination-fixture/control",
+        "fuse-coordination-fixture/fault",
+    }
+    for case, expected in (("control", "PASS"), ("fault", "FAIL")):
+        row = coordination[f"fuse-coordination-fixture/{case}"]
+        assert row["status"] == "PASS"
+        assert row["fixture_sha256"] == expected_hash
+        assert row["kicad_version"] == version
+        assert row["image"] == image
+        assert row["results"] == ",".join(
+            f"{name}={expected}"
+            for name in ("fuse-clearing-time", "fuse-clearing-withstand", "fuse-startup-pre-arcing")
+        )

@@ -12,6 +12,7 @@ from .ci_hosted_component_power_rating_fixture import verify_component_power_rat
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_component_voltage_rating_fixture import verify_component_voltage_rating_fixture
 from .ci_hosted_connector_contact_rating_fixture import verify_connector_contact_rating_fixture
+from .ci_hosted_fuse_coordination_fixture import verify_fuse_coordination_fixture
 from .ci_hosted_fuse_rating_fixture import verify_fuse_rating_fixture
 from .ci_hosted_mosfet_stress_fixture import verify_mosfet_stress_fixture
 from .ci_hosted_support import HostedLog, tooling_checkout_root
@@ -204,6 +205,7 @@ def component_rating_fixtures_lane(root: Path, *, project: str, image: str, log:
         output=output,
     )
     verify_fuse_rating_fixture(context, log)
+    verify_fuse_coordination_fixture(context, log)
     verify_component_voltage_rating_fixture(context, log)
     verify_capacitor_series(context, log)
     verify_component_power_rating_fixture(context, log)
