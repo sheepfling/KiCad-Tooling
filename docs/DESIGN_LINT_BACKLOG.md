@@ -31159,3 +31159,10 @@ and that Ignore suppresses it. An explicit Warning remains quiet.
 Review explicit Warning settings for `label_dangling` on the pinned versions.
 Native controls compare the default Error, Warning and Ignore settings for
 the same displaced label. Other ERC errors can remain active independently.
+
+## LINT-809 — Review ignored conflicting net names
+
+Review explicitly ignored `multiple_net_names` on the pinned versions.
+Native synthetic controls connect two differently named labels and verify
+the warning disappears under Ignore. Explicit Warning matches the default.
+The chosen net name and whether the connection is intended require review.

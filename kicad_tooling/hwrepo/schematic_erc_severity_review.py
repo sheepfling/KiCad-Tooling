@@ -22,6 +22,7 @@ EXTENDED_IGNORED_CHECKS = frozenset(
         "unconnected_wire_endpoint",
         "label_dangling",
         "no_connect_dangling",
+        "multiple_net_names",
     }
 )
 

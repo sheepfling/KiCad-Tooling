@@ -184,3 +184,17 @@ def test_dangling_label_warning_downgrade_is_reviewed(tmp_path: Path, version: s
 def test_dangling_label_warning_unverified_version_is_quiet(tmp_path: Path) -> None:
     hashes = _source(tmp_path, {"label_dangling": "warning"})
     assert not warning_core_erc_check_candidates(tmp_path, _config(version="10.0.6"), hashes)
+
+
+@pytest.mark.parametrize("version", ["10.0.0", "10.0.5"])
+def test_ignored_multiple_net_names_is_reviewed(tmp_path: Path, version: str) -> None:
+    hashes = _source(tmp_path, {"multiple_net_names": "ignore"})
+    (candidate,) = ignored_core_erc_check_candidates(tmp_path, _config(version=version), hashes)
+    assert candidate.evidence["check_id"] == ("multiple_net_names",)
+    assert candidate.evidence["source_sha256"] == (hashes[PROJECT],)
+
+
+def test_multiple_net_names_default_warning_is_quiet(tmp_path: Path) -> None:
+    hashes = _source(tmp_path, {"multiple_net_names": "warning"})
+    assert not ignored_core_erc_check_candidates(tmp_path, _config(), hashes)
+    assert not warning_core_erc_check_candidates(tmp_path, _config(), hashes)
