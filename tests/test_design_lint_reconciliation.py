@@ -16,7 +16,7 @@ from kicad_tooling.hwrepo.design_lint_reconciliation_text import reconciliation_
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.models import DesignLintFinding
 
-pytestmark = pytest.mark.design_lint
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
 
 
 def _finding(
