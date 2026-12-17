@@ -31623,3 +31623,9 @@ internal consistency and does not establish that the native source itself is cor
 The focused regression covers complete membership, symmetric omissions, and partial
 coverage. The signal endpoint candidate also declares its result list type explicitly
 for strict hosted type checking.
+
+### Reconciliation project boundary
+
+Reports from different projects now block pin and role comparison before calculating
+deltas. Matching reference designators across unrelated boards cannot establish
+continuity. Raw findings remain available for inspection.

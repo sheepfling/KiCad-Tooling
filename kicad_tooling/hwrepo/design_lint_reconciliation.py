@@ -139,6 +139,9 @@ def reconcile_design_lint_reports(
     connectivity_issue: str | None = None
     if baseline_snapshot is None or current_snapshot is None:
         connectivity_comparison = "UNAVAILABLE"
+    elif baseline.project_id != current.project_id:
+        connectivity_comparison = "INCOMPATIBLE"
+        pin_metadata_comparison = "INCOMPATIBLE"
     elif (baseline_snapshot.kicad_version, baseline_snapshot.toolchain_image) != (
         current_snapshot.kicad_version,
         current_snapshot.toolchain_image,
