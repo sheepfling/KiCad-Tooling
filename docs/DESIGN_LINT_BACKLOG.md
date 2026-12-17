@@ -30979,6 +30979,11 @@ electrical net also claims that pin. Retain the possible route as unverified.
 Require consistent native pin evidence for power and voltage ratings. Suppress
 dependent calculations when an authored pin is explicitly unconnected.
 
+## LINT-781 — Reject open pins on mapped capacitor paths
+
+Require consistent native pin evidence for charge and discharge resistors.
+Suppress timing comparisons when a mapped resistor pin is explicitly open.
+
 ## LINT-779 — Reject explicitly open mapped power pins
 
 Check native open-pin evidence alongside mapped power endpoints and series

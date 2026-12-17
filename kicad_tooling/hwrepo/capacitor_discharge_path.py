@@ -6,7 +6,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .rating_utilization import exact_measure
 from .resistor_paths import resistance_decimal_ohms
 
@@ -60,9 +60,11 @@ def discharge_path_check(
             ):
                 issues.append("toleranced resistance falls below the discharge-stress bound")
     assignments = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
     actual = [assignments.get(pin.casefold(), ()) for pin in resistor.pins]
     if (
-        any(len(nets) != 1 for nets in actual)
+        any(pin.casefold() in open_pins for pin in resistor.pins)
+        or any(len(nets) != 1 for nets in actual)
         or {nets[0] for nets in actual if len(nets) == 1} != set(requirement.nets)
         or len(set(requirement.nets)) != 2
     ):

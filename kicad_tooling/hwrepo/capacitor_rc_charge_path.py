@@ -6,7 +6,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .power_paths import power_path_endpoint_issues
 from .rating_utilization import exact_measure
 from .resistor_paths import resistance_decimal_ohms
@@ -50,8 +50,9 @@ def rc_charge_path_check(
             ):
                 issues.append("toleranced resistance exceeds the reviewed charge bounds")
     assignments = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
     if any(
-        assignments.get(pin.casefold()) != (net,)
+        pin.casefold() in open_pins or assignments.get(pin.casefold()) != (net,)
         for pin, net in zip(resistor.pins, resistor.nets, strict=True)
     ):
         issues.append("resistor pin assignments differ")
