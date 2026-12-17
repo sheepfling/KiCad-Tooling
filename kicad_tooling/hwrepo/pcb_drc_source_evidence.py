@@ -114,6 +114,14 @@ def source_bound_drc_evidence(
         or "--severity-all" not in argv
     ):
         raise ValueError("Native DRC command evidence does not record a JSON all-severity PCB DRC")
+    if "--exit-code-violations" not in argv:
+        raise ValueError("Native DRC command does not record violation exit codes")
+    if any(
+        flag in argv for flag in ("--severity-error", "--severity-warning", "--severity-exclusions")
+    ):
+        raise ValueError("Native DRC command contains conflicting severity selectors")
+    if any(argv.count(flag) != 1 for flag in ("--format", "--output")):
+        raise ValueError("Native DRC command contains ambiguous format or output arguments")
     if config.kind is ProjectKind.PCB and "--schematic-parity" not in argv:
         raise ValueError("Native PCB DRC command does not include required schematic parity")
     if "--refill-zones" not in argv:

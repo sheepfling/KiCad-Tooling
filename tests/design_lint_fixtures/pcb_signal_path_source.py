@@ -90,6 +90,7 @@ def source_bound_fixture(root: Path) -> SourceBoundFixture:
             "--format",
             "json",
             "--severity-all",
+            "--exit-code-violations",
             "--schematic-parity",
             "--refill-zones",
             "--output",

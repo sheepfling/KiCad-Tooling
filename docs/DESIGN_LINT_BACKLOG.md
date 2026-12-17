@@ -31872,3 +31872,9 @@ Source-bound DRC coverage now checks the summary's return code, status and
 finding count against the command and report inventories. A consistently
 failed native DRC can still supply evidence for review. Synthetic controls
 reject missing or contradictory summary fields.
+
+### LINT-891 — Validate native DRC command scope
+
+Bound DRC receipts must include violation exit codes and unambiguous format
+and output arguments. Conflicting severity selectors cannot establish
+all-severity coverage. Synthetic receipt mutations exercise these boundaries.
