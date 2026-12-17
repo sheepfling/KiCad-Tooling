@@ -109,8 +109,13 @@ def test_rule_uses_a_bounded_schematic_theme_owner_and_hash_bound_adapter() -> N
     assert any(
         isinstance(node, ast.keyword)
         and node.arg == "schematic_property_candidates"
-        and isinstance(node.value, ast.Name)
-        and node.value.id == "schematic_property_candidates"
+        and isinstance(node.value, ast.Tuple)
+        and any(
+            isinstance(element, ast.Starred)
+            and isinstance(element.value, ast.Name)
+            and element.value.id == "schematic_property_candidates"
+            for element in node.value.elts
+        )
         for node in ast.walk(integration_tree)
     )
     assert any(
