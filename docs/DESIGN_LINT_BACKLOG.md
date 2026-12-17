@@ -31785,3 +31785,9 @@ range. The unloaded nominal corner remains available without tolerances.
 A fitted passive branch between the filtered node and an external net now
 marks the first-order model incomplete. Synthetic controls distinguish DNP,
 open and unrelated branches. The check does not infer active-device loading.
+
+### Loaded RC corner numeric boundaries
+
+Loaded corner limits compare rational resistance and capacitance bounds
+before rounding to display values. The calculation uses the same finite
+precision constant for twice pi as the RC transfer model.

@@ -22,6 +22,7 @@ from .rc_passband import evaluate_rc_passband
 from .rc_resistor_power import evaluate_rc_power_for_filter
 from .rc_settling import evaluate_rc_settling
 from .rc_stopband import evaluate_rc_stopband
+from .rc_transfer import RC_TAU
 from .resistor_paths import (
     resistance_decimal_ohms,
 )
@@ -263,6 +264,14 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
                 )
                 exact_load_low = Fraction(str(term.load_minimum_ohms))
                 exact_load_high = Fraction(str(term.load_maximum_ohms))
+                exact_ct = Fraction(str(requirement.capacitor_tolerance_percent or 0)) / 100
+                exact_c = Fraction(capacitance) / 10**12
+                exact_low = (1 / exact_series_high + 1 / exact_load_high) / (
+                    RC_TAU * exact_c * (1 + exact_ct)
+                )
+                exact_high = (1 / exact_series_low + 1 / exact_load_low) / (
+                    RC_TAU * exact_c * (1 - exact_ct)
+                )
                 gain_low = exact_load_low / (exact_series_high + exact_load_low)
                 gain_high = exact_load_high / (exact_series_low + exact_load_high)
             loaded_minimum, loaded_maximum = float(low), float(high)
@@ -287,9 +296,9 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
             ):
                 loaded_minimum = loaded_maximum = None
                 structural_issues.append("Loaded RC corner exceeds supported numeric range")
-            elif low < Decimal(str(requirement.minimum_target_corner_hz)) or high > Decimal(
-                str(requirement.maximum_target_corner_hz)
-            ):
+            elif exact_low < Fraction(
+                str(requirement.minimum_target_corner_hz)
+            ) or exact_high > Fraction(str(requirement.maximum_target_corner_hz)):
                 range_issues.append(
                     f"Calculated loaded corner is {loaded_minimum:g}–{loaded_maximum:g} Hz; "
                     f"target is {requirement.minimum_target_corner_hz:g}–{requirement.maximum_target_corner_hz:g} Hz"

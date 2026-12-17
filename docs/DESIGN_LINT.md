@@ -10929,3 +10929,9 @@ The mapped RC filter screen reports fitted two-pin resistors and capacitors
 connected from the filtered node to another net, including nets outside the
 mapped filter. Such branches require a separate model. This does not identify
 arbitrary active loads or prove their impedance.
+
+### Loaded RC corner precision
+
+The loaded corner comparison uses rational component bounds and the shared
+finite-precision constant for twice pi. Reported floating-point values can
+round to the same number on either side of a limit.
