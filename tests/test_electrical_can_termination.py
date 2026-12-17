@@ -435,3 +435,22 @@ def test_can_resistor_requires_unambiguous_native_pin_inventory(fault: str) -> N
             update={"component_symbols": {**source.component_symbols, "r5": "Device:R"}}
         )
     assert _checks(spec, source)["can-termination/fieldbus/local"].status == "FAIL"
+
+
+@pytest.mark.parametrize("fault", ("symbol", "inventory", "open", "duplicate"))
+def test_dnp_can_option_requires_native_resistor_evidence(fault: str) -> None:
+    spec = _external_termination_requirement()
+    source = can_termination_netlist({"R9": ("120R", "CAN_H", "CAN_L")}, dnp=("R9",))
+    if fault == "symbol":
+        source = source.model_copy(
+            update={"component_symbols": {**source.component_symbols, "R9": "Device:C"}}
+        )
+    elif fault == "inventory":
+        source = source.model_copy(update={"component_pin_numbers": {}})
+    elif fault == "open":
+        source = source.model_copy(update={"unconnected_nets": {"OPEN": ("R9.1",)}})
+    else:
+        source = source.model_copy(
+            update={"component_symbols": {**source.component_symbols, "r9": "Device:R"}}
+        )
+    assert _checks(spec, source)["can-termination/fieldbus/remote/dnp-options"].status == "FAIL"

@@ -6,9 +6,16 @@ from .can_split_termination import split_can_termination_paths
 from .can_termination_models import (
     CanTerminationAnalysis,
 )
+from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import (
+    assigned_pin_numbers_by_reference,
+    connected_pin_net_index,
+    native_open_pins,
+    native_two_pin_nets,
+    netlist_pin_net_index,
+)
 from .resistor_array_paths import (
     ResistorArrayNetlistEvidence,
     resistor_array_channel_issue,
@@ -29,9 +36,12 @@ def can_termination_checks(
     resistors = direct_resistors(observed, require_device_r_symbol=True)
     array_evidence = ResistorArrayNetlistEvidence.from_netlist(observed)
     resistors_by_reference = {item.reference.casefold(): item for item in resistors}
-    components = {
-        reference.casefold(): (reference, item) for reference, item in observed.components.items()
-    }
+    components = casefolded_unique_index(
+        {reference: (reference, item) for reference, item in observed.components.items()}
+    )
+    symbols = casefolded_unique_index(observed.component_symbols)
+    connected = connected_pin_net_index(observed)
+    assigned_numbers = assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
     dnp = {reference.casefold() for reference in observed.dnp_components}
     pin_nets: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
@@ -160,6 +170,15 @@ def can_termination_checks(
                         _, component = component_entry
                         if key not in dnp:
                             failures.append(f"{reference} is fitted, expected DNP")
+                        if symbols.get(key) != "Device:R":
+                            failures.append(f"{reference} is not a native Device:R resistor")
+                        if (
+                            native_two_pin_nets(observed, reference, connected, assigned_numbers)
+                            is None
+                        ):
+                            failures.append(
+                                f"{reference} lacks complete unambiguous native pin inventory"
+                            )
                         if RESISTOR_REFERENCE_PATTERN.fullmatch(reference) is None:
                             failures.append(f"{reference} is not a recognized resistor reference")
                         value = resistance_ohms(component.value)
