@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 from types import MappingProxyType, ModuleType
 
@@ -38,7 +41,12 @@ def _candidate_modules() -> tuple[ModuleType, ModuleType]:
         spec = importlib.util.spec_from_file_location(f"cohort_stm32_{name[:-3]}", source)
         assert spec is not None and spec.loader is not None
         module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        previous = sys.dont_write_bytecode
+        try:
+            sys.dont_write_bytecode = True
+            spec.loader.exec_module(module)
+        finally:
+            sys.dont_write_bytecode = previous
         modules.append(module)
     return modules[0], modules[1]
 
@@ -73,3 +81,95 @@ def test_candidate_ignores_escaped_pin_key_supported_by_local_parser() -> None:
     assert candidate == {}
     assert local.issues == ()
     assert local.pins["ph0"].port_pin == "PH0"
+
+
+@pytest.mark.cohort_trial
+def test_stm32_trial_produces_reproducible_measurement(tmp_path: Path) -> None:
+    from kicad_tooling.hwrepo.cohort_measurement_models import CohortMeasurement
+    from kicad_tooling.hwrepo.cohort_measurement_summary import summarize_cohort_measurement
+
+    candidate_ioc, candidate_compare = _candidate_modules()
+    root = Path(os.environ["KICAD_STM32_PIN_CHECKER_ROOT"])
+    candidate_commit = subprocess.check_output(
+        ["git", "-C", str(root), "rev-parse", "HEAD"], text=True
+    ).strip()
+    assert candidate_commit == "f0018b5b4334caa5eeb619f9c0059dd7ae4363eb"
+    baseline_commit = subprocess.check_output(
+        ["git", "-C", str(_ROOT), "rev-parse", "HEAD"], text=True
+    ).strip()
+    cases = (
+        ("forward", "suffix-conflict-forward.ioc", "fault"),
+        ("reverse", "suffix-conflict-reversed.ioc", "fault"),
+        ("escaped", "escaped-pin-key.ioc", "control"),
+    )
+    sources = []
+    mutations = []
+    observations = []
+    for case_id, filename, kind in cases:
+        path = _FIXTURES / filename
+        content = path.read_bytes()
+        sources.append({"id": case_id, "sha256": hashlib.sha256(content).hexdigest()})
+        local = parse_cubemx_ioc(content)
+        candidate = candidate_ioc.parse_ioc(path)
+        if kind == "fault":
+            # A collision is a fault even when the candidate's final row matches.
+            hardware = {"PA13": "SYS_JTMS-SWDIO"}
+            status = candidate_compare.compare(hardware, candidate, [])[0][0]
+            observed = "quiet" if status == "OK" else "prompt"
+            assert len(local.issues) == 1
+        else:
+            status = "not-compared"
+            observed = "unavailable" if not candidate else "prompt" if local.issues else "quiet"
+            assert local.pins["ph0"].port_pin == "PH0"
+        observations.append(
+            {
+                "id": case_id,
+                "candidate_status": status,
+                "local_issues": len(local.issues),
+                "candidate_pins": len(candidate),
+            }
+        )
+        mutations.append(
+            {
+                "id": case_id,
+                "case": kind,
+                "expected": "prompt" if kind == "fault" else "quiet",
+                "observed": observed,
+            }
+        )
+    evidence = tmp_path / "observations.json"
+    evidence.write_text(json.dumps(observations, sort_keys=True, indent=2), encoding="utf-8")
+    record = CohortMeasurement.model_validate_json(
+        json.dumps(
+            {
+                "measurement_id": "stm32-parser-synthetic",
+                "baseline_revision": baseline_commit,
+                "candidate_revision": candidate_commit,
+                "permission_basis": "Tooling-owned synthetic fixtures; public pinned candidate",
+                "evidence_sha256": hashlib.sha256(evidence.read_bytes()).hexdigest(),
+                "run_identity": {
+                    "baseline_commit": baseline_commit,
+                    "candidate_commit": candidate_commit,
+                    "source_commit": baseline_commit,
+                    "sources": sources,
+                },
+                "mutations": mutations,
+            }
+        )
+    )
+    summary = summarize_cohort_measurement(record)
+    assert summary["supported_prompted"] == 0
+    assert summary["seeded_mutations"]["fault:miss"] == 1
+    assert summary["seeded_mutations"]["fault:pass"] == 1
+    assert summary["seeded_mutations"]["control:unavailable"] == 1
+    output = os.environ.get("KICAD_COHORT_MEASUREMENT_OUTPUT")
+    if output:
+        destination = Path(output)
+        destination.mkdir(parents=True, exist_ok=True)
+        (destination / "observations.json").write_bytes(evidence.read_bytes())
+        (destination / "measurement.json").write_text(
+            record.model_dump_json(indent=2), encoding="utf-8"
+        )
+        (destination / "summary.json").write_text(
+            json.dumps(summary, indent=2, sort_keys=True), encoding="utf-8"
+        )

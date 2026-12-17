@@ -2737,6 +2737,24 @@ boundary with synthetic boards. This comparison does not supply a universal
 fabrication limit or establish board readiness. No cohort code or project
 source was imported.
 
+## Reproducible STM32 parser measurement
+
+The opt-in pinned STM32 trial emits a strict measurement, observations and
+summary when `KICAD_COHORT_MEASUREMENT_OUTPUT` is set to an ignored build
+directory. Set `KICAD_STM32_PIN_CHECKER_ROOT` to the public checkout at
+`f0018b5b4334caa5eeb619f9c0059dd7ae4363eb` and run
+
+```sh
+KICAD_COHORT_MEASUREMENT_OUTPUT=build/ci/cohort-stm32-measurement python -I -m pytest -m cohort_trial tests/test_design_lint_cohort_stm32_candidate.py
+```
+
+The two collision-order mutations produce one candidate prompt and one miss.
+The escaped-key control is unavailable for the candidate parser, which returns
+no pin. The local parser retains the pin. These are synthetic outcomes and
+provide no field precision or reviewer-time measurement. The generated record
+can be checked with the [measurement tool](DESIGN_LINT_REVIEW_MEASUREMENT.md).
+No cohort source or generated trial output is committed.
+
 ## Source links
 
 [gerber-candidate-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>
