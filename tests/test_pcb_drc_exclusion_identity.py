@@ -66,3 +66,16 @@ def test_unsupported_marker_forms_remain_unknown(marker: str) -> None:
 def test_multiple_locations_remain_ambiguous() -> None:
     second = replace(FINDING, description="Another location")
     assert possible_drc_exclusion_findings(EXCLUSION, (FINDING, second)) == (FINDING, second)
+
+
+def test_review_projection_labels_matches_as_possible() -> None:
+    from kicad_tooling.hwrepo.findings_view_mapping import drc_finding
+
+    projected = drc_finding(
+        FINDING, None, "10.0.5", "mm", possible_exclusion_markers=(EXCLUSION.marker,)
+    )
+    assert projected.evidence["possible_saved_exclusion_markers"] == (EXCLUSION.marker,)
+    assert (
+        "possible_saved_exclusion_markers"
+        not in drc_finding(FINDING, None, "10.0.5", "mm").evidence
+    )

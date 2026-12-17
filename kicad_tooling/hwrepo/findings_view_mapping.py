@@ -107,6 +107,8 @@ def drc_finding(
     drawing: ReviewDrawing | None,
     version: str,
     units: str,
+    *,
+    possible_exclusion_markers: tuple[str, ...] = (),
 ) -> ReviewFinding:
     """Locate native board DRC items; parity items can refer to the schematic."""
     markers: list[FindingMarker] = []
@@ -146,6 +148,11 @@ def drc_finding(
             ),
             "native_category": (finding.category,),
             "native_item_uuids": tuple(item.uuid or "" for item in finding.items),
+            **(
+                {"possible_saved_exclusion_markers": possible_exclusion_markers}
+                if possible_exclusion_markers
+                else {}
+            ),
             **(
                 {"native_exclusion_comment": (finding.exclusion_comment,)}
                 if finding.excluded and finding.exclusion_comment is not None

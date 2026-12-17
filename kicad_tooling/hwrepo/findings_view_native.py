@@ -21,6 +21,7 @@ from .findings_view_models import ReviewDrawing, ReviewFinding
 from .findings_view_svg import prepare_drawing
 from .native_project_validation_models import ValidationSummary
 from .native_report_parsing import check_report
+from .pcb_drc_exclusion_view import possible_saved_exclusion_markers
 from .project_models import (
     ProjectConfig,
     ProjectKind,
@@ -212,7 +213,15 @@ def native_findings(
                 or PureWindowsPath(drc.source).name != Path(source).name
             ):
                 raise ValueError("Native DRC identity differs from the selected board/toolchain")
+            markers = possible_saved_exclusion_markers(artifacts.root, config, source_hashes, drc)
             findings.extend(
-                drc_finding(item, board, drc.version, drc.units) for item in drc.findings
+                drc_finding(
+                    item,
+                    board,
+                    drc.version,
+                    drc.units,
+                    possible_exclusion_markers=markers.get(item, ()),
+                )
+                for item in drc.findings
             )
     return tuple(findings), tuple(issues)
