@@ -87,6 +87,8 @@ def test_candidate_ignores_escaped_pin_key_supported_by_local_parser() -> None:
 def test_stm32_trial_produces_reproducible_measurement(tmp_path: Path) -> None:
     from kicad_tooling.hwrepo.cohort_measurement_models import CohortMeasurement
     from kicad_tooling.hwrepo.cohort_measurement_summary import summarize_cohort_measurement
+    from kicad_tooling.hwrepo.cohort_review_evidence import CohortReviewEvidence
+    from kicad_tooling.hwrepo.evidence import digest_bytes
 
     candidate_ioc, candidate_compare = _candidate_modules()
     root = Path(os.environ["KICAD_STM32_PIN_CHECKER_ROOT"])
@@ -138,8 +140,23 @@ def test_stm32_trial_produces_reproducible_measurement(tmp_path: Path) -> None:
                 "baseline_observed": "prompt" if local.issues else "quiet",
             }
         )
-    evidence = tmp_path / "observations.json"
-    evidence.write_text(json.dumps(observations, sort_keys=True, indent=2), encoding="utf-8")
+    identity = {
+        "baseline_commit": baseline_commit,
+        "candidate_commit": candidate_commit,
+        "source_commit": baseline_commit,
+        "sources": sources,
+    }
+    structured = CohortReviewEvidence.model_validate_json(
+        json.dumps(
+            {
+                "measurement_id": "stm32-parser-synthetic",
+                "run_identity": identity,
+                "mutations": mutations,
+            }
+        )
+    )
+    evidence = tmp_path / "review-evidence.json"
+    evidence.write_text(structured.model_dump_json(indent=2), encoding="utf-8")
     record = CohortMeasurement.model_validate_json(
         json.dumps(
             {
@@ -147,17 +164,13 @@ def test_stm32_trial_produces_reproducible_measurement(tmp_path: Path) -> None:
                 "baseline_revision": baseline_commit,
                 "candidate_revision": candidate_commit,
                 "permission_basis": "Tooling-owned synthetic fixtures; public pinned candidate",
-                "evidence_sha256": hashlib.sha256(evidence.read_bytes()).hexdigest(),
-                "run_identity": {
-                    "baseline_commit": baseline_commit,
-                    "candidate_commit": candidate_commit,
-                    "source_commit": baseline_commit,
-                    "sources": sources,
-                },
+                "evidence_sha256": digest_bytes(evidence.read_bytes()),
+                "run_identity": identity,
                 "mutations": mutations,
             }
         )
     )
+    assert structured.matches(record)
     summary = summarize_cohort_measurement(record)
     assert summary["supported_prompted"] == 0
     assert summary["seeded_mutations"]["fault:miss"] == 1
@@ -170,10 +183,29 @@ def test_stm32_trial_produces_reproducible_measurement(tmp_path: Path) -> None:
     if output:
         destination = Path(output)
         destination.mkdir(parents=True, exist_ok=True)
-        (destination / "observations.json").write_bytes(evidence.read_bytes())
+        (destination / "review-evidence.json").write_bytes(evidence.read_bytes())
+        (destination / "observations.json").write_text(
+            json.dumps(observations, sort_keys=True, indent=2), encoding="utf-8"
+        )
         (destination / "measurement.json").write_text(
             record.model_dump_json(indent=2), encoding="utf-8"
         )
         (destination / "summary.json").write_text(
             json.dumps(summary, indent=2, sort_keys=True), encoding="utf-8"
         )
+        verified = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "-m",
+                "kicad_tooling.hwrepo.cohort_measurement",
+                str(destination / "measurement.json"),
+                "--evidence",
+                str(destination / "review-evidence.json"),
+                "--structured-evidence",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert json.loads(verified.stdout) == summary
