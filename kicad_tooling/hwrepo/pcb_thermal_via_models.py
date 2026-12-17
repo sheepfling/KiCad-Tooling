@@ -51,6 +51,8 @@ class PcbThermalViaRequirement(StrictModel):
     minimum_via_annular_ring_um: PositiveCount | None = None
     minimum_via_spread_um2: PositiveCount | None = None
     minimum_occupied_quadrants: Annotated[int, Field(ge=1, le=4)] | None = None
+    inner_via_radius_um: PositiveCount | None = None
+    minimum_inner_vias: PositiveCount | None = None
     maximum_nearest_via_distance_um: PositiveCount | None = None
     maximum_via_centroid_offset_um: PositiveCount | None = None
     required_direct_plane_layers: (
@@ -63,6 +65,14 @@ class PcbThermalViaRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_pad_and_stack(self) -> PcbThermalViaRequirement:
+        if (self.inner_via_radius_um is None) != (self.minimum_inner_vias is None):
+            raise ValueError("Inner thermal-via radius and count must be specified together")
+        if self.inner_via_radius_um is not None and (
+            self.inner_via_radius_um > self.radius_um
+            or self.minimum_radius_um is not None
+            and self.inner_via_radius_um < self.minimum_radius_um
+        ):
+            raise ValueError("Inner thermal-via radius must lie within the search annulus")
         if self.require_common_plane_island and self.shared_plane_pads is None:
             raise ValueError("Common thermal plane islands require mapped peer pads")
         if self.minimum_radius_um is not None and self.minimum_radius_um > self.radius_um:

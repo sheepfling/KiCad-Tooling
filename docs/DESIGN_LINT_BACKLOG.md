@@ -31707,3 +31707,9 @@ with all vias far from the pad center. The inclusive comparison uses squared
 integer distances and retains the nearest distance in the report. Synthetic
 fault/control cases and the pinned native PCB lane cover the boundary. This
 is a project-authored placement screen and does not establish thermal adequacy.
+
+
+An optional inner-radius minimum counts distinct eligible via centers within a
+second, tighter inclusive radius. It distinguishes a single nearby via from a
+cluster meeting the authored local count. The count is retained and checked
+against the source centers. No thermal performance is inferred.

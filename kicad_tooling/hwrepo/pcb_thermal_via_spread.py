@@ -64,3 +64,18 @@ def nearest_via_center_distance_squared(
 ) -> int | None:
     """Return the exact squared distance to the nearest counted center."""
     return min(((x - center[0]) ** 2 + (y - center[1]) ** 2 for x, y in points), default=None)
+
+
+def via_centers_within_radius(
+    points: tuple[tuple[int, int], ...], center: tuple[int, int], radius_um: int
+) -> tuple[tuple[int, int], ...]:
+    """Return distinct centers within an inclusive pad-centered radius."""
+    return tuple(
+        sorted(
+            {
+                (x, y)
+                for x, y in points
+                if (x - center[0]) ** 2 + (y - center[1]) ** 2 <= (radius_um * 1000) ** 2
+            }
+        )
+    )

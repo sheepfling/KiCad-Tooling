@@ -306,6 +306,25 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
                 )
                 assert plane_report.status == status
         if case == "control":
+            for minimum, status in ((1, "COMPLETE"), (2, "INCOMPLETE")):
+                inner_map = authored.model_copy(
+                    update={
+                        "requirements": (
+                            authored.requirements[0].model_copy(
+                                update={"inner_via_radius_um": 500, "minimum_inner_vias": minimum}
+                            ),
+                        )
+                    }
+                )
+                inner_report = pcb_thermal_via_coverage(
+                    inner_map,
+                    evidence=evidence,
+                    netlist_sha256=report.netlist_sha256,
+                    netlist=netlist,
+                    mode="review",
+                )
+                assert inner_report.status == status
+                assert inner_report.entries[0].inner_via_count == 1
             for limit, status in ((500, "COMPLETE"), (499, "INCOMPLETE")):
                 nearest_map = authored.model_copy(
                     update={

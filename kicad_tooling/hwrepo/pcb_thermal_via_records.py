@@ -28,6 +28,7 @@ from .pcb_thermal_via_spread import (
     occupied_via_quadrants,
     via_center_centroid_offset_squared,
     via_center_hull_area_twice_nm2,
+    via_centers_within_radius,
 )
 from .pcb_via_center_spacing import via_center_spacing_satisfied
 
@@ -108,6 +109,9 @@ class PcbThermalViaCoverageEntry(StrictModel):
     minimum_via_spread_um2: PositiveCount | None = None
     minimum_occupied_quadrants: Annotated[int, Field(ge=1, le=4)] | None = None
     occupied_quadrants: tuple[str, ...] = ()
+    inner_via_radius_um: PositiveCount | None = None
+    minimum_inner_vias: PositiveCount | None = None
+    inner_via_count: NonNegativeCount | None = None
     maximum_nearest_via_distance_um: PositiveCount | None = None
     nearest_via_distance_squared_nm2: NonNegativeCount | None = None
     maximum_via_centroid_offset_um: PositiveCount | None = None
@@ -152,6 +156,30 @@ class PcbThermalViaCoverageEntry(StrictModel):
             and len(quadrants) < self.minimum_occupied_quadrants
         ):
             raise ValueError("Complete thermal coverage must meet the authored quadrant limit")
+        if (self.inner_via_radius_um is None) != (self.minimum_inner_vias is None):
+            raise ValueError("Inner thermal-via radius and count must be specified together")
+        if self.inner_via_radius_um is not None:
+            inner_count = (
+                len(
+                    via_centers_within_radius(
+                        tuple(v.position_nm for v in self.vias if v.counted),
+                        self.pad_position_nm,
+                        self.inner_via_radius_um,
+                    )
+                )
+                if self.pad_position_nm is not None
+                else 0
+            )
+            if self.inner_via_count != inner_count:
+                raise ValueError("Inner thermal-via count must match retained centers")
+            if (
+                self.status == "COMPLETE"
+                and self.minimum_inner_vias is not None
+                and inner_count < self.minimum_inner_vias
+            ):
+                raise ValueError("Complete thermal coverage must meet the inner via count")
+        elif self.inner_via_count is not None:
+            raise ValueError("Inner thermal-via count requires an authored radius")
         if (
             self.maximum_nearest_via_distance_um is not None
             or self.nearest_via_distance_squared_nm2 is not None

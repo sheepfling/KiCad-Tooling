@@ -31,6 +31,7 @@ from .pcb_thermal_via_spread import (
     occupied_via_quadrants,
     via_center_centroid_offset_squared,
     via_center_hull_area_twice_nm2,
+    via_centers_within_radius,
 )
 from .pcb_via_center_spacing import via_center_spacing_satisfied
 
@@ -302,6 +303,25 @@ def evaluate_pcb_thermal_via_requirement(
                 f"{requirement.pad} counted via centers do not meet the authored "
                 f"{requirement.minimum_via_spread_um2} um² spread area limit."
             )
+    inner_count = None
+    if requirement.inner_via_radius_um is not None and requirement.minimum_inner_vias is not None:
+        inner_count = (
+            len(
+                via_centers_within_radius(
+                    tuple(item.position_nm for item in observations if item.counted),
+                    pad_position,
+                    requirement.inner_via_radius_um,
+                )
+            )
+            if pad_position is not None
+            else 0
+        )
+        if inner_count < requirement.minimum_inner_vias:
+            issues.append(
+                f"{requirement.pad} has {inner_count} counted vias within the authored "
+                f"{requirement.inner_via_radius_um} um inner radius; "
+                f"{requirement.minimum_inner_vias} are required."
+            )
     nearest_distance = None
     if requirement.maximum_nearest_via_distance_um is not None:
         if pad_position is not None:
@@ -373,6 +393,9 @@ def evaluate_pcb_thermal_via_requirement(
         minimum_occupied_quadrants=requirement.minimum_occupied_quadrants,
         occupied_quadrants=quadrants,
         via_spread_area_twice_nm2=spread_area,
+        inner_via_radius_um=requirement.inner_via_radius_um,
+        minimum_inner_vias=requirement.minimum_inner_vias,
+        inner_via_count=inner_count,
         maximum_nearest_via_distance_um=requirement.maximum_nearest_via_distance_um,
         nearest_via_distance_squared_nm2=nearest_distance,
         maximum_via_centroid_offset_um=requirement.maximum_via_centroid_offset_um,
