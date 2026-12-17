@@ -32198,3 +32198,8 @@ display range. Reports identify the display limit without raising an error.
 An exact-part capacitor contract can compare maximum CV with an independently
 authored charge allowance. Synthetic boundary and identity controls cover
 the comparison.
+
+### LINT-948 — Replay capacitor charge requirements
+
+Source-bound electrical release verification reproduces the stored-charge
+check and rejects an omitted retained result.
