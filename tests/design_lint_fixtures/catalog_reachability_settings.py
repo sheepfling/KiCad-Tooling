@@ -18,6 +18,11 @@ from kicad_tooling.hwrepo.pcb_copper_stack_models import PcbCopperStackMap
 from kicad_tooling.hwrepo.pcb_copper_stack_review import copper_stack_candidates
 from kicad_tooling.hwrepo.pcb_thermal_spoke_minimum_models import PcbThermalSpokeMinimumMap
 from kicad_tooling.hwrepo.pcb_thermal_spoke_minimum_review import thermal_spoke_minimum_candidates
+from kicad_tooling.hwrepo.pcb_zone_thermal_width_models import (
+    PcbZoneThermalWidthMap,
+    PcbZoneThermalWidthRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_thermal_width_review import zone_thermal_width_candidates
 from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
 from kicad_tooling.hwrepo.schematic_erc_exclusions import schematic_erc_exclusion_candidates
 from kicad_tooling.hwrepo.schematic_erc_pin_matrix import core_pin_matrix_relaxation_candidates
@@ -48,6 +53,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 board_thickness_candidates,
+            ),
+            (
+                "zone-width",
+                "pcb-zone-thermal-width/narrow.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_thermal_width_map=PcbZoneThermalWidthMap(
+                        requirements=(
+                            PcbZoneThermalWidthRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                minimum_width_nm=500_000,
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_thermal_width_candidates,
             ),
             (
                 "stack",

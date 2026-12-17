@@ -98,6 +98,7 @@ from .pcb_thermal_spoke_minimum_review import thermal_spoke_minimum_candidates
 from .pcb_track_width_minimum_review import track_width_minimum_candidates
 from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from .pcb_via_diameter_review import via_diameter_minimum_candidates
+from .pcb_zone_thermal_width_review import zone_thermal_width_candidates
 from .project_models import ProjectManifest
 from .project_source_hashes import hash_project_sources as hashes
 from .schematic_erc_exclusions import schematic_erc_exclusion_candidates
@@ -208,6 +209,7 @@ def inspect_design_lint_request(
             *board_thickness_candidates(root, config, policy, coach.source_hashes),
             *connection_width_minimum_candidates(root, config, policy, coach.source_hashes),
             *thermal_spoke_minimum_candidates(root, config, policy, coach.source_hashes),
+            *zone_thermal_width_candidates(root, config, policy, coach.source_hashes),
             *clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_edge_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),

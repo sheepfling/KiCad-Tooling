@@ -1015,7 +1015,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 354 active rules.
+The catalog currently contains 362 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -10793,3 +10793,11 @@ shield bias may be valid. Named rails remain with the named-rail checks.
 `connector.mapped_shield_return_share_net` requests REVIEW when fitted mapped
 shield and return contacts share an unclassified native net. Direct bonding
 can be intentional. Named rails remain with the named-rail checks.
+
+### Zone thermal bridge width
+
+`pcb.zone_thermal_bridge_width_below_minimum` compares an explicit saved zone
+thermal bridge width with a project-authored minimum. Set
+`pcb_zone_thermal_width_map.requirements` to zone UUID, minimum width in
+nanometers and review basis. Missing zones or settings leave the check blocked.
+The default is REVIEW. The setting does not prove filled copper or thermal capacity.

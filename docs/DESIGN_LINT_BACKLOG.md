@@ -433,10 +433,18 @@ intended requirement.
 
 ## Existing baseline
 
-The following 354 rules are implemented with synthetic regression coverage.
+The following 362 rules are implemented with synthetic regression coverage.
+- `connector.mapped_shield_return_share_net`
+- `connector.mapped_shield_supply_share_net`
+- `connector.mapped_signal_supply_share_net`
+- `pcb.board_thickness_outside_range`
+- `pcb.connection_width_minimum_underconfigured`
+- `pcb.copper_stack_mismatch`
+- `pcb.thermal_spoke_minimum_underconfigured`
+- `pcb.zone_thermal_bridge_width_below_minimum`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 354 active rules.
+The catalog currently contains 362 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4726,7 +4734,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 354 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 362 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -31497,3 +31505,9 @@ reject altered roles, nets, catalog hashes and duplicate findings.
 Reconcile mapped signal sharing and split findings with retained contact maps,
 catalog identity and native pin assignments. Synthetic controls reject altered
 roles, references, nets and duplicate findings.
+
+## LINT-863 — Review zone thermal bridge width
+
+Compare exact source-bound zone UUIDs and saved bridge widths with authored
+minima. Native readers verify narrow and boundary settings on both pinned
+versions. Missing settings block evaluation. Copper performance remains unverified.

@@ -49,6 +49,7 @@ from .pcb_track_width_models import PcbTrackWidthMap, PcbTrackWidthMinimumMap
 from .pcb_via_annular_width_models import PcbViaAnnularWidthMap
 from .pcb_via_diameter_models import PcbViaDiameterMinimumMap
 from .pcb_via_under_body_models import PcbViaUnderBodyConfig
+from .pcb_zone_thermal_width_models import PcbZoneThermalWidthMap
 from .power_path_models import PowerPathMap
 from .power_sequence_models import PowerSequenceMap
 from .rc_filter_models import RcFilterMap
@@ -88,6 +89,7 @@ class DesignLintPolicy(StrictModel):
     pcb_decoupling_map: PcbDecouplingMap | None = None
     pcb_protection_path_map: PcbProtectionPathMap | None = None
     pcb_connection_width_minimum_map: PcbConnectionWidthMinimumMap | None = None
+    pcb_zone_thermal_width_map: PcbZoneThermalWidthMap | None = None
     pcb_thermal_spoke_minimum_map: PcbThermalSpokeMinimumMap | None = None
     pcb_copper_stack_map: PcbCopperStackMap | None = None
     pcb_board_thickness_map: PcbBoardThicknessMap | None = None
