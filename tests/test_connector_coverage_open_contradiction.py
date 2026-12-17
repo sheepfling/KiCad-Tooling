@@ -109,3 +109,24 @@ def test_duplicate_nodes_on_same_net_do_not_imply_distinct_assignments() -> None
     )
     assert coverage.status == "COMPLETE"
     assert source_matched_connector_pin_evidence(observed, coverage)
+
+
+@pytest.mark.parametrize("duplicate", ("symbol", "inventory", "function", "net"))
+def test_case_variant_native_evidence_cannot_validate_connector(duplicate: str) -> None:
+    observed = observed_connector()
+    coverage = _coverage()
+    if duplicate == "symbol":
+        observed = observed.model_copy(
+            update={"component_symbols": {**observed.component_symbols, "j1": "Synthetic:Other"}}
+        )
+    elif duplicate == "inventory":
+        observed = observed.model_copy(
+            update={"component_pin_numbers": {**observed.component_pin_numbers, "j1": ("1", "2")}}
+        )
+    elif duplicate == "function":
+        observed = observed.model_copy(
+            update={"pin_functions": {**observed.pin_functions, "j1.1": "OTHER"}}
+        )
+    else:
+        observed = observed.model_copy(update={"nets": {**observed.nets, "OTHER": ("j1.1",)}})
+    assert not source_matched_connector_pin_evidence(observed, coverage)

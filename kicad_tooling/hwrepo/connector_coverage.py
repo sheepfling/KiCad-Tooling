@@ -21,10 +21,14 @@ from .connector_coverage_models import (
     ConnectorUnreviewedPinEvidence,
 )
 from .connector_identity import connector_candidate_references
+from .connector_native_identity import connector_native_identity
 from .interface_catalog_models import InterfacePin, InterfaceRecord
 from .model_primitives import Reference, RepositoryPath
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import ambiguous_native_pins, contradictory_native_pins
+from .netlist_pin_assignments import (
+    ambiguous_native_pins,
+    contradictory_native_pins,
+)
 
 _SCOPE = (
     "Symbol-backed references matching J, P, X, or CN followed by digits, plus symbols from "
@@ -353,14 +357,13 @@ def source_matched_connector_pin_evidence(
     contradictory = contradictory_native_pins(observed)
     ambiguous = ambiguous_native_pins(observed)
 
+    identity = connector_native_identity(observed)
+
     result: dict[Reference, ConnectorMappedPinEvidence] = {}
     for entry in coverage.entries:
         if entry.status != "COVERED" or entry.interface_id is None:
             continue
-        if (
-            entry.native_symbol is None
-            or observed.component_symbols.get(entry.reference) != entry.native_symbol
-        ):
+        if not identity.matches(observed, entry.reference, entry.native_symbol):
             continue
         component_pin_numbers = observed.component_pin_numbers.get(entry.reference)
         if component_pin_numbers is None or len(component_pin_numbers) != len(
@@ -394,6 +397,7 @@ def source_matched_connector_pin_evidence(
             )
             if (
                 not separator
+                or item.component_pin.casefold() in identity.ambiguous_pins
                 or component_reference != entry.reference
                 or entry.interface_pin_map.get(item.interface_pin_number) != component_pin_number
                 or component_pin_number not in component_pin_set

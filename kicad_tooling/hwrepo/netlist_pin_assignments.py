@@ -103,3 +103,16 @@ def netlist_pin_inventory_contains(observed: NetlistContract, pin: str) -> bool 
     if len({number.casefold() for number in inventory}) != len(inventory):
         return None
     return any(str(candidate).casefold() == number.casefold() for candidate in inventory)
+
+
+def ambiguous_native_pin_spellings(observed: NetlistContract) -> frozenset[str]:
+    """Return folded pin keys with conflicting native spellings across evidence maps."""
+    spellings: dict[str, set[str]] = {}
+    for mapping in (
+        observed.pin_functions,
+        observed.pin_electrical_types,
+        (pin for pins in observed.nets.values() for pin in pins),
+    ):
+        for pin in mapping:
+            spellings.setdefault(pin.casefold(), set()).add(pin)
+    return frozenset(pin for pin, names in spellings.items() if len(names) > 1)
