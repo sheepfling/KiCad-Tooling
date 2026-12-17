@@ -32027,3 +32027,7 @@ branches still contribute to the equivalent resistance review.
 ### LINT-915 — Replay parallel fuse bypass evidence
 
 A synthetic pair of individually acceptable bridges exceeds the combined bypass threshold. Release verification rejects both the failed report and a falsified passing result.
+
+### LINT-916 — Replay parallel capacitor bypass evidence
+
+A combined direct bypass fails discharge review and cannot be relabeled as passing in retained release evidence.
