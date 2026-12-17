@@ -31692,3 +31692,6 @@ headers and longer lookalike names cannot enable the D356A parser profile.
 Through-drill file functions now require the supported four-field KiCad
 declaration with an ordered span beginning at layer one. Malformed spans and
 extra fields remain unsupported evidence.
+
+IPC-D-356 headers must precede records. Late headers cannot alter the
+interpretation of already read coordinates.

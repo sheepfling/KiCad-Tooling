@@ -44,3 +44,9 @@ def test_conflicting_version_headers_are_rejected() -> None:
     )
     with pytest.raises(ValueError, match="conflicting versions"):
         parse_ipcd356_bytes(malformed)
+
+
+def test_header_after_records_cannot_reinterpret_earlier_records() -> None:
+    data = FIXTURE.read_bytes().replace(b"999\n", b"P  UNITS CUST 0\n999\n")
+    with pytest.raises(ValueError, match="header appears after records"):
+        parse_ipcd356_bytes(data)

@@ -68,6 +68,7 @@ def parse_ipcd356_bytes(content: bytes) -> tuple[IPCD356Record, ...]:
 
     records: list[IPCD356Record] = []
     terminal = False
+    records_started = False
     for line_number, line in enumerate(lines, start=1):
         if line.strip() == "999":
             if terminal:
@@ -78,8 +79,13 @@ def parse_ipcd356_bytes(content: bytes) -> tuple[IPCD356Record, ...]:
             if line.strip():
                 raise ValueError("IPC-D-356 evidence contains data after the 999 terminator")
             continue
-        if line.startswith("P") or not line.strip():
+        if line.startswith("P"):
+            if records_started:
+                raise ValueError("IPC-D-356 header appears after records")
             continue
+        if not line.strip():
+            continue
+        records_started = True
         code = line[:3]
         if code not in {"027", "307", "317", "327", "367"}:
             raise ValueError(f"IPC-D-356 record {code!r} at line {line_number} is unsupported")
