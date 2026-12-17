@@ -10672,3 +10672,10 @@ Optional `fuse_interrupting.clearing_time` compares maximum total clearing
 time with the protected circuit's allowable fault duration. Supply the fault
 range, curve coverage range, time bounds and supporting bases. The reviewed
 curve must cover the entire declared fault range and circuit conditions.
+
+Optional `fuse_interrupting.selectivity` maps a fitted upstream fuse to
+the downstream input net. Supply both curve bounds, the fault range,
+upstream interrupting scope and matched condition bases. The downstream
+total-clearing I²t must be strictly below upstream minimum pre-arcing I²t.
+This energy screen requires independently reviewed curves and does not
+establish selectivity outside their common range.

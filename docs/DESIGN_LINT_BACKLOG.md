@@ -30706,3 +30706,10 @@ Compare reviewed maximum total clearing time with the protected circuit's
 allowable fault duration. Require the reviewed curve and interrupting scope
 to cover the fault range. Synthetic controls, replay and CLI/MCP parity
 cover the optional comparison.
+
+## LINT-734 — Screen series-fuse energy selectivity
+
+Verify the mapped upstream fuse and compare downstream total clearing
+with upstream minimum pre-arcing I²t over the reviewed fault range.
+Require matched conditions and interrupting scope for both fuses.
+Synthetic controls, replay and CLI/MCP parity cover the comparison.
