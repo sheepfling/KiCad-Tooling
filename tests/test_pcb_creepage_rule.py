@@ -3,7 +3,7 @@
 import pytest
 
 from kicad_tooling.hwrepo.pcb_creepage_rule_review import creepage_coverage_issue
-from kicad_tooling.hwrepo.pcb_drc_rule_parser import native_constraints
+from kicad_tooling.hwrepo.pcb_drc_rule_parser import native_constraints, native_rule_declarations
 
 RULE_ID = "pcb.creepage_rule_underconfigured"
 pytestmark = [
@@ -62,9 +62,12 @@ def test_unrelated_rule_order_preserves_creepage() -> None:
     )
 
 
-def test_duplicate_named_rule_with_different_constraint_is_ambiguous() -> None:
-    source = rule() + '(rule "synthetic_creepage" (constraint track_width (min 0.2mm)))'
+@pytest.mark.parametrize("constraint", ["", "(constraint clearance (min 0.2mm))"])
+def test_duplicate_named_rule_with_different_constraint_is_ambiguous(constraint: str) -> None:
+    source = rule() + f'(rule "synthetic_creepage" {constraint})'
     issue = creepage_coverage_issue(
-        "SYNTHETIC_CREEPAGE", 300_000, native_constraints(source), frozenset()
+        "SYNTHETIC_CREEPAGE", 300_000, native_constraints(source),
+        frozenset(),
+        native_rule_declarations(source),
     )
     assert issue is not None and "Multiple native rules" in issue

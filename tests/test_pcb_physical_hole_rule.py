@@ -2,7 +2,7 @@
 
 import pytest
 
-from kicad_tooling.hwrepo.pcb_drc_rule_parser import native_constraints
+from kicad_tooling.hwrepo.pcb_drc_rule_parser import native_constraints, native_rule_declarations
 from kicad_tooling.hwrepo.pcb_physical_hole_rule_review import (
     physical_hole_clearance_coverage_issue,
 )
@@ -64,10 +64,13 @@ def test_unrelated_rule_order_preserves_physical_hole() -> None:
     )
 
 
-def test_duplicate_named_rule_with_different_constraint_is_ambiguous() -> None:
-    source = rule() + '(rule "synthetic_physical_hole" (constraint track_width (min 0.2mm)))'
+@pytest.mark.parametrize("constraint", ["", "(constraint clearance (min 0.2mm))"])
+def test_duplicate_named_rule_with_different_constraint_is_ambiguous(constraint: str) -> None:
+    source = rule() + f'(rule "synthetic_physical_hole" {constraint})'
     issue = physical_hole_clearance_coverage_issue(
-        "SYNTHETIC_PHYSICAL_HOLE", 300_000, native_constraints(source), frozenset()
+        "SYNTHETIC_PHYSICAL_HOLE", 300_000, native_constraints(source),
+        frozenset(),
+        native_rule_declarations(source),
     )
     assert issue is not None and "Multiple native rules" in issue
 

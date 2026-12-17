@@ -32390,3 +32390,9 @@ constraint. Duplicate-name review remains a separate native source check.
 Both pinned KiCad versions clamp physical and physical-hole clearance to
 500 mm in the synthetic native fixture. Reject an authored minimum or observed
 rule bound above that audited limit. The creepage fixture retained 600 mm.
+
+### LINT-981 — Inspect all native rule identities
+
+Clearance coverage also checks the complete native declaration inventory.
+A duplicate name with an unsupported constraint or no constraint cannot
+silently establish an unambiguous project-named rule.
