@@ -164,6 +164,13 @@ class _DesignLintMcpParityPcbPairsCases(McpParityHarness):
                         contract_path,
                         current_contract.model_copy(
                             update={
+                                "validation": current_contract.validation.model_copy(
+                                    update={
+                                        "expected_ignored_checks": current_contract.validation.expected_ignored_checks.model_copy(
+                                            update={"drc": ignored}
+                                        )
+                                    }
+                                ),
                                 "design_lint": DesignLintPolicy(
                                     pcb_differential_pair_rule_map=synthetic_differential_pair_map(),
                                     rules=(
@@ -175,7 +182,7 @@ class _DesignLintMcpParityPcbPairsCases(McpParityHarness):
                                     )
                                     if mode == "off"
                                     else (),
-                                )
+                                ),
                             }
                         ),
                     )

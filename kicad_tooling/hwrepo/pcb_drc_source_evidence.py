@@ -174,6 +174,9 @@ def source_bound_drc_evidence(
         if not isinstance(key, str) or not key.strip() or key in ignored:
             raise ValueError("Native DRC report has malformed or duplicate ignored-check evidence")
         ignored.add(key)
+    expected_ignored = frozenset(config.validation.expected_ignored_checks.drc)
+    if frozenset(ignored) != expected_ignored:
+        raise ValueError("Native DRC ignored-check inventory differs from project expectations")
     evidence = BoundDrcEvidence(
         project_path=project_relative,
         project_sha256=project_hash,
