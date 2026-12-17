@@ -31675,3 +31675,6 @@ pinned versions.
 IPC-D-356 drill records also require unique locations. Repeated equal-size
 records and conflicting plated/unplated locations remain unsupported evidence.
 The parser preserves the separate diagnostic for conflicting diameters.
+
+IPC-D-356 parsing now rejects nonblank data after the terminator, including
+a second terminator. Trailing blank lines remain supported.
