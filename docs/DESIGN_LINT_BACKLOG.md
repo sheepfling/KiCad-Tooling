@@ -31049,3 +31049,8 @@ contract even if a connected-net record also claims that pin.
 
 Ground-domain checks reject explicitly open pins even when a conflicting
 connected-net record claims the expected ground assignment.
+
+## LINT-794 — Reject contradictory pin-relationship assignments
+
+Authored common, separate and assigned relationships reject explicitly open
+pins that also claim a connected net. Preserve intentional unconnected rules.

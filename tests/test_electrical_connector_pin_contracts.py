@@ -46,7 +46,7 @@ def test_repeated_connector_power_pin_missing_from_net_requires_review() -> None
     assert pin_relationship_checks(requirement, observed)[0].status == "FAIL"
 
     connected = observed.model_copy(
-        update={"nets": {**observed.nets, "+5V": ("J1.1", "J2.1", "J3.1")}}
+        update={"nets": {**observed.nets, "+5V": ("J1.1", "J2.1", "J3.1")}, "unconnected_nets": {}}
     )
     assert not similar_connector_pin_groups(connected)
     assert pin_relationship_checks(requirement, connected)[0].status == "PASS"
@@ -147,6 +147,13 @@ def test_pin_relationship_can_require_assignment_without_naming_or_commoning_net
 
     shared_contact_net = observed.model_copy(update={"nets": {"PORT_PWR": ("J1.1", "J2.1")}})
     assert pin_relationship_checks(requirement, shared_contact_net)[0].status == "PASS"
+
+    conflicting = shared_contact_net.model_copy(
+        update={"unconnected_nets": {"unconnected-test": ("J2.1",)}}
+    )
+    failed = pin_relationship_checks(requirement, conflicting)[0]
+    assert failed.status == "FAIL"
+    assert "conflicting open pins=['J2.1']" in failed.detail
 
     ambiguous = observed.model_copy(
         update={

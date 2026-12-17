@@ -1,0 +1,101 @@
+"""Check authored pin relationships against native netlist evidence."""
+
+from .electrical_report_models import ElectricalCheck
+from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
+from .pin_connectivity_models import PinConnectivityAnalysis
+
+
+def pin_relationship_checks(
+    spec: PinConnectivityAnalysis, observed: NetlistContract
+) -> tuple[ElectricalCheck, ...]:
+    """Check approved pin relationships against exact exported schematic nets."""
+    open_pins = native_open_pins(observed)
+    pin_nets: dict[str, set[str]] = {}
+    for net, pins in observed.nets.items():
+        for pin in pins:
+            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    components = {reference.casefold() for reference in observed.components}
+    inventories = {
+        reference.casefold(): {number.casefold() for number in numbers}
+        for reference, numbers in observed.component_pin_numbers.items()
+    }
+    dnp = {reference.casefold() for reference in observed.dnp_components}
+    results: list[ElectricalCheck] = []
+    for rule in spec.rules:
+        actual = {pin: tuple(sorted(pin_nets.get(pin.casefold(), ()))) for pin in rule.pins}
+        single = {pin: nets[0] for pin, nets in actual.items() if len(nets) == 1}
+        unknown = sorted(
+            pin for pin in rule.pins if pin.rsplit(".", 1)[0].casefold() not in components
+        )
+        unknown_pins = sorted(
+            pin
+            for pin in rule.pins
+            if (inventory := inventories.get(pin.rsplit(".", 1)[0].casefold())) is not None
+            and pin.rsplit(".", 1)[1].casefold() not in inventory
+        )
+        missing_pin_inventory = sorted(
+            {
+                pin.rsplit(".", 1)[0]
+                for pin in rule.pins
+                if rule.topology in {"assigned", "unconnected"}
+                and (rule.topology == "unconnected" or not actual[pin])
+                and pin.rsplit(".", 1)[0].casefold() in components
+                and pin.rsplit(".", 1)[0].casefold() not in inventories
+            }
+        )
+        dnp_pins = (
+            sorted(pin for pin in rule.pins if pin.rsplit(".", 1)[0].casefold() in dnp)
+            if rule.topology != "unconnected"
+            else []
+        )
+        conflicting_open = sorted(
+            pin for pin in rule.pins if pin.casefold() in open_pins and actual[pin]
+        )
+        connected = (
+            len(single) == len(rule.pins)
+            and not unknown
+            and not unknown_pins
+            and not dnp_pins
+            and not conflicting_open
+        )
+        if rule.topology == "common_net":
+            passed = (
+                connected
+                and len(set(single.values())) == 1
+                and (rule.net is None or next(iter(single.values())) == rule.net)
+            )
+            requirement = f"one net{f' named {rule.net}' if rule.net else ''}"
+        elif rule.topology == "separate_nets":
+            passed = connected and len(set(single.values())) == len(rule.pins)
+            requirement = "a distinct net for each pin"
+        elif rule.topology == "assigned":
+            passed = connected and not missing_pin_inventory
+            requirement = "exactly one assigned net for each pin"
+        else:
+            passed = (
+                not unknown
+                and not unknown_pins
+                and not missing_pin_inventory
+                and all(not nets for nets in actual.values())
+            )
+            requirement = "no net assignment (intentionally unused)"
+        inventory_detail = (
+            f"; missing symbol pin inventory={missing_pin_inventory}"
+            if missing_pin_inventory
+            else ""
+        )
+        results.append(
+            ElectricalCheck(
+                id=f"pin-connectivity/{rule.id}",
+                status="PASS" if passed else "FAIL",
+                detail=(
+                    f"All {len(rule.pins)} reviewed pins have {requirement}."
+                    if passed
+                    else f"Expected {requirement}; observed={actual}; unknown components={unknown}; "
+                    f"unknown symbol pins={unknown_pins}; DNP pins={dnp_pins}; "
+                    f"conflicting open pins={conflicting_open}{inventory_detail}."
+                ),
+            )
+        )
+    return tuple(results)
