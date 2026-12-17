@@ -235,6 +235,7 @@ class ProjectConfig(StrictModel):
                 or self.design_lint.pcb_zone_pad_connection_map is not None
                 or self.design_lint.pcb_zone_priority_map is not None
                 or self.design_lint.pcb_zone_island_removal_map is not None
+                or self.design_lint.pcb_zone_island_area_map is not None
                 or self.design_lint.pcb_zone_clearance_map is not None
                 or self.design_lint.pcb_zone_thickness_map is not None
                 or self.design_lint.pcb_zone_thermal_gap_map is not None
@@ -366,6 +367,7 @@ class ProjectTestContract(StrictModel):
                 or self.design_lint.pcb_zone_pad_connection_map is not None
                 or self.design_lint.pcb_zone_priority_map is not None
                 or self.design_lint.pcb_zone_island_removal_map is not None
+                or self.design_lint.pcb_zone_island_area_map is not None
                 or self.design_lint.pcb_zone_clearance_map is not None
                 or self.design_lint.pcb_zone_thickness_map is not None
                 or self.design_lint.pcb_zone_thermal_gap_map is not None
