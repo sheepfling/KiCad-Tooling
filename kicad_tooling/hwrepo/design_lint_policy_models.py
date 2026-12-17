@@ -19,6 +19,7 @@ from .ic_decoupling_models import IcDecouplingMap
 from .led_current_models import LedCurrentMap
 from .model_primitives import StrictModel
 from .oscillator_output_path_models import OscillatorOutputPathMap
+from .pcb_board_thickness_models import PcbBoardThicknessMap
 from .pcb_clearance_minimum_models import PcbClearanceMinimumMap
 from .pcb_connection_width_minimum_models import PcbConnectionWidthMinimumMap
 from .pcb_copper_edge_clearance_minimum_models import PcbCopperEdgeClearanceMinimumMap
@@ -87,6 +88,7 @@ class DesignLintPolicy(StrictModel):
     pcb_protection_path_map: PcbProtectionPathMap | None = None
     pcb_connection_width_minimum_map: PcbConnectionWidthMinimumMap | None = None
     pcb_thermal_spoke_minimum_map: PcbThermalSpokeMinimumMap | None = None
+    pcb_board_thickness_map: PcbBoardThicknessMap | None = None
     pcb_track_width_map: PcbTrackWidthMap | None = None
     pcb_track_width_minimum_map: PcbTrackWidthMinimumMap | None = None
     pcb_clearance_minimum_map: PcbClearanceMinimumMap | None = None

@@ -14823,6 +14823,50 @@
       ]
     },
     {
+      "rule_id": "pcb.board_thickness_outside_range",
+      "title": "Saved nominal board thickness outside the reviewed range",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_board_thickness_review.py#board_thickness_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbBoardThicknessMap and source-hashed KiCad board general/thickness in integer nanometers",
+      "predicate": "Compare the explicit saved nominal board thickness with the inclusive project-authored minimum and maximum. Emit a review outside the range. Missing explicit thickness is an error when the requirement applies.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5, exercised with the pinned native board reader"
+      ],
+      "limitations": [
+        "Nominal saved thickness does not establish the manufactured thickness, stackup, dielectric construction, or tolerance.",
+        "A project-authored range is required. The check does not infer mechanical fit."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_board_thickness.test_thickness_range_and_source_binding",
+        "tests.test_pcb_board_thickness.test_missing_and_stale_board_are_rejected",
+        "tests.test_design_lint_mcp_parity_pcb_board_thickness.test_authored_board_thickness_matches_cli_and_mcp",
+        "tests.test_pcb_board_thickness_native.test_native_board_thickness"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_board_thickness.test_thickness_range_and_source_binding",
+        "tests.test_pcb_board_thickness.test_unreviewed_version_and_missing_policy_are_unassessed",
+        "tests.test_pcb_board_thickness_native.test_native_board_thickness"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_board_thickness.test_unrelated_board_fields_preserve_thickness_semantics"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_BOARD_THICKNESS_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_board_thickness_models.py#PcbBoardThicknessMap",
+        "kicad_tooling/hwrepo/pcb_board_thickness_review.py#board_thickness_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_board_settings.py#configured_board_thickness_nm",
+        "kicad_tooling/hwrepo/design_lint_pcb_board_thickness_evidence.py#project_board_thickness",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.connection_width_minimum_underconfigured",
       "title": "Project-authored copper connection width minimum below KiCad DRC setting needs review",
       "theme": "pcb",

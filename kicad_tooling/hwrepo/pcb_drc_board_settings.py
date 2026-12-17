@@ -71,3 +71,22 @@ def configured_minimum_solder_mask_sliver_nm(document: str) -> int | None:
     if len(values) != 1:
         raise ValueError("Expected one KiCad minimum solder-mask sliver value")
     return distance_nanometers(values[0], "KiCad minimum solder-mask sliver")
+
+
+def configured_board_thickness_nm(document: str) -> int | None:
+    """Read the saved nominal PCB thickness, when explicitly present."""
+    board = sexpr_root(document, "kicad_pcb")
+    general = sexpr_nodes(document, board, "general")
+    if len(general) > 1:
+        raise ValueError("Expected at most one KiCad general node")
+    if not general:
+        return None
+    values = sexpr_field(document, general[0], "thickness", required=False)
+    if not values:
+        return None
+    if len(values) != 1:
+        raise ValueError("Expected one KiCad board thickness")
+    thickness = distance_nanometers(values[0], "KiCad board thickness")
+    if thickness <= 0:
+        raise ValueError("KiCad board thickness must be positive")
+    return thickness

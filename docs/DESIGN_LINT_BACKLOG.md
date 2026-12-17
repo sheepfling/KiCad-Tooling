@@ -31457,3 +31457,9 @@ Compare an authored minimum with the source-bound board-wide KiCad setting.
 Synthetic native trials exercise a 0.15 mm zone neck, boundary and default
 settings on both supported versions. Current capacity and custom rules remain
 outside this check.
+
+## LINT-856 — Review nominal board thickness
+
+Compare the explicit saved board thickness with a project-authored inclusive
+range. Native reader fixtures verify thin, boundary, thick and absent inputs
+on both pinned versions. Fabricated thickness and stackup remain unverified.

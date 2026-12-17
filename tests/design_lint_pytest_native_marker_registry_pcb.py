@@ -26,6 +26,7 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_pcb_thermal_via_native.py": frozenset({"pcb_lint"}),
         "test_pcb_via_diameter_minimum_native.py": frozenset({"pcb_lint"}),
         "test_pcb_clearance_minimum_native.py": frozenset({"pcb_lint"}),
+        "test_pcb_board_thickness_native.py": frozenset({"pcb_lint"}),
         "test_pcb_connection_width_minimum_native.py": frozenset({"pcb_lint"}),
         "test_pcb_thermal_spoke_minimum_native.py": frozenset({"pcb_lint"}),
         "test_pcb_copper_edge_clearance_minimum_native.py": frozenset({"pcb_lint"}),

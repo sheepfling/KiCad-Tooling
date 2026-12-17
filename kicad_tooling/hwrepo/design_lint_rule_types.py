@@ -291,6 +291,7 @@ DesignLintRuleId = Literal[
     "pcb.minimum_track_width",
     "pcb.track_width_minimum_underconfigured",
     "pcb.clearance_minimum_underconfigured",
+    "pcb.board_thickness_outside_range",
     "pcb.connection_width_minimum_underconfigured",
     "pcb.thermal_spoke_minimum_underconfigured",
     "pcb.copper_edge_clearance_minimum_underconfigured",

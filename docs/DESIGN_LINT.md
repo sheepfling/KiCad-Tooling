@@ -10751,3 +10751,15 @@ KiCad 10.0.0 and 10.0.5 default the setting to zero. Native fixtures refill
 zones and test a narrow copper neck at the boundary and above it. The
 comparison does not establish current capacity, actual geometry, or custom
 rule behavior.
+
+### Nominal board thickness
+
+`pcb.board_thickness_outside_range` compares the saved PCB's explicit
+`general/thickness` with `pcb_board_thickness_map`. Supply a reviewed
+`basis`, `minimum_thickness_nm` and `maximum_thickness_nm`. The inclusive
+range defaults to REVIEW policy, with normal overrides and fingerprint ignores.
+An absent or malformed saved thickness prevents assessment when the map is
+present. KiCad 10.0.0 and 10.0.5 are supported.
+
+This check covers nominal source thickness. Fabricator tolerances and the
+physical stackup require separate approval.
