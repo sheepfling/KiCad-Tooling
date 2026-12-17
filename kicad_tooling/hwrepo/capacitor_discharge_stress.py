@@ -33,6 +33,16 @@ def discharge_stress_checks(
                 stress.current_basis,
             )
         )
+    if stress.allowable_peak_voltage_v is not None and stress.voltage_basis is not None:
+        limits.append(
+            (
+                "discharge-peak-voltage",
+                voltage,
+                stress.allowable_peak_voltage_v,
+                "V",
+                stress.voltage_basis,
+            )
+        )
     for name, value, limit, unit, basis in limits:
         if not evidence_matches:
             checks.append(

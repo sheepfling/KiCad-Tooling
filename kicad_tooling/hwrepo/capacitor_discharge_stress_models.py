@@ -16,9 +16,13 @@ class CapacitorDischargeStress(StrictModel):
     energy_basis: NonEmptyText
     allowable_peak_current_a: ElectricalPositive | None = None
     current_basis: NonEmptyText | None = None
+    allowable_peak_voltage_v: ElectricalPositive | None = None
+    voltage_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def current_requires_basis(self) -> "CapacitorDischargeStress":
         if (self.allowable_peak_current_a is None) != (self.current_basis is None):
             raise ValueError("Peak current allowance requires a basis")
+        if (self.allowable_peak_voltage_v is None) != (self.voltage_basis is None):
+            raise ValueError("Peak voltage allowance requires a basis")
         return self

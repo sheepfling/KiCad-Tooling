@@ -8855,6 +8855,8 @@ These bounds assume the entire initial capacitor energy reaches the resistor.
 Pulse shape, repetition and temperature require separate rating review.
 An optional peak-current allowance and basis compare Vmax/Rmin against
 the resistor's reviewed current limit.
+An optional peak-voltage allowance and basis compare the initial capacitor
+voltage against the resistor's reviewed pulse voltage limit.
 The optional `stored_energy_limit` compares ½ Cmax Vmax² with a reviewed
 energy allowance in joules. Supply maximum effective capacitance, maximum
 internal voltage and the basis for each value. This bound covers stored energy

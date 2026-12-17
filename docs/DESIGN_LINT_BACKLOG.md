@@ -30615,3 +30615,9 @@ and CLI/MCP parity cover the optional checks.
 Compare Vmax/Rmin against an optional reviewed peak-current allowance
 for the mapped discharge resistor. Synthetic controls, replay and
 CLI/MCP parity cover the limit and missing-path behavior.
+
+## LINT-720 — Bound capacitor discharge peak voltage
+
+Compare maximum initial capacitor voltage with an optional reviewed resistor
+pulse-voltage allowance. Synthetic boundary, replay and CLI/MCP parity
+cases cover the comparison and missing-path behavior.
