@@ -38,6 +38,24 @@ def _report(
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("pin", ("J1.1", "J1.2"))
+def test_open_connector_cc_cannot_establish_shared_net(pin: str) -> None:
+    observed = usb_c_cc_same_net_netlist()
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert usb_c_cc_same_net_candidates(observed)
+    assert not usb_c_cc_same_net_candidates(contradictory)
+
+
+@pytest.mark.design_lint_rule(rule_id="bus.usb_c_cc_controller_same_net")
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2"))
+def test_open_controller_cc_cannot_establish_shared_net(pin: str) -> None:
+    observed = usb_c_cc_controller_same_net_netlist()
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert usb_c_cc_controller_same_net_candidates(observed)
+    assert not usb_c_cc_controller_same_net_candidates(contradictory)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_unique_connector_cc1_cc2_pins_on_one_net_request_review() -> None:
     source = usb_c_cc_same_net_netlist()
     report = _report(source)

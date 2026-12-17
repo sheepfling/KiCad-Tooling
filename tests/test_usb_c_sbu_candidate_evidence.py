@@ -63,3 +63,14 @@ def test_shared_net_candidate_retains_and_checks_its_netlist_source() -> None:
 
     with pytest.raises(ValueError, match="both current assignments"):
         replace(candidate.source_evidence, net="STALE_NET")
+
+
+@pytest.mark.design_lint_rule(rule_id="bus.usb_c_sbu_same_net")
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2"))
+def test_open_sbu_role_cannot_establish_shared_net(pin: str) -> None:
+    observed = usb_c_sbu_same_net_netlist()
+    source = usb_c_sbu_same_net_candidates(observed)[0].source_evidence
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert not usb_c_sbu_same_net_candidates(contradictory)
+    with pytest.raises(ValueError, match="explicitly unconnected"):
+        replace(source, observed=contradictory)

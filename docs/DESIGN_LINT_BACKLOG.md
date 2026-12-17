@@ -31280,3 +31280,9 @@ cannot use those pins to establish a relationship.
 CAN TX/RX same-net and label-mismatch reviews exclude explicitly open
 pins. Retained CAN evidence rejects a contradictory native open report.
 Other independently assigned CAN pins remain reviewable.
+
+## LINT-827 — Validate USB-C shared-role evidence
+
+Connector and controller CC reviews and controller SBU reviews exclude
+explicitly open role pins. Retained CC and SBU pair evidence rejects
+contradictory native assignments. Synthetic controls cover both roles.

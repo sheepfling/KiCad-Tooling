@@ -9,7 +9,7 @@ from .bus_signal_roles import usb_c_sbu_role
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 USB_C_SBU_UNCONNECTED_RULE: DesignLintRuleId = "bus.usb_c_sbu_unconnected_pin"
 USB_C_SBU_SAME_NET_RULE: DesignLintRuleId = "bus.usb_c_sbu_same_net"
@@ -152,6 +152,8 @@ class UsbCSbuSameNetEvidence:
             raise ValueError("USB-C SBU evidence requires one complete current role pair")
         if roles["SBU1"][0] != self.sbu1 or roles["SBU2"][0] != self.sbu2:
             raise ValueError("USB-C SBU evidence must retain the current role pair")
+        if {self.sbu1.pin.casefold(), self.sbu2.pin.casefold()} & native_open_pins(self.observed):
+            raise ValueError("USB-C SBU endpoints cannot be explicitly unconnected")
         assignments = netlist_pin_net_index(self.observed)
         sbu1_nets = assignments.get(self.sbu1.pin.casefold(), frozenset())
         sbu2_nets = assignments.get(self.sbu2.pin.casefold(), frozenset())

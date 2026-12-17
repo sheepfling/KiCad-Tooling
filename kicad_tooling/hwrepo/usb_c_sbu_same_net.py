@@ -13,7 +13,7 @@ from .design_lint_usb_c_sbu_candidate_evidence import (
     UsbCSbuSameNetEvidence,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 RULE_ID: DesignLintRuleId = "bus.usb_c_sbu_same_net"
 _CONTROLLER_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
@@ -37,6 +37,7 @@ def usb_c_sbu_same_net_candidates(observed: NetlistContract) -> tuple[Candidate,
         for reference, numbers in observed.component_pin_numbers.items()
     }
     assignments = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
     pin_types = {
         pin.casefold(): value.strip().casefold()
         for pin, value in observed.pin_electrical_types.items()
@@ -64,6 +65,8 @@ def usb_c_sbu_same_net_candidates(observed: NetlistContract) -> tuple[Candidate,
             continue
         sbu1_pin, sbu1_function = sbu1[0]
         sbu2_pin, sbu2_function = sbu2[0]
+        if {sbu1_pin.casefold(), sbu2_pin.casefold()} & open_pins:
+            continue
         sbu1_nets = assignments.get(sbu1_pin.casefold(), set())
         sbu2_nets = assignments.get(sbu2_pin.casefold(), set())
         if len(sbu1_nets) != 1 or len(sbu2_nets) != 1:

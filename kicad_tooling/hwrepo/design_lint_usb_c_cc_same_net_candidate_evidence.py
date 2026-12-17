@@ -12,7 +12,7 @@ from .connector_identity import connector_candidate_references
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 USB_C_CC_CONNECTOR_SAME_NET_RULE_ID: DesignLintRuleId = "bus.usb_c_cc_same_net"
 USB_C_CC_CONTROLLER_SAME_NET_RULE_ID: DesignLintRuleId = "bus.usb_c_cc_controller_same_net"
@@ -90,6 +90,8 @@ def _validate_cc_pair(
     if any(pin.pin.rpartition(".")[2].casefold() not in inventory_numbers for pin in pins_to_check):
         raise ValueError("USB-C CC role pins must match the current native inventory")
 
+    if {cc1.pin.casefold(), cc2.pin.casefold()} & native_open_pins(observed):
+        raise ValueError("USB-C CC endpoints cannot be explicitly unconnected")
     assignments = netlist_pin_net_index(observed)
     cc1_nets = assignments.get(cc1.pin.casefold(), set())
     cc2_nets = assignments.get(cc2.pin.casefold(), set())

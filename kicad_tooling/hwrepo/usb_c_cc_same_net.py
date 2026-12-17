@@ -12,7 +12,7 @@ from .design_lint_usb_c_cc_same_net_candidate_evidence import (
     UsbCcSameNetCandidate,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 RULE_ID: DesignLintRuleId = "bus.usb_c_cc_same_net"
 
@@ -38,6 +38,7 @@ def usb_c_cc_same_net_candidates(
         for reference, numbers in observed.component_pin_numbers.items()
     }
     assignments_by_pin = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
     cc_pins_by_reference: dict[str, dict[str, list[tuple[str, str]]]] = {}
     for pin, function in observed.pin_functions.items():
         reference, separator, number = pin.rpartition(".")
@@ -65,6 +66,8 @@ def usb_c_cc_same_net_candidates(
             continue
         cc1_pin, cc1_function = roles["CC1"][0]
         cc2_pin, cc2_function = roles["CC2"][0]
+        if {cc1_pin.casefold(), cc2_pin.casefold()} & open_pins:
+            continue
         if any(pin.rpartition(".")[2].casefold() not in inventory for pin in (cc1_pin, cc2_pin)):
             continue
 
