@@ -31268,3 +31268,9 @@ cover both terminals of each relationship.
 I2C and I3C same-net reviews exclude explicitly open role pins.
 Retained pair evidence rejects a contradictory open report. Synthetic
 controls cover both roles and source revalidation.
+
+## LINT-825 — Exclude open SPI role assignments
+
+Shared SPI role evidence treats explicitly open pins as unassigned even
+when also present on a native net. Dependent same-net and connector reviews
+cannot use those pins to establish a relationship.

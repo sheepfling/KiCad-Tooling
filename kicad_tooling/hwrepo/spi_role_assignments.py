@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .spi_participants import SpiSignalRole, is_spi_ic_reference, spi_signal_role_and_channel
 
 
@@ -50,6 +51,7 @@ def spi_role_assignment_groups(observed: NetlistContract) -> tuple[SpiRoleAssign
         for reference, numbers in observed.component_pin_numbers.items()
     }
     nets_by_pin: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
             nets_by_pin.setdefault(pin.casefold(), set()).add(net)
@@ -68,8 +70,14 @@ def spi_role_assignment_groups(observed: NetlistContract) -> tuple[SpiRoleAssign
         if role_channel is None:
             continue
         role, channel = role_channel
-        assignments = tuple(
-            sorted(nets_by_pin.get(pin.casefold(), ()), key=lambda item: (item.casefold(), item))
+        assignments = (
+            ()
+            if pin.casefold() in open_pins
+            else tuple(
+                sorted(
+                    nets_by_pin.get(pin.casefold(), ()), key=lambda item: (item.casefold(), item)
+                )
+            )
         )
         role_pins.setdefault((reference_key, channel, role), []).append(
             SpiRolePinAssignment(
