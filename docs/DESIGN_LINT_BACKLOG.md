@@ -30725,3 +30725,10 @@ identity controls, replay and CLI/MCP parity cover the screen.
 Require distinct native net names for a fuse with an interrupting rating.
 This prevents an authored same-net fuse from passing a bounded bypass search
 without a meaningful path. Synthetic contract controls cover the invariant.
+
+## LINT-737 — Screen upstream fuse bypass paths
+
+When series-fuse selectivity and bypass review are both enabled, screen the
+mapped upstream fuse for fitted resistor chains within the same bounds.
+Require the upstream identity and path to match. Synthetic controls,
+replay and CLI/MCP parity cover the additional comparison.

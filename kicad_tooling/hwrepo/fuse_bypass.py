@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_bypass_models import FuseBypassScreen
 from .netlist_contract_models import NetlistContract
 from .power_path_resistive_chains import low_resistance_chains
 from .resistor_paths import direct_resistors
@@ -24,6 +25,21 @@ def fuse_bypass_check(
             status="NOT_APPLICABLE",
             detail="Fuse bypass was not reviewed because native identity or pins differ.",
         )
+    description = resistive_fuse_bypass_description(observed, requirement.nets, screen)
+    return ElectricalCheck(
+        id=check_id,
+        status="FAIL" if description else "PASS",
+        detail=(
+            f"Possible fuse bypass: {description}. Basis: {screen.basis}."
+            if description
+            else f"No fitted Device:R chain within the reviewed bounds. Basis: {screen.basis}."
+        ),
+    )
+
+
+def resistive_fuse_bypass_description(
+    observed: NetlistContract, nets: tuple[str, str], screen: FuseBypassScreen
+) -> str:
     resistors = tuple(
         item
         for item in direct_resistors(observed, include_zero_ohm=True, include_device_r_symbol=True)
@@ -33,22 +49,9 @@ def fuse_bypass_check(
     )
     paths = tuple(
         low_resistance_chains(
-            resistors,
-            requirement.nets[0],
-            requirement.nets[1],
-            screen.maximum_parts,
-            screen.maximum_resistance_ohm,
+            resistors, nets[0], nets[1], screen.maximum_parts, screen.maximum_resistance_ohm
         )
     )
-    description = "; ".join(
+    return "; ".join(
         f"{' → '.join(path.references)} ({path.resistance_ohms:g} ohm)" for path in paths
-    )
-    return ElectricalCheck(
-        id=check_id,
-        status="FAIL" if paths else "PASS",
-        detail=(
-            f"Possible fuse bypass: {description}. Basis: {screen.basis}."
-            if paths
-            else f"No fitted Device:R chain within the reviewed bounds. Basis: {screen.basis}."
-        ),
     )

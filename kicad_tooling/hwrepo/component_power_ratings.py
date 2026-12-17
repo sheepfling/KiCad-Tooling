@@ -15,6 +15,7 @@ from .fuse_clearing_time import fuse_clearing_time_checks
 from .fuse_interrupting import fuse_interrupting_checks
 from .fuse_selectivity import fuse_selectivity_checks
 from .fuse_startup import fuse_startup_checks
+from .fuse_upstream_bypass import upstream_fuse_bypass_check
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_assignments
 from .rating_utilization import rating_utilization, utilization_text
@@ -160,6 +161,11 @@ def component_power_rating_checks(
         bypass = fuse_bypass_check(requirement, observed, base, identity_ok and pins_ok)
         if bypass is not None:
             checks.append(bypass)
+        upstream_bypass = upstream_fuse_bypass_check(
+            requirement, observed, base, identity_ok and pins_ok
+        )
+        if upstream_bypass is not None:
+            checks.append(upstream_bypass)
         thermal = component_thermal_check(requirement, base, identity_ok and pins_ok)
         if thermal is not None:
             checks.append(thermal)
