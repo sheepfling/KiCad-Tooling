@@ -110,6 +110,9 @@ def project_pcb_thermal_via_evidence(
             evidence["via_centroid_offset_squared"] = tuple(
                 map(str, entry.via_centroid_offset_squared)
             )
+        if entry.minimum_occupied_quadrants is not None:
+            evidence["minimum_occupied_quadrants"] = (str(entry.minimum_occupied_quadrants),)
+            evidence["occupied_quadrants"] = entry.occupied_quadrants
         if entry.minimum_via_spacing_um is not None:
             evidence["minimum_via_spacing_um"] = (str(entry.minimum_via_spacing_um),)
         if entry.minimum_radius_um is not None:

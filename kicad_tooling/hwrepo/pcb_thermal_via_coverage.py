@@ -24,6 +24,7 @@ from .pcb_thermal_via_models import (
 )
 from .pcb_thermal_via_shared_plane import common_thermal_plane_layers, shared_plane_peers
 from .pcb_thermal_via_spread import (
+    occupied_via_quadrants,
     via_center_centroid_offset_squared,
     via_center_hull_area_twice_nm2,
 )
@@ -305,6 +306,21 @@ def evaluate_pcb_thermal_via_requirement(
                 f"{requirement.pad} counted via centers do not meet the authored "
                 f"{requirement.maximum_via_centroid_offset_um} um centroid offset limit."
             )
+    quadrants = ()
+    if requirement.minimum_occupied_quadrants is not None:
+        if pad_position is not None:
+            quadrants = occupied_via_quadrants(
+                tuple(
+                    (item.position_nm[0], item.position_nm[1])
+                    for item in observations
+                    if item.counted
+                ),
+                pad_position,
+            )
+        if len(quadrants) < requirement.minimum_occupied_quadrants:
+            issues.append(
+                f"{requirement.pad} counted via centers occupy too few authored quadrants."
+            )
     return PcbThermalViaCoverageEntry(
         id=requirement.id,
         status="COMPLETE" if not issues else "INCOMPLETE",
@@ -328,6 +344,8 @@ def evaluate_pcb_thermal_via_requirement(
         minimum_via_drill_um=requirement.minimum_via_drill_um,
         minimum_via_annular_ring_um=requirement.minimum_via_annular_ring_um,
         minimum_via_spread_um2=requirement.minimum_via_spread_um2,
+        minimum_occupied_quadrants=requirement.minimum_occupied_quadrants,
+        occupied_quadrants=quadrants,
         via_spread_area_twice_nm2=spread_area,
         maximum_via_centroid_offset_um=requirement.maximum_via_centroid_offset_um,
         via_centroid_offset_squared=centroid_offset,

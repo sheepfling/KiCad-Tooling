@@ -61,12 +61,16 @@ def map_sha256(requirements: BaseModel) -> str:
                         "required_direct_plane_layers",
                         "shared_plane_pads",
                         "minimum_direct_plane_area_um2",
+                        "minimum_occupied_quadrants",
                     )
                     if getattr(item, name) is None
                 }
                 for index, item in enumerate(requirements.requirements)
             }
         }
+        for index, item in enumerate(requirements.requirements):
+            if not item.require_common_plane_island:
+                excluded["requirements"][index].add("require_common_plane_island")
     if isinstance(requirements, PcbDecouplingMap):
         fields: dict[str | int, Any] = {}
         if not requirements.require_schematic_match:

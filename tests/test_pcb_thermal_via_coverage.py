@@ -134,6 +134,8 @@ def test_default_thermal_map_digest_preserves_legacy_encoding() -> None:
                     "required_direct_plane_layers",
                     "shared_plane_pads",
                     "minimum_direct_plane_area_um2",
+                    "minimum_occupied_quadrants",
+                    "require_common_plane_island",
                 }
             }
         }

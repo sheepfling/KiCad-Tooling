@@ -229,3 +229,39 @@ def test_thermal_map_requires_exact_component_pad_identities(pad: str) -> None:
                 "shared_plane_pads": (pad,),
             }
         )
+
+
+def test_thermal_quadrants_exclude_axes_and_validate_saved_centers() -> None:
+    from kicad_tooling.hwrepo.pcb_thermal_via_spread import occupied_via_quadrants
+
+    assert occupied_via_quadrants(((1, 1), (-1, 1), (0, -1), (1, 0), (0, 0)), (0, 0)) == (
+        "++",
+        "-+",
+    )
+    req = requirement(minimum=2).model_copy(update={"minimum_occupied_quadrants": 2})
+    fault = evaluate_pcb_thermal_via_requirement(req, snapshot(), {("u1", "1"): "PGND"})
+    assert fault.status == "INCOMPLETE"
+    from kicad_tooling.hwrepo.design_lint_pcb_thermal_via_candidate_evidence import (
+        pcb_thermal_via_coverage_candidates,
+    )
+    from kicad_tooling.hwrepo.pcb_thermal_via_coverage import pcb_thermal_via_coverage
+    from tests.pcb_thermal_via_support import NETLIST_SHA256, netlist, source_evidence, thermal_map
+
+    report = pcb_thermal_via_coverage(
+        thermal_map(req),
+        evidence=source_evidence(snapshot()),
+        netlist_sha256=NETLIST_SHA256,
+        netlist=netlist(),
+        mode="review",
+    )
+    (finding,) = pcb_thermal_via_coverage_candidates(report)
+    assert finding.evidence["minimum_occupied_quadrants"] == ("2",)
+    control = evaluate_pcb_thermal_via_requirement(
+        req, snapshot(connected_offsets_nm=((100, 100), (-100, -100))), {("u1", "1"): "PGND"}
+    )
+    assert control.status == "COMPLETE"
+    assert control.occupied_quadrants == ("++", "--")
+    with pytest.raises(ValidationError, match="quadrants must match"):
+        type(control).model_validate({**control.model_dump(), "occupied_quadrants": ("++",)})
+    with pytest.raises(ValidationError):
+        type(req).model_validate({**req.model_dump(), "minimum_occupied_quadrants": 5})

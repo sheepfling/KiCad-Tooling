@@ -42,3 +42,18 @@ def via_center_centroid_offset_squared(
     dx = sum(x - pad_center[0] for x, _ in centers)
     dy = sum(y - pad_center[1] for _, y in centers)
     return dx * dx + dy * dy, count * count
+
+
+def occupied_via_quadrants(
+    points: tuple[tuple[int, int], ...], center: tuple[int, int]
+) -> tuple[str, ...]:
+    """Return occupied board-axis quadrants, excluding points on either axis."""
+    return tuple(
+        sorted(
+            {
+                ("+" if x > center[0] else "-") + ("+" if y > center[1] else "-")
+                for x, y in points
+                if x != center[0] and y != center[1]
+            }
+        )
+    )

@@ -26,6 +26,7 @@ from .pcb_thermal_via_shared_plane import (
     common_thermal_plane_layers,
 )
 from .pcb_thermal_via_spread import (
+    occupied_via_quadrants,
     via_center_centroid_offset_squared,
     via_center_hull_area_twice_nm2,
 )
@@ -49,6 +50,7 @@ class PcbThermalViaRequirement(StrictModel):
     minimum_via_drill_um: PositiveCount | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
     minimum_via_spread_um2: PositiveCount | None = None
+    minimum_occupied_quadrants: Annotated[int, Field(ge=1, le=4)] | None = None
     maximum_via_centroid_offset_um: PositiveCount | None = None
     required_direct_plane_layers: (
         Annotated[tuple[NonEmptyText, ...], Field(min_length=1)] | None
@@ -191,6 +193,8 @@ class PcbThermalViaCoverageEntry(StrictModel):
     minimum_via_drill_um: PositiveCount | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
     minimum_via_spread_um2: PositiveCount | None = None
+    minimum_occupied_quadrants: Annotated[int, Field(ge=1, le=4)] | None = None
+    occupied_quadrants: tuple[str, ...] = ()
     maximum_via_centroid_offset_um: PositiveCount | None = None
     via_spread_area_twice_nm2: NonNegativeCount | None = None
     via_centroid_offset_squared: tuple[NonNegativeCount, PositiveCount] | None = None
@@ -218,6 +222,21 @@ class PcbThermalViaCoverageEntry(StrictModel):
             raise ValueError("Thermal-via stack match must agree with retained layers")
         if len({via.id for via in self.vias}) != len(self.vias):
             raise ValueError("Thermal-via observations must have unique identities")
+        quadrants = (
+            occupied_via_quadrants(
+                tuple(v.position_nm for v in self.vias if v.counted), self.pad_position_nm
+            )
+            if self.minimum_occupied_quadrants is not None and self.pad_position_nm is not None
+            else ()
+        )
+        if self.occupied_quadrants != quadrants:
+            raise ValueError("Thermal-via quadrants must match retained centers")
+        if (
+            self.status == "COMPLETE"
+            and self.minimum_occupied_quadrants is not None
+            and len(quadrants) < self.minimum_occupied_quadrants
+        ):
+            raise ValueError("Complete thermal coverage must meet the authored quadrant limit")
         for via in self.vias:
             if self.pad_position_nm is None:
                 raise ValueError("Thermal-via observations require a native pad center")

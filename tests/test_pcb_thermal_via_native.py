@@ -173,6 +173,24 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
         assert report.status == expected_status
         assert report.entries[0].connected_via_count == expected_vias
         if case == "direct-plane":
+            quadrant_map = authored.model_copy(
+                update={
+                    "requirements": (
+                        authored.requirements[0].model_copy(
+                            update={"minimum_occupied_quadrants": 1}
+                        ),
+                    )
+                }
+            )
+            quadrant_report = pcb_thermal_via_coverage(
+                quadrant_map,
+                evidence=evidence,
+                netlist_sha256=report.netlist_sha256,
+                netlist=netlist,
+                mode="review",
+            )
+            assert quadrant_report.status == "INCOMPLETE"
+            assert quadrant_report.entries[0].occupied_quadrants == ()
             for area, status in ((1, "COMPLETE"), (1_000_000_000, "INCOMPLETE")):
                 area_map = authored.model_copy(
                     update={
