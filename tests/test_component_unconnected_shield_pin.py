@@ -37,6 +37,13 @@ def test_open_native_shield_function_is_a_review_with_exact_evidence() -> None:
     assert "does not establish which domain" in finding.message
 
 
+def test_explicitly_open_shield_is_not_cleared_by_a_net_assignment() -> None:
+    source = component_shield_pin_netlist(connected=True)
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("u1.1",)}})
+    assert RULE_ID in {item.rule_id for item in _report(contradictory).findings}
+    assert RULE_ID not in {item.rule_id for item in _report(source).findings}
+
+
 @pytest.mark.parametrize(
     "source",
     (

@@ -69,6 +69,13 @@ def test_custom_named_native_power_input_open_adds_the_missing_review() -> None:
     assert "intentionally open" in finding.message
 
 
+def test_explicitly_open_input_is_reviewed_despite_net_assignment() -> None:
+    source = named_power_input_netlist(assigned=True)
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("j1.1",)}})
+    assert not unconnected_named_power_input_candidates(source)
+    assert len(unconnected_named_power_input_candidates(contradictory)) == 1
+
+
 @pytest.mark.parametrize(
     "source",
     (

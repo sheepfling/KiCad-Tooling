@@ -15,6 +15,7 @@ from .connector_identity import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 RULE_ID: Literal["connector.unconnected_named_power_input"] = (
     "connector.unconnected_named_power_input"
@@ -139,6 +140,7 @@ def unconnected_named_power_input_connector_pins(
     }
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     connected_pins = {pin.casefold() for pins in observed.nets.values() for pin in pins}
+    connected_pins.difference_update(native_open_pins(observed))
     excluded = {pin.casefold() for pin in excluded_pins}
     results: list[UnconnectedNamedPowerInputPin] = []
     symbols_by_reference = casefolded_unique_index(observed.component_symbols)

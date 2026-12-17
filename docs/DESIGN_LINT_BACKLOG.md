@@ -31425,3 +31425,9 @@ unnamed net as positive. Native net-name recognition remains independent.
 Relay coil and diode terminals must have connected native assignments.
 Open or ambiguous peer pins cannot establish named rail potential. Synthetic
 controls cover both terminals of the coil and diode.
+
+## LINT-851 — Review explicitly open connector and shield pins
+
+Open-pin reviews give native open reports precedence over contradictory net
+assignments. Connector return coverage excludes these pins from connected
+signal and return counts. Synthetic controls cover named inputs and shields.

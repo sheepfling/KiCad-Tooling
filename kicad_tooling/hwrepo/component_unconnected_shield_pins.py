@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .connector_identity import connector_candidate_references, is_shield_function
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +48,7 @@ def unconnected_component_shield_pins(
     }
     functions = {pin.casefold(): (pin, value) for pin, value in observed.pin_functions.items()}
     assigned = {pin.casefold() for pins in observed.nets.values() for pin in pins}
+    assigned.difference_update(native_open_pins(observed))
     peer_outputs = {pin.casefold() for pin in peer_unconnected_power_output_pins}
     found: list[UnconnectedComponentShieldPin] = []
 

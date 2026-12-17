@@ -16,6 +16,7 @@ from .connector_identity import (
     pin_function_is_generic,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 UnconnectedConnectorPinCategory: TypeAlias = Literal["supply", "return"]
 UnconnectedConnectorPinRoleSource: TypeAlias = Literal["native_symbol", "project_interface"]
@@ -81,7 +82,8 @@ def unconnected_named_connector_pins(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
-    connected = {pin for pins in observed.nets.values() for pin in pins}
+    connected = {pin.casefold() for pins in observed.nets.values() for pin in pins}
+    connected.difference_update(native_open_pins(observed))
     results: list[UnconnectedNamedConnectorPin] = []
     for pin in sorted(set(observed.pin_functions) | set(reviewed_connector_pins)):
         function = observed.pin_functions.get(pin, "")
@@ -90,7 +92,7 @@ def unconnected_named_connector_pins(
             reference.casefold() not in connector_references
             or reference not in observed.component_symbols
             or reference.casefold() in unpopulated
-            or pin in connected
+            or pin.casefold() in connected
         ):
             continue
         category: UnconnectedConnectorPinCategory | None = (
@@ -140,6 +142,7 @@ def _unconnected_generic_power_connector_pins(
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     connected = {pin.casefold() for pins in observed.nets.values() for pin in pins}
+    connected.difference_update(native_open_pins(observed))
     pin_functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
     excluded = {pin.casefold() for pin in excluded_pins}
     results: list[_UnconnectedGenericPowerConnectorPin] = []
@@ -236,6 +239,7 @@ def connectors_without_connected_return(
     connected_returns: dict[str, set[str]] = {}
     all_return_pins: dict[str, set[str]] = {}
     pin_nets: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
 
     for pin in sorted(set(observed.pin_functions) | set(reviewed_connector_pins)):
         function = observed.pin_functions.get(pin, "")
@@ -252,6 +256,8 @@ def connectors_without_connected_return(
 
     for net, pins in observed.nets.items():
         for pin in pins:
+            if pin.casefold() in open_pins:
+                continue
             reference = pin.rsplit(".", 1)[0]
             if (
                 reference.casefold() not in connector_references
