@@ -6,12 +6,11 @@ from dataclasses import dataclass
 
 from .connector_coverage import source_matched_connector_return_comparison_groups
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
-from .connector_identity import (
-    is_return_function,
-    partition_peer_assignments,
-    pin_function_is_generic,
+from .connector_identity import is_return_function, pin_function_is_generic
+from .connector_mapped_role_contacts import (
+    contacts_share_comparison_scope,
+    source_matched_role_contacts,
 )
-from .connector_mapped_role_contacts import source_matched_role_contacts
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
@@ -42,10 +41,7 @@ class MappedCrossReturnEvidence:
         if len({item.nets[0] for item in self.contacts}) < 2:
             raise ValueError("Cross return contacts must span multiple native nets")
         scopes = source_matched_connector_return_comparison_groups(self.observed, self.coverage)
-        partitions = partition_peer_assignments(
-            {item.component_pin: item.nets for item in self.contacts}, scopes
-        )
-        if len(partitions) != 1:
+        if not contacts_share_comparison_scope(self.contacts, tuple(current.values()), scopes):
             raise ValueError("Cross return contacts must belong to one reviewed comparison scope")
         if not any(
             not pin_function_is_generic(item.symbol_function)

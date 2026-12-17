@@ -6115,6 +6115,7 @@
         "Recognized native supplies and generic-only roles use existing comparisons. PCB copper continuity is not evaluated."
       ],
       "fault_fixtures": [
+        "tests.test_connector_comparison_population.test_selected_contacts_cannot_hide_an_unscoped_population_member",
         "tests.test_connector_mapped_cross_supply_domains.test_cross_supply_evidence_rejects_distinct_reviewed_scopes",
         "tests.test_connector_mapped_cross_supply_domains.test_distinct_native_supply_categories_share_reviewed_domain",
         "tests.test_connector_mapped_cross_supply_domains.test_cross_named_supply_domain_requests_review",
@@ -6160,6 +6161,7 @@
         "Recognized native returns and generic-only roles use existing comparisons. PCB copper continuity is not evaluated."
       ],
       "fault_fixtures": [
+        "tests.test_connector_comparison_population.test_selected_contacts_cannot_hide_an_unscoped_population_member",
         "tests.test_connector_mapped_cross_return_domains.test_cross_return_evidence_rejects_distinct_reviewed_scopes",
         "tests.test_connector_mapped_cross_return_domains.test_cross_named_return_domain_requests_review",
         "tests.test_connector_mapped_cross_return_native.test_native_cross_return_domain_fault_and_control"
