@@ -320,6 +320,7 @@ DesignLintRuleId = Literal[
     "pcb.hole_to_hole_clearance_minimum_underconfigured",
     "pcb.silkscreen_clearance_minimum_underconfigured",
     "pcb.creepage_rule_underconfigured",
+    "pcb.physical_hole_clearance_rule_underconfigured",
     "pcb.paste_aperture_outside_range",
     "pcb.paste_margin_outside_range",
     "pcb.paste_ratio_outside_range",

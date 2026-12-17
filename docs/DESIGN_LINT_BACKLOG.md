@@ -433,7 +433,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 383 rules are implemented with synthetic regression coverage.
+The following 384 rules are implemented with synthetic regression coverage.
 
 - `pcb.zone_hatch_thickness_below_minimum`
 - `pcb.zone_hatch_gap_below_minimum`
@@ -461,7 +461,7 @@ The following 383 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 383 active rules.
+The catalog currently contains 384 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -812,6 +812,7 @@ skipped under prerelease policy.
 - `pcb.copper_hole_clearance_minimum_underconfigured`
 - `pcb.hole_to_hole_clearance_minimum_underconfigured`
 - `pcb.silkscreen_clearance_minimum_underconfigured`
+- `pcb.physical_hole_clearance_rule_underconfigured`
 - `pcb.creepage_rule_underconfigured`
 - `pcb.paste_aperture_outside_range`
 - `pcb.paste_margin_outside_range`
@@ -4756,7 +4757,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 383 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 384 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -32349,3 +32350,7 @@ An optional per-pad stencil thickness and minimum area ratio compare rectangular
 ### LINT-974 — Review native creepage rule coverage
 
 Compare a project-authored board-wide minimum with a named unconditional native creepage rule. Require error severity and reject ambiguous overrides. Native fixtures cover the gap and boundary on both pinned versions.
+
+### LINT-975 — Review physical hole clearance rule coverage
+
+Require a project-authored board-wide native rule with blocking severity, an adequate minimum and unconditional search radius. Same-net drilled-hole fixtures verify native behavior on both pinned versions.

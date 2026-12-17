@@ -1037,7 +1037,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 383 active rules.
+The catalog currently contains 384 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -11186,3 +11186,7 @@ An optional stencil area-ratio screen on each mapped rectangular pad requires `s
 ## Review native creepage coverage
 
 Set `design_lint.pcb_creepage_rule_map` with a `basis`, `rule_name`, and `minimum_creepage_nm`. The named native rule must be unconditional, enabled at error severity, and cover the minimum without a later creepage override. Conditional rules and safety-standard selection require separate review.
+
+## Review physical hole clearance coverage
+
+Set `design_lint.pcb_physical_hole_clearance_rule_map` with a `basis`, `rule_name`, and `minimum_clearance_nm`. The named rule must be unconditional, enabled at error severity, and cover the minimum without a later override. The native physical search radius must cover the minimum. This checks rule configuration; native DRC measures geometry.

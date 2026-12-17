@@ -1,0 +1,5 @@
+(version 1)
+(rule "SYNTHETIC_PHYSICAL_HOLE"
+  (severity error)
+  (constraint physical_hole_clearance (min 0.4mm))
+)
