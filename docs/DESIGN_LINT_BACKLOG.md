@@ -30968,3 +30968,8 @@ Both surfaces must retain the unverified result and suppress timing comparisons.
 Verify KiCad's generated unconnected-pad nets are normalized before bounded
 resistor bridge screening. Preserve ordinary named singleton nets as electrical
 evidence. Exercise the existing behavior with a digest-pinned native schematic.
+
+## LINT-778 — Reject contradictory resistor pin evidence
+
+An explicitly open pin cannot establish a fitted resistor bridge even when an
+electrical net also claims that pin. Retain the possible route as unverified.

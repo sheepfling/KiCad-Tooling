@@ -30,6 +30,11 @@ def netlist_pin_net_assignments(observed: NetlistContract) -> NetlistPinNetAssig
     return MappingProxyType({pin: tuple(nets) for pin, nets in by_pin.items()})
 
 
+def native_open_pins(observed: NetlistContract) -> frozenset[str]:
+    """Return pins explicitly reported unconnected by the native export."""
+    return frozenset(pin.casefold() for pins in observed.unconnected_nets.values() for pin in pins)
+
+
 def netlist_pin_inventory_contains(observed: NetlistContract, pin: str) -> bool | None:
     """Check a reference.pin against native inventory; None means inventory is absent."""
     reference, separator, number = pin.rpartition(".")

@@ -36,3 +36,15 @@ def test_ordinary_singleton_net_is_not_treated_as_an_open_terminal():
         }
     )
     assert bypass_result(observed, 1).status == "PASS"
+
+
+def test_conflicting_native_open_and_connected_pin_is_inconclusive():
+    observed = bypass_netlist().model_copy(
+        update={
+            "nets": {"VIN": ("F1.1", "R1.1"), "FUSED": ("F1.2", "R1.2")},
+            "unconnected_nets": {"unconnected-(R1-Pad2)": ("R1.2",)},
+        }
+    )
+    check = bypass_result(observed, 1)
+    assert check.status == "NOT_RUN"
+    assert "R1" in check.detail

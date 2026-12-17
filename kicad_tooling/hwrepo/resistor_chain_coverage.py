@@ -4,7 +4,7 @@ from fractions import Fraction
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .resistor_paths import resistance_decimal_ohms
 
 
@@ -22,6 +22,7 @@ def incomplete_resistor_bridges(
     evidence of a bridge. Known resistance still constrains the route.
     """
     assignments = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
     symbols = casefolded_unique_index(observed.component_symbols)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     components = casefolded_unique_index(observed.components)
@@ -51,6 +52,8 @@ def incomplete_resistor_bridges(
             and len(inventory) == 2
             and set(inventory) == {"1", "2"}
             and len(first) == len(second) == 1
+            and f"{ref}.1".casefold() not in open_pins
+            and f"{ref}.2".casefold() not in open_pins
         )
         value = resistance_decimal_ohms(component.value)
         resistance = None if value is None else Fraction(value)
