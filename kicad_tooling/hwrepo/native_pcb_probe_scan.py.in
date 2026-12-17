@@ -67,6 +67,8 @@ def main(
                 raise ValueError(f"Duplicate native PCB via identity {native_uuid}")
             via_identity_by_native_uuid[native_uuid] = identity
             if identity in via_rows:
+                if via_rows[identity]["layer_widths"] != via["layer_widths"]:
+                    raise ValueError("Coincident via geometry has conflicting layer widths")
                 via_rows[identity]["multiplicity"] += 1
             else:
                 via_rows[identity] = {
@@ -77,6 +79,7 @@ def main(
                     "start_layer": via["start_layer"],
                     "end_layer": via["end_layer"],
                     "diameter_nm": via["diameter_nm"],
+                    "layer_widths": via["layer_widths"],
                     "drill_nm": via["drill_nm"],
                     "kind": via["kind"],
                     "multiplicity": 1,
@@ -365,7 +368,7 @@ def main(
     )
 
     output: NativeProbeSnapshot = {
-        "schema_version": "17",
+        "schema_version": "18",
         "board_sha256": sha256(board_path),
         "kicad_version": native_pcbnew.GetBuildVersion(),
         "zones_refilled": zones_refilled,

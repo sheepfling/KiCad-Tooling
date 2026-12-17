@@ -94,16 +94,30 @@ def pcb_return_via_checks(
             ),
         )
     for via in vias:
-        invalid = via.drill_nm >= via.diameter_nm
+        if (
+            limits.minimum_diameter_nm is not None or limits.minimum_annular_width_nm is not None
+        ) and not via.layer_widths:
+            checks.append(
+                ElectricalCheck(
+                    id=f"{prefix}/{via.id}",
+                    status="NOT_RUN",
+                    detail="Layer-specific native via widths are required for diameter and annular checks.",
+                )
+            )
+            continue
+        minimum_diameter = min(
+            (item.diameter_nm for item in via.layer_widths), default=via.diameter_nm
+        )
+        invalid = via.drill_nm >= minimum_diameter
         failures: list[str] = []
         if invalid:
             failures.append("drill is at least the copper diameter")
-        if limits.minimum_diameter_nm is not None and via.diameter_nm < limits.minimum_diameter_nm:
+        if limits.minimum_diameter_nm is not None and minimum_diameter < limits.minimum_diameter_nm:
             failures.append("diameter below minimum")
         if limits.minimum_drill_nm is not None and via.drill_nm < limits.minimum_drill_nm:
             failures.append("drill below minimum")
         if limits.minimum_annular_width_nm is not None and (
-            via.diameter_nm - via.drill_nm < 2 * limits.minimum_annular_width_nm
+            minimum_diameter - via.drill_nm < 2 * limits.minimum_annular_width_nm
         ):
             failures.append("nominal annular width below minimum")
         checks.append(
@@ -112,7 +126,7 @@ def pcb_return_via_checks(
                 status="FAIL" if failures else "PASS",
                 detail=(
                     f"Via {via.id} ({via.kind}, {via.start_layer} to {via.end_layer}): "
-                    f"diameter {via.diameter_nm} nm, drill {via.drill_nm} nm; "
+                    f"minimum layer diameter {minimum_diameter} nm, drill {via.drill_nm} nm; "
                     + (", ".join(failures) if failures else "within reviewed nominal limits")
                     + "."
                 ),

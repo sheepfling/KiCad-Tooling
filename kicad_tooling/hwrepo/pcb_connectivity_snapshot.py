@@ -21,6 +21,7 @@ from .pcb_connectivity_observations import (
     PcbZoneObservation,
 )
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceObservation
+from .pcb_via_layer_width_validation import validate_via_layer_widths
 from .pcb_via_under_body_models import PcbFootprintOutlineObservation
 from .pcb_via_under_body_snapshot import validate_footprint_outline_contract
 
@@ -68,6 +69,7 @@ class PcbConnectivitySnapshot(StrictModel):
         "15",
         "16",
         "17",
+        "18",
     ] = "3"
     board_sha256: Digest
     kicad_version: NonEmptyText
@@ -98,6 +100,7 @@ class PcbConnectivitySnapshot(StrictModel):
         index = _build_connectivity_index(self)
         _validate_pad_relationships(self, index)
         _validate_via_relationships(self, index)
+        validate_via_layer_widths(self, schema_version)
         _validate_zone_relationships(self, index, schema_version)
         _validate_snapshot_inventory_contract(self, schema_version)
         _validate_track_relationships(self, index, schema_version)

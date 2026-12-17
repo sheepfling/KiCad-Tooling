@@ -22,6 +22,7 @@ from kicad_tooling.hwrepo.models import (
     PcbZoneObservation,
     ProjectConfig,
 )
+from kicad_tooling.hwrepo.pcb_connectivity_observations import PcbViaLayerWidth
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -135,6 +136,10 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                     drill_nm=300_000,
                     kind="through",
                     multiplicity=1,
+                    layer_widths=(
+                        PcbViaLayerWidth(layer="F.Cu", diameter_nm=800_000),
+                        PcbViaLayerWidth(layer="B.Cu", diameter_nm=800_000),
+                    ),
                 ),
             )
             if is_via_fixture or (is_plane_fixture and expected_connected)
@@ -208,6 +213,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    positions_nm=((0, 0),),
                 ),
                 PcbPadConnectivityObservation(
                     pad="J2.1",
@@ -218,6 +224,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    positions_nm=((0, 0),),
                 ),
             )
             tie_pads = (
@@ -230,6 +237,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    positions_nm=((0, 0),),
                 ),
                 PcbPadConnectivityObservation(
                     pad="NT1.2",
@@ -240,6 +248,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    positions_nm=((0, 0),),
                 ),
             )
         elif is_isolation_fixture:
@@ -255,6 +264,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    positions_nm=((0, 0),),
                 )
                 for members, references in (
                     (a_members, ("J1.1", "J3.1")),
@@ -273,6 +283,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                         connected_zones=(),
                         connected_islands=(),
                         connected_vias=(),
+                        positions_nm=((0, 0),),
                     ),
                     PcbPadConnectivityObservation(
                         pad="NT1.2",
@@ -283,6 +294,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                         connected_zones=(),
                         connected_islands=(),
                         connected_vias=(),
+                        positions_nm=((0, 0),),
                     ),
                 )
                 if is_isolation_bridge
@@ -315,6 +327,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    positions_nm=((0, 0),),
                 )
                 for pad in multiport_pads
             )
@@ -330,6 +343,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                     connected_zones=(zone_identity,) if is_zone_fixture else (),
                     connected_islands=(first_island,) if is_zone_fixture else (),
                     connected_vias=first_connected_vias,
+                    positions_nm=((5_000_000, 5_000_000),),
                 ),
                 PcbPadConnectivityObservation(
                     pad="J2.1",
@@ -340,6 +354,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
                     connected_zones=(second_zone_identity,) if is_zone_fixture else (),
                     connected_islands=(second_island,) if is_zone_fixture else (),
                     connected_vias=second_connected_vias,
+                    positions_nm=((15_000_000, 5_000_000),),
                 ),
             )
             tie_pads = ()
@@ -376,6 +391,10 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
         else:
             zone_observations = ()
         snapshot = PcbConnectivitySnapshot(
+            schema_version="7",
+            copper_layers=("F.Cu", "B.Cu"),
+            access_probe_observations=(),
+            access_probe_requests_sha256=None,
             board_sha256=digest(board),
             kicad_version=selected.kicad_version,
             image=selected.image,

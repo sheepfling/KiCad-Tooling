@@ -3347,9 +3347,11 @@ matching vias yields NOT_RUN for dimensions, or FAIL for an explicit minimum
 count. Count uses distinct physical centers, with no credit for coincident
 vias. Incomplete source evidence or disconnected endpoints yields NOT_RUN.
 Annular width
-is the nominal half-difference of diameter and drill; the screen does not
-establish finished plating, per-layer padstack geometry, current capacity or
-thermal performance.
+uses the smallest native nominal diameter across the via span and the drill
+half-difference. Schema 18 records each layer's nominal diameter. Older
+snapshots without layer widths cannot establish diameter or annular limits.
+The screen does not establish finished plating, current capacity or thermal
+performance.
 
 This check proves connectivity only in KiCad's current board model. It does
 not prove manufactured continuity, electrical capacity, bond impedance,

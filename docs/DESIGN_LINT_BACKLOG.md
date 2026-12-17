@@ -32283,3 +32283,9 @@ connected return component. Coincident vias do not inflate the count.
 Optional exact layer-span selection excludes vias on other transitions.
 Missing native stack evidence remains NOT_RUN; synthetic controls cover reversed
 spans, invalid layers and mismatched transitions.
+
+### LINT-964 — Capture layer-specific via widths
+
+Native PCB snapshot v18 retains nominal via diameter on each enabled copper
+layer in the span. Return-via diameter and annular limits use the smallest
+observed width. Legacy evidence without layer widths cannot pass those checks.

@@ -138,6 +138,13 @@ class PcbZoneIslandIdentity(PcbZoneIdentity):
     island_index: NonNegativeCount
 
 
+class PcbViaLayerWidth(StrictModel):
+    """Native nominal via copper diameter on one enabled layer."""
+
+    layer: NonEmptyText
+    diameter_nm: PositiveCount
+
+
 class PcbViaObservation(StrictModel):
     """Stable native via geometry and layer transition in one connected component."""
 
@@ -151,11 +158,14 @@ class PcbViaObservation(StrictModel):
     drill_nm: PositiveCount
     kind: Literal["through", "blind", "buried", "micro"]
     multiplicity: PositiveCount
+    layer_widths: tuple[PcbViaLayerWidth, ...] = ()
 
     @model_validator(mode="after")
     def distinct_layer_transition(self) -> PcbViaObservation:
         if self.start_layer.casefold() == self.end_layer.casefold():
             raise ValueError("Native via evidence must span at least two copper layers")
+        if len({item.layer for item in self.layer_widths}) != len(self.layer_widths):
+            raise ValueError("Native via layer widths must have unique layers")
         return self
 
 

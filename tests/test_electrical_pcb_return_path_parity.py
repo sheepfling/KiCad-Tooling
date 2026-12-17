@@ -102,7 +102,8 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
         "'zones_refilled': True, 'pads': rows, 'net_ties': [], 'zones': [], 'vias': "
         "([{'id': 'd' * 64, 'net': '0V_PWM', 'x_nm': 1, 'y_nm': 1, 'start_layer': 'F.Cu', "
         "'end_layer': 'B.Cu', 'diameter_nm': 800000, 'drill_nm': 300000, 'kind': 'through', "
-        "'multiplicity': 1}] if connected else [])}\n"
+        "'multiplicity': 1, 'layer_widths': [{'layer': 'F.Cu', 'diameter_nm': 800000}, "
+        "{'layer': 'B.Cu', 'diameter_nm': 800000}]}] if connected else [])}\n"
         "snapshot.write_text(json.dumps(data, sort_keys=True), encoding='utf-8')\n",
     )
     before = source_bytes(parity.root)

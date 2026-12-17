@@ -229,6 +229,10 @@ def verify_pcb_return_fixture_case(
             expected_connectivity_status = "PASS" if expected_connected else "FAIL"
             expected_statuses[connectivity_id] = expected_connectivity_status
         if fixture_id == "alternate-layer-via":
+            if len(snapshot.vias) != 1 or tuple(
+                (item.layer, item.diameter_nm) for item in snapshot.vias[0].layer_widths
+            ) != (("F.Cu", 800_000), ("B.Cu", 800_000)):
+                failures.append("Native via layer widths differ from the synthetic board")
             limits = PcbReturnViaLimits(
                 basis="Synthetic native nominal via limits",
                 layer_span=("F.Cu", "B.Cu"),

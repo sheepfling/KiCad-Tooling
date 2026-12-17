@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.models import PcbViaObservation
+from kicad_tooling.hwrepo.pcb_connectivity_observations import PcbViaLayerWidth
 from kicad_tooling.hwrepo.pcb_return_path_models import PcbReturnPathsAnalysis
 from kicad_tooling.hwrepo.pcb_return_via_models import PcbReturnViaLimits
 from tests.design_lint_fixtures.pcb_return_paths import checks_for, domain, pad, snapshot
@@ -31,6 +32,10 @@ def test_return_via_annular_boundary(annular_nm: int, expected: str) -> None:
         drill_nm=300_000,
         kind="through",
         multiplicity=1,
+        layer_widths=(
+            PcbViaLayerWidth(layer="F.Cu", diameter_nm=800_000),
+            PcbViaLayerWidth(layer="B.Cu", diameter_nm=800_000),
+        ),
     )
     requirement = PcbReturnPathsAnalysis(
         basis="Synthetic reviewed return",
@@ -134,6 +139,10 @@ def test_via_span_filters_count_and_requires_native_stack() -> None:
         drill_nm=300_000,
         kind="through",
         multiplicity=1,
+        layer_widths=(
+            PcbViaLayerWidth(layer="F.Cu", diameter_nm=800_000),
+            PcbViaLayerWidth(layer="B.Cu", diameter_nm=800_000),
+        ),
     )
     limits = PcbReturnViaLimits(
         basis="Synthetic layer transition", layer_span=("In1.Cu", "F.Cu"), minimum_count=1
@@ -164,3 +173,45 @@ def test_via_span_filters_count_and_requires_native_stack() -> None:
 def test_via_span_requires_distinct_canonical_layers(span: tuple[str, str]) -> None:
     with pytest.raises(ValidationError, match="distinct canonical copper layers"):
         PcbReturnViaLimits(basis="Synthetic span", layer_span=span, minimum_count=1)
+
+
+def test_narrow_inner_layer_cannot_pass_top_layer_annular_limit() -> None:
+    via = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=1,
+        y_nm=1,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+        layer_widths=(
+            PcbViaLayerWidth(layer="F.Cu", diameter_nm=800_000),
+            PcbViaLayerWidth(layer="In1.Cu", diameter_nm=500_000),
+            PcbViaLayerWidth(layer="In2.Cu", diameter_nm=800_000),
+            PcbViaLayerWidth(layer="B.Cu", diameter_nm=800_000),
+        ),
+    )
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic reviewed return",
+        domains=(
+            domain().model_copy(
+                update={
+                    "via_limits": PcbReturnViaLimits(
+                        basis="Synthetic annular floor", minimum_annular_width_nm=150_000
+                    )
+                }
+            ),
+        ),
+    )
+    group = ("J1.7", "J2.7")
+    evidence = snapshot(
+        tuple(pad(item, connected=group, connected_vias=(via.id,)) for item in group), vias=(via,)
+    )
+    check = checks_for(requirement, evidence)[f"pcb-return-paths/pwm-return/vias/{via.id}"]
+    assert check.status == "FAIL"
+    assert "500000" in check.detail
+    legacy = evidence.model_copy(update={"vias": (via.model_copy(update={"layer_widths": ()}),)})
+    assert checks_for(requirement, legacy)[check.id].status == "NOT_RUN"

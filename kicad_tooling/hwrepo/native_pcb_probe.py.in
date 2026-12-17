@@ -252,8 +252,14 @@ class ViaGeometry(TypedDict):
     kind: Literal["through", "blind", "buried", "micro"]
 
 
+class ViaLayerWidth(TypedDict):
+    layer: str
+    diameter_nm: int
+
+
 class ViaObservation(ViaGeometry):
     id: str
+    layer_widths: list[ViaLayerWidth]
 
 
 class FilledZoneIslandObservation(TypedDict):
@@ -431,7 +437,7 @@ class TrackObservation(TypedDict):
 
 
 class NativeProbeSnapshot(TypedDict):
-    schema_version: Literal["17"]
+    schema_version: Literal["18"]
     board_sha256: str
     kicad_version: str
     zones_refilled: bool
@@ -488,4 +494,12 @@ def via_observation(via: NativeVia, board: NativeBoard) -> ViaObservation:
         "kind": kind,
     }
     canonical = json.dumps(geometry, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
-    return {"id": hashlib.sha256(canonical.encode("ascii")).hexdigest(), **geometry}
+    copper = list(board.GetEnabledLayers().CuStack())
+    if top_layer not in copper or bottom_layer not in copper:
+        raise ValueError("Native via span is outside the enabled copper stack")
+    first, last = sorted((copper.index(top_layer), copper.index(bottom_layer)))
+    widths: list[ViaLayerWidth] = [
+        {"layer": board.GetLayerName(layer), "diameter_nm": int(via.GetWidth(layer))}
+        for layer in copper[first:last + 1]
+    ]
+    return {"id": hashlib.sha256(canonical.encode("ascii")).hexdigest(), **geometry, "layer_widths": widths}
