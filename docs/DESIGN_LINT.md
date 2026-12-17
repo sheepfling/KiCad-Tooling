@@ -11167,4 +11167,4 @@ time or accessible charge at a connector.
 
 ## Review board solder-mask expansion
 
-Set `design_lint.pcb_mask_expansion_map` to a reviewed signed range, for example `{"basis":"Synthetic fabrication review","minimum_expansion_nm":0,"maximum_expansion_nm":50000}`. The check reads the source-bound board setup and uses the audited zero default when absent. Negative values shrink apertures. The range applies to the board default and does not evaluate individual pad or footprint overrides.
+Set `design_lint.pcb_mask_expansion_map` to a reviewed signed range, for example `{"basis":"Synthetic fabrication review","minimum_expansion_nm":0,"maximum_expansion_nm":50000}`. The check reads the source-bound board setup and uses the audited zero default when absent. Negative values shrink apertures. The range applies to the board default and effective pad overrides. Explicit pad margins take precedence over footprint margins, including zero.

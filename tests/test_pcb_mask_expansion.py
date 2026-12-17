@@ -10,7 +10,10 @@ from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.pcb_mask_expansion_models import PcbMaskExpansionMap
 from kicad_tooling.hwrepo.pcb_mask_expansion_review import RULE_ID, mask_expansion_candidates
-from kicad_tooling.hwrepo.pcb_mask_expansion_source import configured_mask_expansion_nm
+from kicad_tooling.hwrepo.pcb_mask_expansion_source import (
+    configured_mask_expansion_nm,
+    mask_expansion_overrides,
+)
 from tests.pcb_board_settings_support import synthetic_pcb_board_settings_project
 
 FIXTURES = Path(__file__).parent / "fixtures/design_lint/pcb-mask-expansion"
@@ -80,3 +83,27 @@ def test_unrelated_fields_preserve_expansion() -> None:
     source = "(kicad_pcb (setup (pad_to_mask_clearance -0.05)))"
     changed = source.replace("(setup", "(general (thickness 2)) (setup")
     assert configured_mask_expansion_nm(source) == configured_mask_expansion_nm(changed) == -50_000
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("overrides", (("J1.1", 0, "pad"), ("J2.1", -20_000, "pad"))),
+        ("inherited", (("J1.1", 0, "pad"),)),
+    ],
+)
+def test_effective_override_precedence(
+    name: str, expected: tuple[tuple[str, int, str], ...]
+) -> None:
+    source = (FIXTURES / f"{name}.kicad_pcb").read_text(encoding="utf-8")
+    assert mask_expansion_overrides(source) == expected
+
+
+def test_pad_override_findings_are_scoped_and_bound(tmp_path: Path) -> None:
+    source = (FIXTURES / "overrides.kicad_pcb").read_text(encoding="utf-8")
+    root, _, board, config, hashes = synthetic_pcb_board_settings_project(tmp_path, source)
+    findings = mask_expansion_candidates(root, config, policy(), hashes)
+    assert len(findings) == 1
+    assert findings[0].evidence["pad_endpoint"] == ("J2.1",)
+    assert findings[0].evidence["configured_expansion_nm"] == ("-20000",)
+    assert findings[0].evidence["source_sha256"] == (digest(board),)

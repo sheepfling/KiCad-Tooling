@@ -32324,4 +32324,4 @@ project responsibility.
 
 ### LINT-969 — Review board solder-mask expansion
 
-Compare signed board-wide mask expansion with a project-authored range. Native KiCad readers confirm the saved and default values on both supported versions. Pad and footprint overrides remain outside this check.
+Compare signed board-wide mask expansion with a project-authored range. Native KiCad readers confirm the saved and default values on both supported versions. Effective pad and footprint overrides are also checked, with pad precedence.

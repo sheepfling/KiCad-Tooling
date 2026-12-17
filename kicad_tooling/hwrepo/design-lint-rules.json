@@ -16050,16 +16050,18 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Project-authored signed expansion range and source-hashed KiCad board setup/pad_to_mask_clearance in integer nanometers",
-      "predicate": "Compare the effective board-wide mask expansion with inclusive authored signed limits. Missing settings use the native zero default for KiCad 10.0.0 and 10.0.5. Report an out-of-range setting for review.",
+      "predicate": "Compare the effective board-wide mask expansion and explicit pad/footprint override values with inclusive authored signed limits. Missing settings use the native zero default for KiCad 10.0.0 and 10.0.5. Report an out-of-range setting for review.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 native board reader"
       ],
       "limitations": [
-        "Board-wide expansion is a default; footprint and pad overrides can change individual apertures.",
+        "Pad margins override footprint margins, including explicit zero. Board-wide expansion is also reviewed independently.",
         "The check does not establish actual mask web width, fabrication capability or manufactured aperture geometry."
       ],
       "fault_fixtures": [
         "tests.test_pcb_mask_expansion.test_expansion_range_and_source_binding",
+        "tests.test_pcb_mask_expansion.test_pad_override_findings_are_scoped_and_bound",
+        "tests.test_pcb_mask_expansion_native.test_native_mask_override_precedence",
         "tests.test_pcb_mask_expansion_native.test_native_mask_expansion",
         "tests.test_design_lint_mcp_parity_pcb_mask_expansion.test_authored_mask_expansion_matches_cli_and_mcp"
       ],

@@ -1,0 +1,11 @@
+import json
+import sys
+
+import pcbnew
+
+board = pcbnew.LoadBoard(sys.argv[1])
+values = {}
+for footprint in board.GetFootprints():
+    for pad in footprint.Pads():
+        values[footprint.GetReference() + "." + pad.GetNumber()] = int(pad.GetSolderMaskExpansion(pcbnew.F_Mask))
+print(json.dumps({"version": pcbnew.Version(), "values": values}))
