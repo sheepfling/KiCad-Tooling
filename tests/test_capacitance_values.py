@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import ROUND_UP, Decimal, Inexact, localcontext
 
 import pytest
 
@@ -27,3 +27,11 @@ def test_parser_rejects_ambiguous_nonpositive_or_unbounded_values(value: str) ->
 def test_parser_preserves_all_supported_digits_after_unit_scaling() -> None:
     digits = "1." + "0" * 70 + "1"
     assert parse_capacitance_pf(digits + "nF") == Decimal("1000." + "0" * 67 + "1")
+
+
+def test_capacitance_parser_ignores_caller_decimal_settings() -> None:
+    with localcontext() as context:
+        context.prec = 2
+        context.rounding = ROUND_UP
+        context.traps[Inexact] = True
+        assert parse_capacitance_pf("1.00000000000000001nF") == Decimal("1000.00000000000001")

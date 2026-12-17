@@ -31955,3 +31955,8 @@ and voltage checks are rejected during electrical report replay.
 The shared native resistor parser uses an explicit decimal context so caller
 rounding and traps cannot alter parsed values or turn valid values unknown.
 A synthetic regression exercises a caller with low precision and inexact traps.
+
+### LINT-904 — Isolate capacitance parsing context
+
+Native capacitance parsing now preserves its bounded precision independently
+of caller rounding and traps. Synthetic tests exercise modified decimal settings.
