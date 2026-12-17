@@ -10691,3 +10691,6 @@ rejected before interruption or bypass comparisons are performed.
 When both `selectivity` and `bypass` are configured, the same bounded
 resistor screen also checks the mapped upstream fuse. The upstream path
 must match before that comparison is made.
+
+A possible bounded bypass chain containing an unparseable resistor value
+makes the screen not applicable unless a known bypass already fails it.

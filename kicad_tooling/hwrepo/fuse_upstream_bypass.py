@@ -3,6 +3,7 @@
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .fuse_bypass import resistive_fuse_bypass_description
+from .fuse_bypass_coverage import unknown_resistive_bypass_paths
 from .fuse_selectivity import fuse_selectivity_checks
 from .netlist_contract_models import NetlistContract
 
@@ -27,6 +28,19 @@ def upstream_fuse_bypass_check(
     description = resistive_fuse_bypass_description(
         observed, rating.selectivity.upstream_nets, rating.bypass
     )
+    unknown = unknown_resistive_bypass_paths(
+        observed,
+        rating.selectivity.upstream_nets,
+        rating.bypass.maximum_parts,
+        rating.bypass.maximum_resistance_ohm,
+    )
+    if not description and unknown:
+        paths = "; ".join(" → ".join(path) for path in unknown)
+        return ElectricalCheck(
+            id=check_id,
+            status="NOT_APPLICABLE",
+            detail=f"Possible upstream bypass with unknown resistance: {paths}. Basis: {rating.bypass.basis}.",
+        )
     return ElectricalCheck(
         id=check_id,
         status="FAIL" if description else "PASS",

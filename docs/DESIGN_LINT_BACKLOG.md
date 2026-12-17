@@ -30743,3 +30743,9 @@ checking the interrupting-current boundary and fault.
 
 Use the pinned synthetic fuse export to test clearing energy, clearing time
 and startup pulse bounds with valid and fault controls on both KiCad versions.
+
+## LINT-740 — Preserve unknown fuse bypass evidence
+
+Identify bounded fitted resistor chains with unknown values. If no known
+bypass is found and an unknown chain could meet the bound, report the screen
+as not applicable. Synthetic controls and CLI/MCP parity cover the distinction.

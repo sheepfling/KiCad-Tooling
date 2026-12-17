@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_bypass_coverage import unknown_resistive_bypass_paths
 from .fuse_bypass_models import FuseBypassScreen
 from .netlist_contract_models import NetlistContract
 from .power_path_resistive_chains import low_resistance_chains
@@ -26,6 +27,16 @@ def fuse_bypass_check(
             detail="Fuse bypass was not reviewed because native identity or pins differ.",
         )
     description = resistive_fuse_bypass_description(observed, requirement.nets, screen)
+    unknown = unknown_resistive_bypass_paths(
+        observed, requirement.nets, screen.maximum_parts, screen.maximum_resistance_ohm
+    )
+    if not description and unknown:
+        paths = "; ".join(" → ".join(path) for path in unknown)
+        return ElectricalCheck(
+            id=check_id,
+            status="NOT_APPLICABLE",
+            detail=f"Possible bypass with unknown resistance: {paths}. Basis: {screen.basis}.",
+        )
     return ElectricalCheck(
         id=check_id,
         status="FAIL" if description else "PASS",
