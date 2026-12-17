@@ -69,7 +69,6 @@ def _severity_candidate(
     *,
     category: PcbDrcSeverityCategory,
     rule_id: PcbDrcSeverityRuleId,
-    message: str,
 ) -> PcbDrcSeverityCandidate:
     source = PcbDrcSeverityFindingEvidence(
         settings=settings,
@@ -77,10 +76,7 @@ def _severity_candidate(
         category=category,
         rule_id=rule_id,
     )
-    return PcbDrcSeverityCandidate.from_source_evidence(
-        source,
-        message=message,
-    )
+    return PcbDrcSeverityCandidate.from_source_evidence(source)
 
 
 def ignored_core_native_drc_check_candidates(
@@ -99,10 +95,6 @@ def ignored_core_native_drc_check_candidates(
             check,
             category="core",
             rule_id="pcb.core_drc_check_ignored",
-            message=(
-                f"Core native DRC check {check.check_id!r} is configured as Ignore; "
-                "confirm that suppressing this check is intentional."
-            ),
         )
         for check in settings.configured_severities
         if check.configured_severity == "ignore"
@@ -130,11 +122,6 @@ def ignored_dfm_native_drc_check_candidates(
             check,
             category="dfm",
             rule_id="pcb.dfm_drc_check_ignored",
-            message=(
-                f"Documented Error-default DFM DRC check {check.check_id!r} is configured "
-                "as Ignore; "
-                "confirm that suppressing this check is intentional."
-            ),
         )
         for check in settings.configured_severities
         if check.configured_severity == "ignore"
@@ -156,10 +143,6 @@ def warning_core_native_drc_check_candidates(
             check,
             category="core",
             rule_id="pcb.core_drc_check_warning",
-            message=(
-                f"Error-default core DRC check {check.check_id!r} is configured as Warning; "
-                "confirm that lowering its severity is intentional."
-            ),
         )
         for check in settings.configured_severities
         if check.configured_severity == "warning"
@@ -187,11 +170,6 @@ def warning_dfm_native_drc_check_candidates(
             check,
             category="dfm",
             rule_id="pcb.dfm_drc_check_warning",
-            message=(
-                f"Documented Error-default DFM DRC check {check.check_id!r} is configured "
-                "as Warning; "
-                "confirm that lowering its severity is intentional."
-            ),
         )
         for check in settings.configured_severities
         if check.configured_severity == "warning"
@@ -269,10 +247,6 @@ def ignored_warning_default_native_drc_check_candidates(
             check,
             category="warning_default",
             rule_id="pcb.warning_default_drc_check_ignored",
-            message=(
-                f"Warning-default native DRC check {check.check_id!r} is configured as Ignore; "
-                "confirm that disabling this check is intentional."
-            ),
         )
         for check in settings.configured_severities
         if check.configured_severity == "ignore"
@@ -303,11 +277,6 @@ def _downgraded_native_drc_check_candidates(
             check,
             category=category,
             rule_id=rule_id,
-            message=(
-                f"Error-default {category.replace('_', '-')} DRC check {check.check_id!r} "
-                f"is configured as {check.configured_severity.title()}; confirm lowering its "
-                "severity is intentional."
-            ),
         )
         for check in settings.configured_severities
         if check.configured_severity in {"ignore", "warning"}

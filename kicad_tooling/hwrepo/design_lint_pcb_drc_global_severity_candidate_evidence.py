@@ -140,6 +140,40 @@ def _severity_subject(source: PcbDrcSeverityFindingEvidence) -> str:
     )
 
 
+def _severity_message(source: PcbDrcSeverityFindingEvidence) -> str:
+    check = source.configured_check
+    if source.category == "core":
+        if check.configured_severity == "ignore":
+            return (
+                f"Core native DRC check {check.check_id!r} is configured as Ignore; "
+                "confirm that suppressing this check is intentional."
+            )
+        return (
+            f"Error-default core DRC check {check.check_id!r} is configured as Warning; "
+            "confirm that lowering its severity is intentional."
+        )
+    if source.category == "dfm":
+        action = (
+            "confirm that suppressing this check is intentional."
+            if check.configured_severity == "ignore"
+            else "confirm that lowering its severity is intentional."
+        )
+        return (
+            f"Documented Error-default DFM DRC check {check.check_id!r} is configured "
+            f"as {check.configured_severity.title()}; {action}"
+        )
+    if source.category == "warning_default":
+        return (
+            f"Warning-default native DRC check {check.check_id!r} is configured as Ignore; "
+            "confirm that disabling this check is intentional."
+        )
+    return (
+        f"Error-default {source.category.replace('_', '-')} DRC check {check.check_id!r} "
+        f"is configured as {check.configured_severity.title()}; confirm lowering its "
+        "severity is intentional."
+    )
+
+
 def project_pcb_drc_severity_evidence(
     source: PcbDrcSeverityFindingEvidence,
 ) -> CandidateEvidenceProjection:
@@ -166,14 +200,12 @@ class PcbDrcSeverityCandidate(Candidate):
     def from_source_evidence(
         cls,
         source_evidence: PcbDrcSeverityFindingEvidence,
-        *,
-        message: str,
     ) -> PcbDrcSeverityCandidate:
         projection = project_pcb_drc_severity_evidence(source_evidence)
         return cls(
             rule_id=projection.rule_id,
             subject=_severity_subject(source_evidence),
-            message=message,
+            message=_severity_message(source_evidence),
             evidence=projection.evidence,
             source_evidence=source_evidence,
         )
@@ -184,6 +216,7 @@ class PcbDrcSeverityCandidate(Candidate):
         if (
             self.rule_id != projection.rule_id
             or self.subject != _severity_subject(self.source_evidence)
+            or self.message != _severity_message(self.source_evidence)
             or self.evidence != projection.evidence
         ):
             raise ValueError("DRC severity fields must match their source-bound projection")
