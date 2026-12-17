@@ -9,6 +9,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .connector_identity import connector_candidate_references, power_function_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
+    assigned_pin_numbers_by_reference,
     connected_pin_net_index,
     native_open_pins,
     native_two_pin_nets,
@@ -43,6 +44,7 @@ def ic_power_rails_without_fitted_capacitors(
     }
     open_pins = native_open_pins(observed)
     pin_nets = connected_pin_net_index(observed)
+    assigned_numbers = assigned_pin_numbers_by_reference(pin_nets)
 
     def connected(pin: str) -> bool:
         return pin.casefold() not in open_pins and len(pin_nets.get(pin.casefold(), ())) == 1
@@ -61,7 +63,7 @@ def ic_power_rails_without_fitted_capacitors(
     for reference in capacitor_references:
         if lookup_unique_casefold(observed.components, reference) is None:
             continue
-        endpoints = native_two_pin_nets(observed, reference, pin_nets)
+        endpoints = native_two_pin_nets(observed, reference, pin_nets, assigned_numbers)
         if endpoints is None:
             continue
         assigned_nets = set(endpoints)

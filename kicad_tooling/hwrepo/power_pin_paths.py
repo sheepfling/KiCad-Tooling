@@ -14,7 +14,12 @@ from .capacitor_symbols import is_capacitor_symbol
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .connector_identity import connector_candidate_references, power_function_key
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, native_two_pin_nets
+from .netlist_pin_assignments import (
+    AssignedPinNumbersByReference,
+    assigned_pin_numbers_by_reference,
+    native_open_pins,
+    native_two_pin_nets,
+)
 from .resistor_paths import (
     resistance_ohms,
 )
@@ -72,6 +77,7 @@ def _is_return_net(observed: NetlistContract, net: str, open_pins: frozenset[str
 def _fitted_capacitors_to_return(
     observed: NetlistContract,
     nets_by_pin: Mapping[str, AbstractSet[str]],
+    assigned_numbers: AssignedPinNumbersByReference,
     open_pins: frozenset[str],
 ) -> dict[str, set[str]]:
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -81,7 +87,7 @@ def _fitted_capacitors_to_return(
             continue
         if lookup_unique_casefold(observed.components, reference) is None:
             continue
-        endpoints = native_two_pin_nets(observed, reference, nets_by_pin)
+        endpoints = native_two_pin_nets(observed, reference, nets_by_pin, assigned_numbers)
         if endpoints is None:
             continue
         return_nets = {net for net in endpoints if _is_return_net(observed, net, open_pins)}
@@ -95,6 +101,7 @@ def _fitted_capacitors_to_return(
 def _supported_path_edges(
     observed: NetlistContract,
     nets_by_pin: Mapping[str, AbstractSet[str]],
+    assigned_numbers: AssignedPinNumbersByReference,
 ) -> dict[str, set[str]]:
     dnp = {reference.casefold() for reference in observed.dnp_components}
     adjacent: dict[str, set[str]] = {}
@@ -178,7 +185,7 @@ def _supported_path_edges(
             _INDUCTOR_SYMBOL.fullmatch(symbol) or symbol.casefold() in _SUPPORTED_FIXED_PATH_SYMBOLS
         ):
             continue
-        endpoints = native_two_pin_nets(observed, reference, nets_by_pin)
+        endpoints = native_two_pin_nets(observed, reference, nets_by_pin, assigned_numbers)
         if endpoints is None:
             continue
         first, second = endpoints
@@ -250,8 +257,11 @@ def power_inputs_without_supported_source_paths(
             for pin in pins
         ):
             source_nets.add(net)
-    capacitors_by_supply_net = _fitted_capacitors_to_return(observed, nets_by_pin, open_pins)
-    adjacent = _supported_path_edges(observed, nets_by_pin)
+    assigned_numbers = assigned_pin_numbers_by_reference(nets_by_pin)
+    capacitors_by_supply_net = _fitted_capacitors_to_return(
+        observed, nets_by_pin, assigned_numbers, open_pins
+    )
+    adjacent = _supported_path_edges(observed, nets_by_pin, assigned_numbers)
     covered = {pin.casefold() for pin in covered_input_pins}
     pins_by_net: dict[str, set[str]] = {}
     for pin, electrical_type in observed.pin_electrical_types.items():

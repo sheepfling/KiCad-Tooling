@@ -12,6 +12,7 @@ from .netlist_contract_models import NetlistContract
 
 NetlistPinNetIndex: TypeAlias = Mapping[str, AbstractSet[str]]
 NetlistPinNetAssignmentsByPin: TypeAlias = Mapping[str, tuple[str, ...]]
+AssignedPinNumbersByReference: TypeAlias = Mapping[str, AbstractSet[str]]
 
 
 def netlist_pin_net_index(observed: NetlistContract) -> NetlistPinNetIndex:
@@ -43,8 +44,25 @@ def connected_pin_net_index(observed: NetlistContract) -> NetlistPinNetIndex:
     )
 
 
+def assigned_pin_numbers_by_reference(
+    nets_by_pin: NetlistPinNetIndex,
+) -> AssignedPinNumbersByReference:
+    """Group assigned pin numbers by reference for bounded inventory checks."""
+    grouped: dict[str, set[str]] = {}
+    for pin in nets_by_pin:
+        reference, separator, number = pin.rpartition(".")
+        if separator:
+            grouped.setdefault(reference, set()).add(number)
+    return MappingProxyType(
+        {reference: frozenset(numbers) for reference, numbers in grouped.items()}
+    )
+
+
 def native_two_pin_nets(
-    observed: NetlistContract, reference: str, nets_by_pin: NetlistPinNetIndex
+    observed: NetlistContract,
+    reference: str,
+    nets_by_pin: NetlistPinNetIndex,
+    assigned_numbers: AssignedPinNumbersByReference,
 ) -> tuple[str, str] | None:
     """Return distinct, unambiguous net assignments for a native two-pin inventory.
 
@@ -53,9 +71,7 @@ def native_two_pin_nets(
     numbers = lookup_unique_casefold(observed.component_pin_numbers, reference)
     if numbers is None or len(numbers) != 2 or len({n.casefold() for n in numbers}) != 2:
         return None
-    prefix = f"{reference}.".casefold()
-    expected = {f"{prefix}{number}".casefold() for number in numbers}
-    if any(pin.startswith(prefix) and pin not in expected for pin in nets_by_pin):
+    if assigned_numbers.get(reference.casefold(), frozenset()) != {n.casefold() for n in numbers}:
         return None
     assigned = [
         nets_by_pin.get(f"{reference}.{number}".casefold(), frozenset()) for number in numbers
