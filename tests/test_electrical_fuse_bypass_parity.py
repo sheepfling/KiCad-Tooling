@@ -53,3 +53,24 @@ def test_unknown_bypass_matches_cli_and_mcp(parity):
         )
 
     asyncio.run(run())
+
+
+def test_decimal_bypass_matches_cli_and_mcp(parity):
+    async def run():
+        parity.configured()
+        for value, expected in (("0.2", "FAIL"), ("0.20000000000000000001", "PASS")):
+            observed = bypass_netlist()
+            r1 = observed.components["R1"].model_copy(update={"value": value})
+            observed = observed.model_copy(update={"components": {**observed.components, "R1": r1}})
+            rating = fuse_rating().model_copy(update={"bypass": bypass_screen(2)})
+            parity.install_netlist_contract(
+                observed, {"component_power_ratings": fuse_spec(rating)}
+            )
+            report, _, code = await parity.analyze_electrical(f"decimal-bypass-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/fuse-resistive-bypass")).status
+                == expected
+            )
+
+    asyncio.run(run())

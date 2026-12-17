@@ -2,11 +2,9 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
-from .fuse_bypass_coverage import unknown_resistive_bypass_paths
+from .fuse_bypass_coverage import fuse_bypass_paths, unknown_resistive_bypass_paths
 from .fuse_bypass_models import FuseBypassScreen
 from .netlist_contract_models import NetlistContract
-from .power_path_resistive_chains import low_resistance_chains
-from .resistor_paths import direct_resistors
 
 
 def fuse_bypass_check(
@@ -51,18 +49,9 @@ def fuse_bypass_check(
 def resistive_fuse_bypass_description(
     observed: NetlistContract, nets: tuple[str, str], screen: FuseBypassScreen
 ) -> str:
-    resistors = tuple(
-        item
-        for item in direct_resistors(observed, include_zero_ohm=True, include_device_r_symbol=True)
-        if observed.component_symbols.get(item.reference) == "Device:R"
-        and set(observed.component_pin_numbers.get(item.reference, ())) == {"1", "2"}
-        and item.resistance_ohms <= screen.maximum_resistance_ohm
-    )
-    paths = tuple(
-        low_resistance_chains(
-            resistors, nets[0], nets[1], screen.maximum_parts, screen.maximum_resistance_ohm
-        )
-    )
+    paths = fuse_bypass_paths(observed, nets, screen.maximum_parts, screen.maximum_resistance_ohm)
     return "; ".join(
-        f"{' → '.join(path.references)} ({path.resistance_ohms:g} ohm)" for path in paths
+        f"{' → '.join(path.references)} ({float(path.resistance):g} ohm)"
+        for path in paths
+        if path.resistance is not None
     )

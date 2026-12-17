@@ -1,5 +1,6 @@
 """Find potential fuse bypass chains with unparseable resistor values."""
 
+from dataclasses import dataclass
 from fractions import Fraction
 
 from .netlist_contract_models import NetlistContract
@@ -7,10 +8,16 @@ from .netlist_pin_assignments import netlist_pin_net_assignments
 from .resistor_paths import resistance_decimal_ohms
 
 
-def unknown_resistive_bypass_paths(
+@dataclass(frozen=True, slots=True)
+class FuseBypassPath:
+    references: tuple[str, ...]
+    resistance: Fraction | None
+
+
+def fuse_bypass_paths(
     observed: NetlistContract, nets: tuple[str, str], max_parts: int, max_ohms: float
-) -> tuple[tuple[str, ...], ...]:
-    """Return bounded simple paths whose unknown values prevent a decision."""
+) -> tuple[FuseBypassPath, ...]:
+    """Return bounded paths using exact decimal values and explicit unknowns."""
     assignments = netlist_pin_net_assignments(observed)
     dnp = {ref.casefold() for ref in observed.dnp_components}
     ceiling = Fraction(str(max_ohms))
@@ -33,7 +40,7 @@ def unknown_resistive_bypass_paths(
         edges.setdefault(first[0], []).append((second[0], reference, resistance))
         edges.setdefault(second[0], []).append((first[0], reference, resistance))
 
-    found: set[tuple[str, ...]] = set()
+    found: list[FuseBypassPath] = []
 
     def walk(
         net: str, seen: frozenset[str], refs: tuple[str, ...], total: Fraction, unknown: bool
@@ -49,10 +56,19 @@ def unknown_resistive_bypass_paths(
             next_refs = (*refs, reference)
             next_unknown = unknown or resistance is None
             if neighbor == nets[1]:
-                if next_unknown:
-                    found.add(next_refs)
+                found.append(FuseBypassPath(next_refs, None if next_unknown else subtotal))
             else:
                 walk(neighbor, seen | {neighbor}, next_refs, subtotal, next_unknown)
 
     walk(nets[0], frozenset({nets[0]}), (), Fraction(0), False)
-    return tuple(sorted(found))
+    return tuple(sorted(found, key=lambda path: path.references))
+
+
+def unknown_resistive_bypass_paths(
+    observed: NetlistContract, nets: tuple[str, str], max_parts: int, max_ohms: float
+) -> tuple[tuple[str, ...], ...]:
+    return tuple(
+        path.references
+        for path in fuse_bypass_paths(observed, nets, max_parts, max_ohms)
+        if path.resistance is None
+    )
