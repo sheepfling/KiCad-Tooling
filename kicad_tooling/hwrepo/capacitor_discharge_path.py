@@ -1,0 +1,52 @@
+"""Verify a mapped resistor directly spans the capacitor's native nets."""
+
+from .casefold_mapping_lookup import lookup_unique_casefold
+from .component_rating_models import ComponentVoltageRatingRequirement
+from .electrical_report_models import ElectricalCheck
+from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_assignments
+
+
+def discharge_path_check(
+    requirement: ComponentVoltageRatingRequirement, observed: NetlistContract, base: str
+) -> ElectricalCheck | None:
+    envelope = requirement.discharge_time
+    resistor = envelope.resistor if envelope is not None else None
+    if resistor is None:
+        return None
+    issues: list[str] = []
+    part = lookup_unique_casefold(observed.components, resistor.reference)
+    symbol = lookup_unique_casefold(observed.component_symbols, resistor.reference)
+    inventory = lookup_unique_casefold(observed.component_pin_numbers, resistor.reference)
+    dnp = {ref.casefold() for ref in observed.dnp_components}
+    if resistor.reference.casefold() == requirement.reference.casefold():
+        issues.append("resistor and capacitor references must differ")
+    if (
+        part is None
+        or symbol != resistor.expected_symbol
+        or part.footprint != resistor.expected_footprint
+        or part.part_id != resistor.expected_part_id
+        or resistor.reference.casefold() in dnp
+        or inventory is None
+        or len(inventory) != 2
+        or {number.casefold() for number in inventory}
+        != {pin.rpartition(".")[2].casefold() for pin in resistor.pins}
+    ):
+        issues.append("native resistor identity, population or inventory differs")
+    assignments = netlist_pin_net_assignments(observed)
+    actual = [assignments.get(pin.casefold(), ()) for pin in resistor.pins]
+    if (
+        any(len(nets) != 1 for nets in actual)
+        or {nets[0] for nets in actual if len(nets) == 1} != set(requirement.nets)
+        or len(set(requirement.nets)) != 2
+    ):
+        issues.append("resistor does not uniquely span the capacitor's declared nets")
+    return ElectricalCheck(
+        id=f"{base}/discharge-path",
+        status="FAIL" if issues else "PASS",
+        detail=(
+            f"{resistor.reference}: {'; '.join(issues)}."
+            if issues
+            else f"{resistor.reference} matches the mapped direct discharge path."
+        ),
+    )

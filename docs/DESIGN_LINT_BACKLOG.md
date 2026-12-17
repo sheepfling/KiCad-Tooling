@@ -30595,3 +30595,10 @@ Compare an authored maximum ideal RC discharge duration using maximum
 capacitance and resistance and positive voltage thresholds. Synthetic
 controls, retained report replay and CLI/MCP parity cover the check.
 The model assumes a continuously connected discharge resistor.
+
+## LINT-717 — Verify the mapped capacitor discharge path
+
+Bind an optional direct discharge resistor to its exact native identity,
+population, inventory and capacitor nets. A missing or changed path fails
+the path check and suppresses the duration comparison. Synthetic controls,
+project replay and CLI/MCP parity cover the change.

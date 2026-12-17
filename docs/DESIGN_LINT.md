@@ -8846,6 +8846,9 @@ Cmax Rmax ln(Vinitial / Vtarget) with an authored maximum time. Both voltage
 thresholds must be positive and descending. Provide the effective capacitance,
 resistance, voltage and duration bases. The check assumes a continuously
 connected resistor and excludes other loads, leakage and switching delays.
+An optional `resistor` binds the exact fitted Device:R part, footprint,
+and pins directly across the capacitor's declared nets. A mismatched path
+fails the path check and makes the duration comparison not applicable.
 The optional `stored_energy_limit` compares ½ Cmax Vmax² with a reviewed
 energy allowance in joules. Supply maximum effective capacitance, maximum
 internal voltage and the basis for each value. This bound covers stored energy

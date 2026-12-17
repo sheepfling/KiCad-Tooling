@@ -2,6 +2,7 @@
 
 from pydantic import model_validator
 
+from .capacitor_discharge_path_models import CapacitorDischargeResistor
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
 
 
@@ -17,6 +18,7 @@ class CapacitorDischargeTime(StrictModel):
     resistance_basis: NonEmptyText
     voltage_basis: NonEmptyText
     duration_basis: NonEmptyText
+    resistor: CapacitorDischargeResistor | None = None
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorDischargeTime":

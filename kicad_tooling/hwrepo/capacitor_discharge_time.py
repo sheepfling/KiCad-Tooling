@@ -18,7 +18,7 @@ def discharge_time_check(
         return ElectricalCheck(
             id=check_id,
             status="NOT_APPLICABLE",
-            detail="Discharge time was not compared because native identity or pins differ.",
+            detail="Discharge time was not compared because native identity, pins or mapped path differ.",
         )
     # Decimal logarithms use a fixed precision independent of the caller's context.
     with localcontext() as context:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from .capacitor_discharge_path import discharge_path_check
 from .capacitor_discharge_time import discharge_time_check
 from .capacitor_series_sharing import series_sharing_checks
 from .capacitor_stored_energy import stored_energy_check
@@ -215,7 +216,12 @@ def component_voltage_rating_checks(
                         detail="Reverse voltage was not compared because native identity or pin/net evidence differs.",
                     )
                 )
-        discharge = discharge_time_check(requirement, base, identity_ok and pins_ok)
+        path = discharge_path_check(requirement, observed, base)
+        if path is not None:
+            checks.append(path)
+        discharge = discharge_time_check(
+            requirement, base, identity_ok and pins_ok and (path is None or path.status == "PASS")
+        )
         if discharge is not None:
             checks.append(discharge)
         energy = stored_energy_check(requirement, base, identity_ok and pins_ok)

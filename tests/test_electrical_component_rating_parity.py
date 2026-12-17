@@ -445,3 +445,30 @@ def test_discharge_time_matches_cli_and_mcp(parity) -> None:
             )
 
     asyncio.run(run())
+
+
+def test_discharge_path_matches_cli_and_mcp(parity) -> None:
+    from tests.test_capacitor_discharge_path import discharge_path_netlist, discharge_resistor
+    from tests.test_capacitor_discharge_time import discharge_envelope
+
+    async def run():
+        parity.configured()
+        for fitted, expected in ((True, "PASS"), (False, "FAIL")):
+            observed = discharge_path_netlist()
+            if not fitted:
+                observed = observed.model_copy(update={"dnp_components": ("R1",)})
+            spec = component_voltage_requirement()
+            envelope = discharge_envelope().model_copy(update={"resistor": discharge_resistor()})
+            entry = spec.requirements[0].model_copy(update={"discharge_time": envelope})
+            parity.install_netlist_contract(
+                observed,
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"discharge-path-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/discharge-path")).status
+                == expected
+            )
+
+    asyncio.run(run())
