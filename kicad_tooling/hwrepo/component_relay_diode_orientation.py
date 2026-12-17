@@ -8,7 +8,7 @@ from .component_diode_symbols import diode_terminal_numbers
 from .component_rail_potentials import named_net_potential, potential_is_lower
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import connected_pin_net_index
 
 RULE_ID = "component.relay_suppression_diode_reversed"
 
@@ -26,7 +26,9 @@ class RelayDiodeOrientation:
 def reversed_relay_diodes(observed: NetlistContract) -> tuple[RelayDiodeOrientation, ...]:
     """Find direct supported diodes with anode above cathode on ordered named rails."""
     fitted = set(observed.components) - set(observed.dnp_components)
-    assignments = netlist_pin_net_assignments(observed)
+    assignments = {
+        pin: tuple(sorted(nets)) for pin, nets in connected_pin_net_index(observed).items()
+    }
     functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
     coils: dict[frozenset[str], list[str]] = {}
     for ref, symbol in observed.component_symbols.items():
@@ -56,8 +58,16 @@ def reversed_relay_diodes(observed: NetlistContract) -> tuple[RelayDiodeOrientat
         relays = coils.get(frozenset((a[0], k[0])), ())
         if not relays:
             continue
-        ap = named_net_potential(a[0], observed.nets[a[0]], functions)
-        kp = named_net_potential(k[0], observed.nets[k[0]], functions)
+        ap = named_net_potential(
+            a[0],
+            tuple(pin for pin in observed.nets[a[0]] if assignments.get(pin.casefold()) == (a[0],)),
+            functions,
+        )
+        kp = named_net_potential(
+            k[0],
+            tuple(pin for pin in observed.nets[k[0]] if assignments.get(pin.casefold()) == (k[0],)),
+            functions,
+        )
         if ap is None or kp is None or not potential_is_lower(kp, ap):
             continue
         for relay in sorted(relays):

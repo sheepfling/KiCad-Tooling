@@ -31419,3 +31419,9 @@ reporting an otherwise assigned anchor open.
 Connector return-domain and positive-rail reviews exclude explicitly open
 terminals. A disconnected supply-function pin cannot classify an otherwise
 unnamed net as positive. Native net-name recognition remains independent.
+
+## LINT-850 — Validate relay suppression orientation evidence
+
+Relay coil and diode terminals must have connected native assignments.
+Open or ambiguous peer pins cannot establish named rail potential. Synthetic
+controls cover both terminals of the coil and diode.

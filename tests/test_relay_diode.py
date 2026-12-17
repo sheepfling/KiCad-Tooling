@@ -43,6 +43,14 @@ def test_correct_orientation_is_quiet():
     assert reversed_relay_diodes(relay_diode_netlist(reversed_diode=False)) == ()
 
 
+@pytest.mark.parametrize("pin", ("K1.A1", "K1.A2", "D1.1", "D1.2"))
+def test_open_coil_or_diode_terminal_cannot_establish_orientation(pin):
+    source = relay_diode_netlist()
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    assert not reversed_relay_diodes(contradictory)
+    assert reversed_relay_diodes(source)
+
+
 def test_unknown_rails_dnp_and_ambiguous_paths_are_quiet():
     observed = relay_diode_netlist()
     for change in (
