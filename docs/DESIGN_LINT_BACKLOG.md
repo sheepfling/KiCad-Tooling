@@ -31147,3 +31147,9 @@ The separate unconnected-pin error can remain visible after suppression.
 Review explicitly ignored `label_dangling` on the pinned versions. A
 synthetic displaced label produces an Error that disappears under Ignore.
 Other native connectivity diagnostics remain independent.
+
+## LINT-807 — Review ignored detached no-connect markers
+
+Review explicitly ignored `no_connect_dangling` on the pinned versions.
+Native synthetic controls verify that a detached marker produces a warning
+and that Ignore suppresses it. An explicit Warning remains quiet.
