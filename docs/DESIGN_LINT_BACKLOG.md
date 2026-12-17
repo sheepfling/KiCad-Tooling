@@ -32023,3 +32023,7 @@ threshold crossing. Multi-part parallel networks remain outside scope.
 A direct parallel screen avoids repeating a finding when every known bridge
 is explicitly forbidden and no uncertain branch remains. Other parallel
 branches still contribute to the equivalent resistance review.
+
+### LINT-915 — Replay parallel fuse bypass evidence
+
+A synthetic pair of individually acceptable bridges exceeds the combined bypass threshold. Release verification rejects both the failed report and a falsified passing result.
