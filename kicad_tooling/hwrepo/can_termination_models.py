@@ -8,7 +8,6 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import (
-    CapacitancePf,
     ElectricalPositive,
     Identifier,
     NetName,
@@ -17,6 +16,7 @@ from .model_primitives import (
     ResistorReference,
     StrictModel,
 )
+from .split_termination_capacitor_models import SplitTerminationCapacitorRequirement
 
 
 class CanTerminationResistorRequirement(StrictModel):
@@ -102,30 +102,8 @@ class CanTerminationResistorArrayRequirement(StrictModel):
         return self
 
 
-class CanTerminationMidpointCapacitorRequirement(StrictModel):
-    """Reviewed identity, pins, and nominal value for a split-termination capacitor."""
-
-    reference: Identifier
-    expected_symbol: NonEmptyText
-    expected_footprint: NonEmptyText
-    midpoint_pin: Reference
-    reference_pin: Reference
-    reference_net: NetName
-    minimum_nominal_capacitance_pf: CapacitancePf
-    maximum_nominal_capacitance_pf: CapacitancePf
-
-    @model_validator(mode="after")
-    def exact_component_pins_and_range(self) -> CanTerminationMidpointCapacitorRequirement:
-        prefix = f"{self.reference}.".casefold()
-        if not self.midpoint_pin.casefold().startswith(
-            prefix
-        ) or not self.reference_pin.casefold().startswith(prefix):
-            raise ValueError("CAN midpoint-capacitor pins must belong to the declared component")
-        if self.midpoint_pin.casefold() == self.reference_pin.casefold():
-            raise ValueError("CAN midpoint-capacitor pins must differ")
-        if self.maximum_nominal_capacitance_pf < self.minimum_nominal_capacitance_pf:
-            raise ValueError("CAN midpoint-capacitor nominal capacitance range is reversed")
-        return self
+class CanTerminationMidpointCapacitorRequirement(SplitTerminationCapacitorRequirement):
+    """Reviewed CAN split-termination capacitor."""
 
 
 class CanTerminationEndpointRequirement(StrictModel):

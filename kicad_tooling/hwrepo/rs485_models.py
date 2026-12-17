@@ -15,6 +15,7 @@ from .model_primitives import (
     ResistorReference,
     StrictModel,
 )
+from .split_termination_capacitor_models import SplitTerminationCapacitorRequirement
 
 
 class Rs485EndpointPinRequirement(StrictModel):
@@ -125,6 +126,7 @@ class Rs485TerminationEndpointRequirement(StrictModel):
     topology: Literal["direct", "split", "external", "not_required"]
     resistors: tuple[Rs485TerminationResistorRequirement, ...] = ()
     midpoint_net: NetName | None = None
+    midpoint_capacitor: SplitTerminationCapacitorRequirement | None = None
     expected_dnp_resistors: tuple[Rs485DnpResistorRequirement, ...] = ()
 
     @model_validator(mode="after")
@@ -135,6 +137,13 @@ class Rs485TerminationEndpointRequirement(StrictModel):
             raise ValueError("RS-485 termination resistor references must be unique")
         if set(refs) & set(dnp_refs):
             raise ValueError("An RS-485 resistor cannot be both fitted and DNP")
+        if self.midpoint_capacitor is not None:
+            if self.topology != "split" or self.midpoint_net is None:
+                raise ValueError("Only split RS-485 termination can declare a midpoint capacitor")
+            if self.midpoint_capacitor.reference.casefold() in set(refs + dnp_refs):
+                raise ValueError("RS-485 capacitor and resistor references must differ")
+            if self.midpoint_capacitor.reference_net == self.midpoint_net:
+                raise ValueError("RS-485 midpoint capacitor must connect distinct nets")
         if self.topology == "direct":
             if len(self.resistors) != 1 or self.midpoint_net is not None:
                 raise ValueError("Direct RS-485 termination needs one resistor and no midpoint")
@@ -375,6 +384,16 @@ class Rs485Analysis(StrictModel):
             for termination in pair.terminations
             for item in (*termination.resistors, *termination.expected_dnp_resistors)
         ]
+        capacitor_references = [
+            endpoint.midpoint_capacitor.reference.casefold()
+            for bus in self.buses
+            for pair in bus.pairs
+            for endpoint in pair.terminations
+            if endpoint.midpoint_capacitor is not None
+        ]
+        endpoint_references = {
+            endpoint.reference.casefold() for bus in self.buses for endpoint in bus.endpoints
+        }
         for bus in self.buses:
             for pair in bus.pairs:
                 bias: (
@@ -389,4 +408,8 @@ class Rs485Analysis(StrictModel):
                     )
         if len(set(resistor_references)) != len(resistor_references):
             raise ValueError("RS-485 resistor references cannot be reused across buses")
+        if len(set(capacitor_references)) != len(capacitor_references) or (
+            set(capacitor_references) & (set(resistor_references) | endpoint_references)
+        ):
+            raise ValueError("RS-485 capacitor references cannot be reused across component roles")
         return self

@@ -24,6 +24,7 @@ from .resistor_paths import (
     direct_resistors,
 )
 from .split_resistor_termination import split_resistor_termination_paths
+from .split_termination_capacitor_check import split_termination_capacitor_check
 
 
 def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[ElectricalCheck, ...]:
@@ -309,6 +310,16 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
                 checks, known_refs = termination_checks(bus, pair, endpoint)
                 results.extend(checks)
                 declared_termination_refs.update(known_refs)
+                if endpoint.midpoint_capacitor is not None:
+                    assert endpoint.midpoint_net is not None
+                    results.append(
+                        split_termination_capacitor_check(
+                            endpoint.midpoint_capacitor,
+                            endpoint.midpoint_net,
+                            observed,
+                            f"{base}/termination/{endpoint.id}/midpoint-capacitor",
+                        )
+                    )
                 declared_termination_refs.update(
                     option.reference.casefold() for option in endpoint.expected_dnp_resistors
                 )
