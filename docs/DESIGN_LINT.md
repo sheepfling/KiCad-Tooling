@@ -10572,3 +10572,12 @@ devices and other suppression networks can be valid. This check does not
 establish diode orientation, ratings, placement or driver protection.
 
 [Native synthetic controls](../tests/fixtures/design_lint/relay-coil-native/README.md)
+
+## Review bypassed relay contacts
+
+`component.relay_contact_bypassed` reviews a native net shared by common
+pin 11 and throw 12 or 14 on a fitted `Relay:Relay_SPDT`. The default is
+REVIEW and projects may override or ignore the finding. A bypass can be
+intentional. External wiring and physical continuity remain unverified.
+
+[Native synthetic controls](../tests/fixtures/design_lint/relay-contacts-native/README.md)

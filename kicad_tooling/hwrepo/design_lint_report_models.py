@@ -34,6 +34,7 @@ from .design_lint_report_power_input_groups import validate_power_input_group_fi
 from .design_lint_report_power_input_output import validate_power_input_output_findings
 from .design_lint_report_power_singleton import validate_power_singleton_findings
 from .design_lint_report_relay_coil import validate_relay_coil_findings
+from .design_lint_report_relay_contacts import validate_relay_contact_findings
 from .design_lint_rule_models import DesignLintRuleCatalog
 from .digital_peer_voltage_models import DigitalPeerVoltageRuleCoverage
 from .external_protection_models import ExternalProtectionCoverageReport
@@ -193,6 +194,7 @@ class DesignLintReport(StrictModel):
         validate_connector_board_side_findings(
             self.connector_coverage, self.connectivity_snapshot, self.findings
         )
+        validate_relay_contact_findings(self.connectivity_snapshot, self.findings)
         validate_relay_coil_findings(self.connectivity_snapshot, self.findings)
         validate_optocoupler_join_findings(self.connectivity_snapshot, self.findings)
         validate_power_input_output_findings(self.connectivity_snapshot, self.findings)

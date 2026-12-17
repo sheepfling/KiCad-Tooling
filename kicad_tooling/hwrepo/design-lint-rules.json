@@ -2,6 +2,42 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "component.relay_contact_bypassed",
+      "title": "Relay common and throw share a net",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "theme": "components",
+      "evidence_adapter": "Native KiCad XML netlist and exact generic SPDT relay identity",
+      "predicate": "For a fitted Relay:Relay_SPDT with complete pin inventory, review when common pin 11 and either throw 12 or 14 have the same uniquely assigned native net.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "A bypass can be intentional. This check does not establish contact state, external wiring or physical continuity."
+      ],
+      "fault_fixtures": [
+        "tests.test_relay_contacts.test_bypassed_contact_requests_review",
+        "tests.test_relay_contacts_native.test_native_relay_contacts_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_relay_contacts.test_separate_contacts_are_quiet",
+        "tests.test_relay_contacts_native.test_native_relay_contacts_fault_and_control"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_relay_contacts.test_reordering_and_renaming_preserve_join"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_RELAY_CONTACTS_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_relay_contacts.py#relay_contact_joins"
+      ],
+      "implementation_owner": "kicad_tooling/hwrepo/component_relay_contacts.py#relay_contact_joins"
+    },
+    {
       "rule_id": "component.relay_coil_without_direct_diode",
       "title": "Relay coil lacks a visible direct diode",
       "status": "active",

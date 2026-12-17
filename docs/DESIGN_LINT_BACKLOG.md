@@ -30561,3 +30561,9 @@ Compare the generic SPDT coil's exact native nets with fitted supported
 diode paths. Synthetic fault and control fixtures cover native exports,
 project policy, retained evidence and CLI/MCP parity. Other suppression
 methods and diode ratings require separate review.
+
+## LINT-712 — Review bypassed relay contacts
+
+Review direct common-to-throw net joins on generic SPDT relays. Synthetic
+fault and control cases cover native exports, project policy, retained
+evidence and CLI/MCP parity.
