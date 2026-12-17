@@ -10,6 +10,7 @@ from .component_bjt_terminal_order import bjts_with_unusual_collector_emitter_ra
 from .component_diode_rail_orientation import diodes_with_anode_below_cathode_on_named_rails
 from .component_mosfet_gate_drive import mosfets_with_direct_output_gate_drive
 from .component_mosfet_terminal_order import mosfets_with_unusual_drain_source_rail_order
+from .component_optocoupler_isolation import optocoupler_join_candidates
 from .component_pin_patterns import (
     UnconnectedNamedComponentPin,
     UnconnectedNamedComponentPinCategory,
@@ -215,6 +216,7 @@ def scan_component_candidates(
     found.extend(two_pin_motor_same_net_candidates(two_pin_components))
     found.extend(two_pin_solar_cell_same_net_candidates(two_pin_components))
     found.extend(two_pin_thermocouple_same_net_candidates(two_pin_components))
+    found.extend(optocoupler_join_candidates(observed))
     found.extend(transformer_winding_same_net_candidates(observed))
     found.extend(transformer_winding_groups_share_net_candidates(observed))
     found.extend(

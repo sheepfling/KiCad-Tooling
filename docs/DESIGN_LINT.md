@@ -10549,3 +10549,15 @@ regulator bypass, although the device and intended topology need review.
 The default is REVIEW and project policy can override or ignore the finding.
 
 [Power input/output native fixtures](../tests/fixtures/design_lint/power-input-output-native/README.md)
+
+## Review direct optocoupler side joins
+
+`component.optocoupler_sides_share_net` reviews a native net shared by
+LED and transistor terminals on fitted `Isolator:PC817` and
+`Isolator:LTV-817` symbols. The supported pinout places the LED on
+pins 1/2 and the transistor on pins 3/4. Only complete four-pin inventories
+and uniquely assigned pins participate. The default is REVIEW and a project
+can override or ignore a finding. A common reference may be intentional.
+The check cannot establish isolation ratings, external paths, or PCB clearance.
+
+[Native synthetic controls](../tests/fixtures/design_lint/optocoupler-join-native/README.md)

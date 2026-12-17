@@ -2,6 +2,42 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "component.optocoupler_sides_share_net",
+      "title": "Optocoupler sides share a schematic net",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "theme": "components",
+      "evidence_adapter": "Native KiCad XML netlist and exact single-channel symbol identity",
+      "predicate": "For fitted Isolator:PC817 and Isolator:LTV-817 symbols with complete four-pin inventory, review any uniquely assigned native net shared by LED pins 1/2 and transistor pins 3/4.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "A shared net may be intentional. Only the two listed single-channel pinouts are supported. This check cannot establish isolation ratings, external paths, PCB clearance or physical continuity."
+      ],
+      "fault_fixtures": [
+        "tests.test_optocoupler_join.test_joined_sides_request_review",
+        "tests.test_optocoupler_join_native.test_native_optocoupler_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_optocoupler_join.test_separate_sides_are_quiet",
+        "tests.test_optocoupler_join_native.test_native_optocoupler_fault_and_control"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_optocoupler_join.test_net_and_pin_order_do_not_change_join"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_OPTOCOUPLER_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_optocoupler_isolation.py#optocoupler_side_joins"
+      ],
+      "implementation_owner": "kicad_tooling/hwrepo/component_optocoupler_isolation.py#optocoupler_side_joins"
+    },
+    {
       "rule_id": "component.power_input_output_same_net",
       "title": "Named power input and output share a net",
       "status": "active",

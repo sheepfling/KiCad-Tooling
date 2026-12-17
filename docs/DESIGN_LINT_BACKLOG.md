@@ -30546,3 +30546,11 @@ quality, or first-article continuity.
 [happy-minimum-drill-change]: https://github.com/aklofas/kicad-happy/commit/d6bb650
 [happy-v232-release]: https://github.com/aklofas/kicad-happy/releases/tag/v2.3.2
 [pcb-layout-skill-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>
+
+## LINT-710 — Review direct optocoupler side joins
+
+Review a shared schematic net across LED and transistor sides of the two
+supported single-channel symbols. Synthetic fault and separate-side controls
+exercise native exports, policy overrides, retained evidence, and CLI/MCP parity.
+An intentional common reference remains possible. Physical isolation and
+clearance require separate verification.
