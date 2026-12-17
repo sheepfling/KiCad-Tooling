@@ -15,6 +15,22 @@ RULE_ID = "connector.mapped_cross_supply_domain_split"
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_cross_supply_evidence_rejects_distinct_reviewed_scopes() -> None:
+    from kicad_tooling.hwrepo.connector_mapped_role_contacts import source_matched_role_contacts
+    from kicad_tooling.hwrepo.design_lint_connector_mapped_cross_supply_evidence import (
+        MappedCrossSupplyEvidence,
+    )
+
+    source = cross_supply_source()
+    scoped = cross_supply_coverage(source, scopes=True)
+    contacts = source_matched_role_contacts(source, scoped, "supply")
+    assert len(contacts) == 2
+    with pytest.raises(ValueError, match="one reviewed comparison scope"):
+        MappedCrossSupplyEvidence(source, scoped, contacts)
+    assert MappedCrossSupplyEvidence(source, cross_supply_coverage(source), contacts)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_cross_named_supply_domain_requests_review():
     source = cross_supply_source()
     (candidate,) = mapped_cross_supply_domain_candidates(source, cross_supply_coverage(source))

@@ -6115,6 +6115,7 @@
         "Recognized native supplies and generic-only roles use existing comparisons. PCB copper continuity is not evaluated."
       ],
       "fault_fixtures": [
+        "tests.test_connector_mapped_cross_supply_domains.test_cross_supply_evidence_rejects_distinct_reviewed_scopes",
         "tests.test_connector_mapped_cross_supply_domains.test_distinct_native_supply_categories_share_reviewed_domain",
         "tests.test_connector_mapped_cross_supply_domains.test_cross_named_supply_domain_requests_review",
         "tests.test_connector_mapped_cross_supply_native.test_native_cross_supply_domain_fault_and_control"
