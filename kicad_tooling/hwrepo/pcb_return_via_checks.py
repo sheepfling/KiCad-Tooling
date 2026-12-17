@@ -4,6 +4,7 @@ from .electrical_report_models import ElectricalCheck
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_return_path_models import PcbReturnDomainRequirement
+from .pcb_return_via_proximity import pcb_return_via_proximity
 from .pcb_return_via_spacing import pcb_return_via_spacing
 
 
@@ -86,6 +87,12 @@ def pcb_return_via_checks(
         )
     if limits.minimum_center_spacing_nm is not None:
         checks.append(pcb_return_via_spacing(prefix, vias, limits.minimum_center_spacing_nm))
+    if limits.maximum_endpoint_distance_nm is not None:
+        checks.extend(
+            pcb_return_via_proximity(
+                prefix, snapshot, endpoints, vias, limits.maximum_endpoint_distance_nm
+            )
+        )
     if not vias:
         if checks:
             return tuple(checks)

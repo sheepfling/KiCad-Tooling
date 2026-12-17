@@ -234,6 +234,34 @@ def verify_pcb_return_fixture_case(
                 (item.layer, item.diameter_nm) for item in narrow.layer_widths
             ) != (("F.Cu", 800_000), ("In1.Cu", 500_000), ("In2.Cu", 800_000), ("B.Cu", 800_000)):
                 failures.append("Multilayer native via widths differ from the synthetic board")
+            for maximum, expected in ((5_000_000, "PASS"), (4_999_999, "FAIL")):
+                limits = PcbReturnViaLimits(
+                    basis="Synthetic endpoint proximity", maximum_endpoint_distance_nm=maximum
+                )
+                bounded = domains[0].model_copy(update={"via_limits": limits})
+                rows = pcb_return_path_checks(
+                    PcbReturnPathsAnalysis(basis="Synthetic via proximity", domains=(bounded,)),
+                    snapshot,
+                    board_sha256=digest(board),
+                    kicad_version=ctx.config.kicad_version,
+                    image=ctx.config.image,
+                    probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
+                )
+                first_distance = next(
+                    (row for row in rows if row.id.endswith("/endpoint-distance/J1.1")), None
+                )
+                second_distance = next(
+                    (row for row in rows if row.id.endswith("/endpoint-distance/J2.1")), None
+                )
+                if (
+                    first_distance is None
+                    or first_distance.status != "PASS"
+                    or second_distance is None
+                    or second_distance.status != expected
+                ):
+                    failures.append(
+                        f"Native endpoint proximity did not establish {expected} at {maximum} nm"
+                    )
             for spacing, expected in ((1_000_000, "PASS"), (1_000_001, "FAIL")):
                 limits = PcbReturnViaLimits(
                     basis="Synthetic inner-layer annular and spacing limits",

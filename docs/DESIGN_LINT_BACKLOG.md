@@ -32294,3 +32294,8 @@ observed width. Legacy evidence without layer widths cannot pass those checks.
 
 An optional authored minimum compares the closest distinct matching via centers
 using exact squared distance. Fewer than two centers remains NOT_RUN.
+
+### LINT-966 — Screen return via proximity at each endpoint
+
+An authored maximum center distance checks each reviewed pad against matching
+native vias on the connected return component. Missing evidence stays NOT_RUN.

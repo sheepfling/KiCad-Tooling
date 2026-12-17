@@ -3337,7 +3337,8 @@ physical pad connectivity can be established.
 The same limitation applies to isolation and bond inventory.
 
 Each return domain can optionally declare `via_limits` with a reviewed
-`basis` and one or more `minimum_count`, `minimum_center_spacing_nm`, `minimum_diameter_nm`,
+`basis` and one or more `minimum_count`, `minimum_center_spacing_nm`,
+`maximum_endpoint_distance_nm`, `minimum_diameter_nm`,
 `minimum_drill_nm` or `minimum_annular_width_nm` values. An optional `kind` selects through,
 blind, buried or micro vias. An optional `layer_span` names two distinct
 canonical copper layers and selects vias with those exact endpoints in either
@@ -3345,7 +3346,9 @@ order. The native stack must include both layers. The screen checks native via m
 the domain's copper component, including declared fitted ties. Missing
 matching vias yields NOT_RUN for dimensions, or FAIL for an explicit minimum
 count. Spacing compares the closest distinct centers using exact squared
-distance and needs at least two centers. Count uses distinct physical centers, with no credit for coincident
+distance and needs at least two centers. Optional endpoint proximity compares
+each reviewed pad center with its nearest matching via center. This straight-line
+measurement does not establish a routed path length. Count uses distinct physical centers, with no credit for coincident
 vias. Incomplete source evidence or disconnected endpoints yields NOT_RUN.
 Annular width
 uses the smallest native nominal diameter across the via span and the drill

@@ -14,6 +14,7 @@ class PcbReturnViaLimits(StrictModel):
     basis: NonEmptyText
     kind: Literal["through", "blind", "buried", "micro"] | None = None
     layer_span: tuple[str, str] | None = None
+    maximum_endpoint_distance_nm: PositiveCount | None = None
     minimum_center_spacing_nm: PositiveCount | None = None
     minimum_count: PositiveCount | None = None
     minimum_diameter_nm: PositiveCount | None = None
@@ -30,6 +31,7 @@ class PcbReturnViaLimits(StrictModel):
         if all(
             value is None
             for value in (
+                self.maximum_endpoint_distance_nm,
                 self.minimum_center_spacing_nm,
                 self.minimum_count,
                 self.minimum_diameter_nm,
