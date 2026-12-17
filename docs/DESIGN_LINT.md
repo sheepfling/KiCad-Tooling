@@ -3275,6 +3275,14 @@ and list each fitted KiCad net-tie reference, exact footprint, and pad group in
 also compares the separately declared return domains for unintended shared
 copper or fitted net ties, so intentional isolation stays explicit.
 
+Set `"require_declared_bonds": true` inside `pcb_return_paths` to also
+reject undeclared fitted net ties touching a reviewed domain. The inventory
+follows native copper and that domain's verified declared ties. Unrelated
+ties and DNP ties are excluded. Missing provenance, endpoints or declared
+bonds leaves the inventory NOT_RUN. The default is false for existing
+contracts. This checks KiCad net-tie declarations, and does not identify
+resistors, cables or other components as conductive bonds.
+
 Run the normal electrical analysis command to capture this evidence. The
 adapter uses the project's digest-pinned KiCad 10 image, refills zones in
 memory, and retains exact board, pad, net, footprint, DNP, copper-group,

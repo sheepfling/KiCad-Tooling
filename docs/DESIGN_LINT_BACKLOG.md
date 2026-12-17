@@ -32244,3 +32244,9 @@ connectivity. The source-bound check requires every endpoint to match.
 
 Return connectivity cannot pass when native evidence has mismatched provenance
 or unrefilled zones. A synthetic control verifies the finding is NOT_RUN.
+
+### LINT-957 — Inventory declared PCB return bonds
+
+An opt-in contract flags undeclared fitted KiCad net ties touching reviewed
+return copper, even when the required connectivity already passes. Synthetic
+fault, control, stale-evidence and CLI/MCP checks cover the inventory.

@@ -38,6 +38,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
     parity.configured()
     requirement = PcbReturnPathsAnalysis(
         basis="Synthetic independently reviewed connector return pinout",
+        require_declared_bonds=True,
         domains=(
             PcbReturnDomainRequirement(
                 id="serial-returns",
@@ -139,6 +140,12 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                 if row.id == "pcb-return-paths/serial-returns/connectivity"
             )
             assert check.status == wanted
+            inventory = next(
+                row
+                for row in report.checks
+                if row.id == "pcb-return-paths/serial-returns/bond-inventory"
+            )
+            assert inventory.status == "PASS"
             assert "pcb-connectivity" in report.commands
 
     await analyze_pair("pcb-return-pass", True)

@@ -11,6 +11,7 @@ from .pcb_connectivity_observations import (
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
+from .pcb_return_path_bond_inventory import pcb_return_bond_inventory
 from .pcb_return_path_models import PcbReturnPathsAnalysis
 
 
@@ -138,6 +139,17 @@ def pcb_return_path_checks(
                 if group:
                     for pad in group[1:]:
                         local.join(group[0], pad)
+        if spec.require_declared_bonds:
+            checks.append(
+                pcb_return_bond_inventory(
+                    domain,
+                    snapshot,
+                    tuple(verified_pads),
+                    evidence_valid=evidence_valid,
+                    bonds_valid=bonds_valid,
+                )
+            )
+
         complete = len(verified_pads) == len(domain.endpoints) and bonds_valid
         connected = (
             evidence_valid and complete and len({local.find(pad) for pad in verified_pads}) == 1

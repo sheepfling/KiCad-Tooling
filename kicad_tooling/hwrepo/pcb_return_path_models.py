@@ -100,6 +100,7 @@ class PcbReturnPathsAnalysis(StrictModel):
     mode: Literal["required"] = "required"
     basis: NonEmptyText
     domains: Annotated[tuple[PcbReturnDomainRequirement, ...], Field(min_length=1)]
+    require_declared_bonds: bool = False
 
     @model_validator(mode="after")
     def unique_domains_and_endpoints(self) -> PcbReturnPathsAnalysis:
