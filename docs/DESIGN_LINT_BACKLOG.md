@@ -31973,3 +31973,8 @@ Centralize explicit rounding, exponent limits and traps for native resistor
 and capacitor parsing, RC filter calculations, charge/discharge timing and
 IC decoupling retention. The RC filter regression checks caller-context
 independence alongside the focused parser and retention tests.
+
+### LINT-907 — Repair failed DRC signal-path fixture
+
+The failed-run source-binding control now includes the native finding and
+updated artifact digest corresponding to its violation exit code.

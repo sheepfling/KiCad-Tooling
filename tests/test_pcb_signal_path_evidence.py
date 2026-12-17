@@ -66,8 +66,12 @@ def test_failed_native_drc_can_still_supply_bound_evidence(tmp_path: Path) -> No
     command_path = native / "drc.command.json"
     command = read_model(command_path, CommandEvidence).model_copy(update={"returncode": 5})
     write_model(command_path, command)
+    report_path = native / "drc.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report["unconnected_items"] = [{"type": "unconnected_items", "severity": "error"}]
+    report_path.write_text(json.dumps(report), encoding="utf-8")
     checks = dict(summary.checks)
-    checks["drc"] = CheckEvidence(status="FAIL", returncode=5, findings=0)
+    checks["drc"] = CheckEvidence(status="FAIL", returncode=5, findings=1)
     summary = summary.model_copy(
         update={
             "status": "FAIL",
@@ -75,6 +79,7 @@ def test_failed_native_drc_can_still_supply_bound_evidence(tmp_path: Path) -> No
             "artifacts_sha256": {
                 **summary.artifacts_sha256,
                 "drc.command.json": digest(command_path),
+                "drc.json": digest(report_path),
             },
         }
     )
