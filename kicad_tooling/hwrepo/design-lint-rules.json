@@ -2,6 +2,40 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.core_pin_conflict_relaxed",
+      "title": "Core ERC pin conflicts are relaxed",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_erc_pin_matrix.py#core_pin_matrix_relaxation_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad project erc.pin_map and KiCad 10.0.0/10.0.5 default pin conflict definitions",
+      "predicate": "Review explicit matrix settings that relax default errors for output/output, output/power_out, or power_out/power_out in either direction.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "A relaxed pair may be intentional. This check does not establish that the pair occurs in the schematic.",
+        "Only three core pairs are covered. The matrix is not a substitute for ERC or the separate rule severity settings."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_erc_pin_matrix.test_relaxed_core_pairs_preserve_both_directions_and_source",
+        "tests.test_schematic_erc_pin_matrix.test_invalid_matrix_is_rejected",
+        "tests.test_design_lint_mcp_parity_schematic_erc_severity.test_core_erc_check_finding_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_erc_pin_matrix.test_default_core_pairs_and_unrelated_relaxations_are_quiet"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_schematic_erc_pin_matrix.test_relaxation_direction_is_reported_without_duplicate_pairs"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_erc_pin_matrix.py#core_pin_matrix_relaxation_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.erc_exclusion_present",
       "title": "Saved schematic ERC exclusions require review",
       "theme": "schematic",

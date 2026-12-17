@@ -29,16 +29,21 @@ pytestmark = [
 ]
 
 
-@pytest.mark.parametrize("severity", ("ignore", "warning", "exclusion"))
+@pytest.mark.parametrize("severity", ("ignore", "warning", "exclusion", "matrix"))
 def test_core_erc_check_finding_matches_cli_and_mcp(tmp_path: Path, severity: str) -> None:
+    matrix = [[0] * 12 for _ in range(12)]
+    matrix[8][8] = 1
+    settings = (
+        {"erc": {"pin_map": matrix}}
+        if severity == "matrix"
+        else {"erc": {"erc_exclusions": [["power_pin_not_driven|1|2|id|aux", "review"]]}}
+        if severity == "exclusion"
+        else {"erc": {"rule_severities": {"power_pin_not_driven": severity}}}
+    )
     root, native = synthetic_design_lint_project(
         tmp_path,
         parity_design_lint_policy(DesignLintPolicy()),
-        project_settings_source=json.dumps(
-            {"erc": {"erc_exclusions": [["power_pin_not_driven|1|2|id|aux", "review"]]}}
-            if severity == "exclusion"
-            else {"erc": {"rule_severities": {"power_pin_not_driven": severity}}}
-        ),
+        project_settings_source=json.dumps(settings),
     )
     process = run_design_lint_cli(tmp_path, root, native)
     assert process.returncode == 1, process.stderr + process.stdout
@@ -62,7 +67,9 @@ def test_core_erc_check_finding_matches_cli_and_mcp(tmp_path: Path, severity: st
     assert semantic_design_lint_report(cli_report) == semantic_design_lint_report(mcp_report)
     assert mcp_report.status == "REVIEW", mcp_report.issues
     rule_id = (
-        "schematic.erc_exclusion_present"
+        "schematic.core_pin_conflict_relaxed"
+        if severity == "matrix"
+        else "schematic.erc_exclusion_present"
         if severity == "exclusion"
         else f"schematic.core_erc_check_{'ignored' if severity == 'ignore' else 'warning'}"
     )

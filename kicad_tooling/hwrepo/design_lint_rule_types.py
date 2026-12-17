@@ -331,6 +331,7 @@ DesignLintRuleId = Literal[
     "schematic.core_erc_check_ignored",
     "schematic.core_erc_check_warning",
     "schematic.erc_exclusion_present",
+    "schematic.core_pin_conflict_relaxed",
     "pcb.core_drc_check_warning",
     "pcb.dfm_drc_check_ignored",
     "pcb.dfm_drc_check_warning",

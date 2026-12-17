@@ -433,10 +433,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 353 rules are implemented with synthetic regression coverage.
+The following 354 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 353 active rules.
+The catalog currently contains 354 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -805,6 +805,7 @@ skipped under prerelease policy.
 - `schematic.core_erc_check_ignored`
 - `schematic.core_erc_check_warning`
 - `schematic.erc_exclusion_present`
+- `schematic.core_pin_conflict_relaxed`
 This baseline catches suspicious connector symmetry and missing named pins,
 plus narrow netlist patterns for I2C, SPI, USB-C, and CAN. It does not know that
 several similarly named connector returns must be common unless a project
@@ -4725,7 +4726,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 353 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 354 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -31095,3 +31096,13 @@ impact depends on the consuming policy.
 Inspect source-bound KiCad project exclusions, retaining legacy markers or
 structured marker identities and comments. Reject malformed or duplicate records.
 A saved exclusion is a review prompt even when no current violation is known.
+
+## LINT-800 — Review relaxed core ERC pin conflicts
+
+Compare the source-bound pin conflict matrix with the KiCad 10.0.0 and 10.0.5
+default error pairs for output and power-output pins. Review a relaxation in
+either direction once per pair. Reject malformed matrices. Other pairs and
+actual schematic conflicts remain outside this settings check.
+The pair ordering and default severities were checked against KiCad's
+`eeschema/erc/erc_settings.cpp` at tags `10.0.0` and `10.0.5` in the
+`KiCad/kicad-source-mirror` repository. Other versions require a separate review.

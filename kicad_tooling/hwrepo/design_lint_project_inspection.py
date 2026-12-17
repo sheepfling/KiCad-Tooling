@@ -97,6 +97,7 @@ from .pcb_via_diameter_review import via_diameter_minimum_candidates
 from .project_models import ProjectManifest
 from .project_source_hashes import hash_project_sources as hashes
 from .schematic_erc_exclusions import schematic_erc_exclusion_candidates
+from .schematic_erc_pin_matrix import core_pin_matrix_relaxation_candidates
 from .schematic_erc_severity_review import (
     ignored_core_erc_check_candidates,
     warning_core_erc_check_candidates,
@@ -244,6 +245,7 @@ def inspect_design_lint_request(
             *ignored_core_erc_check_candidates(root, config, coach.source_hashes),
             *warning_core_erc_check_candidates(root, config, coach.source_hashes),
             *schematic_erc_exclusion_candidates(root, config, coach.source_hashes),
+            *core_pin_matrix_relaxation_candidates(root, config, coach.source_hashes),
         )
         pcb_geometry_scan = scan_pcb_geometry(root, config, coach, policy, native_summary)
         pcb_decoupling_coverage = pcb_geometry_scan.decoupling
