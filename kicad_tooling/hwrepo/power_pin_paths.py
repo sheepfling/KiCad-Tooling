@@ -13,6 +13,7 @@ from typing import Literal, TypeVar
 from .capacitor_symbols import is_capacitor_symbol
 from .connector_identity import connector_candidate_references, power_function_key
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .resistor_paths import (
     resistance_ohms,
 )
@@ -67,10 +68,11 @@ def _casefold_lookup(mapping: Mapping[str, _Value], key: str) -> _Value | None:
     return matches[0] if len(matches) == 1 else None
 
 
-def _is_return_net(observed: NetlistContract, net: str) -> bool:
+def _is_return_net(observed: NetlistContract, net: str, open_pins: frozenset[str]) -> bool:
     return is_return_like_net_name(net) or any(
         is_return_like_net_name(observed.pin_functions.get(pin, ""))
         for pin in observed.nets.get(net, ())
+        if pin.casefold() not in open_pins
     )
 
 
@@ -94,6 +96,7 @@ def _native_two_pin_nets(
 def _fitted_capacitors_to_return(
     observed: NetlistContract,
     nets_by_pin: Mapping[str, AbstractSet[str]],
+    open_pins: frozenset[str],
 ) -> dict[str, set[str]]:
     dnp = {reference.casefold() for reference in observed.dnp_components}
     capacitors_by_supply_net: dict[str, set[str]] = {}
@@ -105,7 +108,7 @@ def _fitted_capacitors_to_return(
         endpoints = _native_two_pin_nets(observed, reference, nets_by_pin)
         if endpoints is None:
             continue
-        return_nets = {net for net in endpoints if _is_return_net(observed, net)}
+        return_nets = {net for net in endpoints if _is_return_net(observed, net, open_pins)}
         if len(return_nets) != 1:
             continue
         supply_net = next(iter(set(endpoints) - return_nets))
@@ -254,26 +257,33 @@ def power_inputs_without_supported_source_paths(
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
     nets_by_pin: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+            if pin.casefold() not in open_pins:
+                nets_by_pin.setdefault(pin.casefold(), set()).add(net)
 
     source_nets: set[str] = set()
     for net, pins in observed.nets.items():
-        if _is_return_net(observed, net):
+        if _is_return_net(observed, net, open_pins):
             continue
         if power_function_key(net) is not None or any(
             observed.pin_electrical_types.get(pin, "").casefold() == "power_out"
+            and pin.casefold() not in open_pins
             and pin.rsplit(".", 1)[0].casefold() not in dnp
             for pin in pins
         ):
             source_nets.add(net)
-    capacitors_by_supply_net = _fitted_capacitors_to_return(observed, nets_by_pin)
+    capacitors_by_supply_net = _fitted_capacitors_to_return(observed, nets_by_pin, open_pins)
     adjacent = _supported_path_edges(observed, nets_by_pin)
     covered = {pin.casefold() for pin in covered_input_pins}
     pins_by_net: dict[str, set[str]] = {}
     for pin, electrical_type in observed.pin_electrical_types.items():
-        if electrical_type.casefold() != "power_in" or pin.casefold() in covered:
+        if (
+            electrical_type.casefold() != "power_in"
+            or pin.casefold() in covered
+            or pin.casefold() in open_pins
+        ):
             continue
         reference = pin.rsplit(".", 1)[0]
         if reference.casefold() in dnp or reference.casefold() in connector_references:
@@ -282,7 +292,7 @@ def power_inputs_without_supported_source_paths(
         if len(assigned_nets) != 1:
             continue
         net = next(iter(assigned_nets))
-        if _is_return_net(observed, net):
+        if _is_return_net(observed, net, open_pins):
             continue
         if net not in capacitors_by_supply_net and net.casefold() != "vref":
             continue

@@ -20,6 +20,30 @@ from tests.design_lint_fixtures.power_input_paths import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint]
 
 
+@pytest.mark.parametrize("pin", ("FB1.1", "FB1.2", "U1.1"))
+def test_open_path_or_source_pin_cannot_establish_supply(pin: str) -> None:
+    source = source_path_netlist()
+    source = source.model_copy(
+        update={
+            "nets": {
+                "LOCAL_SOURCE" if net == "VIN" else net: pins for net, pins in source.nets.items()
+            }
+        }
+    )
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    gaps = power_inputs_without_supported_source_paths(contradictory)
+    assert [(gap.net, gap.input_pins) for gap in gaps] == [("VLOAD", ("U2.1",))]
+    assert not power_inputs_without_supported_source_paths(source)
+
+
+@pytest.mark.parametrize("pin", ("C1.1", "C1.2", "U2.1"))
+def test_open_decoupling_or_load_pin_cannot_establish_candidate(pin: str) -> None:
+    source = source_path_netlist(wrong_rail=True)
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    assert not power_inputs_without_supported_source_paths(contradictory)
+    assert power_inputs_without_supported_source_paths(source)
+
+
 def test_wrong_rail_with_fitted_decoupling_is_reviewed_without_authored_map() -> None:
     report = lint_report(source_path_netlist(wrong_rail=True))
     findings = [item for item in report.findings if item.rule_id == RULE_ID]

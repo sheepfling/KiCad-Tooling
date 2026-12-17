@@ -31336,3 +31336,10 @@ Power-role, negative-rail and return-label output reviews exclude pins
 explicitly reported open. Peer functions on open pins cannot establish a
 conflicting role. Retained evidence rechecks connectivity. Policy controls
 preserve independent singleton findings.
+
+## LINT-836 — Require connected power-path evidence
+
+The bounded power-source path review excludes explicitly open input, output,
+passive-path and decoupling terminals. An independently named supply rail
+remains a heuristic anchor even without a connected output pin. Synthetic
+controls distinguish a broken path from a missing review trigger.
