@@ -108,7 +108,7 @@ def assert_mocked_component_power_pin_lane(
     control_case = next(case for case in cases if case != fault_case)
     control = results[f"{stage_prefix}/{control_case}"]
     assert control["lint_status"] == expected_control_status
-    assert control["findings"] == expected_control_findings
+    assert control["findings"] == expected_control_findings, control["findings"]
     assert_native_fixture_mounts(
         root, cast(str, results[f"{stage_prefix}/native-export"]["command_receipt"])
     )

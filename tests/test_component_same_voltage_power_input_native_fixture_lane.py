@@ -32,11 +32,26 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.p
 
 
 def _observed_cases() -> dict[str, NetlistContract]:
-    return {
+    cases = {
         SAME_VOLTAGE_POWER_INPUT_CASES[0]: same_voltage_power_input_netlist(),
         SAME_VOLTAGE_POWER_INPUT_CASES[1]: same_voltage_power_input_netlist(
             nets={"+3V3": ("U1.1", "U1.2")}
         ),
+    }
+    return {
+        case: observed.model_copy(
+            update={
+                "components": {
+                    "U1": observed.components["U1"].model_copy(
+                        update={
+                            "value": "Synthetic multi-supply IC",
+                            "footprint": "Synthetic:MultiSupplyIC",
+                        }
+                    )
+                }
+            }
+        )
+        for case, observed in cases.items()
     }
 
 
@@ -60,7 +75,7 @@ def test_same_voltage_power_input_lane_exports_only_its_fault_and_control(
             "U1 (Lint:MultiSupplyIC): distinct supply inputs on separate 3.3 V-labeled nets"
         ),
         expected_control_status="REVIEW",
-        expected_control_findings="power.ic_rail_without_fitted_capacitor",
+        expected_control_findings="component.power_inputs_without_source_peer,power.ic_rail_without_fitted_capacitor",
     )
 
 
