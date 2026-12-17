@@ -11,7 +11,7 @@ from .design_lint_usb_c_sbu_candidate_evidence import (
     UsbCSbuUnconnectedPinEvidence,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 RULE_ID: DesignLintRuleId = "bus.usb_c_sbu_unconnected_pin"
 
@@ -32,6 +32,7 @@ def unconnected_usb_c_sbu_pins(
         for reference, numbers in observed.component_pin_numbers.items()
     }
     assignments = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
     roles: dict[str, dict[str, list[tuple[str, str]]]] = {}
     for pin, function in observed.pin_functions.items():
         reference, separator, number = pin.rpartition(".")
@@ -56,6 +57,10 @@ def unconnected_usb_c_sbu_pins(
         (sbu1_pin, sbu1_function), (sbu2_pin, sbu2_function) = sbu1[0], sbu2[0]
         sbu1_nets = assignments.get(sbu1_pin.casefold(), set())
         sbu2_nets = assignments.get(sbu2_pin.casefold(), set())
+        if (sbu1_nets and sbu1_pin.casefold() in open_pins) or (
+            sbu2_nets and sbu2_pin.casefold() in open_pins
+        ):
+            continue
         if not sbu1_nets and len(sbu2_nets) == 1:
             found.append(
                 UnconnectedUsbCSbuPin(

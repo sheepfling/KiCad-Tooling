@@ -31303,3 +31303,9 @@ report while other lanes remain independently reviewable.
 An explicitly open port role cannot establish a capacitance gap. An open
 capacitor terminal cannot satisfy the fitted VBUS-to-return path.
 Synthetic controls exercise each port role and both capacitor terminals.
+
+## LINT-831 — Validate asymmetric SBU peer evidence
+
+An explicitly open SBU role remains eligible for the unassigned-pin review
+when it has no net. A paired role reported both assigned and open cannot
+establish the connected peer. Retained evidence rejects that contradiction.

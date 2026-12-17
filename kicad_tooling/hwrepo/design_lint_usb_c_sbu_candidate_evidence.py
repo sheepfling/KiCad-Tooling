@@ -118,6 +118,8 @@ class UsbCSbuUnconnectedPinEvidence:
         assignments = netlist_pin_net_index(self.observed)
         if assignments.get(finding.pin.casefold(), frozenset()):
             raise ValueError("USB-C SBU open pin must have no current net assignment")
+        if finding.paired_pin.casefold() in native_open_pins(self.observed):
+            raise ValueError("USB-C SBU paired pin cannot be explicitly unconnected")
         if assignments.get(finding.paired_pin.casefold(), frozenset()) != {finding.paired_net}:
             raise ValueError("USB-C SBU paired net must match its current assignment")
 

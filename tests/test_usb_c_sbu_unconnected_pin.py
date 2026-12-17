@@ -10,6 +10,7 @@ from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.models import ComponentContract, DesignLintRuleOverride, NetlistContract
 from kicad_tooling.hwrepo.usb_c_sbu_same_net import usb_c_sbu_same_net_candidates
+from kicad_tooling.hwrepo.usb_c_sbu_unconnected_pin import unconnected_usb_c_sbu_pins
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.usb_c_sbu_named_rail import usb_c_sbu_named_rail_netlist
 from tests.design_lint_fixtures.usb_c_sbu_same_net import usb_c_sbu_same_net_netlist
@@ -29,6 +30,14 @@ def _report(source: NetlistContract, policy: DesignLintPolicy | None = None) -> 
         coach(source),
         DesignLintPolicy() if policy is None else policy,
     )
+
+
+def test_explicit_open_is_valid_only_for_the_unassigned_role() -> None:
+    observed = usb_c_sbu_named_rail_netlist(sbu1_net=None, sbu2_net="SBU2_BUS")
+    open_role = observed.model_copy(update={"unconnected_nets": {"open": ("U1.1",)}})
+    contradictory_peer = observed.model_copy(update={"unconnected_nets": {"open": ("U1.2",)}})
+    assert unconnected_usb_c_sbu_pins(open_role) == unconnected_usb_c_sbu_pins(observed)
+    assert unconnected_usb_c_sbu_pins(contradictory_peer) == ()
 
 
 @pytest.mark.parametrize(
