@@ -11,6 +11,7 @@ from .component_transformer_winding_map_models import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +90,7 @@ def evaluate_transformer_winding_map_entry(
         )
 
     assigned_nets: dict[str, tuple[str, ...]] = {}
+    pin_nets = connected_pin_net_index(observed)
     for expected in expected_pins.values():
         pin_ref = f"{requirement.reference}.{expected.number}"
         actual_function = lookup_unique_casefold(observed.pin_functions, pin_ref)
@@ -105,11 +107,7 @@ def evaluate_transformer_winding_map_entry(
             )
         assigned_nets[expected.number.casefold()] = tuple(
             sorted(
-                (
-                    net
-                    for net, pins in observed.nets.items()
-                    if any(pin.casefold() == pin_ref.casefold() for pin in pins)
-                ),
+                pin_nets.get(pin_ref.casefold(), ()),
                 key=lambda item: (item.casefold(), item),
             )
         )

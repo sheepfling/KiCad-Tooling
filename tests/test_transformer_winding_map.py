@@ -37,6 +37,19 @@ MAP_MISMATCH_RULE = "component.transformer_winding_map_mismatch"
 SHARED_NET_RULE = "component.mapped_transformer_winding_groups_share_net"
 
 
+@pytest.mark.design_lint_rule(rule_id=MAP_MISMATCH_RULE)
+@pytest.mark.parametrize("pin", ("T1.1", "T1.2", "T1.3", "T1.4"))
+def test_open_winding_pin_invalidates_map_instead_of_proving_overlap(pin: str) -> None:
+    source = custom_transformer_netlist()
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+    report = _report(contradictory, transformer_winding_map())
+    assert MAP_MISMATCH_RULE in {item.rule_id for item in report.findings}
+    assert SHARED_NET_RULE not in {item.rule_id for item in report.findings}
+    assert SHARED_NET_RULE in {
+        item.rule_id for item in _report(source, transformer_winding_map()).findings
+    }
+
+
 def _report(
     observed: NetlistContract,
     winding_map: TransformerWindingMap | None = None,

@@ -31431,3 +31431,9 @@ controls cover both terminals of the coil and diode.
 Open-pin reviews give native open reports precedence over contradictory net
 assignments. Connector return coverage excludes these pins from connected
 signal and return counts. Synthetic controls cover named inputs and shields.
+
+## LINT-852 — Validate mapped transformer winding terminals
+
+Explicitly open winding pins invalidate the authored map before cross-side
+overlap evaluation. Synthetic controls cover each terminal and retain the
+connected overlap finding.
