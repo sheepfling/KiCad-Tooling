@@ -32136,3 +32136,8 @@ require review. Zero-ohm links remain unresolved.
 Power-path contracts can bind a terminal voltage basis and individual
 resistor allowances. Unproven power bounds require review and the contract
 digest includes the reviewed settings.
+
+### LINT-936 — Verify component power-screen integration
+
+Synthetic fuse and capacitor screens both retain the conservative DC
+power review outcome when the allowance cannot establish adequacy.

@@ -150,3 +150,48 @@ def test_power_path_voltage_bound_is_bound_to_contract() -> None:
         "power bounds" in issue
         for issue in low_resistance_bypass_issues(mapping.paths[0], observed)
     )
+
+
+@pytest.mark.parametrize("surface", ("fuse", "capacitor"))
+def test_power_bound_reaches_each_component_screen(surface: str) -> None:
+    from kicad_tooling.hwrepo.capacitor_resistive_bypass import capacitor_resistive_bypass_check
+    from kicad_tooling.hwrepo.capacitor_resistive_bypass_models import CapacitorResistiveBypass
+    from kicad_tooling.hwrepo.fuse_bypass import parallel_fuse_chain_check
+    from kicad_tooling.hwrepo.fuse_bypass_models import FuseBypassScreen
+
+    observed = branch_netlist()
+    limits = tuple(
+        ResistorTolerance(
+            reference=ref,
+            fraction=0,
+            basis="Synthetic",
+            allowable_power_w=1,
+            power_basis="Synthetic derated",
+        )
+        for ref in observed.components
+    )
+    options = {
+        "maximum_parts": 2,
+        "maximum_resistance_ohm": 0.5,
+        "basis": "Synthetic",
+        "include_parallel_chains": True,
+        "resistor_tolerances": limits,
+        "maximum_terminal_voltage_v": 1,
+        "terminal_voltage_basis": "Synthetic",
+    }
+    if surface == "fuse":
+        check = parallel_fuse_chain_check(
+            observed, ("A", "B"), FuseBypassScreen(**options), frozenset(), "fuse"
+        )
+    else:
+        check = capacitor_resistive_bypass_check(
+            observed,
+            "cap",
+            "bypass",
+            ("A", "B"),
+            CapacitorResistiveBypass(**options),
+            frozenset(),
+            True,
+        )
+    assert check.status == "NOT_RUN"
+    assert "power bounds" in check.detail
