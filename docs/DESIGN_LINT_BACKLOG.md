@@ -32108,3 +32108,8 @@ electrical reports and exit status on both interfaces.
 
 Retained release evidence rejects a falsified pass for an individually
 reviewed parallel fuse bypass.
+
+### LINT-931 — Bind resistor tolerance identity
+
+Individual tolerance records may bind a part ID and footprint together.
+A mismatched native identity requires review before the bound is used.

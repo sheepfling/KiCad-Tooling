@@ -17,7 +17,8 @@ def mapped_minimum_resistance(
     tolerances: tuple[ResistorTolerance, ...],
 ) -> Fraction | None:
     """Return None when any participating edge lacks reviewed tolerance evidence."""
-    limits = {item.reference.casefold(): Fraction(str(item.fraction)) for item in tolerances}
+    reviewed = {item.reference.casefold(): item for item in tolerances}
+    limits = {ref: Fraction(str(item.fraction)) for ref, item in reviewed.items()}
     components = casefolded_unique_index(observed.components)
     assignments = netlist_pin_net_assignments(observed)
     participating = {ref.casefold() for branch in branches for ref in branch}
@@ -29,6 +30,13 @@ def mapped_minimum_resistance(
         value = resistance_decimal_ohms(component.value) if component is not None else None
         first, second = (assignments.get(f"{ref}.{pin}", ()) for pin in (1, 2))
         if ref not in limits or value is None or len(first) != 1 or len(second) != 1:
+            return None
+        identity = reviewed[ref]
+        if identity.expected_part_id is not None and (
+            component is None
+            or component.part_id != identity.expected_part_id
+            or component.footprint != identity.expected_footprint
+        ):
             return None
         edges.append((first[0], second[0], Fraction(value) * (1 - limits[ref])))
     return resistor_network_equivalent(tuple(edges), nets)

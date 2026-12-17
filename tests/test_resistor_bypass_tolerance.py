@@ -191,3 +191,52 @@ def test_stale_tolerance_reference_cannot_pass() -> None:
         parallel_chain_result(result, 0, observed=observed, nets=("A", "B"), tolerances=limits)[0]
         == "NOT_RUN"
     )
+
+
+def test_tolerance_can_bind_reviewed_part_identity() -> None:
+    from kicad_tooling.hwrepo.resistor_parallel_chains import (
+        parallel_chain_result,
+        parallel_resistor_chains,
+    )
+    from kicad_tooling.hwrepo.resistor_tolerance_models import ResistorTolerance
+
+    observed = branch_netlist()
+    observed = observed.model_copy(
+        update={
+            "components": {
+                ref: component.model_copy(update={"part_id": f"PART-{ref}"})
+                for ref, component in observed.components.items()
+            }
+        }
+    )
+    result = parallel_resistor_chains(observed, ("A", "B"), 2, frozenset())
+    limits = tuple(
+        ResistorTolerance(
+            reference=ref,
+            fraction=0.1,
+            basis="Synthetic",
+            expected_part_id=f"PART-{ref}",
+            expected_footprint="Synthetic:R",
+        )
+        for ref in observed.components
+    )
+    assert (
+        parallel_chain_result(result, 1, observed=observed, nets=("A", "B"), tolerances=limits)[0]
+        == "FAIL"
+    )
+    changed = observed.model_copy(
+        update={
+            "components": {
+                **observed.components,
+                "R1": observed.components["R1"].model_copy(update={"part_id": "OTHER"}),
+            }
+        }
+    )
+    assert (
+        parallel_chain_result(result, 1, observed=changed, nets=("A", "B"), tolerances=limits)[0]
+        == "NOT_RUN"
+    )
+    with pytest.raises(ValidationError, match="both part ID and footprint"):
+        ResistorTolerance(
+            reference="R1", fraction=0.1, basis="Synthetic", expected_part_id="PART-R1"
+        )
