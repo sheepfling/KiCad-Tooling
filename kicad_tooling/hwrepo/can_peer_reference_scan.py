@@ -8,6 +8,7 @@ from typing import Literal
 
 from .bus_signal_roles import can_function_role
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .peer_reference_assignments import (
     PeerReferencePinAssignment,
     peer_reference_assignments,
@@ -69,9 +70,11 @@ def scan_can_peer_references(observed: NetlistContract) -> CanPeerReferenceScan:
     references should be common, or resolve isolated/translated segments.
     """
     pin_nets: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+            if pin.casefold() not in open_pins:
+                pin_nets.setdefault(pin.casefold(), set()).add(net)
     pin_functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
     pin_numbers = {
         reference.casefold(): tuple(numbers)

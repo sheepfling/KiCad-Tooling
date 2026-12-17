@@ -8,6 +8,7 @@ from typing import Literal
 
 from .digital_peer_voltage_analysis import INPUT_TYPES, OUTPUT_TYPES, canonical_spi_function
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .peer_reference_assignments import (
     PeerReferencePinAssignment as SpiReferencePinAssignment,
 )
@@ -72,9 +73,11 @@ def scan_spi_peer_references(observed: NetlistContract) -> SpiPeerReferenceScan:
     isolated, off-board, or PCB-copper paths.
     """
     pin_nets: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+            if pin.casefold() not in open_pins:
+                pin_nets.setdefault(pin.casefold(), set()).add(net)
 
     functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
     electrical_types = {

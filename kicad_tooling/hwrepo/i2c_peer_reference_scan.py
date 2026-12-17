@@ -8,6 +8,7 @@ from typing import Literal
 
 from .i2c_addressing import i2c_signal_role
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .peer_reference_assignments import (
     PeerReferencePinAssignment as I2cReferencePinAssignment,
 )
@@ -88,9 +89,11 @@ def scan_i2c_peer_references(
     scan does not infer compatibility from rail names or trace a translator.
     """
     pin_nets: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+            if pin.casefold() not in open_pins:
+                pin_nets.setdefault(pin.casefold(), set()).add(net)
 
     pin_functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
     pin_numbers = {

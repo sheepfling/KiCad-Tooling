@@ -27,6 +27,14 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.e
 RULE_ID = "bus.can_peer_reference_review"
 
 
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2", "U1.3"))
+def test_open_pin_cannot_establish_complete_can_peer_review(pin: str) -> None:
+    source = can_peer_reference_netlist()
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert scan_can_peer_references(source).reviews
+    assert not scan_can_peer_references(contradictory).reviews
+
+
 def _rule_findings(report: DesignLintReport) -> tuple[DesignLintFinding, ...]:
     return tuple(item for item in report.findings if item.rule_id == RULE_ID)
 

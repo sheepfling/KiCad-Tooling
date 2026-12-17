@@ -13,6 +13,7 @@ from kicad_tooling.hwrepo.serial_peer_models import (
 from .component_references import is_integrated_circuit_reference
 from .connector_identity import connector_candidate_references
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .return_nets import is_return_like_net_name
 
 SerialPeerRosterState = Literal["not_configured", "pending", "not_applicable", "required"]
@@ -93,9 +94,11 @@ def directly_linked_serial_peers(
 ) -> tuple[SerialNativePeerLink, ...]:
     """Find assigned UART TX-to-RX links between fitted ICs and connector candidates."""
     pin_nets: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+            if pin.casefold() not in open_pins:
+                pin_nets.setdefault(pin.casefold(), set()).add(net)
 
     references = {reference.casefold(): reference for reference in observed.components}
     dnp_references = {reference.casefold() for reference in observed.dnp_components}

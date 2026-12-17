@@ -31322,3 +31322,10 @@ Shared peer-reference return resolution excludes explicitly open pins.
 USB endpoint indexing and Ethernet management endpoint discovery also
 exclude contradictory assignments. Synthetic controls cover signal and
 return pins while preserving unrelated endpoint evidence.
+
+## LINT-834 — Exclude open peer signal assignments
+
+CAN, I2C, I3C, SPI, serial and mapped RS-485 peer scans exclude native
+pins reported open alongside assignments. Synthetic controls cover signal
+and return roles. A serial header control also records its existing
+power-input singleton finding explicitly.

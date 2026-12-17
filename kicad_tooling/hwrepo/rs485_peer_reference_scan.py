@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .rs485_models import (
     Rs485EndpointPinRequirement,
     Rs485EndpointRequirement,
@@ -147,9 +148,11 @@ def scan_rs485_peer_references(
 
 def _pin_nets(observed: NetlistContract) -> dict[str, set[str]]:
     pin_nets: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+            if pin.casefold() not in open_pins:
+                pin_nets.setdefault(pin.casefold(), set()).add(net)
     return pin_nets
 
 

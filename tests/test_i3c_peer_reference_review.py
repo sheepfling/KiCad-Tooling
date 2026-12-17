@@ -16,6 +16,15 @@ from tests.i3c_peer_reference_support import i3c_peer_netlist
 from tests.reference_pin_role_support import with_unspecified_reference_pins
 
 RULE_ID = "bus.i3c_peer_reference_review"
+
+
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2", "U1.3"))
+def test_contradictory_open_pin_cannot_establish_peer_review(pin: str) -> None:
+    source = i3c_peer_netlist()
+    assert _rule_candidates(source)
+    assert not _rule_candidates(source.model_copy(update={"unconnected_nets": {"open": (pin,)}}))
+
+
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.interface_lint,

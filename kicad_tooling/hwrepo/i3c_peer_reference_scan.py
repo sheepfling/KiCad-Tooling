@@ -8,6 +8,7 @@ from typing import Literal
 
 from .bus_signal_roles import i3c_signal_identity
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .peer_reference_assignments import (
     PeerReferencePinAssignment as I3cReferencePinAssignment,
 )
@@ -85,9 +86,11 @@ def scan_i3c_peer_references(observed: NetlistContract) -> I3cPeerReferenceScan:
     requires separate reference domains to be joined.
     """
     pin_nets: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+            if pin.casefold() not in open_pins:
+                pin_nets.setdefault(pin.casefold(), set()).add(net)
 
     functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
     inventories = {

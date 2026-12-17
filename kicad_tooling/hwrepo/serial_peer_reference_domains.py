@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .peer_reference_assignments import peer_reference_assignments
 from .serial_participants import serial_function_role_and_channel
 from .serial_peer_reference_types import (
@@ -53,9 +54,11 @@ def pin_index(
     observed: NetlistContract,
 ) -> SerialPeerPinIndex:
     pin_nets: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+            if pin.casefold() not in open_pins:
+                pin_nets.setdefault(pin.casefold(), set()).add(net)
     references = {reference.casefold(): reference for reference in observed.components}
     symbols = {
         reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()

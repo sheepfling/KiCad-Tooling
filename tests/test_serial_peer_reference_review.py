@@ -28,6 +28,17 @@ from tests.serial_peer_reference_support import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
 
 
+@pytest.mark.parametrize("pin", ("U1.1", "U1.9"))
+def test_open_serial_endpoint_cannot_establish_reference_review(pin: str) -> None:
+    source = serial_reference_netlist()
+    assert unmapped_serial_peer_reference_reviews(source)
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    reviews = unmapped_serial_peer_reference_reviews(contradictory)
+    assert all(
+        pin not in (link.output_pin, link.input_pin) for review in reviews for link in review.links
+    )
+
+
 class SerialPeerReferenceReviewTests:
     def test_explicit_unspecified_vss_reference_domain_remains_reviewable(self) -> None:
         split = with_unspecified_reference_pins(serial_reference_netlist(), ("U1.9", "U2.9"))
@@ -116,10 +127,17 @@ class SerialPeerReferenceReviewTests:
         )
         other_findings = tuple(item for item in baseline.findings if item.rule_id != RULE_ID)
         assert ({item.rule_id for item in other_findings}) == (
-            {"bus.serial_unmapped_peer", "power.ic_rail_without_fitted_capacitor"}
+            {
+                "bus.serial_unmapped_peer",
+                "power.ic_rail_without_fitted_capacitor",
+                "component.power_input_without_physical_peer",
+            }
         )
-        assert not (
-            any(net in str(item.evidence) for item in other_findings for net in ("GND_A", "GND_B"))
+        assert not any(
+            net in str(item.evidence)
+            for item in other_findings
+            if item.rule_id != "component.power_input_without_physical_peer"
+            for net in ("GND_A", "GND_B")
         )
 
         common = serial_connector_reference_netlist(

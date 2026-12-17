@@ -33,6 +33,16 @@ RULE_ID = "bus.rs485_peer_reference_review"
 NATIVE_FIXTURES = Path(__file__).parent / "fixtures/design_lint/rs485-peer-reference-native"
 
 
+@pytest.mark.parametrize("pin", ("U1.1", "U1.5"))
+def test_open_rs485_endpoint_cannot_establish_complete_pair(pin: str) -> None:
+    _, context, source = rs485_peer_reference_fixture(
+        reference_nets={"U1": "GND_A", "U2": "GND_B"}, references=("U1", "U2")
+    )
+    assert scan_rs485_peer_references(context, source).reviews
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert not scan_rs485_peer_references(context, contradictory).reviews
+
+
 def _findings(report: DesignLintReport) -> tuple[DesignLintFinding, ...]:
     return tuple(item for item in report.findings if item.rule_id == RULE_ID)
 
