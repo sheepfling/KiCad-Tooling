@@ -11,6 +11,11 @@ from .resistor_chain_coverage import incomplete_resistor_bridges
 from .resistor_chain_paths import resistor_chain_paths
 from .resistor_network_equivalent import resistor_network_equivalent
 from .resistor_paths import resistance_decimal_ohms
+from .resistor_search_limits import (
+    MAX_RESISTOR_SEARCH_STEPS,
+    ResistorSearchBudget,
+    ResistorSearchLimitExceeded,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +25,7 @@ class ParallelChains:
     unresolved: tuple[str, ...]
     shared_junctions: tuple[str, ...]
     network_unresolved: bool = False
+    search_limit_reached: bool = False
 
 
 def parallel_resistor_chains(
@@ -34,8 +40,18 @@ def parallel_resistor_chains(
     incomplete branches remain unresolved even when known edges can be solved.
     """
     assignments = netlist_pin_net_assignments(observed)
-    paths = resistor_chain_paths(observed, nets, maximum_parts, None, excluded_references=excluded)
-    unresolved = set(incomplete_resistor_bridges(observed, nets, maximum_parts, None, excluded))
+    budget = ResistorSearchBudget(MAX_RESISTOR_SEARCH_STEPS)
+    try:
+        paths = resistor_chain_paths(
+            observed, nets, maximum_parts, None, excluded_references=excluded, budget=budget
+        )
+        unresolved = set(
+            incomplete_resistor_bridges(
+                observed, nets, maximum_parts, None, excluded, budget=budget
+            )
+        )
+    except ResistorSearchLimitExceeded:
+        return ParallelChains(None, (), (), (), search_limit_reached=True)
     branches: list[tuple[str, ...]] = []
     resistances: list[Fraction] = []
     used_refs: set[str] = set()
@@ -101,6 +117,8 @@ def parallel_chain_result(
     result: ParallelChains, threshold: float
 ) -> tuple[Literal["PASS", "FAIL", "NOT_RUN"], str]:
     """Describe a bounded screen without claiming a shared network equivalent."""
+    if result.search_limit_reached:
+        return "NOT_RUN", "Bounded resistor graph search exceeded its work budget"
     if result.network_unresolved:
         return (
             "NOT_RUN",

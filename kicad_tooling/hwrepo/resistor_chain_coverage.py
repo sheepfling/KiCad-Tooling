@@ -11,6 +11,7 @@ from .netlist_pin_assignments import (
     netlist_pin_net_index,
 )
 from .resistor_paths import RESISTOR_REFERENCE_PATTERN, resistance_decimal_ohms
+from .resistor_search_limits import ResistorSearchBudget
 
 
 def incomplete_resistor_bridges(
@@ -19,6 +20,8 @@ def incomplete_resistor_bridges(
     max_parts: int,
     max_ohms: float | None,
     excluded_references: frozenset[str],
+    *,
+    budget: ResistorSearchBudget | None = None,
 ) -> tuple[str, ...]:
     """Identify incomplete resistors on a possible bounded route between the nets.
 
@@ -81,6 +84,8 @@ def incomplete_resistor_bridges(
         if len(used) >= max_parts:
             return
         for ref, first, second, resistance, complete in edges:
+            if budget is not None:
+                budget.consume()
             if ref in used:
                 continue
             for start, end in ((first, second), (second, first)):

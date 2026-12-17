@@ -32076,3 +32076,8 @@ exact nodal equivalent at both passing and failing thresholds.
 
 Synthetic fault and control schematics are exported in both pinned Docker
 images. The exact equivalent is checked against the native netlist.
+
+### LINT-925 — Bound resistor graph search work
+
+Parallel screens share a deterministic traversal budget. Exhaustion returns
+NOT_RUN and requires review, preventing an incomplete search from passing.

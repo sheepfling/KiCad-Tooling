@@ -12,6 +12,7 @@ from .netlist_pin_assignments import (
     netlist_pin_net_index,
 )
 from .resistor_paths import resistance_decimal_ohms
+from .resistor_search_limits import ResistorSearchBudget
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +28,7 @@ def resistor_chain_paths(
     max_ohms: float | None,
     *,
     excluded_references: frozenset[str] = frozenset(),
+    budget: ResistorSearchBudget | None = None,
 ) -> tuple[ResistorChainPath, ...]:
     """Return bounded paths using exact decimal values and explicit unknowns."""
     assignments = netlist_pin_net_assignments(observed)
@@ -71,6 +73,8 @@ def resistor_chain_paths(
         for neighbor, reference, resistance in sorted(
             edges.get(net, ()), key=lambda edge: (edge[0], edge[1])
         ):
+            if budget is not None:
+                budget.consume()
             subtotal = total + (resistance or Fraction(0))
             if neighbor in seen or (ceiling is not None and subtotal > ceiling):
                 continue

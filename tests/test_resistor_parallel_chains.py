@@ -180,3 +180,12 @@ def test_unbalanced_bridge_uses_network_equivalent() -> None:
     assert result.resistance == Fraction(13, 11)
     assert parallel_chain_result(result, 1)[0] == "PASS"
     assert parallel_chain_result(result, 1.2)[0] == "FAIL"
+
+
+def test_search_budget_exhaustion_cannot_pass(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "kicad_tooling.hwrepo.resistor_parallel_chains.MAX_RESISTOR_SEARCH_STEPS", 1
+    )
+    result = parallel_resistor_chains(branch_netlist(), ("A", "B"), 2, frozenset())
+    assert result.search_limit_reached
+    assert parallel_chain_result(result, 0)[0] == "NOT_RUN"
