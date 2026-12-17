@@ -6833,9 +6833,9 @@ An optional `position_tolerance_um` allows an inclusive Euclidean distance
 from that center. Without a tolerance the center must match exactly.
 Named variants use the same physical board placement. The map rejects
 disjoint position or orientation tolerances and conflicting side or footprint
-requirements for the same reference across assemblies. Angle ranges are
-checked jointly. Position ranges are checked pairwise and do not establish a
-common position for three or more regions.
+requirements for the same reference across assemblies. Angle and position
+ranges are checked jointly. Position feasibility is continuous and does not
+prove that an integer-nanometer placement exists.
 An entry may include `expected_orientation_microdegrees` in the native KiCad
 placement frame from 0 through less than 360 million. An optional
 `orientation_tolerance_microdegrees` permits an inclusive shortest angular

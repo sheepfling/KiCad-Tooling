@@ -8,7 +8,10 @@ from .pcb_placement_angle import (
     placement_angle_distance_microdegrees,
     placement_angle_ranges_overlap,
 )
-from .pcb_placement_position import placement_distance_squared_nm2
+from .pcb_placement_position import (
+    placement_distance_squared_nm2,
+    placement_position_ranges_overlap,
+)
 
 if TYPE_CHECKING:
     from .pcb_required_fitted_reference_models import PcbRequiredFittedReference
@@ -29,6 +32,13 @@ def require_consistent_physical_placements(
             for entry in prior
             if entry.expected_orientation_microdegrees is not None
         )
+        positions = tuple(
+            (entry.expected_position_nm, (entry.position_tolerance_um or 0) * 1000)
+            for entry in prior
+            if entry.expected_position_nm is not None
+        )
+        if not placement_position_ranges_overlap(positions):
+            raise ValueError(f"Conflicting physical position requirements for {item.reference}")
         if not placement_angle_ranges_overlap(angles):
             raise ValueError(f"Conflicting physical orientation requirements for {item.reference}")
 
