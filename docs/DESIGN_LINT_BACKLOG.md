@@ -31931,3 +31931,9 @@ receipt contract.
 Charge and discharge timing now use an explicit decimal context for rounding,
 exponent limits and traps. A synthetic regression verifies identical results
 when the caller enables inexact traps and changes rounding.
+
+### LINT-900 — Reject unexplained DRC violation exits
+
+A native DRC violation exit without any reported findings cannot establish
+source-bound coverage. The synthetic receipt test distinguishes this contradiction
+from a failed run with matching findings.

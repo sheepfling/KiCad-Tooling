@@ -169,16 +169,18 @@ def source_bound_drc_evidence(
         rows = payload.get(category)
         if not isinstance(rows, list):
             raise ValueError(f"Native DRC report does not include the {category} inventory")  # noqa: TRY004
-        for row in rows:
+        for finding_row in rows:
             if (
-                not isinstance(row, dict)
-                or not isinstance(rule := row.get("type"), str)
+                not isinstance(finding_row, dict)
+                or not isinstance(rule := finding_row.get("type"), str)
                 or not rule.strip()
-                or not isinstance(severity := row.get("severity"), str)
+                or not isinstance(severity := finding_row.get("severity"), str)
                 or severity not in {"error", "warning", "exclusion"}
             ):
                 raise ValueError(f"Native DRC report has malformed {category} findings")
         finding_count += len(rows)
+    if drc_command.returncode == 5 and not finding_count:
+        raise ValueError("Native DRC violation exit code has no reported findings")
     if check.findings != finding_count:
         raise ValueError("Native DRC summary finding count differs from the report")
     expected_status = "FAIL" if finding_count or drc_command.returncode else "PASS"

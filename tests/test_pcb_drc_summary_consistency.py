@@ -89,3 +89,27 @@ def test_malformed_finding_cannot_establish_coverage(tmp_path: Path, row: object
     )
     with pytest.raises(ValueError, match="malformed violations findings"):
         source_bound_drc_evidence(tmp_path, config, hashes, native)
+
+
+def test_violation_exit_code_requires_a_reported_finding(tmp_path: Path) -> None:
+    config, hashes, native, *_ = source_bound_fixture(tmp_path)
+    command_path = native / "drc.command.json"
+    command = read_model(command_path, CommandEvidence)
+    write_model(command_path, command.model_copy(update={"returncode": 5}))
+    summary_path = native / "summary.json"
+    summary = read_model(summary_path, ValidationSummary)
+    check = summary.checks["drc"].model_copy(update={"status": "FAIL", "returncode": 5})
+    write_model(
+        summary_path,
+        summary.model_copy(
+            update={
+                "checks": {**summary.checks, "drc": check},
+                "artifacts_sha256": {
+                    **summary.artifacts_sha256,
+                    "drc.command.json": digest(command_path),
+                },
+            }
+        ),
+    )
+    with pytest.raises(ValueError, match="violation exit code has no reported findings"):
+        source_bound_drc_evidence(tmp_path, config, hashes, native)
