@@ -31766,3 +31766,10 @@ nominal resistance, which could understate the worst-case result. The
 serialized coverage model also rejects results without both tolerance bounds.
 Projects using these optional checks must supply the reviewed bounds before
 loading the contract. Synthetic controls cover both settings.
+
+### Loaded RC gain tolerance coverage
+
+The optional loaded DC gain window requires reviewed component tolerances.
+Without them, the previous calculation used nominal series resistance for
+both bounds. The capacitor tolerance is included in the existing paired
+component tolerance contract and does not affect the ideal DC gain.

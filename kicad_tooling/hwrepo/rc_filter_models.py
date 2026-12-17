@@ -99,6 +99,16 @@ class RcFilterCoverageEntry(StrictModel):
     basis: NonEmptyText
     issues: tuple[NonEmptyText, ...] = ()
 
+    @model_validator(mode="after")
+    def gain_requires_tolerances(self) -> RcFilterCoverageEntry:
+        if self.minimum_dc_gain is not None and (
+            self.resistor_tolerance_percent is None
+            or self.capacitor_tolerance_percent is None
+            or self.tolerance_basis is None
+        ):
+            raise ValueError("RC DC gain evidence requires component tolerance bounds")
+        return self
+
 
 class RcFilterCoverageReport(StrictModel):
     """Coverage of authored RC filter requirements against source-bound netlists."""
@@ -219,6 +229,10 @@ class RcFilterRequirement(StrictModel):
         )
         if any(gain_fields) and (not all(gain_fields) or self.terminations is None):
             raise ValueError("RC DC gain requires ordered bounds, basis and terminations")
+        if self.minimum_dc_gain is not None and (
+            self.resistor_tolerance_percent is None or self.capacitor_tolerance_percent is None
+        ):
+            raise ValueError("RC DC gain requires component tolerance bounds")
         if (
             self.minimum_dc_gain is not None
             and self.maximum_dc_gain is not None

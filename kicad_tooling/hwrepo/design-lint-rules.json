@@ -13794,6 +13794,7 @@
         "Optional authored R and C tolerances and resistive source/load bounds support a loaded cutoff interval and DC gain window. Optional reviewed input voltage and derated allowances bound resistor DC dissipation and capacitor DC voltage. An authored time-constant budget bounds ideal first-order settling time. Optional reviewed passband and stopband limits bound absolute gain at specified frequencies. The estimate does not model reactive terminations, transient behavior, ripple, anti-alias performance, PCB copper, or analog-front-end safety."
       ],
       "fault_fixtures": [
+        "tests.test_rc_filter_gain_tolerances.test_dc_gain_requires_tolerance_bounds",
         "tests.test_rc_passband.test_passband_is_source_bound",
         "tests.test_rc_stopband.test_stopband_is_source_bound",
         "tests.test_rc_settling.test_settling_budget_is_source_bound",
@@ -13812,6 +13813,7 @@
         "tests.test_rc_filters.test_wrong_assignment_dnp_missing_inventory_and_extra_parts_need_review"
       ],
       "valid_control_fixtures": [
+        "tests.test_rc_filter_gain_tolerances.test_dc_gain_requires_tolerance_bounds",
         "tests.test_rc_passband.test_passband_uses_opposite_extremes_to_stopband",
         "tests.test_rc_stopband.test_gain_squared_uses_worst_case_bounds",
         "tests.test_rc_settling.test_settling_uses_upper_resistance_and_capacitance",

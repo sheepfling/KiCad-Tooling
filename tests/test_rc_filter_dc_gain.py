@@ -29,6 +29,9 @@ def test_loaded_dc_gain_window(minimum: float, expected: str) -> None:
     )
     item = item.model_copy(
         update={
+            "resistor_tolerance_percent": 1,
+            "capacitor_tolerance_percent": 1,
+            "tolerance_basis": "Synthetic tolerances",
             "terminations": term,
             "minimum_dc_gain": minimum,
             "maximum_dc_gain": 1.0,
@@ -49,8 +52,8 @@ def test_loaded_dc_gain_window(minimum: float, expected: str) -> None:
     )
     (entry,) = result.rc_filter_coverage.entries
     assert entry.status == expected
-    assert entry.loaded_dc_gain_minimum == 0.5
-    assert entry.loaded_dc_gain_maximum == 0.5
+    assert entry.loaded_dc_gain_minimum == pytest.approx(1000 / 2010)
+    assert entry.loaded_dc_gain_maximum == pytest.approx(1000 / 1990)
     if expected == "OUT_OF_RANGE":
         finding = next(f for f in result.findings if f.rule_id == "filter.rc_corner_mismatch")
         assert finding.evidence["dc_gain_basis"] == ("Synthetic gain window",)
@@ -85,6 +88,9 @@ def test_gain_window_reaches_project_gates(tmp_path, gate: str) -> None:
     )
     item = item.model_copy(
         update={
+            "resistor_tolerance_percent": 1,
+            "capacitor_tolerance_percent": 1,
+            "tolerance_basis": "Synthetic tolerances",
             "terminations": term,
             "minimum_dc_gain": 0.6,
             "maximum_dc_gain": 1.0,
@@ -119,11 +125,14 @@ def test_loaded_gain_compares_exact_resistance(value: str, expected: str) -> Non
     (item,) = mapping.filters
     item = item.model_copy(
         update={
+            "resistor_tolerance_percent": 1,
+            "capacitor_tolerance_percent": 1,
+            "tolerance_basis": "Synthetic tolerances",
             "terminations": RcFilterTerminations(
                 source_minimum_ohms=0,
                 source_maximum_ohms=0,
-                load_minimum_ohms=1000,
-                load_maximum_ohms=1000,
+                load_minimum_ohms=1010,
+                load_maximum_ohms=1010,
                 basis="Synthetic load",
             ),
             "minimum_dc_gain": 0.5,
@@ -138,4 +147,4 @@ def test_loaded_gain_compares_exact_resistance(value: str, expected: str) -> Non
         "a" * 64,
     ).entries
     assert entry.status == expected
-    assert entry.loaded_dc_gain_minimum == entry.loaded_dc_gain_maximum == 0.5
+    assert entry.loaded_dc_gain_minimum == 0.5
