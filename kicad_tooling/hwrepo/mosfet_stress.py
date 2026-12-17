@@ -10,6 +10,7 @@ from .mosfet_stress_models import (
     MosfetVoltageInterval,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 
 def _maximum_absolute_difference(
@@ -51,12 +52,15 @@ def _terminal_checks(
     known_pins.update(pin.casefold() for pin in observed.pin_functions)
     known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
     functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
+    open_pins = native_open_pins(observed)
 
     checks: list[ElectricalCheck] = []
     all_ok = True
     for role, pin, function, net in terminals:
         key = pin.casefold()
         issues: list[str] = []
+        if key in open_pins:
+            issues.append("native pin is explicitly unconnected")
         if key not in known_pins:
             issues.append(f"{pin} is absent from the native symbol pin inventory")
         actual_function = functions.get(key)

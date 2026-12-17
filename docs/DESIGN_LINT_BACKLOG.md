@@ -30994,6 +30994,11 @@ unconnected. Suppress dependent sharing calculations until evidence matches.
 Preserve explicit unconnected-net records in the electrical parity fixture.
 Verify CLI and MCP both reject a conflicting mapped discharge resistor pin.
 
+## LINT-784 — Reject open MOSFET terminal evidence
+
+Reject explicit native open-pin conflicts for drain, gate and source roles.
+Suppress operating-state stress comparisons when terminal evidence differs.
+
 ## LINT-779 — Reject explicitly open mapped power pins
 
 Check native open-pin evidence alongside mapped power endpoints and series
