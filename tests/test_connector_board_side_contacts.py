@@ -115,3 +115,29 @@ def test_source_evidence_rejects_a_now_connected_contact() -> None:
     assert candidate.source_evidence.contact.component_pin == "J1.2"
     with pytest.raises(ValueError, match="must match the current source"):
         ConnectorBoardSideEvidence(connected, connected_coverage, candidate.source_evidence.contact)
+
+
+@pytest.mark.parametrize("fault", ["open", "multiple"])
+def test_uncertain_board_endpoint_cannot_establish_missing_or_present_endpoint(fault: str) -> None:
+    observed, coverage = _source(board=True)
+    update = (
+        {"unconnected_nets": {"open": ("U1.1",)}}
+        if fault == "open"
+        else {"nets": {**observed.nets, "OTHER": ("U1.1",)}}
+    )
+    uncertain = observed.model_copy(update=update)
+    contacts = {
+        item.evidence["contact"] for item in connector_board_side_candidates(uncertain, coverage)
+    }
+    assert ("J1.2",) not in contacts
+    assert ("J1.3",) in contacts
+
+
+def test_ambiguous_peer_cannot_create_a_missing_endpoint_prompt() -> None:
+    observed, coverage = _source(board=True, dnp=True)
+    uncertain = observed.model_copy(
+        update={"dnp_components": (), "unconnected_nets": {"open": ("U1.1",)}}
+    )
+    assert ("J1.2",) not in {
+        item.evidence["contact"] for item in connector_board_side_candidates(uncertain, coverage)
+    }

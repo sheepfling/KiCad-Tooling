@@ -31221,3 +31221,10 @@ contradiction check.
 A connector pin assigned to multiple distinct native nets makes coverage
 incomplete. Reusing an earlier coverage record also rejects the ambiguity.
 Repeated occurrences on the same net do not imply distinct assignments.
+
+## LINT-818 — Preserve uncertain board-side endpoint evidence
+
+A board-side peer reported both assigned and open, or assigned to multiple
+native nets, cannot establish a connector's missing board-side endpoint.
+Unrelated contacts remain independently reviewable. The check uses the
+shared native pin assignment guards.

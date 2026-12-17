@@ -11,7 +11,11 @@ from .connector_peer_pin_models import ConnectorPinRole
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import (
+    ambiguous_native_pins,
+    contradictory_native_pins,
+    netlist_pin_net_index,
+)
 
 RULE_ID: DesignLintRuleId = "connector.board_side_endpoint_missing"
 
@@ -26,7 +30,8 @@ def _unbacked_contacts(
         )
     }
     dnp = {ref.casefold() for ref in observed.dnp_components}
-    assignments = netlist_pin_net_assignments(observed)
+    assignments = netlist_pin_net_index(observed)
+    unreliable = ambiguous_native_pins(observed) | contradictory_native_pins(observed)
     symbols = {ref.casefold(): symbol for ref, symbol in observed.component_symbols.items()}
     inventories = {
         f"{ref}.{pin}".casefold()
@@ -47,6 +52,9 @@ def _unbacked_contacts(
             board_endpoint = False
             for pin in peers:
                 reference = pin.rpartition(".")[0].casefold()
+                if pin.casefold() in unreliable:
+                    uncertain = True
+                    continue
                 if reference in dnp or reference in connectors:
                     continue
                 symbol = symbols.get(reference)
