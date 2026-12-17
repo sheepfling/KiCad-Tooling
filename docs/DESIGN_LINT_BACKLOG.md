@@ -31135,3 +31135,9 @@ Extend the global suppression review to `no_connect_connected` on the two
 pinned versions. Native synthetic controls verify the default warning and
 its disappearance when ignored. Explicit Warning remains quiet because it
 matches the default. A no-connect pin may have a deliberate exception.
+
+## LINT-805 — Review ignored wire endpoint warnings
+
+Review explicitly ignored `unconnected_wire_endpoint` on the pinned versions.
+Native synthetic controls verify the default warning and its suppression.
+The separate unconnected-pin error can remain visible after suppression.

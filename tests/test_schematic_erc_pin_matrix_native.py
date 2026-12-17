@@ -124,8 +124,11 @@ def test_native_matrix_conflict_and_relaxation(tmp_path: Path, version: str, ima
     reason="requires pinned KiCad Docker images",
 )
 @pytest.mark.parametrize(("version", "image"), KICAD_10_NATIVE_TOOLCHAINS)
+@pytest.mark.parametrize("check", ["no_connect_connected", "unconnected_wire_endpoint"])
 @pytest.mark.design_lint_rule(rule_id="schematic.core_erc_check_ignored")
-def test_native_connected_no_connect_suppression(tmp_path: Path, version: str, image: str) -> None:
+def test_native_pin_and_wire_suppression(
+    tmp_path: Path, version: str, image: str, check: str
+) -> None:
     assert {
         name: hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest() for name in SOURCE_HASHES
     } == SOURCE_HASHES
@@ -134,15 +137,21 @@ def test_native_connected_no_connect_suppression(tmp_path: Path, version: str, i
     outputs.mkdir()
     schematic = (FIXTURES / "conflict.kicad_sch").read_text(encoding="utf-8")
     assert schematic.count("(pin output line") == 1
+    if check == "no_connect_connected":
+        schematic = schematic.replace("(pin output line", "(pin no_connect line")
+        expected = ["warning", "warning"]
+    else:
+        start = schematic.index('  (label "CAN1_RX"')
+        end = schematic.index("  (wire ", start)
+        schematic = schematic[:start] + schematic[end:]
+        expected = ["warning"]
     for case in ("default", "ignored"):
         directory = inputs / case
         directory.mkdir(parents=True)
-        (directory / "conflict.kicad_sch").write_text(
-            schematic.replace("(pin output line", "(pin no_connect line"), encoding="utf-8"
-        )
+        (directory / "conflict.kicad_sch").write_text(schematic, encoding="utf-8")
         settings = json.loads((FIXTURES / "default.kicad_pro").read_text(encoding="utf-8"))
         if case == "ignored":
-            settings["erc"].setdefault("rule_severities", {})["no_connect_connected"] = "ignore"
+            settings["erc"].setdefault("rule_severities", {})[check] = "ignore"
         (directory / "conflict.kicad_pro").write_text(json.dumps(settings), encoding="utf-8")
     user = ("--user", f"{os.getuid()}:{os.getgid()}") if os.name != "nt" else ()
     script = (
@@ -194,10 +203,8 @@ def test_native_connected_no_connect_suppression(tmp_path: Path, version: str, i
                 v["severity"]
                 for sheet in report["sheets"]
                 for v in sheet["violations"]
-                if v["type"] == "no_connect_connected"
+                if v["type"] == check
             )
             for report in reports
         ]
-        assert (
-            violations[0] == violations[1] == (["warning", "warning"] if case == "default" else [])
-        )
+        assert violations[0] == violations[1] == (expected if case == "default" else [])

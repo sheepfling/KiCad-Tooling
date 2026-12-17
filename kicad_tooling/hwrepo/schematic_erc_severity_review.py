@@ -14,7 +14,9 @@ from .source_state_models import SourceHashInventory
 
 CORE_ERC_CHECK_IDS = frozenset({"pin_not_connected", "pin_not_driven", "power_pin_not_driven"})
 EXTENDED_IGNORE_VERSIONS = frozenset({"10.0.0", "10.0.5"})
-EXTENDED_IGNORED_CHECKS = frozenset({"pin_to_pin", "no_connect_connected"})
+EXTENDED_IGNORED_CHECKS = frozenset(
+    {"pin_to_pin", "no_connect_connected", "unconnected_wire_endpoint"}
+)
 
 
 class _SettingsModel(BaseModel):
