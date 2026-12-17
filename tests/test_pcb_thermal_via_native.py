@@ -225,6 +225,23 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
                     mode="review",
                 )
                 assert peer_report.status == status
+                common_map = peer_map.model_copy(
+                    update={
+                        "requirements": (
+                            peer_map.requirements[0].model_copy(
+                                update={"require_common_plane_island": True}
+                            ),
+                        ),
+                    }
+                )
+                common_report = pcb_thermal_via_coverage(
+                    common_map,
+                    evidence=evidence,
+                    netlist_sha256=report.netlist_sha256,
+                    netlist=peer_netlist,
+                    mode="review",
+                )
+                assert common_report.status == status
             for layer, status in (("F.Cu", "COMPLETE"), ("B.Cu", "INCOMPLETE")):
                 plane_map = authored.model_copy(
                     update={
