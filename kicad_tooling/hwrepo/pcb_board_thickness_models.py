@@ -28,6 +28,12 @@ class PcbBoardThicknessMap(StrictModel):
     def ordered_range(self) -> "PcbBoardThicknessMap":
         if self.maximum_thickness_nm < self.minimum_thickness_nm:
             raise ValueError("Board thickness maximum must be at least the minimum")
+        tolerance = self.fabrication_tolerance
+        if tolerance is not None and (
+            tolerance.minus_nm + tolerance.plus_nm
+            > self.maximum_thickness_nm - self.minimum_thickness_nm
+        ):
+            raise ValueError("Fabrication tolerance exceeds the allowed board thickness range")
         return self
 
     def thickness_interval_nm(self, nominal_nm: int) -> tuple[int, int]:

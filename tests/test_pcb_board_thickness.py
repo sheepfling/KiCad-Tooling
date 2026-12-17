@@ -127,6 +127,18 @@ def test_negative_fabrication_tolerance_is_rejected() -> None:
         PcbBoardThicknessTolerance(minus_nm=-1, plus_nm=0, basis="Synthetic")
 
 
+def test_impossible_fabrication_interval_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="exceeds"):
+        PcbBoardThicknessMap(
+            basis="Synthetic",
+            minimum_thickness_nm=1_500_000,
+            maximum_thickness_nm=1_700_000,
+            fabrication_tolerance=PcbBoardThicknessTolerance(
+                minus_nm=100_001, plus_nm=100_000, basis="Synthetic"
+            ),
+        )
+
+
 @pytest.mark.parametrize("mode", ["review", "block", "off", "ignore"])
 def test_project_policy_controls_disposition(tmp_path: Path, mode: str) -> None:
     root, _, _, config, hashes = _case(tmp_path)
