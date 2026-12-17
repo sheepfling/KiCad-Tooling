@@ -21,7 +21,11 @@ from tests.electrical_parity_support import (
     contract_netlist_xml,
     parity_harness,  # noqa: F401
 )
-from tests.electrical_rs485_support import rs485_netlist, rs485_requirement
+from tests.electrical_rs485_support import (
+    rs485_netlist,
+    rs485_requirement,
+    with_extra_rs485_split,
+)
 from tests.electrical_simulation_support import ISLAND, PROJECT
 
 pytestmark = [
@@ -35,6 +39,7 @@ pytestmark = [
 
 async def _run_rs485_contract_matches_cli_and_mcp_for_pass_and_fault(
     parity: ElectricalParityHarness,
+    fault: str,
 ) -> None:
     parity.configured()
     requirement = rs485_requirement()
@@ -85,7 +90,12 @@ async def _run_rs485_contract_matches_cli_and_mcp_for_pass_and_fault(
     assert checks["rs485/fieldbus/pair/shared/termination/local-end"].status == "PASS"
     assert checks["rs485/fieldbus/pair/shared/bias"].status == "PASS"
 
-    faulty = contract_netlist_xml(rs485_netlist(requirement, fault="termination-dnp"))
+    fault_source = (
+        rs485_netlist(requirement, fault="termination-dnp")
+        if fault == "dnp"
+        else with_extra_rs485_split(observed, requirement.buses[0].pairs[0])
+    )
+    faulty = contract_netlist_xml(fault_source)
     for root in (parity.root, parity.mcp_root):
         native = root / "build/native/controller"
         netlist = native / "netlist.xml"
@@ -123,10 +133,13 @@ async def _run_rs485_contract_matches_cli_and_mcp_for_pass_and_fault(
     mcp_fault = ElectricalAnalysisReport.model_validate_json(json.dumps(result.structured_content))
     assert cli_fault.checks == mcp_fault.checks
     fault_checks = {row.id: row for row in cli_fault.checks}
-    assert fault_checks["rs485/fieldbus/pair/shared/termination/local-end"].status == "FAIL"
+    expected = "termination/local-end" if fault == "dnp" else "unlisted-split"
+    assert fault_checks[f"rs485/fieldbus/pair/shared/{expected}"].status == "FAIL"
 
 
+@pytest.mark.parametrize("fault", ("dnp", "split"))
 def test_rs485_contract_matches_cli_and_mcp_for_pass_and_fault(
     parity: ElectricalParityHarness,
+    fault: str,
 ) -> None:
-    asyncio.run(_run_rs485_contract_matches_cli_and_mcp_for_pass_and_fault(parity))
+    asyncio.run(_run_rs485_contract_matches_cli_and_mcp_for_pass_and_fault(parity, fault))

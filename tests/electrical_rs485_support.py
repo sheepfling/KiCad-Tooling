@@ -388,3 +388,30 @@ def rs485_netlist(
             reference: tuple(sorted(numbers)) for reference, numbers in pin_numbers.items()
         },
     )
+
+
+def with_extra_rs485_split(
+    source: NetlistContract, pair: Rs485SignalPairRequirement
+) -> NetlistContract:
+    """Add a synthetic fitted split path without changing the authored contract."""
+    return source.model_copy(
+        update={
+            "nets": {
+                **source.nets,
+                pair.line_1_net: (*source.nets[pair.line_1_net], "R90.1"),
+                pair.line_2_net: (*source.nets[pair.line_2_net], "R91.2"),
+                "EXTRA_MID": ("R90.2", "R91.1"),
+            },
+            "components": {
+                **source.components,
+                "R90": ComponentContract(value="60R", footprint="Synthetic:R"),
+                "R91": ComponentContract(value="60R", footprint="Synthetic:R"),
+            },
+            "component_symbols": {**source.component_symbols, "R90": "Device:R", "R91": "Device:R"},
+            "component_pin_numbers": {
+                **source.component_pin_numbers,
+                "R90": ("1", "2"),
+                "R91": ("1", "2"),
+            },
+        }
+    )
