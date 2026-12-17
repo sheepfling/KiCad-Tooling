@@ -66,6 +66,16 @@ def project_pcb_required_fitted_reference_evidence(
         evidence["observed_side"] = () if item.observed_side is None else (item.observed_side,)
     if item.placement_anchor is not None:
         evidence["placement_anchor"] = (item.placement_anchor.reference,)
+        if item.placement_anchor.expected_footprint is not None:
+            evidence["expected_anchor_footprint"] = (item.placement_anchor.expected_footprint,)
+            evidence["observed_anchor_footprint"] = (
+                () if item.anchor_footprint is None else (item.anchor_footprint,)
+            )
+        if item.placement_anchor.expected_side is not None:
+            evidence["expected_anchor_side"] = (item.placement_anchor.expected_side,)
+            evidence["observed_anchor_side"] = (
+                () if item.anchor_side is None else (item.anchor_side,)
+            )
         evidence["anchor_position_nm"] = (
             () if item.anchor_position_nm is None else tuple(map(str, item.anchor_position_nm))
         )

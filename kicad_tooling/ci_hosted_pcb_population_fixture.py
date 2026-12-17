@@ -222,7 +222,9 @@ def pcb_population_mismatch_fixture_lane(
                             required_map.requirements[0].model_copy(
                                 update={
                                     "placement_anchor": PcbPlacementAnchor(
-                                        reference=anchor_reference, maximum_distance_um=1000
+                                        reference=anchor_reference,
+                                        expected_side="B.Cu",
+                                        maximum_distance_um=1000,
                                     ),
                                 }
                             ),

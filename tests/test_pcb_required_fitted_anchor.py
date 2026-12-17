@@ -66,3 +66,31 @@ def test_relative_placement_rejects_invalid_anchor() -> None:
             basis="Synthetic",
             placement_anchor=PcbPlacementAnchor(reference="u1", maximum_distance_um=1),
         )
+
+
+def test_anchor_identity_and_side_must_match_even_at_valid_distance() -> None:
+    board = snapshot(
+        "U1", "FID1", footprint_by_reference={"U1": "Synthetic:IC", "FID1": "Synthetic:Mark"}
+    )
+    schematic = netlist(components={"U1": "Synthetic:IC"})
+    anchor = PcbPlacementAnchor(
+        reference="FID1",
+        expected_footprint="Synthetic:Mark",
+        expected_side="F.Cu",
+        maximum_distance_um=1,
+    )
+    requirement = PcbRequiredFittedReference(
+        reference="U1", footprint="Synthetic:IC", basis="Synthetic", placement_anchor=anchor
+    )
+    spec = PcbRequiredFittedReferenceMap(basis="Synthetic", requirements=(requirement,))
+    assert compare_required_fitted_references(spec, schematic, board) == ()
+    changed = board.footprints[1].model_copy(
+        update={"footprint": "Synthetic:Other", "side": "B.Cu"}
+    )
+    fault = board.model_copy(update={"footprints": (board.footprints[0], changed)})
+    (mismatch,) = compare_required_fitted_references(spec, schematic, fault)
+    assert mismatch.violations == ("board_anchor_identity_mismatch", "board_anchor_side_mismatch")
+    with pytest.raises(ValidationError, match="distinct footprints"):
+        type(mismatch).model_validate(
+            {**mismatch.model_dump(), "anchor_footprint": "Synthetic:Mark"}
+        )

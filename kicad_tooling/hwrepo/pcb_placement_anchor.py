@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import model_validator
 
-from .model_primitives import Identifier, NonNegativeCount, StrictModel
+from .model_primitives import Identifier, NonEmptyText, NonNegativeCount, StrictModel
 from .pcb_placement_position import placement_distance_squared_nm2
 
 
@@ -12,6 +14,8 @@ class PcbPlacementAnchor(StrictModel):
     """Inclusive distance bounds to a named physical footprint center."""
 
     reference: Identifier
+    expected_footprint: NonEmptyText | None = None
+    expected_side: Literal["F.Cu", "B.Cu"] | None = None
     minimum_distance_um: NonNegativeCount = 0
     maximum_distance_um: NonNegativeCount
 

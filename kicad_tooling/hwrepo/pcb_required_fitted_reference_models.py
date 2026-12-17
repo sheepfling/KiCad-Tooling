@@ -103,6 +103,8 @@ PcbRequiredFittedReferenceViolation = Literal[
     "board_orientation_mismatch",
     "board_position_mismatch",
     "board_anchor_missing",
+    "board_anchor_identity_mismatch",
+    "board_anchor_side_mismatch",
     "board_anchor_distance_mismatch",
 ]
 
@@ -123,6 +125,8 @@ class PcbRequiredFittedReferenceMismatch(StrictModel):
     expected_side: PcbSide | None = None
     observed_side: PcbSide | None = None
     placement_anchor: PcbPlacementAnchor | None = None
+    anchor_footprint: NonEmptyText | None = None
+    anchor_side: PcbSide | None = None
     anchor_position_nm: tuple[int, int] | None = None
     board_position_nm: tuple[int, int] | None = None
     expected_position_nm: tuple[int, int] | None = None
@@ -147,6 +151,20 @@ class PcbRequiredFittedReferenceMismatch(StrictModel):
             raise ValueError(
                 "PCB side mismatch evidence needs distinct expected and observed sides"
             )
+        if "board_anchor_identity_mismatch" in self.violations and (
+            self.placement_anchor is None
+            or self.placement_anchor.expected_footprint is None
+            or self.anchor_footprint is None
+            or self.anchor_footprint == self.placement_anchor.expected_footprint
+        ):
+            raise ValueError("Placement anchor identity mismatch requires distinct footprints")
+        if "board_anchor_side_mismatch" in self.violations and (
+            self.placement_anchor is None
+            or self.placement_anchor.expected_side is None
+            or self.anchor_side is None
+            or self.anchor_side == self.placement_anchor.expected_side
+        ):
+            raise ValueError("Placement anchor side mismatch requires distinct sides")
         if "board_anchor_missing" in self.violations and (
             self.placement_anchor is None or self.anchor_position_nm is not None
         ):

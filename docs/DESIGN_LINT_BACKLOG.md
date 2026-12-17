@@ -31738,3 +31738,7 @@ disks and does not establish an integer-nanometer placement.
 The fitted-reference map can also require an inclusive center-distance range
 to a named board footprint. Missing anchors and out-of-range placements are
 reported with native position evidence.
+
+Anchor checks can additionally require the exact footprint and copper side.
+A geometrically acceptable anchor with the wrong identity or side remains a
+finding.

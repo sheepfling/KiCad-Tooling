@@ -6831,7 +6831,9 @@ Missing or incomplete exports for a required variant block coverage.
 An entry may include a `placement_anchor` with a named footprint reference
 and inclusive `minimum_distance_um` and `maximum_distance_um` bounds.
 Distances use native footprint centers on the same physical board. The anchor
-must exist in the board snapshot. This does not establish fiducial suitability.
+must exist in the board snapshot. Optional `expected_footprint` and
+`expected_side` require the anchor's native identity and copper side to match.
+This does not establish fiducial suitability.
 An entry may include `expected_position_nm` as a board-frame X/Y center.
 An optional `position_tolerance_um` allows an inclusive Euclidean distance
 from that center. Without a tolerance the center must match exactly.
