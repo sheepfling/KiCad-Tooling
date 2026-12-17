@@ -29228,6 +29228,12 @@ The signal divider native lane now includes a fitted tap capacitor fault.
 Repeated exports must retain its identity and mark the acquisition estimate
 incomplete on both supported KiCad versions.
 
+## LINT-596 — Retain native net identities in width findings
+
+Width measurements retain each native track's net, including unassigned
+tracks on board-wide screens. Exact-net entries reject foreign or unassigned
+measurements. Findings identify the net beside each track's geometry.
+
 ## LINT-595 — Retain native arc geometry in width findings
 
 Mapped track-width evidence now retains arc midpoint and length alongside

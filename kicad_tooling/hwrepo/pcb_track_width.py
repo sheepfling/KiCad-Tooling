@@ -36,6 +36,7 @@ def pcb_track_width_entries(
         tracks = tuple(
             PcbTrackWidthMeasurement(
                 track_uuid=item.uuid,
+                net=item.net,
                 layer=item.layer,
                 width_nm=item.width_nm,
                 minimum_width_um=requirement.minimum_width_um,

@@ -122,6 +122,7 @@ class PcbTrackWidthMeasurement(StrictModel):
     geometry_kind: Literal["segment", "arc"] | None = None
     arc_mid_nm: tuple[int, int] | None = None
     arc_length_nm: PositiveCount | None = None
+    net: NetName | None = None
 
     @property
     def finished_minimum_width_nm(self) -> int:
@@ -194,6 +195,10 @@ class PcbTrackWidthCoverageEntry(StrictModel):
             item.geometry_kind != self.geometry_kind for item in self.tracks
         ):
             raise ValueError("PCB track measurements must match the requested geometry")
+        if self.net != "*" and any(
+            item.net is None or item.net.casefold() != self.net.casefold() for item in self.tracks
+        ):
+            raise ValueError("PCB track measurements must match the requested net")
         if self.copper_layers is not None:
             if not self.copper_layers or len(set(self.copper_layers)) != len(self.copper_layers):
                 raise ValueError("PCB track-width coverage requires distinct copper layers")
