@@ -124,3 +124,40 @@ def test_anchor_fitted_requirement_is_optional_and_source_bound() -> None:
     assert mismatch.anchor_dnp is True
     with pytest.raises(ValidationError, match="DNP mismatch"):
         type(mismatch).model_validate({**mismatch.model_dump(), "anchor_dnp": False})
+
+
+def test_shared_board_reconciles_reversed_anchor_distance_bounds() -> None:
+    from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
+        PcbRequiredFittedReferenceVariant,
+    )
+
+    first = PcbRequiredFittedReference(
+        reference="U1",
+        footprint="Synthetic:IC",
+        basis="Synthetic",
+        placement_anchor=PcbPlacementAnchor(
+            reference="FID1", minimum_distance_um=100, maximum_distance_um=200
+        ),
+    )
+    second = PcbRequiredFittedReference(
+        reference="fid1",
+        footprint="Synthetic:Mark",
+        basis="Synthetic",
+        placement_anchor=PcbPlacementAnchor(
+            reference="u1", minimum_distance_um=200, maximum_distance_um=300
+        ),
+    )
+    PcbRequiredFittedReferenceMap(basis="Synthetic", requirements=(first, second))
+    fault = second.model_copy(
+        update={
+            "placement_anchor": second.placement_anchor.model_copy(
+                update={"minimum_distance_um": 201}
+            )
+        }
+    )
+    with pytest.raises(ValidationError, match="Conflicting physical anchor distances"):
+        PcbRequiredFittedReferenceMap(
+            basis="Synthetic",
+            requirements=(first,),
+            variants=(PcbRequiredFittedReferenceVariant(variant="A", requirements=(fault,)),),
+        )

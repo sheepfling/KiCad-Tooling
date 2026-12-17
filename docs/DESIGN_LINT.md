@@ -6834,7 +6834,8 @@ Distances use native footprint centers on the same physical board. The anchor
 must exist in the board snapshot. Optional `expected_footprint` and
 `expected_side` require the anchor's native identity and copper side to match.
 Set `require_fitted` to reject a board anchor marked DNP. It defaults to
-false for board-only features.
+false for board-only features. The map rejects disjoint distance ranges for
+the same physical pair across assemblies, including reversed pairs.
 This does not establish fiducial suitability.
 An entry may include `expected_position_nm` as a board-frame X/Y center.
 An optional `position_tolerance_um` allows an inclusive Euclidean distance

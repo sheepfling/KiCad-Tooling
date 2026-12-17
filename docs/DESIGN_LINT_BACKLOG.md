@@ -31745,3 +31745,6 @@ finding.
 
 An optional anchor fitted-state requirement rejects a native DNP footprint.
 The default permits board-only anchors.
+
+Relative placement ranges for the same physical pair must overlap across
+assemblies, including when the anchor and target references are reversed.

@@ -16862,6 +16862,7 @@
         "The check requires a source-bound native netlist digest and KiCad PCB footprint snapshot schema 12 through 17. Side expectations use the native placement side from that snapshot. Missing, stale, duplicate, or unsupported base evidence is a coverage gap and never a clean result."
       ],
       "fault_fixtures": [
+        "tests.test_pcb_required_fitted_anchor.test_shared_board_reconciles_reversed_anchor_distance_bounds",
         "tests.test_pcb_required_fitted_anchor.test_anchor_fitted_requirement_is_optional_and_source_bound",
         "tests.test_pcb_required_fitted_anchor.test_anchor_identity_and_side_must_match_even_at_valid_distance",
         "tests.test_pcb_required_fitted_anchor.test_relative_placement_checks_inclusive_bounds_and_missing_anchor",
@@ -16882,6 +16883,7 @@
         "tests.test_pcb_variant_population_native_fixture_lane.test_native_named_variant_population_faults_and_control_are_source_bound"
       ],
       "valid_control_fixtures": [
+        "tests.test_pcb_required_fitted_anchor.test_shared_board_reconciles_reversed_anchor_distance_bounds",
         "tests.test_pcb_required_fitted_anchor.test_anchor_fitted_requirement_is_optional_and_source_bound",
         "tests.test_pcb_required_fitted_anchor.test_anchor_identity_and_side_must_match_even_at_valid_distance",
         "tests.test_pcb_required_fitted_anchor.test_relative_placement_checks_inclusive_bounds_and_missing_anchor",

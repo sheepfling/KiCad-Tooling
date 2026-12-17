@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .pcb_placement_anchor_consistency import require_consistent_anchor_distances
 from .pcb_placement_angle import (
     placement_angle_distance_microdegrees,
     placement_angle_ranges_overlap,
@@ -21,6 +22,7 @@ def require_consistent_physical_placements(
     requirements: tuple[PcbRequiredFittedReference, ...],
 ) -> None:
     """Reject disjoint pairwise constraints for the same physical reference."""
+    require_consistent_anchor_distances(requirements)
     known: dict[str, list[PcbRequiredFittedReference]] = {}
     for item in requirements:
         prior = known.setdefault(item.reference.casefold(), [])
