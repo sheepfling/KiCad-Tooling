@@ -53,7 +53,7 @@ def test_power_bound_is_an_optional_review_gate() -> None:
 
     observed = branch_netlist()
     result = parallel_resistor_chains(observed, ("A", "B"), 2, frozenset())
-    for allowance, expected in ((2, "PASS"), (1, "NOT_RUN")):
+    for allowance, expected in ((0.4, "PASS"), (0.3, "NOT_RUN")):
         limits = tuple(
             ResistorTolerance(
                 reference=ref,
@@ -179,12 +179,12 @@ def test_power_bound_reaches_each_component_screen(surface: str) -> None:
         "basis": "Synthetic",
         "include_parallel_chains": True,
         "resistor_tolerances": limits,
-        "maximum_terminal_voltage_v": 1,
+        "maximum_terminal_voltage_v": 2,
         "terminal_voltage_basis": "Synthetic",
     }
     if surface == "fuse":
         check = parallel_fuse_chain_check(
-            observed, ("A", "B"), FuseBypassScreen(**options), frozenset(), "fuse"
+            observed, ("A", "B"), FuseBypassScreen.model_validate(options), frozenset(), "fuse"
         )
     else:
         check = capacitor_resistive_bypass_check(
@@ -192,7 +192,7 @@ def test_power_bound_reaches_each_component_screen(surface: str) -> None:
             "cap",
             "bypass",
             ("A", "B"),
-            CapacitorResistiveBypass(**options),
+            CapacitorResistiveBypass.model_validate(options),
             frozenset(),
             True,
         )
@@ -226,3 +226,49 @@ def test_unreviewed_internal_connection_requires_power_review() -> None:
             observed, references, limits, 1, ("A", "B")
         )
     )
+
+
+def test_independent_series_power_is_tighter_than_full_voltage() -> None:
+    observed = branch_netlist()
+    limits = tuple(
+        ResistorTolerance(
+            reference=ref,
+            fraction=0,
+            basis="Synthetic",
+            allowable_power_w=0.4,
+            power_basis="Synthetic",
+        )
+        for ref in observed.components
+    )
+    bounds = resistor_power_upper_bounds(
+        observed,
+        frozenset(observed.components),
+        limits,
+        1,
+        ("A", "B"),
+        (("R1", "R2"), ("R3", "R4")),
+    )
+    assert all(power == Fraction(5, 16) and within for _, power, within in bounds)
+
+
+def test_overlapping_branches_keep_conservative_power_bound() -> None:
+    observed = branch_netlist()
+    limits = tuple(
+        ResistorTolerance(
+            reference=ref,
+            fraction=0,
+            basis="Synthetic",
+            allowable_power_w=1,
+            power_basis="Synthetic",
+        )
+        for ref in observed.components
+    )
+    bounds = resistor_power_upper_bounds(
+        observed,
+        frozenset(observed.components),
+        limits,
+        1,
+        ("A", "B"),
+        (("R1", "R2"), ("R1", "R3", "R4")),
+    )
+    assert {ref: power for ref, power, _ in bounds}["R1"] == Fraction(5, 4)

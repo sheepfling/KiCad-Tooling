@@ -158,7 +158,12 @@ def parallel_chain_result(
     if maximum_terminal_voltage_v is not None and observed is not None and nets is not None:
         references = frozenset(ref for branch in result.branches for ref in branch)
         bounds = resistor_power_upper_bounds(
-            observed, references, tolerances, maximum_terminal_voltage_v, nets
+            observed,
+            references,
+            tolerances,
+            maximum_terminal_voltage_v,
+            nets,
+            result.branches if not result.shared_junctions else (),
         )
         uncertain = tuple(ref for ref, _, within in bounds if not within)
         if uncertain:

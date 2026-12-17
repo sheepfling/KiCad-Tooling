@@ -11054,8 +11054,10 @@ separate review.
 Fuse and capacitor parallel-chain screens may also declare
 `maximum_terminal_voltage_v` and `terminal_voltage_basis` with individual
 resistor tolerances. Each resistor may specify a derated `allowable_power_w`
-and `power_basis`. The conservative bound uses the full terminal voltage
-squared divided by minimum resistance. It assumes a passive DC network with
+and `power_basis`. For independent series branches, the check maximizes
+V²R/(R+S)² over the reviewed resistance interval, with other branch
+resistances at their minima. Shared networks use the full terminal voltage
+squared divided by minimum resistance. Both bounds assume a passive DC network with
 no other sources or driven internal nodes. A missing allowance, zero-ohm
 link or exceeded conservative bound requires review. The bound does not
 establish pulse, thermal coupling or transient behavior.

@@ -32146,3 +32146,8 @@ power review outcome when the allowance cannot establish adequacy.
 
 An unreviewed connection on an internal resistor net invalidates the
 full-terminal-voltage power bound. The screen requires review in that case.
+
+### LINT-938 — Tighten independent series power bounds
+
+Maximize individual DC dissipation over reviewed resistance intervals for
+independent series branches. Shared junctions retain the full-voltage bound.
