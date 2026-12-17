@@ -30,7 +30,6 @@ def rc_charge_checks(
     # For a fixed target, the slowest charge uses the lowest source voltage.
     # Initial voltage is the minimum reviewed value for both bounds.
     with localcontext() as context:
-        context.prec = 60
         source, initial, target, resistance, cap = (
             Decimal(str(value))
             for value in (
@@ -41,6 +40,11 @@ def rc_charge_checks(
                 envelope.maximum_capacitance_f,
             )
         )
+        # Preserve a small target step relative to a large source voltage when
+        # forming the logarithm. Float inputs can span hundreds of decades.
+        voltages = (source, initial, target)
+        exponents = [value.adjusted() for value in voltages if value]
+        context.prec = 60 + max(exponents) - min(exponents)
         duration = resistance * cap * ((source - initial) / (source - target)).ln()
         time_pass = duration <= Decimal(str(envelope.allowable_charge_time_s))
     checks: list[ElectricalCheck] = []

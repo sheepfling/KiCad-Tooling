@@ -31898,3 +31898,10 @@ Synthetic bypass controls exercise the resulting threshold decisions.
 The resistor parser accepts an optional ohm symbol or word only as a suffix.
 Embedded or repeated unit markers remain unknown, preventing malformed source
 values from being silently normalized into valid resistance evidence.
+
+### LINT-895 — Preserve small RC charge voltage steps
+
+The RC charge logarithm now uses decimal precision scaled to the voltage
+magnitude span. Small positive target steps against large source voltages
+cannot round to zero duration merely while forming the logarithm. A synthetic
+boundary checks the resulting charge-time decision.
