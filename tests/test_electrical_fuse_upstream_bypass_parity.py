@@ -43,3 +43,29 @@ def test_upstream_bypass_parity(parity):
             )
 
     asyncio.run(run())
+
+
+def test_incomplete_upstream_bypass_parity(parity):
+    async def run():
+        parity.configured()
+        observed = upstream_bypass_netlist().model_copy(
+            update={
+                "nets": {
+                    "SOURCE": ("F2.1", "R1.1"),
+                    "VIN": ("F2.2", "F1.1"),
+                    "FUSED": ("F1.2",),
+                }
+            }
+        )
+        rating = fuse_rating().model_copy(
+            update={"selectivity": selectivity(), "bypass": bypass_screen()}
+        )
+        parity.install_netlist_contract(observed, {"component_power_ratings": fuse_spec(rating)})
+        report, _, code = await parity.analyze_electrical("upstream-bypass-incomplete")
+        check = next(c for c in report.checks if c.id.endswith("/upstream-fuse-resistive-bypass"))
+        assert code == 1
+        assert report.status == "FAIL"
+        assert check.status == "NOT_RUN"
+        assert "R1" in check.detail
+
+    asyncio.run(run())
