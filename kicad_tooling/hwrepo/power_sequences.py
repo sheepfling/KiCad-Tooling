@@ -141,7 +141,7 @@ def power_sequence_observed_enable_cycles(
             if successor_enable is None:
                 continue
             enable_nets = _pin_nets(observed, successor_enable.pin)
-            if len(enable_nets) != 1 or output_net.casefold() != enable_nets[0].casefold():
+            if len(enable_nets) != 1 or output_net != enable_nets[0]:
                 continue
             adjacency[predecessor_id].add(successor_id)
             edge_nets[(predecessor_id, successor_id)] = output_net

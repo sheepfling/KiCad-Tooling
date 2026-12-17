@@ -119,3 +119,21 @@ def test_mapped_output_to_enable_cycle_is_detected_with_acyclic_requirement_grap
     valid_netlist = power_sequence_output_cycle_netlist(cycle=False)
     assert not power_sequence_observed_enable_cycles(valid_map, valid_netlist)
     assert RULE_ID not in {item.rule_id for item in lint_report(valid_netlist, valid_map).findings}
+
+
+def test_case_distinct_rails_do_not_create_an_observed_cycle() -> None:
+    sequence_map = power_sequence_output_cycle_map(cycle=True)
+    stages = list(sequence_map.stages)
+    first = stages[0]
+    assert first.enable is not None
+    stages[0] = first.model_copy(
+        update={"enable": first.enable.model_copy(update={"net": "rail_b"})}
+    )
+    sequence_map = sequence_map.model_copy(update={"stages": tuple(stages)})
+    observed = power_sequence_output_cycle_netlist(cycle=True)
+    nets = dict(observed.nets)
+    nets["RAIL_B"] = ("U2.2",)
+    nets["rail_b"] = ("U1.1",)
+    observed = observed.model_copy(update={"nets": nets})
+    assert power_sequence_mismatches(sequence_map, observed) == ()
+    assert not power_sequence_observed_enable_cycles(sequence_map, observed)

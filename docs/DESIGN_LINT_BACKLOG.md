@@ -30900,3 +30900,9 @@ Match repeated supply pin metadata references case-insensitively using unique
 component and symbol indexes. Omit ambiguous case-folded pin-function entries
 instead of choosing an insertion-order winner. Preserve multi-net assignment
 evidence for explicit review.
+
+## LINT-766 — Preserve exact sequencing net identities
+
+Observed output-to-enable cycles require exact native net names. Case-only
+rail labels remain separate, even when both mapped endpoints match their
+respective assignments.
