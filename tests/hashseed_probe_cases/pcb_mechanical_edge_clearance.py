@@ -14,7 +14,9 @@ from kicad_tooling.hwrepo.models import (
     CheckEvidence,
     CommandEvidence,
     ContractCoachReport,
+    IgnoredChecks,
     NetlistContract,
+    PcbValidationContract,
     ProjectConfig,
     ProjectKind,
     ValidationSummary,
@@ -104,6 +106,12 @@ def mechanical_edge_report(*, fault: bool) -> JsonObject:
         command_path.write_bytes(command_bytes)
         config = ProjectConfig.model_construct(
             kind=ProjectKind.PCB,
+            validation=PcbValidationContract(
+                kind=ProjectKind.PCB,
+                components={},
+                nets={},
+                expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
+            ),
             project_id=_PROJECT_ID,
             toolchain_id="synthetic-kicad-10",
             project=_PROJECT_RELATIVE,

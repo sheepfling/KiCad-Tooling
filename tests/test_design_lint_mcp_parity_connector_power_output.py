@@ -45,6 +45,11 @@ def test_generic_connector_power_output_review_cli_mcp_parity(tmp_path: Path) ->
     policy = DesignLintPolicy(
         rules=(
             DesignLintRuleOverride(
+                rule_id="connector.board_side_endpoint_missing",
+                mode="off",
+                reason="Synthetic connector fixture omits board-side circuitry",
+            ),
+            DesignLintRuleOverride(
                 rule_id="pcb.schematic_component_inventory",
                 mode="off",
                 reason="Synthetic parity fixture isolates connector power-output review",

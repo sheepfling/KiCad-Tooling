@@ -7,7 +7,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
 
-from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_peer_candidates import DigitalPeerVoltageLintContext
 from kicad_tooling.hwrepo.design_lint_stm32_coverage import scan_stm32_pin_maps
 from kicad_tooling.hwrepo.i2c_pullup_contract import i2c_pullup_checks
@@ -37,6 +36,7 @@ from tests.design_lint_fixtures.i2c_addresses import (
     coach as i2c_address_coach,
 )
 from tests.design_lint_fixtures.i2c_arrays import array_netlist, array_requirement
+from tests.design_lint_fixtures.isolated_review_policy import evaluate_isolated as evaluate
 from tests.electrical_serial_support import serial_peer_netlist, serial_peer_requirement
 from tests.external_protection_support import (
     observed_netlist as external_protection_netlist,

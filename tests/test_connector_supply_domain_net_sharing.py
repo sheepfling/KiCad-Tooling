@@ -13,7 +13,6 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
 )
-from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
 from kicad_tooling.hwrepo.design_lint_connector_supply_domain_candidate_evidence import (
     MappedSupplyDomainsCandidate,
     project_mapped_supply_domains_evidence,
@@ -35,6 +34,9 @@ from tests.design_lint_fixtures.connector_coverage import (
     connector_supply_role_catalog,
     connector_supply_role_netlist,
     connector_supply_role_reviews,
+)
+from tests.design_lint_fixtures.isolated_review_policy import (
+    evaluate_isolated as evaluate_design_lint,
 )
 
 RULE_ID = "connector.mapped_supply_domains_share_net"

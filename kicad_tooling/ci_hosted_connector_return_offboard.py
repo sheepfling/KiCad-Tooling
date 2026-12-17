@@ -9,6 +9,7 @@ from .hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from .hwrepo.connector_coverage_models import ConnectorInterfaceReview, ConnectorInventoryReview
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_finding_models import DesignLintRuleOverride
 from .hwrepo.evidence import digest
 from .hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
 from .hwrepo.models import DesignLintPolicy
@@ -116,17 +117,27 @@ def verify_offboard_connector_interfaces(ctx: ConnectorReturnFixtureContext):
     offboard_report = evaluate(
         offboard_coach.project_id,
         offboard_coach,
-        DesignLintPolicy(),
+        DesignLintPolicy(
+            rules=(
+                DesignLintRuleOverride(
+                    rule_id="connector.board_side_endpoint_missing",
+                    mode="off",
+                    reason="This synthetic connector is explicitly off-board.",
+                ),
+            )
+        ),
         connector_coverage=offboard_coverage,
     )
     if (
         offboard_observed.nets != {"+5V": ("J1.1",), "GND": ("J1.2",)}
         or offboard_report.status != "PASS"
-        or offboard_report.findings
-    ):
-        raise ValueError(
-            "Complete off-board supply/return map no longer passes without local lint findings"
+        or any(
+            finding.rule_id != "connector.board_side_endpoint_missing" or finding.mode != "off"
+            for finding in offboard_report.findings
         )
+        or len(offboard_report.findings) != 2
+    ):
+        raise ValueError("Off-board control must retain two explicitly disabled endpoint reviews")
     ctx.log.event(
         "connector-return-fixture/offboard-interface-control",
         "PASS",

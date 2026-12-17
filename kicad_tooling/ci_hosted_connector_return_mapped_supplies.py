@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from .ci_hosted_connector_return_context import ConnectorReturnFixtureContext
+from .ci_hosted_connector_return_policy import connector_fixture_policy
 from .hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from .hwrepo.connector_coverage_models import ConnectorInterfaceReview, ConnectorInventoryReview
 from .hwrepo.connector_peer_pin_models import ConnectorPinRole
@@ -12,7 +13,6 @@ from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
 from .hwrepo.evidence import digest
 from .hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
-from .hwrepo.models import DesignLintPolicy
 
 
 def verify_mapped_supply_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
@@ -154,7 +154,7 @@ def verify_mapped_supply_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
                 observed=observed,
                 netlist_sha256=ctx.netlist_hashes[case, "first"],
             ),
-            DesignLintPolicy(),
+            connector_fixture_policy(),
             connector_coverage=connector_coverage,
         )
         expected_finding_ids: set[str] = (
@@ -168,7 +168,8 @@ def verify_mapped_supply_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
         )
         if (
             mapped_report.status != ("REVIEW" if expected_finding_ids else "PASS")
-            or {item.rule_id for item in mapped_report.findings} != expected_finding_ids
+            or {item.rule_id for item in mapped_report.findings if item.mode != "off"}
+            != expected_finding_ids
         ):
             raise ValueError(
                 f"Reviewed supply domains changed unexpected {report_key} result: {mapped_report.status} {tuple(item.rule_id for item in mapped_report.findings)}"
@@ -249,6 +250,7 @@ def verify_mapped_supply_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
             if case == "mapped-supply-fault"
             else "control"
         )
+        active_findings = tuple(item for item in mapped_report.findings if item.mode != "off")
         ctx.log.event(
             f"connector-return-fixture/reviewed-supply-{event_name}",
             "PASS",
@@ -261,10 +263,10 @@ def verify_mapped_supply_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
             repeat_normalized_netlist_sha256=ctx.normalized_netlist_hashes[case, "repeat"],
             coverage_status=connector_coverage.status,
             lint_status=mapped_report.status,
-            findings=",".join(item.rule_id for item in mapped_report.findings) or "none",
-            subjects=";".join(item.subject for item in mapped_report.findings) or "none",
-            evidence=json.dumps(dict(mapped_report.findings[0].evidence), sort_keys=True)
-            if mapped_report.findings
+            findings=",".join(item.rule_id for item in active_findings) or "none",
+            subjects=";".join(item.subject for item in active_findings) or "none",
+            evidence=json.dumps(dict(active_findings[0].evidence), sort_keys=True)
+            if active_findings
             else "none",
             source_role_classification=f"role=supply; USB domain=external-5v; serial domain={serial_voltage_domain}; native supply functions are generic Pin_1 and Pin_9",
             comparison_scope=(

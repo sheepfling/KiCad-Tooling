@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from .ci_hosted_connector_return_context import ConnectorReturnFixtureContext
+from .ci_hosted_connector_return_policy import connector_fixture_policy
 from .ci_hosted_connector_shared_return import verify_shared_return_export
 from .hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from .hwrepo.connector_coverage_models import ConnectorInterfaceReview, ConnectorInventoryReview
@@ -13,7 +14,6 @@ from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.evidence import digest
 from .hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
-from .hwrepo.models import DesignLintPolicy
 
 
 def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
@@ -86,7 +86,10 @@ def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
             coach, connector_coverage, split=case == "four-db9-neutral-fault"
         )
         mapped_report = evaluate(
-            coach.project_id, coach, DesignLintPolicy(), connector_coverage=connector_coverage
+            coach.project_id,
+            coach,
+            connector_fixture_policy(),
+            connector_coverage=connector_coverage,
         )
         mapped_return_reports[case] = mapped_report
         expected_finding_ids: set[str] = (
@@ -94,7 +97,8 @@ def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
         )
         if (
             mapped_report.status != ("REVIEW" if expected_finding_ids else "PASS")
-            or {item.rule_id for item in mapped_report.findings} != expected_finding_ids
+            or {item.rule_id for item in mapped_report.findings if item.mode != "off"}
+            != expected_finding_ids
         ):
             raise ValueError(
                 f"Reviewed contact roles changed unexpected {case} result: {mapped_report.status} {tuple(item.rule_id for item in mapped_report.findings)}"
@@ -119,6 +123,7 @@ def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
                 raise ValueError(
                     "Mapped DB9 returns lost exact native pin and role-source evidence"
                 )
+        active_findings = tuple(item for item in mapped_report.findings if item.mode != "off")
         ctx.log.event(
             f"connector-return-fixture/reviewed-role-{case.removeprefix('four-db9-neutral-')}",
             "PASS",
@@ -131,8 +136,8 @@ def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
             repeat_normalized_netlist_sha256=ctx.normalized_netlist_hashes[case, "repeat"],
             coverage_status=connector_coverage.status,
             lint_status=mapped_report.status,
-            findings=",".join(item.rule_id for item in mapped_report.findings) or "none",
-            subjects=";".join(item.subject for item in mapped_report.findings) or "none",
+            findings=",".join(item.rule_id for item in active_findings) or "none",
+            subjects=";".join(item.subject for item in active_findings) or "none",
             source_role_classification="7=signal-number; 9=signal-number; catalog roles classify both as return",
             repeatable="true"
             if ctx.normalized_netlist_hashes[case, "first"]

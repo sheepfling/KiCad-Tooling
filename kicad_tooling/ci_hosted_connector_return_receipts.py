@@ -33,8 +33,14 @@ def emit_connector_return_receipts(
             normalized_netlist_sha256=ctx.normalized_netlist_hashes[case, "first"],
             repeat_normalized_netlist_sha256=ctx.normalized_netlist_hashes[case, "repeat"],
             lint_status=report.status,
-            findings=",".join(finding.rule_id for finding in report.findings) or "none",
-            subjects=";".join(finding.subject for finding in report.findings) or "none",
+            findings=",".join(
+                finding.rule_id for finding in report.findings if finding.mode != "off"
+            )
+            or "none",
+            subjects=";".join(
+                finding.subject for finding in report.findings if finding.mode != "off"
+            )
+            or "none",
             pin_functions=";".join(
                 f"{pin}={name}"
                 for (pin, name) in sorted(

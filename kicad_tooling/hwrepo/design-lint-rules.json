@@ -15049,7 +15049,7 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/pcb_zone_thickness_review.py#zone_thickness_candidates",
-        "kicad_tooling/hwrepo/pcb_zone_thickness_source.py#configured_zone_thicknesss"
+        "kicad_tooling/hwrepo/pcb_zone_thickness_source.py#configured_zone_thicknesses"
       ],
       "theme": "pcb",
       "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_thickness_review.py#zone_thickness_candidates"
@@ -15315,7 +15315,7 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/pcb_zone_hatch_thickness_review.py#zone_hatch_thickness_candidates",
-        "kicad_tooling/hwrepo/pcb_zone_hatch_thickness_source.py#configured_zone_hatch_thicknesss"
+        "kicad_tooling/hwrepo/pcb_zone_hatch_thickness_source.py#configured_zone_hatch_thicknesses"
       ],
       "theme": "pcb",
       "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_hatch_thickness_review.py#zone_hatch_thickness_candidates"

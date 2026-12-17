@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.models import (
     DesignLintPolicy,
     DesignLintRuleOverride,
@@ -17,9 +16,7 @@ from tests.component_peer_pin_support import (
     peer_power_output_netlist,
     peer_signal_input_netlist,
 )
-from tests.component_peer_power_assignment_support import (
-    lint_report as peer_power_pin_assignment_lint_report,
-)
+from tests.component_peer_power_assignment_support import lint_report as power_assignment_report
 from tests.component_peer_power_assignment_support import (
     peer_power_netlist,
 )
@@ -35,7 +32,14 @@ from tests.design_lint_fixtures.component_peer_pin_all_open import (
     generic_component_peer_mixed_netlist,
     generic_component_peer_netlist,
 )
+from tests.design_lint_fixtures.isolated_review_policy import evaluate_isolated as evaluate
+from tests.design_lint_fixtures.isolated_review_policy import isolated_policy, scoped_report
 from tests.json_types import JsonObject
+
+
+def peer_power_pin_assignment_lint_report(observed):
+    """Scope hash-seed cases to peer assignment evidence."""
+    return scoped_report(power_assignment_report(observed, isolated_policy(DesignLintPolicy())))
 
 
 def part_id_peer_component_pin_netlist(

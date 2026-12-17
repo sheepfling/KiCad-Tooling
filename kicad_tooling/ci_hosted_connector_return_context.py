@@ -209,7 +209,35 @@ def prepare_connector_return_fixture_context(
                 observed=observed,
                 netlist_sha256=netlist_hashes[case, run],
             )
-            policy = DesignLintPolicy()
+            policy = DesignLintPolicy(
+                rules=(
+                    DesignLintRuleOverride(
+                        rule_id="connector.board_side_endpoint_missing",
+                        mode="off",
+                        reason="This connector fixture omits board-side circuitry.",
+                    ),
+                    DesignLintRuleOverride(
+                        rule_id="component.power_inputs_without_source_peer",
+                        mode="off",
+                        reason="This connector fixture omits upstream supply circuitry.",
+                    ),
+                    DesignLintRuleOverride(
+                        rule_id="component.power_input_without_physical_peer",
+                        mode="off",
+                        reason="This connector fixture omits upstream board circuitry.",
+                    ),
+                )
+            )
+            if case == "unconnected-generic-component-power-input-control":
+                policy = policy.model_copy(
+                    update={
+                        "rules": tuple(
+                            rule
+                            for rule in policy.rules
+                            if rule.rule_id != "component.power_input_without_physical_peer"
+                        )
+                    }
+                )
             if case in {"stateful-contact-fault", "stateful-contact-control"}:
                 policy = DesignLintPolicy(
                     connector_stateful_contact_map=ConnectorStatefulContactMap.model_validate_json(
@@ -240,6 +268,7 @@ def prepare_connector_return_fixture_context(
                         )
                     ),
                     rules=(
+                        *policy.rules,
                         DesignLintRuleOverride(
                             rule_id="connector.stateful_contact_topology_mismatch",
                             mode="review",
@@ -268,12 +297,26 @@ def prepare_connector_return_fixture_context(
                 )
                 policy = DesignLintPolicy(
                     rules=(
+                        *policy.rules,
                         DesignLintRuleOverride(
                             rule_id=rule_id,
                             mode="review",
                             reason="Synthetic native fixture explicitly enables the opt-in heuristic",
                         ),
                     )
+                )
+            if case.startswith(("repeated-supply-pin-", "four-db9-neutral-")):
+                policy = policy.model_copy(
+                    update={
+                        "rules": (
+                            *policy.rules,
+                            DesignLintRuleOverride(
+                                rule_id="power.ic_rail_without_fitted_capacitor",
+                                mode="off",
+                                reason="This pin-function fixture omits decoupling circuitry.",
+                            ),
+                        )
+                    }
                 )
             extra_rule_ids = overrides.get(case, ())
             if extra_rule_ids:

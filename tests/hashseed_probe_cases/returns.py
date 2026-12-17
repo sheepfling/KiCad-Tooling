@@ -8,7 +8,6 @@ from tempfile import TemporaryDirectory
 
 from kicad_tooling.hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from kicad_tooling.hwrepo.contracts import model_json_bytes
-from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.electrical import grounding_checks, pin_relationship_checks
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
@@ -35,6 +34,7 @@ from tests.design_lint_fixtures.connector_coverage import (
 from tests.design_lint_fixtures.connector_mixed_return import (
     two_usb_one_serial_return_case,
 )
+from tests.design_lint_fixtures.isolated_review_policy import evaluate_isolated as evaluate
 from tests.json_types import JsonObject
 from tests.test_return_net_lint import lint_report as return_net_lint_report
 

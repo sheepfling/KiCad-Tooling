@@ -10,7 +10,7 @@ from kicad_tooling.hwrepo.connector_return_distribution_models import (
     ConnectorReturnDistributionMap,
     ConnectorReturnDistributionRequirement,
 )
-from kicad_tooling.hwrepo.design_lint import candidates, evaluate, text_report
+from kicad_tooling.hwrepo.design_lint import candidates, text_report
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
     DesignLintIgnore,
@@ -23,6 +23,7 @@ from tests.design_lint_fixtures.connector_return_distribution import (
     distribution_map,
     observed_link,
 )
+from tests.design_lint_fixtures.isolated_review_policy import evaluate_isolated as evaluate
 
 pytestmark = [
     pytest.mark.connector_lint,
@@ -370,7 +371,8 @@ def test_ambiguous_return_assignment_does_not_count_as_connected() -> None:
         observed_override=observed,
     ).connector_return_distribution.entries
     assert entry.connected_return_pins == ()
-    assert entry.status == "OUT_OF_RANGE"
+    assert entry.status == "INCOMPLETE"
+    assert entry.issues
 
 
 @pytest.mark.parametrize("allowed", ("NET_02", "OTHER_RETURN"))

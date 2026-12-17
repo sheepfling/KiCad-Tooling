@@ -20,6 +20,16 @@ def verify_spi_peer_voltage_cases(ctx: DigitalPeerFixtureContext) -> None:
     peer_policy = DesignLintPolicy(
         rules=(
             DesignLintRuleOverride(
+                rule_id="component.power_input_without_physical_peer",
+                mode="off",
+                reason="The synthetic peer fixture omits physical supply sources.",
+            ),
+            DesignLintRuleOverride(
+                rule_id="component.power_inputs_without_source_peer",
+                mode="off",
+                reason="The synthetic SPI fixture omits the upstream supply source.",
+            ),
+            DesignLintRuleOverride(
                 rule_id="bus.spi_unmapped_participant",
                 mode="off",
                 reason="Isolate the synthetic peer-voltage native fixture.",
@@ -162,7 +172,11 @@ def verify_spi_peer_voltage_cases(ctx: DigitalPeerFixtureContext) -> None:
             or (case == "peer-control" and findings)
             or (case == "peer-fault" and len(findings) != 1)
         ):
-            raise ValueError(f"Native SPI {case} no longer matches its peer-voltage review case")
+            raise ValueError(
+                f"Native SPI {case} no longer matches its peer-voltage review case: "
+                f"status={peer_reports.first.status}, findings={first_findings}, "
+                f"expected={expected_status}"
+            )
         if findings and findings[0].mode != "review":
             raise ValueError("SPI peer-voltage heuristic no longer defaults to REVIEW")
         if case == "peer-fault" and dict(findings[0].evidence) != {

@@ -13,7 +13,6 @@ from kicad_tooling.hwrepo.connector_coverage import (
     source_matched_connector_peer_assignment_groups,
 )
 from kicad_tooling.hwrepo.connector_pins import connector_peer_pin_assignment_outliers
-from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
 from kicad_tooling.hwrepo.design_lint import text_report
 from kicad_tooling.hwrepo.models import (
     ConnectorCoverageReport,
@@ -29,6 +28,9 @@ from tests.design_lint_fixtures.connector_coverage import (
     uart_header_coverage,
     uart_header_interface,
     uart_peer_netlist,
+)
+from tests.design_lint_fixtures.isolated_review_policy import (
+    evaluate_isolated as evaluate_design_lint,
 )
 
 pytestmark = [

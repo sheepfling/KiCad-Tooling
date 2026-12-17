@@ -13,7 +13,6 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
 )
 from kicad_tooling.hwrepo.connector_peer_pin_models import ConnectorPinRole
 from kicad_tooling.hwrepo.contracts import model_json_bytes
-from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.models import (
@@ -27,6 +26,7 @@ from tests.connector_mapped_interface_support import interface_coverage
 from tests.design_lint_fixtures.connector_mapped_interface_signal import (
     mapped_interface_netlist,
 )
+from tests.design_lint_fixtures.isolated_review_policy import evaluate_isolated as evaluate
 
 
 def mapped_other_named_rail_netlist(

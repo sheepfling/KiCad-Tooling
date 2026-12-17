@@ -43,6 +43,6 @@ def test_repeated_supply_pin_lane_exports_only_fault_and_control(
         fault_case=REPEATED_SUPPLY_PIN_CASES[0],
         expected_rule_id=RULE_ID,
         expected_subject="U1 (Lint:MultiSupplyIC): VDD supply pins",
-        expected_control_status="REVIEW",
-        expected_control_findings="power.ic_rail_without_fitted_capacitor",
+        expected_control_status="PASS",
+        expected_control_findings="none",
     )

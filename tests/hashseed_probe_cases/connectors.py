@@ -7,7 +7,6 @@ from typing import Literal
 
 from kicad_tooling.hwrepo.connector_contact_ratings import connector_contact_rating_checks
 from kicad_tooling.hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
-from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.models import (
     ConnectorInterfaceReview,
     DesignLintPolicy,
@@ -29,6 +28,7 @@ from tests.design_lint_fixtures.connector_coverage import (
     uart_peer_netlist,
 )
 from tests.design_lint_fixtures.connector_peer_pin_cases import peer_pin_case_contracts
+from tests.design_lint_fixtures.isolated_review_policy import evaluate_isolated as evaluate
 from tests.json_types import JsonObject
 from tests.test_connector_contact_ratings import contact as connector_contact
 from tests.test_connector_contact_ratings import netlist as connector_rating_netlist

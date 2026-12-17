@@ -19,7 +19,7 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorCoverageReport,
 )
 from kicad_tooling.hwrepo.connector_peer_pin_models import ConnectorPinRole
-from kicad_tooling.hwrepo.design_lint import evaluate, fingerprint
+from kicad_tooling.hwrepo.design_lint import fingerprint
 from kicad_tooling.hwrepo.design_lint_finding_models import (
     DesignLintFinding,
     DesignLintIgnore,
@@ -37,6 +37,7 @@ from tests.connector_mapped_interface_support import (
 from tests.design_lint_fixtures.connector_mapped_interface_signal import (
     mapped_interface_netlist as _netlist,
 )
+from tests.design_lint_fixtures.isolated_review_policy import evaluate_isolated as evaluate
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.interface_lint]
 

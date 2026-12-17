@@ -5,7 +5,6 @@ from __future__ import annotations
 from hashlib import sha256
 
 from kicad_tooling.hwrepo.contracts import model_json_bytes
-from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.models import DesignLintPolicy, DesignLintRuleOverride
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.connector_peer_pin_all_open import (
@@ -14,6 +13,7 @@ from tests.design_lint_fixtures.connector_peer_pin_all_open import (
     generic_partial_open_part_id_peer_netlist,
     review_generic_peer_pin_policy,
 )
+from tests.design_lint_fixtures.isolated_review_policy import evaluate_isolated as evaluate
 from tests.json_types import JsonObject
 
 

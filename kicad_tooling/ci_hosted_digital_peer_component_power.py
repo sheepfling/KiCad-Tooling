@@ -20,6 +20,16 @@ def verify_component_peer_power_cases(ctx: DigitalPeerFixtureContext):
     component_peer_policy = DesignLintPolicy(
         rules=(
             DesignLintRuleOverride(
+                rule_id="component.power_input_without_physical_peer",
+                mode="off",
+                reason="The synthetic peer fixture omits physical supply sources.",
+            ),
+            DesignLintRuleOverride(
+                rule_id="component.power_inputs_without_source_peer",
+                mode="off",
+                reason="The synthetic peer fixture omits the upstream supply source.",
+            ),
+            DesignLintRuleOverride(
                 rule_id="bus.spi_unmapped_participant",
                 mode="off",
                 reason="Isolate the synthetic component peer power-pin fixture.",

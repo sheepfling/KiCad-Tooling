@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from kicad_tooling.hwrepo.connector_coverage import evaluate
-from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
 from kicad_tooling.hwrepo.models import (
     ConnectorCoverageReport,
     ConnectorInterfaceReview,
@@ -23,6 +22,9 @@ from tests.design_lint_fixtures.connector_coverage import (
     three_connector_supply_role_catalog,
     three_connector_supply_role_netlist,
     three_connector_supply_role_reviews,
+)
+from tests.design_lint_fixtures.isolated_review_policy import (
+    evaluate_isolated as evaluate_design_lint,
 )
 
 pytestmark = [

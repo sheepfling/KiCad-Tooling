@@ -4923,7 +4923,7 @@ is not a reason by itself to expand its scope or change its default policy.
 #### LINT-080 — Cross-process hash-seed determinism for lint reports
 
 - **Status:** Implemented v90. The cross-process probe supports themed report
-  selectors and retains the complete 318-report inventory gate. Fault/control
+  selectors and retains the complete 330-report inventory gate. Fault/control
   and applicability reports cover
   synthetic DB9 returns, same-net two-pin diodes, fuses, and SPST switches,
   direct and parallel-resistor output-driven LED faults with a series-resistor
@@ -5043,7 +5043,7 @@ is not a reason by itself to expand its scope or change its default policy.
   exact-part connector metadata/open fault and metadata-matched control. The
   v90 extension adds LINT-485's same-part, different-pin-inventory fault and
   matching-inventory control. Both pairs retain input hashes and compare full
-  reports across three randomized processes; the inventory now contains 318
+  reports across three randomized processes; the inventory now contains 330
   reports.
   The test
   runs the shared typed services in three isolated Python processes, verifies
@@ -26663,7 +26663,7 @@ acceptance threads while new lint features proceed:
   architecture, and rule-scope wiring passed 17 tests. The explicit Docker
   lane passed the fixture registry and repeated fault/control exports on
   KiCad 10.0.0 and 10.0.5 (3 tests). Cross-process hash-seed comparison and
-  the complete 318-report inventory passed. Catalog metadata, synthetic
+  the complete 330-report inventory passed. Catalog metadata, synthetic
   reachability, fixture reachability, integrity, and catalog architecture
   passed 391 tests with 3 tests deselected.
 - **Rule-scoped package acceptance (2026-12-14):** Passed the tag-equivalent

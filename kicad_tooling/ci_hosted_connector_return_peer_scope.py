@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 
 from .ci_hosted_connector_return_context import ConnectorReturnFixtureContext
+from .ci_hosted_connector_return_policy import connector_fixture_policy
 from .hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from .hwrepo.connector_coverage_models import ConnectorInterfaceReview, ConnectorInventoryReview
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
 from .hwrepo.evidence import digest
 from .hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
-from .hwrepo.models import DesignLintPolicy
 
 
 def verify_connector_peer_scope(ctx: ConnectorReturnFixtureContext):
@@ -89,7 +89,7 @@ def verify_connector_peer_scope(ctx: ConnectorReturnFixtureContext):
                 observed=observed,
                 netlist_sha256=ctx.netlist_hashes[source_case, "first"],
             ),
-            DesignLintPolicy(),
+            connector_fixture_policy(),
             connector_coverage=peer_scope_coverage,
         )
         expected_peer_scope_findings = {
@@ -100,7 +100,9 @@ def verify_connector_peer_scope(ctx: ConnectorReturnFixtureContext):
             },
             "shared-control": set[str](),
         }[report_name]
-        peer_scope_findings = {item.rule_id: item for item in peer_scope_report.findings}
+        peer_scope_findings = {
+            item.rule_id: item for item in peer_scope_report.findings if item.mode != "off"
+        }
         if (
             peer_scope_report.status != ("REVIEW" if expected_peer_scope_findings else "PASS")
             or set(peer_scope_findings) != expected_peer_scope_findings

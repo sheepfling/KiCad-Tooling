@@ -20,6 +20,16 @@ def verify_serial_peer_voltage_cases(ctx: DigitalPeerFixtureContext) -> DesignLi
     serial_peer_policy = DesignLintPolicy(
         rules=(
             DesignLintRuleOverride(
+                rule_id="component.power_input_without_physical_peer",
+                mode="off",
+                reason="The synthetic peer fixture omits physical supply sources.",
+            ),
+            DesignLintRuleOverride(
+                rule_id="component.power_inputs_without_source_peer",
+                mode="off",
+                reason="The synthetic peer fixture omits the upstream supply source.",
+            ),
+            DesignLintRuleOverride(
                 rule_id="power.ic_rail_without_fitted_capacitor",
                 mode="off",
                 reason="Isolate the synthetic serial peer-voltage fixture.",

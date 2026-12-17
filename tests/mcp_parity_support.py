@@ -101,6 +101,9 @@ def parity_workspace(base: Path) -> tuple[Path, Path, Path]:
 def parity_design_lint_policy(policy: DesignLintPolicy) -> DesignLintPolicy:
     """Keep unrelated native PCB inventory capture out of synthetic parity cases."""
     native_rules = (
+        "connector.board_side_endpoint_missing",
+        "component.power_inputs_without_source_peer",
+        "component.power_input_without_physical_peer",
         "pcb.schematic_component_inventory",
         "pcb.schematic_pcb_dnp_mismatch",
         "pcb.schematic_pcb_value_mismatch",

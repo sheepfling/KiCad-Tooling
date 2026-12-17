@@ -111,6 +111,6 @@ def test_repeated_signal_source_owner_has_a_focused_boundary() -> None:
     assert any(
         isinstance(node, ast.ImportFrom)
         and node.module == "netlist_pin_assignments"
-        and any(alias.name == "netlist_pin_net_index" for alias in node.names)
+        and any(alias.name == "connected_pin_net_index" for alias in node.names)
         for node in tree.body
     )

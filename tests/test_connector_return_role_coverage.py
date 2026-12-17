@@ -8,7 +8,6 @@ import pytest
 
 from kicad_tooling.hwrepo.connector_coverage import evaluate
 from kicad_tooling.hwrepo.contracts import model_json_bytes
-from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
 from kicad_tooling.hwrepo.design_lint import text_report
 from kicad_tooling.hwrepo.models import (
     ConnectorCoverageReport,
@@ -26,6 +25,9 @@ from tests.design_lint_fixtures.connector_coverage import (
 )
 from tests.design_lint_fixtures.connector_mixed_return import (
     two_usb_one_serial_return_case,
+)
+from tests.design_lint_fixtures.isolated_review_policy import (
+    evaluate_isolated as evaluate_design_lint,
 )
 
 pytestmark = [

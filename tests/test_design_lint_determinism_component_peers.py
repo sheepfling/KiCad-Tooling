@@ -205,7 +205,7 @@ def test_component_peer_reports_remain_deterministic() -> None:
         for finding in peer_power_assignment_findings
     )
     peer_power_assignment_control = reports["peer_power_assignment_part_id_control"]
-    assert peer_power_assignment_control["status"] == "REVIEW"
+    assert peer_power_assignment_control["status"] == "PASS"
     assert "component.peer_power_pin_assignment_divergence" not in {
         finding["rule_id"] for finding in peer_power_assignment_control["findings"]
     }

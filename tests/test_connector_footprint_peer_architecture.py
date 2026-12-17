@@ -169,7 +169,8 @@ def test_peer_pin_net_index_uses_the_canonical_netlist_owner() -> None:
             if isinstance(node, ast.ImportFrom) and node.module == "netlist_pin_assignments"
             for alias in node.names
         }
-        assert "netlist_pin_net_index" in imports, (
+        expected_index = "connected_pin_net_index"
+        assert expected_index in imports, (
             f"{filename} must reuse the canonical source-netlist index"
         )
 
