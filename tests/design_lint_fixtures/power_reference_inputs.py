@@ -12,6 +12,7 @@ def vref_input_netlist(
     reference: str = "U1",
     symbol: str = "Synthetic:ReferenceLoad",
     source_present: bool = False,
+    physical_peer: bool = False,
     dnp_input: bool = False,
 ) -> NetlistContract:
     """Build an exact, minimal pin/net case without project-derived data."""
@@ -19,11 +20,17 @@ def vref_input_netlist(
         reference: ComponentContract(value="Synthetic reference load", footprint="Synthetic:IC")
     }
     symbols = {reference: symbol}
-    pin_numbers = {reference: ("1",)}
+    pin_numbers: dict[str, tuple[str, ...]] = {reference: ("1",)}
     pin_functions = {f"{reference}.1": "REF"}
     pin_types = {f"{reference}.1": electrical_type}
-    nets = {net_name: (f"{reference}.1",)}
+    nets: dict[str, tuple[str, ...]] = {net_name: (f"{reference}.1",)}
     dnp_components = (reference,) if dnp_input else ()
+    if physical_peer:
+        components["R1"] = ComponentContract(value="Synthetic resistor", footprint="Synthetic:R")
+        symbols["R1"] = "Device:R"
+        pin_numbers["R1"] = ("1", "2")
+        pin_types["R1.1"] = "passive"
+        nets[net_name] = (*nets[net_name], "R1.1")
     if source_present:
         components["P1"] = ComponentContract(
             value="Synthetic source marker", footprint="Synthetic:Source"

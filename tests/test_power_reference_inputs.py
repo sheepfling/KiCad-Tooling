@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from kicad_tooling.hwrepo.models import DesignLintIgnore, DesignLintPolicy, DesignLintRuleOverride
+from kicad_tooling.hwrepo.models import (
+    DesignLintIgnore,
+    DesignLintPolicy,
+    DesignLintRuleOverride,
+    NetlistContract,
+)
 from kicad_tooling.hwrepo.power_pin_paths import power_inputs_without_supported_source_paths
 from tests.design_lint_fixtures.power_input_paths import RULE_ID, lint_report, source_path_netlist
 from tests.design_lint_fixtures.power_reference_inputs import vref_input_netlist
@@ -47,7 +52,7 @@ def test_exact_vref_native_power_input_without_capacitor_is_reviewed() -> None:
     ),
 )
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
-def test_exact_vref_heuristic_controls_remain_quiet(netlist) -> None:
+def test_exact_vref_heuristic_controls_remain_quiet(netlist: NetlistContract) -> None:
     assert not power_inputs_without_supported_source_paths(netlist)
     assert RULE_ID not in {item.rule_id for item in lint_report(netlist).findings}
 
@@ -63,7 +68,7 @@ def test_authored_input_coverage_suppresses_exact_vref_review() -> None:
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_exact_vref_finding_supports_project_rule_override_and_exact_ignore() -> None:
-    netlist = vref_input_netlist()
+    netlist = vref_input_netlist(physical_peer=True)
     initial = lint_report(netlist)
     finding = next(item for item in initial.findings if item.rule_id == RULE_ID)
 
