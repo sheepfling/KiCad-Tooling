@@ -15692,20 +15692,20 @@
     },
     {
       "rule_id": "pcb.board_thickness_outside_range",
-      "title": "Saved nominal board thickness outside the reviewed range",
+      "title": "Saved board thickness or reviewed fabrication interval outside range",
       "theme": "pcb",
       "implementation_owner": "kicad_tooling/hwrepo/pcb_board_thickness_review.py#board_thickness_candidates",
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "metamorphic_status": "covered",
-      "evidence_adapter": "Project-authored PcbBoardThicknessMap and source-hashed KiCad board general/thickness in integer nanometers",
-      "predicate": "Compare the explicit saved nominal board thickness with the inclusive project-authored minimum and maximum. Emit a review outside the range. Missing explicit thickness is an error when the requirement applies.",
+      "evidence_adapter": "Project-authored PcbBoardThicknessMap, optional fabrication deviations, and source-hashed KiCad board general/thickness in integer nanometers",
+      "predicate": "Compare the explicit saved nominal board thickness, expanded by optional reviewed fabrication deviations, with the inclusive project-authored minimum and maximum. Missing explicit thickness is an error when the requirement applies.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5, exercised with the pinned native board reader"
       ],
       "limitations": [
-        "Nominal saved thickness does not establish the manufactured thickness, stackup, dielectric construction, or tolerance.",
+        "Nominal saved thickness does not establish manufactured thickness or stackup. Fabrication deviations must be supplied by the project.",
         "A project-authored range is required. The check does not infer mechanical fit."
       ],
       "fault_fixtures": [

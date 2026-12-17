@@ -29,16 +29,22 @@ def board_thickness_candidates(
     thickness = configured_board_thickness_nm(source.document)
     if thickness is None:
         raise ValueError("Project-authored board thickness requires an explicit saved thickness")
-    if requirement.minimum_thickness_nm <= thickness <= requirement.maximum_thickness_nm:
+    if requirement.accepts_thickness(thickness):
         return ()
     evidence = BoardThicknessEvidence(source, requirement)
     projection = project_board_thickness(evidence)
+    lower, upper = requirement.thickness_interval_nm(thickness)
+    measured = (
+        f"Reviewed finished thickness interval {lower}–{upper} nm from nominal {thickness} nm"
+        if requirement.fabrication_tolerance is not None
+        else f"Saved nominal board thickness {thickness} nm"
+    )
     return (
         BoardThicknessCandidate(
             rule_id=RULE_ID,
             subject=f"{source.board_path}#general/thickness",
             message=(
-                f"Saved nominal board thickness {thickness} nm is outside the reviewed "
+                f"{measured} is outside the reviewed "
                 f"range {requirement.minimum_thickness_nm}–{requirement.maximum_thickness_nm} nm."
             ),
             evidence=projection.evidence,

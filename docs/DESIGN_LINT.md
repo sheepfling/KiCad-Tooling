@@ -10839,8 +10839,10 @@ range defaults to REVIEW policy, with normal overrides and fingerprint ignores.
 An absent or malformed saved thickness prevents assessment when the map is
 present. KiCad 10.0.0 and 10.0.5 are supported.
 
-This check covers nominal source thickness. Fabricator tolerances and the
-physical stackup require separate approval.
+By default the check covers nominal source thickness. An optional
+`fabrication_tolerance` supplies `minus_nm`, `plus_nm` and a reviewed
+`basis`. When present, the entire finished-thickness interval must fit within
+the allowed range. The physical stackup still requires separate approval.
 
 ### Copper layer stack
 

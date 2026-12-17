@@ -26,15 +26,13 @@ class BoardThicknessEvidence:
     def __post_init__(self) -> None:
         if self.source.kicad_version not in {"10.0.0", "10.0.5"}:
             raise ValueError("Board thickness evidence requires a reviewed KiCad version")
-        if (
-            self.requirement.minimum_thickness_nm
-            <= self.thickness_nm
-            <= self.requirement.maximum_thickness_nm
-        ):
+        if self.requirement.accepts_thickness(self.thickness_nm):
             raise ValueError("Board thickness evidence requires an out-of-range thickness")
 
 
 def project_board_thickness(source: BoardThicknessEvidence) -> CandidateEvidenceProjection:
+    lower, upper = source.requirement.thickness_interval_nm(source.thickness_nm)
+    tolerance = source.requirement.fabrication_tolerance
     return CandidateEvidenceProjection(
         rule_id=RULE_ID,
         evidence={
@@ -43,12 +41,21 @@ def project_board_thickness(source: BoardThicknessEvidence) -> CandidateEvidence
             "kicad_version": (source.source.kicad_version,),
             "setting_path": ("general/thickness",),
             "requirement_map_sha256": (
-                digest_bytes(source.requirement.model_dump_json().encode("utf-8")),
+                digest_bytes(source.requirement.model_dump_json(exclude_none=True).encode("utf-8")),
             ),
             "requirement_basis": (source.requirement.basis,),
             "minimum_thickness_nm": (str(source.requirement.minimum_thickness_nm),),
             "maximum_thickness_nm": (str(source.requirement.maximum_thickness_nm),),
             "configured_thickness_nm": (str(source.thickness_nm),),
+            **(
+                {
+                    "finished_thickness_minimum_nm": (str(lower),),
+                    "finished_thickness_maximum_nm": (str(upper),),
+                    "fabrication_tolerance_basis": (tolerance.basis,),
+                }
+                if tolerance is not None
+                else {}
+            ),
         },
     )
 

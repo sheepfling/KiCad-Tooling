@@ -11,7 +11,10 @@ from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore, De
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import NetlistContract, ProjectKind
-from kicad_tooling.hwrepo.pcb_board_thickness_models import PcbBoardThicknessMap
+from kicad_tooling.hwrepo.pcb_board_thickness_models import (
+    PcbBoardThicknessMap,
+    PcbBoardThicknessTolerance,
+)
 from kicad_tooling.hwrepo.pcb_board_thickness_review import RULE_ID, board_thickness_candidates
 from kicad_tooling.hwrepo.pcb_drc_board_settings import configured_board_thickness_nm
 from tests.design_lint_fixtures import coach
@@ -94,6 +97,34 @@ def test_invalid_saved_thickness_is_rejected(value: str) -> None:
 def test_invalid_authored_range_is_rejected() -> None:
     with pytest.raises(ValidationError):
         PcbBoardThicknessMap(basis="Synthetic", minimum_thickness_nm=2, maximum_thickness_nm=1)
+
+
+@pytest.mark.parametrize(
+    ("minus", "plus", "found"),
+    [(100_000, 100_000, False), (100_001, 0, True), (0, 100_001, True)],
+)
+def test_finished_thickness_interval(tmp_path: Path, minus: int, plus: int, found: bool) -> None:
+    root, _, _, config, hashes = _case(tmp_path, "boundary")
+    policy = DesignLintPolicy(
+        pcb_board_thickness_map=PcbBoardThicknessMap(
+            basis="Synthetic fit",
+            minimum_thickness_nm=1_500_000,
+            maximum_thickness_nm=1_700_000,
+            fabrication_tolerance=PcbBoardThicknessTolerance(
+                minus_nm=minus, plus_nm=plus, basis="Synthetic fabrication tolerance"
+            ),
+        )
+    )
+    candidates = board_thickness_candidates(root, config, policy, hashes)
+    assert bool(candidates) is found
+    if found:
+        assert candidates[0].evidence["finished_thickness_minimum_nm"] == (str(1_600_000 - minus),)
+        assert candidates[0].evidence["finished_thickness_maximum_nm"] == (str(1_600_000 + plus),)
+
+
+def test_negative_fabrication_tolerance_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        PcbBoardThicknessTolerance(minus_nm=-1, plus_nm=0, basis="Synthetic")
 
 
 @pytest.mark.parametrize("mode", ["review", "block", "off", "ignore"])

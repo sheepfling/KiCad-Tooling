@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import DesignLintPolicy, DesignLintReport
 from kicad_tooling.hwrepo.pcb_board_thickness_models import (
     PcbBoardThicknessMap,
+    PcbBoardThicknessTolerance,
 )
 from tests.mcp_parity_support import parity_design_lint_policy, semantic_design_lint_report
 from tests.synthetic_design_lint_project import run_design_lint_cli, synthetic_design_lint_project
@@ -35,6 +36,9 @@ def test_authored_board_thickness_matches_cli_and_mcp(tmp_path: Path) -> None:
             basis="Synthetic reviewed board thickness",
             minimum_thickness_nm=1_500_000,
             maximum_thickness_nm=1_700_000,
+            fabrication_tolerance=PcbBoardThicknessTolerance(
+                minus_nm=100_000, plus_nm=100_000, basis="Synthetic fabrication tolerance"
+            ),
         )
     )
     root, native = synthetic_design_lint_project(
@@ -67,3 +71,5 @@ def test_authored_board_thickness_matches_cli_and_mcp(tmp_path: Path) -> None:
     assert findings[0].mode == "review"
     assert findings[0].disposition == "OPEN"
     assert findings[0].evidence["configured_thickness_nm"] == ("800000",)
+    assert findings[0].evidence["finished_thickness_minimum_nm"] == ("700000",)
+    assert findings[0].evidence["finished_thickness_maximum_nm"] == ("900000",)
