@@ -11,7 +11,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Source-hashed KiCad project erc.pin_map and KiCad 10.0.0/10.0.5 default pin conflict definitions",
-      "predicate": "Review explicit matrix settings that relax default errors for output/output, output/power_out, or power_out/power_out in either direction.",
+      "predicate": "Review explicit matrix settings that relax default errors for output/output, output/power_out, output/open_collector, output/open_emitter, tri_state/power_out, power_out/power_out, power_out/open_collector, or power_out/open_emitter in either direction.",
       "supported_kicad_versions": [
         "10.0.0",
         "10.0.5"
@@ -23,6 +23,7 @@
       "fault_fixtures": [
         "tests.test_schematic_erc_pin_matrix.test_relaxed_core_pairs_preserve_both_directions_and_source",
         "tests.test_schematic_erc_pin_matrix.test_invalid_matrix_is_rejected",
+        "tests.test_schematic_erc_pin_matrix.test_other_core_default_errors_cannot_be_relaxed",
         "tests.test_schematic_erc_pin_matrix_native.test_native_matrix_conflict_and_relaxation",
         "tests.test_design_lint_mcp_parity_schematic_erc_severity.test_core_erc_check_finding_matches_cli_and_mcp"
       ],

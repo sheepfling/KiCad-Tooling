@@ -31113,3 +31113,10 @@ A source-hashed synthetic output conflict is checked with the default error
 matrix and a relaxed matrix. Both pinned KiCad versions run ERC twice and
 compare violation types. The native lane verifies the matrix effect on this
 fixture; it does not establish applicability to a particular project.
+
+## LINT-802 — Cover additional default-error pin conflicts
+
+Extend the matrix review to output and power-output conflicts with open
+collectors and open emitters, and tri-state against power output. These
+pairs have Error defaults in the reviewed KiCad 10.0.0 and 10.0.5 sources.
+Other pairs remain outside the bounded rule.

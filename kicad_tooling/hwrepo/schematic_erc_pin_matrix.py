@@ -27,7 +27,16 @@ PIN_TYPES = (
     "open_emitter",
     "no_connect",
 )
-CORE_ERROR_PAIRS = ((1, 1), (1, 8), (8, 8))
+CORE_ERROR_PAIRS = (
+    (1, 1),  # output / output
+    (1, 8),  # output / power output
+    (1, 9),  # output / open collector
+    (1, 10),  # output / open emitter
+    (3, 8),  # tri-state / power output
+    (8, 8),  # power output / power output
+    (8, 9),  # power output / open collector
+    (8, 10),  # power output / open emitter
+)
 SUPPORTED_VERSIONS = frozenset({"10.0.0", "10.0.5"})
 
 

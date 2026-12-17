@@ -21,7 +21,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.schematic_lint, pytest.mark.e
 
 def _matrix() -> list[list[int]]:
     matrix = [[0] * 12 for _ in range(12)]
-    for a, b in ((1, 1), (1, 8), (8, 8)):
+    for a, b in ((1, 1), (1, 8), (1, 9), (1, 10), (3, 8), (8, 8), (8, 9), (8, 10)):
         matrix[a][b] = matrix[b][a] = 2
     return matrix
 
@@ -79,3 +79,21 @@ def test_relaxation_direction_is_reported_without_duplicate_pairs() -> None:
     matrix = _matrix()
     matrix[8][1] = 1
     assert core_pin_matrix_relaxations(_document(matrix)) == (("output", "power_out", 2, 1),)
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "names"),
+    (
+        (1, 9, ("output", "open_collector")),
+        (1, 10, ("output", "open_emitter")),
+        (3, 8, ("tri_state", "power_out")),
+        (8, 9, ("power_out", "open_collector")),
+        (8, 10, ("power_out", "open_emitter")),
+    ),
+)
+def test_other_core_default_errors_cannot_be_relaxed(
+    first: int, second: int, names: tuple[str, str]
+) -> None:
+    matrix = _matrix()
+    matrix[first][second] = matrix[second][first] = 0
+    assert core_pin_matrix_relaxations(_document(matrix)) == ((*names, 0, 0),)
