@@ -32463,3 +32463,33 @@ Require each declared capacitor pin to belong to the exact component and
 reject duplicate or malformed pin mappings at contract validation time.
 Synthetic tests cover missing pin numbers, nested owners, other components,
 and duplicate pins.
+
+### LINT-991 — Inventory undeclared RS-485 split paths
+
+Reviewed RS-485 contracts inventory extra fitted two-leg resistor paths
+through an isolated or capacitor-loaded midpoint. Declared split paths are
+excluded by their component identities. DNP legs and unrelated midpoint
+loads do not count. CLI and MCP share the same contract service.
+
+### LINT-992 — Verify reviewed RS-485 midpoint capacitors
+
+Split endpoints may specify capacitor identity, footprint, exact pins,
+reference net and nominal capacitance range. CAN and RS-485 use the same
+native-evidence comparison. Missing, DNP, wrong-value, wrong-symbol,
+wrong-net and explicitly open evidence fail the comparison. Invalid pin
+owners and reference nets on a signal line are rejected at contract load.
+
+### LINT-993 — Require native evidence for termination components
+
+Split midpoint recognition requires an unambiguous fitted two-pin capacitor
+inventory. CAN scalar termination requires a native Device:R symbol and
+complete two-pin assignments. RS-485 mapped resistor and DNP-option checks
+also require complete native pin inventory. CAN and RS-485 signal checks
+reject pins reported both assigned and explicitly unconnected.
+
+Synthetic fault and control cases cover these boundaries. Pinned KiCad
+10.0.0 and 10.0.5 exports exercise the CAN split and RS-485 split fixtures,
+including a capacitor reference-net fault. These tests establish behavior
+for the supplied synthetic topologies and native versions. They do not
+establish electrical suitability, physical placement or field detection
+rates.
