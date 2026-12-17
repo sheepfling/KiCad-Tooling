@@ -48,6 +48,11 @@ from kicad_tooling.hwrepo.pcb_zone_hatch_orientation_models import (
     PcbZoneHatchOrientationRequirement,
 )
 from kicad_tooling.hwrepo.pcb_zone_hatch_orientation_review import zone_hatch_orientation_candidates
+from kicad_tooling.hwrepo.pcb_zone_hatch_smoothing_models import (
+    PcbZoneHatchSmoothingMap,
+    PcbZoneHatchSmoothingRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_hatch_smoothing_review import zone_hatch_smoothing_candidates
 from kicad_tooling.hwrepo.pcb_zone_hatch_thickness_models import (
     PcbZoneHatchThicknessMap,
     PcbZoneHatchThicknessRequirement,
@@ -262,6 +267,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 zone_hatch_orientation_candidates,
+            ),
+            (
+                "zone-hatch-smoothing",
+                "pcb-zone-hatch-smoothing/narrow.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_hatch_smoothing_map=PcbZoneHatchSmoothingMap(
+                        requirements=(
+                            PcbZoneHatchSmoothingRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                algorithm=90_000_000,
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_hatch_smoothing_candidates,
             ),
             (
                 "zone-hatch-border",

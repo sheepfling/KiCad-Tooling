@@ -31588,3 +31588,8 @@ remains unverified.
 Compare explicit hatch minimum hole areas with authored minima in square
 nanometers. Pinned native readers verify saved units. Filled geometry remains
 unverified.
+
+## LINT-876 — Review zone hatch smoothing level
+
+Compare explicit saved smoothing levels with authored levels. Native readers
+verify the settings on both pinned versions. Filled geometry remains unverified.
