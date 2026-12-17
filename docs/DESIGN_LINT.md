@@ -10144,6 +10144,15 @@ the predecessor and both `propagation_maximum_ms` and `enable_deadline_ms`
 on the dependency. The deadline uses the same upstream enable assertion as
 time zero. Equality passes. Incomplete or reversed bounds are rejected.
 
+For an open-drain power-good output requiring a direct pull-up, a stage may
+also declare `power_good_pullup`. Supply `reference`, `footprint`,
+`supply_net`, `minimum_ohms`, `maximum_ohms` and a reviewed `basis`.
+An optional `part_id` binds the resistor to its approved identity. The native
+netlist must show a fitted Device:R directly between the mapped power-good
+net and the named supply. Bounds are inclusive. Omit this requirement for
+push-pull outputs or externally supplied pull-ups. The check does not establish
+voltage compatibility, rise time, or PCB continuity.
+
 ```json
 {
   "design_lint": {

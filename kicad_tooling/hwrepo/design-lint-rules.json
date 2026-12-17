@@ -18151,16 +18151,17 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each project-authored stage and power-good-to-enable dependency, report a missing or ambiguous component, mismatched symbol, footprint or optional PART_ID, DNP stage, missing mapped native pin, or changed output/control pin net. Report cycles in the explicitly authored dependency graph and cycles in output-to-enable net assignments only when every participating exact mapped stage matches the native netlist. For explicitly timed dependencies compare earliest PG-to-EN propagation against latest upstream output validity plus required separation.",
+      "predicate": "For each project-authored stage and power-good-to-enable dependency, report a missing or ambiguous component, mismatched symbol, footprint or optional PART_ID, DNP stage, missing mapped native pin, or changed output/control pin net. Report cycles in the explicitly authored dependency graph and cycles in output-to-enable net assignments only when every participating exact mapped stage matches the native netlist. For explicitly timed dependencies compare earliest PG-to-EN propagation against latest upstream output validity plus required separation. For an explicitly mapped power-good pull-up require the fitted native Device:R, footprint, optional part identity, direct signal-to-supply connectivity and reviewed resistance bounds.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "This opt-in map checks only listed stage output, power-good, and enable endpoints and listed dependency edges. The output-to-enable cycle prompt needs exact matching maps for participating stages; an absent map or omitted stage is not inferred from EN/PG names or device families.",
         "A matching netlist proves only the listed schematic pin/net assignments. It does not verify the requirement source, silicon behavior, rail ramp or startup timing, thresholds, firmware state transitions, brownout behavior, electrical suitability, external control, or PCB copper continuity.",
-        "Firmware, external, always-on, or unmodeled enable control is owner-declared context and is not behaviorally checked. Optional timing comparisons use project-authored bounds and do not establish actual startup behavior."
+        "Firmware, external, always-on, or unmodeled enable control is owner-declared context and is not behaviorally checked. Optional timing comparisons use project-authored bounds and do not establish actual startup behavior. Pull-up checks do not infer output topology or establish electrical suitability beyond the supplied bounds."
       ],
       "fault_fixtures": [
+        "tests.test_power_sequence_pullup.test_required_power_good_pullup_faults_reach_report",
         "tests.test_power_sequence_timing.test_reviewed_timing_bounds_and_decimal_boundary",
         "tests.test_power_sequences.test_missing_net_identity_inventory_part_and_dnp_faults_are_reported",
         "tests.test_power_sequence_open_pins.test_explicitly_open_mapped_endpoint_cannot_satisfy_sequence",
@@ -18178,6 +18179,8 @@
         "tests.test_verify_mapped_power_sequence.test_project_policy_controls_mapped_sequence_finding"
       ],
       "valid_control_fixtures": [
+        "tests.test_power_sequence_pullup.test_valid_pullup_and_reversed_terminals",
+        "tests.test_power_sequence_pullup.test_unconfigured_pullup_preserves_existing_digest_and_does_not_infer",
         "tests.test_power_sequence_timing.test_reviewed_timing_bounds_and_decimal_boundary",
         "tests.test_power_sequences.test_explicit_power_good_to_enable_map_passes_including_firmware_control",
         "tests.test_power_sequences.test_unconfigured_map_does_not_infer_requirements_from_pin_names",
@@ -18199,6 +18202,7 @@
         "KICAD_RUN_NATIVE_POWER_SEQUENCE_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/power_sequence_bias.py#power_good_pullup_issues",
         "kicad_tooling/hwrepo/power_sequences.py#power_sequence_mismatches",
         "kicad_tooling/hwrepo/power_sequences.py#power_sequence_graph_has_cycle",
         "kicad_tooling/hwrepo/power_sequences.py#power_sequence_observed_enable_cycles",

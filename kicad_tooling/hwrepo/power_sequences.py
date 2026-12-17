@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
+from .power_sequence_bias import power_good_pullup_issues
 from .power_sequence_models import PowerSequenceMap, PowerSequenceStageRequirement
 from .power_sequence_timing import power_sequence_timing_issues
 
@@ -285,6 +286,7 @@ def power_sequence_mismatches(
             output_net=stage.output.net,
             issues=(
                 *_endpoint_issues(stage, observed),
+                *power_good_pullup_issues(stage, observed),
                 *timing_issues.get(stage.id.casefold(), ()),
             ),
         )

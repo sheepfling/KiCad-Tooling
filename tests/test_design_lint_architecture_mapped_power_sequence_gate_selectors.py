@@ -13,6 +13,7 @@ DIRECT_PATHS = (
     "tests/test_power_sequence_cycles.py",
     "tests/test_power_sequence_open_pins.py",
     "tests/test_power_sequence_timing.py",
+    "tests/test_power_sequence_pullup.py",
     "tests/test_power_sequence_map_consistency.py",
 )
 NATIVE_PATH = "tests/test_power_sequence_native_fixture_lane.py"

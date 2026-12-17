@@ -224,7 +224,9 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
         native = self.native_evidence()
         netlist = native.parent / "netlist.xml"
 
-        def write_netlist(*, open_enable: bool) -> None:
+        def write_netlist(
+            *, open_enable: bool, pullup: bool = False, bad_pullup: bool = False
+        ) -> None:
             if open_enable:
                 control_nets = (
                     '<net name="GOOD_A"><node ref="U1" pin="3"/></net>'
@@ -234,8 +236,26 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 control_nets = (
                     '<net name="GOOD_A"><node ref="U1" pin="3"/><node ref="U2" pin="1"/></net>'
                 )
+            resistor = (
+                '<comp ref="R1"><value>4k7</value><footprint>Synthetic:R0603</footprint>'
+                '<libsource lib="Device" part="R"/></comp>'
+                if pullup
+                else ""
+            )
+            resistor_lib = (
+                '<libpart lib="Device" part="R"><pins><pin num="1" name="1" type="passive"/>'
+                '<pin num="2" name="2" type="passive"/></pins></libpart>'
+                if pullup
+                else ""
+            )
+            resistor_nets = '<net name="VIO"><node ref="R1" pin="2"/></net>' if pullup else ""
+            if pullup:
+                target = "WRONG_RAIL" if bad_pullup else "VIO"
+                resistor_nets = f'<net name="{target}"><node ref="R1" pin="2"/></net>'
+                control_nets = control_nets.replace("</net>", '<node ref="R1" pin="1"/></net>', 1)
             netlist.write_text(
                 "<export><components>"
+                f"{resistor}"
                 '<comp ref="U1"><value>Synthetic regulator A</value>'
                 "<footprint>Synthetic:SOT23-5</footprint><fields>"
                 '<field name="PART_ID">SYNTH-REG-A</field></fields>'
@@ -249,10 +269,10 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 '<pin num="1" name="P1" type="passive"/>'
                 '<pin num="2" name="P2" type="passive"/>'
                 '<pin num="3" name="P3" type="passive"/>'
-                "</pins></libpart></libparts><nets>"
+                f"</pins></libpart>{resistor_lib}</libparts><nets>"
                 '<net name="CONTROL_ON"><node ref="U1" pin="1"/></net>'
                 '<net name="RAIL_A"><node ref="U1" pin="2"/></net>'
-                f"{control_nets}"
+                f"{control_nets}{resistor_nets}"
                 '<net name="RAIL_B"><node ref="U2" pin="2"/></net>'
                 "</nets></export>",
                 encoding="utf-8",
@@ -293,10 +313,34 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 (True, False),
                 (False, True),
                 (False, "deadline"),
+                (False, "pullup"),
+                (False, "pullup-fault"),
             ):
                 with self.subTest(open_enable=open_enable, timing_fault=timing_fault):
                     timing_data = sequence_data.copy()
-                    if timing_fault:
+                    if timing_fault in ("pullup", "pullup-fault"):
+                        timing_data = PowerSequenceMap.model_validate(sequence_data).model_dump()
+                        timing_data["stages"][0]["power_good_pullup"] = {
+                            "reference": "R1",
+                            "footprint": "Synthetic:R0603",
+                            "supply_net": "VIO",
+                            "minimum_ohms": 4700,
+                            "maximum_ohms": 10000,
+                            "basis": "Synthetic open-drain PG requirement",
+                        }
+                        write_model(
+                            contract_path,
+                            contract.model_copy(
+                                update={
+                                    "design_lint": _synthetic_power_policy(
+                                        power_sequence_map=PowerSequenceMap.model_validate(
+                                            timing_data
+                                        )
+                                    )
+                                }
+                            ),
+                        )
+                    elif timing_fault:
                         timing_data = PowerSequenceMap.model_validate(sequence_data).model_dump()
                         timing_data["stages"][0]["timing"] = {
                             "output_valid_latest_ms": 2,
@@ -327,7 +371,11 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                 }
                             ),
                         )
-                    write_netlist(open_enable=open_enable)
+                    write_netlist(
+                        open_enable=open_enable,
+                        pullup=timing_fault in ("pullup", "pullup-fault"),
+                        bad_pullup=timing_fault == "pullup-fault",
+                    )
                     cli = await self.cli(
                         "kicad_tooling.design_lint",
                         DesignLintReport,
@@ -335,7 +383,9 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "controller",
                         "--native-summary",
                         str(native),
-                        expected_exit=int(bool(open_enable or timing_fault)),
+                        expected_exit=int(
+                            bool(open_enable or timing_fault not in (False, "pullup"))
+                        ),
                     )
                     mcp = await self.call(
                         client,
@@ -350,11 +400,21 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                     findings = [
                         item for item in mcp.findings if item.rule_id == POWER_SEQUENCE_RULE_ID
                     ]
-                    self.assertEqual(len(findings), int(bool(open_enable or timing_fault)))
                     self.assertEqual(
-                        mcp.status, "REVIEW" if open_enable or timing_fault else "PASS"
+                        len(findings),
+                        int(bool(open_enable or timing_fault not in (False, "pullup"))),
                     )
-                    if timing_fault:
+                    self.assertEqual(
+                        mcp.status,
+                        "REVIEW"
+                        if open_enable or timing_fault not in (False, "pullup")
+                        else "PASS",
+                    )
+                    if timing_fault == "pullup-fault":
+                        self.assertTrue(
+                            any("R1 joins" in issue for issue in findings[0].evidence["issues"])
+                        )
+                    elif timing_fault and timing_fault != "pullup":
                         expected = (
                             "latest enable" if timing_fault == "deadline" else "earliest enable"
                         )

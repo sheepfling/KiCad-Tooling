@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .power_sequence_bias_models import PowerGoodPullupRequirement
 from .power_sequence_timing_models import PowerDependencyTiming, PowerStageTiming
 
 
@@ -44,6 +45,10 @@ class PowerSequenceStageRequirement(StrictModel):
     basis: NonEmptyText
     timing: PowerStageTiming | None = Field(default=None, exclude_if=lambda value: value is None)
 
+    power_good_pullup: PowerGoodPullupRequirement | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
     @model_validator(mode="after")
     def stage_endpoints_match_component(self) -> PowerSequenceStageRequirement:
         endpoints = tuple(
@@ -69,6 +74,13 @@ class PowerSequenceStageRequirement(StrictModel):
             )
         if self.timing is not None and self.power_good is None:
             raise ValueError("Stage timing requires a mapped power-good endpoint")
+        if self.power_good_pullup is not None:
+            if self.power_good is None:
+                raise ValueError("Power-good pull-up requires a mapped power-good endpoint")
+            if self.power_good_pullup.supply_net == self.power_good.net:
+                raise ValueError("Power-good pull-up supply must differ from the signal net")
+            if self.power_good_pullup.reference.casefold() == self.output.reference.casefold():
+                raise ValueError("Power-good pull-up must be a separate component")
         return self
 
 
