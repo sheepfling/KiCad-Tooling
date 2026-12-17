@@ -33,6 +33,11 @@ from kicad_tooling.hwrepo.pcb_zone_thermal_width_models import (
     PcbZoneThermalWidthRequirement,
 )
 from kicad_tooling.hwrepo.pcb_zone_thermal_width_review import zone_thermal_width_candidates
+from kicad_tooling.hwrepo.pcb_zone_thickness_models import (
+    PcbZoneThicknessMap,
+    PcbZoneThicknessRequirement,
+)
+from kicad_tooling.hwrepo.pcb_zone_thickness_review import zone_thickness_candidates
 from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
 from kicad_tooling.hwrepo.schematic_erc_exclusions import schematic_erc_exclusion_candidates
 from kicad_tooling.hwrepo.schematic_erc_pin_matrix import core_pin_matrix_relaxation_candidates
@@ -63,6 +68,22 @@ def settings_rule_ids() -> set[str]:
                     )
                 ),
                 board_thickness_candidates,
+            ),
+            (
+                "zone-thickness",
+                "pcb-zone-thickness/narrow.kicad_pcb",
+                DesignLintPolicy(
+                    pcb_zone_thickness_map=PcbZoneThicknessMap(
+                        requirements=(
+                            PcbZoneThicknessRequirement(
+                                zone_uuid="12345678-1234-5678-1234-567812345678",
+                                minimum_thickness_nm=500_000,
+                                basis="Synthetic",
+                            ),
+                        )
+                    )
+                ),
+                zone_thickness_candidates,
             ),
             (
                 "zone-clearance",

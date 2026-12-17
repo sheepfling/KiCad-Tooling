@@ -101,6 +101,7 @@ from .pcb_via_diameter_review import via_diameter_minimum_candidates
 from .pcb_zone_clearance_review import zone_clearance_candidates
 from .pcb_zone_thermal_gap_review import zone_thermal_gap_candidates
 from .pcb_zone_thermal_width_review import zone_thermal_width_candidates
+from .pcb_zone_thickness_review import zone_thickness_candidates
 from .project_models import ProjectManifest
 from .project_source_hashes import hash_project_sources as hashes
 from .schematic_erc_exclusions import schematic_erc_exclusion_candidates
@@ -211,6 +212,7 @@ def inspect_design_lint_request(
             *board_thickness_candidates(root, config, policy, coach.source_hashes),
             *connection_width_minimum_candidates(root, config, policy, coach.source_hashes),
             *thermal_spoke_minimum_candidates(root, config, policy, coach.source_hashes),
+            *zone_thickness_candidates(root, config, policy, coach.source_hashes),
             *zone_clearance_candidates(root, config, policy, coach.source_hashes),
             *zone_thermal_gap_candidates(root, config, policy, coach.source_hashes),
             *zone_thermal_width_candidates(root, config, policy, coach.source_hashes),

@@ -15017,6 +15017,44 @@
       ]
     },
     {
+      "rule_id": "pcb.zone_thickness_below_minimum",
+      "title": "Zone minimum fill thickness below reviewed minimum",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad PCB zone settings and project-authored zone UUID requirements",
+      "predicate": "Compare the explicit saved minimum fill thickness of each reviewed zone UUID with its authored minimum on supported KiCad versions.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "The setting does not establish filled copper geometry or current capacity. Missing zones or settings require review of the source contract."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_zone_thickness.test_zone_thickness_boundary",
+        "tests.test_pcb_zone_thickness_native.test_native_zone_thickness",
+        "tests.test_design_lint_mcp_parity_pcb_zone_thickness.test_authored_zone_thickness_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_zone_thickness.test_no_authored_requirement_is_quiet",
+        "tests.test_pcb_zone_thickness_native.test_native_zone_thickness"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_zone_thickness.test_missing_zone_stale_source_and_invalid_requirements"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_ZONE_THICKNESS"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_zone_thickness_review.py#zone_thickness_candidates",
+        "kicad_tooling/hwrepo/pcb_zone_thickness_source.py#configured_zone_thicknesss"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_zone_thickness_review.py#zone_thickness_candidates"
+    },
+    {
       "rule_id": "pcb.zone_clearance_below_minimum",
       "title": "Zone copper clearance below reviewed minimum",
       "status": "active",
