@@ -116,6 +116,13 @@ class PowerPathRequirement(StrictModel):
         default=None, exclude_if=lambda value: value is None
     )
 
+    low_resistance_bypass_max_terminal_voltage_v: Annotated[
+        float | None, Field(ge=0, allow_inf_nan=False, exclude_if=lambda value: value is None)
+    ] = None
+    low_resistance_bypass_voltage_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
     low_resistance_bypass_resistor_tolerances: tuple[ResistorTolerance, ...] = Field(
         default=(), exclude_if=lambda value: not value
     )
@@ -142,6 +149,15 @@ class PowerPathRequirement(StrictModel):
             self.low_resistance_bypass_parallel_direct or self.low_resistance_bypass_parallel_chains
         ):
             raise ValueError("Parallel tolerance requires a parallel screen")
+        if (self.low_resistance_bypass_max_terminal_voltage_v is None) != (
+            self.low_resistance_bypass_voltage_basis is None
+        ):
+            raise ValueError("Terminal voltage requires a basis")
+        if self.low_resistance_bypass_max_terminal_voltage_v is not None and not (
+            self.low_resistance_bypass_parallel_chains
+            and self.low_resistance_bypass_resistor_tolerances
+        ):
+            raise ValueError("Terminal voltage requires individual parallel resistor tolerances")
         validate_resistor_tolerances(self.low_resistance_bypass_resistor_tolerances)
         if self.low_resistance_bypass_resistor_tolerances and (
             not self.low_resistance_bypass_parallel_chains
@@ -234,6 +250,16 @@ def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
                 **(
                     {"low_resistance_bypass_parallel_chains": True}
                     if not path.low_resistance_bypass_parallel_chains
+                    else {}
+                ),
+                **(
+                    {"low_resistance_bypass_max_terminal_voltage_v": True}
+                    if path.low_resistance_bypass_max_terminal_voltage_v is None
+                    else {}
+                ),
+                **(
+                    {"low_resistance_bypass_voltage_basis": True}
+                    if path.low_resistance_bypass_voltage_basis is None
                     else {}
                 ),
                 **(

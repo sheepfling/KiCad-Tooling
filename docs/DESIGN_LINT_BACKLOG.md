@@ -32130,3 +32130,9 @@ incomplete inputs and decreases of one or more.
 Optional reviewed terminal voltage and derated resistor allowances bound
 individual passive DC dissipation. Incomplete or exceeded conservative bounds
 require review. Zero-ohm links remain unresolved.
+
+### LINT-935 — Apply DC power bounds to mapped power paths
+
+Power-path contracts can bind a terminal voltage basis and individual
+resistor allowances. Unproven power bounds require review and the contract
+digest includes the reviewed settings.

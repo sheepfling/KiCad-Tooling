@@ -108,3 +108,45 @@ def test_zero_resistance_power_bound_requires_review() -> None:
     assert resistor_power_upper_bounds(observed, frozenset({"R1"}), limits, 1) == (
         ("R1", None, False),
     )
+
+
+def test_power_path_voltage_bound_is_bound_to_contract() -> None:
+    from kicad_tooling.hwrepo.power_path_models import PowerPathMap, power_path_map_sha256
+    from kicad_tooling.hwrepo.power_path_resistive_bypass import low_resistance_bypass_issues
+    from tests.test_power_path_resistive_bypass import resistive_map
+
+    original = resistive_map()
+    raw = original.model_dump()
+    raw["paths"][0].update(
+        low_resistance_bypass_parallel_chains=True,
+        low_resistance_bypass_max_parts=2,
+        low_resistance_bypass_max_ohms=0.5,
+        low_resistance_bypass_resistor_tolerances=tuple(
+            {
+                "reference": f"R{i}",
+                "fraction": 0,
+                "basis": "Synthetic",
+                "allowable_power_w": 1,
+                "power_basis": "Synthetic derated",
+            }
+            for i in range(1, 5)
+        ),
+        low_resistance_bypass_max_terminal_voltage_v=2,
+        low_resistance_bypass_voltage_basis="Synthetic",
+    )
+    mapping = PowerPathMap.model_validate(raw)
+    assert power_path_map_sha256(original) != power_path_map_sha256(mapping)
+    observed = branch_netlist().model_copy(
+        update={
+            "nets": {
+                "VIN": ("R1.1", "R3.1"),
+                "X": ("R1.2", "R2.1"),
+                "Y": ("R3.2", "R4.1"),
+                "VLOAD": ("R2.2", "R4.2"),
+            }
+        }
+    )
+    assert any(
+        "power bounds" in issue
+        for issue in low_resistance_bypass_issues(mapping.paths[0], observed)
+    )

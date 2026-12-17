@@ -123,5 +123,6 @@ def parallel_fuse_chain_check(
         observed=observed,
         nets=nets,
         tolerances=screen.resistor_tolerances,
+        maximum_terminal_voltage_v=screen.maximum_terminal_voltage_v,
     )
     return ElectricalCheck(id=check_id, status=status, detail=detail + f". Basis: {screen.basis}.")

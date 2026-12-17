@@ -52,6 +52,7 @@ def low_resistance_bypass_issues(
                 observed=observed,
                 nets=(first, second),
                 tolerances=path.low_resistance_bypass_resistor_tolerances,
+                maximum_terminal_voltage_v=path.low_resistance_bypass_max_terminal_voltage_v,
             )
             if status != "PASS":
                 issues.append(
