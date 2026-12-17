@@ -14,6 +14,7 @@ from .netlist_pin_assignments import (
     connected_pin_net_index,
     native_open_pins,
     native_two_pin_nets,
+    netlist_pin_inventory_contains,
     netlist_pin_net_index,
 )
 from .resistor_array_paths import (
@@ -51,12 +52,6 @@ def can_termination_checks(
     for pin in set(observed.pin_functions) | set(pin_nets):
         component_pins.setdefault(pin.rsplit(".", 1)[0].casefold(), set()).add(pin)
     open_pins = native_open_pins(observed)
-    known_pins = set(observed.pin_functions) | set(pin_nets)
-    known_pins.update(
-        f"{reference}.{number}"
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    )
 
     results: list[ElectricalCheck] = []
     for bus in spec.buses:
@@ -69,7 +64,7 @@ def can_termination_checks(
                 if pin.casefold() in open_pins:
                     pin_failures.append(f"{label} pin {pin} is explicitly reported unconnected")
                     continue
-                if pin not in known_pins:
+                if netlist_pin_inventory_contains(observed, pin) is not True:
                     pin_failures.append(
                         f"{label} pin {pin} is absent from the native symbol pin inventory"
                     )

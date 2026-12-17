@@ -172,6 +172,7 @@ def can_termination_netlist(
         },
         pin_functions=pin_functions,
         component_pin_numbers={
+            "U1": ("1", "2"),
             **{reference: ("1", "2") for reference in resistor_paths},
             **({midpoint_capacitor[0]: ("1", "2")} if midpoint_capacitor else {}),
         },

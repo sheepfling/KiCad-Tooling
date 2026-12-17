@@ -454,3 +454,21 @@ def test_dnp_can_option_requires_native_resistor_evidence(fault: str) -> None:
             update={"component_symbols": {**source.component_symbols, "r9": "Device:R"}}
         )
     assert _checks(spec, source)["can-termination/fieldbus/remote/dnp-options"].status == "FAIL"
+
+
+def test_can_assigned_signal_pin_requires_native_inventory() -> None:
+    spec = _split_requirement()
+    source = can_termination_netlist(
+        {
+            "R4": ("60R", "CAN_H", "CAN_TERM_MID"),
+            "R5": ("60R", "CAN_L", "CAN_TERM_MID"),
+        }
+    )
+    source = source.model_copy(
+        update={
+            "component_pin_numbers": {
+                ref: pins for ref, pins in source.component_pin_numbers.items() if ref != "U1"
+            }
+        }
+    )
+    assert _checks(spec, source)["can-termination/fieldbus/signal-pins"].status == "FAIL"

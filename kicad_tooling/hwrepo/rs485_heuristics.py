@@ -25,6 +25,7 @@ from .netlist_pin_assignments import (
     connected_pin_net_index,
     native_open_pins,
     native_two_pin_nets,
+    netlist_pin_inventory_contains,
     netlist_pin_net_index,
 )
 from .resistor_paths import (
@@ -45,13 +46,6 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
     open_pins = native_open_pins(observed)
     connected = connected_pin_net_index(observed)
     assigned_numbers = assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
-    known_pins = {
-        f"{reference}.{number}".casefold()
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    }
-    known_pins.update(pin.casefold() for pin in observed.pin_functions)
-    known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
     components = casefolded_unique_index(
         {reference: (reference, component) for reference, component in observed.components.items()}
     )
@@ -63,7 +57,7 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
         key = pin.casefold()
         if key in open_pins:
             return f"{pin} is explicitly reported unconnected by the native export"
-        if key not in known_pins:
+        if netlist_pin_inventory_contains(observed, pin) is not True:
             return f"{pin} is absent from the native symbol pin inventory"
         actual = pin_nets.get(key, set())
         if actual != {expected_net}:
@@ -175,7 +169,11 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
                 f"{actual_reference} footprint is {component.footprint or 'empty'}; expected {requirement.footprint}"
             )
         prefix = f"{actual_reference}.".casefold()
-        pins = {pin for pin in known_pins if pin.startswith(prefix)}
+        pins = {
+            pin
+            for pin in set(pin_nets) | {p.casefold() for p in observed.pin_functions}
+            if pin.startswith(prefix)
+        }
         pin_numbers = observed.component_pin_numbers.get(actual_reference)
         assigned = [pin_nets.get(pin, set()) for pin in pins]
         expected = {requirement.first_net, requirement.second_net}

@@ -177,3 +177,17 @@ def test_ambiguous_native_identity_cannot_satisfy_rs485_endpoint(duplicate: str)
         )
     checks = {item.id: item for item in rs485_checks(spec, source)}
     assert checks["rs485/fieldbus/endpoint/controller/identity"].status == "FAIL"
+
+
+def test_rs485_assigned_endpoint_pin_requires_native_inventory() -> None:
+    spec = rs485_requirement()
+    source = rs485_netlist(spec)
+    source = source.model_copy(
+        update={
+            "component_pin_numbers": {
+                ref: pins for ref, pins in source.component_pin_numbers.items() if ref != "U20"
+            }
+        }
+    )
+    checks = {item.id: item for item in rs485_checks(spec, source)}
+    assert checks["rs485/fieldbus/endpoint/controller/pins"].status == "FAIL"
