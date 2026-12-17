@@ -30999,6 +30999,11 @@ Verify CLI and MCP both reject a conflicting mapped discharge resistor pin.
 Reject explicit native open-pin conflicts for drain, gate and source roles.
 Suppress operating-state stress comparisons when terminal evidence differs.
 
+## LINT-785 — Exclude open resistor terminals from visible paths
+
+Shared resistor-path heuristics must exclude resistors with explicitly open
+native terminals, including when contradictory connected assignments exist.
+
 ## LINT-779 — Reject explicitly open mapped power pins
 
 Check native open-pin evidence alongside mapped power endpoints and series

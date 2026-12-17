@@ -12,6 +12,7 @@ from typing import TypeAlias
 
 from .connector_identity import power_function_key
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 
 RESISTOR_REFERENCE_PATTERN = re.compile(r"^R[A-Z]*[0-9]+$", re.IGNORECASE)
 VISIBLE_PULLUP_MIN_OHMS = 1_000.0
@@ -89,6 +90,7 @@ def direct_resistors(
     with one unique net assignment per pin.
     """
     pin_nets: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
             pin_nets.setdefault(pin, set()).add(net)
@@ -113,6 +115,8 @@ def direct_resistors(
         pins = component_pins.get(reference, set())
         known_pin_numbers = observed.component_pin_numbers.get(reference)
         if len(pins) != 2 or (known_pin_numbers is not None and len(known_pin_numbers) != 2):
+            continue
+        if any(pin.casefold() in open_pins for pin in pins):
             continue
         if symbol_identified and (
             known_pin_numbers is None
