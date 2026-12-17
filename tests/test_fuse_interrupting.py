@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.component_power_ratings import component_power_rating_checks
+from kicad_tooling.hwrepo.component_rating_models import ComponentPowerRatingAnalysis
 from kicad_tooling.hwrepo.fuse_interrupting_models import FuseInterruptingRating
 from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
 from tests.test_component_power_ratings import requirement
@@ -25,7 +26,7 @@ def fuse_rating():
     )
 
 
-def fuse_spec(rating):
+def fuse_spec(rating: FuseInterruptingRating) -> ComponentPowerRatingAnalysis:
     spec = requirement()
     entry = spec.requirements[0].model_copy(
         update={

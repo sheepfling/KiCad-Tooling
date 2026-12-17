@@ -32166,3 +32166,8 @@ and power limits against synthetic fault and control topologies.
 
 Include individual calculated DC bounds and reviewed allowances in the
 shared screen detail, including unresolved and missing values.
+
+### LINT-942 — Replay working-voltage review evidence
+
+A source-bound release replay rejects both the original unresolved stress
+screen and a report whose status was changed to PASS.
