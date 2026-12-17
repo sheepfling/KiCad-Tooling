@@ -31892,3 +31892,9 @@ from lowercase m (milliohms), including embedded decimal notation. K/k and R/r
 remain accepted. Existing lowercase m values are now interpreted as milli;
 projects using lowercase m for mega must correct their source values.
 Synthetic bypass controls exercise the resulting threshold decisions.
+
+### LINT-894 — Reject malformed resistor unit placement
+
+The resistor parser accepts an optional ohm symbol or word only as a suffix.
+Embedded or repeated unit markers remain unknown, preventing malformed source
+values from being silently normalized into valid resistance evidence.

@@ -29,6 +29,11 @@ def test_resistor_units_preserve_case(value: str, expected: str) -> None:
     assert resistance_decimal_ohms(value) == Decimal(expected)
 
 
+@pytest.mark.parametrize("value", ["1Ω0", "1kΩextra", "1MΩΩ", "1meg", "1mM"])
+def test_malformed_resistor_units_are_unknown(value: str) -> None:
+    assert resistance_decimal_ohms(value) is None
+
+
 @pytest.mark.parametrize(("value", "status"), [("0.5m", "FAIL"), ("0.5M", "PASS")])
 def test_fuse_bypass_uses_distinct_unit_scales(value: str, status: str) -> None:
     observed = bypass_netlist()

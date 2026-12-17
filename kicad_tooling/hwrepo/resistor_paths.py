@@ -49,8 +49,7 @@ def resistance_decimal_ohms(value: str) -> Decimal | None:
     """Parse supported resistance spellings without rounding to binary floats."""
     if len(value) > 128:
         return None
-    compact = value.strip().replace("Ω", "").replace("Ω", "")
-    compact = re.sub(r"ohms?$", "", compact, flags=re.IGNORECASE).replace(" ", "")
+    compact = re.sub(r"(?:Ω|Ω|ohms?)$", "", value.strip(), flags=re.IGNORECASE).replace(" ", "")
     engineering = _ENGINEERING_VALUE.fullmatch(compact)
     if engineering is not None:
         amount = Decimal(f"{engineering['whole']}.{engineering['fraction']}")
