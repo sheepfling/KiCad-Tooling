@@ -8,6 +8,7 @@ from .can_termination_models import (
 )
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .resistor_array_paths import (
     ResistorArrayNetlistEvidence,
     resistor_array_channel_issue,
@@ -39,6 +40,7 @@ def can_termination_checks(
     component_pins: dict[str, set[str]] = {}
     for pin in set(observed.pin_functions) | set(pin_nets):
         component_pins.setdefault(pin.rsplit(".", 1)[0].casefold(), set()).add(pin)
+    open_pins = native_open_pins(observed)
     known_pins = set(observed.pin_functions) | set(pin_nets)
     known_pins.update(
         f"{reference}.{number}"
@@ -54,6 +56,9 @@ def can_termination_checks(
             ("CANL", bus.low_net, bus.low_pins),
         ):
             for pin in pins:
+                if pin.casefold() in open_pins:
+                    pin_failures.append(f"{label} pin {pin} is explicitly reported unconnected")
+                    continue
                 if pin not in known_pins:
                     pin_failures.append(
                         f"{label} pin {pin} is absent from the native symbol pin inventory"

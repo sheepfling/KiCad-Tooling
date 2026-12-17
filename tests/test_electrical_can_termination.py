@@ -383,3 +383,17 @@ def test_split_capacitor_reference_cannot_be_a_bus_line() -> None:
     bus["endpoints"][0]["midpoint_capacitor"]["reference_net"] = bus["high_net"]
     with pytest.raises(ValueError, match="reference must differ from bus nets"):
         CanTerminationAnalysis.model_validate(values)
+
+
+@pytest.mark.parametrize("pin", ("U1.1", "U1.2"))
+def test_explicitly_open_can_signal_pin_cannot_pass_with_assignment(pin: str) -> None:
+    spec = _split_requirement()
+    source = can_termination_netlist(
+        {
+            "R4": ("60R", "CAN_H", "CAN_TERM_MID"),
+            "R5": ("60R", "CAN_L", "CAN_TERM_MID"),
+        }
+    ).model_copy(update={"unconnected_nets": {"OPEN": (pin,)}})
+    check = _checks(spec, source)["can-termination/fieldbus/signal-pins"]
+    assert check.status == "FAIL"
+    assert "explicitly reported unconnected" in check.detail
