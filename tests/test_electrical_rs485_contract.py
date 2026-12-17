@@ -116,3 +116,18 @@ def test_rs485_four_wire_topology_requires_four_wire_pairs() -> None:
             pairs=bus.pairs,
             endpoints=bus.endpoints,
         )
+
+
+@pytest.mark.parametrize(
+    ("pin", "check_id"),
+    (
+        ("U20.1", "rs485/fieldbus/endpoint/controller/pins"),
+        ("J20.9", "rs485/fieldbus/endpoint/bus-connector/pins"),
+    ),
+)
+def test_native_open_endpoint_pin_cannot_pass_with_an_assignment(pin: str, check_id: str) -> None:
+    spec = rs485_requirement()
+    source = rs485_netlist(spec).model_copy(update={"unconnected_nets": {"OPEN": (pin,)}})
+    checks = {item.id: item for item in rs485_checks(spec, source)}
+    assert checks[check_id].status == "FAIL"
+    assert "explicitly reported unconnected" in checks[check_id].detail

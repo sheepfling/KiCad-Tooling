@@ -19,6 +19,7 @@ from kicad_tooling.hwrepo.rs485_models import (
 
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins
 from .resistor_paths import (
     DirectResistor,
     direct_resistors,
@@ -34,6 +35,7 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
         for pin in pins:
             pin_nets.setdefault(pin.casefold(), set()).add(net)
 
+    open_pins = native_open_pins(observed)
     known_pins = {
         f"{reference}.{number}".casefold()
         for reference, numbers in observed.component_pin_numbers.items()
@@ -53,6 +55,8 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
 
     def pin_issue(pin: str, expected_net: str) -> str | None:
         key = pin.casefold()
+        if key in open_pins:
+            return f"{pin} is explicitly reported unconnected by the native export"
         if key not in known_pins:
             return f"{pin} is absent from the native symbol pin inventory"
         actual = pin_nets.get(key, set())
@@ -166,7 +170,8 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
         assigned = [pin_nets.get(pin, set()) for pin in pins]
         expected = {requirement.first_net, requirement.second_net}
         if (
-            len(pins) != 2
+            bool(pins & open_pins)
+            or len(pins) != 2
             or (pin_numbers is not None and len(pin_numbers) != 2)
             or any(len(nets) != 1 for nets in assigned)
             or {next(iter(nets)) for nets in assigned if len(nets) == 1} != expected
