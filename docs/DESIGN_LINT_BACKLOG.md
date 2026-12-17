@@ -31413,3 +31413,9 @@ Exact-symbol and part-identity peer scans, footprint metadata open checks,
 coverage and retained evidence use the connected-pin index. Explicitly open
 pins cannot establish shared anchors. A synthetic control covers all peers
 reporting an otherwise assigned anchor open.
+
+## LINT-849 — Validate connector return-to-rail evidence
+
+Connector return-domain and positive-rail reviews exclude explicitly open
+terminals. A disconnected supply-function pin cannot classify an otherwise
+unnamed net as positive. Native net-name recognition remains independent.

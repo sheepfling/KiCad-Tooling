@@ -5,6 +5,7 @@ from __future__ import annotations
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import connector_candidate_references, is_return_function
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 from .return_net_models import ReturnNetGroup
 from .return_nets import return_net_groups
 
@@ -32,10 +33,7 @@ def connector_return_domain_variants(
     )
     electrical_types = casefolded_unique_index(observed.pin_electrical_types)
 
-    assignments_by_pin: dict[str, list[str]] = {}
-    for net_name, pins in observed.nets.items():
-        for pin in pins:
-            assignments_by_pin.setdefault(pin.casefold(), []).append(net_name)
+    assignments_by_pin = connected_pin_net_index(observed)
 
     indexed_return_names = {
         name.casefold() for group in return_net_groups(observed) for name in group.nets

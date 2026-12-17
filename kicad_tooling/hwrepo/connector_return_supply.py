@@ -15,6 +15,7 @@ from .design_lint_return_candidate_evidence import (
     ReturnDomainCandidate,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 from .resistor_paths import positive_power_nets
 
 
@@ -36,10 +37,7 @@ def return_pin_positive_rail_candidates(
     }
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     positive_nets = positive_power_nets(observed)
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin, set()).add(net)
+    nets_by_pin = connected_pin_net_index(observed)
 
     findings: list[ReturnDomainCandidate] = []
     for pin in sorted(set(observed.pin_functions) | set(mapped_pins)):
@@ -59,7 +57,7 @@ def return_pin_positive_rail_candidates(
         ):
             continue
 
-        assigned_nets = tuple(sorted(nets_by_pin.get(pin, ())))
+        assigned_nets = tuple(sorted(nets_by_pin.get(pin.casefold(), ())))
         if len(assigned_nets) != 1:
             continue
         net = assigned_nets[0]

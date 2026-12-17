@@ -146,17 +146,23 @@ def direct_resistors(
 
 def positive_power_nets(observed: NetlistContract) -> set[str]:
     """Return only the positive rails identified by a bounded native name/function map."""
+    open_pins = native_open_pins(observed)
     positive_rails = {
         net
         for net, pins in observed.nets.items()
         if _positive_power_net_name_key(net) is not None
-        or any(power_function_key(observed.pin_functions.get(pin, "")) for pin in pins)
+        or any(
+            pin.casefold() not in open_pins
+            and power_function_key(observed.pin_functions.get(pin, ""))
+            for pin in pins
+        )
     }
     return positive_rails
 
 
 def positive_power_net_families(observed: NetlistContract) -> dict[str, str]:
     """Return recognized positive nets with one stable, narrow naming family."""
+    open_pins = native_open_pins(observed)
     families: dict[str, str] = {}
     for net, pins in observed.nets.items():
         family = _positive_power_net_name_key(net)
@@ -164,7 +170,8 @@ def positive_power_net_families(observed: NetlistContract) -> dict[str, str]:
             pin_families = {
                 key
                 for pin in pins
-                if (key := power_function_key(observed.pin_functions.get(pin, ""))) is not None
+                if pin.casefold() not in open_pins
+                and (key := power_function_key(observed.pin_functions.get(pin, ""))) is not None
             }
             if len(pin_families) == 1:
                 family = next(iter(pin_families))

@@ -147,6 +147,20 @@ def test_shield_open_and_dnp_pins_are_not_return_to_rail_findings() -> None:
         assert RULE_ID not in {finding.rule_id for finding in _report(netlist).findings}
 
 
+def test_open_return_and_open_supply_function_cannot_establish_rail_conflict() -> None:
+    source = return_pin_positive_rail_netlist(return_net="LOCAL")
+    source = source.model_copy(update={"pin_functions": {**source.pin_functions, "J1.2": "VDD"}})
+    assert return_pin_positive_rail_candidates(
+        source.model_copy(update={"nets": {**source.nets, "LOCAL": ("J1.1", "J1.2")}})
+    )
+    source = source.model_copy(
+        update={"nets": {**source.nets, "LOCAL": ("J1.1", "J1.2"), "TX": ()}}
+    )
+    for pin in ("J1.1", "J1.2"):
+        contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
+        assert not return_pin_positive_rail_candidates(contradictory)
+
+
 def test_source_matched_generic_return_role_is_checked() -> None:
     observed = connector_return_role_netlist()
     nets = dict(observed.nets)

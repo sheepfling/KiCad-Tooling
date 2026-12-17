@@ -22,6 +22,7 @@ from .connector_return_pins import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 from .resistor_paths import positive_power_nets
 from .return_net_models import ReturnNetGroup
 from .return_nets import (
@@ -234,7 +235,7 @@ class ConnectorPositiveRailEvidence:
         ):
             raise ValueError("Connector pin must have a native or source-matched return role")
 
-        assignments = tuple(sorted(net for net, pins in observed.nets.items() if self.pin in pins))
+        assignments = tuple(sorted(connected_pin_net_index(observed).get(self.pin.casefold(), ())))
         if assignments != (self.net,):
             raise ValueError("Connector return evidence must match one exact native net assignment")
         if self.net not in positive_power_nets(observed):
