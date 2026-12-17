@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = "component.optocoupler_sides_share_net"
 
@@ -28,6 +28,7 @@ def optocoupler_side_joins(observed: NetlistContract) -> tuple[OptocouplerSideJo
     """Find a unique native net shared by the two sides of a supported part."""
     dnp = {ref.casefold() for ref in observed.dnp_components}
     assignments = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
     joins: list[OptocouplerSideJoin] = []
     for reference, symbol in sorted(observed.component_symbols.items()):
         if (
@@ -43,7 +44,7 @@ def optocoupler_side_joins(observed: NetlistContract) -> tuple[OptocouplerSideJo
         for number in numbers:
             pin = f"{reference}.{number}"
             nets = assignments.get(pin.casefold(), ())
-            if len(nets) != 1:
+            if len(nets) != 1 or pin.casefold() in open_pins:
                 continue
             side = "led" if number in {"1", "2"} else "transistor"
             groups.setdefault(nets[0], {"led": [], "transistor": []})[side].append(pin)

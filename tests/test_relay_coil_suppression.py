@@ -39,6 +39,19 @@ def test_direct_diode_is_quiet():
     assert relay_coils_without_direct_diode(relay_coil_netlist(diode=True)) == ()
 
 
+@pytest.mark.parametrize("pin", ("D1.1", "D1.2"))
+def test_explicit_open_diode_cannot_clear_coil_review(pin):
+    observed = relay_coil_netlist(diode=True)
+    contradictory = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert len(relay_coils_without_direct_diode(contradictory)) == 1
+
+
+@pytest.mark.parametrize("pin", ("K1.A1", "K1.A2"))
+def test_explicit_open_coil_cannot_establish_two_net_coil(pin):
+    observed = relay_coil_netlist().model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert relay_coils_without_direct_diode(observed) == ()
+
+
 def test_unfitted_and_ambiguous_diodes_do_not_clear_review():
     observed = relay_coil_netlist(diode=True)
     for change in (

@@ -31255,3 +31255,10 @@ Power-input singleton and group reviews require noncontradictory native
 assignments. An explicitly open physical peer cannot clear a singleton.
 Relay bypass review requires connected common and throw contacts. Synthetic
 controls cover contradictory inputs and peers.
+
+## LINT-823 — Check relay and optocoupler terminal evidence
+
+An explicitly open diode cannot clear relay-coil suppression review.
+An open coil cannot establish a two-net coil observation, and an open
+optocoupler terminal cannot establish a shared-side net. Synthetic controls
+cover both terminals of each relationship.

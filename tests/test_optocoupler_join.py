@@ -40,6 +40,12 @@ def test_separate_sides_are_quiet():
     assert optocoupler_side_joins(optocoupler_netlist(joined=False)) == ()
 
 
+@pytest.mark.parametrize("pin", ("U1.2", "U1.3"))
+def test_explicit_open_side_cannot_establish_a_join(pin):
+    observed = optocoupler_netlist().model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert optocoupler_side_joins(observed) == ()
+
+
 def test_unsupported_dnp_and_ambiguous_assignments_are_quiet():
     observed = optocoupler_netlist()
     for change in (
