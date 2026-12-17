@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .power_sequence_timing_models import PowerDependencyTiming, PowerStageTiming
 
 
 class PowerSequenceEndpointRequirement(StrictModel):
@@ -41,6 +42,7 @@ class PowerSequenceStageRequirement(StrictModel):
     enable: PowerSequenceEndpointRequirement | None = None
     enable_control: Literal["netlist", "firmware", "external", "always_on", "unmodeled"]
     basis: NonEmptyText
+    timing: PowerStageTiming | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def stage_endpoints_match_component(self) -> PowerSequenceStageRequirement:
@@ -65,6 +67,8 @@ class PowerSequenceStageRequirement(StrictModel):
             raise ValueError(
                 "A netlist-controlled power-sequence stage requires an enable endpoint"
             )
+        if self.timing is not None and self.power_good is None:
+            raise ValueError("Stage timing requires a mapped power-good endpoint")
         return self
 
 
@@ -76,6 +80,9 @@ class PowerSequenceDependencyRequirement(StrictModel):
     successor_stage: Identifier
     signal_net: NetName
     basis: NonEmptyText
+    timing: PowerDependencyTiming | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def distinct_stages(self) -> PowerSequenceDependencyRequirement:
@@ -149,6 +156,10 @@ class PowerSequenceMap(StrictModel):
                 raise ValueError(
                     f"Power-sequence successor {successor.id} cannot be always on "
                     "and require an upstream power-good dependency"
+                )
+            if item.timing is not None and predecessor.timing is None:
+                raise ValueError(
+                    "Timed power-sequence dependencies require predecessor timing bounds"
                 )
             if predecessor.power_good.net != item.signal_net:
                 raise ValueError("Power-sequence dependency net must match its power-good endpoint")

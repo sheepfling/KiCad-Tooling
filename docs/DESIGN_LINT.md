@@ -10128,6 +10128,17 @@ produces a mismatch. Duplicate pin inventories and conflicting reference
 spellings cannot establish an endpoint. Omitting the optional fields preserves
 the existing map digest.
 
+For a bounded startup review, a predecessor stage may specify `timing` with
+`output_valid_latest_ms`, `power_good_earliest_ms`, and a source `basis`.
+The dependency may specify `timing` with `propagation_minimum_ms`,
+`required_separation_ms`, and its own `basis`. Stage bounds use the same
+upstream enable assertion as time zero. The check compares earliest downstream
+enable against latest upstream output validity plus the required separation.
+Equality passes. The propagation bound must include the complete PG-to-EN
+control path, including any firmware delay when applicable. Supply bounds
+for the reviewed operating conditions. This calculation does not measure
+startup behavior or establish a device's timing limits.
+
 ```json
 {
   "design_lint": {

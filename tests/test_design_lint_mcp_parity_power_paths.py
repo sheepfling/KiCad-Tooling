@@ -288,8 +288,33 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
         )
 
         async with Client(create_server(self.root), mode="legacy") as client:
-            for open_enable in (False, True):
-                with self.subTest(open_enable=open_enable):
+            for open_enable, timing_fault in ((False, False), (True, False), (False, True)):
+                with self.subTest(open_enable=open_enable, timing_fault=timing_fault):
+                    timing_data = sequence_data.copy()
+                    if timing_fault:
+                        timing_data = PowerSequenceMap.model_validate(sequence_data).model_dump()
+                        timing_data["stages"][0]["timing"] = {
+                            "output_valid_latest_ms": 2,
+                            "power_good_earliest_ms": 1,
+                            "basis": "Synthetic startup bounds",
+                        }
+                        timing_data["dependencies"][0]["timing"] = {
+                            "propagation_minimum_ms": 0,
+                            "required_separation_ms": 0,
+                            "basis": "Synthetic separation requirement",
+                        }
+                        write_model(
+                            contract_path,
+                            contract.model_copy(
+                                update={
+                                    "design_lint": _synthetic_power_policy(
+                                        power_sequence_map=PowerSequenceMap.model_validate(
+                                            timing_data
+                                        )
+                                    )
+                                }
+                            ),
+                        )
                     write_netlist(open_enable=open_enable)
                     cli = await self.cli(
                         "kicad_tooling.design_lint",
@@ -298,7 +323,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "controller",
                         "--native-summary",
                         str(native),
-                        expected_exit=int(open_enable),
+                        expected_exit=int(open_enable or timing_fault),
                     )
                     mcp = await self.call(
                         client,
@@ -313,8 +338,17 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                     findings = [
                         item for item in mcp.findings if item.rule_id == POWER_SEQUENCE_RULE_ID
                     ]
-                    self.assertEqual(len(findings), int(open_enable))
-                    self.assertEqual(mcp.status, "REVIEW" if open_enable else "PASS")
+                    self.assertEqual(len(findings), int(open_enable or timing_fault))
+                    self.assertEqual(
+                        mcp.status, "REVIEW" if open_enable or timing_fault else "PASS"
+                    )
+                    if timing_fault:
+                        self.assertTrue(
+                            any(
+                                "earliest enable" in issue
+                                for issue in findings[0].evidence["issues"]
+                            )
+                        )
                     if open_enable:
                         self.assertEqual(
                             findings[0].subject,

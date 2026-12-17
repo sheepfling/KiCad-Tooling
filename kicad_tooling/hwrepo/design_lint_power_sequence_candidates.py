@@ -32,10 +32,10 @@ def power_sequence_candidates(
                     ),
                     subject=f"{mismatch.stage_id}: required power-sequence stage differs",
                     message=(
-                        "The project's mapped rail, power-good, or enable endpoints differ from "
-                        "the native netlist. Review the explicit dependency map and component "
-                        "identity. A matching topology does not establish startup timing, control "
-                        "state, electrical suitability, or physical rail behavior."
+                        "The mapped endpoints differ from native evidence or the authored timing "
+                        "bounds do not meet the required separation. Review the dependency map, "
+                        "component identity and timing assumptions. This comparison does not "
+                        "establish actual startup behavior or electrical suitability."
                     ),
                 )
             )
