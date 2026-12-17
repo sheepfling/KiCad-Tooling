@@ -211,6 +211,7 @@ def grounding_checks(
     for name, pins in observed.nets.items():
         for pin in pins:
             pin_nets.setdefault(pin, set()).add(name)
+    dnp = {reference.casefold() for reference in observed.dnp_components}
     for domain in spec.domains:
         expected = set(domain.pins)
         actual = set(observed.nets.get(domain.net, ()))
@@ -220,15 +221,18 @@ def grounding_checks(
         missing_components = sorted(
             pin for pin in expected if pin.rsplit(".", 1)[0] not in observed.components
         )
+        dnp_components = sorted(
+            {pin.rsplit(".", 1)[0] for pin in expected if pin.rsplit(".", 1)[0].casefold() in dnp}
+        )
         covered.update(pin.rsplit(".", 1)[0] for pin in expected)
-        failed = bool(missing or extra or multiple or missing_components)
+        failed = bool(missing or extra or multiple or missing_components or dnp_components)
         results.append(
             ElectricalCheck(
                 id=f"grounding/{domain.net}",
                 status="FAIL" if failed else "PASS",
                 detail=(
                     f"Missing pins={missing}; unexpected pins={extra}; wrong/ambiguous net={multiple}; "
-                    f"unknown components={missing_components}"
+                    f"unknown components={missing_components}; DNP components={dnp_components}"
                     if failed
                     else f"All {len(expected)} declared ground pins match the exported schematic net."
                 ),

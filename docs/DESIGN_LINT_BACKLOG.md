@@ -30797,3 +30797,9 @@ requests review and does not assert a measured resistance.
 Ground-domain contracts reject repeated pin references even when their
 capitalization differs. Synthetic controls cover duplicates within and across
 domains and distinct isolated pins.
+
+## LINT-749 — Require fitted ground endpoints
+
+Reject ground-domain assignments on components marked DNP in the native
+netlist. Preserve separate domains and report the affected references.
+Synthetic controls cover fitted and unrelated DNP components.
