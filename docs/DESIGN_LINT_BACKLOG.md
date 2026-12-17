@@ -32071,3 +32071,8 @@ review. Synthetic bridge and disconnected controls cover the calculation.
 
 A synthetic five-resistor bridge verifies the integrated screen uses the
 exact nodal equivalent at both passing and failing thresholds.
+
+### LINT-924 — Verify native parallel resistor exports
+
+Synthetic fault and control schematics are exported in both pinned Docker
+images. The exact equivalent is checked against the native netlist.
