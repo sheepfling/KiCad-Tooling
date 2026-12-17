@@ -32440,3 +32440,26 @@ discovery check and require explicit mapping.
 The unlisted-path inventory credits both legs only when they belong to the
 same declared split endpoint. A synthetic cross-path assembled from legs of
 different endpoints remains a failure.
+
+### LINT-988 — Inventory undeclared split RS-485 paths
+
+The authored RS-485 check inventories fitted two-leg resistor paths across
+each declared pair. An isolated or capacitor-loaded midpoint is required.
+Unexpected paths fail the inventory check, while declared paths, DNP legs,
+and unrelated midpoint loads are covered by synthetic controls. The check
+does not establish transmission-line suitability.
+
+### LINT-989 — Verify reviewed RS-485 midpoint capacitors
+
+A split endpoint may declare an exact capacitor identity, footprint, pin
+assignments, reference net and nominal capacitance range. The shared CAN
+and RS-485 verifier checks fitted native evidence and reports a separate
+result. Synthetic faults cover missing, DNP, wrong-value, wrong-symbol and
+wrong-net components. CLI/MCP parity covers the DNP case.
+
+### LINT-990 — Validate split capacitor pin ownership
+
+Require each declared capacitor pin to belong to the exact component and
+reject duplicate or malformed pin mappings at contract validation time.
+Synthetic tests cover missing pin numbers, nested owners, other components,
+and duplicate pins.
