@@ -24,7 +24,10 @@ pytestmark = [
 
 @pytest.mark.parametrize("gate", ("verify", "check_all"))
 @pytest.mark.parametrize("minimum", (1, 2))
-def test_supply_count_reaches_project_gate(tmp_path: Path, gate: str, minimum: int) -> None:
+@pytest.mark.parametrize("per_rail", (False, True))
+def test_supply_count_reaches_project_gate(
+    tmp_path: Path, gate: str, minimum: int, per_rail: bool
+) -> None:
     root = create_project(tmp_path / "repository", maximum_ratio=2.0, split_return=False)
     catalog_path = root / "catalog/interfaces.json"
     catalog = read_model(catalog_path, InterfacesCatalog)
@@ -45,7 +48,11 @@ def test_supply_count_reaches_project_gate(tmp_path: Path, gate: str, minimum: i
     requirement = mapping.requirements[0].model_copy(
         update={
             "minimum_signal_pin_count": 1,
-            "minimum_connected_supply_pins": minimum,
+            **(
+                {"minimum_supply_pins_by_net": {"USB1_DP": minimum}}
+                if per_rail
+                else {"minimum_connected_supply_pins": minimum}
+            ),
         }
     )
     updated = policy.model_copy(
@@ -62,6 +69,14 @@ def test_supply_count_reaches_project_gate(tmp_path: Path, gate: str, minimum: i
         _, report = check_all_project(root, "check-supply-count")
     assert report is not None
     findings = [item for item in report.findings if item.rule_id == "connector.return_distribution"]
-    assert len(findings) == (3 if minimum == 2 else 0)
+    assert len(findings) == ((3 if minimum == 2 else 2) if per_rail else (3 if minimum == 2 else 0))
     if findings:
-        assert all(item.evidence["minimum_connected_supply_pins"] == ("2",) for item in findings)
+        if per_rail:
+            assert all(
+                item.evidence["minimum_supply_pins_by_net"] == (f"USB1_DP: {minimum}",)
+                for item in findings
+            )
+        else:
+            assert all(
+                item.evidence["minimum_connected_supply_pins"] == ("2",) for item in findings
+            )
