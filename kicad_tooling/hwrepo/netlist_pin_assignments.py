@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
+from itertools import chain
 from types import MappingProxyType
 from typing import TypeAlias
 
@@ -34,6 +35,24 @@ def netlist_pin_net_assignments(observed: NetlistContract) -> NetlistPinNetAssig
 def native_open_pins(observed: NetlistContract) -> frozenset[str]:
     """Return pins explicitly reported unconnected by the native export."""
     return frozenset(pin.casefold() for pins in observed.unconnected_nets.values() for pin in pins)
+
+
+def observed_pin_numbers_by_reference(observed: NetlistContract) -> AssignedPinNumbersByReference:
+    """Collect pin numbers mentioned by any native assignment or metadata record."""
+    pins = chain(
+        observed.pin_functions,
+        observed.pin_electrical_types,
+        chain.from_iterable(observed.nets.values()),
+        chain.from_iterable(observed.unconnected_nets.values()),
+    )
+    grouped: dict[str, set[str]] = {}
+    for pin in pins:
+        reference, separator, number = pin.rpartition(".")
+        if separator and reference and number:
+            grouped.setdefault(reference.casefold(), set()).add(number.casefold())
+    return MappingProxyType(
+        {reference: frozenset(numbers) for reference, numbers in grouped.items()}
+    )
 
 
 def connected_pin_net_index(observed: NetlistContract) -> NetlistPinNetIndex:

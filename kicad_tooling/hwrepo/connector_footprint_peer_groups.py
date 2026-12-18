@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from .connector_identity import connector_candidate_references
-from .model_primitives import NonEmptyText, Reference
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import observed_pin_numbers_by_reference
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,23 +112,9 @@ def connector_footprint_peer_candidate_groups(
 
 def observed_connector_pin_numbers(observed: NetlistContract) -> dict[str, set[str]]:
     """Collect observed pin references that a full native inventory must cover."""
-    found: dict[str, set[str]] = {}
-    pin_groups = (
-        observed.pin_functions,
-        observed.pin_electrical_types,
-        *observed.nets.values(),
-        *observed.unconnected_nets.values(),
-    )
-    for assignments in pin_groups:
-        assignment_group: Mapping[Reference, NonEmptyText] | tuple[Reference, ...] = assignments
-        pins = (
-            assignment_group.keys() if isinstance(assignment_group, Mapping) else assignment_group
-        )
-        for pin in pins:
-            reference, separator, number = pin.rpartition(".")
-            if separator and reference and number:
-                found.setdefault(reference.casefold(), set()).add(number.casefold())
-    return found
+    return {
+        ref: set(numbers) for ref, numbers in observed_pin_numbers_by_reference(observed).items()
+    }
 
 
 def complete_connector_footprint_peer_pin_inventory(

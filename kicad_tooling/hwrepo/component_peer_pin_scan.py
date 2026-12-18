@@ -19,6 +19,7 @@ from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     contradictory_native_pins,
     native_open_pins,
+    observed_pin_numbers_by_reference,
 )
 
 GENERIC_COMPONENT_PIN_TYPES = frozenset(
@@ -235,6 +236,7 @@ def scan_component_peer_pin_assignments(
         for pin in pins:
             pin_nets.setdefault(pin.casefold(), set()).add(net)
     open_native = native_open_pins(observed)
+    observed_numbers = observed_pin_numbers_by_reference(observed)
     unreliable = contradictory_native_pins(observed) | ambiguous_native_pin_spellings(observed)
     for pin in open_native:
         pin_nets.pop(pin, None)
@@ -270,6 +272,11 @@ def scan_component_peer_pin_assignments(
             )
             or not peer_inventories[0]
             or any(not numbers for numbers in peer_inventories)
+            or any(
+                not observed_numbers.get(reference.casefold(), frozenset())
+                <= {number.casefold() for number in numbers}
+                for reference, numbers in zip(peers, peer_inventories, strict=True)
+            )
             or any(
                 {number.casefold() for number in numbers}
                 != {number.casefold() for number in peer_inventories[0]}

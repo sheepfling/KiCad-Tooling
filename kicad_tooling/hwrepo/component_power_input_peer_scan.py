@@ -21,6 +21,7 @@ from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     contradictory_native_pins,
     native_open_pins,
+    observed_pin_numbers_by_reference,
 )
 
 
@@ -68,6 +69,7 @@ def scan_component_peer_power_input_assignments(
     unique_symbols = casefolded_unique_index(observed.component_symbols)
     unreliable = contradictory_native_pins(observed) | ambiguous_native_pin_spellings(observed)
     open_native = native_open_pins(observed)
+    observed_numbers = observed_pin_numbers_by_reference(observed)
     functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
     electrical_types = {
         pin.casefold(): electrical_type.strip().casefold()
@@ -103,6 +105,10 @@ def scan_component_peer_power_input_assignments(
                 for reference in peers
             )
             or any(not inventory for inventory in peer_inventories)
+            or any(
+                not observed_numbers.get(reference.casefold(), frozenset()) <= set(normalized)
+                for reference, normalized in zip(peers, normalized_inventories, strict=True)
+            )
             or any(len(set(inventory)) != len(inventory) for inventory in normalized_inventories)
             or any(
                 inventory != normalized_inventories[0] for inventory in normalized_inventories[1:]

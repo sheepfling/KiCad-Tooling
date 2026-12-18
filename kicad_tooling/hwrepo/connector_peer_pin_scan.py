@@ -19,6 +19,7 @@ from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     connected_pin_net_index,
     contradictory_native_pins,
+    observed_pin_numbers_by_reference,
 )
 
 
@@ -159,14 +160,7 @@ def scan_connector_part_id_peer_pins(
     pin_nets = connected_pin_net_index(observed)
     unreliable_pins = contradictory_native_pins(observed) | ambiguous_native_pin_spellings(observed)
 
-    observed_pin_numbers: dict[str, set[str]] = {}
-    for pin in observed.pin_functions:
-        reference, pin_number = pin.rsplit(".", 1)
-        observed_pin_numbers.setdefault(reference.casefold(), set()).add(pin_number.casefold())
-    for assignments in (*observed.nets.values(), *observed.unconnected_nets.values()):
-        for pin in assignments:
-            reference, pin_number = pin.rsplit(".", 1)
-            observed_pin_numbers.setdefault(reference.casefold(), set()).add(pin_number.casefold())
+    observed_pin_numbers = observed_pin_numbers_by_reference(observed)
 
     incomplete_identity_count = 0
     incomplete_inventory_count = 0
@@ -209,9 +203,8 @@ def scan_connector_part_id_peer_pins(
             or any(len(set(numbers)) != len(numbers) for numbers in folded_inventories.values())
             or len(inventory_sets) != 1
             or any(
-                not observed_pin_numbers.get(reference.casefold(), set()).issubset(
-                    set(folded_inventories[reference.casefold()])
-                )
+                not observed_pin_numbers.get(reference.casefold(), frozenset())
+                <= set(folded_inventories[reference.casefold()])
                 for reference in peers
             )
         )

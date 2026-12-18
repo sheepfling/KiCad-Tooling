@@ -33885,6 +33885,13 @@ Part-ID connector comparisons with case-colliding component or symbol
 references withhold the group as incomplete identity evidence. Synthetic
 controls cover both maps.
 
+## LINT-1196 — Reconcile peer inventories with all native pins
+
+Component power and Part-ID connector peer comparisons require inventories
+to cover every pin mentioned in native assignment or metadata records.
+The shared native index also serves connector footprint comparisons. Synthetic
+controls cover assigned, open, function, and electrical-type evidence.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress
