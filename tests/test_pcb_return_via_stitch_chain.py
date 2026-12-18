@@ -1,6 +1,7 @@
 """Geometric stitching chains reject disconnected clusters of nearby vias."""
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.pcb_connectivity_observations import PcbViaObservation
 from kicad_tooling.hwrepo.pcb_return_path_models import PcbReturnPathsAnalysis
@@ -9,6 +10,11 @@ from kicad_tooling.hwrepo.pcb_return_via_stitch_chain import pcb_return_via_stit
 from tests.design_lint_fixtures.pcb_return_paths import checks_for, domain, pad, snapshot
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.return_path_lint]
+
+
+def test_incompatible_stitch_and_spacing_bounds_are_rejected() -> None:
+    with pytest.raises(ValidationError, match="minimum spacing cannot exceed maximum stitch hop"):
+        PcbReturnViaLimits(basis="Synthetic", minimum_center_spacing_nm=6, maximum_stitch_hop_nm=5)
 
 
 def _vias() -> list[PcbViaObservation]:

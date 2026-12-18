@@ -47,6 +47,12 @@ class PcbReturnViaLimits(StrictModel):
     def require_limit(self) -> "PcbReturnViaLimits":
         if (
             self.minimum_center_spacing_nm is not None
+            and self.maximum_stitch_hop_nm is not None
+            and self.minimum_center_spacing_nm > self.maximum_stitch_hop_nm
+        ):
+            raise ValueError("Return via minimum spacing cannot exceed maximum stitch hop")
+        if (
+            self.minimum_center_spacing_nm is not None
             and self.maximum_nearest_center_spacing_nm is not None
             and self.minimum_center_spacing_nm > self.maximum_nearest_center_spacing_nm
         ):
