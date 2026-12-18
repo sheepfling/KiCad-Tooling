@@ -117,7 +117,7 @@ def reviewed_power_contact_issues(
     observed: NetlistContract,
 ) -> tuple[str, ...]:
     """Apply only the power checks requested by the project."""
-    if (
+    power_checks = (
         review.require_connected_power_roles
         or review.require_external_power_peer
         or review.require_separate_power_roles
@@ -127,11 +127,19 @@ def reviewed_power_contact_issues(
         or review.require_separate_power_domains
         or review.require_group_common_power_domains
         or review.require_group_separate_power_roles
-    ) and (
-        review.reference.casefold()
-        in {reference.casefold() for reference in observed.dnp_components}
-    ):
+    )
+    if power_checks and review.reference.casefold() in {
+        reference.casefold() for reference in observed.dnp_components
+    }:
         return ("Requested connector power checks require a fitted connector",)
+    if power_checks:
+        invalid = tuple(
+            f"{pin.component_pin} mapped {pin.role} has native no-connect electrical type"
+            for pin in pins
+            if pin.role in {"supply", "return"} and pin.electrical_type == "no_connect"
+        )
+        if invalid:
+            return invalid
     if (
         review.require_connected_power_roles
         or review.require_external_power_peer
