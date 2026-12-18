@@ -63,7 +63,8 @@ def project_pcb_switching_loop_evidence(
                 )
                 + (
                     f"; DC loss scope {item.trace_loss_scope.model_dump_json()}; "
-                    f"track widths {item.track_widths_nm} nm"
+                    f"track widths {item.track_widths_nm} nm; "
+                    f"bounded {item.trace_loss_scope.measurement_text(tuple(length for length in item.track_lengths_nm if length is not None), item.track_widths_nm)}"
                     if item.trace_loss_scope is not None
                     else ""
                 )

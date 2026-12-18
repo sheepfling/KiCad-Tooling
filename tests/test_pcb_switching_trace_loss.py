@@ -26,6 +26,11 @@ def test_trace_loss_uses_series_widths_and_length() -> None:
     assert not scope.satisfied((999_999,), (100_000,))
     assert not scope.satisfied((999_999, 999_999), (1_000_000, 100_000))
     assert not scope.satisfied((1,), ())
+    assert scope.resistance_bound((-1,), (1,)) is None
+    assert (
+        scope.measurement_text((999_999,), (1_000_000,))
+        == "0.000571429 ohm, 0.000571429 V, 0.000571429 W"
+    )
 
 
 @pytest.mark.parametrize(("drop", "failed"), [(1, False), (0.000001, True)])
