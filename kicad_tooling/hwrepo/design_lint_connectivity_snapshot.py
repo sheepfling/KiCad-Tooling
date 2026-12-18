@@ -14,6 +14,7 @@ from .design_lint_connectivity_snapshot_models import (
 )
 from .model_primitives import Digest, Identifier, RepositoryPath
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import ambiguous_native_pin_spellings
 
 
 def capture_connectivity_snapshot(
@@ -31,6 +32,8 @@ def capture_connectivity_snapshot(
 
     for net_name, members in observed.nets.items():
         unique_members = set(members)
+        if len(unique_members) != len(members):
+            conflicts.add("duplicate native net member")
         net_members[net_name] = unique_members
         for pin in unique_members:
             previous = pin_nets.setdefault(pin, net_name)
@@ -42,6 +45,7 @@ def capture_connectivity_snapshot(
         unconnected_pins.update(members)
 
     conflicts.update(pin for pin in unconnected_pins if pin in pin_nets)
+    conflicts.update(ambiguous_native_pin_spellings(observed))
     component_refs = set(observed.components)
     inventory_refs = set(observed.component_pin_numbers)
     known_pins = {
@@ -57,6 +61,15 @@ def capture_connectivity_snapshot(
     unexpected_inventories = inventory_refs - component_refs
     pins_outside_inventory = observed_pins - known_pins
     coverage_issues: list[str] = []
+    if len({ref.casefold() for ref in component_refs}) != len(component_refs) or len(
+        {ref.casefold() for ref in inventory_refs}
+    ) != len(inventory_refs):
+        conflicts.add("ambiguous component reference")
+    if any(
+        len({number.casefold() for number in numbers}) != len(numbers)
+        for numbers in observed.component_pin_numbers.values()
+    ):
+        conflicts.add("ambiguous pin number")
     if missing_inventories:
         coverage_issues.append("native pin inventory is missing for one or more components")
     if unconfirmed_inventories or unknown_complete_refs:

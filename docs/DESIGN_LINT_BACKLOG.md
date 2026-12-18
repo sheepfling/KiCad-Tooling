@@ -33628,3 +33628,6 @@ cover both cases.
 Complete coverage also requires explicitly complete native symbol inventories
 for every component. An unconfirmed library inventory remains partial even
 when all currently listed pins have assignments.
+
+Repeated native net members, conflicting pin spellings and ambiguous component
+or pin inventories leave snapshot connectivity unverified.
