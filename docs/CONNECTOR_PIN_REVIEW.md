@@ -302,7 +302,10 @@ source suitability or routed copper continuity. Optionally restrict counted comp
 rule and enough entries to meet the minimum. To constrain the connection to specific
 pins, use `peer_pins` with exact reference.pin identifiers instead. The
 minimum counts distinct components, so multiple approved pins on one
-component contribute one peer.
+component contribute one peer. For a `common_net` rule,
+`required_peer_pins` instead requires every listed fitted external pin to
+reach the common net. Multiple pins on one component may be required. This
+option cannot be combined with the peer filters.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a

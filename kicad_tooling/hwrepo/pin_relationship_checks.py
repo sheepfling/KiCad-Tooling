@@ -4,7 +4,11 @@ from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .pin_connectivity_models import PinConnectivityAnalysis
-from .pin_relationship_peers import fitted_peer_net_index, insufficient_pin_peers
+from .pin_relationship_peers import (
+    fitted_peer_net_index,
+    insufficient_pin_peers,
+    missing_required_peer_pins,
+)
 
 
 def pin_relationship_checks(
@@ -24,7 +28,10 @@ def pin_relationship_checks(
     dnp = {reference.casefold() for reference in observed.dnp_components}
     peer_index = (
         fitted_peer_net_index(observed)
-        if any(rule.minimum_peer_components is not None for rule in spec.rules)
+        if any(
+            rule.minimum_peer_components is not None or rule.required_peer_pins
+            for rule in spec.rules
+        )
         else {}
     )
     results: list[ElectricalCheck] = []
@@ -74,6 +81,7 @@ def pin_relationship_checks(
             rule.peer_pins,
             index=peer_index,
         )
+        missing_peers = missing_required_peer_pins(peer_index, single, rule.required_peer_pins)
         permitted = not any(
             net in rule.forbidden_nets or (bool(rule.allowed_nets) and net not in rule.allowed_nets)
             for net in single.values()
@@ -83,6 +91,7 @@ def pin_relationship_checks(
                 connected
                 and permitted
                 and not peer_issues
+                and not missing_peers
                 and len(set(single.values())) == 1
                 and (rule.net is None or next(iter(single.values())) == rule.net)
             )
@@ -109,6 +118,8 @@ def pin_relationship_checks(
             requirement += (
                 f" with at least {rule.minimum_peer_components} external fitted components"
             )
+        if rule.required_peer_pins:
+            requirement += f" reaching required pins {sorted(rule.required_peer_pins)}"
         if rule.peer_pins:
             requirement += f" through {sorted(rule.peer_pins)}"
         if rule.peer_references:
@@ -118,6 +129,8 @@ def pin_relationship_checks(
             if missing_pin_inventory
             else ""
         )
+        if missing_peers:
+            inventory_detail += f"; missing required peer pins={missing_peers}"
         if peer_issues:
             inventory_detail += f"; insufficient peers={peer_issues}"
         excluded = sorted(pin for pin, net in single.items() if net in rule.forbidden_nets)

@@ -1,0 +1,65 @@
+"""Require all reviewed external pins on one common net."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.electrical import pin_relationship_checks
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
+from kicad_tooling.hwrepo.pin_connectivity_models import (
+    PinConnectivityAnalysis,
+    PinRelationshipRule,
+)
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.return_path_lint]
+
+
+@pytest.mark.parametrize("case", ("complete", "wrong-net", "open", "dnp"))
+def test_all_required_peer_pins(case: str) -> None:
+    nets: dict[str, tuple[str, ...]] = {"RAIL": ("J1.1", "J2.1", "U1.1", "U1.2")}
+    if case in {"wrong-net", "open"}:
+        nets["RAIL"] = ("J1.1", "J2.1", "U1.1")
+        if case == "wrong-net":
+            nets["OTHER"] = ("U1.2",)
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "J2", "U1")
+        },
+        component_pin_numbers={"J1": ("1",), "J2": ("1",), "U1": ("1", "2")},
+        nets=nets,
+        dnp_components=("U1",) if case == "dnp" else (),
+    )
+    rule = PinRelationshipRule(
+        id="common",
+        basis="Synthetic complete pin requirement",
+        topology="common_net",
+        pins=("J1.1", "J2.1"),
+        required_peer_pins=("U1.1", "U1.2"),
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == ("PASS" if case == "complete" else "FAIL")
+    if case != "complete":
+        assert "missing required peer pins" in check.detail
+
+
+@pytest.mark.parametrize(
+    "updates",
+    (
+        {"topology": "assigned", "required_peer_pins": ("U1.1",)},
+        {"required_peer_pins": ("J1.2",)},
+        {"required_peer_pins": ("U1.1", "u1.1")},
+        {"required_peer_pins": ("U1",)},
+    ),
+)
+def test_required_peer_policy_validation(updates: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        PinRelationshipRule.model_validate(
+            {
+                "id": "common",
+                "basis": "Synthetic",
+                "topology": "common_net",
+                "pins": ("J1.1", "J2.1"),
+                **updates,
+            }
+        )

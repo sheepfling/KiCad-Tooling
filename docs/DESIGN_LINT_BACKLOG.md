@@ -32903,3 +32903,9 @@ Optional `peer_pins` limits counted peers to reviewed reference.pin
 identifiers. The minimum still counts distinct components. Synthetic
 controls cover wrong pins, duplicate pins, self references and incompatible
 policies.
+
+### LINT-1046 — Require every reviewed peer pin on a common net
+
+Optional `required_peer_pins` requires every named fitted external pin on
+the common net. Synthetic controls cover missing, wrong-net and DNP pins,
+including multiple required pins on the same component.

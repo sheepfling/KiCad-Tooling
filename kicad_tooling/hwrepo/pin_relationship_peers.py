@@ -81,3 +81,16 @@ def fitted_peer_net_index(observed: NetlistContract) -> dict[str, set[tuple[str,
         ):
             peers.setdefault(next(iter(nets)), set()).add((reference, pin))
     return peers
+
+
+def missing_required_peer_pins(
+    index: dict[str, set[tuple[str, str]]],
+    assignments: Mapping[str, str],
+    required: tuple[str, ...],
+) -> tuple[str, ...]:
+    """Require each reviewed external pin on the single common assigned net."""
+    if not required or len(set(assignments.values())) != 1:
+        return ()
+    net = next(iter(assignments.values()))
+    observed = {pin for _, pin in index.get(net, ())}
+    return tuple(pin for pin in sorted(required) if pin.casefold() not in observed)

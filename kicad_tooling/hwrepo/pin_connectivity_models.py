@@ -28,6 +28,7 @@ class PinRelationshipRule(StrictModel):
     allowed_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
     peer_references: tuple[Identifier, ...] = Field(default=(), exclude_if=lambda v: not v)
     peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
+    required_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     minimum_peer_components: PositiveCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -42,6 +43,20 @@ class PinRelationshipRule(StrictModel):
             raise ValueError("Connected pin relationships need at least two pins")
         if self.topology != "common_net" and self.net is not None:
             raise ValueError("Only common-net relationships can name one net")
+        if self.required_peer_pins:
+            if self.topology != "common_net":
+                raise ValueError("Required peer pins need a common-net relationship")
+            if self.peer_pins or self.peer_references:
+                raise ValueError("Required peer pins cannot be combined with peer filters")
+            if any(pin.count(".") != 1 for pin in self.required_peer_pins) or len(
+                {pin.casefold() for pin in self.required_peer_pins}
+            ) != len(self.required_peer_pins):
+                raise ValueError(
+                    "Required peer pins must be unique exact reference.pin identifiers"
+                )
+            own = {pin.rpartition(".")[0].casefold() for pin in self.pins}
+            if any(pin.rpartition(".")[0].casefold() in own for pin in self.required_peer_pins):
+                raise ValueError("Required peer pins must be outside the rule components")
         if self.peer_pins:
             if self.peer_references:
                 raise ValueError("Peer pins and peer references are mutually exclusive")
