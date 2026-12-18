@@ -182,7 +182,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                     for row in report.checks
                     if row.id == "pcb-return-paths/serial-returns/vias/endpoint-via-count/J1.7"
                 )
-                assert count.status == "PASS"
+                assert count.status == ("FAIL" if allocation_required else "PASS")
                 if allocation_required:
                     allocation = next(
                         row
@@ -205,7 +205,10 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                 requirement.domains[0].model_copy(
                     update={
                         "via_limits": limits.model_copy(
-                            update={"require_distinct_endpoint_via_allocation": True}
+                            update={
+                                "require_distinct_endpoint_via_allocation": True,
+                                "endpoint_via_count_overrides": {"J1.7": 2},
+                            }
                         )
                     }
                 ),
