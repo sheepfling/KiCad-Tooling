@@ -81,3 +81,34 @@ def test_allowed_rail_policy_validation(updates: dict[str, object]) -> None:
     data = {"id": "supply", "basis": "Synthetic", "topology": "assigned", "pins": ("J1.1",)}
     with pytest.raises(ValidationError):
         PinRelationshipRule.model_validate({**data, **updates})
+
+
+@pytest.mark.parametrize("second", (("A",), ("A", "B")))
+def test_separation_respects_forced_allowed_nets(second: tuple[str, ...]) -> None:
+    rules = (
+        PinRelationshipRule(
+            id="first",
+            basis="Synthetic",
+            topology="assigned",
+            pins=("J1.1",),
+            allowed_nets=("A",),
+        ),
+        PinRelationshipRule(
+            id="second",
+            basis="Synthetic",
+            topology="assigned",
+            pins=("J2.1",),
+            allowed_nets=second,
+        ),
+        PinRelationshipRule(
+            id="separate",
+            basis="Synthetic",
+            topology="separate_nets",
+            pins=("J1.1", "J2.1"),
+        ),
+    )
+    if len(second) == 1:
+        with pytest.raises(ValidationError, match="same net"):
+            PinConnectivityAnalysis(basis="Synthetic", rules=rules)
+    else:
+        assert len(PinConnectivityAnalysis(basis="Synthetic", rules=rules).rules) == 3

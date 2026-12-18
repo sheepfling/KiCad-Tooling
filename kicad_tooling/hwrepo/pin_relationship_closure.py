@@ -107,3 +107,27 @@ def validate_pin_relationship_closure(
         named_nets = set(named.get(root, ()))
         if not candidates or (named_nets and not named_nets <= candidates):
             raise ValueError("Assigned pin relationships have conflicting allowed nets")
+
+    for rule in rules:
+        if rule.topology != "separate_nets":
+            continue
+        forced: dict[str, str] = {}
+        for pin in rule.pins:
+            node = ("pin", pin.casefold())
+            root = roots.get(node, node)
+            candidates = allowed_by_root.get(root)
+            if candidates is not None:
+                candidates = candidates - excluded_by_root[root]
+            named_nets = named.get(root, ())
+            if named_nets:
+                net = named_nets[0]
+            elif candidates is not None and len(candidates) == 1:
+                net = next(iter(candidates))
+            else:
+                continue
+            if net in forced:
+                raise ValueError(
+                    f"Separate-net relationship {rule.id!r} forces {forced[net]} and {pin} "
+                    f"onto the same net {net!r}"
+                )
+            forced[net] = pin
