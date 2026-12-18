@@ -1,0 +1,43 @@
+"""Conservative project-authored DC via barrel cross-section screen."""
+
+from fractions import Fraction
+
+from .model_primitives import (
+    ElectricalPositive,
+    NonEmptyText,
+    NonNegativeCount,
+    PositiveCount,
+    StrictModel,
+)
+from .rating_utilization import exact_measure
+
+# A lower bound on pi keeps the estimated area conservative.
+_PI_LOWER = Fraction(3141592653589793, 1_000_000_000_000_000)
+
+
+class PcbViaBarrelScreen(StrictModel):
+    """Reviewed per-via current and finished plated-barrel assumptions."""
+
+    basis: NonEmptyText
+    conditions: NonEmptyText
+    maximum_current_per_via_a: ElectricalPositive
+    minimum_radial_plating_nm: PositiveCount
+    maximum_bore_reduction_nm: NonNegativeCount
+    maximum_current_density_a_per_mm2: ElectricalPositive
+
+    def area_nm2(self, drill_nm: int) -> Fraction | None:
+        """Bound the annular barrel area using the reviewed minimum dimensions."""
+        bore = drill_nm - self.maximum_bore_reduction_nm
+        if bore <= 0:
+            return None
+        plating = self.minimum_radial_plating_nm
+        return _PI_LOWER * (bore * plating + plating * plating)
+
+    def satisfied(self, drill_nm: int) -> bool:
+        """Compare uniform DC current density with the authored inclusive limit."""
+        area = self.area_nm2(drill_nm)
+        if area is None:
+            return False
+        required = exact_measure(self.maximum_current_per_via_a) * 1_000_000_000_000
+        limit = exact_measure(self.maximum_current_density_a_per_mm2)
+        return required <= area * limit

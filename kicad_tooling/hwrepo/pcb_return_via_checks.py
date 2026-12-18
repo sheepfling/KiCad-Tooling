@@ -133,6 +133,22 @@ def pcb_return_via_checks(
             ),
         )
     for via in vias:
+        if limits.barrel_screen is not None:
+            screen = limits.barrel_screen
+            checks.append(
+                ElectricalCheck(
+                    id=f"{prefix}/barrel-current/{via.id}",
+                    status="PASS" if screen.satisfied(via.drill_nm) else "FAIL",
+                    detail=(
+                        f"Via {via.id} drill {via.drill_nm} nm against reviewed per-via "
+                        f"current {screen.maximum_current_per_via_a} A, minimum radial plating "
+                        f"{screen.minimum_radial_plating_nm} nm, maximum bore reduction "
+                        f"{screen.maximum_bore_reduction_nm} nm and uniform DC density limit "
+                        f"{screen.maximum_current_density_a_per_mm2} A/mm². "
+                        f"Basis: {screen.basis}; conditions: {screen.conditions}."
+                    ),
+                )
+            )
         failures: list[str] = []
         if limits.minimum_drill_nm is not None and via.drill_nm < limits.minimum_drill_nm:
             failures.append("drill below minimum")

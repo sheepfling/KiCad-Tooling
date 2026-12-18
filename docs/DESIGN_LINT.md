@@ -3371,6 +3371,14 @@ electrical connectivity between neighboring centers.
 Set `require_shared_layer_stitch_hops` to additionally require each graph edge
 to share a native copper layer. This requires schema 18 layer widths. Shared
 layers and proximity alone do not prove a copper connection between vias.
+An optional `barrel_screen` compares a reviewed maximum current per via
+with a uniform DC current-density limit. Supply `basis`, `conditions`,
+`maximum_current_per_via_a`, `minimum_radial_plating_nm`,
+`maximum_bore_reduction_nm`, and `maximum_current_density_a_per_mm2`.
+The conservative annular area uses the native drill less the reviewed bore
+reduction and the minimum radial plating. A nonpositive finished bore fails.
+The screen does not estimate temperature rise, current sharing, or via life.
+
 An optional `aspect_limit` compares reviewed drill depth in micrometers against
 the native drill and a maximum ratio in thousandths. Supply the applicable
 depth for the selected via kind and span.

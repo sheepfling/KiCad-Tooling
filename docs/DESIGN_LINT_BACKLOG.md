@@ -32909,3 +32909,10 @@ policies.
 Optional `required_peer_pins` requires every named fitted external pin on
 the common net. Synthetic controls cover missing, wrong-net and DNP pins,
 including multiple required pins on the same component.
+
+### LINT-1047 — Screen reviewed via barrel cross-section
+
+The optional return-via `barrel_screen` compares authored per-via DC current
+against a conservative plated barrel area and reviewed current-density limit.
+Synthetic controls cover the boundary and invalid finished bore. The screen
+does not establish current sharing, thermal performance or manufacturing quality.
