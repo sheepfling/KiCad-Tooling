@@ -34598,3 +34598,8 @@ cover duplicated contact evidence.
 
 The opt-in mapped-contact assignment policy rejects DNP connectors and
 withholds their evidence during replay. Synthetic controls cover population.
+
+### LINT-1311 — Preserve missing native footprint evidence
+
+Treat an empty native footprint as unknown in connector coverage. A requested
+footprint still requires an exact match. Synthetic controls cover both policies.

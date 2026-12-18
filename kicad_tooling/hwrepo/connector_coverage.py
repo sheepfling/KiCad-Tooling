@@ -268,7 +268,7 @@ def evaluate(
                 status="INCOMPLETE" if issues else "COVERED",
                 native_symbol=observed.component_symbols[reference],
                 native_footprint=(
-                    observed.components[reference].footprint
+                    (observed.components[reference].footprint or None)
                     if reference in observed.components
                     else None
                 ),

@@ -105,3 +105,30 @@ def test_covered_report_rejects_conflicting_part_identity(
         ConnectorCoverageEntry.model_validate(
             {"reference": "J1", "status": "COVERED", **expected, **actual}
         )
+
+
+@pytest.mark.parametrize("expected", (None, "Synthetic:Port"))
+def test_empty_native_footprint_is_unknown(expected: str | None) -> None:
+    base = uart_peer_netlist()
+    observed = base.model_copy(
+        update={"components": {"J1": ComponentContract(value="Synthetic", footprint="")}}
+    )
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic missing footprint",
+        interface_id="uart",
+        pin_map={"1": "1", "2": "2", "3": "3"},
+        expected_footprint=expected,
+    )
+    report = evaluate(
+        observed,
+        ("uart",),
+        (review,),
+        {"uart": uart_header_interface("uart")},
+        interface_catalog_sha256="a" * 64,
+    )
+    entry = next(item for item in report.entries if item.reference == "J1")
+    assert entry.native_footprint is None
+    assert (entry.status == "COVERED") == (expected is None)
+    assert ("J1.1" in source_matched_connector_pin_evidence(observed, report)) == (expected is None)
