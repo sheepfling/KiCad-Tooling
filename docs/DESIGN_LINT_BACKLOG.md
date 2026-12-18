@@ -33574,3 +33574,10 @@ Optional reviewed source limits bound forward charge, source energy and peak
 power during a full ideal unloaded RC charge. Each limit requires its own
 basis. The calculations use conservative source, initial voltage, resistance
 and capacitance bounds. Native path mismatches suppress comparison.
+
+## LINT-1148 — Require complete board-side endpoint identity
+
+Mapped connector board-side checks require a unique native component record
+and symbol for a prospective fitted endpoint. Missing component records or
+colliding symbol references leave the endpoint uncertain. Synthetic controls
+verify that incomplete identity cannot clear the review.

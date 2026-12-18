@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
 from .connector_identity import connector_candidate_references
 from .connector_mapped_role_contacts import source_matched_role_contacts
@@ -34,7 +35,8 @@ def unbacked_connector_contacts(
     dnp = {ref.casefold() for ref in observed.dnp_components}
     assignments = netlist_pin_net_index(observed)
     unreliable = ambiguous_native_pins(observed) | contradictory_native_pins(observed)
-    symbols = {ref.casefold(): symbol for ref, symbol in observed.component_symbols.items()}
+    symbols = casefolded_unique_index(observed.component_symbols)
+    components = casefolded_unique_index(observed.components)
     inventories = {
         f"{ref}.{pin}".casefold()
         for ref, pins in observed.component_pin_numbers.items()
@@ -62,7 +64,8 @@ def unbacked_connector_contacts(
                 if symbol is not None and symbol.casefold().startswith("power:"):
                     continue
                 if (
-                    symbol is None
+                    reference not in components
+                    or symbol is None
                     or pin.casefold() not in inventories
                     or len(assignments.get(pin.casefold(), ())) != 1
                 ):

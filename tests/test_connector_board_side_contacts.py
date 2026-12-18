@@ -141,3 +141,18 @@ def test_ambiguous_peer_cannot_create_a_missing_endpoint_prompt() -> None:
     assert ("J1.2",) not in {
         item.evidence["contact"] for item in connector_board_side_candidates(uncertain, coverage)
     }
+
+
+@pytest.mark.parametrize("missing", ("component", "symbol_collision"))
+def test_incomplete_peer_identity_cannot_clear_board_side_review(missing: str) -> None:
+    observed, coverage = _source(board=True)
+    if missing == "component":
+        update = {"components": {k: v for k, v in observed.components.items() if k != "U1"}}
+    else:
+        update = {"component_symbols": {**observed.component_symbols, "u1": "Synthetic:Other"}}
+    uncertain = observed.model_copy(update=update)
+    contacts = {
+        item.evidence["contact"] for item in connector_board_side_candidates(uncertain, coverage)
+    }
+    assert ("J1.2",) not in contacts
+    assert ("J1.3",) in contacts
