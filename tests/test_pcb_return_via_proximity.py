@@ -59,6 +59,29 @@ def test_no_matching_via_cannot_pass_proximity() -> None:
     assert checks["pcb-return-paths/pwm-return/vias/endpoint-distance/J1.7"].status == "NOT_RUN"
 
 
+@pytest.mark.parametrize("physical_count", (None, 2))
+def test_coincident_or_unknown_physical_pads_withhold_proximity(
+    physical_count: int | None,
+) -> None:
+    from kicad_tooling.hwrepo.pcb_return_via_proximity import pcb_return_via_proximity
+
+    via = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=0,
+        y_nm=0,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+    )
+    observed = pad("J1.7").model_copy(update={"physical_count": physical_count})
+    checks = pcb_return_via_proximity("test", snapshot((observed,)), ("J1.7",), [via], 100, 1)
+    assert all(check.status == "NOT_RUN" for check in checks)
+
+
 def test_endpoint_count_requires_distinct_centers_within_radius() -> None:
     from kicad_tooling.hwrepo.pcb_return_via_proximity import pcb_return_via_proximity
 

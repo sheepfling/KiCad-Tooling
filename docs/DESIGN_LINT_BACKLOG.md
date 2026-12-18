@@ -34086,3 +34086,9 @@ smallest spare center capacity across nonempty endpoint subsets. This is the
 Hall condition for distinct geometric allocation after arbitrary center loss.
 Large graphs beyond the work budget remain NOT_RUN. Synthetic subset oracles,
 local bottlenecks, and budget controls cover the fallback.
+
+## LINT-1230 — Require a unique physical pad for via proximity
+
+Via proximity and count checks withhold results for coincident physical
+pads or unknown physical counts, even when the logical pad has one center.
+Synthetic controls cover both incomplete inventories.

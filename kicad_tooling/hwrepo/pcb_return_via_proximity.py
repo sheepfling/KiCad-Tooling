@@ -28,7 +28,8 @@ def pcb_return_via_proximity(
         pad = pads.get(endpoint.casefold())
         check_id = f"{prefix}/endpoint-distance/{endpoint}"
         count_id = f"{prefix}/endpoint-via-count/{endpoint}"
-        if pad is None or len(pad.positions_nm) != 1 or not vias:
+        center_verified = pad is not None and len(pad.positions_nm) == 1 and pad.physical_count == 1
+        if not center_verified or not vias:
             checks.append(
                 ElectricalCheck(
                     id=check_id,
@@ -40,11 +41,12 @@ def pcb_return_via_proximity(
                 checks.append(
                     ElectricalCheck(
                         id=count_id,
-                        status="NOT_RUN" if pad is None or len(pad.positions_nm) != 1 else "FAIL",
+                        status="NOT_RUN" if not center_verified else "FAIL",
                         detail="Endpoint via count requires one native pad center and matching vias.",
                     )
                 )
             continue
+        assert pad is not None
         x, y = pad.positions_nm[0]
         matching = [
             via
