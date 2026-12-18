@@ -75,3 +75,11 @@ def test_polarity_projection_rejects_stale_native_source() -> None:
     )
     with pytest.raises(ValueError):
         project_component_polarity_evidence(source)
+
+
+def test_duplicate_symbol_identity_cannot_establish_polarity() -> None:
+    source = netlist()
+    observed = source.model_copy(
+        update={"component_symbols": {**source.component_symbols, "c1": "Device:C_Polarized"}}
+    )
+    assert not polarized_capacitors_on_reversed_named_rails(observed)

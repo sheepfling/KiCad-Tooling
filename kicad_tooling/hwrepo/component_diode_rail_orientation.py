@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_diode_symbols import diode_terminal_numbers
 from .component_named_rail_terminal import NamedRailTerminalEvidence
 from .component_rail_potentials import connected_named_net_potential, potential_is_lower
@@ -27,6 +28,7 @@ def diodes_with_anode_below_cathode_on_named_rails(
     participate. Rail labels are a review clue; this check does not assert the
     diode's intended current direction or whether reverse bias is wrong.
     """
+    symbols = casefolded_unique_index(observed.component_symbols)
     reliable = reliable_native_pin_assignments(observed)
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -47,6 +49,8 @@ def diodes_with_anode_below_cathode_on_named_rails(
         observed.component_symbols.items(), key=lambda item: (item[0].casefold(), item[0])
     ):
         reference_key = reference.casefold()
+        if symbols.get(reference_key) != symbol:
+            continue
         pin_numbers = inventories.get(reference_key, ())
         if (
             reference_key not in fitted

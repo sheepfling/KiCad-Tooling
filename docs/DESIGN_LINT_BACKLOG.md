@@ -35226,3 +35226,9 @@ cannot establish polarity. Focused controls and both pinned native versions pass
 Diode and polarized-capacitor projections revalidate current native identity,
 terminal assignments and rail evidence. Stale-source controls and both pinned
 native fixture lanes pass.
+
+## LINT-1413 — Require unique polarity symbol identities
+
+Diode and polarized-capacitor orientation scans reject conflicting native
+symbol references. The duplicate-symbol control and four pinned native cases
+pass.

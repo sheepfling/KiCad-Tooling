@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_named_rail_terminal import NamedRailTerminalEvidence
 from .component_polarized_capacitor_symbols import polarized_capacitor_terminal_numbers
 from .component_rail_potentials import connected_named_net_potential, potential_is_lower
@@ -33,6 +34,7 @@ def polarized_capacitors_on_reversed_named_rails(
     rail labels, or a clearly named return against a positive symbolic rail;
     other role conflicts and unresolved potentials are excluded.
     """
+    symbols = casefolded_unique_index(observed.component_symbols)
     reliable = reliable_native_pin_assignments(observed)
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -52,6 +54,8 @@ def polarized_capacitors_on_reversed_named_rails(
         observed.component_symbols.items(), key=lambda item: (item[0].casefold(), item[0])
     ):
         reference_key = reference.casefold()
+        if symbols.get(reference_key) != symbol:
+            continue
         if reference_key not in fitted or reference_key in dnp:
             continue
 
