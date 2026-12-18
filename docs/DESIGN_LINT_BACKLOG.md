@@ -32591,3 +32591,9 @@ The pull-up sink-current comparison now runs independently of receiver low
 limits. A project can check the output current rating even when receiver
 thresholds have not yet been reviewed. Synthetic boundary cases cover both
 outcomes. Receiver voltage compatibility still requires its own bounds.
+
+### LINT-1004 — Include external asserted-state source current
+
+An optional reviewed current injected into the power-good net adds to the
+pull-up resistor current for the sink-capacity comparison. Synthetic cases
+cover equality and excess demand. The bound must include simultaneous loads.

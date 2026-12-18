@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 from .model_primitives import Identifier, NetName, NonEmptyText, StrictModel
 from .power_sequence_voltage_models import (
     PowerGoodHighLeakage,
+    PowerGoodLowSourceLoad,
     PowerGoodResistorPowerLimit,
     PowerGoodSinkLimits,
     PowerGoodSupplyVoltage,
@@ -34,6 +35,9 @@ class PowerGoodPullupRequirement(StrictModel):
 
     sink_limits: PowerGoodSinkLimits | None = Field(default=None, exclude_if=lambda v: v is None)
     high_leakage: PowerGoodHighLeakage | None = Field(default=None, exclude_if=lambda v: v is None)
+    low_source_load: PowerGoodLowSourceLoad | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     resistor_power_limit: PowerGoodResistorPowerLimit | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -46,6 +50,8 @@ class PowerGoodPullupRequirement(StrictModel):
             raise ValueError("Power-good high leakage requires supply voltage bounds")
         if self.resistor_power_limit is not None and self.sink_limits is None:
             raise ValueError("Power-good resistor power requires sink limits and supply bounds")
+        if self.low_source_load is not None and self.sink_limits is None:
+            raise ValueError("Power-good low source load requires sink limits")
         if self.sink_limits is not None:
             if self.supply_voltage is None:
                 raise ValueError("Power-good sink limits require supply voltage bounds")

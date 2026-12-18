@@ -51,6 +51,8 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
                 * 1000
                 / power_good_resistance_bounds(pullup)[0]
             )
+            if pullup.low_source_load is not None:
+                current_ma += Fraction(str(pullup.low_source_load.maximum_source_ma))
             if current_ma > Fraction(str(sink.sink_capacity_ma)):
                 problems.append(
                     f"worst-case pull-up current {current_ma} mA exceeds sink capacity "
@@ -76,6 +78,9 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
                 sources.append(f"receiver source={receiver.source} ({receiver.conditions})")
             if sink is not None:
                 sources.append(f"sink source={sink.source} ({sink.conditions})")
+            if pullup.low_source_load is not None:
+                load = pullup.low_source_load
+                sources.append(f"low source load={load.source} ({load.conditions})")
             if low is not None:
                 sources.append(f"receiver low source={low.source} ({low.conditions})")
             issues.setdefault(dependency.successor_stage.casefold(), []).append(

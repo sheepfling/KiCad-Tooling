@@ -321,6 +321,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 (False, "sink-fault"),
                 (False, "sink-only-pass"),
                 (False, "sink-only-fault"),
+                (False, "source-load-pass"),
+                (False, "source-load-fault"),
                 (False, "rise-pass"),
                 (False, "rise-fault"),
                 (False, "leakage-pass"),
@@ -343,6 +345,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "sink-fault",
                         "sink-only-pass",
                         "sink-only-fault",
+                        "source-load-pass",
+                        "source-load-fault",
                         "rise-pass",
                         "rise-fault",
                         "leakage-pass",
@@ -382,6 +386,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "sink-fault",
                             "sink-only-pass",
                             "sink-only-fault",
+                            "source-load-pass",
+                            "source-load-fault",
                         ):
                             timing_data["stages"][0]["power_good_pullup"]["supply_voltage"] = {
                                 "minimum_v": 3.0,
@@ -407,6 +413,14 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             }
                             if timing_fault in ("sink-only-pass", "sink-only-fault"):
                                 del timing_data["dependencies"][0]["receiver_low_limits"]
+                            if timing_fault in ("source-load-pass", "source-load-fault"):
+                                timing_data["stages"][0]["power_good_pullup"]["low_source_load"] = {
+                                    "maximum_source_ma": 1
+                                    if timing_fault == "source-load-fault"
+                                    else 0,
+                                    "source": "Synthetic external source",
+                                    "conditions": "Low",
+                                }
                         if timing_fault in (
                             "rise-pass",
                             "rise-fault",
@@ -546,6 +560,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "sink-fault",
                             "sink-only-pass",
                             "sink-only-fault",
+                            "source-load-pass",
+                            "source-load-fault",
                             "rise-pass",
                             "rise-fault",
                             "leakage-pass",
@@ -576,6 +592,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                     "voltage-pass",
                                     "sink-pass",
                                     "sink-only-pass",
+                                    "source-load-pass",
                                     "rise-pass",
                                     "leakage-pass",
                                     "tolerance-pass",
@@ -610,6 +627,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                     "voltage-pass",
                                     "sink-pass",
                                     "sink-only-pass",
+                                    "source-load-pass",
                                     "rise-pass",
                                     "leakage-pass",
                                     "tolerance-pass",
@@ -630,6 +648,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "voltage-pass",
                             "sink-pass",
                             "sink-only-pass",
+                            "source-load-pass",
                             "rise-pass",
                             "leakage-pass",
                             "tolerance-pass",
@@ -668,7 +687,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         self.assertTrue(
                             any("dissipation" in issue for issue in findings[0].evidence["issues"])
                         )
-                    elif timing_fault in ("sink-fault", "sink-only-fault"):
+                    elif timing_fault in ("sink-fault", "sink-only-fault", "source-load-fault"):
                         self.assertTrue(
                             any(
                                 "sink capacity" in issue for issue in findings[0].evidence["issues"]
@@ -683,6 +702,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "voltage-pass",
                         "sink-pass",
                         "sink-only-pass",
+                        "source-load-pass",
                         "rise-pass",
                         "leakage-pass",
                         "tolerance-pass",

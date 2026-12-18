@@ -62,6 +62,14 @@ class PowerGoodHighLeakage(StrictModel):
     conditions: NonEmptyText
 
 
+class PowerGoodLowSourceLoad(StrictModel):
+    """Maximum additional current injected into the asserted output net."""
+
+    maximum_source_ma: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    source: NonEmptyText
+    conditions: NonEmptyText
+
+
 class PowerGoodResistorPowerLimit(StrictModel):
     """Reviewed derated continuous allowance for the asserted pull-up."""
 

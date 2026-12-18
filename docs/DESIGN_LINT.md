@@ -10184,6 +10184,9 @@ Review other loads separately and ensure the sink guarantee applies under the
 stated operating conditions. This calculation does not model transients.
 Sink capacity is checked whenever `sink_limits` is configured, including
 when no receiver low limits are supplied.
+An optional `low_source_load` with `maximum_source_ma`, `source`, and
+`conditions` adds reviewed external current injected into the asserted net
+to the resistor current. Include all applicable simultaneous loads.
 
 For a lumped RC estimate, add `rise_time` to the dependency with
 `maximum_capacitance_pf`, `initial_minimum_v`, `maximum_rise_us`, `source`
