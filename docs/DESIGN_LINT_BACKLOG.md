@@ -34558,3 +34558,9 @@ reject substituted synthetic identities in the project evidence lane.
 A serialized covered entry cannot declare a native symbol that conflicts
 with its reviewed expected symbol. Synthetic report validation covers the
 contradictory identity.
+
+## LINT-1304 — Retain and validate connector part identity
+
+Coverage entries retain observed footprint and PART_ID and reject
+contradictions with explicitly reviewed identity. Synthetic report controls
+exercise both fields.

@@ -264,6 +264,16 @@ def evaluate(
                 reference=reference,
                 status="INCOMPLETE" if issues else "COVERED",
                 native_symbol=observed.component_symbols[reference],
+                native_footprint=(
+                    observed.components[reference].footprint
+                    if reference in observed.components
+                    else None
+                ),
+                native_part_id=(
+                    observed.components[reference].part_id
+                    if reference in observed.components
+                    else None
+                ),
                 expected_symbol=review.expected_symbol,
                 expected_footprint=review.expected_footprint,
                 expected_part_id=review.expected_part_id,

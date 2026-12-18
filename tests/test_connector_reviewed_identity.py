@@ -89,3 +89,19 @@ def test_covered_report_rejects_conflicting_symbol_identity() -> None:
             native_symbol="Synthetic:Port",
             expected_symbol="Synthetic:Other",
         )
+
+
+@pytest.mark.parametrize(
+    "expected,actual",
+    (
+        ({"expected_footprint": "Synthetic:Port"}, {"native_footprint": "Synthetic:Other"}),
+        ({"expected_part_id": "PART1"}, {"native_part_id": "PART2"}),
+    ),
+)
+def test_covered_report_rejects_conflicting_part_identity(
+    expected: dict[str, str], actual: dict[str, str]
+) -> None:
+    with pytest.raises(ValidationError, match="must match the reviewed identity"):
+        ConnectorCoverageEntry.model_validate(
+            {"reference": "J1", "status": "COVERED", **expected, **actual}
+        )

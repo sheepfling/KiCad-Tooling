@@ -201,6 +201,8 @@ class ConnectorCoverageEntry(StrictModel):
     reference: Identifier
     status: Literal["COVERED", "NOT_APPLICABLE", "UNDECLARED", "INCOMPLETE", "STALE"]
     native_symbol: NonEmptyText | None = None
+    native_footprint: NonEmptyText | None = None
+    native_part_id: Identifier | None = None
     expected_symbol: NonEmptyText | None = None
     expected_footprint: NonEmptyText | None = None
     expected_part_id: Identifier | None = None
@@ -256,6 +258,13 @@ class ConnectorCoverageEntry(StrictModel):
             and self.native_symbol != self.expected_symbol
         ):
             raise ValueError("Covered connector symbol must match the reviewed identity")
+        if self.status == "COVERED":
+            for label, expected, actual in (
+                ("footprint", self.expected_footprint, self.native_footprint),
+                ("PART_ID", self.expected_part_id, self.native_part_id),
+            ):
+                if expected is not None and actual != expected:
+                    raise ValueError(f"Covered connector {label} must match the reviewed identity")
         if (self.power_domain_comparison_group is None) != (
             self.power_domain_comparison_basis is None
         ):
