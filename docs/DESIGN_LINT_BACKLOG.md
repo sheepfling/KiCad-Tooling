@@ -32937,3 +32937,9 @@ The optional `maximum_external_references` limits distinct fitted components
 outside the rule on each assigned net. Synthetic controls cover additional
 references, repeated pins, DNP parts and unknown identities. Native controls
 exercise the inclusive boundary against shared and divergent connections.
+
+### LINT-1051 — Verify exact symbol pin functions
+
+Optional `expected_pin_functions` binds reviewed rule pins to exact native
+symbol function strings. Synthetic and native controls cover missing and
+swapped functions. This verifies symbol metadata, not datasheet accuracy.

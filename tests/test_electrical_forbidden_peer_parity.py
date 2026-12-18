@@ -42,6 +42,7 @@ async def run_forbidden_peer_parity(parity: ElectricalParityHarness) -> None:
                 topology="assigned",
                 pins=("J1.1",),
                 maximum_external_references=0,
+                expected_pin_functions={"J1.1": "GND"},
             ),
         ),
     )
@@ -61,6 +62,7 @@ async def run_forbidden_peer_parity(parity: ElectricalParityHarness) -> None:
         assert check.status == "FAIL" and "U1.2 shares forbidden net" in check.detail
         fanout = next(item for item in report.checks if item.id == "pin-connectivity/fanout")
         assert fanout.status == "FAIL" and "excessive external fanout" in fanout.detail
+        assert "pin function mismatches" in fanout.detail
 
 
 def test_forbidden_peer_matches_cli_and_mcp(parity: ElectricalParityHarness) -> None:

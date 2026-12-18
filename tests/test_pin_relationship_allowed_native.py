@@ -166,6 +166,31 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         assert fanout_check.status == ("FAIL" if case.endswith("control") else "PASS"), (
             fanout_check.detail
         )
+        functions = PinConnectivityAnalysis(
+            basis="Synthetic pin identity",
+            rules=(
+                PinRelationshipRule(
+                    id="functions",
+                    basis="Reviewed symbol functions",
+                    topology="assigned",
+                    pins=("J1.1", "J1.2"),
+                    expected_pin_functions={"J1.1": "GND", "J1.2": "AUX_REF"},
+                ),
+            ),
+        )
+        (function_check,) = pin_relationship_checks(functions, exports[0])
+        assert function_check.status == "PASS", function_check.detail
+        swapped = functions.model_copy(
+            update={
+                "rules": (
+                    functions.rules[0].model_copy(
+                        update={"expected_pin_functions": {"J1.1": "AUX_REF"}}
+                    ),
+                )
+            }
+        )
+        (swapped_check,) = pin_relationship_checks(swapped, exports[0])
+        assert swapped_check.status == "FAIL", swapped_check.detail
         assert peer_check.status == ("PASS" if case.endswith("control") else "FAIL")
         (check,) = pin_relationship_checks(spec, exports[0])
         assert check.status == ("PASS" if case.endswith("control") else "FAIL")

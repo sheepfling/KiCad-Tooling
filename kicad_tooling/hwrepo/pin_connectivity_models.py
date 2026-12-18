@@ -31,6 +31,9 @@ class PinRelationshipRule(StrictModel):
     peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     required_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     forbidden_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
+    expected_pin_functions: dict[Reference, NonEmptyText] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     minimum_peer_components: PositiveCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -44,6 +47,11 @@ class PinRelationshipRule(StrictModel):
             raise ValueError("Pin relationships must use exact reference.pin identifiers")
         if len({pin.casefold() for pin in self.pins}) != len(self.pins):
             raise ValueError("Pin relationship pins must be unique")
+        function_pins = [pin.casefold() for pin in self.expected_pin_functions]
+        if len(set(function_pins)) != len(function_pins) or not set(function_pins) <= {
+            pin.casefold() for pin in self.pins
+        }:
+            raise ValueError("Expected pin functions must uniquely identify pins in the rule")
         if self.topology in {"common_net", "separate_nets"} and len(self.pins) < 2:
             raise ValueError("Connected pin relationships need at least two pins")
         if self.topology != "common_net" and self.net is not None:

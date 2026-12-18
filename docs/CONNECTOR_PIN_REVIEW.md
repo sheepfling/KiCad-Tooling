@@ -317,6 +317,10 @@ An optional `maximum_external_references` limits distinct fitted components
 outside the rule on each assigned net. Multiple pins on one component count
 once. Unknown or contradictory native identities leave the check unsatisfied.
 This ceiling can detect unintended fanout on a point-to-point connection.
+An optional `expected_pin_functions` map compares exact native symbol function
+strings for pins in the rule, such as `{"J1.1": "GND"}`. Missing or changed
+metadata fails the check. The symbol metadata still requires independent
+review against the part documentation.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a

@@ -1,0 +1,49 @@
+"""Reviewed symbol pin-function identity controls."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
+from kicad_tooling.hwrepo.pin_connectivity_models import (
+    PinConnectivityAnalysis,
+    PinRelationshipRule,
+)
+from kicad_tooling.hwrepo.pin_relationship_checks import pin_relationship_checks
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.return_path_lint]
+
+
+@pytest.mark.parametrize(("function", "status"), (("GND", "PASS"), ("VCC", "FAIL"), (None, "FAIL")))
+def test_reviewed_function_identity(function: str | None, status: str) -> None:
+    observed = NetlistContract(
+        components={"J1": ComponentContract(value="Synthetic", footprint="")},
+        component_symbols={"J1": "Synthetic:Port"},
+        component_pin_numbers={"J1": ("1",)},
+        pin_functions={"J1.1": function} if function else {},
+        nets={"RETURN": ("J1.1",)},
+    )
+    rule = PinRelationshipRule(
+        id="return",
+        basis="Synthetic pinout",
+        topology="assigned",
+        pins=("J1.1",),
+        expected_pin_functions={"J1.1": "GND"},
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == status
+    if status == "FAIL":
+        assert "pin function mismatches" in check.detail
+
+
+@pytest.mark.parametrize("functions", ({"J2.1": "GND"}, {"J1.1": "GND", "j1.1": "GND"}))
+def test_function_policy_requires_unique_rule_pins(functions: dict[str, str]) -> None:
+    with pytest.raises(ValidationError):
+        PinRelationshipRule(
+            id="return",
+            basis="Synthetic",
+            topology="assigned",
+            pins=("J1.1",),
+            expected_pin_functions=functions,
+        )

@@ -7,6 +7,7 @@ from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open
 from .pin_connectivity_models import PinConnectivityAnalysis
 from .pin_forbidden_peers import forbidden_peer_issues
 from .pin_peer_fanout import excessive_external_references, uncertain_external_references
+from .pin_relationship_functions import pin_function_issues
 from .pin_relationship_peers import (
     fitted_peer_net_index,
     insufficient_pin_peers,
@@ -101,6 +102,7 @@ def pin_relationship_checks(
         )
         missing_peers = missing_required_peer_pins(peer_index, single, rule.required_peer_pins)
         forbidden_peers = forbidden_peer_issues(observed, single, rule.forbidden_peer_pins)
+        function_issues = pin_function_issues(observed, rule.expected_pin_functions)
         excessive_fanout = excessive_external_references(
             peer_index, single, rule.pins, rule.maximum_external_references
         )
@@ -149,6 +151,7 @@ def pin_relationship_checks(
                 and all(not nets for nets in actual.values())
             )
             requirement = "no net assignment (intentionally unused)"
+        passed = passed and not function_issues
         if rule.forbidden_nets:
             requirement += f" outside {sorted(rule.forbidden_nets)}"
         if rule.allowed_nets:
@@ -184,6 +187,8 @@ def pin_relationship_checks(
             inventory_detail += f"; excessive external fanout={excessive_fanout}"
         if uncertain_fanout:
             inventory_detail += f"; uncertain external identities={uncertain_fanout}"
+        if function_issues:
+            inventory_detail += f"; pin function mismatches={function_issues}"
         if peer_issues:
             inventory_detail += f"; insufficient peers={peer_issues}"
         excluded = sorted(pin for pin, net in single.items() if net in rule.forbidden_nets)
