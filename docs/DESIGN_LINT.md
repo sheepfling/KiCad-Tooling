@@ -4900,6 +4900,12 @@ Unassigned or multiply assigned contacts make coverage incomplete. Separate
 nets remain valid until a reviewed comparison group or grounding contract
 establishes the intended relationship.
 
+Set `require_external_power_peer` to require a fitted component outside the
+connector on each mapped supply or return net. A singleton net, another pin
+on the same connector, or a DNP peer cannot satisfy this option. It remains
+off by default and does not establish the peer's electrical function or a
+common ground requirement.
+
 ## Review an unassigned mapped shield contact
 
 Set `require_mapped_roles` on a connector interface review to require an

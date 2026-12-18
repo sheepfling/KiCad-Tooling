@@ -34289,3 +34289,9 @@ An opt-in connector review requires each mapped supply and return contact
 to have one native net assignment. Missing or ambiguous assignments leave
 coverage incomplete. Synthetic controls cover open and connected contacts.
 Separate nets remain valid until a reviewed relationship says otherwise.
+
+## LINT-1261 — Require external connector power peers
+
+An independent opt-in requires each mapped supply or return net to reach a
+fitted component outside the connector. Synthetic controls cover singleton,
+same-component and DNP peers. Review the external peer's function separately.
