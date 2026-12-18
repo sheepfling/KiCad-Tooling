@@ -9128,6 +9128,8 @@ to a target voltage. It uses the maximum source voltage and minimum series
 resistance for current, and minimum source voltage and maximum R and C for
 time. Supply the reviewed bounds and bases. The model excludes source limiting,
 leakage and concurrent loads.
+The maximum source and reviewed initial voltage must fit the declared forward
+capacitor stress. The discharge initial voltage must also fit that stress.
 Optional `source_limits` compares full forward delivered charge `CΔV`, source
 energy `Vsource CΔV`, and peak source power `Vsource ΔV/Rmin` with reviewed
 limits. Supply each selected `maximum_delivered_charge_c`,

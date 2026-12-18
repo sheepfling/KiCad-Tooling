@@ -33771,3 +33771,10 @@ Series selectivity now requires the upstream DC interrupting rating to cover
 the reviewed circuit L/R bound whenever a DC time-constant scope is supplied.
 Synthetic controls cover absent, insufficient, and equal upstream ratings.
 Legacy configurations without a time-constant scope retain their behavior.
+
+## LINT-1178 — Reconcile capacitor RC voltage stress
+
+Charge source and initial voltage bounds, and discharge initial voltage bounds,
+must fit the declared forward capacitor stress. Separate source-bound checks
+report inconsistencies for matching native capacitor identity. Synthetic and
+CLI/MCP controls cover passing, failing, and unmatched cases.

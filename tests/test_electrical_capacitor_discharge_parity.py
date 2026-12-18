@@ -211,14 +211,18 @@ def test_discharge_value_matches_cli_and_mcp(parity) -> None:
                 update={"components": {**observed.components, "R1": part}}
             )
             spec = component_voltage_requirement()
-            envelope = discharge_envelope().model_copy(update={"resistor": bounded_resistor()})
+            envelope = discharge_envelope().model_copy(
+                update={"resistor": bounded_resistor(), "maximum_discharge_resistance_ohm": 1100}
+            )
             entry = spec.requirements[0].model_copy(update={"discharge_time": envelope})
             parity.install_netlist_contract(
                 observed,
                 {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
             )
             report, _, code = await parity.analyze_electrical(f"discharge-value-{expected.lower()}")
-            assert code == (0 if expected == "PASS" else 1)
+            assert code == (0 if expected == "PASS" else 1), [
+                c for c in report.checks if c.status == "FAIL"
+            ]
             assert (
                 next(c for c in report.checks if c.id.endswith("/discharge-path")).status
                 == expected
@@ -235,23 +239,32 @@ def test_discharge_tolerance_matches_cli_and_mcp(parity) -> None:
 
     async def run():
         parity.configured()
-        for fraction, expected in ((0, "PASS"), (0.5, "FAIL")):
+        for fraction, expected in ((0, "PASS"), (0.1, "FAIL")):
             spec = component_voltage_requirement()
             envelope = discharge_envelope().model_copy(
                 update={
                     "resistor": tolerance_resistor(fraction),
                     "stress": discharge_stress(),
+                    "maximum_discharge_resistance_ohm": 1100,
                 }
             )
             entry = spec.requirements[0].model_copy(update={"discharge_time": envelope})
+            observed = discharge_path_netlist()
+            if fraction:
+                part = observed.components["R1"].model_copy(update={"value": "1.1k"})
+                observed = observed.model_copy(
+                    update={"components": {**observed.components, "R1": part}}
+                )
             parity.install_netlist_contract(
-                discharge_path_netlist(),
+                observed,
                 {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
             )
             report, _, code = await parity.analyze_electrical(
                 f"discharge-tolerance-{expected.lower()}"
             )
-            assert code == (0 if expected == "PASS" else 1)
+            assert code == (0 if expected == "PASS" else 1), "\n".join(
+                c.detail for c in report.checks if c.status == "FAIL"
+            )
             assert (
                 next(c for c in report.checks if c.id.endswith("/discharge-path")).status
                 == expected

@@ -18,6 +18,7 @@ from .capacitor_ripple_spectrum import ripple_spectrum_check, ripple_spectrum_cu
 from .capacitor_series_sharing import series_sharing_checks
 from .capacitor_stored_charge import stored_charge_check
 from .capacitor_stored_energy import stored_energy_check
+from .capacitor_voltage_envelope_scope import rc_voltage_envelope_checks
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_charging_checks import charging_current_check
 from .component_constant_power_hold_up import constant_power_hold_up_check
@@ -278,6 +279,7 @@ def component_voltage_rating_checks(
         discharge_evidence_ok = discharge_path_ok and (
             discharge_bypass is None or discharge_bypass.status == "PASS"
         )
+        checks.extend(rc_voltage_envelope_checks(requirement, base, identity_ok and pins_ok))
         discharge = discharge_time_check(requirement, base, discharge_evidence_ok)
         if discharge is not None:
             checks.append(discharge)

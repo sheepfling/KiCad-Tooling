@@ -45,7 +45,7 @@ def test_reverse_charge_matches_cli_and_mcp(parity):
     async def run():
         parity.configured()
         for initial, expected in ((15, "PASS"), (16, "FAIL")):
-            spec = requirement()
+            spec = requirement(rated_voltage_v=24, maximum_expected_voltage_v=16)
             entry = spec.requirements[0].model_copy(
                 update={"rc_charge": reverse_envelope(maximum_initial_voltage_v=initial)}
             )
@@ -54,7 +54,9 @@ def test_reverse_charge_matches_cli_and_mcp(parity):
                 {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
             )
             report, _, code = await parity.analyze_electrical(f"reverse-charge-{expected.lower()}")
-            assert code == (0 if expected == "PASS" else 1)
+            assert code == (0 if expected == "PASS" else 1), [
+                c for c in report.checks if c.status == "FAIL"
+            ]
             assert (
                 next(c for c in report.checks if c.id.endswith("/rc-charge-reverse-current")).status
                 == expected
@@ -99,6 +101,9 @@ def test_charge_tolerance_matches_cli_and_mcp(parity):
             spec = requirement()
             resistor = charge_resistor().model_copy(
                 update={
+                    "minimum_nominal_ohm": 120,
+                    "maximum_nominal_ohm": 180,
+                    "value_basis": "Synthetic nominal range",
                     "tolerance_fraction": 0.1,
                     "tolerance_basis": "Synthetic tolerance",
                 }
@@ -118,7 +123,9 @@ def test_charge_tolerance_matches_cli_and_mcp(parity):
             report, _, code = await parity.analyze_electrical(
                 f"charge-tolerance-{expected.lower()}"
             )
-            assert code == (0 if expected == "PASS" else 1)
+            assert code == (0 if expected == "PASS" else 1), [
+                c for c in report.checks if c.status == "FAIL"
+            ]
             assert (
                 next(c for c in report.checks if c.id.endswith("/rc-charge-path")).status
                 == expected
