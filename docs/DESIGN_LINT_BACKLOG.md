@@ -33624,3 +33624,7 @@ An inventoried pin without an assigned net or an explicit native open record
 remains unknown. The snapshot becomes partial and omits the unknown pin from
 its state inventory. Explicitly open pins remain observable. Synthetic controls
 cover both cases.
+
+Complete coverage also requires explicitly complete native symbol inventories
+for every component. An unconfirmed library inventory remains partial even
+when all currently listed pins have assignments.

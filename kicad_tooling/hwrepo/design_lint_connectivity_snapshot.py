@@ -50,12 +50,19 @@ def capture_connectivity_snapshot(
         for number in numbers
     }
     observed_pins = set(pin_nets) | unconnected_pins
+    complete_refs = set(observed.complete_symbol_inventories)
     missing_inventories = component_refs - inventory_refs
+    unconfirmed_inventories = component_refs - complete_refs
+    unknown_complete_refs = complete_refs - component_refs
     unexpected_inventories = inventory_refs - component_refs
     pins_outside_inventory = observed_pins - known_pins
     coverage_issues: list[str] = []
     if missing_inventories:
         coverage_issues.append("native pin inventory is missing for one or more components")
+    if unconfirmed_inventories or unknown_complete_refs:
+        coverage_issues.append(
+            "native symbol inventory completeness is not established for all components"
+        )
     if unexpected_inventories:
         coverage_issues.append("native pin inventory contains an unknown component")
     if pins_outside_inventory:

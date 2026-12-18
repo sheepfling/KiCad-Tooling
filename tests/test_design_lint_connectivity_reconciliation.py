@@ -37,6 +37,7 @@ def _netlist(*, split_return: bool = False, return_net_name: str = "GND") -> Net
             **({"0V_PORT": ("J1.9",)} if split_return else {}),
         },
         component_pin_numbers={"J1": ("2", "9"), "U1": ("2", "3")},
+        complete_symbol_inventories=("J1", "U1"),
     )
 
 
