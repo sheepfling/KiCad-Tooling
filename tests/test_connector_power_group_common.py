@@ -176,3 +176,45 @@ def test_group_common_requires_fitted_connectors(dnp: str) -> None:
     assert report.status == "INCOMPLETE"
     assert any("fitted connector" in issue for e in report.entries for issue in e.issues)
     assert not source_matched_connector_pin_evidence(observed, report)
+
+
+def test_group_replay_rechecks_common_domains() -> None:
+    interfaces = {name: uart_header_interface(name) for name in ("first", "second")}
+    reviews = tuple(
+        ConnectorInterfaceReview(
+            reference=reference,
+            disposition="interface",
+            basis="Synthetic common return",
+            interface_id=name,
+            pin_map={"1": "1", "2": "2", "3": "3"},
+            require_group_common_power_domains=True,
+            power_domain_comparison_group="group",
+            power_domain_comparison_basis="Synthetic shared scope",
+        )
+        for reference, name in (("J1", "first"), ("J2", "second"))
+    )
+    original = evaluate(
+        uart_peer_netlist(),
+        tuple(interfaces),
+        reviews,
+        interfaces,
+        interface_catalog_sha256="a" * 64,
+        inventory_review=inventory_review(),
+    )
+    changed = uart_peer_netlist(split_return=True)
+    entries = tuple(
+        entry.model_copy(
+            update={
+                "mapped_pins": tuple(
+                    pin.model_copy(update={"nets": ("UART2_RETURN",)})
+                    if pin.component_pin == "J2.3"
+                    else pin
+                    for pin in entry.mapped_pins
+                )
+            }
+        )
+        for entry in original.entries
+    )
+    replay = original.model_copy(update={"entries": entries})
+    assert replay.status == "COMPLETE"
+    assert not source_matched_connector_pin_evidence(changed, replay)
