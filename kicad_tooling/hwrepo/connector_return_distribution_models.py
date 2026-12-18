@@ -19,6 +19,7 @@ from .connector_return_ratio import (
     return_ratio_count,
     signal_to_return_ratio,
 )
+from .connector_shared_supply_policy import validate_shared_supply_policy
 from .model_primitives import (
     Digest,
     ElectricalPositive,
@@ -93,16 +94,12 @@ class ConnectorReturnDistributionRequirement(StrictModel):
             raise ValueError(
                 "Common supply net review requires a positive connected-supply minimum"
             )
-        if self.require_shared_supply_net and not self.require_common_supply_net:
-            raise ValueError("Shared supply review requires common supply net review")
-        if (
-            self.shared_supply_group is not None or self.expected_supply_connectors
-        ) and not self.require_shared_supply_net:
-            raise ValueError("Supply group and inventory require shared supply review")
-        if len({ref.casefold() for ref in self.expected_supply_connectors}) != len(
-            self.expected_supply_connectors
-        ):
-            raise ValueError("Expected supply connectors must be unique")
+        validate_shared_supply_policy(
+            self.require_shared_supply_net,
+            self.require_common_supply_net,
+            self.shared_supply_group,
+            self.expected_supply_connectors,
+        )
         if len(set(self.allowed_supply_nets)) != len(self.allowed_supply_nets):
             raise ValueError("Allowed supply nets must be unique")
         if self.allowed_supply_nets and not self.minimum_connected_supply_pins:
