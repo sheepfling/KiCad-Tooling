@@ -55,6 +55,7 @@ from .mosfet_stress_models import MosfetStressAnalysis
 from .pcb_return_path_models import PcbReturnPathsAnalysis
 from .pcb_test_access_models import TestAccessAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis
+from .power_relationship_signatures import validate_power_relationship_signatures
 from .rs485_models import Rs485Analysis
 from .serial_peer_models import SerialPeerAnalysis
 from .spi_models import SpiAnalysis
@@ -236,6 +237,7 @@ class ElectricalAnalysisContract(StrictModel):
         validate_grounding_pin_relationship_consistency(self.grounding, self.pin_connectivity)
         validate_grounding_power_consistency(self.grounding, self.power_connectivity)
         validate_power_pin_relationship_consistency(self.power_connectivity, self.pin_connectivity)
+        validate_power_relationship_signatures(self.power_connectivity, self.pin_connectivity)
         validate_rating_metadata_consistency(
             self.component_voltage_ratings
             if isinstance(self.component_voltage_ratings, ComponentVoltageRatingAnalysis)

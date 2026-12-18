@@ -34942,3 +34942,9 @@ invalid signature declarations. Existing contracts remain unconstrained.
 Shared direct and series power requirements must agree on any jointly
 authored native pin function and electrical type. Case differences remain
 compatible. Synthetic controls cover matching and conflicting signatures.
+
+## LINT-1366 — Reconcile power and relationship signatures
+
+Direct power pin signatures are checked against independently authored pin
+relationships during electrical contract validation. Matching and conflicting
+synthetic controls cover the shared metadata boundary.
