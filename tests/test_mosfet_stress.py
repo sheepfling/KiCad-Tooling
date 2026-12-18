@@ -439,3 +439,36 @@ def test_models_reject_invalid_interval_and_non_three_terminal_map() -> None:
         )
     with pytest.raises(ValidationError):
         MosfetStressRequirement.model_validate({**original.model_dump(), "drain_function": "G"})
+
+
+@pytest.mark.parametrize(
+    ("drain", "source", "rating", "status", "observed"),
+    [
+        pytest.param(0.3, 0.2, 0.1, "PASS", 1.0, id="decimal-boundary"),
+        pytest.param(
+            0.30000000000000004, 0.2, 0.1, "FAIL", 1.0000000000000004, id="above-decimal-boundary"
+        ),
+        pytest.param(1e308, -1e308, 1e308, "FAIL", 2.0, id="difference-overflow"),
+        pytest.param(1e308, 0.0, 1e-308, "FAIL", None, id="ratio-overflow"),
+    ],
+)
+def test_stress_comparison_handles_decimal_boundaries_and_extremes(
+    drain: float, source: float, rating: float, status: str, observed: float | None
+) -> None:
+    spec = requirement()
+    rated = spec.requirements[0].model_copy(
+        update={"rated_maximum_vds_v": rating, "maximum_utilization_fraction": 1.0}
+    )
+    state = MosfetOperatingState(
+        id="on",
+        net_potentials={
+            "D_NET": MosfetVoltageInterval(minimum_v=drain, maximum_v=drain),
+            "G_NET": MosfetVoltageInterval(minimum_v=0, maximum_v=0),
+            "S_NET": MosfetVoltageInterval(minimum_v=source, maximum_v=source),
+        },
+    )
+    spec = spec.model_copy(update={"requirements": (rated,), "states": (state,)})
+    rows = {row.id: row for row in mosfet_stress_checks(spec, netlist())}
+    result = rows["mosfet-stress/switch-q1/state-on/vds"]
+    assert result.status == status
+    assert result.observed == observed

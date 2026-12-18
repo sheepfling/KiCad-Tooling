@@ -33125,6 +33125,13 @@ Voltage, power and pin-relationship requirements must agree on reviewed symbol,
 footprint and part IDs for the same reference. Synthetic controls cover each
 identity field and a conflicting relationship footprint.
 
+### LINT-1082 — Preserve MOSFET stress limits at numeric boundaries
+
+Compare terminal-potential differences and rating limits using exact decimal
+values. Extreme differences and ratios remain evaluable when the report
+number range is exceeded. Synthetic controls cover inclusive boundaries,
+decimal overages, and overflow in both subtraction and utilization.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.

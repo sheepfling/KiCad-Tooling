@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 from .electrical_report_models import ElectricalCheck
 from .mosfet_stress_models import (
     MosfetOperatingState,
@@ -11,15 +13,21 @@ from .mosfet_stress_models import (
 )
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
+from .rating_utilization import (
+    exact_measure,
+    finite_fraction_display,
+    fractional_rating_utilization,
+    utilization_text,
+)
 
 
 def _maximum_absolute_difference(
     first: MosfetVoltageInterval, second: MosfetVoltageInterval
-) -> float:
+) -> Fraction:
     """Return a conservative absolute-difference bound for independent intervals."""
     return max(
-        abs(first.minimum_v - second.maximum_v),
-        abs(first.maximum_v - second.minimum_v),
+        abs(exact_measure(first.minimum_v) - exact_measure(second.maximum_v)),
+        abs(exact_measure(first.maximum_v) - exact_measure(second.minimum_v)),
     )
 
 
@@ -211,15 +219,20 @@ def _state_stress_checks(
         positive = state.net_potentials[positive_net]
         negative = state.net_potentials[negative_net]
         stress = _maximum_absolute_difference(positive, negative)
-        utilization = stress / rating
-        passed = utilization <= requirement.maximum_utilization_fraction
+        utilization, passed = fractional_rating_utilization(
+            stress, rating, requirement.maximum_utilization_fraction
+        )
+        stress_display = finite_fraction_display(stress)
+        stress_text = (
+            f"{stress_display:g} V" if stress_display is not None else "outside report range"
+        )
         checks.append(
             ElectricalCheck(
                 id=f"{state_base}/{name}",
                 status="PASS" if passed else "FAIL",
                 detail=(
-                    f"{state_id} conservative maximum |V{name[1:].upper()}| is {stress:g} V "
-                    f"({utilization:.6g} of the {rating:g} V rated maximum); project limit is "
+                    f"{state_id} conservative maximum |V{name[1:].upper()}| is {stress_text} "
+                    f"({utilization_text(utilization)} of the {rating:g} V rated maximum); project limit is "
                     f"{requirement.maximum_utilization_fraction:.6g}. Independent terminal "
                     "intervals are combined conservatively. Rating: "
                     f"{requirement.rating_source} ({requirement.rating_conditions}); stress "
