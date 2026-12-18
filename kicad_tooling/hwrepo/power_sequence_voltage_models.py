@@ -79,6 +79,15 @@ class PowerGoodResistorPowerLimit(StrictModel):
     conditions: NonEmptyText
 
 
+class PowerGoodResistorVoltageLimit(StrictModel):
+    """Reviewed allowable continuous voltage across the pull-up resistor."""
+
+    allowable_v: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    maximum_utilization_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
+    source: NonEmptyText
+    conditions: NonEmptyText
+
+
 class PowerGoodReceiverLowLimits(StrictModel):
     """Reviewed receiver low threshold and absolute lower limit."""
 

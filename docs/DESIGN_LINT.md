@@ -10216,6 +10216,13 @@ minimum asserted output voltage and minimum resistance. Supply a derated
 allowance for the reviewed temperature and mounting conditions. Pulse energy
 and thermal rise require separate review.
 
+For the asserted-state voltage across the resistor, add
+`resistor_voltage_limit` with `allowable_v`, `maximum_utilization_fraction`,
+`source`, and `conditions`. This requires the same supply and sink bounds.
+The check compares the largest absolute difference between their endpoints
+with the derated continuous working-voltage allowance. Transients and pulse
+ratings require separate review.
+
 For a receiver that can be off while the pull-up is energized, add
 `power_off_limits` to the dependency with `pullup_maximum_v`,
 `receiver_absolute_maximum_v`, `source` and `conditions`. Use simultaneous

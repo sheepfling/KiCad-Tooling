@@ -9,6 +9,7 @@ from .power_sequence_voltage_models import (
     PowerGoodHighLeakage,
     PowerGoodLowSourceLoad,
     PowerGoodResistorPowerLimit,
+    PowerGoodResistorVoltageLimit,
     PowerGoodSinkLimits,
     PowerGoodSupplyVoltage,
 )
@@ -41,6 +42,9 @@ class PowerGoodPullupRequirement(StrictModel):
     resistor_power_limit: PowerGoodResistorPowerLimit | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    resistor_voltage_limit: PowerGoodResistorVoltageLimit | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def ordered_bounds(self) -> "PowerGoodPullupRequirement":
@@ -50,6 +54,8 @@ class PowerGoodPullupRequirement(StrictModel):
             raise ValueError("Power-good high leakage requires supply voltage bounds")
         if self.resistor_power_limit is not None and self.sink_limits is None:
             raise ValueError("Power-good resistor power requires sink limits and supply bounds")
+        if self.resistor_voltage_limit is not None and self.sink_limits is None:
+            raise ValueError("Power-good resistor voltage requires sink limits and supply bounds")
         if self.low_source_load is not None and self.sink_limits is None:
             raise ValueError("Power-good low source load requires sink limits")
         if self.sink_limits is not None:

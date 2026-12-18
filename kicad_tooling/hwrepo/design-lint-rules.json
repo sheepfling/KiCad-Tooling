@@ -18163,7 +18163,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each project-authored stage and power-good-to-enable dependency, report a missing or ambiguous component, mismatched symbol, footprint or optional PART_ID, DNP stage, missing mapped native pin, or changed output/control pin net. Report cycles in the explicitly authored dependency graph and cycles in output-to-enable net assignments only when every participating exact mapped stage matches the native netlist. For explicitly timed dependencies compare earliest PG-to-EN propagation against latest upstream output validity plus required separation. For an explicitly mapped power-good pull-up require the fitted native Device:R, footprint, optional part identity, direct signal-to-supply connectivity and reviewed resistance bounds. Optional reviewed static supply and receiver limits compare minimum high after worst-case drop and maximum supply against input absolute maximum. Optional external asserted-state source current adds to resistor current. Optional sink limits compare worst-case pull-up resistor current and output low bounds with receiver low limits. Optional continuous resistor power limits compare asserted-state dissipation to a reviewed derated allowance. Optional resistor tolerance expands the nominal resistance interval for voltage, sink and rise checks. Optional reviewed released-state sink current reduces minimum high voltage and the RC final voltage. Optional lumped RC timing compares time to the reviewed high threshold against a maximum rise time. Optional reviewed clamp limits bound power-off injection through the pull-up. Optional power-off bounds compare the energized pull-up with the unpowered receiver absolute limit.",
+      "predicate": "For each project-authored stage and power-good-to-enable dependency, report a missing or ambiguous component, mismatched symbol, footprint or optional PART_ID, DNP stage, missing mapped native pin, or changed output/control pin net. Report cycles in the explicitly authored dependency graph and cycles in output-to-enable net assignments only when every participating exact mapped stage matches the native netlist. For explicitly timed dependencies compare earliest PG-to-EN propagation against latest upstream output validity plus required separation. For an explicitly mapped power-good pull-up require the fitted native Device:R, footprint, optional part identity, direct signal-to-supply connectivity and reviewed resistance bounds. Optional reviewed static supply and receiver limits compare minimum high after worst-case drop and maximum supply against input absolute maximum. Optional external asserted-state source current adds to resistor current. Optional sink limits compare worst-case pull-up resistor current and output low bounds with receiver low limits. Optional continuous resistor power limits compare asserted-state dissipation to a reviewed derated allowance. Optional resistor working-voltage limits compare the largest absolute supply-to-sink voltage difference to a reviewed derated allowance. Optional resistor tolerance expands the nominal resistance interval for voltage, sink and rise checks. Optional reviewed released-state sink current reduces minimum high voltage and the RC final voltage. Optional lumped RC timing compares time to the reviewed high threshold against a maximum rise time. Optional reviewed clamp limits bound power-off injection through the pull-up. Optional power-off bounds compare the energized pull-up with the unpowered receiver absolute limit.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -18177,6 +18177,7 @@
         "tests.test_power_sequence_low_source_load.test_additional_source_load_counts_toward_sink_capacity",
         "tests.test_power_sequence_sink.test_sink_capacity_is_checked_without_receiver_low_limits",
         "tests.test_power_sequence_resistor_power.test_asserted_power_uses_minimum_resistance",
+        "tests.test_power_sequence_resistor_voltage.test_working_voltage_inclusive_boundary",
         "tests.test_power_sequence_resistance_tolerance.test_tolerance_changes_high_sink_and_rise_bounds",
         "tests.test_power_sequence_high_leakage.test_high_leakage_changes_static_and_dynamic_bounds",
         "tests.test_power_sequence_power_off.test_power_off_limit",
@@ -18205,6 +18206,7 @@
         "tests.test_power_sequence_low_source_load.test_additional_source_load_counts_toward_sink_capacity",
         "tests.test_power_sequence_sink.test_sink_capacity_is_checked_without_receiver_low_limits",
         "tests.test_power_sequence_resistor_power.test_asserted_power_uses_minimum_resistance",
+        "tests.test_power_sequence_resistor_voltage.test_working_voltage_inclusive_boundary",
         "tests.test_power_sequence_resistance_tolerance.test_tolerance_changes_high_sink_and_rise_bounds",
         "tests.test_power_sequence_high_leakage.test_high_leakage_changes_static_and_dynamic_bounds",
         "tests.test_power_sequence_power_off.test_power_off_limit",
@@ -18236,6 +18238,7 @@
       "implementation_refs": [
         "kicad_tooling/hwrepo/power_sequence_clamp.py#power_good_clamp_issues",
         "kicad_tooling/hwrepo/power_sequence_resistor_power.py#power_good_resistor_power_issues",
+        "kicad_tooling/hwrepo/power_sequence_resistor_voltage.py#power_good_resistor_voltage_issues",
         "kicad_tooling/hwrepo/power_sequence_resistance.py#power_good_resistance_bounds",
         "kicad_tooling/hwrepo/power_sequence_high_voltage.py#power_good_minimum_high_v",
         "kicad_tooling/hwrepo/power_sequence_rise_time.py#power_good_rise_issues",

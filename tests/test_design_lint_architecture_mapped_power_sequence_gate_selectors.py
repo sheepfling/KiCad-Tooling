@@ -20,6 +20,7 @@ DIRECT_PATHS = (
     "tests/test_power_sequence_high_leakage.py",
     "tests/test_power_sequence_resistance_tolerance.py",
     "tests/test_power_sequence_resistor_power.py",
+    "tests/test_power_sequence_resistor_voltage.py",
     "tests/test_power_sequence_low_source_load.py",
     "tests/test_power_sequence_clamp.py",
     "tests/test_power_sequence_off_source_load.py",
@@ -52,5 +53,6 @@ def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> 
         f"{TAG_PATH}::test_mapped_power_sequence_tag_requires_its_native_fixture",
         "tests/test_power_sequence_timing.py::test_reviewed_timing_bounds_and_decimal_boundary[0.29-True]",
         "tests/test_power_sequence_off_source_load.py::test_power_off_clamp_includes_simultaneous_source[0.1-True]",
+        "tests/test_power_sequence_resistor_voltage.py::test_working_voltage_inclusive_boundary[6.59-True]",
     ):
         assert expected_node in result.stdout
