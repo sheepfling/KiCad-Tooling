@@ -9,6 +9,7 @@ from types import MappingProxyType
 
 from .connector_identity import power_function_key
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .power_rails import explicit_voltage_rail_value
 
 _IC_REFERENCE = re.compile(r"^(?:U|IC)\d+$", re.IGNORECASE)
@@ -37,6 +38,7 @@ def same_voltage_power_inputs_on_different_nets(
     This is a review clue only. It does not assert that the domains should be
     joined; filters, ferrite beads, and intentional supply partitions are valid.
     """
+    unusable = native_open_pins(observed) | ambiguous_native_pin_spellings(observed)
     functions = {pin.casefold(): name for pin, name in observed.pin_functions.items()}
     electrical_types = {
         pin.casefold(): kind.casefold() for pin, kind in observed.pin_electrical_types.items()
@@ -81,6 +83,9 @@ def same_voltage_power_inputs_on_different_nets(
             function_key = power_function_key(function)
             if function_key is None or electrical_types[pin_key] != "power_in":
                 continue
+            if pin_key in unusable:
+                supply_pins = []
+                break
             nets = assignments.get(pin_key, [])
             if len(nets) != 1:
                 supply_pins = []

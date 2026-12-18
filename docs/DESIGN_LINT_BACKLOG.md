@@ -35020,3 +35020,9 @@ the target and the peer.
 Return-label review and its evidence validation use the same fitted-output
 inventory. Repeated assignments and conflicting pin spellings are excluded.
 Synthetic controls verify both detection and rejection of stale evidence.
+
+## LINT-1379 — Exclude contradictory split-supply evidence
+
+The equal-voltage IC supply review excludes explicitly open pins and
+conflicting native pin spellings. Repeated assignments remain ineligible.
+Synthetic controls and project-gate tests cover the review boundary.

@@ -117,3 +117,17 @@ def test_same_voltage_split_fingerprint_is_stable_under_mapping_reordering() -> 
 
     assert reordered_finding.fingerprint == baseline_finding.fingerprint
     assert reordered_finding.evidence == baseline_finding.evidence
+
+
+@pytest.mark.parametrize("kind", ["open", "spelling", "repeated"])
+def test_unreliable_supply_pin_cannot_establish_split(kind: str) -> None:
+    source = same_voltage_power_input_netlist()
+    if kind == "open":
+        source = source.model_copy(update={"unconnected_nets": {"open": ("U1.2",)}})
+    elif kind == "spelling":
+        source = source.model_copy(
+            update={"pin_functions": {**source.pin_functions, "u1.2": "VDDD"}}
+        )
+    else:
+        source = source.model_copy(update={"nets": {**source.nets, "3.3V": ("U1.2", "U1.2")}})
+    assert not same_voltage_power_inputs_on_different_nets(source)
