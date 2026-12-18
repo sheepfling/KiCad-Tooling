@@ -31,6 +31,13 @@ def discharge_reverse_checks(
                     detail="Stack or reverse rating evidence differs.",
                 )
             )
+            checks.append(
+                ElectricalCheck(
+                    id=f"capacitor-series/{group.id}/{member.requirement_id}/discharge-declared-reverse",
+                    status="NOT_APPLICABLE",
+                    detail="Stack or reverse rating evidence differs.",
+                )
+            )
             continue
         inverse = 1 / exact_measure(member.minimum_capacitance_f)
         others = sum(
@@ -55,6 +62,21 @@ def discharge_reverse_checks(
                 detail=(
                     f"Conservative discharge reverse voltage for {rating.reference} is {display:.6g} V. "
                     f"Discharge basis: {group.discharge_basis}. Rating basis: {rating.reverse_voltage_basis}."
+                ),
+                observed=display if isfinite(display) else None,
+                unit="V",
+            )
+        )
+        declared = rating.maximum_expected_reverse_voltage_v
+        checks.append(
+            ElectricalCheck(
+                id=f"capacitor-series/{group.id}/{member.requirement_id}/discharge-declared-reverse",
+                status="PASS"
+                if declared is not None and reverse <= exact_measure(declared)
+                else "FAIL",
+                detail=(
+                    f"Discharge reverse bound {display:.6g} V must fit the declared reverse stress "
+                    f"for {rating.reference}."
                 ),
                 observed=display if isfinite(display) else None,
                 unit="V",

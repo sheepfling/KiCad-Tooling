@@ -136,7 +136,7 @@ def test_initial_voltage_bounds_include_precharge(rating, expected):
     assert check.observed == pytest.approx(6 + 16 * 2 / 3)
 
 
-def discharge_stack(allowance):
+def discharge_stack(allowance: float):
     spec, observed = initial_voltage_stack(40)
     group = spec.series_sharing[0].model_copy(
         update={
@@ -147,7 +147,7 @@ def discharge_stack(allowance):
     requirements = tuple(
         item.model_copy(
             update={
-                "maximum_expected_reverse_voltage_v": 0,
+                "maximum_expected_reverse_voltage_v": 4,
                 "allowable_reverse_voltage_v": allowance,
                 "reverse_voltage_basis": "Synthetic reverse rating",
             }

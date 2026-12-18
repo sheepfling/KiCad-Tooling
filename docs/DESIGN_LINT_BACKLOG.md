@@ -33818,3 +33818,9 @@ cover sufficient and insufficient envelopes.
 For the authored two-member short fault, the surviving capacitor's full-stack
 voltage must fit its declared forward stress. Native topology must match.
 Synthetic and CLI/MCP controls cover equality and insufficient envelopes.
+
+## LINT-1185 — Reconcile series discharge reverse stress
+
+The conservative discharge reverse bound must fit the declared reverse stress
+when a reverse rating is supplied. Native topology and the reverse rating
+scope are required. Synthetic and CLI/MCP controls cover the boundary.
