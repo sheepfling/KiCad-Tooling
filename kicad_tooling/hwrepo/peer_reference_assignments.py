@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .return_nets import is_return_like_net_name
@@ -70,10 +71,9 @@ def peer_reference_assignments(
     """
     if not pin_numbers:
         return PeerReferenceAssignments(net=None, pins=())
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = casefolded_unique_index(observed.pin_functions)
+    unique_types = casefolded_unique_index(observed.pin_electrical_types)
+    electrical_types = {pin: value.casefold() for pin, value in unique_types.items()}
     open_pins = native_open_pins(observed)
     assignments: list[PeerReferencePinAssignment] = []
     for number in pin_numbers:
