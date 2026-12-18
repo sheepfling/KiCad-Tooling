@@ -50,3 +50,19 @@ def test_resolved_trace_loss_is_reviewed(drop: float, failed: bool) -> None:
 def test_loss_scope_requires_limit() -> None:
     with pytest.raises(ValidationError):
         SwitchingTraceLossScope.model_validate({**_scope(1).model_dump(), "maximum_drop_v": None})
+
+
+def test_fabrication_width_loss_reduces_conducting_area() -> None:
+    base = _scope(0.001)
+    narrowed = SwitchingTraceLossScope.model_validate(
+        {
+            **base.model_dump(),
+            "maximum_width_loss_nm": 500_000,
+            "width_loss_basis": "Synthetic total width loss",
+        }
+    )
+    assert base.satisfied((999_999,), (1_000_000,))
+    assert not narrowed.satisfied((999_999,), (1_000_000,))
+    assert narrowed.resistance_bound((1,), (500_000,)) is None
+    with pytest.raises(ValidationError):
+        SwitchingTraceLossScope.model_validate({**base.model_dump(), "maximum_width_loss_nm": 1})
