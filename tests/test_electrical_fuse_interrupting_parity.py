@@ -8,7 +8,10 @@ from kicad_tooling.hwrepo.fuse_interrupting_models import (
     FuseDcCircuitParameters,
     FuseDcTimeConstantScope,
 )
-from kicad_tooling.hwrepo.fuse_startup_models import FuseStartupCurrentEnvelope
+from kicad_tooling.hwrepo.fuse_startup_models import (
+    FuseStartupCurrentEnvelope,
+    FuseStartupRecoveryScope,
+)
 from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.test_fuse_interrupting import fuse_netlist, fuse_rating, fuse_spec
 from tests.test_fuse_startup import startup
@@ -85,6 +88,26 @@ def test_fuse_interrupting_parity(parity):
             assert code == (0 if expected == "PASS" else 1)
             assert (
                 next(c for c in report.checks if c.id.endswith("/fuse-startup-envelope")).status
+                == expected
+            )
+        for period, expected in ((0.11, "PASS"), (0.1, "FAIL")):
+            pulse = startup().model_copy(
+                update={
+                    "recovery_scope": FuseStartupRecoveryScope(
+                        minimum_operating_period_s=period,
+                        rated_minimum_recovery_period_s=0.1,
+                        basis="Synthetic recovery off-time",
+                    )
+                }
+            )
+            rating = fuse_rating().model_copy(update={"startup": pulse})
+            parity.install_netlist_contract(
+                fuse_netlist(), {"component_power_ratings": fuse_spec(rating)}
+            )
+            report, _, code = await parity.analyze_electrical(f"fuse-recovery-{period}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/fuse-startup-recovery")).status
                 == expected
             )
 
