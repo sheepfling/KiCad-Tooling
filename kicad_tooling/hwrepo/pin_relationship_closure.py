@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
+from .pin_cardinality_contracts import validate_cardinality_contracts
 from .pin_fanout_contracts import validate_fanout_contracts
 
 if TYPE_CHECKING:
@@ -63,6 +64,7 @@ def validate_pin_relationship_closure(
             raise ValueError(
                 f"Common-net pin relationships conflict on exact net names {sorted(names)}"
             )
+    validate_cardinality_contracts(rules, roots, named)
 
     assigned_roots = {
         roots.get(("pin", pin.casefold()), ("pin", pin.casefold()))

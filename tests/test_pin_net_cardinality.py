@@ -61,3 +61,25 @@ def test_invalid_net_cardinality_bounds(bounds: dict[str, int]) -> None:
                 **bounds,
             }
         )
+
+
+@pytest.mark.parametrize("topology", ("common_net", "separate_nets"))
+def test_cardinality_rejects_contradictory_relationship(topology: str) -> None:
+    diversity = PinRelationshipRule(
+        id="diversity",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1", "J2.1"),
+        minimum_distinct_nets=2 if topology == "common_net" else None,
+        maximum_distinct_nets=1 if topology == "separate_nets" else None,
+    )
+    relationship = PinRelationshipRule.model_validate(
+        {
+            "id": "relationship",
+            "basis": "Synthetic",
+            "topology": topology,
+            "pins": ("J1.1", "J2.1"),
+        }
+    )
+    with pytest.raises(ValidationError, match="conflicts with"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=(diversity, relationship))

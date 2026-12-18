@@ -33006,3 +33006,8 @@ multiple contacts. This count does not establish current capacity.
 
 Optional distinct-net bounds on assigned pin groups detect unexpected
 merging or splitting. Synthetic and native controls exercise both outcomes.
+
+### LINT-1063 — Reconcile net diversity with relationship closure
+
+Reject distinct-net bounds contradicted by guaranteed common-net roots or
+explicit separate-net groups. Synthetic controls exercise both conflicts.
