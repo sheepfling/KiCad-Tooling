@@ -5,6 +5,7 @@ from __future__ import annotations
 from .digital_peer_voltage_models import DigitalPeerPinRequirement, DigitalPeerVoltageAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 from .serial_heuristics import logic_direction_check
 
 
@@ -12,10 +13,7 @@ def digital_peer_voltage_checks(
     spec: DigitalPeerVoltageAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare mapped output/input limits only when native topology matches."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
 
     known_pins = {
         f"{reference}.{number}".casefold()
