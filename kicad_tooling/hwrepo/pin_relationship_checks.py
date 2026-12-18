@@ -4,7 +4,7 @@ from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .pin_connectivity_models import PinConnectivityAnalysis
-from .pin_relationship_peers import insufficient_pin_peers
+from .pin_relationship_peers import fitted_peer_net_index, insufficient_pin_peers
 
 
 def pin_relationship_checks(
@@ -22,6 +22,11 @@ def pin_relationship_checks(
         for reference, numbers in observed.component_pin_numbers.items()
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
+    peer_index = (
+        fitted_peer_net_index(observed)
+        if any(rule.minimum_peer_components is not None for rule in spec.rules)
+        else {}
+    )
     results: list[ElectricalCheck] = []
     for rule in spec.rules:
         actual = {pin: tuple(sorted(pin_nets.get(pin.casefold(), ()))) for pin in rule.pins}
@@ -67,6 +72,7 @@ def pin_relationship_checks(
             rule.minimum_peer_components,
             rule.peer_references,
             rule.peer_pins,
+            index=peer_index,
         )
         permitted = not any(
             net in rule.forbidden_nets or (bool(rule.allowed_nets) and net not in rule.allowed_nets)

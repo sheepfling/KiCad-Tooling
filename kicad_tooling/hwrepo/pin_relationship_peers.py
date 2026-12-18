@@ -6,7 +6,6 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     connected_pin_net_index,
-    netlist_pin_inventory_contains,
 )
 
 
@@ -17,6 +16,8 @@ def insufficient_pin_peers(
     minimum: int | None,
     peer_references: tuple[str, ...] = (),
     peer_pins: tuple[str, ...] = (),
+    *,
+    index: dict[str, set[tuple[str, str]]] | None = None,
 ) -> tuple[str, ...]:
     """Report pins lacking distinct fitted peer components on their assigned net.
 
@@ -25,7 +26,27 @@ def insufficient_pin_peers(
     """
     if minimum is None:
         return ()
+    if index is None:
+        index = fitted_peer_net_index(observed)
     own = {pin.rpartition(".")[0].casefold() for pin in rule_pins}
+    refs = {ref.casefold() for ref in peer_references}
+    pins = {pin.casefold() for pin in peer_pins}
+    return tuple(
+        f"{pin} on {net} has {len(peers)} external fitted components; requires {minimum}"
+        for pin, net in sorted(assignments.items())
+        if len(
+            peers := {
+                ref
+                for ref, peer_pin in index.get(net, ())
+                if ref not in own and (not refs or ref in refs) and (not pins or peer_pin in pins)
+            }
+        )
+        < minimum
+    )
+
+
+def fitted_peer_net_index(observed: NetlistContract) -> dict[str, set[tuple[str, str]]]:
+    """Index unambiguous native assignments to distinct fitted component pins."""
     identities: dict[str, int] = {}
     for ref in observed.components:
         key = ref.casefold()
@@ -33,25 +54,30 @@ def insufficient_pin_peers(
     fitted = {ref for ref, count in identities.items() if count == 1} - {
         ref.casefold() for ref in observed.dnp_components
     }
-    if peer_references:
-        fitted &= {ref.casefold() for ref in peer_references}
-    permitted_pins = {pin.casefold() for pin in peer_pins}
+    inventory_rows: dict[str, list[tuple[str, ...]]] = {}
+    for ref, numbers in observed.component_pin_numbers.items():
+        inventory_rows.setdefault(ref.casefold(), []).append(numbers)
+    inventories: dict[str, set[str] | None] = {}
+    invalid: set[str] = set()
+    for ref in fitted:
+        rows = inventory_rows.get(ref, [])
+        if not rows:
+            inventories[ref] = None
+        elif len(rows) == 1 and len({n.casefold() for n in rows[0]}) == len(rows[0]):
+            inventories[ref] = {n.casefold() for n in rows[0]}
+        else:
+            invalid.add(ref)
     ambiguous = ambiguous_native_pin_spellings(observed)
-    peers: dict[str, set[str]] = {}
+    peers: dict[str, set[tuple[str, str]]] = {}
     for pin, nets in connected_pin_net_index(observed).items():
-        reference = pin.rpartition(".")[0]
+        reference, _, number = pin.rpartition(".")
+        inventory = inventories.get(reference)
         if (
             len(nets) == 1
             and pin not in ambiguous
-            and (not permitted_pins or pin in permitted_pins)
             and reference in fitted
-            and reference not in own
-            and netlist_pin_inventory_contains(observed, pin) is not False
+            and reference not in invalid
+            and (inventory is None or number in inventory)
         ):
-            peers.setdefault(next(iter(nets)), set()).add(reference)
-    return tuple(
-        f"{pin} on {net} has {len(peers.get(net, set()))} external fitted components; "
-        f"requires {minimum}"
-        for pin, net in sorted(assignments.items())
-        if len(peers.get(net, set())) < minimum
-    )
+            peers.setdefault(next(iter(nets)), set()).add((reference, pin))
+    return peers

@@ -202,3 +202,59 @@ def test_exact_peer_pin_policy_validation(updates: dict[str, object]) -> None:
                 **updates,
             }
         )
+
+
+def test_peer_inventory_is_built_once_for_multiple_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    from kicad_tooling.hwrepo import pin_relationship_checks as checks_module
+
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "J2", "U1")
+        },
+        nets={"RAIL": ("J1.1", "J2.1", "U1.1")},
+    )
+    rules = tuple(
+        PinRelationshipRule(
+            id=ref,
+            basis="Synthetic",
+            topology="assigned",
+            pins=(f"{ref}.1",),
+            minimum_peer_components=1,
+            peer_pins=("U1.1",),
+        )
+        for ref in ("J1", "J2")
+    )
+    original = checks_module.fitted_peer_net_index
+    calls: list[NetlistContract] = []
+
+    def counted(value: NetlistContract) -> dict[str, set[tuple[str, str]]]:
+        calls.append(value)
+        return original(value)
+
+    monkeypatch.setattr(checks_module, "fitted_peer_net_index", counted)
+    results = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=rules), observed
+    )
+    assert [result.status for result in results] == ["PASS", "PASS"]
+    assert calls == [observed]
+
+
+def test_ambiguous_peer_pin_inventory_is_excluded() -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
+        },
+        component_pin_numbers={"J1": ("1",), "U1": ("1",), "u1": ("1",)},
+        nets={"RAIL": ("J1.1", "U1.1")},
+    )
+    rule = PinRelationshipRule(
+        id="peer",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        minimum_peer_components=1,
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == "FAIL"
