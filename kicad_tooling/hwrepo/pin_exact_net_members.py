@@ -27,6 +27,21 @@ def validate_exact_net_members(rule: "PinRelationshipRule") -> None:
         raise ValueError("Exact net members must include all required relationship pins")
     if members & {pin.casefold() for pin in rule.forbidden_peer_pins}:
         raise ValueError("Exact net members cannot include forbidden peer pins")
+    own = {pin.rpartition(".")[0].casefold() for pin in rule.pins}
+    external = {pin for pin in members if pin.rpartition(".")[0] not in own}
+    if rule.minimum_external_pins is not None and len(external) < rule.minimum_external_pins:
+        raise ValueError("Exact net members cannot satisfy the external pin minimum")
+    if rule.minimum_peer_components is not None:
+        peer_pins = {pin.casefold() for pin in rule.peer_pins}
+        peer_refs = {ref.casefold() for ref in rule.peer_references}
+        eligible = {
+            pin.rpartition(".")[0]
+            for pin in external
+            if (not peer_pins or pin in peer_pins)
+            and (not peer_refs or pin.rpartition(".")[0] in peer_refs)
+        }
+        if len(eligible) < rule.minimum_peer_components:
+            raise ValueError("Exact net members cannot satisfy the peer component minimum")
 
 
 def exact_net_member_issues(

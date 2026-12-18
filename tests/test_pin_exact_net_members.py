@@ -77,3 +77,39 @@ def test_exact_members_satisfy_reviewed_inventory_coverage() -> None:
         basis="Synthetic", rules=(rule,), reviewed_pin_inventories={"U1": ("1", "2")}
     )
     assert analysis.reviewed_pin_inventories["U1"] == ("1", "2")
+
+
+@pytest.mark.parametrize(
+    "limits",
+    (
+        {"minimum_external_pins": 2},
+        {"minimum_peer_components": 2},
+        {"minimum_peer_components": 1, "peer_references": ("U2",)},
+        {"minimum_peer_components": 1, "peer_pins": ("U1.2",)},
+    ),
+)
+def test_exact_members_reject_impossible_external_minima(limits: dict[str, object]) -> None:
+    with pytest.raises(ValidationError, match="cannot satisfy"):
+        PinRelationshipRule.model_validate(
+            {
+                "id": "rail",
+                "basis": "Synthetic",
+                "topology": "common_net",
+                "pins": ("J1.1", "J1.2"),
+                "exact_net_members": ("J1.1", "J1.2", "U1.1"),
+                **limits,
+            }
+        )
+
+
+def test_exact_members_allow_multiple_contacts_on_one_external_component() -> None:
+    rule = PinRelationshipRule(
+        id="rail",
+        basis="Synthetic",
+        topology="common_net",
+        pins=("J1.1", "J1.2"),
+        exact_net_members=("J1.1", "J1.2", "U1.1", "U1.2"),
+        minimum_external_pins=2,
+        minimum_peer_components=1,
+    )
+    assert rule.minimum_external_pins == 2

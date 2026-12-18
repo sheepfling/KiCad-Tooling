@@ -33042,6 +33042,12 @@ Complete pin-inventory validation recognizes pins explicitly included in an
 exact common-net membership list as reviewed. A synthetic control covers
 same-component members outside the primary relationship pin list.
 
+### LINT-1071 — Reject impossible exact-member peer minima
+
+Validate external pin and component minima against the authored complete net
+membership and any peer filters. Synthetic controls cover multiple contacts on
+one component and impossible component or pin counts.
+
 ### LINT-1066 — Review assigned pads without schematic pins
 
 The existing schematic-to-PCB pad-net rule now reports an assigned board pad
