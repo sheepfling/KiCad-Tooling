@@ -104,3 +104,31 @@ def test_reverse_diode_bypass_policy(
     assert bool(mismatches) is finding
     if finding:
         assert "reverse-blocking bypass" in mismatches[0].issues[0]
+
+
+@pytest.mark.parametrize(
+    "inventory",
+    (("1", "2", "2"), ("1",), ()),
+    ids=("duplicate", "missing-terminal", "empty"),
+)
+def test_inconsistent_diode_inventory_cannot_establish_parallel_branch(
+    inventory: tuple[str, ...],
+) -> None:
+    from kicad_tooling.hwrepo.power_path_parallel_diodes import parallel_diode_issues
+
+    mapping, observed = diode_case()
+    path = mapping.paths[0].model_copy(update={"review_parallel_diodes": True})
+    observed = observed.model_copy(
+        update={
+            "components": {**observed.components, "D2": observed.components["FB1"]},
+            "component_symbols": {**observed.component_symbols, "D2": "Device:D"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "D2": inventory},
+            "pin_functions": {**observed.pin_functions, "D2.1": "K", "D2.2": "A"},
+            "nets": {
+                **observed.nets,
+                "VIN": (*observed.nets["VIN"], "D2.2"),
+                "VLOAD": (*observed.nets["VLOAD"], "D2.1"),
+            },
+        }
+    )
+    assert not parallel_diode_issues(path, observed)

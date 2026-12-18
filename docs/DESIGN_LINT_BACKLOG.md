@@ -35147,3 +35147,9 @@ instead of contributing capacitance. Both pinned native coverage cases pass.
 Power-role and negative-rail checks now require inventoried, uniquely assigned
 native pins. Peer-role evidence uses the same index. Missing and inconsistent
 inventory controls and all eight pinned native cases pass.
+
+## LINT-1400 — Validate parallel diode branch assignments
+
+Parallel and reverse-bypass diode review requires reliable native terminal
+assignments. Duplicate and incomplete inventories cannot establish a branch.
+Focused tests and both pinned native power-path lanes pass.
