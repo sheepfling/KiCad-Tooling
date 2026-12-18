@@ -34818,3 +34818,9 @@ contradictory path assignments.
 Mapped power-path pins now reject repeated assignments and conflicting native
 pin spellings across evidence maps. Synthetic controls cover repeated records,
 case ambiguity, metadata ambiguity and an unchanged valid assignment.
+
+## LINT-1345 — Reject no-connect mapped path pins
+
+Mapped power-path pins with native no-connect electrical types cannot satisfy
+the path even if a net assignment is present. Synthetic controls cover source,
+element and load contacts.

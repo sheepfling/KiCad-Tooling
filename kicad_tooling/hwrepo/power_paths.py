@@ -95,6 +95,10 @@ def _component_issues(
             if pin.casefold() in ambiguous or len(occurrences.get(pin.casefold(), ())) > 1:
                 issues.append(f"{pin} native pin assignment is repeated or ambiguous")
                 continue
+            electrical_type = _lookup(observed.pin_electrical_types, pin)
+            if electrical_type is not None and electrical_type.casefold() == "no_connect":
+                issues.append(f"{pin} native electrical type is no_connect")
+                continue
             number = pin.rsplit(".", 1)[1]
             if pin.casefold() in open_pins:
                 issues.append(f"{pin} is explicitly unconnected in native evidence")
