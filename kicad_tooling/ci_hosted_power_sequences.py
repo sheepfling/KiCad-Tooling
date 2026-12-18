@@ -9,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .ci_hosted_power_sequence_joins import native_sequence_join_map, verify_native_sequence_join
 from .ci_hosted_power_sequence_limits import (
     verify_native_power_good_limits,
     verify_native_power_off_clamp,
@@ -58,6 +59,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         "open-enable": "open-enable.kicad_sch",
         "output-enable-cycle": "output-enable-cycle.kicad_sch",
         "ordered-path": "ordered-path.kicad_sch",
+        "all-of-join": "all-of-join.kicad_sch",
     }
     fixtures = {case: fixture_root / filename for case, filename in cases.items()}
     source_hashes = {case: digest(path) for case, path in fixtures.items()}
@@ -268,6 +270,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         "open-enable": sequence_map,
         "output-enable-cycle": cycle_sequence_map,
         "ordered-path": native_sequence_path_map(cycle_sequence_map),
+        "all-of-join": native_sequence_join_map(native_sequence_path_map(cycle_sequence_map)),
     }
 
     parsed: dict[tuple[str, str], NetlistContract] = {}
@@ -334,6 +337,12 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             "U3.3": "GOOD_C",
         },
     }
+    expected_nets["all-of-join"] = {
+        **expected_nets["ordered-path"],
+        "U4.1": "GOOD_A",
+        "U4.2": "RAIL_D",
+        "U4.3": "GOOD_B",
+    }
     for case, supply in (("pullup-control", "VIO"), ("pullup-wrong-rail", "VDD_WRONG")):
         expected_nets[case] = {**expected_nets["control"], "R1.1": "GOOD_A", "R1.2": supply}
     expected_components = {
@@ -343,6 +352,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         "open-enable": ("U1", "U2"),
         "output-enable-cycle": ("U1", "U2", "U3"),
         "ordered-path": ("U1", "U2", "U3"),
+        "all-of-join": ("U1", "U2", "U3", "U4"),
     }
     reports: dict[str, DesignLintReport] = {}
     for case in cases:
@@ -355,7 +365,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
                 raise ValueError(
                     f"Native {case} export lost {reference} synthetic regulator symbol identity"
                 )
-        for reference, suffix in zip(references, ("A", "B", "C"), strict=False):
+        for reference, suffix in zip(references, ("A", "B", "C", "D"), strict=False):
             component = observed.components.get(reference)
             if (
                 component is None
@@ -384,6 +394,10 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             verify_native_power_good_limits(coach, case_sequence_map)
             verify_native_power_off_clamp(coach, case_sequence_map)
             verify_native_shutdown_order(coach, case_sequence_map)
+        if case == "all-of-join":
+            verify_native_sequence_join(coach, case_sequence_map)
+            if issues:
+                raise ValueError("Native all-of join failed endpoint comparison")
         if case == "ordered-path":
             verify_native_sequence_path(coach, case_sequence_map)
             if issues:

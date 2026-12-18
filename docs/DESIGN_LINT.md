@@ -10402,9 +10402,12 @@ reviewed `basis`. The named paths must share their first stage and final
 stage, and arrive through distinct final dependencies. The join uses the
 maximum of the paths' earliest bounds and the maximum of their latest bounds.
 All times share the first stage's enable assertion. The project must establish
-that the controller actually waits for every input. The checker does not infer
-that logic from a schematic. Independent roots, any-of joins and unmodeled
-controller delays require separate analysis.
+that the controller actually waits for every input. The current endpoint map
+represents a single enable pin, so incoming power-good signals must share its
+net. A wired all-of arrangement requires independently reviewed output
+compatibility and pull-up behavior. The checker does not infer that logic from
+a schematic. Separate controller inputs, independent roots, any-of joins and
+unmodeled controller delays require separate analysis.
 
 For an open-drain power-good output requiring a direct pull-up, a stage may
 also declare `power_good_pullup`. Supply `reference`, `footprint`,

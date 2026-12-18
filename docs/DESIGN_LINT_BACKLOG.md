@@ -33937,3 +33937,8 @@ equality, premature validity and incomplete or contradictory bounds.
 Explicit joins compare the latest arrival of parallel serial paths sharing
 a root and destination. Synthetic controls cover bounds and incompatible
 paths. The project must establish all-of controller behavior independently.
+
+The all-of native acceptance fixture uses two power-good outputs on the
+same enable net. Both pinned KiCad versions export the source twice. The
+fixture assumes reviewed wired-join behavior and does not establish electrical
+compatibility or separate controller-input logic.
