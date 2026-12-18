@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo.electrical import pin_relationship_checks
+from kicad_tooling.hwrepo.electrical import grounding_checks, pin_relationship_checks
+from kicad_tooling.hwrepo.grounding_models import GroundDomain, GroundingAnalysis
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from kicad_tooling.hwrepo.pin_connectivity_models import (
@@ -102,6 +103,15 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         (common_check,) = pin_relationship_checks(common, exports[0])
         assert common_check.status == ("PASS" if case.endswith("control") else "FAIL")
         incomplete = exports[0].model_copy(update={"complete_symbol_inventories": ()})
+        ground = GroundingAnalysis(
+            basis="Synthetic",
+            domains=(GroundDomain(net="GND", pins=("J1.1", "J2.1", "J3.1")),),
+            require_complete_symbol_inventory=True,
+        )
+        assert grounding_checks(ground, exports[0])[0].status == (
+            "PASS" if case.endswith("control") else "FAIL"
+        )
+        assert grounding_checks(ground, incomplete)[0].status == "FAIL"
         (incomplete_check,) = pin_relationship_checks(common, incomplete)
         assert incomplete_check.status == "FAIL"
         assert "incomplete native symbol inventories" in incomplete_check.detail
