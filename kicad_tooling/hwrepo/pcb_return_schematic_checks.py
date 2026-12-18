@@ -56,6 +56,21 @@ def pcb_return_schematic_checks(
                 and key not in ambiguous
                 and nets == {endpoint.net}
             )
+            component = components.get(reference)
+            footprint = component.footprint if component is not None else None
+            footprint_matches = footprint == endpoint.footprint and reference not in dnp
+            checks.append(
+                ElectricalCheck(
+                    id=f"pcb-return-paths/{domain.id}/schematic-footprint/{endpoint.pad}",
+                    status="PASS" if footprint_matches else "FAIL",
+                    detail=(
+                        f"{pin} uses the reviewed footprint {endpoint.footprint}."
+                        if footprint_matches
+                        else f"{pin} does not establish a fitted schematic footprint "
+                        f"{endpoint.footprint}; native footprint={footprint}, dnp={reference in dnp}."
+                    ),
+                )
+            )
             checks.append(
                 ElectricalCheck(
                     id=f"pcb-return-paths/{domain.id}/schematic/{endpoint.pad}",

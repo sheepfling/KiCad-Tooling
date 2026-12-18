@@ -79,5 +79,10 @@ def test_native_return_mapping(tmp_path: Path, version: str, case: str) -> None:
         ),
     )
     checks = pcb_return_schematic_checks(spec, observed)
-    assert checks[0].status == "PASS"
-    assert checks[1].status == ("FAIL" if case == "fault" else "PASS")
+    by_id = {check.id: check.status for check in checks}
+    assert by_id["pcb-return-paths/return/schematic-footprint/J1.7"] == "PASS"
+    assert by_id["pcb-return-paths/return/schematic-footprint/J2.7"] == "PASS"
+    assert by_id["pcb-return-paths/return/schematic/J1.7"] == "PASS"
+    assert by_id["pcb-return-paths/return/schematic/J2.7"] == (
+        "FAIL" if case == "fault" else "PASS"
+    )

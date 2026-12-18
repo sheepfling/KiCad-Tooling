@@ -11777,3 +11777,7 @@ to the same reference. Each pin must be on a fitted component and assigned
 exclusively to the endpoint's exact net. An unavailable netlist yields NOT_RUN.
 The separate PCB checks still verify pad assignment and physical connectivity.
 Domains without mappings do not request a schematic capture for this check.
+
+Mapped return endpoints also check the schematic component's footprint against
+the reviewed endpoint footprint. The schematic-footprint result is separate
+from the pin-to-net result and the physical PCB pad check.

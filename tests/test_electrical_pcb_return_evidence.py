@@ -89,8 +89,8 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
     summary_path = workspace.root / "build/native/controller/summary.json"
     netlist_path = summary_path.parent / "netlist.xml"
     netlist_path.write_text(
-        '<export><components><comp ref="J1"><value>Port</value><libsource lib="S" part="Port"/></comp>'
-        '<comp ref="J2"><value>Port</value><libsource lib="S" part="Port"/></comp></components>'
+        '<export><components><comp ref="J1"><value>Port</value><footprint>Synthetic:TestPad</footprint><libsource lib="S" part="Port"/></comp>'
+        '<comp ref="J2"><value>Port</value><footprint>Synthetic:TestPad</footprint><libsource lib="S" part="Port"/></comp></components>'
         '<libparts><libpart lib="S" part="Port"><pins><pin num="2"/></pins></libpart></libparts>'
         '<nets><net name="RETURN"><node ref="J1" pin="2"/><node ref="J2" pin="2"/></net></nets></export>',
         encoding="utf-8",

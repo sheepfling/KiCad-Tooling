@@ -33987,3 +33987,9 @@ netlist. Each mapped pin must exist on a fitted component and have one exact
 assigned net matching the reviewed endpoint. Open, ambiguous, missing and
 DNP pins fail. Unmapped domains retain their PCB-only behavior. Electrical
 replay recomputes the same checks from retained native evidence.
+
+## LINT-1215 — Bind mapped return footprints across schematic and PCB
+
+Mapped return endpoints also require the native schematic footprint to match
+the reviewed PCB footprint. Separate results distinguish footprint identity
+from pin assignment. Synthetic and pinned native controls cover the comparison.

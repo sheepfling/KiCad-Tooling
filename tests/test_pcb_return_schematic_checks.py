@@ -65,8 +65,9 @@ def _observed(**updates: object) -> NetlistContract:
 )
 def test_mapped_return_assignments(updates: dict[str, object], expected: str) -> None:
     checks = pcb_return_schematic_checks(_spec(), _observed(**updates))
-    assert checks[0].status == "PASS"
-    assert checks[1].status == expected
+    by_id = {check.id: check.status for check in checks}
+    assert by_id["pcb-return-paths/return/schematic/J1.7"] == "PASS"
+    assert by_id["pcb-return-paths/return/schematic/J2.7"] == expected
 
 
 def test_missing_capture_and_unmapped_contract() -> None:
@@ -74,3 +75,16 @@ def test_missing_capture_and_unmapped_contract() -> None:
     assert pcb_return_schematic_checks(_spec(), None)[0].status == "NOT_RUN"
     assert not requires_return_schematic(_spec(False))
     assert pcb_return_schematic_checks(_spec(False), None) == ()
+
+
+def test_mapped_return_footprint_must_match_schematic() -> None:
+    observed = _observed(
+        components={
+            "J1": ComponentContract(value="Port", footprint="Synthetic:Port"),
+            "J2": ComponentContract(value="Port", footprint="Synthetic:Other"),
+        }
+    )
+    checks = {check.id: check.status for check in pcb_return_schematic_checks(_spec(), observed)}
+    assert checks["pcb-return-paths/return/schematic/J2.7"] == "PASS"
+    assert checks["pcb-return-paths/return/schematic-footprint/J1.7"] == "PASS"
+    assert checks["pcb-return-paths/return/schematic-footprint/J2.7"] == "FAIL"
