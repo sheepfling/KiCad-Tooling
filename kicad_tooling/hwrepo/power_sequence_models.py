@@ -244,7 +244,9 @@ class PowerSequenceMap(StrictModel):
                 and item.receiver_low_limits is not None
                 and item.fall_time.low_required_v > item.receiver_low_limits.low_maximum_v
             ):
-                raise ValueError("Fall-time threshold must reach the reviewed receiver low threshold")
+                raise ValueError(
+                    "Fall-time threshold must reach the reviewed receiver low threshold"
+                )
             if (
                 item.rise_time is not None
                 and item.receiver_voltage is not None
