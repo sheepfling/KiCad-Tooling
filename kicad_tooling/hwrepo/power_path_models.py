@@ -30,7 +30,7 @@ class PowerPathEndpointRequirement(StrictModel):
     @model_validator(mode="after")
     def endpoint_pin_belongs_to_component(self) -> PowerPathEndpointRequirement:
         if (
-            "." not in self.pin
+            self.pin.count(".") != 1
             or self.pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
         ):
             raise ValueError("Power-path endpoint pin must belong to its declared component")
@@ -91,7 +91,7 @@ class PowerPathElementRequirement(StrictModel):
         if self.side_a_pin.casefold() == self.side_b_pin.casefold():
             raise ValueError("Power-path component sides must use distinct pins")
         for pin in (self.side_a_pin, self.side_b_pin):
-            if "." not in pin or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold():
+            if pin.count(".") != 1 or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold():
                 raise ValueError("Power-path component pins must belong to the declared component")
         if self.side_a_net == self.side_b_net:
             raise ValueError("Power-path component sides must span distinct nets")

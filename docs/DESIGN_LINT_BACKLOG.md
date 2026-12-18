@@ -34919,3 +34919,8 @@ component, even if a source has ambiguous physical pads.
 
 A DNP or mismatched alternative cannot turn a known open into an uncertain
 result. Synthetic controls combine a stacked source with an invalid source.
+
+## LINT-1362 — Require exact series-path pin references
+
+Series endpoints and element sides reject nested pin references. Synthetic
+controls cover bare, foreign, nested and valid alphanumeric pins.
