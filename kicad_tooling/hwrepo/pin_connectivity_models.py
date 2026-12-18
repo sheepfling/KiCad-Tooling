@@ -29,6 +29,9 @@ class PinRelationshipRule(StrictModel):
     basis: NonEmptyText
     topology: Literal["common_net", "separate_nets", "assigned", "unconnected"]
     pins: Annotated[tuple[Reference, ...], Field(min_length=1)]
+    require_complete_symbol_inventory: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     net: NetName | None = None
     forbidden_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
     allowed_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)

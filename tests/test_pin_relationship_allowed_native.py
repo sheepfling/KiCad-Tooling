@@ -52,6 +52,7 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
                 basis="Synthetic common return",
                 topology="assigned",
                 pins=("J1.1", "J2.1", "J3.1"),
+                require_complete_symbol_inventory=True,
                 allowed_nets=("GND",),
                 forbidden_nets=("COMMON_ANCHOR",),
             ),
@@ -100,6 +101,10 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         )
         (common_check,) = pin_relationship_checks(common, exports[0])
         assert common_check.status == ("PASS" if case.endswith("control") else "FAIL")
+        incomplete = exports[0].model_copy(update={"complete_symbol_inventories": ()})
+        (incomplete_check,) = pin_relationship_checks(common, incomplete)
+        assert incomplete_check.status == "FAIL"
+        assert "incomplete native symbol inventories" in incomplete_check.detail
         peer_spec = PinConnectivityAnalysis(
             basis="Synthetic external peer requirement",
             rules=(

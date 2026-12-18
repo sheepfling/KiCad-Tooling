@@ -5,6 +5,7 @@ from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .pin_allowed_peers import unexpected_allowed_peers
+from .pin_complete_inventory import incomplete_symbol_references
 from .pin_connectivity_models import PinConnectivityAnalysis
 from .pin_exact_net_members import exact_net_member_issues
 from .pin_forbidden_peers import forbidden_peer_issues
@@ -68,6 +69,11 @@ def pin_relationship_checks(
         reviewed_pin_inventory_checks(spec.reviewed_pin_inventories, observed)
     )
     for rule in spec.rules:
+        incomplete = (
+            incomplete_symbol_references(observed, rule.pins)
+            if rule.require_complete_symbol_inventory
+            else ()
+        )
         actual = {pin: tuple(sorted(pin_nets.get(pin.casefold(), ()))) for pin in rule.pins}
         single = {pin: nets[0] for pin, nets in actual.items() if len(nets) == 1}
         unknown = sorted(
@@ -192,6 +198,7 @@ def pin_relationship_checks(
             requirement = "no net assignment (intentionally unused)"
         passed = (
             passed
+            and not incomplete
             and not function_issues
             and not type_issues
             and not symbol_issues
@@ -234,6 +241,8 @@ def pin_relationship_checks(
             if missing_pin_inventory
             else ""
         )
+        if incomplete:
+            inventory_detail += f"; incomplete native symbol inventories={incomplete}"
         if ambiguous:
             inventory_detail += f"; ambiguous native identities={ambiguous}"
         if missing_peers:
