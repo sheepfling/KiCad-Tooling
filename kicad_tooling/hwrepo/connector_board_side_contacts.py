@@ -13,10 +13,11 @@ from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
     ambiguous_native_pins,
     contradictory_native_pins,
     netlist_pin_inventory_contains,
-    netlist_pin_net_index,
+    netlist_pin_net_assignments,
 )
 
 RULE_ID: DesignLintRuleId = "connector.board_side_endpoint_missing"
@@ -34,10 +35,16 @@ def unbacked_connector_contacts(
         )
     }
     dnp = {ref.casefold() for ref in observed.dnp_components}
-    assignments = netlist_pin_net_index(observed)
-    unreliable = ambiguous_native_pins(observed) | contradictory_native_pins(observed)
+    assignments = netlist_pin_net_assignments(observed)
+    unreliable = (
+        ambiguous_native_pins(observed)
+        | contradictory_native_pins(observed)
+        | ambiguous_native_pin_spellings(observed)
+    )
     symbols = casefolded_unique_index(observed.component_symbols)
-    components = casefolded_unique_index(observed.components)
+    components = casefolded_unique_index({ref: ref for ref in observed.components})
+    symbol_refs = casefolded_unique_index({ref: ref for ref in observed.component_symbols})
+    inventory_refs = casefolded_unique_index({ref: ref for ref in observed.component_pin_numbers})
     results: list[ConnectorMappedPinEvidence] = []
     for role in roles:
         for contact in source_matched_role_contacts(observed, coverage, role):
@@ -62,6 +69,9 @@ def unbacked_connector_contacts(
                 if (
                     reference not in components
                     or symbol is None
+                    or components.get(reference) != pin.rpartition(".")[0]
+                    or symbol_refs.get(reference) != pin.rpartition(".")[0]
+                    or inventory_refs.get(reference) != pin.rpartition(".")[0]
                     or netlist_pin_inventory_contains(observed, pin) is not True
                     or len(assignments.get(pin.casefold(), ())) != 1
                 ):

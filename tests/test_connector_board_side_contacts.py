@@ -5,6 +5,7 @@ import pytest
 from kicad_tooling.hwrepo.connector_board_side_contacts import connector_board_side_candidates
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.models import ContractCoachReport, DesignLintPolicy
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract
 from tests.design_lint_fixtures.connector_return_distribution import (
     connector_coverage,
     observed_link,
@@ -29,6 +30,9 @@ def _source(*, board: bool = False, dnp: bool = False, power_symbol: bool = Fals
         inventory["U1"] = ("1",)
     observed = observed.model_copy(
         update={
+            "components": {"U1": ComponentContract(value="Load", footprint="Synthetic:Load")}
+            if board or dnp or power_symbol
+            else {},
             "nets": nets,
             "component_symbols": symbols,
             "component_pin_numbers": inventory,
@@ -153,6 +157,38 @@ def test_incomplete_peer_identity_cannot_clear_board_side_review(missing: str) -
     else:
         update = {"component_pin_numbers": {**observed.component_pin_numbers, "u1": ("2",)}}
     uncertain = observed.model_copy(update=update)
+    contacts = {
+        item.evidence["contact"] for item in connector_board_side_candidates(uncertain, coverage)
+    }
+    assert ("J1.2",) not in contacts
+    assert ("J1.3",) in contacts
+
+
+@pytest.mark.parametrize(
+    "collision", ("duplicate_assignment", "pin_spelling", "component_spelling")
+)
+def test_conflicting_peer_identity_remains_uncertain(collision: str) -> None:
+    observed, coverage = _source(board=True)
+    if collision == "duplicate_assignment":
+        update = {"nets": {**observed.nets, "VCC": ("J1.2", "U1.1", "U1.1")}}
+    elif collision == "pin_spelling":
+        update = {"pin_functions": {**observed.pin_functions, "u1.1": "VIN"}}
+    else:
+        update = {"components": {**observed.components, "u1": observed.components["U1"]}}
+    uncertain = observed.model_copy(update=update)
+    contacts = {
+        item.evidence["contact"] for item in connector_board_side_candidates(uncertain, coverage)
+    }
+    assert ("J1.2",) not in contacts
+    assert ("J1.3",) in contacts
+
+
+@pytest.mark.parametrize("field", ("components", "component_symbols", "component_pin_numbers"))
+def test_mismatched_peer_reference_spellings_cannot_clear_review(field: str) -> None:
+    observed, coverage = _source(board=True)
+    mapping = dict(getattr(observed, field))
+    mapping["u1"] = mapping.pop("U1")
+    uncertain = observed.model_copy(update={field: mapping})
     contacts = {
         item.evidence["contact"] for item in connector_board_side_candidates(uncertain, coverage)
     }
