@@ -28,6 +28,9 @@ def test_resistive_fault_bound_controls_coordination(
                 maximum_source_voltage_v=voltage,
                 minimum_fault_loop_resistance_ohm=resistance,
                 basis="Synthetic Thevenin source and loop",
+                minimum_source_voltage_v=24,
+                maximum_fault_loop_resistance_ohm=max(resistance, 0.048),
+                minimum_current_basis="Synthetic lower source bound",
             ),
         }
     )

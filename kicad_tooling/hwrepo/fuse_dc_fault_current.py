@@ -22,12 +22,10 @@ def dc_fault_range_covers_source(
 ) -> bool:
     """Check a coordination range against optional reviewed DC source extrema."""
     basis = rating.dc_fault_current_basis
-    if (
-        basis is None
-        or basis.minimum_source_voltage_v is None
-        or basis.maximum_fault_loop_resistance_ohm is None
-    ):
+    if basis is None:
         return True
+    if basis.minimum_source_voltage_v is None or basis.maximum_fault_loop_resistance_ohm is None:
+        return False
     return exact_measure(minimum) * exact_measure(
         basis.maximum_fault_loop_resistance_ohm
     ) <= exact_measure(basis.minimum_source_voltage_v) and exact_measure(

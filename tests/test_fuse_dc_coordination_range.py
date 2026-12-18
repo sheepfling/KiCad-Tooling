@@ -60,6 +60,34 @@ def test_dc_lower_bound_requires_ordered_complete_metadata() -> None:
             FuseDcFaultCurrentBasis.model_validate({**basis, **change})
 
 
+def test_upper_only_dc_basis_cannot_establish_coordination_range() -> None:
+    from tests.test_fuse_clearing_time import clearing_time
+    from tests.test_fuse_selectivity import selectivity, selectivity_netlist
+
+    basis = FuseDcFaultCurrentBasis(
+        maximum_source_voltage_v=24,
+        minimum_fault_loop_resistance_ohm=0.048,
+        basis="Synthetic upper source bound only",
+    )
+    rating = fuse_rating().model_copy(
+        update={
+            "dc_fault_current_basis": basis,
+            "clearing": clearing(),
+            "clearing_time": clearing_time(),
+            "selectivity": selectivity(),
+        }
+    )
+    checks = {
+        c.id.rsplit("/", 1)[-1]: c
+        for c in component_power_rating_checks(fuse_spec(rating), selectivity_netlist())
+    }
+    assert checks["fuse-dc-fault-current-bound"].status == "PASS"
+    for name in ("fuse-clearing-scope", "fuse-clearing-time-scope", "fuse-selectivity-scope"):
+        assert checks[name].status == "FAIL"
+    for name in ("fuse-clearing-withstand", "fuse-clearing-time", "fuse-selectivity-energy"):
+        assert checks[name].status == "NOT_APPLICABLE"
+
+
 @pytest.mark.parametrize("minimum_voltage", [24, 4])
 def test_dc_source_bounds_gate_time_and_selectivity(minimum_voltage: float) -> None:
     from tests.test_fuse_clearing_time import clearing_time

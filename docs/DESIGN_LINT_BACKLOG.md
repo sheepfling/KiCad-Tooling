@@ -33755,3 +33755,12 @@ orders and a unique mixed-case reference.
 Library pins with missing, padded, or case-ambiguous numbers cannot establish
 complete native inventory evidence. Identical stacked pin numbers remain
 supported. Synthetic XML controls cover both cases.
+
+## LINT-1176 — Require both DC fault-current bounds for coordination
+
+An authored resistive DC source with only an upper fault bound can establish
+interrupting capacity scope, but cannot establish the minimum current needed
+for clearing energy, clearing time, or selectivity. These dependent scopes now
+fail until both reviewed source extrema are supplied. Synthetic controls cover
+upper-only and complete source bounds. Projects without a DC source model retain
+their independently authored fault-range workflow.
