@@ -107,3 +107,21 @@ def test_required_peer_cannot_be_required_separate() -> None:
     )
     with pytest.raises(ValidationError, match="must share a net"):
         PinConnectivityAnalysis(basis="Synthetic", rules=(common, separate))
+
+
+def test_required_peer_cannot_be_declared_unconnected() -> None:
+    common = PinRelationshipRule(
+        id="common",
+        basis="Synthetic common net",
+        topology="common_net",
+        pins=("J1.1", "J2.1"),
+        required_peer_pins=("U1.1",),
+    )
+    unused = PinRelationshipRule(
+        id="unused",
+        basis="Synthetic unused",
+        topology="unconnected",
+        pins=("U1.1",),
+    )
+    with pytest.raises(ValidationError, match="required connected"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=(common, unused))

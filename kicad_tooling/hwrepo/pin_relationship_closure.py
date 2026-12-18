@@ -61,6 +61,21 @@ def validate_pin_relationship_closure(
                 f"Common-net pin relationships conflict on exact net names {sorted(names)}"
             )
 
+    assigned_roots = {
+        roots.get(("pin", pin.casefold()), ("pin", pin.casefold()))
+        for rule in rules
+        if rule.topology != "unconnected"
+        for pin in (*rule.pins, *rule.required_peer_pins)
+    }
+    for rule in rules:
+        if rule.topology == "unconnected":
+            for pin in rule.pins:
+                node = ("pin", pin.casefold())
+                if roots.get(node, node) in assigned_roots:
+                    raise ValueError(
+                        f"Unconnected pin {pin!r} in {rule.id!r} is also required connected"
+                    )
+
     for rule in rules:
         if rule.topology != "separate_nets":
             continue
