@@ -40,6 +40,11 @@ def connector_external_power_peer_issues(
     """Require a fitted non-connector-component peer on each mapped power net."""
     assignments = connected_pin_net_index(observed)
     ambiguous = ambiguous_native_pin_spellings(observed)
+    no_connect = {
+        pin.casefold()
+        for pin, electrical_type in observed.pin_electrical_types.items()
+        if electrical_type.casefold() == "no_connect"
+    }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     components = casefolded_unique_index(observed.components)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
@@ -52,6 +57,7 @@ def connector_external_power_peer_issues(
         if (
             len(nets) == 1
             and other not in ambiguous
+            and other not in no_connect
             and reference in components
             and len(numbers) == len(inventory)
             and number in numbers

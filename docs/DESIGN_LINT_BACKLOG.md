@@ -34443,3 +34443,9 @@ wrong footprint identity and distinct nets.
 Each connector in a common-power comparison must share a reviewed role and
 domain with another connector. A valid pair elsewhere in the group cannot
 cover an isolated participant. Synthetic controls exercise both cases.
+
+## LINT-1284 — Reject no-connect power peers
+
+A native no-connect pin cannot satisfy a fitted external power peer, including
+component and exact-pin requirements. Synthetic controls exercise all three
+policies and source-matched evidence replay.

@@ -4915,7 +4915,8 @@ project must review the component function and actual pin suitability.
 
 Use `required_power_peer_pins` for exact board-side contacts, such as
 `{"3": ["U1.8", "U2.4"]}`. One fitted, unambiguous listed pin must share the
-native net. Choose component or pin alternatives for each contact.
+native net. Native no-connect pins cannot satisfy a power peer requirement.
+Choose component or pin alternatives for each contact.
 Set `require_all_power_peer_pins` to require every listed exact pin instead
 of any one alternative. This applies to all exact-pin lists in that review.
 
