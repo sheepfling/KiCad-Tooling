@@ -34518,3 +34518,9 @@ roles across connectors using injected synthetic netlist evidence.
 Verify and check-all preserve reviewed cross-connector domain separation.
 Synthetic controls distinguish shared domain identifiers from distinct
 identifiers on the same native net.
+
+## LINT-1297 — Verify common power groups on native exports
+
+Pinned synthetic USB fault/control exports exercise cross-connector common
+return requirements and source-matched evidence replay on both supported
+KiCad versions. A split return prevents complete coverage.
