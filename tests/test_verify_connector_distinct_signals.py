@@ -45,4 +45,5 @@ def test_distinct_signals_reach_gates(tmp_path: Path, gate: str, minimum: int) -
     findings = tuple(f for f in report.findings if f.rule_id == "connector.return_distribution")
     assert len(findings) == (3 if minimum == 3 else 0)
     for finding in findings:
+        assert finding.evidence["minimum_distinct_signal_nets"] == (str(minimum),)
         assert any("Distinct signal nets" in issue for issue in finding.evidence["issues"])
