@@ -34271,3 +34271,8 @@ Coincident native via records count once toward a capacitor's nearby return-via
 minimum, consistent with the bank-level distinct-center screen. Synthetic
 controls cover coincident and separated centers. This does not establish
 fabricated via quality or current capacity.
+
+## LINT-1258 — Require refilled PCB decoupling evidence
+
+Unrefilled native zone snapshots cannot establish mapped decoupling copper
+connectivity. Synthetic controls cover refilled and stale snapshots.

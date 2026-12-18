@@ -98,6 +98,10 @@ def pcb_decoupling_entries(
             expected_net=requirement.supply_net,
             role="IC supply",
         )
+        if not snapshot.zones_refilled:
+            common_issues.append(
+                "Native PCB zones were not refilled; copper connectivity is unverified"
+            )
         common_issues.extend(
             pcb_pad_endpoint_issues(
                 ic_return,
