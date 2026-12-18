@@ -28,6 +28,7 @@ _FIXTURE_HASHES = MappingProxyType(
         "schematic": "343664d4ba1570250da0eb5b52dc23f7ba214c33e1db580c236dc0008fcaf394",
         "control": "8e83c6c49c271bc686a9d067128e65e823416bd40a1659c9238c1cf743dfb519",
         "fault": "1beeaaefba6942b2b0cc49834f0fea28f710282ba76365fc4688c64c0d4fc1e9",
+        "unexpected-pad": "d8481ea6cd408c4414a5dbaf9fa84385997c161e73928fe9ea8fd2246959b944",
     }
 )
 
@@ -52,7 +53,9 @@ def pcb_schematic_pcb_pad_net_fixture_lane(
     config = context.config
     fixture_root = tooling_checkout_root() / "tests/fixtures/design_lint/schematic-pcb-pad-net"
     schematic_source = fixture_root / "control.kicad_sch"
-    board_sources = {case: fixture_root / f"{case}.kicad_pcb" for case in ("control", "fault")}
+    board_sources = {
+        case: fixture_root / f"{case}.kicad_pcb" for case in ("control", "fault", "unexpected-pad")
+    }
     if digest(schematic_source) != _FIXTURE_HASHES["schematic"]:
         raise ValueError("Native PCB pad net schematic fixture digest changed")
     for case, source in board_sources.items():
@@ -179,6 +182,7 @@ def pcb_schematic_pcb_pad_net_fixture_lane(
         if outcomes != {
             "control": (),
             "fault": ("U1.1: schematic and PCB net assignments differ",),
+            "unexpected-pad": ("U1.2: schematic and PCB net assignments differ",),
         }:
             raise ValueError(f"Native PCB pad net outcome changed: {outcomes}")
         log.event(
@@ -188,6 +192,7 @@ def pcb_schematic_pcb_pad_net_fixture_lane(
             kicad_version=config.kicad_version,
             fault_findings=";".join(outcomes["fault"]),
             control_findings=";".join(outcomes["control"]),
+            unexpected_pad_findings=";".join(outcomes["unexpected-pad"]),
             source_hashes=json.dumps(source_hashes, sort_keys=True, separators=(",", ":")),
             receipts=json.dumps(receipts, sort_keys=True, separators=(",", ":")),
             repeated_native_evidence="stable",

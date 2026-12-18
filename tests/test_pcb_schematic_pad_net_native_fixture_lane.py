@@ -49,12 +49,17 @@ def test_native_schematic_pcb_pad_net_fault_and_control_are_source_bound(
     assert result["kicad_version"] == version
     assert result["fault_findings"] == "U1.1: schematic and PCB net assignments differ"
     assert result["control_findings"] == ""
+    assert result["unexpected_pad_findings"] == "U1.2: schematic and PCB net assignments differ"
     assert result["repeated_native_evidence"] == "stable"
-    source_hashes = json.loads(result["source_hashes"])
+    encoded_hashes = result["source_hashes"]
+    assert isinstance(encoded_hashes, str)
+    source_hashes = json.loads(encoded_hashes)
     assert set(source_hashes) == {
         "control.board",
         "control.schematic",
         "fault.board",
         "fault.schematic",
+        "unexpected-pad.board",
+        "unexpected-pad.schematic",
     }
     assert all(len(value) == 64 for value in source_hashes.values())
