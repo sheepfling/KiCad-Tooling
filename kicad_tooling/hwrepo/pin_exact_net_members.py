@@ -73,8 +73,9 @@ def exact_net_member_issues(
             )
         ):
             unknown.add(pin)
-    conflicts = actual & (
+    conflicts = (actual | expected) & (
         contradictory_native_pins(observed)
+        | ambiguous_native_pins(observed)
         | ambiguous_native_pins(observed)
         | ambiguous_native_pin_spellings(observed)
     )

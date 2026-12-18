@@ -33053,6 +33053,7 @@ one component and impossible component or pin counts.
 Exact membership comparison rejects missing component identities and native
 pin inventories that contradict a listed pin. Synthetic controls cover
 missing and duplicate native inventory entries.
+It also rejects a listed pin assigned to multiple native nets.
 
 ### LINT-1066 — Review assigned pads without schematic pins
 

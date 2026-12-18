@@ -127,3 +127,14 @@ def test_exact_members_reject_inconsistent_native_inventory(inventory: tuple[str
     )
     issues = exact_net_member_issues(observed, {"J1.1": "RAIL", "U1.1": "RAIL"}, ("J1.1", "U1.1"))
     assert issues and "u1.1" in issues[0]
+
+
+def test_exact_members_reject_pin_assigned_to_multiple_nets() -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
+        },
+        nets={"RAIL": ("J1.1", "U1.1"), "OTHER": ("U1.1",)},
+    )
+    issues = exact_net_member_issues(observed, {"J1.1": "RAIL", "U1.1": "RAIL"}, ("J1.1", "U1.1"))
+    assert issues and "u1.1" in issues[0]
