@@ -3359,6 +3359,8 @@ Use `endpoint_via_count_overrides` to set a different positive count for
 particular reviewed pad references. Overrides also apply to distinct allocation.
 Use `endpoint_distance_overrides_nm` for pad-specific maximum radii.
 Both local proximity and distinct allocation use the corresponding radius.
+Set `require_same_net_endpoint_vias` to restrict local counts and allocation
+to vias on each endpoint pad’s own native net in a bonded domain.
 Set `require_distinct_endpoint_via_allocation` when each endpoint must have
 its own distinct via centers. The allocation checks geometric feasibility across
 all endpoints. It does not establish actual current sharing.

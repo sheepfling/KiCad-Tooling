@@ -34,6 +34,7 @@ class PcbReturnViaLimits(StrictModel):
     require_distinct_endpoint_via_allocation: bool = Field(
         default=False, exclude_if=lambda value: not value
     )
+    require_same_net_endpoint_vias: bool = Field(default=False, exclude_if=lambda value: not value)
     minimum_center_spacing_nm: PositiveCount | None = None
     maximum_nearest_center_spacing_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
@@ -68,6 +69,8 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if self.require_same_net_endpoint_vias and self.maximum_endpoint_distance_nm is None:
+            raise ValueError("Same-net endpoint vias require a maximum endpoint distance")
         if self.endpoint_distance_overrides_nm and self.maximum_endpoint_distance_nm is None:
             raise ValueError("Endpoint distance overrides require a default maximum distance")
         if len({pad.casefold() for pad in self.endpoint_distance_overrides_nm}) != len(

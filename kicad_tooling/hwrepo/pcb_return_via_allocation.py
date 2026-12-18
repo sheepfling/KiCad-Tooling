@@ -16,6 +16,7 @@ def pcb_return_via_allocation(
     minimum_count: int,
     count_overrides: dict[str, int] | None = None,
     distance_overrides: dict[str, int] | None = None,
+    require_same_net: bool = False,
 ) -> ElectricalCheck:
     """Find a disjoint geometric allocation using augmenting paths."""
     check_id = f"{prefix}/distinct-endpoint-via-allocation"
@@ -33,11 +34,13 @@ def pcb_return_via_allocation(
             )
         x, y = pad.positions_nm[0]
         radius = distances.get(endpoint.casefold(), maximum_nm)
+        matching_centers = {(via.x_nm, via.y_nm) for via in vias if via.net == pad.net}
         neighbors.append(
             [
                 index
                 for index, (cx, cy) in enumerate(centers)
                 if (cx - x) ** 2 + (cy - y) ** 2 <= radius**2
+                and (not require_same_net or pad.net is not None and (cx, cy) in matching_centers)
             ]
         )
     overrides = {key.casefold(): value for key, value in (count_overrides or {}).items()}

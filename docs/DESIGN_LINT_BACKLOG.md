@@ -33463,3 +33463,10 @@ network-disabled containers. Full hosted acceptance remains a separate check.
 Distinct allocation reports show the first ten assigned centers and the
 remaining count for larger populations. The complete matching still determines
 the outcome. A synthetic control exercises the display boundary.
+
+## LINT-1132 — Restrict endpoint vias to the pad net
+
+An optional same-net policy prevents a via on the opposite side of a declared
+net tie from satisfying a local endpoint population. Both proximity and
+geometric allocation honor the policy. Synthetic bonded controls cover the
+asymmetric via population.

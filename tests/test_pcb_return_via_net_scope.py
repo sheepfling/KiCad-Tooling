@@ -1,6 +1,7 @@
 """Restrict reviewed via populations to one exact native net."""
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.models import PcbNetTieObservation
 from kicad_tooling.hwrepo.pcb_connectivity_snapshot import PcbViaObservation
@@ -93,3 +94,73 @@ def test_via_net_scope_excludes_other_connected_net() -> None:
         assert (inventory is not None) == (net == "MISSING")
         if inventory is not None:
             assert inventory.status == "FAIL"
+
+
+def test_bonded_domain_can_require_each_endpoint_own_net() -> None:
+    via = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=0,
+        y_nm=0,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+    )
+    first, second = ("J1.7", "NT1.1"), ("J2.7", "NT1.2")
+    evidence = snapshot(
+        tuple(
+            pad(
+                p,
+                connected=first,
+                connected_vias=(via.id,),
+                footprint=NET_TIE if p.startswith("NT") else "Synthetic:DB9",
+            )
+            for p in first
+        )
+        + tuple(
+            pad(
+                p,
+                net="OTHER",
+                connected=second,
+                footprint=NET_TIE if p.startswith("NT") else "Synthetic:DB9",
+            )
+            for p in second
+        ),
+        vias=(via,),
+        ties=(
+            PcbNetTieObservation(
+                reference="NT1", footprint=NET_TIE, dnp=False, pad_groups=(("NT1.1", "NT1.2"),)
+            ),
+        ),
+    )
+    limits = PcbReturnViaLimits(
+        basis="Synthetic",
+        maximum_endpoint_distance_nm=10,
+        minimum_endpoint_via_count=1,
+        require_same_net_endpoint_vias=True,
+        require_distinct_endpoint_via_allocation=True,
+    )
+    spec = PcbReturnPathsAnalysis(
+        basis="Synthetic",
+        domains=(
+            domain(
+                topology="bonded",
+                endpoints=(endpoint("J1.7"), endpoint("J2.7", "OTHER")),
+                bonds=(
+                    PcbReturnBondRequirement(
+                        reference="NT1", footprint=NET_TIE, pad_groups=(("NT1.1", "NT1.2"),)
+                    ),
+                ),
+            ).model_copy(update={"via_limits": limits}),
+        ),
+    )
+    checks = checks_for(spec, evidence)
+    prefix = "pcb-return-paths/pwm-return/vias"
+    assert checks[f"{prefix}/endpoint-via-count/J1.7"].status == "PASS"
+    assert checks[f"{prefix}/endpoint-via-count/J2.7"].status == "FAIL"
+    assert checks[f"{prefix}/distinct-endpoint-via-allocation"].status == "FAIL"
+    with pytest.raises(ValidationError, match="require a maximum endpoint distance"):
+        PcbReturnViaLimits(basis="Synthetic", require_same_net_endpoint_vias=True)

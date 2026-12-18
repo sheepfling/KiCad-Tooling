@@ -15,6 +15,7 @@ def pcb_return_via_proximity(
     eligible_vias: list[PcbViaObservation] | None = None,
     count_overrides: dict[str, int] | None = None,
     distance_overrides: dict[str, int] | None = None,
+    require_same_net: bool = False,
 ) -> tuple[ElectricalCheck, ...]:
     """Compare straight-line center distances without inferring routed path length."""
     pads = {pad.pad.casefold(): pad for pad in snapshot.pads}
@@ -45,11 +46,30 @@ def pcb_return_via_proximity(
                 )
             continue
         x, y = pad.positions_nm[0]
+        matching = [
+            via
+            for via in vias
+            if not require_same_net or pad.net is not None and via.net == pad.net
+        ]
+        if not matching:
+            checks.append(
+                ElectricalCheck(
+                    id=check_id, status="FAIL", detail="No matching via on the endpoint net."
+                )
+            )
+            if required_count is not None:
+                checks.append(
+                    ElectricalCheck(
+                        id=count_id, status="FAIL", detail="No matching via on the endpoint net."
+                    )
+                )
+            continue
         if required_count is not None:
             centers = sorted(
                 {
                     (via.x_nm, via.y_nm)
-                    for via in (vias if eligible_vias is None else eligible_vias)
+                    for via in (matching if eligible_vias is None else eligible_vias)
+                    if not require_same_net or via.net == pad.net
                     if (via.x_nm - x) ** 2 + (via.y_nm - y) ** 2 <= radius**2
                 }
             )
@@ -70,7 +90,7 @@ def pcb_return_via_proximity(
                 )
             )
         distance_squared, via_id = min(
-            ((via.x_nm - x) ** 2 + (via.y_nm - y) ** 2, via.id) for via in vias
+            ((via.x_nm - x) ** 2 + (via.y_nm - y) ** 2, via.id) for via in matching
         )
         checks.append(
             ElectricalCheck(

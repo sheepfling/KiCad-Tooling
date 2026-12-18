@@ -159,6 +159,7 @@ def pcb_return_via_checks(
                 else None,
                 limits.endpoint_via_count_overrides,
                 limits.endpoint_distance_overrides_nm,
+                limits.require_same_net_endpoint_vias,
             )
         )
     if (
@@ -183,6 +184,7 @@ def pcb_return_via_checks(
                 limits.minimum_endpoint_via_count,
                 limits.endpoint_via_count_overrides,
                 limits.endpoint_distance_overrides_nm,
+                limits.require_same_net_endpoint_vias,
             )
         )
     if not vias:
