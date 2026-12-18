@@ -33656,3 +33656,8 @@ parity and replay cases cover the comparison.
 Integrate squared simultaneous rectangular current over the reviewed period
 and compare against the squared reviewed RMS limit. Synthetic, parity and
 replay tests cover the screen. Thermal applicability remains a project decision.
+
+## LINT-1159 — Bound startup excess charge
+
+A reviewed charge allowance bounds the sum of positive startup current excess
+times duration. Synthetic, parity and replay tests cover the screen.

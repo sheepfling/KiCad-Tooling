@@ -61,6 +61,12 @@ class PowerRail(StrictModel):
     startup_excess_energy_basis: NonEmptyText | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    startup_excess_charge_limit_c: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    startup_excess_charge_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     repeated_start_period_s: ElectricalPositive | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -89,6 +95,10 @@ class PowerRail(StrictModel):
 
     @model_validator(mode="after")
     def unique_loads(self) -> PowerRail:
+        if (self.startup_excess_charge_limit_c is None) != (
+            self.startup_excess_charge_basis is None
+        ):
+            raise ValueError("Startup excess charge requires a limit and reviewed basis")
         if (self.repeated_start_rms_limit_a is None) != (self.repeated_start_rms_basis is None) or (
             self.repeated_start_rms_limit_a is not None and self.repeated_start_period_s is None
         ):

@@ -11629,3 +11629,10 @@ repetition period. The screen integrates squared simultaneous current and
 compares its mean with the squared RMS limit. The report gives mean-square
 current in A². The project must establish that the rating applies to this
 waveform and thermal environment.
+
+### Reviewed startup excess charge
+
+Set `startup_excess_charge_limit_c` and `startup_excess_charge_basis` on a
+rail to bound charge above steady demand. The calculation sums each positive
+rectangular current excess times its duration. Source impedance and voltage
+droop require separate analysis.

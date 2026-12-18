@@ -83,6 +83,17 @@ def rms_power(contract, limit):
     return power.model_copy(update={"rails": (rail,)})
 
 
+def charge_power(contract, limit):
+    power = watt_power(contract, 25)
+    rail = power.rails[0].model_copy(
+        update={
+            "startup_excess_charge_limit_c": limit,
+            "startup_excess_charge_basis": "Synthetic source charge allowance",
+        }
+    )
+    return power.model_copy(update={"rails": (rail,)})
+
+
 def test_rail_watt_parity(parity):
     binary = parity.root.parent / "watt-simulator"
     binary.mkdir()
@@ -163,6 +174,12 @@ def test_rail_watt_parity(parity):
             check = next(
                 c for c in report.checks if c.id == "power/supply/repeated-start-rms-current"
             )
+            assert check.status == expected
+            assert code == (0 if expected == "PASS" else 1)
+        for limit, expected in ((100, "PASS"), (0.000000001, "FAIL")):
+            parity.install_netlist_contract(netlist(), {"power": charge_power(contract, limit)})
+            report, _, code = await parity.analyze_electrical(f"rail-charge-{limit}")
+            check = next(c for c in report.checks if c.id == "power/supply/startup-excess-charge")
             assert check.status == expected
             assert code == (0 if expected == "PASS" else 1)
 

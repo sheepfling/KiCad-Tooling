@@ -35,6 +35,7 @@ from .pin_relationship_checks import pin_relationship_checks as _pin_relationshi
 from .power_rail_overload_energy import rail_overload_energy_check
 from .power_rail_repeated_rms import rail_repeated_rms_check
 from .power_rail_repeated_start import rail_repeated_energy_check, rail_repeated_start_check
+from .power_rail_startup_charge import rail_startup_charge_check
 from .power_rail_watt_limits import rail_watt_checks
 from .power_startup_envelope import (
     finite_power_measure,
@@ -330,6 +331,9 @@ def power_budget_checks(
         rms = rail_repeated_rms_check(rail)
         if rms is not None:
             results.append(rms)
+        charge = rail_startup_charge_check(rail)
+        if charge is not None:
+            results.append(charge)
         steady, peak = power_current_totals(rail)
         duration = startup_overload_duration(rail)
         for name, value, limit, unit in (
