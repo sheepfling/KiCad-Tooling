@@ -1,0 +1,38 @@
+"""Reject fanout ceilings contradicted by authored common-net closure."""
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .pin_connectivity_models import PinRelationshipRule
+
+
+def validate_fanout_contracts(
+    rules: tuple["PinRelationshipRule", ...], roots: Mapping[tuple[str, str], tuple[str, str]]
+) -> None:
+    """Use only guaranteed common-net pins when checking authored ceilings."""
+    members: dict[tuple[str, str], set[str]] = {}
+    for (kind, pin), root in roots.items():
+        if kind == "pin":
+            members.setdefault(root, set()).add(pin)
+    for rule in rules:
+        if rule.maximum_external_pins is None and rule.maximum_external_references is None:
+            continue
+        own = {pin.rpartition(".")[0].casefold() for pin in rule.pins}
+        for pin in rule.pins:
+            node = ("pin", pin.casefold())
+            peers = {
+                member
+                for member in members.get(roots.get(node, node), set())
+                if member.rpartition(".")[0] not in own
+            }
+            references = {peer.rpartition(".")[0] for peer in peers}
+            if (
+                rule.maximum_external_pins is not None and len(peers) > rule.maximum_external_pins
+            ) or (
+                rule.maximum_external_references is not None
+                and len(references) > rule.maximum_external_references
+            ):
+                raise ValueError(
+                    f"Pin relationship {rule.id!r} has a conflicting external fanout ceiling"
+                )

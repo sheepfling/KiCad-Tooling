@@ -32979,3 +32979,8 @@ cover matching and changed IDs. Supplier identity remains separately reviewed.
 The optional `maximum_external_pins` counts distinct fitted external pins,
 including multiple pins on one component. Synthetic and native controls
 exercise the inclusive ceiling and conflicting minimums.
+
+### LINT-1058 — Reconcile fanout limits with common-net closure
+
+Reject authored fanout ceilings exceeded by guaranteed transitive common-net
+members. Synthetic controls cover both reference and pin limits.

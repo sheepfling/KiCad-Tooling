@@ -319,6 +319,8 @@ once. Unknown or contradictory native identities leave the check unsatisfied.
 This ceiling can detect unintended fanout on a point-to-point connection.
 Use `maximum_external_pins` to count distinct fitted pins instead of components.
 Two pins on one external component count twice. Both ceilings can be set.
+Contract validation rejects ceilings contradicted by guaranteed common-net
+relationships, including transitive relationships.
 An optional `expected_pin_functions` map compares exact native symbol function
 strings for pins in the rule, such as `{"J1.1": "GND"}`. Missing or changed
 metadata fails the check. The symbol metadata still requires independent

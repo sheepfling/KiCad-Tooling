@@ -6,6 +6,8 @@ from collections import defaultdict
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
+from .pin_fanout_contracts import validate_fanout_contracts
+
 if TYPE_CHECKING:
     from .pin_connectivity_models import PinRelationshipRule
 
@@ -52,6 +54,7 @@ def validate_pin_relationship_closure(
             pending.extend(edges[current] - roots.keys())
 
     named: dict[tuple[str, str], list[str]] = defaultdict(list)
+    validate_fanout_contracts(rules, roots)
     for (kind, name), root in roots.items():
         if kind == "net":
             named[root].append(name)

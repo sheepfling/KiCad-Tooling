@@ -49,3 +49,26 @@ def test_pin_ceiling_cannot_violate_peer_minimum() -> None:
             minimum_peer_components=2,
             maximum_external_pins=1,
         )
+
+
+@pytest.mark.parametrize("ceiling", ("maximum_external_pins", "maximum_external_references"))
+def test_fanout_rejects_transitive_required_members(ceiling: str) -> None:
+    rules = (
+        PinRelationshipRule.model_validate(
+            {
+                "id": "limit",
+                "basis": "Synthetic",
+                "topology": "assigned",
+                "pins": ("J1.1",),
+                ceiling: 1,
+            }
+        ),
+        PinRelationshipRule(
+            id="bridge", basis="Synthetic", topology="common_net", pins=("J1.1", "J2.1")
+        ),
+        PinRelationshipRule(
+            id="peer", basis="Synthetic", topology="common_net", pins=("J2.1", "U1.1")
+        ),
+    )
+    with pytest.raises(ValidationError, match="conflicting external fanout ceiling"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=rules)
