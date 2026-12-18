@@ -42,23 +42,34 @@ def selectivity_curve_checks(
         <= min(upper, d.maximum_current_a, u.maximum_current_a)
     ]
     violations = sum(d >= u for d, u in overlaps)
-    inconsistent = any(
-        item.maximum_total_clearing_a2s > spec.maximum_downstream_total_a2s
-        for item in downstream
-        if item.maximum_current_a >= lower and item.minimum_current_a <= upper
-    ) or any(
-        item.minimum_pre_arcing_a2s < spec.minimum_upstream_pre_arcing_a2s
-        for item in upstream
-        if item.maximum_current_a >= lower and item.minimum_current_a <= upper
+    contradictions = tuple(
+        sorted(
+            [
+                f"downstream {item.minimum_current_a:g}–{item.maximum_current_a:g} A: "
+                f"{item.maximum_total_clearing_a2s:g} > {spec.maximum_downstream_total_a2s:g} A²s"
+                for item in downstream
+                if item.maximum_current_a >= lower
+                and item.minimum_current_a <= upper
+                and item.maximum_total_clearing_a2s > spec.maximum_downstream_total_a2s
+            ]
+            + [
+                f"upstream {item.minimum_current_a:g}–{item.maximum_current_a:g} A: "
+                f"{item.minimum_pre_arcing_a2s:g} < {spec.minimum_upstream_pre_arcing_a2s:g} A²s"
+                for item in upstream
+                if item.maximum_current_a >= lower
+                and item.minimum_current_a <= upper
+                and item.minimum_pre_arcing_a2s < spec.minimum_upstream_pre_arcing_a2s
+            ]
+        )
     )
     consistency = ElectricalCheck(
         id=ids[2],
-        status="NOT_APPLICABLE" if gaps else "FAIL" if inconsistent else "PASS",
+        status="NOT_APPLICABLE" if gaps else "FAIL" if contradictions else "PASS",
         detail=(
             "Complete interval coverage is required."
             if gaps
-            else "An interval contradicts the declared aggregate energy bounds."
-            if inconsistent
+            else "; ".join(contradictions)
+            if contradictions
             else "Applicable intervals agree with the declared aggregate energy bounds."
         ),
     )

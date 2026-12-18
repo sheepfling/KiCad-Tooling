@@ -33701,3 +33701,8 @@ bound. Synthetic and parity tests cover inclusive and insufficient recovery.
 Complete interval curves must agree with the declared aggregate downstream
 upper and upstream lower energy bounds. Synthetic, parity and replay tests
 cover the consistency check.
+
+## LINT-1167 — Localize fuse curve contradictions
+
+Selectivity consistency reports identify the conflicting side, current interval
+and energy bounds in deterministic order.
