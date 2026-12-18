@@ -133,10 +133,14 @@ def verify_pcb_return_fixture_case(
                     topology="direct",
                     endpoints=(
                         PcbReturnEndpointRequirement(
-                            pad="J2.1", net="RETURN_B", footprint="Synthetic:TestPad"
+                            pad="J2.1",
+                            net="RETURN_A" if scenario == "logical-isolation" else "RETURN_B",
+                            footprint="Synthetic:TestPad",
                         ),
                         PcbReturnEndpointRequirement(
-                            pad="J4.1", net="RETURN_B", footprint="Synthetic:TestPad"
+                            pad="J4.1",
+                            net="RETURN_A" if scenario == "logical-isolation" else "RETURN_B",
+                            footprint="Synthetic:TestPad",
                         ),
                     ),
                 ),
@@ -216,11 +220,14 @@ def verify_pcb_return_fixture_case(
         )
         verify_pcb_return_via_evidence(case_evidence)
         expected_statuses: dict[str, str] = {}
-        if scenario == "isolation":
+        if scenario in {"isolation", "logical-isolation"}:
             expected_statuses.update(
                 {
                     "pcb-return-paths/isolation-a/connectivity": "PASS",
                     "pcb-return-paths/isolation-b/connectivity": "PASS",
+                    "pcb-return-paths/logical-isolation/isolation-a/isolation-b": "FAIL"
+                    if scenario == "logical-isolation"
+                    else "PASS",
                     "pcb-return-paths/isolation/isolation-a/isolation-b": "PASS"
                     if expected_isolated
                     else "FAIL",

@@ -3338,7 +3338,10 @@ A logical pad with multiple physical centers can merge disconnected copper
 in the native inventory. Legacy evidence can also omit physical centers.
 Return connectivity touching either case remains NOT_RUN until individual
 physical pad connectivity can be established.
-The same limitation applies to isolation and bond inventory.
+The same limitation applies to isolation and bond inventory. Separate return
+domains also receive a logical-isolation check. Sharing a native net fails
+that check even when their copper islands are disconnected. Physical
+isolation and logical isolation remain separate results.
 
 Each return domain can optionally declare `via_limits` with a reviewed `basis` and one or more
 `minimum_count`, `minimum_center_spacing_nm`, `maximum_endpoint_distance_nm`, `minimum_diameter_nm`,

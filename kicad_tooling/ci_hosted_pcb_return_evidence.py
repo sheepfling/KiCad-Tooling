@@ -252,7 +252,7 @@ def verify_pcb_return_net_tie_evidence(case: PcbReturnCaseEvidence):
 
 def verify_pcb_return_isolation_evidence(case: PcbReturnCaseEvidence):
     """Check separate return-domain copper components."""
-    if case.scenario == "isolation":
+    if case.scenario in {"isolation", "logical-isolation"}:
         by_pad = {item.pad.casefold(): item for item in case.snapshot.pads}
         isolation_pads = {
             name: by_pad.get(f"{name}.1".casefold()) for name in ("J1", "J2", "J3", "J4")

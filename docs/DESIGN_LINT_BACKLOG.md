@@ -33973,3 +33973,9 @@ Isolation checks now require unambiguous physical pad centers throughout
 the participating copper and fitted tie components. Missing or stacked
 centers yield NOT_RUN. Synthetic controls cover shared and separate groups
 and an ambiguous intermediate tie.
+
+## LINT-1213 — Separate logical and physical return isolation
+
+Separately declared return domains must use distinct native nets. A
+synthetic board with disconnected copper on a shared net tests the logical
+failure independently of the physical isolation result.

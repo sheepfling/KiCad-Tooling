@@ -56,6 +56,7 @@ def make_pcb_return_capture(
             "zone-connected",
             "zone-unanchored-island",
             "net-tie-connected",
+            "isolation-shared-net",
             "isolation-open",
             "isolation-bridged",
             "four-port-db9-return-control",
@@ -93,7 +94,10 @@ def make_pcb_return_capture(
                 assert "(attr smd dnp)" in content
         if is_isolation_fixture:
             assert '(net 1 "RETURN_A")' in content
-            assert '(net 2 "RETURN_B")' in content
+            if fixture_id == "isolation-shared-net":
+                assert '(net 2 "RETURN_B")' not in content
+            else:
+                assert '(net 2 "RETURN_B")' in content
             if is_isolation_bridge:
                 assert '(net_tie_pad_groups "1,2")' in content
         if is_multiport_fixture:
@@ -273,7 +277,9 @@ def make_pcb_return_capture(
             endpoint_pads = tuple(
                 PcbPadConnectivityObservation(
                     pad=reference,
-                    net="RETURN_A" if reference in {"J1.1", "J3.1"} else "RETURN_B",
+                    net="RETURN_A"
+                    if reference in {"J1.1", "J3.1"} or fixture_id == "isolation-shared-net"
+                    else "RETURN_B",
                     footprint="Synthetic:TestPad",
                     dnp=False,
                     connected_pads=members,

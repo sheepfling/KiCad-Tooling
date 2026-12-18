@@ -11,6 +11,7 @@ from .pcb_connectivity_observations import (
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
+from .pcb_return_logical_isolation import return_logical_isolation_check
 from .pcb_return_path_ambiguity import ambiguous_return_components
 from .pcb_return_path_bond_inventory import pcb_return_bond_inventory
 from .pcb_return_path_models import PcbReturnPathsAnalysis
@@ -270,6 +271,16 @@ def pcb_return_path_checks(
 
     for left_index, (left_id, left_pads, left_complete) in enumerate(domain_pads):
         for right_id, right_pads, right_complete in domain_pads[left_index + 1 :]:
+            checks.append(
+                return_logical_isolation_check(
+                    left_id,
+                    right_id,
+                    left_pads,
+                    right_pads,
+                    pads,
+                    complete=evidence_valid and left_complete and right_complete,
+                )
+            )
             shared_pair = next(
                 (
                     (left, right)

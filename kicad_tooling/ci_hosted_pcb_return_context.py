@@ -165,6 +165,16 @@ def prepare_pcb_return_fixture_context(
         ),
         ("net-tie-dnp", "pcb-return-net-tie-dnp.kicad_pcb", "bond", False, None, None, True, None),
         (
+            "isolation-shared-net",
+            "pcb-return-isolation-shared-net.kicad_pcb",
+            "logical-isolation",
+            True,
+            None,
+            None,
+            None,
+            True,
+        ),
+        (
             "isolation-open",
             "pcb-return-isolation-open.kicad_pcb",
             "isolation",

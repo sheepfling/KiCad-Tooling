@@ -42,6 +42,7 @@ EXPECTED_CONNECTIVITY = MappingProxyType(
         "zone-through-hole-split": "open",
         "net-tie-connected": "connected",
         "net-tie-dnp": "open",
+        "isolation-shared-net": "connected",
         "isolation-open": "connected",
         "isolation-bridged": "connected",
         "four-port-db9-return-control": "connected",
@@ -82,5 +83,7 @@ def test_native_return_path_fixture_cases_on_supported_kicad(
             assert result["zone_layers"] == "F.Cu,B.Cu"
         if fixture_id.startswith("isolation-"):
             assert result["expected_isolation"] == (
-                "separate" if fixture_id == "isolation-open" else "bridged"
+                "separate"
+                if fixture_id in {"isolation-open", "isolation-shared-net"}
+                else "bridged"
             )

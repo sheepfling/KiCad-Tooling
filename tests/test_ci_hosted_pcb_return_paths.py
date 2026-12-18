@@ -38,8 +38,8 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
             hosted_reference_root, project="controller", image=config.image, log=log
         )
 
-    assert run_probe.call_count == 18
-    assert len(observed_boards) == 18
+    assert run_probe.call_count == 19
+    assert len(observed_boards) == 19
     assert all(board.is_file() for board in observed_boards)
     events = [json.loads(line) for line in log.events.read_text().splitlines()]
     results = {
@@ -59,6 +59,7 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
         ("zone-through-hole-split", "open"),
         ("net-tie-connected", "connected"),
         ("net-tie-dnp", "open"),
+        ("isolation-shared-net", "connected"),
         ("isolation-open", "connected"),
         ("isolation-bridged", "connected"),
         ("four-port-db9-return-control", "connected"),
@@ -76,6 +77,8 @@ def test_pcb_return_fixture_checks_native_connectivity_zone_via_and_net_tie_evid
             assert result["zone_layers"] == "F.Cu,B.Cu"
         if fixture_id.startswith("isolation-"):
             assert result["expected_isolation"] == (
-                "separate" if fixture_id == "isolation-open" else "bridged"
+                "separate"
+                if fixture_id in {"isolation-open", "isolation-shared-net"}
+                else "bridged"
             )
         assert (hosted_reference_root / result["receipt"]).is_relative_to(hosted_reference_root)
