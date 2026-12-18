@@ -24,7 +24,7 @@ from .component_hold_up_checks import hold_up_duration_check
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .component_ripple_current import ripple_current_check
 from .component_ripple_loss import ripple_loss_check
-from .component_voltage_pin_functions import rating_pin_function_checks
+from .component_voltage_pin_functions import rating_pin_function_checks, rating_pin_type_checks
 from .component_voltage_transient_checks import voltage_transient_checks
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -134,7 +134,10 @@ def component_voltage_rating_checks(
                 )
             )
 
-        function_checks = rating_pin_function_checks(requirement, observed, base)
+        function_checks = (
+            *rating_pin_function_checks(requirement, observed, base),
+            *rating_pin_type_checks(requirement, observed, base),
+        )
         checks.extend(function_checks)
         pins_ok = pins_ok and all(check.status == "PASS" for check in function_checks)
         if identity_ok and pins_ok:

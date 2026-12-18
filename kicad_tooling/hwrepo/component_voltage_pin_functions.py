@@ -7,6 +7,7 @@ from .component_rating_models import (
 )
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .pin_relationship_functions import pin_electrical_type_issues
 
 
 def rating_pin_function_checks(
@@ -32,3 +33,24 @@ def rating_pin_function_checks(
             )
         )
     return tuple(checks)
+
+
+def rating_pin_type_checks(
+    requirement: ComponentVoltageRatingRequirement | ComponentPowerRatingRequirement,
+    observed: NetlistContract,
+    base: str,
+) -> tuple[ElectricalCheck, ...]:
+    """Compare optional native electrical types for reviewed rating terminals."""
+    if requirement.expected_pin_electrical_types is None:
+        return ()
+    types = casefolded_unique_index(observed.pin_electrical_types)
+    return tuple(
+        ElectricalCheck(
+            id=f"{base}/pin-{index}-electrical-type",
+            status="PASS" if not pin_electrical_type_issues(observed, {pin: expected}) else "FAIL",
+            detail=f"{pin} has native electrical type {types.get(pin.casefold()) or 'unknown'}; expected {expected}.",
+        )
+        for index, (pin, expected) in enumerate(
+            zip(requirement.pins, requirement.expected_pin_electrical_types, strict=True), start=1
+        )
+    )

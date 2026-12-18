@@ -25,6 +25,7 @@ from .component_resistor_voltage_models import ComponentResistorVoltage
 from .component_thermal_models import ComponentThermalBudget
 from .component_transient_thermal_models import ComponentTransientThermal
 from .component_voltage_transient_models import ComponentVoltageTransient
+from .control_input_models import ControlElectricalType
 from .fuse_interrupting_models import FuseInterruptingRating
 from .model_primitives import (
     ElectricalPositive,
@@ -49,6 +50,12 @@ class ComponentVoltageRatingRequirement(StrictModel):
     nets: Annotated[tuple[NetName, NetName], Field(min_length=2, max_length=2)]
     expected_pin_functions: (
         Annotated[tuple[NonEmptyText, NonEmptyText], Field(min_length=2, max_length=2)] | None
+    ) = None
+    expected_pin_electrical_types: (
+        Annotated[
+            tuple[ControlElectricalType, ControlElectricalType], Field(min_length=2, max_length=2)
+        ]
+        | None
     ) = None
     voltage_transient: ComponentVoltageTransient | None = None
     rc_charge: CapacitorRcCharge | None = None
@@ -199,6 +206,12 @@ class ComponentPowerRatingRequirement(StrictModel):
     nets: Annotated[tuple[NetName, NetName], Field(min_length=2, max_length=2)]
     expected_pin_functions: (
         Annotated[tuple[NonEmptyText, NonEmptyText], Field(min_length=2, max_length=2)] | None
+    ) = None
+    expected_pin_electrical_types: (
+        Annotated[
+            tuple[ControlElectricalType, ControlElectricalType], Field(min_length=2, max_length=2)
+        ]
+        | None
     ) = None
     rated_power_w: ElectricalPositive
     derated_allowable_power_w: ElectricalPositive

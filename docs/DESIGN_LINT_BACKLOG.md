@@ -33107,6 +33107,12 @@ Power requirements can specify exact native pin functions. A function mismatch
 prevents dependent stress comparisons. Synthetic controls cover matching and
 swapped terminal functions; voltage and power ratings share the comparison.
 
+### LINT-1079 — Verify rating terminal electrical types
+
+Voltage and power requirements can specify native electrical types for both
+terminals. Missing or changed types prevent dependent stress comparisons.
+Synthetic controls exercise matching and changed types.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.
