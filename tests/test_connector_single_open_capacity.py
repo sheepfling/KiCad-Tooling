@@ -34,3 +34,29 @@ def test_capacity_requires_authored_demand():
                 "require_single_open_capacity": True,
             }
         )
+
+
+def test_worst_loss_uses_per_contact_bounds_and_is_order_independent():
+    entry = _requirement(1.0)
+    first, second = entry.contacts
+    third = second.model_copy(
+        update={"id": "c", "pin_number": "3", "maximum_expected_current_a": 4.0}
+    )
+    group = entry.current_groups[0].model_copy(
+        update={"contact_ids": ("a", "b", "c"), "require_single_open_capacity": True}
+    )
+    entry = type(entry).model_validate(
+        {
+            **entry.model_dump(),
+            "native_pin_numbers": ("1", "2", "3"),
+            "contacts": (first, second, third),
+            "current_groups": (group,),
+        }
+    )
+    for ids in (("a", "b", "c"), ("c", "b", "a")):
+        changed = entry.model_copy(
+            update={"current_groups": (group.model_copy(update={"contact_ids": ids}),)}
+        )
+        check = contact_group_checks(changed, {"a", "b", "c"}, "test")[-1]
+        assert check.status == "PASS"
+        assert "1.6 A with c open" in check.detail
