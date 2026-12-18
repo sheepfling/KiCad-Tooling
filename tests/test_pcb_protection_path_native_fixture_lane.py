@@ -47,6 +47,8 @@ def test_native_protection_path_faults_on_supported_kicad(
     assert result["connected_reference_vias"] == 1
     assert result["distance_fault_limit_um"] == 649
     assert result["via_count_fault_minimum"] == 2
+    assert result["reviewed_via_layer_control"] == "B.Cu"
+    assert result["absent_via_layer_control"] == "In1.Cu"
     assert result["nearby_reference_via_pad_distance_nm"] == 1_500_000
     assert result["connected_vias_for_nearby_open_fault"] == 0
     assert result["repeatable"] == "true"

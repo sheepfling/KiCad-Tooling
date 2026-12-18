@@ -32757,3 +32757,9 @@ missing evidence. Layer span alone does not prove reference-plane contact.
 The optional `require_distinct_via_centers` prevents coincident via records
 from satisfying a multi-via count. Synthetic controls cover the default and
 opt-in behavior. Distinct centers do not establish independent current paths.
+
+### LINT-1024 — Validate protection-via layer controls natively
+
+The existing native protection fixture now checks a present copper layer and
+an absent layer. Both pinned KiCad versions must preserve the matching count
+and report absent-layer evidence as incomplete.

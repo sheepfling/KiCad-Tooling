@@ -14,6 +14,7 @@ from .ci_hosted_support import HostedLog
 from .hwrepo.evidence import digest
 from .hwrepo.pcb_protection_path import pcb_protection_path_entries
 from .hwrepo.pcb_protection_path_models import (
+    PcbProtectionPathEntry,
     PcbProtectionPathMap,
     PcbProtectionPathRequirement,
 )
@@ -76,6 +77,23 @@ def protection_path_fixture_lane(root: Path, *, project: str, image: str, log: H
                 or entries[0].reference_vias_within_radius != 1
             ):
                 raise ValueError(f"Native protection-path control changed: {entries}")
+            layer_results: dict[str, PcbProtectionPathEntry] = {}
+            for layer in ("B.Cu", "In1.Cu"):
+                layer_map = protection_map.model_copy(
+                    update={
+                        "requirements": (
+                            requirement.model_copy(update={"reference_via_layer": layer}),
+                        )
+                    }
+                )
+                layer_results[layer] = pcb_protection_path_entries(layer_map, snapshot)[0]
+            if (
+                layer_results["B.Cu"].status != "COMPLETE"
+                or layer_results["B.Cu"].reference_vias_within_radius != 1
+                or layer_results["In1.Cu"].status != "INCOMPLETE"
+                or layer_results["In1.Cu"].reference_vias_within_radius is not None
+            ):
+                raise ValueError(f"Native protection-via layer controls changed: {layer_results}")
             distance_fault = pcb_protection_path_entries(
                 protection_map.model_copy(
                     update={
@@ -208,6 +226,8 @@ def protection_path_fixture_lane(root: Path, *, project: str, image: str, log: H
             connected_reference_vias=1,
             distance_fault_limit_um=649,
             via_count_fault_minimum=2,
+            reviewed_via_layer_control="B.Cu",
+            absent_via_layer_control="In1.Cu",
             disconnected_signal_fault_sha256=disconnected_hash,
             disconnected_nearby_reference_via_fault_sha256=open_via_hash,
             nearby_reference_via_pad_distance_nm=1_500_000,
