@@ -17,7 +17,7 @@ pytestmark = [
 
 
 @pytest.mark.parametrize("gate", ("verify", "check_all"))
-@pytest.mark.parametrize("case", ("common", "split", "wrong-peer"))
+@pytest.mark.parametrize("case", ("common", "split", "wrong-peer", "unnamed"))
 def test_power_peer_reaches_project_gates(tmp_path: Path, gate: str, case: str) -> None:
     root = create_project(tmp_path / "repository", maximum_ratio=None, split_return=case == "split")
     path = root / "examples/projects/controller/project.json"
@@ -26,7 +26,13 @@ def test_power_peer_reaches_project_gates(tmp_path: Path, gate: str, case: str) 
         review.model_copy(
             update={
                 "require_external_power_peer": True,
-                "required_power_peer_pins": {"4": ("U1.2" if case == "wrong-peer" else "U1.3",)},
+                "require_named_power_peer_roles": True,
+                "required_power_peer_pins": (
+                    {}
+                    if case == "unnamed"
+                    else {"4": ("U1.2" if case == "wrong-peer" else "U1.3",)}
+                ),
+                "required_power_peer_components": {"1": ("U1",)} if case == "unnamed" else {},
             }
         )
         for review in manifest.connector_reviews
@@ -40,4 +46,5 @@ def test_power_peer_reaches_project_gates(tmp_path: Path, gate: str, case: str) 
         affected = ("J3",) if case == "split" else ("J1", "J2", "J3")
         for entry in coverage.entries:
             if entry.reference in affected:
-                assert any("reviewed set" in issue for issue in entry.issues)
+                expected = "requires a named power peer" if case == "unnamed" else "reviewed set"
+                assert any(expected in issue for issue in entry.issues)

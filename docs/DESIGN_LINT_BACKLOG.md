@@ -34530,3 +34530,8 @@ KiCad versions. A split return prevents complete coverage.
 An optional policy prevents unnamed supply or return contacts from falling
 back to generic board peers. Project and report validation retain the policy,
 and source-matched replay rechecks it. Synthetic controls cover both modes.
+
+## LINT-1299 — Carry named power scope through project gates
+
+Verify and check-all exercise complete, split, wrong-peer and unnamed
+contact requirements using the synthetic project evidence adapter.
