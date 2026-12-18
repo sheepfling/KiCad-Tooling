@@ -14,7 +14,11 @@ from .connector_stateful_contact_models import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    native_open_pins,
+    netlist_pin_net_assignments,
+)
 
 StatefulContactTopologyState: TypeAlias = Literal[
     "unassigned",
@@ -70,6 +74,21 @@ def stateful_contact_identity_issues(
             f"expected {', '.join(sorted(expected_pins))}"
         )
     return tuple(issues)
+
+
+def stateful_contact_native_assignments(observed: NetlistContract) -> dict[str, tuple[str, ...]]:
+    """Return native occurrences, excluding explicitly unusable contact pins."""
+    unusable = native_open_pins(observed) | ambiguous_native_pin_spellings(observed)
+    unusable |= {
+        pin.casefold()
+        for pin, kind in observed.pin_electrical_types.items()
+        if kind.casefold() == "no_connect"
+    }
+    return {
+        pin: tuple(sorted(nets))
+        for pin, nets in netlist_pin_net_assignments(observed).items()
+        if pin not in unusable
+    }
 
 
 def _requirement_is_in_map(
@@ -128,18 +147,9 @@ class StatefulContactTopologyEvidence:
         }:
             raise ValueError("Unpopulated connectors cannot support contact topology findings")
 
-        pin_nets = netlist_pin_net_index(self.observed)
-        open_pins = native_open_pins(self.observed)
-        expected_first = (
-            ()
-            if self.first_pin.casefold() in open_pins
-            else tuple(sorted(pin_nets.get(self.first_pin.casefold(), ())))
-        )
-        expected_second = (
-            ()
-            if self.second_pin.casefold() in open_pins
-            else tuple(sorted(pin_nets.get(self.second_pin.casefold(), ())))
-        )
+        pin_nets = stateful_contact_native_assignments(self.observed)
+        expected_first = pin_nets.get(self.first_pin.casefold(), ())
+        expected_second = pin_nets.get(self.second_pin.casefold(), ())
         if self.first_nets != expected_first or self.second_nets != expected_second:
             raise ValueError("Stateful contact pin assignments must match the current netlist")
 

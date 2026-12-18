@@ -403,3 +403,20 @@ def test_ambiguous_native_identity_cannot_validate_stateful_contacts(field: str)
     findings = stateful_connector_contact_findings(observed, _map())
     assert findings
     assert "identity" in findings[0].message
+
+
+@pytest.mark.parametrize("fault", ("no-connect", "repeated"))
+def test_unreliable_native_contact_cannot_establish_distinct_nets(fault: str) -> None:
+    observed = _observed()
+    if fault == "no-connect":
+        observed = observed.model_copy(update={"pin_electrical_types": {"J1.1": "no_connect"}})
+    else:
+        observed = observed.model_copy(
+            update={"nets": {**observed.nets, "AUDIO_TIP": ("J1.1", "J1.1")}}
+        )
+    (finding,) = stateful_connector_contact_findings(observed, _map())
+    assert isinstance(finding, StatefulConnectorContactCandidate)
+    assert isinstance(finding.source_evidence, StatefulContactTopologyEvidence)
+    assert finding.source_evidence.topology_state == (
+        "unassigned" if fault == "no-connect" else "ambiguous_assignment"
+    )

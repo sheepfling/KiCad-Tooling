@@ -35202,3 +35202,9 @@ RS-485 and power-path native lanes pass.
 Stateful contact maps require unique native component, symbol and inventory
 identities. Duplicate inventory numbers cannot establish a matching part.
 Focused controls and both pinned native connector versions pass.
+
+## LINT-1409 — Validate stateful contact assignments
+
+Stateful contact topology preserves repeated native occurrences as ambiguous
+and excludes no-connect or conflicting-spelling pins. Shared evidence replay
+uses the same assignment interpretation. Both native versions pass.
