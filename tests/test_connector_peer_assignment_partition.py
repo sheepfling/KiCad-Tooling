@@ -73,3 +73,28 @@ def test_incomplete_scope_does_not_return_partially_reviewed_groups() -> None:
     assert partition.peer_assignment_group is None
     assert dict(partition.assignments_by_pin) == assignments
     assert partition.peer_assignment_basis == ()
+
+
+@pytest.mark.parametrize("references", (("J1", "j1"), ("j1", "J1")))
+def test_duplicate_scope_references_cannot_silently_select_a_group(
+    references: tuple[str, str],
+) -> None:
+    assignments = {"J1.1": ("GND_A",), "J2.1": ("GND_B",)}
+    groups = {
+        references[0]: ConnectorComparisonScope("returns-a", "Reviewed A"),
+        references[1]: ConnectorComparisonScope("returns-b", "Reviewed B"),
+        "J2": ConnectorComparisonScope("returns-b", "Reviewed J2"),
+    }
+    with pytest.raises(ValueError, match="references must be unique"):
+        partition_peer_assignments(assignments, groups)
+
+
+def test_unique_mixed_case_scope_references_still_match() -> None:
+    assignments = {"J1.1": ("GND_A",), "J2.1": ("GND_B",)}
+    groups = {
+        "j1": ConnectorComparisonScope("returns", "Reviewed J1"),
+        "J2": ConnectorComparisonScope("returns", "Reviewed J2"),
+    }
+    (partition,) = partition_peer_assignments(assignments, groups)
+    assert partition.peer_assignment_group == "returns"
+    assert dict(partition.assignments_by_pin) == assignments

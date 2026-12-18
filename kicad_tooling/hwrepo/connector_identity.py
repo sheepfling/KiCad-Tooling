@@ -7,7 +7,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from .connector_comparison_scope_types import ConnectorComparisonScopes
+from .connector_comparison_scope_types import (
+    ConnectorComparisonScopes,
+    connector_comparison_scopes_by_reference,
+)
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_peer_pin_models import SimilarConnectorPinGroup
 from .netlist_contract_models import NetlistContract
@@ -399,7 +402,7 @@ def partition_peer_assignments(
                 peer_assignment_basis=(),
             ),
         )
-    groups = {reference.casefold(): scope for reference, scope in peer_assignment_groups.items()}
+    groups = connector_comparison_scopes_by_reference(peer_assignment_groups)
     connector_references = tuple(
         sorted(
             {pin.rsplit(".", 1)[0] for pin in assignments},

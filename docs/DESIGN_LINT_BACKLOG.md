@@ -33743,3 +33743,9 @@ state and invalidate stale source-matched evidence.
 Strict inventory coverage rejects pin functions or electrical types for
 contacts absent from the symbol inventory. Synthetic controls invalidate
 previously matched evidence when either metadata map gains an extra pin.
+
+## LINT-1174 — Reject ambiguous connector comparison scopes
+
+Direct peer partitioning now rejects repeated case-insensitive scope references
+through the shared scope normalizer. Synthetic controls cover both insertion
+orders and a unique mixed-case reference.
