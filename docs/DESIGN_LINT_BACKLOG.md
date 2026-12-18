@@ -34006,3 +34006,9 @@ fixtures and a synthetic fallback case cover the boundary.
 Each mapped schematic pin may support only one PCB return endpoint across
 the contract. Reusing a pin for distinct pads is rejected before evaluation.
 A synthetic duplicate-map fault complements the distinct-pin controls.
+
+## LINT-1218 — Preserve known faults with incomplete return inventories
+
+An incomplete library inventory leaves an otherwise unproven mapped pin
+NOT_RUN. Explicit open, wrong-net, ambiguous, missing-component and DNP
+evidence still fail. Synthetic controls cover the distinction.

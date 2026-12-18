@@ -11787,3 +11787,6 @@ assignment seen only in a fallback inventory remains NOT_RUN.
 
 A schematic pin may map to only one return endpoint in a contract. This
 prevents one verified pin from standing in for multiple reviewed pads.
+
+Incomplete library inventory leaves an unproven pin NOT_RUN. Explicitly open,
+wrong-net or ambiguous assignments and DNP components still fail.

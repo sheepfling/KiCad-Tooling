@@ -124,3 +124,41 @@ def test_reused_schematic_pin_cannot_prove_two_pads() -> None:
                 ),
             ),
         )
+
+
+@pytest.mark.parametrize(
+    ("updates", "expected"),
+    (
+        (
+            {
+                "component_pin_numbers": {"J1": ("2",)},
+                "complete_symbol_inventories": ("J1",),
+                "nets": {"RETURN": ("J1.2",)},
+            },
+            "NOT_RUN",
+        ),
+        (
+            {
+                "complete_symbol_inventories": ("J1",),
+                "nets": {"RETURN": ("J1.2",), "OTHER": ("J2.2",)},
+            },
+            "FAIL",
+        ),
+        (
+            {
+                "complete_symbol_inventories": ("J1",),
+                "unconnected_nets": {"unconnected-(J2-2)": ("J2.2",)},
+            },
+            "FAIL",
+        ),
+        ({"complete_symbol_inventories": ("J1",), "dnp_components": ("J2",)}, "FAIL"),
+    ),
+)
+def test_incomplete_inventory_preserves_known_faults(
+    updates: dict[str, object], expected: str
+) -> None:
+    checks = {
+        check.id: check.status
+        for check in pcb_return_schematic_checks(_spec(), _observed(**updates))
+    }
+    assert checks["pcb-return-paths/return/schematic/J2.7"] == expected

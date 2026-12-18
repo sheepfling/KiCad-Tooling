@@ -49,14 +49,6 @@ def pcb_return_schematic_checks(
             key = pin.casefold()
             nets = assignments.get(key, frozenset())
             inventory = netlist_pin_inventory_contains(observed, pin)
-            passed = (
-                reference in components
-                and reference not in dnp
-                and inventory is True
-                and key not in open_pins
-                and key not in ambiguous
-                and nets == {endpoint.net}
-            )
             component = components.get(reference)
             footprint = component.footprint if component is not None else None
             footprint_matches = footprint == endpoint.footprint and reference not in dnp
@@ -73,15 +65,24 @@ def pcb_return_schematic_checks(
                 )
             )
             incomplete = reference in components and reference not in complete
+            contradictory = (
+                reference not in components
+                or reference in dnp
+                or key in open_pins
+                or key in ambiguous
+                or bool(nets - {endpoint.net})
+                or (not incomplete and (inventory is not True or not nets))
+            )
+            status = "FAIL" if contradictory else "NOT_RUN" if incomplete else "PASS"
             checks.append(
                 ElectricalCheck(
                     id=f"pcb-return-paths/{domain.id}/schematic/{endpoint.pad}",
-                    status="NOT_RUN" if passed and incomplete else "PASS" if passed else "FAIL",
+                    status=status,
                     detail=(
-                        f"{pin} has no complete native library inventory."
-                        if passed and incomplete
-                        else f"{pin} is fitted and assigned exclusively to {endpoint.net}."
-                        if passed
+                        f"{pin} is fitted and assigned exclusively to {endpoint.net}."
+                        if status == "PASS"
+                        else f"{pin} has no complete native library inventory."
+                        if status == "NOT_RUN"
                         else f"{pin} does not establish a fitted, inventoried assignment "
                         f"exclusively to {endpoint.net}; native nets={sorted(nets)}, "
                         f"inventory={inventory}, open={key in open_pins}, "
