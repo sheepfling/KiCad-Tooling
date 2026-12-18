@@ -26,6 +26,7 @@ def test_native_diode_direction_checks_use_authored_forward_role() -> None:
     observed = power_path_netlist()
     observed = observed.model_copy(
         update={
+            "components": {**observed.components, "D1": observed.components["FB1"]},
             "component_symbols": {**observed.component_symbols, "D1": "Device:D"},
             "component_pin_numbers": {**observed.component_pin_numbers, "D1": ("1", "2")},
             "pin_functions": {"D1.1": "K", "D1.2": "A"},

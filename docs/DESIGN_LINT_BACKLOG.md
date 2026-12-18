@@ -34792,3 +34792,9 @@ An opt-in screen reports a fitted supported diode opposing a mapped series
 diode across the same nets. Synthetic controls cover direction, population
 and disabled policy. This is a topology review of a possible reverse-blocking
 bypass, including intentional clamp arrangements.
+
+## LINT-1341 — Verify reverse bypasses on native-derived evidence
+
+The pinned power-path lane now also checks a reversed added diode on a
+native-export-derived in-memory mutation. Both pinned versions passed locally.
+The hosted helper fixture supplies the component record used by the mutation.

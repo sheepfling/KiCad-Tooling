@@ -38,3 +38,14 @@ def check_native_parallel_diode(mapping: PowerPathMap, observed: NetlistContract
     findings = parallel_diode_issues(mapped, mutated)
     if len(findings) != 1 or "parallels D1" not in findings[0]:
         raise ValueError("Native-derived parallel diode mutation was not detected")
+
+    reverse_path = mapped.model_copy(
+        update={"review_parallel_diodes": False, "review_reverse_diode_bypass": True}
+    )
+    reverse_nets = dict(mutated.nets)
+    reverse_nets["VIN"] = tuple(pin for pin in reverse_nets["VIN"] if pin != "D2.2") + ("D2.1",)
+    reverse_nets["VLOAD"] = tuple(pin for pin in reverse_nets["VLOAD"] if pin != "D2.1") + ("D2.2",)
+    reverse = mutated.model_copy(update={"nets": reverse_nets})
+    findings = parallel_diode_issues(reverse_path, reverse)
+    if len(findings) != 1 or "reverse-blocking bypass" not in findings[0]:
+        raise ValueError("Native-derived reverse diode mutation was not detected")
