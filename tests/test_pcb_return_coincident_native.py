@@ -144,7 +144,7 @@ def test_native_bond_pad_nets(version: str, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
-@pytest.mark.parametrize("case", ("control", "fault"))
+@pytest.mark.parametrize("case", ("control", "fault", "partial"))
 def test_native_direct_bond_contact(version: str, case: str, tmp_path: Path) -> None:
     import shutil
 
@@ -167,6 +167,7 @@ def test_native_direct_bond_contact(version: str, case: str, tmp_path: Path) -> 
         == {
             "control": "56a9ce1d07051579217254a088e213acfe10002a94f848941e77851524c3f745",
             "fault": "dcbbb8831df3b127da7e1d86820665276875d4af42a66eb078340ec56d9dc455",
+            "partial": "5d9c367c4a874b45e547408df5ba345d6b8fac27396e910aec5c62dda82dc111",
         }[case]
     )
     board = tmp_path / "kicad/board.kicad_pcb"
@@ -180,10 +181,12 @@ def test_native_direct_bond_contact(version: str, case: str, tmp_path: Path) -> 
     bond = PcbReturnBondRequirement(
         reference="NT1",
         footprint="Synthetic:NetTie-2",
-        pad_groups=(("NT1.1", "NT1.2"),),
+        pad_groups=(("NT1.1", "NT1.2", "NT1.3"),) if case == "partial" else (("NT1.1", "NT1.2"),),
         require_direct_pad_contact=True,
     )
     tie = next(item for item in observed.net_ties if item.reference == "NT1")
+    if case == "partial":
+        assert tie.direct_pad_contacts == (("NT1.1", "NT1.2"),)
     result = return_bond_contact_check("return", bond, tie, True)
     assert result.status == ("PASS" if case == "control" else "FAIL")
     spec = PcbReturnPathsAnalysis(
