@@ -34886,3 +34886,9 @@ Synthetic controls check the diagnostic location.
 Direct power endpoint symbols and footprints must agree with independently
 reviewed connector metadata when supplied. Synthetic controls cover matching,
 conflicting and unspecified connector identities.
+
+## LINT-1356 — Require exact direct-power pin references
+
+Direct rail endpoints now require one component reference and one pin number.
+Synthetic controls reject bare references, nested references and foreign pins,
+while retaining numeric and alphanumeric pin numbers.

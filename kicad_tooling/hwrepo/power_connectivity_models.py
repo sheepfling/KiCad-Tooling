@@ -21,8 +21,11 @@ class PowerPinEndpointRequirement(StrictModel):
 
     @model_validator(mode="after")
     def endpoint_pins_are_local_and_unique(self) -> PowerPinEndpointRequirement:
-        if any(pin.rsplit(".", 1)[0].casefold() != self.reference.casefold() for pin in self.pins):
-            raise ValueError("Power endpoint pins must belong to the declared component")
+        if any(
+            pin.count(".") != 1 or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
+            for pin in self.pins
+        ):
+            raise ValueError("Power endpoint pins must name exact pins of the declared component")
         if len({pin.casefold() for pin in self.pins}) != len(self.pins):
             raise ValueError("Power endpoint pins must be unique")
         return self
