@@ -72,3 +72,27 @@ def test_reviewed_electrical_type(kind: str | None, status: str) -> None:
     assert check.status == status
     if status == "FAIL":
         assert "pin electrical type mismatches" in check.detail
+
+
+@pytest.mark.parametrize(
+    "field,first,second",
+    (
+        ("expected_pin_functions", "GND", "VCC"),
+        ("expected_pin_electrical_types", "power_in", "output"),
+    ),
+)
+def test_conflicting_pin_metadata_contracts(field: str, first: str, second: str) -> None:
+    rules = tuple(
+        PinRelationshipRule.model_validate(
+            {
+                "id": name,
+                "basis": "Synthetic",
+                "topology": "assigned",
+                "pins": ("J1.1",),
+                field: {"J1.1": value},
+            }
+        )
+        for name, value in (("first", first), ("second", second))
+    )
+    with pytest.raises(ValidationError, match="Conflicting expected pin"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=rules)

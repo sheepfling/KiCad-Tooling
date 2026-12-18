@@ -324,6 +324,8 @@ review against the part documentation.
 Use `expected_pin_electrical_types` to require KiCad electrical types such as
 `power_in`, `passive` or `output` for selected rule pins. Type names are
 compared without case sensitivity. Missing metadata fails the check.
+Conflicting function or electrical-type expectations for the same pin in
+different rules are rejected when the contract is loaded.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a

@@ -17,6 +17,7 @@ from .model_primitives import (
     Reference,
     StrictModel,
 )
+from .pin_metadata_contracts import validate_pin_metadata_contracts
 from .pin_relationship_closure import validate_pin_relationship_closure
 
 
@@ -174,6 +175,7 @@ class PinConnectivityAnalysis(StrictModel):
                         f"Pin relationship rules {rule.id!r} and {other.id!r} conflict: {conflict}"
                     )
         validate_pin_relationship_closure(self.rules)
+        validate_pin_metadata_contracts(self.rules)
         return self
 
 

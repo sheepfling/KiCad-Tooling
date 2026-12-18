@@ -32949,3 +32949,8 @@ swapped functions. This verifies symbol metadata, not datasheet accuracy.
 Optional `expected_pin_electrical_types` checks reviewed KiCad pin types for
 rule pins. Synthetic and native controls cover matching, missing and changed
 types. The contract rejects unsupported type names.
+
+### LINT-1053 — Reconcile pin metadata requirements
+
+Contract validation rejects conflicting function or electrical-type expectations
+for the same exact pin across rules. Synthetic controls exercise both conflicts.
