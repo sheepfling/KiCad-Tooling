@@ -45,3 +45,35 @@ def verify_native_power_good_limits(coach: ContractCoachReport, sequence: PowerS
             raise ValueError("Native power-good power allowance produced unexpected results")
         if findings and not any("dissipation" in issue for issue in findings[0].evidence["issues"]):
             raise ValueError("Native power-good power finding lost dissipation evidence")
+
+
+def verify_native_power_off_clamp(coach: ContractCoachReport, sequence: PowerSequenceMap) -> None:
+    """Check injection limits using the native pull-up and reviewed off-state bounds."""
+    for allowable, expected in ((1.0, "PASS"), (0.5, "REVIEW")):
+        data = sequence.model_dump()
+        data["dependencies"][0]["power_off_limits"] = {
+            "pullup_maximum_v": 3.3,
+            "receiver_absolute_maximum_v": 3.3,
+            "source": "Synthetic off state",
+            "conditions": "Receiver off",
+            "clamp_current": {
+                "clamp_minimum_v": 0.3,
+                "allowable_injection_ma": allowable,
+                "source": "Synthetic clamp",
+                "conditions": "Receiver off",
+            },
+        }
+        report = evaluate(
+            coach.project_id,
+            coach,
+            DesignLintPolicy(power_sequence_map=PowerSequenceMap.model_validate(data)),
+        )
+        findings = tuple(
+            f for f in report.findings if f.rule_id == "power.mapped_sequence_dependency_mismatch"
+        )
+        if report.status != expected or len(findings) != int(expected == "REVIEW"):
+            raise ValueError("Native power-off clamp limit produced unexpected results")
+        if findings and not any(
+            "clamp injection" in issue for issue in findings[0].evidence["issues"]
+        ):
+            raise ValueError("Native power-off clamp finding lost injection evidence")

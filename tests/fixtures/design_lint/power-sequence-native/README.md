@@ -72,3 +72,6 @@ The pull-up control also exercises reviewed continuous dissipation limits.
 The same native export passes a 3 mW allowance and produces a REVIEW for a
 2 mW allowance at the synthetic 3.3 V supply and 4.7 kΩ nominal resistance.
 These are authored calculation inputs and do not establish actual temperature.
+The same native pull-up control also checks power-off injection against
+reviewed 1 mA and 0.5 mA limits. The former passes and the latter requests
+review under the synthetic 3.3 V supply and 0.3 V clamp assumptions.
