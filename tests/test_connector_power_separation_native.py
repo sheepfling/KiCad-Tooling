@@ -238,3 +238,71 @@ def test_native_separate_power_domains(tmp_path: Path, project: str, version: st
                 report = evaluate(observed, ("power",), (review,), {"power": interface})
                 entry = next(item for item in report.entries if item.reference == "J1")
                 assert (entry.status == "COVERED") == (not distinct or case == "control")
+
+
+@pytest.mark.parametrize(
+    "project,version", (("controller", "10.0.0"), ("raspberry-pi-status-led", "10.0.5"))
+)
+def test_native_cross_connector_power_domains(tmp_path: Path, project: str, version: str) -> None:
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    root, _ = synthetic_design_lint_project(
+        tmp_path, DesignLintPolicy(), project_id=project, kicad_version=version, image=image
+    )
+    context = prepare_connector_return_fixture_context(
+        root,
+        project,
+        image,
+        HostedLog(root, f"native-cross-power-{project}"),
+        case_names=("mapped-cross-return",),
+        stage_prefix="native-cross-power",
+    )
+    for same_domain in (False, True):
+        interfaces: dict[str, InterfaceRecord] = {}
+        reviews: list[ConnectorInterfaceReview] = []
+        for reference, numbers, domain in (
+            ("J1", ("4", "1"), "domain-a"),
+            ("J2", ("7", "9"), "domain-a" if same_domain else "domain-b"),
+        ):
+            interface = InterfaceRecord(
+                id=reference,
+                revision="synthetic",
+                pins=tuple(
+                    InterfacePin(
+                        number=number,
+                        signal=f"return-{number}",
+                        role="return",
+                        direction="passive",
+                        voltage_domain=domain,
+                        mating="synthetic",
+                        orientation="straight",
+                        mechanical_clearance="synthetic",
+                    )
+                    for number in numbers
+                ),
+            )
+            interfaces[reference] = interface
+            reviews.append(
+                ConnectorInterfaceReview(
+                    reference=reference,
+                    disposition="interface",
+                    basis="Synthetic grouped returns",
+                    interface_id=reference,
+                    pin_map={number: number for number in numbers},
+                    require_separate_power_domains=True,
+                    power_domain_comparison_group="group",
+                    power_domain_comparison_basis="Synthetic isolation scope",
+                )
+            )
+        reviews.append(
+            ConnectorInterfaceReview(
+                reference="J3", disposition="not_applicable", basis="Synthetic shield excluded"
+            )
+        )
+        for run in ("first", "repeat"):
+            observed = context.observed_contracts["mapped-cross-return", run]
+            report = evaluate(observed, ("J1", "J2"), tuple(reviews), interfaces)
+            for entry in report.entries:
+                if entry.reference in {"J1", "J2"}:
+                    assert (entry.status == "COVERED") == same_domain
+                    if not same_domain:
+                        assert any("joins reviewed domains" in issue for issue in entry.issues)
