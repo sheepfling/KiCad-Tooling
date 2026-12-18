@@ -33395,3 +33395,9 @@ An optional allocation check prevents one physical via center from satisfying
 multiple endpoint populations. It uses a geometric matching across the mapped
 endpoints and honors optional barrel eligibility. Synthetic controls cover
 shared centers, reassignment and missing pad evidence.
+
+## LINT-1121 — Show the distinct via allocation
+
+Successful geometric allocation reports the selected center for each endpoint
+slot. Partial matches identify unfilled endpoints when the total population
+is sufficient but the local neighborhoods cannot satisfy every slot.

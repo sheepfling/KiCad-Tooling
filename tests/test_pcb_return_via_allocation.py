@@ -30,9 +30,10 @@ def test_allocation_requires_disjoint_centers_and_can_reassign() -> None:
     evidence = snapshot(pads, vias=(via, other))
     endpoints = ("J1.7", "J2.7")
     assert pcb_return_via_allocation("test", evidence, endpoints, [via], 3, 1).status == "FAIL"
-    assert (
-        pcb_return_via_allocation("test", evidence, endpoints, [via, other], 3, 1).status == "PASS"
-    )
+    result = pcb_return_via_allocation("test", evidence, endpoints, [via, other], 3, 1)
+    assert result.status == "PASS"
+    assert "J1.7 -> (5, 0)" in result.detail
+    assert "J2.7 -> (0, 0)" in result.detail
     coincident = other.model_copy(update={"x_nm": 0})
     assert (
         pcb_return_via_allocation("test", evidence, endpoints, [via, coincident], 3, 1).status

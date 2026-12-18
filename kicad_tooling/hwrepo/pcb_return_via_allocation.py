@@ -68,12 +68,25 @@ def pcb_return_via_allocation(
                     pending.append(owner)
         return False
 
-    matched = sum(assign(slot) for slot in range(required))
+    unmatched = [slot for slot in range(required) if not assign(slot)]
+    matched = required - len(unmatched)
+    assignments = "; ".join(
+        f"{endpoints[slot // minimum_count]} -> {centers[center]}"
+        for center, slot in sorted(owners.items(), key=lambda item: item[1])
+    )
     return ElectricalCheck(
         id=check_id,
         status="PASS" if matched == required else "FAIL",
         detail=(
             f"{matched} of {required} endpoint slots can use distinct via centers "
-            f"within {maximum_nm} nm. This is geometric allocation only."
+            f"within {maximum_nm} nm. This is geometric allocation only. "
+            + (f"Assigned centers: {assignments}." if assignments else "No centers assigned.")
+            + (
+                " Unfilled endpoints: "
+                + ", ".join(sorted({endpoints[slot // minimum_count] for slot in unmatched}))
+                + "."
+                if unmatched
+                else ""
+            )
         ),
     )
