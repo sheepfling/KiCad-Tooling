@@ -8,6 +8,7 @@ from .hwrepo.pcb_return_path_capture import expected_probe_sha256
 from .hwrepo.pcb_return_path_checks import pcb_return_path_checks
 from .hwrepo.pcb_return_path_models import PcbReturnDomainRequirement, PcbReturnPathsAnalysis
 from .hwrepo.pcb_return_via_models import PcbReturnViaLimits
+from .hwrepo.pcb_via_bank_current import ViaBankCurrentScope
 
 
 def native_return_resilience_failures(
@@ -27,6 +28,13 @@ def native_return_resilience_failures(
         minimum_endpoint_via_count=1,
         require_distinct_endpoint_via_allocation=True,
         require_single_loss_endpoint_via_allocation=True,
+        bank_current=ViaBankCurrentScope(
+            maximum_bank_current_a=2,
+            allowable_current_per_via_a=1,
+            current_basis="Synthetic native bank load",
+            allocation_basis="Synthetic equal allocation",
+            unavailable_center_count=1,
+        ),
     )
     bounded = domain.model_copy(update={"via_limits": limits})
     rows = pcb_return_path_checks(
@@ -45,6 +53,8 @@ def native_return_resilience_failures(
         "shared-layer-redundant-stitch-hops": "FAIL",
         "distinct-endpoint-via-allocation": "PASS",
         "single-loss-endpoint-via-allocation": "FAIL",
+        "bank-current": "PASS",
+        "surviving-bank-current": "FAIL",
     }
     return tuple(
         f"Native resilience {key}: expected {status}, observed {statuses.get(key)}"
