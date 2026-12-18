@@ -37,6 +37,9 @@ class PcbReturnViaLimits(StrictModel):
     require_single_loss_endpoint_via_allocation: bool = Field(
         default=False, exclude_if=lambda value: not value
     )
+    endpoint_via_loss_count: PositiveCount | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     require_same_net_endpoint_vias: bool = Field(default=False, exclude_if=lambda value: not value)
     minimum_center_spacing_nm: PositiveCount | None = None
     maximum_nearest_center_spacing_nm: PositiveCount | None = Field(
@@ -73,6 +76,12 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if self.endpoint_via_loss_count is not None and (
+            self.endpoint_via_loss_count < 2 or not self.require_distinct_endpoint_via_allocation
+        ):
+            raise ValueError(
+                "Multiple-loss allocation requires distinct allocation and at least two losses"
+            )
         if (
             self.require_single_loss_endpoint_via_allocation
             and not self.require_distinct_endpoint_via_allocation

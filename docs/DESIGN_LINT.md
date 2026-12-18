@@ -3371,6 +3371,12 @@ all endpoints. It does not establish actual current sharing.
 Set `require_single_loss_endpoint_via_allocation` to repeat the distinct
 allocation after removing each physical center in turn. Every removal must
 leave a feasible allocation. This can be more expensive on large via banks.
+Set `endpoint_via_loss_count` to an integer of at least two to require
+feasible distinct allocation after every loss set of that size. It requires
+`require_distinct_endpoint_via_allocation`. Coincident vias count as one
+physical center. Exhaustive evaluation is limited to 4,096 loss sets and
+returns NOT_RUN above that limit. The screen does not establish actual
+current sharing.
 Set `require_redundant_stitch_hops` with `maximum_stitch_hop_nm` to require
 the geometric center graph to remain connected after removal of any one
 center. At least three distinct centers are required. This check does not

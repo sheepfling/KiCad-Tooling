@@ -8,6 +8,7 @@ from .pcb_return_via_allocation import pcb_return_via_allocation
 from .pcb_return_via_allocation_survival import pcb_return_via_allocation_survival
 from .pcb_return_via_copper_gap import pcb_return_via_copper_gap
 from .pcb_return_via_layer_chain import pcb_return_via_layer_chain
+from .pcb_return_via_multiple_loss import pcb_return_via_multiple_loss
 from .pcb_return_via_nearest_spacing import pcb_return_via_nearest_spacing
 from .pcb_return_via_proximity import pcb_return_via_proximity
 from .pcb_return_via_redundancy import pcb_return_via_redundancy
@@ -216,6 +217,21 @@ def pcb_return_via_checks(
                     limits.endpoint_via_count_overrides,
                     limits.endpoint_distance_overrides_nm,
                     limits.require_same_net_endpoint_vias,
+                )
+            )
+        if limits.endpoint_via_loss_count is not None:
+            checks.append(
+                pcb_return_via_multiple_loss(
+                    prefix,
+                    snapshot,
+                    endpoints,
+                    allocation_vias,
+                    limits.maximum_endpoint_distance_nm,
+                    limits.minimum_endpoint_via_count,
+                    limits.endpoint_via_count_overrides,
+                    limits.endpoint_distance_overrides_nm,
+                    limits.require_same_net_endpoint_vias,
+                    limits.endpoint_via_loss_count,
                 )
             )
     if not vias:

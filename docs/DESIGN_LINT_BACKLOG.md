@@ -33581,3 +33581,12 @@ Mapped connector board-side checks require a unique native component record
 and symbol for a prospective fitted endpoint. Missing component records or
 colliding symbol references leave the endpoint uncertain. Synthetic controls
 verify that incomplete identity cannot clear the review.
+
+## LINT-1149 — Screen multiple return-via center losses
+
+An optional reviewed loss count checks distinct endpoint allocation after every
+combination of lost physical centers. Coincident vias are removed together.
+The bounded exhaustive screen returns NOT_RUN when the scenario limit is
+exceeded. Synthetic controls compare against explicit removal and cover
+insufficient populations and the work limit. Actual current sharing remains
+outside the screen.
