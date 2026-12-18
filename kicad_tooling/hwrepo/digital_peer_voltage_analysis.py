@@ -6,6 +6,7 @@ import re
 from decimal import Decimal
 from typing import Literal
 
+from .casefold_mapping_lookup import lookup_unique_casefold
 from .digital_peer_voltage_models import DigitalPeerPinRequirement, DigitalPeerVoltageAnalysis
 from .digital_peer_voltage_types import (
     DigitalPeerLink,
@@ -104,16 +105,8 @@ def unambiguous_voltage_named_supply(
     assignments: DigitalPeerPinAssignmentIndex,
 ) -> VoltageNamedRail | None:
     """Require complete native pin types and exactly one assigned positive rail."""
-    reference_key = reference.casefold()
-    pin_numbers = next(
-        (
-            numbers
-            for component, numbers in observed.component_pin_numbers.items()
-            if component.casefold() == reference_key
-        ),
-        (),
-    )
-    if not pin_numbers:
+    pin_numbers = lookup_unique_casefold(observed.component_pin_numbers, reference)
+    if not pin_numbers or len({number.casefold() for number in pin_numbers}) != len(pin_numbers):
         return None
 
     types = {
