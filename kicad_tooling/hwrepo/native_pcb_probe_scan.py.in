@@ -286,6 +286,7 @@ def main(
                     "footprint": footprint_id,
                     "dnp": dnp,
                     "pad_groups": [list(group) for group in sorted(groups)],
+                    "direct_pad_contacts": net_tie_direct_pad_contacts(footprint, board, groups),
                 }
             )
 

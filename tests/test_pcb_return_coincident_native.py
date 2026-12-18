@@ -141,3 +141,78 @@ def test_native_bond_pad_nets(version: str, tmp_path: Path) -> None:
         assert checks["pcb-return-paths/return/bond-net/NT1.2"] == (
             "PASS" if expected == "RETURN_B" else "FAIL"
         )
+
+
+@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
+@pytest.mark.parametrize("case", ("control", "fault"))
+def test_native_direct_bond_contact(version: str, case: str, tmp_path: Path) -> None:
+    import shutil
+
+    from kicad_tooling.hwrepo.evidence import digest
+    from kicad_tooling.hwrepo.pcb_return_bond_contact import return_bond_contact_check
+    from kicad_tooling.hwrepo.pcb_return_path_capture import expected_probe_sha256
+    from kicad_tooling.hwrepo.pcb_return_path_checks import pcb_return_path_checks
+    from kicad_tooling.hwrepo.pcb_return_path_models import (
+        PcbReturnBondRequirement,
+        PcbReturnDomainRequirement,
+        PcbReturnEndpointRequirement,
+        PcbReturnPathsAnalysis,
+    )
+
+    source = (
+        Path(__file__).parent / "fixtures/design_lint/pcb-return-bond-contact" / f"{case}.kicad_pcb"
+    )
+    assert (
+        digest(source)
+        == {
+            "control": "56a9ce1d07051579217254a088e213acfe10002a94f848941e77851524c3f745",
+            "fault": "dcbbb8831df3b127da7e1d86820665276875d4af42a66eb078340ec56d9dc455",
+        }[case]
+    )
+    board = tmp_path / "kicad/board.kicad_pcb"
+    board.parent.mkdir()
+    shutil.copyfile(source, board)
+    board.with_suffix(".kicad_pro").write_text("{}\n", encoding="utf-8")
+    config = _config(version, "kicad/board.kicad_pro")
+    command, observed = capture_native_pcb_connectivity(tmp_path, config, tmp_path / "build/probe")
+    assert command.returncode == 0, command.stderr or command.error
+    assert observed is not None
+    bond = PcbReturnBondRequirement(
+        reference="NT1",
+        footprint="Synthetic:NetTie-2",
+        pad_groups=(("NT1.1", "NT1.2"),),
+        require_direct_pad_contact=True,
+    )
+    tie = next(item for item in observed.net_ties if item.reference == "NT1")
+    result = return_bond_contact_check("return", bond, tie, True)
+    assert result.status == ("PASS" if case == "control" else "FAIL")
+    spec = PcbReturnPathsAnalysis(
+        basis="Synthetic direct bond",
+        domains=(
+            PcbReturnDomainRequirement(
+                id="return",
+                basis="Synthetic tie",
+                topology="bonded",
+                endpoints=tuple(
+                    PcbReturnEndpointRequirement(
+                        pad=f"J{n}.1", net=net, footprint="Synthetic:TestPad"
+                    )
+                    for n, net in ((1, "RETURN_A"), (2, "RETURN_B"))
+                ),
+                bonds=(bond,),
+            ),
+        ),
+    )
+    checks = {
+        row.id: row.status
+        for row in pcb_return_path_checks(
+            spec,
+            observed,
+            board_sha256=digest(board),
+            kicad_version=version,
+            image=config.image,
+            probe_sha256=expected_probe_sha256(),
+        )
+    }
+    assert checks["pcb-return-paths/return/bond-contact/NT1"] == result.status
+    assert checks["pcb-return-paths/return/connectivity"] == result.status

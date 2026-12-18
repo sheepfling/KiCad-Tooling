@@ -217,3 +217,32 @@ def via_observation(via: NativeVia, board: NativeBoard) -> ViaObservation:
         for layer in copper[first:last + 1]
     ]
     return {"id": hashlib.sha256(canonical.encode("ascii")).hexdigest(), **geometry, "layer_widths": widths}
+
+
+def net_tie_direct_pad_contacts(
+    footprint: NativeFootprint, board: NativeBoard, groups: set[tuple[str, ...]]
+) -> list[list[str]] | None:
+    # Count only direct shape contact on a common copper layer. Copper graphics
+    # and other footprint primitives are outside this deliberately narrow screen.
+    by_reference: dict[str, NativePad] = {}
+    for pad in footprint.Pads():
+        reference = pad_reference(pad)
+        if not reference:
+            continue
+        if reference in by_reference:
+            return None
+        by_reference[reference] = pad
+    contacts: set[tuple[str, str]] = set()
+    layers = tuple(board.GetEnabledLayers().CuStack())
+    for group in groups:
+        for index, first in enumerate(group):
+            for second in group[index + 1:]:
+                left, right = by_reference[first], by_reference[second]
+                for layer in layers:
+                    if not left.GetLayerSet().Contains(layer) or not right.GetLayerSet().Contains(layer):
+                        continue
+                    a, b = left.GetEffectiveShape(layer), right.GetEffectiveShape(layer)
+                    if a is not None and b is not None and not a.IsNull() and not b.IsNull() and a.Collide(b, 0):
+                        contacts.add((first, second))
+                        break
+    return [list(pair) for pair in sorted(contacts)]

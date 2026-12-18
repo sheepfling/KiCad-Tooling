@@ -44,6 +44,7 @@ class PcbReturnBondRequirement(StrictModel):
     footprint: NonEmptyText
     pad_groups: Annotated[tuple[tuple[Reference, ...], ...], Field(min_length=1)]
     schematic_nets: dict[Reference, NetName] = Field(default_factory=dict)
+    require_direct_pad_contact: bool = False
 
     @model_validator(mode="after")
     def exact_bridge_groups(self) -> PcbReturnBondRequirement:

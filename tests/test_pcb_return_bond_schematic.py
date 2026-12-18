@@ -109,3 +109,47 @@ def test_unmapped_bond_does_not_request_schematic() -> None:
 def test_bond_mapping_must_bridge_distinct_nets() -> None:
     with pytest.raises(ValidationError, match="distinct nets"):
         _bond({"NT1.1": "A", "NT1.2": "A"})
+
+
+@pytest.mark.parametrize(
+    ("contacts", "expected"),
+    ((None, "NOT_RUN"), ((), "FAIL"), ((("NT1.1", "NT1.2"),), "PASS")),
+)
+def test_direct_bond_pad_contact(
+    contacts: tuple[tuple[str, str], ...] | None, expected: str
+) -> None:
+    bond = _bond({"NT1.1": "A", "NT1.2": "B"}).model_copy(
+        update={"require_direct_pad_contact": True}
+    )
+    spec = PcbReturnPathsAnalysis(
+        basis="Synthetic direct pad contact",
+        domains=(
+            domain(
+                topology="bonded",
+                endpoints=(endpoint("J1.7", "A"), endpoint("J2.7", "B")),
+                bonds=(bond,),
+            ),
+        ),
+    )
+    evidence = snapshot(
+        (
+            pad("J1.7", "A", connected=("J1.7", "NT1.1")),
+            pad("NT1.1", "A", footprint=NET_TIE, connected=("J1.7", "NT1.1")),
+            pad("J2.7", "B", connected=("J2.7", "NT1.2")),
+            pad("NT1.2", "B", footprint=NET_TIE, connected=("J2.7", "NT1.2")),
+        ),
+        ties=(
+            PcbNetTieObservation(
+                reference="NT1",
+                footprint=NET_TIE,
+                dnp=False,
+                pad_groups=bond.pad_groups,
+                direct_pad_contacts=contacts,
+            ),
+        ),
+    )
+    checks = checks_for(spec, evidence)
+    assert checks["pcb-return-paths/pwm-return/bond-contact/NT1"].status == expected
+    assert checks["pcb-return-paths/pwm-return/connectivity"].status == (
+        "PASS" if expected == "PASS" else "FAIL"
+    )

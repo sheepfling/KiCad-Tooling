@@ -11800,3 +11800,10 @@ A bond can optionally declare `schematic_nets`, mapping every exact bridge
 pad reference to its native net name. Each group must bridge distinct nets.
 The electrical gate compares the map against both schematic pins and PCB pads.
 Omitting the map leaves those assignment checks unconfigured.
+
+Set `require_direct_pad_contact` on a bond to require a connected graph of
+direct pad-shape contacts within each declared group. Native shape collision
+on a shared copper layer supplies the evidence. This screen excludes copper
+graphics and other footprint primitives. A footprint whose bond relies on
+those needs a separate review. Duplicate physical pad references or missing
+native contact evidence yield NOT_RUN.

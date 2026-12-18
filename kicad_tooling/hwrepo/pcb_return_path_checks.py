@@ -11,6 +11,7 @@ from .pcb_connectivity_observations import (
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
+from .pcb_return_bond_contact import return_bond_contact_check
 from .pcb_return_logical_isolation import return_logical_isolation_check
 from .pcb_return_path_ambiguity import ambiguous_return_components
 from .pcb_return_path_bond_inventory import pcb_return_bond_inventory
@@ -138,6 +139,10 @@ def pcb_return_path_checks(
                         ),
                     )
                 )
+            if bond.require_direct_pad_contact:
+                contact = return_bond_contact_check(domain.id, bond, observed_tie, evidence_valid)
+                checks.append(contact)
+                passed = passed and contact.status == "PASS"
             valid_bonds[bond.reference.casefold()] = passed
             checks.append(
                 ElectricalCheck(

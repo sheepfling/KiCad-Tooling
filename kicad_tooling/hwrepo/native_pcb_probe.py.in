@@ -413,6 +413,7 @@ class ViaSnapshotObservation(ViaObservation):
 
 
 class NetTieObservation(TypedDict):
+    direct_pad_contacts: list[list[str]] | None
     reference: str
     footprint: str
     dnp: bool

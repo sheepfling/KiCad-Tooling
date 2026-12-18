@@ -34045,3 +34045,11 @@ requires distinct nets in each group and participates in authored consistency
 checks. Native schematic and PCB pad assignments are checked separately.
 Unmapped bonds retain their existing footprint and copper checks. Synthetic
 and pinned native controls cover incorrect assignments.
+
+## LINT-1224 — Screen direct net-tie pad contact
+
+An optional `require_direct_pad_contact` bond requirement checks native pad
+shape collisions on a shared copper layer. Each declared group must have a
+connected contact graph. Duplicate physical pad references withhold evidence.
+This narrow screen excludes copper graphics and other footprint primitives.
+Pinned native fault/control boards cover separated and overlapping pad shapes.

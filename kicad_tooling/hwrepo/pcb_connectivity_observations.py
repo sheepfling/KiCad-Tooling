@@ -326,6 +326,7 @@ class PcbNetTieObservation(StrictModel):
     footprint: NonEmptyText
     dnp: bool
     pad_groups: tuple[tuple[Reference, ...], ...]
+    direct_pad_contacts: tuple[tuple[Reference, Reference], ...] | None = None
 
     @model_validator(mode="after")
     def scoped_unique_pad_groups(self) -> PcbNetTieObservation:
@@ -337,4 +338,13 @@ class PcbNetTieObservation(StrictModel):
             raise ValueError("Native net-tie pad groups must belong to their footprint")
         if len({pad.casefold() for pad in pads}) != len(pads):
             raise ValueError("Native net-tie pads must occur in exactly one group")
+        if self.direct_pad_contacts is not None:
+            allowed = {pad.casefold() for pad in pads}
+            pairs = [frozenset(pin.casefold() for pin in pair) for pair in self.direct_pad_contacts]
+            if any(len(pair) != 2 or not pair <= allowed for pair in pairs) or len(
+                set(pairs)
+            ) != len(pairs):
+                raise ValueError(
+                    "Native net-tie direct contacts must be unique distinct declared pads"
+                )
         return self
