@@ -44,7 +44,12 @@ def test_strict_native_inventory_and_legacy_control() -> None:
     assert strict.status == "INCOMPLETE"
     assert not source_matched_connector_pin_evidence(observed, strict)
     assert _coverage(observed, False).status == "COMPLETE"
-    complete = observed.model_copy(update={"complete_symbol_inventories": ("J1",)})
+    complete = observed.model_copy(
+        update={
+            "complete_symbol_inventories": ("J1",),
+            "unconnected_nets": {"open": ("J1.2", "J1.3")},
+        }
+    )
     report = _coverage(complete, True)
     assert report.status == "COMPLETE"
     assert source_matched_connector_pin_evidence(complete, report)
@@ -56,6 +61,7 @@ def test_strict_inventory_requirement_survives_report_serialization() -> None:
         update={
             "components": {"J1": ComponentContract(value="Synthetic connector", footprint="")},
             "complete_symbol_inventories": ("J1",),
+            "unconnected_nets": {"open": ("J1.2", "J1.3")},
         }
     )
     report = _coverage(observed, True)

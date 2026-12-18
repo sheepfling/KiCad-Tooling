@@ -140,6 +140,7 @@ def test_native_cross_supply_domain_fault_and_control(tmp_path: Path, version: s
         )
 
     fault = mapped_cross_supply_domain_candidates(observed, coverage(False))
+    assert coverage(False).status == "COMPLETE"
     assert len(fault) == 1
     assert fault[0].evidence["component_pin"] == ("J1.1", "J2.9")
     assert not mapped_cross_supply_domain_candidates(observed, coverage(True))

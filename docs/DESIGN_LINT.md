@@ -11666,5 +11666,6 @@ bound. The consistency screen compares the supplied bounds.
 Set `connector_inventory_review.require_complete_native_symbols` to true
 to require explicitly complete native symbol inventories for mapped connector
 reviews. An incomplete inventory prevents source-matched pin evidence from
-being used. The default preserves existing coverage behavior. A not-applicable
+being used. Every inventoried pin must have a native assignment or explicit
+native open record. The default preserves existing coverage behavior. A not-applicable
 review remains a project disposition.

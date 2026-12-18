@@ -19,10 +19,10 @@ from .connector_coverage_models import (
     ConnectorMappedPinEvidenceByComponentPin,
 )
 from .connector_identity import connector_candidate_references
+from .connector_inventory_states import connector_inventory_state_issues
 from .connector_native_identity import connector_native_identity
 from .connector_required_roles import unclassified_mapped_roles
 from .connector_review_identity import (
-    connector_inventory_issue,
     duplicate_connector_review_entry,
     duplicate_connector_review_references,
     unique_covered_connector_entries,
@@ -160,13 +160,8 @@ def evaluate(
         assert interface_id is not None
         bound_interfaces.add(interface_id)
         issues: list[str] = []
-        issues.extend(
-            connector_inventory_issue(
-                observed,
-                reference,
-                inventory_review is not None and inventory_review.require_complete_native_symbols,
-            )
-        )
+        if inventory_review is not None and inventory_review.require_complete_native_symbols:
+            issues.extend(connector_inventory_state_issues(observed, reference))
         issues.extend(
             native_identity.issues(
                 observed, reference, set(review.pin_map.values()) | set(review.unlisted_pin_reasons)
@@ -358,8 +353,8 @@ def source_matched_connector_pin_evidence(
 
     result: dict[Reference, ConnectorMappedPinEvidence] = {}
     for entry in unique_covered_connector_entries(coverage):
-        if connector_inventory_issue(
-            observed, entry.reference, coverage.require_complete_native_symbols
+        if coverage.require_complete_native_symbols and connector_inventory_state_issues(
+            observed, entry.reference
         ):
             continue
         if not identity.matches(observed, entry.reference, entry.native_symbol):

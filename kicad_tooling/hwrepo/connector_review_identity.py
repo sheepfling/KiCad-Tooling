@@ -7,16 +7,6 @@ from .connector_coverage_models import (
     ConnectorCoverageReport,
     ConnectorInterfaceReview,
 )
-from .netlist_contract_models import NetlistContract
-from .pin_complete_inventory import incomplete_symbol_references
-
-
-def connector_inventory_issue(
-    observed: NetlistContract, reference: str, required: bool
-) -> tuple[str, ...]:
-    if required and incomplete_symbol_references(observed, (f"{reference}.1",)):
-        return ("Native connector symbol inventory is not explicitly complete",)
-    return ()
 
 
 def duplicate_connector_review_references(

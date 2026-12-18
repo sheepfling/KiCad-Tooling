@@ -33724,3 +33724,10 @@ entry. A duplicate cannot provide a mapped pin to downstream checks.
 Projects may opt into strict native symbol inventory coverage. Missing explicit
 completeness blocks mapped evidence and marks the connector incomplete. Synthetic
 fault and control tests cover legacy and strict behavior.
+
+## LINT-1171 — Require observed strict connector pin states
+
+Strict connector inventory coverage also requires each inventoried pin to
+have a native net assignment or explicit native open record. Unknown states
+remain incomplete and cannot supply mapped evidence. Synthetic and pinned
+native controls cover the distinction.
