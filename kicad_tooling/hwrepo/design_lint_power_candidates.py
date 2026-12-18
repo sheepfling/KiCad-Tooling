@@ -36,6 +36,7 @@ from .power_pin_net_roles import named_power_pin_net_role_conflicts
 from .power_pin_paths import power_inputs_without_supported_source_paths
 from .power_rails import numbered_power_rail_groups
 from .power_return_net_source import return_like_net_power_output_candidates
+from .power_source_path_evidence import PowerSourcePathEvidence
 
 
 def power_candidates(
@@ -191,7 +192,9 @@ def scan_power_candidates(
             )
         found.append(
             PowerCandidate.from_source_evidence(
-                gap,
+                PowerSourcePathEvidence(
+                    observed, gap, mapped_power_input_pins, reviewed_connector_references
+                ),
                 subject=f"{gap.net}: power-input source-path review",
                 message=message,
             )

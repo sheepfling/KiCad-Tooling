@@ -22,9 +22,9 @@ from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .net_dc_reference import ConnectorCapacitorOnlyNet
 from .netlist_contract_models import NetlistContract
 from .power_decoupling import PowerRailCapacitorGap
-from .power_pin_paths import PowerInputSourcePathGap
 from .power_rail_models import NumberedPowerRailGroup
 from .power_rails import numbered_power_rail_groups
+from .power_source_path_evidence import PowerSourcePathEvidence
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +54,7 @@ class NumberedPowerRailEvidence:
 PowerCandidateSource: TypeAlias = (
     SplitPowerInputDomains
     | PowerRailCapacitorGap
-    | PowerInputSourcePathGap
+    | PowerSourcePathEvidence
     | ConnectorCapacitorOnlyNet
     | RepeatedComponentSupplyPins
     | NumberedPowerRailEvidence
@@ -101,17 +101,19 @@ def project_power_candidate_evidence(
             "component_references": source.component_references,
         }
         return CandidateEvidenceProjection(rule_id=_IC_RAIL_CAPACITOR_GAP, evidence=evidence)
-    if isinstance(source, PowerInputSourcePathGap):
-        anchor_state = "recognized" if source.source_nets else "not_recognized"
+    if isinstance(source, PowerSourcePathEvidence):
+        source.validate_current_source()
+        gap = source.gap
+        anchor_state = "recognized" if gap.source_nets else "not_recognized"
         evidence = {
-            "net": (source.net,),
-            "power_input_pins": source.input_pins,
-            "fitted_capacitors_to_return": source.capacitor_references,
-            "recognized_source_nets": source.source_nets,
+            "net": (gap.net,),
+            "power_input_pins": gap.input_pins,
+            "fitted_capacitors_to_return": gap.capacitor_references,
+            "recognized_source_nets": gap.source_nets,
             "source_anchor_state": (anchor_state,),
         }
-        if source.review_basis == "exact_vref_supply_label":
-            evidence["review_basis"] = (source.review_basis,)
+        if gap.review_basis == "exact_vref_supply_label":
+            evidence["review_basis"] = (gap.review_basis,)
         return CandidateEvidenceProjection(rule_id=_POWER_INPUT_SOURCE_PATH_GAP, evidence=evidence)
     if isinstance(source, ConnectorCapacitorOnlyNet):
         evidence = {

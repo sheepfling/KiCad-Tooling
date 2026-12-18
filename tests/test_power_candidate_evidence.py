@@ -11,6 +11,7 @@ import pytest
 
 from kicad_tooling.hwrepo.component_pin_patterns import RepeatedComponentSupplyPins
 from kicad_tooling.hwrepo.component_power_input_domains import SplitPowerInputDomains
+from kicad_tooling.hwrepo.design_lint import candidates
 from kicad_tooling.hwrepo.design_lint_ic_decoupling_candidate_evidence import (
     IcDecouplingFindingEvidence,
 )
@@ -34,7 +35,6 @@ from kicad_tooling.hwrepo.design_lint_regulator_passive_candidate_evidence impor
 from kicad_tooling.hwrepo.net_dc_reference import ConnectorCapacitorOnlyNet
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from kicad_tooling.hwrepo.power_decoupling import PowerRailCapacitorGap
-from kicad_tooling.hwrepo.power_pin_paths import PowerInputSourcePathGap
 from kicad_tooling.hwrepo.power_rail_models import NumberedPowerRailGroup
 from kicad_tooling.hwrepo.power_rails import numbered_power_rail_groups
 from tests.design_lint_fixtures.ic_decoupling import ic_decoupling_map, ic_decoupling_netlist
@@ -84,42 +84,6 @@ def _numbered_power_rail_source() -> NumberedPowerRailEvidence:
                 "component_references": ("U1",),
             },
             id="rail-capacitor-gap",
-        ),
-        pytest.param(
-            PowerInputSourcePathGap(
-                net="VLOAD",
-                input_pins=("U1.1",),
-                capacitor_references=("C1",),
-                source_nets=("VIN",),
-                review_basis="decoupled_input",
-            ),
-            "power.input_without_supported_source_path",
-            {
-                "net": ("VLOAD",),
-                "power_input_pins": ("U1.1",),
-                "fitted_capacitors_to_return": ("C1",),
-                "recognized_source_nets": ("VIN",),
-                "source_anchor_state": ("recognized",),
-            },
-            id="recognized-source-anchor",
-        ),
-        pytest.param(
-            PowerInputSourcePathGap(
-                net="VLOAD",
-                input_pins=("U1.1",),
-                capacitor_references=("C1",),
-                source_nets=(),
-                review_basis="decoupled_input",
-            ),
-            "power.input_without_supported_source_path",
-            {
-                "net": ("VLOAD",),
-                "power_input_pins": ("U1.1",),
-                "fitted_capacitors_to_return": ("C1",),
-                "recognized_source_nets": (),
-                "source_anchor_state": ("not_recognized",),
-            },
-            id="missing-source-anchor",
         ),
         pytest.param(
             ConnectorCapacitorOnlyNet(
@@ -353,3 +317,24 @@ def test_regulator_passive_candidate_revalidates_its_authored_map_and_netlist() 
         )
     with pytest.raises(ValueError, match="current map and netlist"):
         replace(candidate.source_evidence, requirements=topology_map(include_alternative=True))
+
+
+def test_power_source_path_candidate_revalidates_native_source() -> None:
+    from kicad_tooling.hwrepo.power_source_path_evidence import PowerSourcePathEvidence
+    from tests.design_lint_fixtures.power_input_paths import source_path_netlist
+
+    observed = source_path_netlist(wrong_rail=True)
+    (candidate,) = [
+        item
+        for item in candidates(observed)
+        if item.rule_id == "power.input_without_supported_source_path"
+    ]
+    assert isinstance(candidate, PowerCandidate)
+    assert isinstance(candidate.source_evidence, PowerSourcePathEvidence)
+    with pytest.raises(ValueError, match="current native netlist"):
+        replace(candidate.source_evidence, observed=source_path_netlist())
+    with pytest.raises(ValueError, match="current native netlist"):
+        replace(
+            candidate.source_evidence,
+            covered_input_pins=frozenset(candidate.source_evidence.gap.input_pins),
+        )

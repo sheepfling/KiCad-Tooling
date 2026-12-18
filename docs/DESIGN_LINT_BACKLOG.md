@@ -35064,3 +35064,9 @@ pins alongside the existing inventory controls.
 Diodes and bridged jumpers require the assigned native contact inventory to
 match the supported symbol topology. Synthetic controls reject extra assigned
 contacts while retaining valid directional and bridged paths.
+
+## LINT-1386 — Bind source-path findings to native evidence
+
+Power source-path findings retain the native netlist and project scope and
+recompute their gap during evidence validation. Synthetic controls reject
+stale netlists and changed coverage scope.
