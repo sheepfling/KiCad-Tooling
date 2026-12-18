@@ -22,6 +22,7 @@ def connector_external_power_peer_issues(
     pins: tuple[ConnectorMappedPinEvidence, ...],
     observed: NetlistContract,
     required_components: Mapping[str, tuple[str, ...]],
+    required_pins: Mapping[str, tuple[str, ...]],
 ) -> tuple[str, ...]:
     """Require a fitted non-connector-component peer on each mapped power net."""
     assignments = connected_pin_net_index(observed)
@@ -30,6 +31,7 @@ def connector_external_power_peer_issues(
     components = casefolded_unique_index(observed.components)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     fitted_peers: dict[str, set[str]] = {}
+    fitted_pins: dict[str, set[str]] = {}
     for other, nets in assignments.items():
         reference, _, number = other.rpartition(".")
         inventory = inventories.get(reference, ())
@@ -43,16 +45,22 @@ def connector_external_power_peer_issues(
             and reference not in dnp
             and not reference.startswith("#")
         ):
-            fitted_peers.setdefault(next(iter(nets)), set()).add(reference)
+            net = next(iter(nets))
+            fitted_peers.setdefault(net, set()).add(reference)
+            fitted_pins.setdefault(net, set()).add(other)
     required = {
         number.casefold(): {ref.casefold() for ref in refs}
         for number, refs in required_components.items()
+    }
+    exact = {
+        number.casefold(): {target.casefold() for target in targets}
+        for number, targets in required_pins.items()
     }
     issues: list[str] = []
     for pin in pins:
         number = pin.component_pin.rpartition(".")[2].casefold()
         if pin.role not in {"supply", "return"}:
-            if number in required:
+            if number in required or number in exact:
                 issues.append(
                     f"{pin.component_pin} requires a mapped supply or return role for its power peer"
                 )
@@ -64,7 +72,17 @@ def connector_external_power_peer_issues(
             if len(nets) == 1 and pin.component_pin.casefold() not in ambiguous
             else set()
         )
-        if number in required and not (peers - {reference}) & required[number]:
+        connected: set[str] = (
+            fitted_pins.get(next(iter(nets)), set())
+            if len(nets) == 1 and pin.component_pin.casefold() not in ambiguous
+            else set()
+        )
+        if number in exact and not connected & exact[number]:
+            issues.append(
+                f"{pin.component_pin} mapped {pin.role} has no fitted external component peer "
+                f"pin from the reviewed set {', '.join(sorted(exact[number]))}"
+            )
+        elif number in required and not (peers - {reference}) & required[number]:
             issues.append(
                 f"{pin.component_pin} mapped {pin.role} has no fitted external component peer "
                 f"from the reviewed set {', '.join(sorted(required[number]))}"
@@ -87,7 +105,10 @@ def reviewed_power_contact_issues(
         *(connector_power_role_issues(pins) if review.require_connected_power_roles else ()),
         *(
             connector_external_power_peer_issues(
-                pins, observed, review.required_power_peer_components
+                pins,
+                observed,
+                review.required_power_peer_components,
+                review.required_power_peer_pins,
             )
             if review.require_external_power_peer
             else ()

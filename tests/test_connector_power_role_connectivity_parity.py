@@ -36,9 +36,12 @@ pytestmark = [
 
 
 @pytest.mark.parametrize("connected", (False, True))
-@pytest.mark.parametrize("external_peer,named_peer", ((False, False), (True, False), (True, True)))
+@pytest.mark.parametrize(
+    "external_peer,peer_policy",
+    ((False, "none"), (True, "none"), (True, "component"), (True, "pin")),
+)
 def test_power_role_coverage_cli_mcp_parity(
-    tmp_path: Path, connected: bool, external_peer: bool, named_peer: bool
+    tmp_path: Path, connected: bool, external_peer: bool, peer_policy: str
 ) -> None:
     root, native = synthetic_design_lint_project(
         tmp_path, parity_design_lint_policy(DesignLintPolicy())
@@ -58,7 +61,8 @@ def test_power_role_coverage_cli_mcp_parity(
         pin_map={"1": "1", "2": "2", "3": "3"},
         require_connected_power_roles=True,
         require_external_power_peer=external_peer,
-        required_power_peer_components={"3": ("U1",)} if named_peer else {},
+        required_power_peer_components={"3": ("U1",)} if peer_policy == "component" else {},
+        required_power_peer_pins={"3": ("U1.1",)} if peer_policy == "pin" else {},
     )
     write_model(
         manifest_path,
@@ -101,4 +105,4 @@ def test_power_role_coverage_cli_mcp_parity(
     assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
     assert cli.connector_coverage is not None
     entry = next(item for item in cli.connector_coverage.entries if item.reference == "J1")
-    assert (entry.status == "COVERED") == (connected and not named_peer)
+    assert (entry.status == "COVERED") == (connected and peer_policy == "none")

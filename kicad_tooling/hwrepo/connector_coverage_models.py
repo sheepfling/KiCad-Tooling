@@ -8,7 +8,7 @@ from typing import Literal, TypeAlias
 from pydantic import Field, model_validator
 
 from .connector_peer_pin_models import ConnectorPinRole
-from .connector_power_peer_policy import validate_power_peer_policy
+from .connector_power_peer_policy import validate_power_peer_pin_policy, validate_power_peer_policy
 from .model_primitives import (
     Digest,
     Identifier,
@@ -60,6 +60,9 @@ class ConnectorInterfaceReview(StrictModel):
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
+    required_power_peer_pins: Mapping[NonEmptyText, tuple[Reference, ...]] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
     peer_assignment_group: Identifier | None = None
     peer_assignment_basis: NonEmptyText | None = None
     return_comparison_group: Identifier | None = None
@@ -75,6 +78,16 @@ class ConnectorInterfaceReview(StrictModel):
             self.required_power_peer_components,
             enabled=self.require_external_power_peer,
         )
+        validate_power_peer_pin_policy(
+            self.reference,
+            self.pin_map,
+            self.required_power_peer_pins,
+            enabled=self.require_external_power_peer,
+        )
+        if {pin.casefold() for pin in self.required_power_peer_pins} & {
+            pin.casefold() for pin in self.required_power_peer_components
+        }:
+            raise ValueError("Choose component or exact-pin peers for each contact")
         if self.disposition == "interface":
             if self.interface_id is None or not self.pin_map:
                 raise ValueError("Interface review needs an interface ID and a pin map")
@@ -94,6 +107,7 @@ class ConnectorInterfaceReview(StrictModel):
             or self.require_connected_power_roles
             or self.require_external_power_peer
             or self.required_power_peer_components
+            or self.required_power_peer_pins
             or self.peer_assignment_group is not None
             or self.peer_assignment_basis is not None
             or self.return_comparison_group is not None

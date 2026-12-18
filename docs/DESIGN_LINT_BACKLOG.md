@@ -34310,3 +34310,10 @@ or return contact. Another connector on the same net cannot satisfy a named
 board-side requirement. Synthetic controls cover missing, wrong-net and DNP
 peers, invalid policies, and CLI/MCP agreement. The project still reviews the
 peer's electrical function.
+
+## LINT-1264 — Require exact board-side power pins
+
+Projects may constrain a mapped power contact to approved external
+component.pin alternatives. A different pin on the same component cannot
+satisfy the requirement. Synthetic controls cover open, ambiguous, wrong-pin
+and DNP evidence, with CLI/MCP parity. This remains schematic evidence.

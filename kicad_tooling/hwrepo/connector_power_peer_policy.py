@@ -26,3 +26,34 @@ def validate_power_peer_policy(
             raise ValueError("Power peer references must be nonempty, unique and external")
         if any("." in item or item.startswith("#") for item in references):
             raise ValueError("Power peers must name physical component references")
+
+
+def validate_power_peer_pin_policy(
+    reference: str,
+    pin_map: Mapping[str, str],
+    peers: Mapping[str, tuple[str, ...]],
+    *,
+    enabled: bool,
+) -> None:
+    """Validate exact external reference.pin alternatives for mapped contacts."""
+    if not peers:
+        return
+    if not enabled:
+        raise ValueError("Named power peers require external power peer checking")
+    if len({pin.casefold() for pin in peers}) != len(peers):
+        raise ValueError("Power peer pin numbers must be unique")
+    mapped = {pin.casefold() for pin in pin_map.values()}
+    for pin, targets in peers.items():
+        if pin.casefold() not in mapped or not targets:
+            raise ValueError("Power peer pins must name mapped contacts and nonempty alternatives")
+        if len({target.casefold() for target in targets}) != len(targets):
+            raise ValueError("Power peer pins must be unique")
+        for target in targets:
+            component, separator, number = target.partition(".")
+            if (
+                not separator
+                or not number
+                or "." in number
+                or component.casefold() == reference.casefold()
+            ):
+                raise ValueError("Power peer pins must name external component.pin contacts")
