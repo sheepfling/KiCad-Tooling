@@ -33764,3 +33764,10 @@ for clearing energy, clearing time, or selectivity. These dependent scopes now
 fail until both reviewed source extrema are supplied. Synthetic controls cover
 upper-only and complete source bounds. Projects without a DC source model retain
 their independently authored fault-range workflow.
+
+## LINT-1177 — Check upstream DC fuse time-constant scope
+
+Series selectivity now requires the upstream DC interrupting rating to cover
+the reviewed circuit L/R bound whenever a DC time-constant scope is supplied.
+Synthetic controls cover absent, insufficient, and equal upstream ratings.
+Legacy configurations without a time-constant scope retain their behavior.

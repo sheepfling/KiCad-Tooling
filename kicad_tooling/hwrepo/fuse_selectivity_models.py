@@ -41,6 +41,12 @@ class FuseSelectivity(StrictModel):
     upstream_rated_circuit_kind: Literal["AC", "DC"]
     upstream_rated_voltage_v: ElectricalPositive
     upstream_interrupting_current_a: ElectricalPositive
+    upstream_rated_maximum_time_constant_s: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    upstream_time_constant_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     minimum_fault_current_a: ElectricalPositive
     maximum_fault_current_a: ElectricalPositive
     curve_minimum_current_a: ElectricalPositive
@@ -61,6 +67,14 @@ class FuseSelectivity(StrictModel):
 
     @model_validator(mode="after")
     def valid_upstream_and_ranges(self) -> "FuseSelectivity":
+        if (self.upstream_rated_maximum_time_constant_s is None) != (
+            self.upstream_time_constant_basis is None
+        ):
+            raise ValueError("Upstream DC time-constant rating requires a reviewed basis")
+        if self.upstream_rated_maximum_time_constant_s is not None and (
+            self.upstream_rated_circuit_kind != "DC"
+        ):
+            raise ValueError("Upstream time-constant rating requires a DC fuse")
         if bool(self.downstream_intervals) != bool(self.upstream_intervals):
             raise ValueError("Selectivity intervals require both downstream and upstream curves")
         if len({p.casefold() for p in self.upstream_pins}) != 2 or any(

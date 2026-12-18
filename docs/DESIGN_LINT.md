@@ -11241,6 +11241,11 @@ total-clearing I²t must be strictly below upstream minimum pre-arcing I²t.
 This energy screen requires independently reviewed curves and does not
 establish selectivity outside their common range.
 
+When the circuit has a reviewed `dc_time_constant`, selectivity also requires
+`upstream_rated_maximum_time_constant_s` and `upstream_time_constant_basis`.
+The upstream DC interrupting scope must cover the circuit L/R bound. A missing
+or insufficient upstream bound makes the selectivity comparison unavailable.
+
 To compare piecewise bounds, provide both `selectivity.downstream_intervals`
 and `selectivity.upstream_intervals`. Each interval has `minimum_current_a`,
 `maximum_current_a` and `basis`. Downstream intervals also have

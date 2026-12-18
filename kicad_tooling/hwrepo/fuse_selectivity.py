@@ -6,6 +6,7 @@ from .electrical_report_models import ElectricalCheck
 from .fuse_dc_fault_current import dc_fault_range_covers_source
 from .fuse_rating_scope import fuse_interrupting_scope_matches
 from .fuse_selectivity_curves import selectivity_curve_checks
+from .fuse_upstream_rating_scope import upstream_time_constant_matches
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathEndpointRequirement
 from .power_paths import power_path_endpoint_issues
@@ -61,6 +62,7 @@ def fuse_selectivity_checks(
             rating, selectivity.minimum_fault_current_a, selectivity.maximum_fault_current_a
         )
         and rating.circuit_kind == selectivity.upstream_rated_circuit_kind
+        and upstream_time_constant_matches(rating, selectivity)
         and rating.maximum_circuit_voltage_v <= selectivity.upstream_rated_voltage_v
         and selectivity.maximum_fault_current_a <= selectivity.upstream_interrupting_current_a
         and selectivity.curve_minimum_current_a <= selectivity.minimum_fault_current_a
@@ -85,7 +87,8 @@ def fuse_selectivity_checks(
                 f"Fault range {selectivity.minimum_fault_current_a:g}–"
                 f"{selectivity.maximum_fault_current_a:g} A; curve range "
                 f"{selectivity.curve_minimum_current_a:g}–{selectivity.curve_maximum_current_a:g} A. "
-                f"Fault basis: {selectivity.fault_basis}. Interrupting scope also applies."
+                f"Fault basis: {selectivity.fault_basis}. Interrupting and reviewed upstream "
+                f"DC time-constant scope also apply. Basis: {selectivity.upstream_time_constant_basis}."
             )
             if not issues
             else "Series fuse path does not match.",
