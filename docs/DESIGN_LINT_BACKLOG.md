@@ -32973,3 +32973,9 @@ identity matching. Board assignment and pad geometry require separate checks.
 Optional `expected_component_part_ids` compares exact native `PART_ID` fields
 and rejects conflicting expectations. Synthetic and pinned native controls
 cover matching and changed IDs. Supplier identity remains separately reviewed.
+
+### LINT-1057 — Bound external fitted-pin fanout
+
+The optional `maximum_external_pins` counts distinct fitted external pins,
+including multiple pins on one component. Synthetic and native controls
+exercise the inclusive ceiling and conflicting minimums.

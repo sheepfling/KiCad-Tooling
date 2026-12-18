@@ -6,7 +6,11 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .pin_connectivity_models import PinConnectivityAnalysis
 from .pin_forbidden_peers import forbidden_peer_issues
-from .pin_peer_fanout import excessive_external_references, uncertain_external_references
+from .pin_peer_fanout import (
+    excessive_external_pins,
+    excessive_external_references,
+    uncertain_external_references,
+)
 from .pin_relationship_functions import (
     component_footprint_issues,
     component_part_id_issues,
@@ -48,6 +52,7 @@ def pin_relationship_checks(
             rule.minimum_peer_components is not None
             or rule.required_peer_pins
             or rule.maximum_external_references is not None
+            or rule.maximum_external_pins is not None
             for rule in spec.rules
         )
         else {}
@@ -116,9 +121,13 @@ def pin_relationship_checks(
         excessive_fanout = excessive_external_references(
             peer_index, single, rule.pins, rule.maximum_external_references
         )
+        excessive_pin_fanout = excessive_external_pins(
+            peer_index, single, rule.pins, rule.maximum_external_pins
+        )
         uncertain_fanout = (
             uncertain_external_references(observed, single, rule.pins)
             if rule.maximum_external_references is not None
+            or rule.maximum_external_pins is not None
             else ()
         )
         permitted = not any(
@@ -168,6 +177,7 @@ def pin_relationship_checks(
             and not symbol_issues
             and not footprint_issues
             and not part_id_issues
+            and not excessive_pin_fanout
         )
         if rule.forbidden_nets:
             requirement += f" outside {sorted(rule.forbidden_nets)}"
@@ -181,6 +191,8 @@ def pin_relationship_checks(
             requirement += (
                 f" with at most {rule.maximum_external_references} external fitted references"
             )
+        if rule.maximum_external_pins is not None:
+            requirement += f" with at most {rule.maximum_external_pins} external fitted pins"
         if rule.required_peer_pins:
             requirement += f" reaching required pins {sorted(rule.required_peer_pins)}"
         if rule.forbidden_peer_pins:
@@ -202,6 +214,8 @@ def pin_relationship_checks(
             inventory_detail += f"; forbidden peer issues={forbidden_peers}"
         if excessive_fanout:
             inventory_detail += f"; excessive external fanout={excessive_fanout}"
+        if excessive_pin_fanout:
+            inventory_detail += f"; excessive external pin fanout={excessive_pin_fanout}"
         if uncertain_fanout:
             inventory_detail += f"; uncertain external identities={uncertain_fanout}"
         if function_issues:

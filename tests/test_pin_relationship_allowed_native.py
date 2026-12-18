@@ -166,6 +166,19 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         assert fanout_check.status == ("FAIL" if case.endswith("control") else "PASS"), (
             fanout_check.detail
         )
+        pin_fanout = fanout.model_copy(
+            update={
+                "rules": (
+                    fanout.rules[0].model_copy(
+                        update={"maximum_external_references": None, "maximum_external_pins": 1}
+                    ),
+                )
+            }
+        )
+        (pin_fanout_check,) = pin_relationship_checks(pin_fanout, exports[0])
+        assert pin_fanout_check.status == ("FAIL" if case.endswith("control") else "PASS"), (
+            pin_fanout_check.detail
+        )
         functions = PinConnectivityAnalysis(
             basis="Synthetic pin identity",
             rules=(

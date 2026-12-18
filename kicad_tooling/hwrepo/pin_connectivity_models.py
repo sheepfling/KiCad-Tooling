@@ -54,6 +54,9 @@ class PinRelationshipRule(StrictModel):
     maximum_external_references: NonNegativeCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    maximum_external_pins: NonNegativeCount | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def valid_relationship(self) -> PinRelationshipRule:
@@ -83,13 +86,20 @@ class PinRelationshipRule(StrictModel):
             raise ValueError("Connected pin relationships need at least two pins")
         if self.topology != "common_net" and self.net is not None:
             raise ValueError("Only common-net relationships can name one net")
-        if self.maximum_external_references is not None:
+        if self.maximum_external_references is not None or self.maximum_external_pins is not None:
             if self.topology not in {"assigned", "common_net"}:
-                raise ValueError("External reference ceilings require assigned or common-net rules")
+                raise ValueError("External fanout ceilings require assigned or common-net rules")
             if self.minimum_peer_components is not None and (
-                self.minimum_peer_components > self.maximum_external_references
+                (
+                    self.maximum_external_references is not None
+                    and self.minimum_peer_components > self.maximum_external_references
+                )
+                or (
+                    self.maximum_external_pins is not None
+                    and self.minimum_peer_components > self.maximum_external_pins
+                )
             ):
-                raise ValueError("External reference ceiling is below the fitted peer minimum")
+                raise ValueError("External fanout ceiling is below the fitted peer minimum")
         if self.forbidden_peer_pins:
             if self.topology not in {"assigned", "common_net"}:
                 raise ValueError(

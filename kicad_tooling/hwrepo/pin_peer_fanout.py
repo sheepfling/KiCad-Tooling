@@ -28,6 +28,23 @@ def excessive_external_references(
     )
 
 
+def excessive_external_pins(
+    index: Mapping[str, set[tuple[str, str]]],
+    assignments: Mapping[str, str],
+    rule_pins: tuple[str, ...],
+    maximum: int | None,
+) -> tuple[str, ...]:
+    """Report distinct fitted external pins above the reviewed inclusive ceiling."""
+    if maximum is None:
+        return ()
+    own = {pin.rpartition(".")[0].casefold() for pin in rule_pins}
+    return tuple(
+        f"{pin} on {net} reaches external pins {sorted(pins)}; maximum {maximum}"
+        for pin, net in sorted(assignments.items())
+        if len(pins := {peer for ref, peer in index.get(net, ()) if ref not in own}) > maximum
+    )
+
+
 def uncertain_external_references(
     observed: NetlistContract, assignments: Mapping[str, str], rule_pins: tuple[str, ...]
 ) -> tuple[str, ...]:
