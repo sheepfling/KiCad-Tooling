@@ -1,5 +1,6 @@
 """Check explicit PCB return mappings against exact-version native exports."""
 
+import hashlib
 import os
 import shutil
 from pathlib import Path
@@ -15,6 +16,7 @@ from kicad_tooling.hwrepo.pcb_return_path_models import (
 from kicad_tooling.hwrepo.pcb_return_schematic_checks import pcb_return_schematic_checks
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
+from tests.test_connector_return_domains_native_fixture_lane import EXPECTED_SOURCE_HASHES
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -37,9 +39,18 @@ def test_native_return_mapping(tmp_path: Path, version: str, case: str) -> None:
         / "fixtures/design_lint/connector-return-domains-native"
         / f"cross-interface-{case}.kicad_sch"
     )
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == EXPECTED_SOURCE_HASHES[case]
     local = tmp_path / source.name
     shutil.copyfile(source, local)
     image = PINNED_NATIVE_KICAD_IMAGES[version]
+    version_command = execute_kicad_cli(
+        image,
+        ("kicad-cli", "version"),
+        tmp_path,
+        home_directory=f"return-mapping-version-{version}",
+    )
+    assert version_command.returncode == 0
+    assert version_command.stdout.strip() == version
     command = execute_kicad_cli(
         image,
         (

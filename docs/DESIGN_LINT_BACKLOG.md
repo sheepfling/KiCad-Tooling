@@ -34012,3 +34012,9 @@ A synthetic duplicate-map fault complements the distinct-pin controls.
 An incomplete library inventory leaves an otherwise unproven mapped pin
 NOT_RUN. Explicit open, wrong-net, ambiguous, missing-component and DNP
 evidence still fail. Synthetic controls cover the distinction.
+
+## LINT-1219 — Pin native return mapping acceptance inputs
+
+The mapped-return native test verifies source digests and the exact KiCad
+version before exporting. Its scoped tag declares the connector native fixture
+switch so the native tests execute in the hosted gate.
