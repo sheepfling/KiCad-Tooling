@@ -199,3 +199,34 @@ def test_native_exact_supply_contacts(tmp_path: Path, version: str) -> None:
             )
             for entry in rails.entries
         )
+        shared_requirements = count_requirements.model_copy(
+            update={
+                "requirements": tuple(
+                    item.model_copy(
+                        update={
+                            "require_common_supply_net": True,
+                            "require_shared_supply_net": True,
+                            "shared_supply_group": "synthetic-rail",
+                            "expected_supply_connectors": ("J1", "J2"),
+                        }
+                    )
+                    for item in count_requirements.requirements
+                )
+            }
+        )
+        shared = scan_connector_return_distribution_map(
+            shared_requirements,
+            coverage,
+            hashlib.sha256(output.read_bytes()).hexdigest(),
+            contracts[0],
+        )
+        is_split = case == "split-supply-fault"
+        assert all(
+            entry.status == ("OUT_OF_RANGE" if is_split else "BELOW_SCOPE")
+            for entry in shared.entries
+        )
+        assert all(entry.supply_peer_connectors == ("J1", "J2") for entry in shared.entries)
+        assert all(
+            entry.shared_supply_nets == (() if is_split else ("COMMON_SUPPLY",))
+            for entry in shared.entries
+        )
