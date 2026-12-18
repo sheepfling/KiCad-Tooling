@@ -3,7 +3,7 @@
 from fractions import Fraction
 
 from .power_sequence_clamp import power_good_clamp_issues
-from .power_sequence_high_voltage import power_good_minimum_high_v
+from .power_sequence_high_voltage import power_good_maximum_high_v, power_good_minimum_high_v
 from .power_sequence_models import PowerSequenceMap
 from .power_sequence_resistance import power_good_resistance_bounds
 from .power_sequence_rise_time import power_good_rise_issues
@@ -43,9 +43,10 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
                     f"minimum static input high {minimum_high} V is below required input high "
                     f"{receiver.high_required_v:g} V"
                 )
-            if Fraction(str(supply.maximum_v)) > Fraction(str(receiver.absolute_maximum_v)):
+            maximum_high = power_good_maximum_high_v(pullup)
+            if maximum_high > Fraction(str(receiver.absolute_maximum_v)):
                 problems.append(
-                    f"maximum pull-up supply {supply.maximum_v:g} V exceeds absolute input maximum "
+                    f"maximum static input high {maximum_high} V exceeds absolute input maximum "
                     f"{receiver.absolute_maximum_v:g} V"
                 )
         low = dependency.receiver_low_limits
@@ -79,6 +80,9 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
             if pullup.high_leakage is not None:
                 leakage = pullup.high_leakage
                 sources.append(f"high leakage source={leakage.source} ({leakage.conditions})")
+            if pullup.high_source_load is not None:
+                load = pullup.high_source_load
+                sources.append(f"high source load={load.source} ({load.conditions})")
             if receiver is not None:
                 sources.append(f"receiver source={receiver.source} ({receiver.conditions})")
             if sink is not None:

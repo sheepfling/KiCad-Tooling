@@ -10209,6 +10209,11 @@ minimum supply less the declared drop and maximum resistor drop from this
 load. The RC estimate assumes a constant worst-case sink and lumped
 capacitance. Review other load behavior and operating conditions separately.
 
+For current injected into the released net, add `high_source_load` with
+`maximum_source_ua`, `source`, and `conditions`. The maximum static high uses
+maximum supply plus maximum resistance times this current. Supply bounds are
+required. The model does not account for active clamps or transients.
+
 For continuous pull-up dissipation, add `resistor_power_limit` with
 `allowable_w`, `maximum_utilization_fraction`, `source`, and `conditions`.
 This requires supply and sink bounds. The check uses the largest absolute

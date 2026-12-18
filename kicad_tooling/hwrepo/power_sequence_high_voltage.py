@@ -19,3 +19,18 @@ def power_good_minimum_high_v(pullup: PowerGoodPullupRequirement) -> Fraction:
             / 1_000_000
         )
     return voltage
+
+
+def power_good_maximum_high_v(pullup: PowerGoodPullupRequirement) -> Fraction:
+    """Bound released voltage with maximum simultaneous external injection."""
+    supply = pullup.supply_voltage
+    if supply is None:
+        raise ValueError("Power-good high voltage requires supply bounds")
+    voltage = Fraction(str(supply.maximum_v))
+    if pullup.high_source_load is not None:
+        voltage += (
+            power_good_resistance_bounds(pullup)[1]
+            * Fraction(str(pullup.high_source_load.maximum_source_ua))
+            / 1_000_000
+        )
+    return voltage
