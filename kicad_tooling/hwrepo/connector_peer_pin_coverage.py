@@ -370,6 +370,7 @@ def connector_peer_pin_heuristic_coverage(
         ),
         named_return_divergence=named_return_divergence,
         named_return_all_open_finding_count=finding_counts.footprint_named_return_all_open_finding_count,
+        unanchored_named_return_all_open_finding_count=finding_counts.footprint_named_return_unanchored_all_open_finding_count,
         named_return_divergence_finding_count=(
             finding_counts.footprint_named_return_divergence_finding_count
         ),

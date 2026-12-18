@@ -80,6 +80,7 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
     unanchored_named_passive_divergence_pin_group_count: NonNegativeCount = 0
     named_passive_divergence_finding_count: NonNegativeCount = 0
     unanchored_named_passive_divergence_finding_count: NonNegativeCount = 0
+    unanchored_named_return_all_open_finding_count: NonNegativeCount = 0
     named_return_all_open_finding_count: NonNegativeCount = 0
     named_return_different_assignment_pin_group_count: NonNegativeCount = 0
     named_return_divergence_finding_count: NonNegativeCount = 0

@@ -28,6 +28,7 @@ RETURN_PATH_LINT_TEST_MODULES = frozenset(
         "tests/test_verify_connector_return_population.py",
         "tests/test_verify_connector_named_return_divergence.py",
         "tests/test_connector_footprint_named_return_all_open.py",
+        "tests/test_connector_footprint_named_return_all_open_unanchored.py",
         "tests/test_verify_connector_named_return_open.py",
         "tests/test_verify_connector_named_return_unanchored_open.py",
         "tests/test_connector_vmot_positive_rail_native_fixture_lane.py",

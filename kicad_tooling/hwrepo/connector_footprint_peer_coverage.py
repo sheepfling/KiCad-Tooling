@@ -51,6 +51,7 @@ def build_connector_footprint_peer_pin_coverage(
     named_return_divergence: _NamedCoverageEvaluation,
     named_return_divergence_finding_count: int,
     named_return_all_open_finding_count: int = 0,
+    unanchored_named_return_all_open_finding_count: int = 0,
     unanchored_general_named_power_input_divergence_pin_group_count: int = 0,
     unanchored_general_named_power_input_divergence_finding_count: int = 0,
 ) -> ConnectorFootprintPeerPinCoverage:
@@ -206,6 +207,7 @@ def build_connector_footprint_peer_pin_coverage(
             unanchored_named_passive_divergence_finding_count
         ),
         named_return_all_open_finding_count=named_return_all_open_finding_count,
+        unanchored_named_return_all_open_finding_count=unanchored_named_return_all_open_finding_count,
         named_return_different_assignment_pin_group_count=(named_return_divergence.candidate_count),
         named_return_divergence_finding_count=(named_return_divergence_finding_count),
     )

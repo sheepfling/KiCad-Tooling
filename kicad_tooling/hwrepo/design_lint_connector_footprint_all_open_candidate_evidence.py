@@ -19,7 +19,7 @@ from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 
 ConnectorFootprintAllOpenKind: TypeAlias = Literal[
-    "power_input", "power_output", "signal", "signal_unanchored", "return"
+    "power_input", "power_output", "signal", "signal_unanchored", "return", "return_unanchored"
 ]
 
 _RULE_IDS: dict[ConnectorFootprintAllOpenKind, DesignLintRuleId] = {
@@ -28,6 +28,7 @@ _RULE_IDS: dict[ConnectorFootprintAllOpenKind, DesignLintRuleId] = {
     "signal": "connector.footprint_named_signal_all_open",
     "signal_unanchored": "connector.footprint_named_signal_all_open_unanchored",
     "return": "connector.footprint_named_return_all_open",
+    "return_unanchored": "connector.footprint_named_return_all_open_unanchored",
 }
 
 
@@ -44,7 +45,7 @@ class ConnectorFootprintAllOpenEvidence:
             raise ValueError("Named all-open evidence must belong to its current peer scan")
         if len(self.item.assignments) < 2 or any(self.item.assignments.values()):
             raise ValueError("Named all-open evidence requires an open peer group")
-        if self.kind == "signal_unanchored":
+        if self.kind in {"signal_unanchored", "return_unanchored"}:
             if self.item.common_anchor_pin_numbers:
                 raise ValueError("Unanchored named signal evidence cannot contain a common anchor")
         elif not self.item.common_anchor_pin_numbers:
@@ -53,10 +54,10 @@ class ConnectorFootprintAllOpenEvidence:
             raise ValueError("Named all-open evidence requires a specific native function")
         if is_named_supply_function(self.item.pin_function) or is_return_function(
             self.item.pin_function
-        ) != (self.kind == "return"):
+        ) != (self.kind in {"return", "return_unanchored"}):
             raise ValueError("Named all-open evidence must match its pin role")
         electrical_type = self.item.pin_electrical_type.strip().casefold()
-        if self.kind == "return" and electrical_type != "passive":
+        if self.kind in {"return", "return_unanchored"} and electrical_type != "passive":
             raise ValueError("Return evidence requires a passive pin")
         if self.kind == "power_input" and electrical_type != "power_in":
             raise ValueError("Power-input evidence requires a native power_in pin")

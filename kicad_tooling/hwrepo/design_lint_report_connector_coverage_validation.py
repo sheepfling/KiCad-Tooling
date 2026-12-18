@@ -154,6 +154,15 @@ def validate_connector_peer_pin_coverage(
             != item.footprint_alias_coverage.named_return_all_open_finding_count
         ):
             raise ValueError("Named return all-open coverage count must match findings")
+        unanchored_return_all_open_findings = sum(
+            finding.rule_id == "connector.footprint_named_return_all_open_unanchored"
+            for finding in findings
+        )
+        if (
+            unanchored_return_all_open_findings
+            != item.footprint_alias_coverage.unanchored_named_return_all_open_finding_count
+        ):
+            raise ValueError("Unanchored named return all-open coverage count must match findings")
         named_signal_all_open_findings = sum(
             finding.rule_id == "connector.footprint_named_signal_all_open" for finding in findings
         )

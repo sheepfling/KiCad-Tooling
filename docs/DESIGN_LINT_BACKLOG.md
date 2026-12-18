@@ -446,7 +446,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 388 rules are implemented with synthetic regression coverage.
+The following 389 rules are implemented with synthetic regression coverage.
 
 - `pcb.zone_hatch_thickness_below_minimum`
 - `pcb.zone_hatch_gap_below_minimum`
@@ -474,7 +474,7 @@ The following 388 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 388 active rules.
+The catalog currently contains 389 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -537,6 +537,7 @@ skipped under prerelease policy.
 - `connector.footprint_named_return_open_outlier`
 - `connector.footprint_named_return_open_outlier_unanchored`
 - `connector.footprint_named_return_all_open`
+- `connector.footprint_named_return_all_open_unanchored`
 - `connector.return_domains_across_interfaces`
 - `connector.footprint_distinct_voltage_power_input_unanchored`
 - `connector.footprint_named_power_input_all_open`
@@ -4774,7 +4775,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 388 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 389 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -33326,3 +33327,8 @@ An explicit passive return left open on every comparable connector peer
 is reviewed when a separate contact supplies a common-net anchor.
 Confirm the approved pinout before deciding whether a bond is required.
 The synthetic check does not establish physical continuity.
+
+## LINT-1110 — Review unanchored all-open passive returns
+
+Review the same all-open return pattern without a common anchor. The weaker
+peer similarity requires an independent pinout and isolation review.
