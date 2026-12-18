@@ -44,6 +44,7 @@ def _distribution_map(
     allowed_return_nets: tuple[str, ...] = (),
     require_common_return_net: bool = False,
     require_shared_return_net: bool = False,
+    count_connected_returns_for_ratio: bool = False,
 ) -> ConnectorReturnDistributionMap:
     return ConnectorReturnDistributionMap(
         requirements=(
@@ -56,6 +57,7 @@ def _distribution_map(
                 allowed_return_nets=allowed_return_nets,
                 require_common_return_net=require_common_return_net,
                 require_shared_return_net=require_shared_return_net,
+                count_connected_returns_for_ratio=count_connected_returns_for_ratio,
                 basis="Synthetic authored USB contact allocation threshold",
             ),
         )
@@ -135,6 +137,7 @@ def create_project(
     allowed_return_nets: tuple[str, ...] = (),
     require_common_return_net: bool = False,
     require_shared_return_net: bool = False,
+    count_connected_returns_for_ratio: bool = False,
     open_return: bool = False,
     dnp_connector: bool = False,
 ) -> Path:
@@ -180,6 +183,7 @@ def create_project(
                     allowed_return_nets,
                     require_common_return_net,
                     require_shared_return_net,
+                    count_connected_returns_for_ratio,
                 )
             ),
         }
@@ -255,4 +259,15 @@ def check_all_project(root: Path, output_name: str):
     return summary, report
 
 
-__all__ = ["check_all_project", "create_project", "verify_project"]
+def gate_report(gate: str, root: Path, name: str):
+    """Run either project gate and return its design lint report."""
+    if gate == "verify":
+        report = verify_project(root)
+        assert report.design_lint is not None
+        return report.design_lint
+    summary, report = check_all_project(root, name)
+    assert summary.status in {"PASS", "FAIL"}
+    return report
+
+
+__all__ = ["check_all_project", "create_project", "gate_report", "verify_project"]

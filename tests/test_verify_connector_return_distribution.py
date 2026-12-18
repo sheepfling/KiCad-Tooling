@@ -5,9 +5,8 @@ from __future__ import annotations
 import pytest
 
 from tests.verify_connector_return_distribution_support import (
-    check_all_project,
     create_project,
-    verify_project,
+    gate_report,
 )
 
 pytestmark = [
@@ -16,16 +15,6 @@ pytestmark = [
     pytest.mark.connector_lint,
     pytest.mark.return_path_lint,
 ]
-
-
-def _gate_report(gate: str, root, name: str):
-    if gate == "verify":
-        report = verify_project(root)
-        assert report.design_lint is not None
-        return report.design_lint
-    summary, report = check_all_project(root, name)
-    assert summary.status in {"PASS", "FAIL"}
-    return report
 
 
 @pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
@@ -42,7 +31,7 @@ def test_authored_ratio_fault_is_review_in_both_project_gates(
         split_return=split_return,
     )
 
-    report = _gate_report(gate, root, f"check-all-{split_return}")
+    report = gate_report(gate, root, f"check-all-{split_return}")
 
     findings = tuple(
         item for item in report.findings if item.rule_id == "connector.return_distribution"
@@ -62,7 +51,7 @@ def test_authored_ratio_fault_is_review_in_both_project_gates(
 def test_project_can_block_out_of_range_ratio(tmp_path, gate: str) -> None:
     root = create_project(tmp_path / "repository", maximum_ratio=1.0, mode="block")
 
-    report = _gate_report(gate, root, "check-all-block")
+    report = gate_report(gate, root, "check-all-block")
 
     findings = tuple(
         item for item in report.findings if item.rule_id == "connector.return_distribution"
@@ -88,7 +77,7 @@ def test_boundary_and_unconfigured_controls_are_quiet(
         split_return=False,
     )
 
-    report = _gate_report(gate, root, f"check-all-{configured}")
+    report = gate_report(gate, root, f"check-all-{configured}")
 
     assert not any(item.rule_id == "connector.return_distribution" for item in report.findings)
     expected_coverage = "COMPLETE" if configured else "NOT_REQUESTED"
@@ -106,7 +95,7 @@ def test_connected_return_minimum_reaches_project_gates(tmp_path, gate, open_ret
         minimum_connected_return_pins=1,
         open_return=open_return,
     )
-    report = _gate_report(gate, root, f"connected-{gate}-{open_return}")
+    report = gate_report(gate, root, f"connected-{gate}-{open_return}")
     findings = tuple(f for f in report.findings if f.rule_id == "connector.return_distribution")
     assert len(findings) == int(open_return)
     if open_return:
@@ -125,7 +114,7 @@ def test_allowed_return_net_reaches_project_gates(tmp_path, gate, allowed):
         minimum_connected_return_pins=1,
         allowed_return_nets=(allowed,),
     )
-    report = _gate_report(gate, root, f"allowed-{gate}-{allowed}")
+    report = gate_report(gate, root, f"allowed-{gate}-{allowed}")
     findings = tuple(f for f in report.findings if f.rule_id == "connector.return_distribution")
     assert len(findings) == (0 if allowed == "BOARD_GND" else 3)
     if findings:
@@ -144,7 +133,7 @@ def test_common_return_requirement_reaches_project_gates(tmp_path, gate, split):
         minimum_connected_return_pins=1,
         require_common_return_net=True,
     )
-    report = _gate_report(gate, root, f"common-{gate}-{split}")
+    report = gate_report(gate, root, f"common-{gate}-{split}")
     # Each fixture connector has one return, so each meets the common-net minimum.
     assert not any(f.rule_id == "connector.return_distribution" for f in report.findings)
     assert all(e.require_common_return_net for e in report.connector_return_distribution.entries)
@@ -165,7 +154,7 @@ def test_shared_return_across_connectors_reaches_project_gates(tmp_path, gate, s
         require_common_return_net=True,
         require_shared_return_net=True,
     )
-    report = _gate_report(gate, root, f"shared-{gate}-{split}")
+    report = gate_report(gate, root, f"shared-{gate}-{split}")
     findings = tuple(f for f in report.findings if f.rule_id == "connector.return_distribution")
     assert len(findings) == (3 if split else 0)
     for finding in findings:
