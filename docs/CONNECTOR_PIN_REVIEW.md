@@ -299,7 +299,10 @@ count once. Explicitly open, ambiguous and DNP connections do not count.
 This checks schematic membership and population evidence, without establishing
 source suitability or routed copper continuity. Optionally restrict counted components with
 `peer_references`. The list must contain distinct references outside the
-rule and enough entries to meet the minimum.
+rule and enough entries to meet the minimum. To constrain the connection to specific
+pins, use `peer_pins` with exact reference.pin identifiers instead. The
+minimum counts distinct components, so multiple approved pins on one
+component contribute one peer.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a

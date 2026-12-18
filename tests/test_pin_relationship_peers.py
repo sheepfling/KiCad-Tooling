@@ -155,3 +155,50 @@ def test_peer_inventory_policy_validation(updates: dict[str, object]) -> None:
                 **updates,
             }
         )
+
+
+@pytest.mark.parametrize(("peer", "passed"), (("U1.1", True), ("U1.2", False)))
+def test_exact_peer_pin_scope(peer: str, passed: bool) -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
+        },
+        component_pin_numbers={"J1": ("1",), "U1": ("1", "2")},
+        nets={"RAIL": ("J1.1", "U1.1"), "OTHER": ("U1.2",)},
+    )
+    rule = PinRelationshipRule(
+        id="source",
+        basis="Synthetic exact peer",
+        topology="assigned",
+        pins=("J1.1",),
+        minimum_peer_components=1,
+        peer_pins=(peer,),
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert (check.status == "PASS") == passed
+
+
+@pytest.mark.parametrize(
+    "updates",
+    (
+        {"peer_pins": ("U1.1",)},
+        {"minimum_peer_components": 2, "peer_pins": ("U1.1", "U1.2")},
+        {"minimum_peer_components": 1, "peer_pins": ("J1.2",)},
+        {"minimum_peer_components": 1, "peer_pins": ("U1.1", "u1.1")},
+        {"minimum_peer_components": 1, "peer_pins": ("U1.1",), "peer_references": ("U1",)},
+        {"minimum_peer_components": 1, "peer_pins": ("U1",)},
+    ),
+)
+def test_exact_peer_pin_policy_validation(updates: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        PinRelationshipRule.model_validate(
+            {
+                "id": "source",
+                "basis": "Synthetic",
+                "topology": "assigned",
+                "pins": ("J1.1",),
+                **updates,
+            }
+        )

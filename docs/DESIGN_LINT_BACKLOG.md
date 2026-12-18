@@ -32896,3 +32896,10 @@ schematic membership only, not source suitability or PCB continuity.
 Optional `peer_references` limits the fitted external component count to
 reviewed references. Synthetic controls cover permitted and excluded peers,
 duplicate references, self references and impossible minima.
+
+### LINT-1045 — Restrict external peers to exact pins
+
+Optional `peer_pins` limits counted peers to reviewed reference.pin
+identifiers. The minimum still counts distinct components. Synthetic
+controls cover wrong pins, duplicate pins, self references and incompatible
+policies.

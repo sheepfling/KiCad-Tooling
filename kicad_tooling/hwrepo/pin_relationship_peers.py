@@ -16,6 +16,7 @@ def insufficient_pin_peers(
     rule_pins: tuple[str, ...],
     minimum: int | None,
     peer_references: tuple[str, ...] = (),
+    peer_pins: tuple[str, ...] = (),
 ) -> tuple[str, ...]:
     """Report pins lacking distinct fitted peer components on their assigned net.
 
@@ -34,6 +35,7 @@ def insufficient_pin_peers(
     }
     if peer_references:
         fitted &= {ref.casefold() for ref in peer_references}
+    permitted_pins = {pin.casefold() for pin in peer_pins}
     ambiguous = ambiguous_native_pin_spellings(observed)
     peers: dict[str, set[str]] = {}
     for pin, nets in connected_pin_net_index(observed).items():
@@ -41,6 +43,7 @@ def insufficient_pin_peers(
         if (
             len(nets) == 1
             and pin not in ambiguous
+            and (not permitted_pins or pin in permitted_pins)
             and reference in fitted
             and reference not in own
             and netlist_pin_inventory_contains(observed, pin) is not False
