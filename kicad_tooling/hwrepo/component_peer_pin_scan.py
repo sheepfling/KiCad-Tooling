@@ -14,6 +14,11 @@ from .connector_identity import (
     pin_function_is_generic,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    contradictory_native_pins,
+    native_open_pins,
+)
 
 GENERIC_COMPONENT_PIN_TYPES = frozenset(
     {
@@ -226,6 +231,10 @@ def scan_component_peer_pin_assignments(
     for net, pins in observed.nets.items():
         for pin in pins:
             pin_nets.setdefault(pin.casefold(), set()).add(net)
+    open_native = native_open_pins(observed)
+    unreliable = contradictory_native_pins(observed) | ambiguous_native_pin_spellings(observed)
+    for pin in open_native:
+        pin_nets.pop(pin, None)
 
     results: list[PeerPinAssignmentOutlier] = []
     exact_symbol_peer_group_count = 0
@@ -269,6 +278,9 @@ def scan_component_peer_pin_assignments(
         for pin_number in peer_inventories[0]:
             comparable_pin_group_count += 1
             pins = tuple(f"{reference}.{pin_number}" for reference in peers)
+            if any(pin.casefold() in unreliable for pin in pins):
+                ambiguous_assignment_pin_group_count += 1
+                continue
             peer_types = tuple(pin_electrical_types.get(pin.casefold()) for pin in pins)
             if (
                 any(electrical_type not in accepted_types for electrical_type in peer_types)
@@ -353,6 +365,8 @@ def scan_component_peer_pin_assignments(
                     if anchor_number.casefold() == pin_number.casefold():
                         continue
                     anchor_pins = tuple(f"{reference}.{anchor_number}" for reference in peers)
+                    if any(pin.casefold() in unreliable for pin in anchor_pins):
+                        continue
                     anchor_assignments = tuple(
                         tuple(sorted(pin_nets.get(pin.casefold(), ()), key=str.casefold))
                         for pin in anchor_pins

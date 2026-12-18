@@ -33848,6 +33848,13 @@ current rating, even when the expected load is below both. Incomplete ambient
 coverage or invalid native contacts withhold the comparison. Synthetic and
 CLI/MCP controls cover equality and excessive allowances.
 
+## LINT-1190 — Preserve native open evidence in component peer scans
+
+Peer comparisons treat explicitly open pins as open and withhold groups
+whose native assignments conflict with open records or whose pin spellings
+conflict. Shared anchors cannot use conflicting pins. Synthetic fault/control
+and CLI/MCP tests cover the distinction.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress

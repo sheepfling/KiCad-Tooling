@@ -164,11 +164,17 @@ def digital_peer_fixture_results(tmp_path_factory):
             return serial_label_connector_reference_netlist(split_references=True)
         return participant_netlist()
 
+    def complete_native_export(path: Path) -> NetlistContract:
+        observed = fake_read_netlist(path)
+        return observed.model_copy(
+            update={"complete_symbol_inventories": tuple(observed.component_pin_numbers)}
+        )
+
     log = HostedLog(project_root, "digital-peer-voltage")
     with (
         patch.object(digital_peer_context, "selected_config", return_value=config),
         patch.object(digital_peer_context, "run_command", side_effect=fake_run_command),
-        patch.object(digital_peer_context, "read_netlist", side_effect=fake_read_netlist),
+        patch.object(digital_peer_context, "read_netlist", side_effect=complete_native_export),
     ):
         digital_peer_fixture_lane(project_root, project="synthetic-project", image=image, log=log)
     events = tuple(json.loads(line) for line in log.events.read_text().splitlines())
