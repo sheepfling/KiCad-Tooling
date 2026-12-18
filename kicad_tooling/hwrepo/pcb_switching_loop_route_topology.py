@@ -375,6 +375,9 @@ def resolve_switching_loop_trace_edge(
         track_geometry_kinds=tuple(geometry_kinds),
         track_midpoints_nm=tuple(midpoints),
         track_lengths_nm=tuple(track_lengths),
+        track_widths_nm=tuple(candidates[track_id].width_nm for track_id in track_path)
+        if edge.trace_loss_scope is not None
+        else (),
         vertices_nm=tuple(vertices),
         length_nm=length_nm,
     )

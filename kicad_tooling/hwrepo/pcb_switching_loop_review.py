@@ -10,7 +10,11 @@ from .pcb_switching_loop_models import (
     PcbSwitchingLoopRequirement,
 )
 from .pcb_switching_loop_return_plane import return_plane_coverage
-from .pcb_switching_loop_route_coverage import route_map_coverage, trace_length_issues
+from .pcb_switching_loop_route_coverage import (
+    route_map_coverage,
+    trace_length_issues,
+    trace_loss_issues,
+)
 
 
 def _entry(
@@ -22,7 +26,7 @@ def _entry(
         requirement, snapshot, pads
     )
     route_status, route_edges, route_issues = route_map_coverage(requirement, snapshot, pads)
-    length_issues = trace_length_issues(route_edges)
+    length_issues = (*trace_length_issues(route_edges), *trace_loss_issues(route_edges))
     issues = [*area_issues, *plane_issues, *route_issues, *length_issues]
     exceeds = None
     if area_twice is not None and requirement.maximum_area_um2 is not None:

@@ -1,0 +1,47 @@
+"""Uniform DC trace-loss bounds use resolved native widths and lengths."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.pcb_switching_loop_review import pcb_switching_loop_entries
+from kicad_tooling.hwrepo.pcb_switching_trace_loss import SwitchingTraceLossScope
+from tests.design_lint_fixtures.pcb_switching_loop import routed_mapping, routed_snapshot
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.return_path_lint]
+
+
+def _scope(drop: float) -> SwitchingTraceLossScope:
+    return SwitchingTraceLossScope(
+        maximum_current_a=1,
+        minimum_finished_thickness_um=35,
+        maximum_resistivity_nanoohm_m=20,
+        maximum_drop_v=drop,
+        basis="Synthetic uniform copper and current",
+    )
+
+
+def test_trace_loss_uses_series_widths_and_length() -> None:
+    scope = _scope(0.001)
+    assert scope.satisfied((999_999,), (1_000_000,))
+    assert not scope.satisfied((999_999,), (100_000,))
+    assert not scope.satisfied((999_999, 999_999), (1_000_000, 100_000))
+    assert not scope.satisfied((1,), ())
+
+
+@pytest.mark.parametrize(("drop", "failed"), [(1, False), (0.000001, True)])
+def test_resolved_trace_loss_is_reviewed(drop: float, failed: bool) -> None:
+    spec = routed_mapping()
+    requirement = spec.requirements[0]
+    edge = requirement.route_edges[0].model_copy(update={"trace_loss_scope": _scope(drop)})
+    requirement = requirement.model_copy(
+        update={"route_edges": (edge, *requirement.route_edges[1:])}
+    )
+    spec = spec.model_copy(update={"requirements": (requirement,)})
+    entry = pcb_switching_loop_entries(spec, routed_snapshot())[0]
+    assert entry.route_edges[0].track_widths_nm
+    assert any("exceeds the reviewed uniform DC loss" in issue for issue in entry.issues) == failed
+
+
+def test_loss_scope_requires_limit() -> None:
+    with pytest.raises(ValidationError):
+        SwitchingTraceLossScope.model_validate({**_scope(1).model_dump(), "maximum_drop_v": None})

@@ -33290,3 +33290,12 @@ An optional per-trace limit compares the uniquely resolved native centerline
 length against a reviewed maximum. Unresolved routes retain their evidence
 gap. The limit does not establish loop inductance or component internal length.
 Synthetic controls cover equality, excess and unresolved routes.
+
+### LINT-1106 — Screen resolved switching trace DC loss
+
+Optional reviewed current, finished thickness and hot resistivity bound uniform
+series trace drop and dissipation from native track widths and lengths. A
+one-nanometer allowance per length conservatively covers length rounding.
+Unresolved routes remain incomplete. This model excludes vias, component
+internals, AC effects and temperature rise. Synthetic controls exercise width,
+length, scope and loss boundaries.

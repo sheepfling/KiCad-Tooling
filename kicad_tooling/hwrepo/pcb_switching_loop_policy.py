@@ -22,6 +22,7 @@ def switching_loop_limits_match(
                 or edge.to_pad != observed.to_pad
                 or edge.kind != observed.kind
                 or edge.maximum_trace_length_nm != observed.maximum_trace_length_nm
+                or edge.trace_loss_scope != observed.trace_loss_scope
             ):
                 return False
     return True

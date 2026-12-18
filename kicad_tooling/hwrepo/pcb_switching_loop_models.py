@@ -18,6 +18,7 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .pcb_switching_trace_loss import SwitchingTraceLossScope
 
 
 class PcbSwitchingLoopPad(StrictModel):
@@ -47,10 +48,15 @@ class PcbSwitchingLoopEdge(StrictModel):
     maximum_trace_length_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    trace_loss_scope: SwitchingTraceLossScope | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def exact_edge_role(self) -> PcbSwitchingLoopEdge:
-        if self.maximum_trace_length_nm is not None and self.kind != "trace":
+        if (
+            self.maximum_trace_length_nm is not None or self.trace_loss_scope is not None
+        ) and self.kind != "trace":
             raise ValueError("A trace length limit requires a trace edge")
         if self.from_pad.casefold() == self.to_pad.casefold():
             raise ValueError("A switching-loop edge must join two distinct pads")
@@ -161,6 +167,8 @@ class PcbSwitchingLoopRouteEdgeCoverage(StrictModel):
     vertices_nm: tuple[tuple[int, int], ...] = ()
     length_nm: NonNegativeCount | None = None
     maximum_trace_length_nm: PositiveCount | None = None
+    trace_loss_scope: SwitchingTraceLossScope | None = None
+    track_widths_nm: tuple[PositiveCount, ...] = ()
     plane_zone_uuid: NativePcbUuid | None = None
     plane_island_index: NonNegativeCount | None = None
     plane_island_area_twice_nm2: NonNegativeCount | None = None
@@ -168,8 +176,20 @@ class PcbSwitchingLoopRouteEdgeCoverage(StrictModel):
 
     @model_validator(mode="after")
     def exact_route_edge_state(self) -> PcbSwitchingLoopRouteEdgeCoverage:
-        if self.maximum_trace_length_nm is not None and self.kind != "trace":
+        if (
+            self.maximum_trace_length_nm is not None or self.trace_loss_scope is not None
+        ) and self.kind != "trace":
             raise ValueError("Only trace coverage may carry a trace length limit")
+        if self.track_widths_nm and (
+            self.status != "RESOLVED" or len(self.track_widths_nm) != len(self.track_uuids)
+        ):
+            raise ValueError("Trace widths must cover each resolved native track")
+        if (
+            self.status == "RESOLVED"
+            and self.trace_loss_scope is not None
+            and not self.track_widths_nm
+        ):
+            raise ValueError("Trace loss requires native track widths")
         if self.status == "RESOLVED":
             if self.kind != "trace" or not self.track_uuids or len(self.vertices_nm) < 2:
                 raise ValueError("A resolved trace edge needs track IDs and route vertices")
@@ -336,6 +356,18 @@ class PcbSwitchingLoopCoverageEntry(StrictModel):
             for edge in self.route_edges
         ):
             raise ValueError("Complete switching-loop coverage must meet trace length limits")
+        if self.status == "COMPLETE" and any(
+            edge.trace_loss_scope is not None
+            and (
+                any(length is None for length in edge.track_lengths_nm)
+                or not edge.trace_loss_scope.satisfied(
+                    tuple(length for length in edge.track_lengths_nm if length is not None),
+                    edge.track_widths_nm,
+                )
+            )
+            for edge in self.route_edges
+        ):
+            raise ValueError("Complete switching-loop coverage must meet trace loss limits")
         if self.status == "INCOMPLETE" and not self.issues:
             raise ValueError("Incomplete switching-loop coverage must explain its gap")
         return self

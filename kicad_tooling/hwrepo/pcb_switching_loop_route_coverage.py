@@ -140,7 +140,10 @@ def route_map_coverage(
         return "NOT_REQUESTED", (), []
     edges = tuple(
         _route_edge_coverage(index, edge, requirement, snapshot, pads).model_copy(
-            update={"maximum_trace_length_nm": edge.maximum_trace_length_nm}
+            update={
+                "maximum_trace_length_nm": edge.maximum_trace_length_nm,
+                "trace_loss_scope": edge.trace_loss_scope,
+            }
         )
         for index, edge in enumerate(requirement.route_edges)
     )
@@ -164,4 +167,19 @@ def trace_length_issues(edges: tuple[PcbSwitchingLoopRouteEdgeCoverage, ...]) ->
         and edge.length_nm is not None
         and edge.maximum_trace_length_nm is not None
         and edge.length_nm > edge.maximum_trace_length_nm
+    )
+
+
+def trace_loss_issues(edges: tuple[PcbSwitchingLoopRouteEdgeCoverage, ...]) -> tuple[str, ...]:
+    """Report resolved traces exceeding their reviewed uniform DC loss bounds."""
+    return tuple(
+        f"Trace edge {edge.edge_index} exceeds the reviewed uniform DC loss limits."
+        for edge in edges
+        if edge.status == "RESOLVED"
+        and edge.trace_loss_scope is not None
+        and all(length is not None for length in edge.track_lengths_nm)
+        and not edge.trace_loss_scope.satisfied(
+            tuple(length for length in edge.track_lengths_nm if length is not None),
+            edge.track_widths_nm,
+        )
     )

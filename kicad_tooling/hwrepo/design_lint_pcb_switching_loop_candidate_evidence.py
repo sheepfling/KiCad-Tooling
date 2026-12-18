@@ -61,6 +61,12 @@ def project_pcb_switching_loop_evidence(
                     if item.maximum_trace_length_nm is not None
                     else ""
                 )
+                + (
+                    f"; DC loss scope {item.trace_loss_scope.model_dump_json()}; "
+                    f"track widths {item.track_widths_nm} nm"
+                    if item.trace_loss_scope is not None
+                    else ""
+                )
                 for item in entry.route_edges
             ),
             "maximum_area_um2": (
