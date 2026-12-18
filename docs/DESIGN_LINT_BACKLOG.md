@@ -34953,3 +34953,8 @@ synthetic controls cover the shared metadata boundary.
 
 Direct power endpoint signatures are reconciled with reviewed connector
 pin metadata. Synthetic controls cover matching and conflicting functions.
+
+## LINT-1368 — Verify native power signatures
+
+Pinned KiCad 10.0.0 and 10.0.5 exports exercise matching and changed native
+pin signatures. Both versions passed the local Docker lane.
