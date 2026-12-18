@@ -147,7 +147,7 @@ def discharge_stack(allowance: float):
     requirements = tuple(
         item.model_copy(
             update={
-                "maximum_expected_reverse_voltage_v": 4,
+                "maximum_expected_reverse_voltage_v": 3,
                 "allowable_reverse_voltage_v": allowance,
                 "reverse_voltage_basis": "Synthetic reverse rating",
             }
@@ -159,7 +159,7 @@ def discharge_stack(allowance: float):
     ), observed
 
 
-@pytest.mark.parametrize(("allowance", "expected"), ((4, "PASS"), (3.9, "FAIL")))
+@pytest.mark.parametrize(("allowance", "expected"), ((3, "PASS"), (2.6, "FAIL")))
 def test_discharge_reverse_voltage(allowance, expected):
     spec, observed = discharge_stack(allowance)
     check = next(
@@ -168,7 +168,7 @@ def test_discharge_reverse_voltage(allowance, expected):
         if c.id == "capacitor-series/stack/upper/discharge-reverse-voltage"
     )
     assert check.status == expected
-    assert check.observed == pytest.approx(4)
+    assert check.observed == pytest.approx(10 * 2 / 3 - 4)
 
 
 @pytest.mark.parametrize(("voltage", "expected"), ((19.2, "PASS"), (24, "FAIL")))

@@ -232,7 +232,7 @@ def test_capacitor_initial_voltage_is_replayed(
 def test_capacitor_discharge_is_replayed(
     electrical_evidence_workspace: ElectricalEvidenceWorkspace,
 ) -> None:
-    spec, observed = discharge_stack(4)
+    spec, observed = discharge_stack(3)
     workspace = electrical_evidence_workspace
     report = workspace.run_native_requirement(
         contract_field="component_voltage_ratings",

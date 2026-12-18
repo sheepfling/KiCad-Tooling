@@ -34120,3 +34120,10 @@ voltage in the initial stack sum. This avoids counting the same initial charge
 again in the applied voltage increase. Other members use their minimum initial
 voltages and the worst-case capacitance share. Synthetic, parity and replay
 controls cover the revised bound.
+
+## LINT-1235 — Correlate discharge reverse-stress extrema
+
+The reverse bound includes the target member's minimum initial voltage in
+the stack drop and the other members' maximum initial voltages. This avoids
+combining incompatible target extrema. Synthetic and CLI/MCP controls and
+evidence replay cover the revised monotonic discharge calculation.

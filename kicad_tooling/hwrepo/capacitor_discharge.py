@@ -15,10 +15,6 @@ def discharge_reverse_checks(
 ) -> tuple[ElectricalCheck, ...]:
     if group.minimum_discharge_stack_voltage_v is None:
         return ()
-    initial_maximum = sum(
-        exact_measure(member.initial_voltage_max_v or 0) for member in group.members
-    )
-    drop = max(0, initial_maximum - exact_measure(group.minimum_discharge_stack_voltage_v))
     checks: list[ElectricalCheck] = []
     for member in group.members:
         check_id = f"capacitor-series/{group.id}/{member.requirement_id}/discharge-reverse-voltage"
@@ -45,10 +41,16 @@ def discharge_reverse_checks(
             for other in group.members
             if other.requirement_id != member.requirement_id
         )
-        reverse = max(
-            0,
-            drop * inverse / (inverse + others) - exact_measure(member.initial_voltage_min_v or 0),
+        initial_min = exact_measure(member.initial_voltage_min_v or 0)
+        other_maximum = sum(
+            exact_measure(other.initial_voltage_max_v or 0)
+            for other in group.members
+            if other.requirement_id != member.requirement_id
         )
+        drop = max(
+            0, initial_min + other_maximum - exact_measure(group.minimum_discharge_stack_voltage_v)
+        )
+        reverse = max(0, drop * inverse / (inverse + others) - initial_min)
         try:
             display = float(reverse)
         except OverflowError:
