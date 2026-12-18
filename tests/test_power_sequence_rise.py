@@ -86,4 +86,4 @@ def test_extreme_rc_product_reports_failure_without_overflow():
     data["stages"][0]["power_good_pullup"]["maximum_ohms"] = 1e308
     data["dependencies"][0]["rise_time"]["maximum_capacitance_pf"] = 1e308
     issues = power_sequence_voltage_issues(PowerSequenceMap.model_validate(data))
-    assert any("modeled rise inf" in issue for issue in issues["rail-b"])
+    assert any("modeled rise" in issue and "exceeds" in issue for issue in issues["rail-b"])

@@ -34141,3 +34141,10 @@ Optional reviewed source absorption limits cover returned charge, energy and
 peak source power under precharge. Energy and power consider the interior
 maximum over the source voltage interval. Native identity and path evidence
 remain required. Synthetic and CLI/MCP controls cover the limits.
+
+## LINT-1238 — Preserve extreme power-good timing ratios
+
+Power-good rise and fall screens use a deterministic decimal logarithm with
+precision based on the ratio's distance from one. This preserves small
+voltage changes before applying large RC scales. Synthetic tests cover tiny
+increments, caller decimal settings and invalid ratios.

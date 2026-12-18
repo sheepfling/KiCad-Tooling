@@ -1,11 +1,11 @@
 """Bounded lumped-RC model for a mapped power-good pull-up."""
 
-import math
 from fractions import Fraction
 
 from .power_sequence_high_voltage import power_good_minimum_high_v
 from .power_sequence_models import PowerSequenceDependencyRequirement, PowerSequenceStageRequirement
 from .power_sequence_resistance import power_good_resistance_bounds
+from .rc_ratio_logarithm import rc_ratio_logarithm
 
 
 def power_good_rise_issues(
@@ -30,21 +30,14 @@ def power_good_rise_issues(
         )
     # Preserve the voltage differences before conversion to float, including
     # cases where the threshold is very close to the effective supply.
-    remaining = (final_v - threshold_v) / (final_v - initial_v)
-    if remaining >= Fraction(1, 2):
-        logarithm = -math.log1p(-float(1 - remaining))
-    else:
-        logarithm = math.log(remaining.denominator) - math.log(remaining.numerator)
+    ratio = (final_v - initial_v) / (final_v - threshold_v)
     scale = (
         power_good_resistance_bounds(pullup)[1]
         * Fraction(str(timing.maximum_capacitance_pf))
         / 1_000_000
     )
-    try:
-        rise_us = float(scale * Fraction.from_float(logarithm))
-    except OverflowError:
-        rise_us = math.inf
-    if not math.isfinite(rise_us) or rise_us > timing.maximum_rise_us:
+    rise_us = rc_ratio_logarithm(ratio, scale)
+    if rise_us > Fraction(str(timing.maximum_rise_us)):
         return (
             (
                 f"{dependency.id}: modeled rise {rise_us:g} us exceeds "

@@ -1,10 +1,10 @@
 """Bound a power-good falling transition with a reviewed resistive sink."""
 
-import math
 from fractions import Fraction
 
 from .power_sequence_models import PowerSequenceDependencyRequirement, PowerSequenceStageRequirement
 from .power_sequence_resistance import power_good_resistance_bounds
+from .rc_ratio_logarithm import rc_ratio_logarithm
 
 
 def power_good_fall_issues(
@@ -27,17 +27,9 @@ def power_good_fall_issues(
     if final >= threshold:
         return (f"{dependency.id}: sink cannot reach low threshold for finite RC fall; {basis}",)
     ratio = (initial - final) / (threshold - final)
-    increment = ratio - 1
-    if increment <= 1:
-        logarithm = math.log1p(float(increment))
-    else:
-        logarithm = math.log(ratio.numerator) - math.log(ratio.denominator)
     duration = max(parallels) * Fraction(str(timing.maximum_capacitance_pf)) / 1_000_000
-    try:
-        fall_us = float(duration * Fraction.from_float(logarithm))
-    except OverflowError:
-        fall_us = math.inf
-    if not math.isfinite(fall_us) or fall_us > timing.maximum_fall_us:
+    fall_us = rc_ratio_logarithm(ratio, duration)
+    if fall_us > Fraction(str(timing.maximum_fall_us)):
         return (
             (
                 f"{dependency.id}: modeled fall {fall_us:g} us exceeds "
