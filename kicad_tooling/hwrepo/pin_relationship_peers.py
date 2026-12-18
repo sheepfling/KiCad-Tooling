@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
@@ -54,12 +55,10 @@ def fitted_peer_net_index(observed: NetlistContract) -> dict[str, set[tuple[str,
     fitted = {ref for ref, count in identities.items() if count == 1} - {
         ref.casefold() for ref in observed.dnp_components
     }
-    virtual = {
-        ref.casefold()
-        for ref, symbol in observed.component_symbols.items()
-        if symbol.casefold().startswith("power:")
+    symbols = casefolded_unique_index(observed.component_symbols)
+    fitted = {
+        ref for ref in fitted if ref in symbols and not symbols[ref].casefold().startswith("power:")
     }
-    fitted -= virtual
     inventory_rows: dict[str, list[tuple[str, ...]]] = {}
     for ref, numbers in observed.component_pin_numbers.items():
         inventory_rows.setdefault(ref.casefold(), []).append(numbers)

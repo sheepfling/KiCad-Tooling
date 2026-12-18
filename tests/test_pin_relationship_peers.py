@@ -34,6 +34,7 @@ def test_external_fitted_component_minimum(case: str) -> None:
         nets = {"RAIL": ("J1.1", "J1.2")}
     observed = NetlistContract(
         components=components,
+        component_symbols={ref: "Synthetic:Part" for ref in components},
         nets=nets,
         dnp_components=("U1",) if case == "dnp" else (),
     )
@@ -50,6 +51,7 @@ def test_multiple_pins_on_one_peer_count_once() -> None:
         components={
             ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
         },
+        component_symbols={"J1": "Synthetic:Port", "U1": "Synthetic:Part"},
         nets={"RAIL": ("J1.1", "J1.2", "U1.1", "U1.2")},
     )
     rule = PinRelationshipRule(
@@ -83,6 +85,7 @@ def test_peer_identity_must_match_available_native_inventory(case: str) -> None:
         components["u1"] = ComponentContract(value="Synthetic", footprint="")
     observed = NetlistContract(
         components=components,
+        component_symbols={ref: "Synthetic:Part" for ref in components},
         component_pin_numbers={"J1": ("1",), "U1": ("2",) if case == "stale-pin" else ("1",)},
         nets={"RAIL": ("J1.1", "U1.1")},
         pin_functions={"u1.1": "FUNCTION"} if case == "ambiguous-pin" else {},
@@ -119,6 +122,7 @@ def test_peer_reference_scope(expected: str) -> None:
         components={
             ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1", "U2")
         },
+        component_symbols={ref: "Synthetic:Part" for ref in ("J1", "U1", "U2")},
         nets={"RAIL": ("J1.1", "U1.1")},
     )
     rule = PinRelationshipRule(
@@ -163,6 +167,7 @@ def test_exact_peer_pin_scope(peer: str, passed: bool) -> None:
         components={
             ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
         },
+        component_symbols={"J1": "Synthetic:Port", "U1": "Synthetic:Part"},
         component_pin_numbers={"J1": ("1",), "U1": ("1", "2")},
         nets={"RAIL": ("J1.1", "U1.1"), "OTHER": ("U1.2",)},
     )
@@ -211,6 +216,7 @@ def test_peer_inventory_is_built_once_for_multiple_rules(monkeypatch: pytest.Mon
         components={
             ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "J2", "U1")
         },
+        component_symbols={ref: "Synthetic:Part" for ref in ("J1", "J2", "U1")},
         nets={"RAIL": ("J1.1", "J2.1", "U1.1")},
     )
     rules = tuple(
@@ -244,6 +250,7 @@ def test_ambiguous_peer_pin_inventory_is_excluded() -> None:
         components={
             ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
         },
+        component_symbols={"J1": "Synthetic:Port", "U1": "Synthetic:Part"},
         component_pin_numbers={"J1": ("1",), "U1": ("1",), "u1": ("1",)},
         nets={"RAIL": ("J1.1", "U1.1")},
     )
@@ -279,3 +286,25 @@ def test_virtual_power_symbol_cannot_supply_physical_peer() -> None:
         PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
     )
     assert check.status == "FAIL" and "0 external fitted" in check.detail
+
+
+@pytest.mark.parametrize("symbols", ({}, {"U1": "Synthetic:Part", "u1": "Synthetic:Part"}))
+def test_peer_requires_unique_native_symbol_identity(symbols: dict[str, str]) -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
+        },
+        component_symbols=symbols,
+        nets={"RAIL": ("J1.1", "U1.1")},
+    )
+    rule = PinRelationshipRule(
+        id="peer",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        minimum_peer_components=1,
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == "FAIL"

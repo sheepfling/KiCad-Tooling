@@ -24,6 +24,7 @@ def test_all_required_peer_pins(case: str) -> None:
         components={
             ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "J2", "U1")
         },
+        component_symbols={ref: "Synthetic:Part" for ref in ("J1", "J2", "U1")},
         component_pin_numbers={"J1": ("1",), "J2": ("1",), "U1": ("1", "2")},
         nets=nets,
         dnp_components=("U1",) if case == "dnp" else (),
