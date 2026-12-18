@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
 from .power_sequence_bias_models import PowerGoodPullupRequirement
+from .power_sequence_path_models import PowerSequencePathDeadline
 from .power_sequence_shutdown import PowerShutdownTiming
 from .power_sequence_timing_models import PowerDependencyTiming, PowerStageTiming
 from .power_sequence_voltage_models import (
@@ -137,6 +138,9 @@ class PowerSequenceMap(StrictModel):
     basis: NonEmptyText
     stages: Annotated[tuple[PowerSequenceStageRequirement, ...], Field(min_length=2)]
     dependencies: Annotated[tuple[PowerSequenceDependencyRequirement, ...], Field(min_length=1)]
+    path_deadlines: tuple[PowerSequencePathDeadline, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
 
     @model_validator(mode="after")
     def unique_resolved_dependencies(self) -> PowerSequenceMap:
@@ -268,6 +272,12 @@ class PowerSequenceMap(StrictModel):
                 raise ValueError("Power-sequence dependency net must match its power-good endpoint")
             if successor.enable.net != item.signal_net:
                 raise ValueError("Power-sequence dependency net must match its enable endpoint")
+        from .power_sequence_paths import power_sequence_path_bounds
+
+        if len({path.id.casefold() for path in self.path_deadlines}) != len(self.path_deadlines):
+            raise ValueError("Power-sequence path deadline IDs must be unique")
+        for path in self.path_deadlines:
+            power_sequence_path_bounds(self, path)
         return self
 
 

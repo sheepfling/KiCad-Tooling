@@ -295,9 +295,6 @@ def scan_component_peer_pin_assignments(
         for pin_number in peer_inventories[0]:
             comparable_pin_group_count += 1
             pins = tuple(f"{reference}.{pin_number}" for reference in peers)
-            if any(pin.casefold() in unreliable for pin in pins):
-                ambiguous_assignment_pin_group_count += 1
-                continue
             peer_types = tuple(pin_electrical_types.get(pin.casefold()) for pin in pins)
             if (
                 any(electrical_type not in accepted_types for electrical_type in peer_types)
@@ -323,6 +320,9 @@ def scan_component_peer_pin_assignments(
             if pin_function_selector is not None and not pin_function_selector(peer_functions):
                 continue
             compatible_function_pin_group_count += 1
+            if any(pin.casefold() in unreliable for pin in pins):
+                ambiguous_assignment_pin_group_count += 1
+                continue
             assignments = {
                 pin: tuple(sorted(pin_nets.get(pin.casefold(), ()), key=str.casefold))
                 for pin in pins

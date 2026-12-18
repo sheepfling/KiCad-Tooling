@@ -33898,6 +33898,15 @@ Native exports with malformed or reused numeric net codes are rejected before
 connectivity analysis. Codes remain optional for legacy contract inputs.
 Synthetic parser controls cover numeric aliases and malformed codes.
 
+## LINT-1198 — Bound end-to-end power sequence enable latency
+
+An optional project-authored ordered dependency path sums each predecessor's
+latest power-good time and maximum propagation delay against a final-enable
+deadline. Paths require contiguous, nonrepeating stages and complete bounds.
+This conservative serial model excludes final output settling and parallel
+branches. Synthetic controls cover equality, failure, invalid paths and digest
+binding. Native endpoint checks remain separately required.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress

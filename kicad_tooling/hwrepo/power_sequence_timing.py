@@ -3,6 +3,7 @@
 from fractions import Fraction
 
 from .power_sequence_models import PowerSequenceMap
+from .power_sequence_paths import power_sequence_path_issues
 from .power_sequence_shutdown import power_shutdown_issues
 
 
@@ -50,4 +51,6 @@ def power_sequence_timing_issues(sequence_map: PowerSequenceMap) -> dict[str, tu
                     f"({deadline} ms); stage basis: {predecessor.timing.basis}; "
                     f"dependency basis: {timing.basis}"
                 )
+    for stage, messages in power_sequence_path_issues(sequence_map).items():
+        issues.setdefault(stage, []).extend(messages)
     return {stage: tuple(messages) for stage, messages in issues.items()}

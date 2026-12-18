@@ -123,9 +123,6 @@ def scan_component_peer_power_input_assignments(
             comparable_pin_group_count += 1
             pins = tuple(f"{reference}.{pin_number}" for reference in peers)
             pin_keys = tuple(pin.casefold() for pin in pins)
-            if any(pin in unreliable for pin in pin_keys):
-                ambiguous_assignment_group_count += 1
-                continue
             if any(electrical_types.get(pin) != "power_in" for pin in pin_keys):
                 continue
             matching_type_group_count += 1
@@ -136,6 +133,9 @@ def scan_component_peer_power_input_assignments(
             ):
                 continue
             compatible_function_group_count += 1
+            if any(pin in unreliable for pin in pin_keys):
+                ambiguous_assignment_group_count += 1
+                continue
             assignments = {
                 pin: tuple(
                     sorted(

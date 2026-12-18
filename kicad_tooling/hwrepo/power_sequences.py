@@ -134,6 +134,9 @@ def _endpoint_issues(
         native_numbers = {str(number).casefold() for number in pin_numbers}
         for endpoint in endpoints:
             number = endpoint.pin.rsplit(".", 1)[1]
+            if endpoint.pin.casefold() in open_pins:
+                issues.append(f"{endpoint.pin} is explicitly unconnected in native evidence")
+                continue
             if endpoint.pin.casefold() in ambiguous_pins:
                 issues.append(f"{endpoint.pin} has conflicting native reference spellings")
                 continue
