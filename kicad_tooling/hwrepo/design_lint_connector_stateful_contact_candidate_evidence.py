@@ -108,6 +108,10 @@ class StatefulContactMapMismatchEvidence:
     identity_issues: tuple[str, ...]
 
     def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained identity mismatch to remain current."""
         if not _requirement_is_in_map(self.requirement, self.contact_map):
             raise ValueError("Stateful contact requirement must belong to the retained map")
         expected = stateful_contact_identity_issues(self.requirement, self.observed)
@@ -136,6 +140,10 @@ class StatefulContactTopologyEvidence:
         return f"{self.requirement.reference}.{self.pair.second_pin}"
 
     def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained contact topology to remain current."""
         if not _requirement_is_in_map(self.requirement, self.contact_map):
             raise ValueError("Stateful contact requirement must belong to the retained map")
         if not any(item == self.pair for item in self.requirement.contact_pairs):
@@ -174,6 +182,7 @@ def project_stateful_contact_evidence(
     source: StatefulContactFindingSource,
 ) -> CandidateEvidenceProjection:
     """Project either source mismatch or contact topology into report fields."""
+    source.validate_current_source()
     requirement = source.requirement
     if isinstance(source, StatefulContactMapMismatchEvidence):
         evidence = {

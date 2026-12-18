@@ -35208,3 +35208,9 @@ Focused controls and both pinned native connector versions pass.
 Stateful contact topology preserves repeated native occurrences as ambiguous
 and excludes no-connect or conflicting-spelling pins. Shared evidence replay
 uses the same assignment interpretation. Both native versions pass.
+
+## LINT-1410 — Replay stateful connector source evidence
+
+Stateful contact identity and topology findings revalidate their retained
+netlist and authored map during projection. Stale-source controls and both
+pinned native connector versions pass.

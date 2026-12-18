@@ -420,3 +420,16 @@ def test_unreliable_native_contact_cannot_establish_distinct_nets(fault: str) ->
     assert finding.source_evidence.topology_state == (
         "unassigned" if fault == "no-connect" else "ambiguous_assignment"
     )
+
+
+@pytest.mark.parametrize("identity_mismatch", (False, True))
+def test_stateful_contact_projection_rejects_stale_native_source(identity_mismatch: bool) -> None:
+    observed = (
+        _observed(part_id="OTHER") if identity_mismatch else _observed(tip_pair_same_net=True)
+    )
+    (finding,) = stateful_connector_contact_findings(observed, _map())
+    assert isinstance(finding, StatefulConnectorContactCandidate)
+    source = finding.source_evidence
+    object.__setattr__(source, "observed", _observed())
+    with pytest.raises(ValueError):
+        project_stateful_contact_evidence(source)
