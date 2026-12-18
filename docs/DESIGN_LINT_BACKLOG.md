@@ -34258,3 +34258,9 @@ and shared-return assignments.
 Mapped IC and capacitor pins reported open in native evidence cannot establish
 decoupling connectivity, even if also assigned to the expected net.
 Synthetic controls cover each endpoint and unrelated open pins.
+
+## LINT-1256 — Preserve decoupling threshold precision
+
+Mapped capacitor-bank totals use exact finite decimal products and sums.
+Synthetic controls cover a deficit beyond fixed 100-digit precision and
+independence from the caller's decimal context.
