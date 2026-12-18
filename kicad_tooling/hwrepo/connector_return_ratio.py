@@ -11,6 +11,16 @@ def required_return_contacts(signal_count: int, maximum_ratio: float) -> int:
     return (signal_count * ratio.denominator + ratio.numerator - 1) // ratio.numerator
 
 
+def return_ratio_count(mapped_count: int, connected_count: int, require_connected: bool) -> int:
+    """Select the reviewed denominator without changing the mapped inventory."""
+    return connected_count if require_connected else mapped_count
+
+
+def signal_to_return_ratio(signal_count: int, return_count: int) -> float | None:
+    """Return the display ratio, leaving a zero denominator undefined."""
+    return signal_count / return_count if return_count else None
+
+
 def qualifying_return_count(
     memberships: tuple[tuple[str, tuple[str, ...]], ...],
     allowed_nets: tuple[str, ...],

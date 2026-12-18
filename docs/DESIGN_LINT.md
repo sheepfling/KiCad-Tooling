@@ -4755,6 +4755,11 @@ net. Set `minimum_supply_pins_by_net` to require a positive count for each
 named rail on the same interface. These minima also apply below signal scope.
 Set `minimum_return_pins_by_net` for independent return-domain contact minima.
 Each named return net is counted separately, including below signal scope.
+Set `count_connected_returns_for_ratio` to count only contacts with one
+unambiguous, non-open schematic net in the ratio denominator. The default
+uses the mapped return inventory. A zero connected denominator has no defined
+ratio and cannot satisfy a positive signal count. Use a net-specific minimum
+when the return must reach a particular domain.
 
 For example, the shared interface record can classify its contacts this way:
 

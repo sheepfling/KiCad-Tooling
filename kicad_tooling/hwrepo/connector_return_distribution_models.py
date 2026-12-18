@@ -13,7 +13,12 @@ from .connector_distribution_net_validation import (
     validate_distribution_net_counts,
 )
 from .connector_required_contact_nets import required_contact_net_mismatches
-from .connector_return_ratio import qualifying_return_count, required_return_contacts
+from .connector_return_ratio import (
+    qualifying_return_count,
+    required_return_contacts,
+    return_ratio_count,
+    signal_to_return_ratio,
+)
 from .model_primitives import (
     Digest,
     ElectricalPositive,
@@ -33,6 +38,7 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     interface_id: Identifier
     minimum_signal_pin_count: Annotated[int, Field(ge=1)]
     maximum_signal_to_return_ratio: ElectricalPositive
+    count_connected_returns_for_ratio: bool = Field(default=False, exclude_if=lambda v: not v)
     minimum_connected_return_pins: NonNegativeCount | None = None
     allowed_return_nets: tuple[NetName, ...] = ()
     required_return_pin_nets: Mapping[NonEmptyText, NetName] = Field(
@@ -156,6 +162,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
     unclassified_pin_map: Mapping[NonEmptyText, Reference] = Field(default_factory=dict)
     signal_pin_count: NonNegativeCount
     return_pin_count: NonNegativeCount
+    count_connected_returns_for_ratio: bool = Field(default=False, exclude_if=lambda v: not v)
     required_return_pin_count: NonNegativeCount
     connected_return_pins: tuple[Reference, ...] = ()
     allowed_return_nets: tuple[NetName, ...] = ()
@@ -301,7 +308,12 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 if self.signal_pin_count >= self.minimum_signal_pin_count
                 else 0
             )
-            ratio = self.signal_pin_count / self.return_pin_count if self.return_pin_count else None
+            denominator = return_ratio_count(
+                self.return_pin_count,
+                len(self.connected_return_pins),
+                self.count_connected_returns_for_ratio,
+            )
+            ratio = signal_to_return_ratio(self.signal_pin_count, denominator)
             if self.required_return_pin_count != expected or self.signal_to_return_ratio != ratio:
                 raise ValueError("Return-distribution ratio must match retained contact counts")
             if (self.status == "BELOW_SCOPE") != (
@@ -316,7 +328,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
                     raise ValueError(
                         "Complete return distribution cannot contain pin-net mismatches"
                     )
-                if self.return_pin_count < expected:
+                if denominator < expected:
                     raise ValueError("Complete return distribution must meet the contact ratio")
                 if self.minimum_connected_return_pins is not None:
                     count = (

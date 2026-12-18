@@ -12,7 +12,11 @@ from .connector_return_distribution_models import (
     ConnectorReturnDistributionMap,
     ConnectorReturnDistributionRequirement,
 )
-from .connector_return_ratio import required_return_contacts
+from .connector_return_ratio import (
+    required_return_contacts,
+    return_ratio_count,
+    signal_to_return_ratio,
+)
 from .connector_supply_contact_count import (
     qualifying_supply_count,
     return_net_minimum_failures,
@@ -49,6 +53,7 @@ def _incomplete_entry(
         expected_shared_connectors=requirement.expected_shared_connectors,
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,
         maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
+        count_connected_returns_for_ratio=requirement.count_connected_returns_for_ratio,
         basis=requirement.basis,
         issues=issues,
     )
@@ -118,6 +123,7 @@ def _entry(
             expected_shared_connectors=requirement.expected_shared_connectors,
             minimum_signal_pin_count=requirement.minimum_signal_pin_count,
             maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
+            count_connected_returns_for_ratio=requirement.count_connected_returns_for_ratio,
             basis=requirement.basis,
             issues=(
                 (
@@ -208,12 +214,15 @@ def _entry(
         if signal_count >= requirement.minimum_signal_pin_count
         else 0
     )
-    ratio = None if return_count == 0 else signal_count / return_count
+    ratio_count = return_ratio_count(
+        return_count, len(connected_returns), requirement.count_connected_returns_for_ratio
+    )
+    ratio = signal_to_return_ratio(signal_count, ratio_count)
     if pin_mismatches or supply_mismatches or supply_issues or return_issues:
         status = "OUT_OF_RANGE"
     elif signal_count < requirement.minimum_signal_pin_count:
         status = "BELOW_SCOPE"
-    elif return_count < required_count or (
+    elif ratio_count < required_count or (
         requirement.minimum_connected_return_pins is not None
         and (
             max(
@@ -240,6 +249,7 @@ def _entry(
         other_pin_map=dict(sorted(role_maps["other"].items())),
         signal_pin_count=signal_count,
         return_pin_count=return_count,
+        count_connected_returns_for_ratio=requirement.count_connected_returns_for_ratio,
         required_return_pin_count=required_count,
         connected_return_pins=tuple(sorted(connected_returns)),
         required_return_pin_nets=requirement.required_return_pin_nets,

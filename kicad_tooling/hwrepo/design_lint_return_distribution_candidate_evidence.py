@@ -71,6 +71,9 @@ def project_return_distribution_evidence(
         "basis": (entry.basis,),
         "issues": entry.issues,
     }
+    if entry.count_connected_returns_for_ratio:
+        evidence["count_connected_returns_for_ratio"] = ("true",)
+        evidence["connected_return_pins"] = entry.connected_return_pins
     if entry.required_supply_pin_nets:
         evidence["required_supply_pin_nets"] = tuple(
             f"interface {number}: {net}"

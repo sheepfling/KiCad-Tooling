@@ -32815,3 +32815,10 @@ and missing contacts without assuming the domains should be joined.
 The retained contact-count validation is owned by
 `connector_distribution_net_validation.py`, keeping the contract models below
 the architecture review threshold.
+
+### LINT-1033 — Use connected returns for the signal ratio
+
+The optional `count_connected_returns_for_ratio` uses connected, unambiguous
+return contacts as the denominator. The default preserves inventory-based
+ratios. Synthetic controls cover open contacts, threshold boundaries and
+revalidation of retained evidence. Net-specific requirements remain separate.
