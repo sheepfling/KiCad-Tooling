@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Mapping
 from typing import Literal
 
@@ -12,6 +11,7 @@ from .i2c_pullup_models import I2cPullupAnalysis
 from .i2c_pullup_supply_context import i2c_pullup_supply_label_contexts
 from .i2c_pullup_voltage_models import I2cPullupVoltageCoverageEntry
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 from .resistor_array_paths import (
     ResistorArrayNetlistEvidence,
     resistor_array_channel_issue,
@@ -36,10 +36,7 @@ def i2c_pullup_voltage_coverage(
     This only measures authored coverage. It does not infer a pin's voltage
     tolerance, a rail voltage, or whether a reported connection is unsafe.
     """
-    pin_nets: dict[str, set[str]] = defaultdict(set)
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets[pin.casefold()].add(net)
+    pin_nets = connected_pin_net_index(observed)
 
     pin_inventory = {
         reference.casefold(): {number.casefold() for number in numbers}
