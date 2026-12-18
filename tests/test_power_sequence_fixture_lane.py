@@ -60,6 +60,8 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
             "open-enable.kicad_sch",
             "output-enable-cycle.kicad_sch",
             "ordered-path.kicad_sch",
+            "all-of-join.kicad_sch",
+            "independent-roots.kicad_sch",
         }
         for case in (
             "control",
@@ -68,6 +70,8 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
             "open-enable",
             "output-enable-cycle",
             "ordered-path",
+            "all-of-join",
+            "independent-roots",
         ):
             for run in ("first", "repeat"):
                 (output / f"{case}.{run}.netlist.xml").write_text(
@@ -81,8 +85,8 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
         )
 
     def fake_read_netlist(path: Path):
-        if path.name.startswith("ordered-path"):
-            return power_sequence_output_cycle_netlist(cycle=False).model_copy(
+        if path.name.startswith(("ordered-path", "all-of-join", "independent-roots")):
+            observed = power_sequence_output_cycle_netlist(cycle=False).model_copy(
                 update={
                     "nets": {
                         "CONTROL_ON": ("U1.1",),
@@ -95,6 +99,37 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
                     }
                 }
             )
+            if path.name.startswith(("all-of-join", "independent-roots")):
+                nets = dict(observed.nets)
+                nets["GOOD_A"] = (*nets["GOOD_A"], "U4.1")
+                nets["RAIL_D"] = ("U4.2",)
+                nets["GOOD_B"] = (*nets["GOOD_B"], "U4.3")
+                if path.name.startswith("independent-roots"):
+                    nets["GOOD_A"] = tuple(pin for pin in nets["GOOD_A"] if pin != "U4.1")
+                    nets["GOOD_E"] = ("U4.1", "U5.3")
+                    nets["CONTROL_E"] = ("U5.1",)
+                    nets["RAIL_E"] = ("U5.2",)
+                components = dict(observed.components)
+                symbols = dict(observed.component_symbols)
+                inventories = dict(observed.component_pin_numbers)
+                for number, suffix in ((4, "D"), (5, "E")):
+                    if number == 5 and not path.name.startswith("independent-roots"):
+                        continue
+                    ref = f"U{number}"
+                    components[ref] = components["U1"].model_copy(
+                        update={"part_id": f"SYNTH-REG-{suffix}"}
+                    )
+                    symbols[ref] = "Synthetic:Regulator"
+                    inventories[ref] = ("1", "2", "3")
+                observed = observed.model_copy(
+                    update={
+                        "nets": nets,
+                        "components": components,
+                        "component_symbols": symbols,
+                        "component_pin_numbers": inventories,
+                    }
+                )
+            return observed
         if path.name.startswith("output-enable-cycle"):
             return power_sequence_output_cycle_netlist(cycle=True)
         observed = (

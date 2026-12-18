@@ -34064,3 +34064,10 @@ connectivity NOT_RUN. A measured open contact still fails connectivity.
 Physical isolation distinguishes verified and possible net-tie paths when
 direct contact is required. An unverified bridge cannot establish isolation.
 Synthetic controls cover missing, open and contacting pad evidence.
+
+## LINT-1227 — Restore hosted module-size gates
+
+Extract synthetic power-sequence maps and PCB snapshot inventory validation
+into focused modules. Update the hosted architecture inventory and synthetic
+power fixture controls. The native power and PCB fixture lanes retain their
+existing behavior.

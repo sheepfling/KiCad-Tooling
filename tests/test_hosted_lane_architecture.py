@@ -215,6 +215,7 @@ def test_pcb_return_fixture_lane_separates_native_evidence_themes() -> None:
         "ci_hosted_pcb_return_context.py",
         "ci_hosted_pcb_return_evidence.py",
         "ci_hosted_pcb_return_lane.py",
+        "ci_hosted_pcb_return_resilience.py",
         "ci_hosted_pcb_return_via_geometry.py",
     }, "Separate PCB return setup, case evaluation, and evidence themes"
     assert not oversized_modules, f"Keep PCB return modules reviewable: {oversized_modules}"

@@ -559,8 +559,6 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("libraries/shared/Example.kicad_sym", scoped)
         self.assertNotEqual(hashes(self.root, self.config.source_roots), scoped)
 
-    ####
-
 
 if __name__ == "__main__":
     unittest.main()
