@@ -34576,3 +34576,8 @@ policy modes and source-matched replay.
 A pinned synthetic USB return no-connect fault and common-return control
 exercise the mapped-contact policy on both supported KiCad versions.
 The failed connector is withheld from source-matched evidence.
+
+## LINT-1307 — Carry mapped assignment through project gates
+
+Verify and check-all retain the mapped-contact policy for a common-return
+control and an open-return fault using injected synthetic native evidence.
