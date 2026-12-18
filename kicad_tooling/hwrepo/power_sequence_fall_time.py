@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 
+from .power_sequence_high_voltage import power_good_maximum_high_v
 from .power_sequence_models import PowerSequenceDependencyRequirement, PowerSequenceStageRequirement
 from .power_sequence_resistance import power_good_resistance_bounds
 from .rc_ratio_logarithm import rc_ratio_logarithm
@@ -17,7 +18,8 @@ def power_good_fall_issues(
     supply = Fraction(str(pullup.supply_voltage.maximum_v))
     sink = Fraction(str(timing.maximum_sink_ohms))
     source = Fraction(str(timing.maximum_source_ua)) / 1_000_000
-    initial = Fraction(str(timing.initial_maximum_v))
+    # A released net may start at its maximum static high, including injection.
+    initial = max(Fraction(str(timing.initial_maximum_v)), power_good_maximum_high_v(pullup))
     threshold = Fraction(str(timing.low_required_v))
     basis = f"{timing.source} ({timing.conditions})"
     resistances = power_good_resistance_bounds(pullup)

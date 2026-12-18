@@ -34154,3 +34154,9 @@ increments, caller decimal settings and invalid ratios.
 When receiver low limits are reviewed, the falling timing threshold must
 reach the receiver's maximum valid low voltage. A synthetic control covers
 the boundary and rejects a timing threshold above it.
+
+## LINT-1240 — Bound the initial falling voltage
+
+The falling timing screen includes the maximum released static high voltage,
+including reviewed external injection, when it exceeds the authored initial
+bound. Synthetic controls cover the additional fall time.
