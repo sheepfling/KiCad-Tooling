@@ -20,7 +20,6 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pins,
     contradictory_native_pins,
-    netlist_pin_net_assignments,
 )
 
 
@@ -36,7 +35,6 @@ def source_matched_connector_pin_evidence(
     for net, pins in observed.nets.items():
         for pin in pins:
             nets_by_pin.setdefault(pin, set()).add(net)
-    occurrences = netlist_pin_net_assignments(observed)
     contradictory = contradictory_native_pins(observed)
     ambiguous = ambiguous_native_pins(observed)
 
@@ -103,7 +101,6 @@ def source_matched_connector_pin_evidence(
             )
             if (
                 not separator
-                or len(occurrences.get(item.component_pin.casefold(), ())) > 1
                 or item.component_pin.casefold() in identity.ambiguous_pins
                 or component_reference != entry.reference
                 or entry.interface_pin_map.get(item.interface_pin_number) != component_pin_number

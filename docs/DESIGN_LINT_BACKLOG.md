@@ -35177,3 +35177,9 @@ Focused controls and both pinned native power-path lanes pass.
 Connector evidence replay rejects repeated native pin occurrences on the same
 net as well as conflicting nets. Focused replay controls and both pinned native
 connector versions pass.
+
+## LINT-1405 — Align connector coverage and replay identity
+
+The shared connector identity index marks repeated same-net occurrences
+ambiguous during initial coverage and replay. Synthetic controls and both
+pinned native connector versions pass.

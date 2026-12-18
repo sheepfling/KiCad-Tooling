@@ -126,6 +126,15 @@ def test_duplicate_nodes_on_same_net_cannot_replay_as_unique_evidence() -> None:
     assert source_matched_connector_pin_evidence(observed, coverage)
     changed = observed.model_copy(update={"nets": {"TX": ("J1.1", "J1.1")}})
     assert not source_matched_connector_pin_evidence(changed, coverage)
+    reviewed = evaluate(
+        changed,
+        ("debug-port",),
+        (_review(),),
+        interfaces={"debug-port": interface_record()},
+        interface_catalog_sha256="9" * 64,
+        inventory_review=inventory_review(),
+    )
+    assert reviewed.status == "INCOMPLETE"
 
 
 @pytest.mark.parametrize("duplicate", ("symbol", "inventory", "function", "net"))
