@@ -17,6 +17,7 @@ from kicad_tooling.hwrepo.models import (
     NetlistContract,
 )
 from kicad_tooling.hwrepo.mosfet_stress import mosfet_stress_checks
+from kicad_tooling.hwrepo.mosfet_stress_models import MosfetSignedRating
 from kicad_tooling.validate import read_netlist
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint]
@@ -472,3 +473,22 @@ def test_stress_comparison_handles_decimal_boundaries_and_extremes(
     result = rows["mosfet-stress/switch-q1/state-on/vds"]
     assert result.status == status
     assert result.observed == observed
+
+
+def test_signed_limits_follow_native_identity_and_state_coverage() -> None:
+    spec = requirement()
+    rated = spec.requirements[0].model_copy(
+        update={
+            "signed_vgs_rating": MosfetSignedRating(
+                minimum_v=-10, maximum_v=11, basis="Synthetic asymmetric gate limits"
+            )
+        }
+    )
+    spec = spec.model_copy(update={"requirements": (rated,)})
+    good = {row.id: row for row in mosfet_stress_checks(spec, netlist())}
+    assert good["mosfet-stress/switch-q1/state-on/vgs-signed"].status == "FAIL"
+    invalid = {row.id: row for row in mosfet_stress_checks(spec, netlist(fault="dnp"))}
+    assert invalid["mosfet-stress/switch-q1/state-on/vgs-signed"].status == "NOT_APPLICABLE"
+    missing = spec.model_copy(update={"states": spec.states[:1]})
+    missing_rows = {row.id: row for row in mosfet_stress_checks(missing, netlist())}
+    assert missing_rows["mosfet-stress/switch-q1/state-on/vgs-signed"].status == "NOT_APPLICABLE"

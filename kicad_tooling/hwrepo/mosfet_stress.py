@@ -5,6 +5,7 @@ from __future__ import annotations
 from fractions import Fraction
 
 from .electrical_report_models import ElectricalCheck
+from .mosfet_signed_stress import signed_voltage_check
 from .mosfet_stress_models import (
     MosfetOperatingState,
     MosfetStressAnalysis,
@@ -195,6 +196,16 @@ def _state_stress_checks(
             ElectricalCheck(id=f"{state_base}/{name}", status="NOT_APPLICABLE", detail=reason)
             for name in ("vds", "vgs")
         )
+        for name, signed_rating in (
+            ("vds", requirement.signed_vds_rating),
+            ("vgs", requirement.signed_vgs_rating),
+        ):
+            if signed_rating is not None:
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{state_base}/{name}-signed", status="NOT_APPLICABLE", detail=reason
+                    )
+                )
         return tuple(checks)
 
     for name, positive_net, negative_net, rating in (
@@ -215,6 +226,17 @@ def _state_stress_checks(
                     ),
                 )
             )
+            signed_rating = (
+                requirement.signed_vds_rating if name == "vds" else requirement.signed_vgs_rating
+            )
+            if signed_rating is not None:
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{state_base}/{name}-signed",
+                        status="NOT_APPLICABLE",
+                        detail="Signed voltage requires both terminal-potential intervals.",
+                    )
+                )
             continue
         positive = state.net_potentials[positive_net]
         negative = state.net_potentials[negative_net]
@@ -242,6 +264,15 @@ def _state_stress_checks(
                 unit="fraction",
             )
         )
+        signed_rating = (
+            requirement.signed_vds_rating if name == "vds" else requirement.signed_vgs_rating
+        )
+        if signed_rating is not None:
+            checks.append(
+                signed_voltage_check(
+                    positive, negative, signed_rating, check_id=f"{state_base}/{name}-signed"
+                )
+            )
     return tuple(checks)
 
 

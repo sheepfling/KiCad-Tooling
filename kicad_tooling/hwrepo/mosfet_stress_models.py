@@ -38,6 +38,20 @@ class MosfetOperatingState(StrictModel):
     net_potentials: Mapping[NetName, MosfetVoltageInterval] = Field(default_factory=dict)
 
 
+class MosfetSignedRating(StrictModel):
+    """Reviewed signed voltage limits about zero for one terminal pair."""
+
+    minimum_v: FiniteMeasure
+    maximum_v: FiniteMeasure
+    basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def bounds_straddle_zero(self) -> MosfetSignedRating:
+        if not self.minimum_v < 0 < self.maximum_v:
+            raise ValueError("Signed MOSFET rating limits must straddle zero")
+        return self
+
+
 class MosfetStressRequirement(StrictModel):
     """Exact three-pin MOSFET identity and sourced VDS/VGS limits."""
 
@@ -57,6 +71,8 @@ class MosfetStressRequirement(StrictModel):
     source_net: NetName
     rated_maximum_vds_v: ElectricalPositive
     rated_maximum_vgs_v: ElectricalPositive
+    signed_vds_rating: MosfetSignedRating | None = None
+    signed_vgs_rating: MosfetSignedRating | None = None
     maximum_utilization_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
     rating_source: NonEmptyText
     rating_conditions: NonEmptyText

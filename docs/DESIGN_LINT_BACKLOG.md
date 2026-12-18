@@ -33132,6 +33132,13 @@ values. Extreme differences and ratios remain evaluable when the report
 number range is exceeded. Synthetic controls cover inclusive boundaries,
 decimal overages, and overflow in both subtraction and utilization.
 
+### LINT-1083 — Check asymmetric MOSFET voltage ratings
+
+Optional reviewed signed VDS and VGS limits screen both polarities using
+conservative terminal-potential intervals. Native identity and pair coverage
+remain prerequisites. Synthetic controls cover asymmetric limits, exact
+boundaries, missing evidence and extreme values.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.
