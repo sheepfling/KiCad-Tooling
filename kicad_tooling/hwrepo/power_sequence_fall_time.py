@@ -18,6 +18,9 @@ def power_good_fall_issues(
     supply = Fraction(str(pullup.supply_voltage.maximum_v))
     sink = Fraction(str(timing.maximum_sink_ohms))
     source = Fraction(str(timing.maximum_source_ua)) / 1_000_000
+    if pullup.low_source_load is not None:
+        # Independent reviewed asserted-state injection may persist during the fall.
+        source += Fraction(str(pullup.low_source_load.maximum_source_ma)) / 1000
     # A released net may start at its maximum static high, including injection.
     initial = max(Fraction(str(timing.initial_maximum_v)), power_good_maximum_high_v(pullup))
     threshold = Fraction(str(timing.low_required_v))

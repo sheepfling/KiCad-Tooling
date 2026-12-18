@@ -24,3 +24,28 @@ def test_fall_includes_released_high_injection(injection_ua, fails):
     assert bool(issues) == fails
     if fails:
         assert "modeled fall" in issues["rail-b"][0]
+
+
+@pytest.mark.design_lint_rule(rule_id="power.mapped_sequence_dependency_mismatch")
+@pytest.mark.parametrize(("load_ma", "fails"), ((0, False), (1, True)))
+def test_fall_includes_reviewed_asserted_source_load(load_ma, fails):
+    data = _fall_data()
+    del data["dependencies"][0]["receiver_voltage"]
+    data["dependencies"][0]["fall_time"]["maximum_fall_us"] = 0.0155
+    pullup = data["stages"][0]["power_good_pullup"]
+    pullup["sink_limits"] = {
+        "low_minimum_v": 0,
+        "low_maximum_v": 0.4,
+        "sink_capacity_ma": 10,
+        "source": "Synthetic sink",
+        "conditions": "Asserted",
+    }
+    pullup["low_source_load"] = {
+        "maximum_source_ma": load_ma,
+        "source": "Synthetic source",
+        "conditions": "Asserted",
+    }
+    issues = power_sequence_voltage_issues(PowerSequenceMap.model_validate(data))
+    assert bool(issues) == fails
+    if fails:
+        assert "modeled fall" in issues["rail-b"][0]

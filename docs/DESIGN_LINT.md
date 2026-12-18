@@ -11808,3 +11808,8 @@ on a shared copper layer supplies the evidence. This screen excludes copper
 graphics and other footprint primitives. A footprint whose bond relies on
 those needs a separate review. Duplicate physical pad references or missing
 native contact evidence yield NOT_RUN.
+
+The falling screen also includes any reviewed `low_source_load` as
+simultaneous with `maximum_source_ua`. Keep the two bounds distinct when
+they represent separate sources. This conservative screen can overestimate
+current when the loads cannot coincide.

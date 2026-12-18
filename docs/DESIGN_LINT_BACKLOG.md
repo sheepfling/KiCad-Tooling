@@ -34160,3 +34160,10 @@ the boundary and rejects a timing threshold above it.
 The falling timing screen includes the maximum released static high voltage,
 including reviewed external injection, when it exceeds the authored initial
 bound. Synthetic controls cover the additional fall time.
+
+## LINT-1241 — Include asserted source load during a fall
+
+The falling screen conservatively includes the separately reviewed asserted
+source load alongside transition injection. Avoid entering the same source
+in both bounds when interpreting the resulting conservative screen.
+Synthetic controls cover a load that changes the timing disposition.
