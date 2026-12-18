@@ -8,6 +8,7 @@ from .design_lint_connector_mapped_signal_candidate_evidence import (
     MAPPED_SIGNALS_SPLIT_NETS_RULE_ID,
 )
 from .design_lint_finding_models import DesignLintFinding
+from .design_lint_fingerprint import design_lint_fingerprint
 
 
 def _signal_names(contacts: tuple[ConnectorMappedPinEvidence, ...]) -> tuple[str, ...]:
@@ -92,6 +93,10 @@ def validate_mapped_signal_findings(
             valid = len(names) == 1 and len(nets) >= 2
         if not valid:
             raise ValueError("Mapped signal evidence does not support the reported relationship")
+        if finding.fingerprint != design_lint_fingerprint(
+            finding.rule_id, finding.subject, finding.evidence
+        ):
+            raise ValueError("Mapped signal fingerprint must match retained evidence")
         identity = (finding.rule_id, refs[0], pins)
         if identity in seen:
             raise ValueError("Mapped signal findings must be unique")

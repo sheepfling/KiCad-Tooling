@@ -48,6 +48,10 @@ def test_retained_signal_evidence_rejects_tampering(split: bool) -> None:
         validate_mapped_signal_findings(coverage, snapshot, (finding, finding))
     with pytest.raises(ValueError, match="complete catalog"):
         validate_mapped_signal_findings(None, snapshot, (finding,))
+    with pytest.raises(ValueError, match="fingerprint"):
+        validate_mapped_signal_findings(
+            coverage, snapshot, (finding.model_copy(update={"fingerprint": "0" * 64}),)
+        )
 
     entries = tuple(
         entry.model_copy(

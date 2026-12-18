@@ -34638,3 +34638,9 @@ relationships. Synthetic controls cover case variations and a passive contact.
 Retained mapped-signal findings reject no-connect electrical types, matching
 the current source predicate. Synthetic report controls cover contradictory
 retained records for both signal sharing and splitting.
+
+## LINT-1318 — Validate mapped signal fingerprints
+
+Retained signal relationship findings must carry the fingerprint derived
+from their rule, subject and evidence. Synthetic report controls reject
+altered fingerprints for both shared and split signal nets.
