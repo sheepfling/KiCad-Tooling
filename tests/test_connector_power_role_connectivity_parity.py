@@ -50,7 +50,11 @@ def test_power_role_coverage_cli_mcp_parity(
     interface = uart_header_interface("uart")
     interface = interface.model_copy(
         update={
-            "pins": (interface.pins[0].model_copy(update={"role": "supply"}), *interface.pins[1:])
+            "pins": (
+                interface.pins[0].model_copy(update={"role": "supply"}),
+                interface.pins[1].model_copy(update={"role": "return"}),
+                interface.pins[2],
+            )
         }
     )
     write_model(
@@ -67,6 +71,7 @@ def test_power_role_coverage_cli_mcp_parity(
         pin_map={"1": "1", "2": "2", "3": "3"},
         require_connected_power_roles=True,
         require_separate_power_roles=True,
+        require_common_return=True,
         require_external_power_peer=external_peer,
         required_power_peer_components={"3": ("U1",)} if peer_policy == "component" else {},
         required_power_peer_pins=(
@@ -102,7 +107,8 @@ def test_power_role_coverage_cli_mcp_parity(
             "nets": {
                 **observed.nets,
                 "UART1_TX": ("J1.1", "U3.1"),
-                **({} if connected else {"GND": ("J2.3",)}),
+                "UART1_RX": (),
+                "GND": ("J1.2", "J1.3", "J2.3") if connected else ("J1.2", "J2.3"),
             },
             "component_symbols": {**observed.component_symbols, "U3": "Synthetic:Driver"},
             "component_pin_numbers": {**observed.component_pin_numbers, "U3": ("1",)},
