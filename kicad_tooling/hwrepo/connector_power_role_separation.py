@@ -28,3 +28,27 @@ def separate_power_role_issues(pins: tuple[ConnectorMappedPinEvidence, ...]) -> 
                 f"{', '.join(sorted(members['return']))} share native net {net}"
             )
     return tuple(issues)
+
+
+def common_power_role_issues(
+    pins: tuple[ConnectorMappedPinEvidence, ...], *, supply: bool, return_: bool
+) -> tuple[str, ...]:
+    """Require each requested role to occupy one native net within a connector."""
+    issues: list[str] = []
+    for role, required in (("supply", supply), ("return", return_)):
+        if not required:
+            continue
+        members = tuple(pin for pin in pins if pin.role == role)
+        if not members:
+            issues.append(f"Common {role} policy requires a mapped {role} role")
+            continue
+        if any(len(pin.nets) != 1 for pin in members):
+            issues.append(f"Common {role} policy requires one native net for each mapped contact")
+            continue
+        nets = {pin.nets[0] for pin in members}
+        if len(nets) != 1:
+            issues.append(
+                f"Mapped {role} contacts {', '.join(sorted(pin.component_pin for pin in members))} "
+                f"span native nets {', '.join(sorted(nets))}; one common net is required"
+            )
+    return tuple(issues)

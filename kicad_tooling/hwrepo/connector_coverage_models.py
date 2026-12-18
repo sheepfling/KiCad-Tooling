@@ -58,6 +58,8 @@ class ConnectorInterfaceReview(StrictModel):
     require_connected_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_external_power_peer: bool = Field(default=False, exclude_if=lambda value: not value)
     require_separate_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_common_supply: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_common_return: bool = Field(default=False, exclude_if=lambda value: not value)
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
@@ -102,6 +104,8 @@ class ConnectorInterfaceReview(StrictModel):
             or self.require_connected_power_roles
             or self.require_external_power_peer
             or self.require_separate_power_roles
+            or self.require_common_supply
+            or self.require_common_return
             or self.required_power_peer_components
             or self.required_power_peer_pins
             or self.require_all_power_peer_pins
@@ -154,6 +158,8 @@ class ConnectorCoverageEntry(StrictModel):
     require_connected_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_external_power_peer: bool = Field(default=False, exclude_if=lambda value: not value)
     require_separate_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_common_supply: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_common_return: bool = Field(default=False, exclude_if=lambda value: not value)
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
@@ -186,6 +192,8 @@ class ConnectorCoverageEntry(StrictModel):
             self.require_connected_power_roles
             or self.require_external_power_peer
             or self.require_separate_power_roles
+            or self.require_common_supply
+            or self.require_common_return
         ):
             raise ValueError("Not-applicable connectors cannot require power checks")
         if (self.peer_assignment_group is None) != (self.peer_assignment_basis is None):

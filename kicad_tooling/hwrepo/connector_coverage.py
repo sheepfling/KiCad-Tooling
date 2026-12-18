@@ -21,7 +21,7 @@ from .connector_coverage_models import (
 from .connector_identity import connector_candidate_references
 from .connector_inventory_states import connector_inventory_state_issues
 from .connector_native_identity import connector_native_identity
-from .connector_power_role_connectivity import reviewed_power_contact_issues
+from .connector_power_role_connectivity import common_power_policy, reviewed_power_contact_issues
 from .connector_required_roles import unclassified_mapped_roles
 from .connector_review_identity import (
     duplicate_connector_review_entry,
@@ -280,11 +280,10 @@ def evaluate(
                 "voltage-domain supply-role pin"
             )
 
-        entry_status: Literal["COVERED", "INCOMPLETE"] = "INCOMPLETE" if issues else "COVERED"
         entries.append(
             ConnectorCoverageEntry(
                 reference=reference,
-                status=entry_status,
+                status="INCOMPLETE" if issues else "COVERED",
                 native_symbol=observed.component_symbols[reference],
                 interface_id=interface_id,
                 basis=review.basis,
@@ -297,6 +296,7 @@ def evaluate(
                 require_connected_power_roles=review.require_connected_power_roles,
                 require_external_power_peer=review.require_external_power_peer,
                 require_separate_power_roles=review.require_separate_power_roles,
+                **common_power_policy(review),
                 required_power_peer_components=review.required_power_peer_components,
                 required_power_peer_pins=review.required_power_peer_pins,
                 require_all_power_peer_pins=review.require_all_power_peer_pins,

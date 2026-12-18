@@ -8,7 +8,7 @@ from .connector_coverage_models import (
     ConnectorInterfaceReview,
     ConnectorMappedPinEvidence,
 )
-from .connector_power_role_separation import separate_power_role_issues
+from .connector_power_role_separation import common_power_role_issues, separate_power_role_issues
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, connected_pin_net_index
 
@@ -115,18 +115,25 @@ def reviewed_power_contact_issues(
         review.require_connected_power_roles
         or review.require_external_power_peer
         or review.require_separate_power_roles
+        or review.require_common_supply
+        or review.require_common_return
     ) and (
         review.reference.casefold()
         in {reference.casefold() for reference in observed.dnp_components}
     ):
         return ("Requested connector power checks require a fitted connector",)
-    if (review.require_connected_power_roles or review.require_external_power_peer) and not any(
-        pin.role in {"supply", "return"} for pin in pins
-    ):
+    if (
+        review.require_connected_power_roles
+        or review.require_external_power_peer
+        or review.require_separate_power_roles
+    ) and not any(pin.role in {"supply", "return"} for pin in pins):
         return (
             "Requested connector power checks require at least one mapped supply or return role",
         )
     return (
+        *common_power_role_issues(
+            pins, supply=review.require_common_supply, return_=review.require_common_return
+        ),
         *(separate_power_role_issues(pins) if review.require_separate_power_roles else ()),
         *(connector_power_role_issues(pins) if review.require_connected_power_roles else ()),
         *(
@@ -141,3 +148,11 @@ def reviewed_power_contact_issues(
             else ()
         ),
     )
+
+
+def common_power_policy(review: ConnectorInterfaceReview) -> dict[str, bool]:
+    """Retain common-role policy in the coverage entry."""
+    return {
+        "require_common_supply": review.require_common_supply,
+        "require_common_return": review.require_common_return,
+    }
