@@ -7359,6 +7359,8 @@ Optionally set `reference_via_layer` to a canonical copper layer such as
 `B.Cu`. Only connected vias spanning that layer count. This requires schema 18
 layer-width evidence and the layer in the native board stack. A via spanning
 the layer does not prove connection to a particular reference plane.
+Set `require_distinct_via_centers` to count coincident via records once.
+Distinct centers do not establish independent current paths.
 
 The report binds the board, native PCB snapshot, probe, exact KiCad version and
 image, and netlist digest. Missing or mismatched pads, footprints, nets,

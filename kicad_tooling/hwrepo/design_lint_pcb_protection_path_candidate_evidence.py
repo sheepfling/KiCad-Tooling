@@ -89,6 +89,11 @@ def project_pcb_protection_path_evidence(
                 if entry.reference_via_layer is not None
                 else {}
             ),
+            **(
+                {"distinct_via_centers_required": ("yes",)}
+                if entry.require_distinct_via_centers
+                else {}
+            ),
             "issues": entry.issues,
         },
     )

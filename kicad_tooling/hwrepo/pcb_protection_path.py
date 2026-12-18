@@ -125,21 +125,28 @@ def pcb_protection_path_entries(
                     f"{requirement.protection_reference_pad}"
                 )
             else:
-                measurements = [
-                    (
-                        min(
-                            (x - via.x_nm) ** 2 + (y - via.y_nm) ** 2
-                            for x, y in protection_reference_pad.positions_nm
-                        ),
-                        via_id,
-                    )
-                    for via_id in protection_reference_pad.connected_vias
+                matching_vias = [
+                    via
+                    for via_id in sorted(protection_reference_pad.connected_vias)
                     if (via := vias.get(via_id)) is not None
                     and (
                         requirement.reference_via_layer is None
                         or requirement.reference_via_layer
                         in {width.layer for width in via.layer_widths}
                     )
+                ]
+                if requirement.require_distinct_via_centers:
+                    by_center = {(via.x_nm, via.y_nm): via for via in reversed(matching_vias)}
+                    matching_vias = list(by_center.values())
+                measurements = [
+                    (
+                        min(
+                            (x - via.x_nm) ** 2 + (y - via.y_nm) ** 2
+                            for x, y in protection_reference_pad.positions_nm
+                        ),
+                        via.id,
+                    )
+                    for via in matching_vias
                 ]
                 if measurements:
                     nearest_via_distance_squared, nearest_via_id = min(
@@ -220,6 +227,7 @@ def pcb_protection_path_entries(
                 max_entry_distance_um=requirement.max_entry_distance_um,
                 minimum_reference_vias=requirement.minimum_reference_vias,
                 reference_via_layer=requirement.reference_via_layer,
+                require_distinct_via_centers=requirement.require_distinct_via_centers,
                 issues=tuple(issues),
             )
         )

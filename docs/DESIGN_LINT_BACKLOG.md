@@ -32751,3 +32751,9 @@ The optional `reference_via_layer` filters native-connected protection vias
 by their schema 18 copper span. Missing layer evidence leaves the path
 incomplete. Synthetic controls cover matching and nonmatching layers and
 missing evidence. Layer span alone does not prove reference-plane contact.
+
+### LINT-1023 — Count distinct protection-via centers
+
+The optional `require_distinct_via_centers` prevents coincident via records
+from satisfying a multi-via count. Synthetic controls cover the default and
+opt-in behavior. Distinct centers do not establish independent current paths.

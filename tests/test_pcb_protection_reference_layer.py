@@ -57,3 +57,28 @@ def test_only_vias_spanning_reviewed_layer_count(layer: str, count: int, status:
     assert entry.reference_vias_within_radius == count
     assert entry.reference_via_layer == layer
     assert entry.status == status
+
+
+def test_distinct_centers_do_not_count_coincident_via_records_twice() -> None:
+    evidence = snapshot()
+    first, second = evidence.vias
+    evidence = evidence.model_copy(
+        update={"vias": (first, second.model_copy(update={"x_nm": first.x_nm, "y_nm": first.y_nm}))}
+    )
+    base = requirement()
+    distinct = PcbProtectionPathRequirement.model_validate(
+        {**base.model_dump(), "require_distinct_via_centers": True}
+    )
+    assert pcb_protection_path_entries(mapping(base), evidence)[0].reference_vias_within_radius == 2
+    entry = pcb_protection_path_entries(mapping(distinct), evidence)[0]
+    assert entry.reference_vias_within_radius == 1
+    assert entry.status == "INCOMPLETE"
+    assert entry.require_distinct_via_centers
+
+
+def test_distinct_centers_require_a_count() -> None:
+    base = requirement(minimum_reference_vias=None, reference_via_radius_um=None)
+    with pytest.raises(ValidationError, match="require a reference via count"):
+        PcbProtectionPathRequirement.model_validate(
+            {**base.model_dump(), "require_distinct_via_centers": True}
+        )
