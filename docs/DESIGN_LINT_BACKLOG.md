@@ -34970,3 +34970,9 @@ no-sidecar path.
 Direct power endpoint identities and pin signatures are reconciled with
 component-rating contracts during electrical and connector admission. Synthetic
 controls cover matching and conflicting functions.
+
+## LINT-1371 — Reconcile series and rating metadata
+
+Mapped series path component identities and pin signatures are reconciled
+with electrical rating requirements during project admission. Synthetic
+controls cover matching and conflicting functions.

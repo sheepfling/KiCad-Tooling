@@ -6,6 +6,7 @@ from .connector_coverage_models import ConnectorInterfaceReview
 from .mosfet_stress_models import MosfetStressAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis
 from .power_connectivity_models import PowerConnectivityAnalysis
+from .power_path_models import PowerPathMap
 
 
 def validate_rating_metadata_consistency(
@@ -16,6 +17,7 @@ def validate_rating_metadata_consistency(
     connectors: ConnectorContactRatingAnalysis | None = None,
     connector_reviews: tuple[ConnectorInterfaceReview, ...] = (),
     power_connectivity: PowerConnectivityAnalysis | None = None,
+    power_paths: PowerPathMap | None = None,
 ) -> None:
     """Reject conflicting terminal and component identity expectations."""
     functions: dict[str, str] = {}
@@ -29,6 +31,28 @@ def validate_rating_metadata_consistency(
         if key in index and index[key] != normalized:
             raise ValueError(f"Conflicting reviewed {label} for {pin!r}")
         index[key] = normalized
+
+    if power_paths is not None:
+        for path in power_paths.paths:
+            for component in (path.start, *path.elements, path.end):
+                record(component.reference, component.symbol, symbols, "symbol")
+                record(component.reference, component.footprint, footprints, "footprint")
+                if component.part_id is not None:
+                    record(component.reference, component.part_id, part_ids, "part ID")
+            for endpoint in (path.start, path.end):
+                if endpoint.pin_function is not None:
+                    record(endpoint.pin, endpoint.pin_function, functions, "function")
+                if endpoint.pin_electrical_type is not None:
+                    record(endpoint.pin, endpoint.pin_electrical_type, types, "electrical type")
+            for element in path.elements:
+                for pin, function, kind in (
+                    (element.side_a_pin, element.side_a_function, element.side_a_electrical_type),
+                    (element.side_b_pin, element.side_b_function, element.side_b_electrical_type),
+                ):
+                    if function is not None:
+                        record(pin, function, functions, "function")
+                    if kind is not None:
+                        record(pin, kind, types, "electrical type")
 
     if power_connectivity is not None:
         for rail in power_connectivity.rails:

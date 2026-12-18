@@ -6,6 +6,7 @@ from .connector_coverage_models import ConnectorInterfaceReview
 from .connector_electrical_connectivity import connector_contact_relationships
 from .connector_power_peer_relationships import alternative_power_peer_relationships
 from .electrical_contract_consistency import validate_exact_assignment_consistency
+from .electrical_rating_metadata_consistency import validate_rating_metadata_consistency
 from .power_connectivity_models import PowerConnectivityAnalysis
 from .power_path_connector_consistency import power_path_assignments
 from .power_path_models import PowerPathMap
@@ -23,6 +24,36 @@ def validate_power_path_electrical_consistency(
     """Check path assignments against all authored electrical relationships."""
     if mapping is None:
         return
+    from .component_rating_models import (
+        ComponentPowerRatingAnalysis,
+        ComponentVoltageRatingAnalysis,
+    )
+    from .connector_contact_rating_models import ConnectorContactRatingAnalysis
+    from .mosfet_stress_models import MosfetStressAnalysis
+    from .pin_connectivity_models import PinConnectivityAnalysis
+
+    validate_rating_metadata_consistency(
+        contract.component_voltage_ratings
+        if isinstance(contract.component_voltage_ratings, ComponentVoltageRatingAnalysis)
+        else None,
+        contract.component_power_ratings
+        if isinstance(contract.component_power_ratings, ComponentPowerRatingAnalysis)
+        else None,
+        contract.pin_connectivity
+        if isinstance(contract.pin_connectivity, PinConnectivityAnalysis)
+        else None,
+        contract.mosfet_stress
+        if isinstance(contract.mosfet_stress, MosfetStressAnalysis)
+        else None,
+        contract.connector_contact_ratings
+        if isinstance(contract.connector_contact_ratings, ConnectorContactRatingAnalysis)
+        else None,
+        reviews,
+        contract.power_connectivity
+        if isinstance(contract.power_connectivity, PowerConnectivityAnalysis)
+        else None,
+        mapping,
+    )
     if isinstance(contract.power_connectivity, PowerConnectivityAnalysis):
         validate_power_path_rail_identities(mapping, contract.power_connectivity)
     validate_exact_assignment_consistency(
