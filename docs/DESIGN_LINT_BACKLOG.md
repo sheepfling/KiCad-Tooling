@@ -33604,3 +33604,10 @@ The optional cohort artifact manifest verifies exact source and native export
 ID coverage and hashes, including the native report when recorded. Local paths
 stay out of the summary. Synthetic tests cover missing and changed artifacts.
 Remote commit identity and independent review remain separate obligations.
+
+## LINT-1152 — Compare reviewed shutdown ordering
+
+A mapped power dependency can compare the latest successor-safe time plus
+required separation against the earliest predecessor-invalid time. Bounds
+share a reviewed shutdown event. Synthetic fault, control and decimal-boundary
+tests cover the comparison. The screen does not derive discharge dynamics.

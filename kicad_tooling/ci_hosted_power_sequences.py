@@ -12,6 +12,7 @@ from pathlib import Path
 from .ci_hosted_power_sequence_limits import (
     verify_native_power_good_limits,
     verify_native_power_off_clamp,
+    verify_native_shutdown_order,
 )
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
@@ -367,6 +368,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         if case == "pullup-control":
             verify_native_power_good_limits(coach, case_sequence_map)
             verify_native_power_off_clamp(coach, case_sequence_map)
+            verify_native_shutdown_order(coach, case_sequence_map)
         reports[case] = evaluate(
             f"synthetic-power-sequence-{case}",
             coach,

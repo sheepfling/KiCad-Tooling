@@ -11581,3 +11581,14 @@ part of its review or CI process. Undated ignores retain their existing behavior
 Rule overrides also accept `valid_through`. After that date the catalog mode
 applies again, including during native evidence capture. Expired overrides
 remain visible in the report for renewal or removal.
+
+### Reviewed shutdown ordering
+
+A power-sequence dependency may specify `shutdown_timing` with
+`predecessor_invalid_earliest_ms`, `successor_safe_latest_ms`,
+`required_separation_ms` and a reviewed `basis`. All times must use the same
+shutdown event as their origin. The predecessor must remain valid until the
+successor is safe plus the required separation. An optional
+`predecessor_invalid_latest_ms` must be at least the earliest bound.
+The comparison uses the supplied bounds and does not infer discharge behavior,
+shutdown causality, or sequencing from the schematic.

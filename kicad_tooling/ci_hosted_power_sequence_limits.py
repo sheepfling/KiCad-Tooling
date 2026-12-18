@@ -90,3 +90,31 @@ def verify_native_power_off_clamp(coach: ContractCoachReport, sequence: PowerSeq
             "Synthetic auxiliary driver" in issue for issue in findings[0].evidence["issues"]
         ):
             raise ValueError("Native power-off clamp finding lost additional source evidence")
+
+
+def verify_native_shutdown_order(coach: ContractCoachReport, sequence: PowerSequenceMap) -> None:
+    """Compare reviewed shutdown bounds using the pinned native topology."""
+    for earliest, expected in ((0.3, "PASS"), (0.29, "REVIEW")):
+        data = sequence.model_dump()
+        data["dependencies"][0]["shutdown_timing"] = {
+            "predecessor_invalid_earliest_ms": earliest,
+            "successor_safe_latest_ms": 0.2,
+            "required_separation_ms": 0.1,
+            "basis": "Synthetic common shutdown event",
+        }
+        report = evaluate(
+            coach.project_id,
+            coach,
+            DesignLintPolicy(power_sequence_map=PowerSequenceMap.model_validate(data)),
+        )
+        findings = tuple(
+            item
+            for item in report.findings
+            if item.rule_id == "power.mapped_sequence_dependency_mismatch"
+        )
+        if report.status != expected or len(findings) != int(expected == "REVIEW"):
+            raise ValueError("Native shutdown ordering produced unexpected results")
+        if findings and not any(
+            "successor-safe" in issue for issue in findings[0].evidence["issues"]
+        ):
+            raise ValueError("Native shutdown ordering lost timing evidence")

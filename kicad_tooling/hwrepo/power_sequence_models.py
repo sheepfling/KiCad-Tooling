@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
 from .power_sequence_bias_models import PowerGoodPullupRequirement
+from .power_sequence_shutdown import PowerShutdownTiming
 from .power_sequence_timing_models import PowerDependencyTiming, PowerStageTiming
 from .power_sequence_voltage_models import (
     PowerGoodFallTime,
@@ -100,6 +101,10 @@ class PowerSequenceDependencyRequirement(StrictModel):
     signal_net: NetName
     basis: NonEmptyText
     timing: PowerDependencyTiming | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    shutdown_timing: PowerShutdownTiming | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
 
