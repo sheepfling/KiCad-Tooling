@@ -8,13 +8,12 @@ from typing import Annotated, Literal
 
 from pydantic import Field, field_serializer, field_validator, model_validator
 
+from .connector_distribution_net_validation import (
+    distribution_net_minimum_failed,
+    validate_distribution_net_counts,
+)
 from .connector_required_contact_nets import required_contact_net_mismatches
 from .connector_return_ratio import qualifying_return_count, required_return_contacts
-from .connector_supply_contact_count import (
-    qualifying_supply_count,
-    return_net_minimum_failures,
-    supply_net_minimum_failures,
-)
 from .model_primitives import (
     Digest,
     ElectricalPositive,
@@ -217,46 +216,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
 
     @model_validator(mode="after")
     def consistent_pin_inventory(self) -> ConnectorReturnDistributionEntry:
-        if self.status == "COMPLETE" and return_net_minimum_failures(
-            self.return_observed_nets,
-            frozenset(self.return_open_numbers),
-            self.minimum_return_pins_by_net,
-        ):
-            raise ValueError("Complete return coverage must meet each reviewed net minimum")
-        if (
-            self.status != "INCOMPLETE"
-            and self.minimum_return_pins_by_net
-            and (
-                set(self.return_observed_nets) != set(self.return_pin_map)
-                or not set(self.return_open_numbers) <= set(self.return_pin_map)
-            )
-        ):
-            raise ValueError("Return count evidence must cover the mapped return pins")
-        if self.status == "COMPLETE" and supply_net_minimum_failures(
-            self.supply_observed_nets,
-            frozenset(self.supply_open_numbers),
-            self.minimum_supply_pins_by_net,
-        ):
-            raise ValueError("Complete supply coverage must meet each reviewed net minimum")
-        if self.status != "INCOMPLETE" and (
-            self.minimum_connected_supply_pins is not None or self.minimum_supply_pins_by_net
-        ):
-            if set(self.supply_observed_nets) != set(self.supply_pin_map) or not set(
-                self.supply_open_numbers
-            ) <= set(self.supply_pin_map):
-                raise ValueError("Supply count evidence must cover the mapped supply pins")
-            count = qualifying_supply_count(
-                self.supply_observed_nets,
-                frozenset(self.supply_open_numbers),
-                self.allowed_supply_nets,
-                common_net=self.require_common_supply_net,
-            )
-            if (
-                self.status == "COMPLETE"
-                and self.minimum_connected_supply_pins is not None
-                and count < self.minimum_connected_supply_pins
-            ):
-                raise ValueError("Supply count must meet the connected-supply minimum")
+        validate_distribution_net_counts(self)
         if self.signal_pin_count != len(self.signal_pin_map) or self.return_pin_count != len(
             self.return_pin_map
         ):
@@ -348,26 +308,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 self.signal_pin_count < self.minimum_signal_pin_count
                 and not self.return_pin_net_mismatches
                 and not self.supply_pin_net_mismatches
-                and not return_net_minimum_failures(
-                    self.return_observed_nets,
-                    frozenset(self.return_open_numbers),
-                    self.minimum_return_pins_by_net,
-                )
-                and not supply_net_minimum_failures(
-                    self.supply_observed_nets,
-                    frozenset(self.supply_open_numbers),
-                    self.minimum_supply_pins_by_net,
-                )
-                and not (
-                    self.minimum_connected_supply_pins is not None
-                    and qualifying_supply_count(
-                        self.supply_observed_nets,
-                        frozenset(self.supply_open_numbers),
-                        self.allowed_supply_nets,
-                        common_net=self.require_common_supply_net,
-                    )
-                    < self.minimum_connected_supply_pins
-                )
+                and not distribution_net_minimum_failed(self)
             ):
                 raise ValueError("Return-distribution scope must match retained signal count")
             if self.status == "COMPLETE":

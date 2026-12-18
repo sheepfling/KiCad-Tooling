@@ -74,6 +74,9 @@ def test_connector_return_distribution_models_have_a_theme_owner_and_compatible_
     registry_path = REPO_ROOT / "kicad_tooling/hwrepo/models.py"
 
     assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
+    count_owner = REPO_ROOT / "kicad_tooling/hwrepo/connector_distribution_net_validation.py"
+    assert line_count(count_owner) < IMPLEMENTATION_MAX_LINES
+    assert "validate_distribution_net_counts" in count_owner.read_text(encoding="utf-8")
     assert set(MODEL_NAMES) <= _top_level_class_names(owner_path)
     assert not (set(MODEL_NAMES) & _top_level_class_names(registry_path))
     for name in MODEL_NAMES:

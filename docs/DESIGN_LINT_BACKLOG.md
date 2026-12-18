@@ -32811,3 +32811,7 @@ minima against common and split assignments.
 The optional `minimum_return_pins_by_net` counts connected return contacts
 separately for each exact net. Synthetic controls cover independent domains
 and missing contacts without assuming the domains should be joined.
+
+The retained contact-count validation is owned by
+`connector_distribution_net_validation.py`, keeping the contract models below
+the architecture review threshold.

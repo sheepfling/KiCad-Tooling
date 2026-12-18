@@ -1,0 +1,80 @@
+"""Validate retained connector contact-count evidence."""
+
+from typing import TYPE_CHECKING
+
+from .connector_supply_contact_count import (
+    qualifying_supply_count,
+    return_net_minimum_failures,
+    supply_net_minimum_failures,
+)
+
+if TYPE_CHECKING:
+    from .connector_return_distribution_models import ConnectorReturnDistributionEntry
+
+
+def distribution_net_minimum_failed(entry: "ConnectorReturnDistributionEntry") -> bool:
+    """Return whether an explicitly reviewed contact minimum is unmet."""
+    return bool(
+        return_net_minimum_failures(
+            entry.return_observed_nets,
+            frozenset(entry.return_open_numbers),
+            entry.minimum_return_pins_by_net,
+        )
+        or supply_net_minimum_failures(
+            entry.supply_observed_nets,
+            frozenset(entry.supply_open_numbers),
+            entry.minimum_supply_pins_by_net,
+        )
+        or (
+            entry.minimum_connected_supply_pins is not None
+            and qualifying_supply_count(
+                entry.supply_observed_nets,
+                frozenset(entry.supply_open_numbers),
+                entry.allowed_supply_nets,
+                common_net=entry.require_common_supply_net,
+            )
+            < entry.minimum_connected_supply_pins
+        )
+    )
+
+
+def validate_distribution_net_counts(entry: "ConnectorReturnDistributionEntry") -> None:
+    """Check retained per-net minima and complete supply/return evidence."""
+    if entry.status == "INCOMPLETE":
+        return
+    if entry.minimum_return_pins_by_net:
+        if set(entry.return_observed_nets) != set(entry.return_pin_map) or not set(
+            entry.return_open_numbers
+        ) <= set(entry.return_pin_map):
+            raise ValueError("Return count evidence must cover the mapped return pins")
+        if entry.status == "COMPLETE" and return_net_minimum_failures(
+            entry.return_observed_nets,
+            frozenset(entry.return_open_numbers),
+            entry.minimum_return_pins_by_net,
+        ):
+            raise ValueError("Complete return coverage must meet each reviewed net minimum")
+    if entry.minimum_connected_supply_pins is None and not entry.minimum_supply_pins_by_net:
+        return
+    if set(entry.supply_observed_nets) != set(entry.supply_pin_map) or not set(
+        entry.supply_open_numbers
+    ) <= set(entry.supply_pin_map):
+        raise ValueError("Supply count evidence must cover the mapped supply pins")
+    if entry.status != "COMPLETE":
+        return
+    if supply_net_minimum_failures(
+        entry.supply_observed_nets,
+        frozenset(entry.supply_open_numbers),
+        entry.minimum_supply_pins_by_net,
+    ):
+        raise ValueError("Complete supply coverage must meet each reviewed net minimum")
+    count = qualifying_supply_count(
+        entry.supply_observed_nets,
+        frozenset(entry.supply_open_numbers),
+        entry.allowed_supply_nets,
+        common_net=entry.require_common_supply_net,
+    )
+    if (
+        entry.minimum_connected_supply_pins is not None
+        and count < entry.minimum_connected_supply_pins
+    ):
+        raise ValueError("Supply count must meet the connected-supply minimum")
