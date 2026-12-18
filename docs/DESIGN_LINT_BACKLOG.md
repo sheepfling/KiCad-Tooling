@@ -34661,3 +34661,8 @@ supported versions. The reviewed mismatch withholds connector evidence.
 
 Verify and check-all retain exact connector pin-function and electrical-type
 requirements. Synthetic project controls cover matching and changed metadata.
+
+## LINT-1322 — Validate authored KiCad electrical types
+
+Connector pin metadata expectations use the shared KiCad electrical-type
+vocabulary. Unknown type names fail project validation before native checks.

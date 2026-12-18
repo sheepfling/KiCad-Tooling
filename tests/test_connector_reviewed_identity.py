@@ -178,3 +178,17 @@ def test_reviewed_metadata_must_name_mapped_component_pins() -> None:
             pin_map={"1": "4"},
             expected_pin_functions={"1": "TX"},
         )
+
+
+def test_reviewed_pin_type_rejects_unknown_kicad_type() -> None:
+    with pytest.raises(ValidationError):
+        ConnectorInterfaceReview.model_validate(
+            {
+                "reference": "J1",
+                "disposition": "interface",
+                "basis": "Synthetic type",
+                "interface_id": "uart",
+                "pin_map": {"1": "1"},
+                "expected_pin_electrical_types": {"1": "made_up"},
+            }
+        )

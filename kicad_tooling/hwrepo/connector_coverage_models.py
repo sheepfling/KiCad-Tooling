@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from .connector_peer_pin_models import ConnectorPinRole
 from .connector_power_peer_policy import validate_connector_pin_map, validate_power_peer_options
 from .connector_reviewed_pin_metadata import validate_reviewed_pin_metadata
+from .control_input_models import ControlElectricalType
 from .model_primitives import (
     Digest,
     Identifier,
@@ -61,7 +62,7 @@ class ConnectorInterfaceReview(StrictModel):
     expected_pin_functions: Mapping[NonEmptyText, NonEmptyText] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
-    expected_pin_electrical_types: Mapping[NonEmptyText, NonEmptyText] = Field(
+    expected_pin_electrical_types: Mapping[NonEmptyText, ControlElectricalType] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
     require_mapped_roles: bool = Field(default=False, exclude_if=lambda value: not value)
@@ -225,7 +226,7 @@ class ConnectorCoverageEntry(StrictModel):
     expected_pin_functions: Mapping[NonEmptyText, NonEmptyText] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
-    expected_pin_electrical_types: Mapping[NonEmptyText, NonEmptyText] = Field(
+    expected_pin_electrical_types: Mapping[NonEmptyText, ControlElectricalType] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
     interface_id: Identifier | None = None
