@@ -4,6 +4,7 @@ from fractions import Fraction
 from math import isfinite
 
 from .capacitor_series_models import SeriesCapacitorBalanceResistor, SeriesCapacitorSharing
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -28,16 +29,19 @@ def balancing_evidence_matches(group: SeriesCapacitorSharing, observed: NetlistC
     pin_nets = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
     dnp = {ref.casefold() for ref in observed.dnp_components}
+    components = casefolded_unique_index(observed.components)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    pin_numbers = casefolded_unique_index(observed.component_pin_numbers)
     for resistor in group.dc_balancing:
-        ref = resistor.reference
-        part = observed.components.get(ref)
+        ref = resistor.reference.casefold()
+        part = components.get(ref)
         if (
             part is None
             or ref.casefold() in dnp
             or part.footprint != resistor.expected_footprint
             or part.part_id != resistor.expected_part_id
-            or observed.component_symbols.get(ref) != resistor.expected_symbol
-            or set(observed.component_pin_numbers.get(ref, ()))
+            or symbols.get(ref) != resistor.expected_symbol
+            or set(pin_numbers.get(ref, ()))
             != {pin.rsplit(".", 1)[1] for pin in resistor.pins}
         ):
             return False
