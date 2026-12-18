@@ -33351,3 +33351,9 @@ still require maximum resistivity. Synthetic controls cover both configurations.
 A reviewed via barrel screen may use DC drop or dissipation limits without a
 separate density limit. At least one limit remains required. Loss-only screens
 still exclude vias from bank capacity when their loss bound fails.
+
+## LINT-1114 — Allow loss-only track cross-section screens
+
+An exact-net width screen can derive its minimum width from reviewed DC loss
+limits without a separate current-density limit. At least one limit is required.
+Synthetic controls verify the finished-width boundary and evidence fields.

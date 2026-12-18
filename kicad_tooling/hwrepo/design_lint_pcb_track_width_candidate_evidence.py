@@ -92,8 +92,14 @@ def project_pcb_track_width_evidence(
                     "minimum_finished_copper_thickness_um": (
                         str(entry.cross_section_screen.minimum_finished_copper_thickness_um),
                     ),
-                    "maximum_current_density_a_per_mm2": (
-                        str(entry.cross_section_screen.maximum_current_density_a_per_mm2),
+                    **(
+                        {
+                            "maximum_current_density_a_per_mm2": (
+                                str(entry.cross_section_screen.maximum_current_density_a_per_mm2),
+                            )
+                        }
+                        if entry.cross_section_screen.maximum_current_density_a_per_mm2 is not None
+                        else {}
                     ),
                     "cross_section_required_width_um": (
                         str(entry.cross_section_screen.required_finished_width_um),

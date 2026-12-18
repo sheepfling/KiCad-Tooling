@@ -5309,6 +5309,8 @@ rounded upward to whole micrometers. The fabrication width floor and optional
 width loss still apply. This calculation does not predict temperature rise,
 current crowding, transient behavior, or via and plane capacity. The project
 must establish the density limit and thickness for the stated conditions.
+For a loss-only screen, omit `maximum_current_density_a_per_mm2` and supply
+`dc_loss`. At least one density or DC loss limit is required.
 
 An optional `copper_layers` list limits the screen to canonical layer names
 such as `F.Cu` and `In1.Cu`. Each requested layer must contain a matching
