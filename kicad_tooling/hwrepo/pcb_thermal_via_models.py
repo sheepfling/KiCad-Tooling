@@ -49,6 +49,7 @@ class PcbThermalViaRequirement(StrictModel):
     minimum_via_drill_um: PositiveCount | None = None
     via_aspect_limit: ThermalViaAspectLimit | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
+    require_layer_specific_via_dimensions: bool = Field(default=False, exclude_if=lambda v: not v)
     minimum_via_spread_um2: PositiveCount | None = None
     minimum_occupied_quadrants: Annotated[int, Field(ge=1, le=4)] | None = None
     maximum_via_link_um: PositiveCount | None = None

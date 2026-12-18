@@ -18,7 +18,11 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
-from .pcb_connectivity_observations import PcbZoneFilledIslandObservation, PcbZoneIslandIdentity
+from .pcb_connectivity_observations import (
+    PcbViaLayerWidth,
+    PcbZoneFilledIslandObservation,
+    PcbZoneIslandIdentity,
+)
 from .pcb_filled_island_area import filled_island_area_twice_nm2
 from .pcb_thermal_via_aspect import ThermalViaAspectLimit, require_counted_via_aspect
 from .pcb_thermal_via_dimensions import thermal_via_dimension_failure
@@ -46,6 +50,7 @@ class PcbThermalViaObservation(StrictModel):
     distance_nm: NonNegativeCount
     diameter_nm: PositiveCount | None = None
     drill_nm: PositiveCount | None = None
+    layer_widths: tuple[PcbViaLayerWidth, ...] = Field(default=(), exclude_if=lambda v: not v)
     multiplicity: PositiveCount
     counted: bool
     disposition: Literal[
@@ -60,6 +65,7 @@ class PcbThermalViaObservation(StrictModel):
         "VIA_DIAMETER_BELOW_MINIMUM",
         "VIA_DRILL_BELOW_MINIMUM",
         "VIA_ANNULAR_RING_BELOW_MINIMUM",
+        "VIA_LAYER_WIDTHS_UNAVAILABLE",
     ]
 
     @model_validator(mode="after")
@@ -107,6 +113,7 @@ class PcbThermalViaCoverageEntry(StrictModel):
     minimum_via_drill_um: PositiveCount | None = None
     via_aspect_limit: ThermalViaAspectLimit | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
+    require_layer_specific_via_dimensions: bool = Field(default=False, exclude_if=lambda v: not v)
     minimum_via_spread_um2: PositiveCount | None = None
     minimum_occupied_quadrants: Annotated[int, Field(ge=1, le=4)] | None = None
     occupied_quadrants: tuple[str, ...] = ()
@@ -215,6 +222,12 @@ class PcbThermalViaCoverageEntry(StrictModel):
             ):
                 raise ValueError("Complete thermal coverage must meet the nearest via limit")
         for via in self.vias:
+            if (
+                via.counted
+                and self.require_layer_specific_via_dimensions
+                and (tuple(item.layer for item in via.layer_widths) != self.required_copper_stack)
+            ):
+                raise ValueError("Counted thermal vias require complete native layer widths")
             require_counted_via_aspect(via.counted, via.drill_nm, self.via_aspect_limit)
             if self.pad_position_nm is None:
                 raise ValueError("Thermal-via observations require a native pad center")
@@ -226,7 +239,9 @@ class PcbThermalViaCoverageEntry(StrictModel):
             if (
                 via.counted
                 and thermal_via_dimension_failure(
-                    via.diameter_nm,
+                    min((item.diameter_nm for item in via.layer_widths), default=via.diameter_nm)
+                    if self.require_layer_specific_via_dimensions
+                    else via.diameter_nm,
                     via.drill_nm,
                     minimum_diameter_um=self.minimum_via_diameter_um,
                     minimum_drill_um=self.minimum_via_drill_um,

@@ -32763,3 +32763,10 @@ opt-in behavior. Distinct centers do not establish independent current paths.
 The existing native protection fixture now checks a present copper layer and
 an absent layer. Both pinned KiCad versions must preserve the matching count
 and report absent-layer evidence as incomplete.
+
+### LINT-1025 — Screen layer-specific thermal-via dimensions
+
+The optional `require_layer_specific_via_dimensions` checks the narrowest
+native copper land against reviewed thermal-via diameter and annular limits.
+Missing schema 18 widths exclude the via. Synthetic boundary controls and the
+native thermal-via lane cover the option. This remains a nominal geometry screen.

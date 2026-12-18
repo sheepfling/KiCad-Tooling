@@ -77,6 +77,8 @@ def project_pcb_thermal_via_evidence(
                 "issues": entry.issues,
             }
         )
+        if entry.require_layer_specific_via_dimensions:
+            evidence["layer_specific_via_dimensions"] = ("required",)
         for name in (
             "minimum_via_diameter_um",
             "minimum_via_drill_um",

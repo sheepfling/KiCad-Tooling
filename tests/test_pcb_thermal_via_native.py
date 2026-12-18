@@ -29,6 +29,7 @@ from kicad_tooling.hwrepo.pcb_thermal_via_models import (
     PcbThermalViaRequirement,
 )
 from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
+from tests.thermal_via_native_layer_support import check_native_layer_dimensions
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -173,6 +174,13 @@ def test_native_connected_via_count_detects_fault_and_accepts_control(
 
         assert report.status == expected_status
         assert report.entries[0].connected_via_count == expected_vias
+        check_native_layer_dimensions(
+            authored,
+            evidence,
+            netlist,
+            sha256(f"synthetic {case} netlist".encode()).hexdigest(),
+            expected_status,
+        )
         if case == "direct-plane":
             drill_nm = pad.connected_vias and next(
                 via.drill_nm for via in snapshot.vias if via.id == pad.connected_vias[0]

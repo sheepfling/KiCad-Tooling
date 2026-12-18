@@ -47,6 +47,7 @@ def _observation(
     pad_position: tuple[int, int],
     *,
     stack_matches: bool,
+    layer_widths_available: bool,
 ) -> PcbThermalViaObservation:
     dx = via.x_nm - pad_position[0]
     dy = via.y_nm - pad_position[1]
@@ -54,7 +55,9 @@ def _observation(
     distance_nm = isqrt(distance_squared)
     radius_nm = requirement.radius_um * 1000
     dimension_failure = thermal_via_dimension_failure(
-        via.diameter_nm,
+        min((item.diameter_nm for item in via.layer_widths), default=via.diameter_nm)
+        if requirement.require_layer_specific_via_dimensions
+        else via.diameter_nm,
         via.drill_nm,
         minimum_diameter_um=requirement.minimum_via_diameter_um,
         minimum_drill_um=requirement.minimum_via_drill_um,
@@ -69,6 +72,7 @@ def _observation(
             "NOT_THROUGH",
             "WRONG_LAYER_SPAN",
             "VIA_ASPECT_RATIO_EXCEEDED",
+            "VIA_LAYER_WIDTHS_UNAVAILABLE",
         ]
         | DimensionFailure
     )
@@ -91,6 +95,8 @@ def _observation(
         and distance_squared < (requirement.minimum_radius_um * 1000) ** 2
     ):
         disposition = "INSIDE_MINIMUM_RADIUS"
+    elif requirement.require_layer_specific_via_dimensions and not layer_widths_available:
+        disposition = "VIA_LAYER_WIDTHS_UNAVAILABLE"
     elif dimension_failure is not None:
         disposition = dimension_failure
     elif requirement.via_aspect_limit is not None and not thermal_via_aspect_satisfied(
@@ -111,6 +117,7 @@ def _observation(
         distance_nm=distance_nm,
         diameter_nm=via.diameter_nm,
         drill_nm=via.drill_nm,
+        layer_widths=via.layer_widths if requirement.require_layer_specific_via_dimensions else (),
         multiplicity=via.multiplicity,
         counted=disposition == "COUNTED",
         disposition=disposition,
@@ -187,6 +194,11 @@ def evaluate_pcb_thermal_via_requirement(
                         via_by_id[via_id],
                         pad_position,
                         stack_matches=stack_matches,
+                        layer_widths_available=(
+                            int(snapshot.schema_version) >= 18
+                            and tuple(item.layer for item in via_by_id[via_id].layer_widths)
+                            == requirement.copper_stack
+                        ),
                     )
                     for via_id in pad.connected_vias
                 ),
@@ -401,6 +413,7 @@ def evaluate_pcb_thermal_via_requirement(
         minimum_via_drill_um=requirement.minimum_via_drill_um,
         via_aspect_limit=requirement.via_aspect_limit,
         minimum_via_annular_ring_um=requirement.minimum_via_annular_ring_um,
+        require_layer_specific_via_dimensions=requirement.require_layer_specific_via_dimensions,
         minimum_via_spread_um2=requirement.minimum_via_spread_um2,
         minimum_occupied_quadrants=requirement.minimum_occupied_quadrants,
         occupied_quadrants=quadrants,
