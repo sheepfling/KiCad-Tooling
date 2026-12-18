@@ -19,9 +19,11 @@ from .discovery import manifest_paths, settings
 from .electrical import simulation_cases
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
 from .file_access_models import McpEditPreview, McpEditResult, McpFileContent
+from .power_connectivity_copper import validate_direct_power_copper_source
 from .power_path_connector_consistency import validate_power_path_connector_consistency
 from .power_path_electrical_consistency import validate_power_path_electrical_consistency
 from .project_models import (
+    ProjectKind,
     ProjectManifest,
     ProjectTestContract,
     ToolchainsCatalog,
@@ -133,6 +135,9 @@ def _validate_electrical(
     if contract.project_id != project_id:
         raise ValueError("Electrical requirements must retain the selected project ID")
     manifest = read_model(repo_path(island, "project.json"), ProjectManifest)
+    validate_direct_power_copper_source(
+        contract.power_connectivity, authoritative_pcb=manifest.kind is ProjectKind.PCB
+    )
     validate_connector_electrical_metadata(contract, manifest.connector_reviews)
     checks = checks or read_model(repo_path(island, manifest.checks), ProjectTestContract)
     if checks.design_lint is not None:
@@ -243,6 +248,9 @@ def _validate_edit(
             )
             if electrical.project_id != project_id:
                 raise ValueError("Electrical requirements must retain the selected project ID")
+            validate_direct_power_copper_source(
+                electrical.power_connectivity, authoritative_pcb=manifest.kind is ProjectKind.PCB
+            )
             validate_connector_electrical_metadata(electrical, manifest.connector_reviews)
             if contract.design_lint is not None:
                 validate_power_path_electrical_consistency(

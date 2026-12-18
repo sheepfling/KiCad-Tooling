@@ -18,6 +18,12 @@ def direct_power_copper_requested(spec: object) -> bool:
     )
 
 
+def validate_direct_power_copper_source(spec: object, *, authoritative_pcb: bool) -> None:
+    """Reject copper requirements when the project has no authoritative PCB."""
+    if direct_power_copper_requested(spec) and not authoritative_pcb:
+        raise ValueError("Direct power copper requires an authoritative PCB project")
+
+
 def direct_power_copper_checks(
     spec: PowerConnectivityAnalysis,
     observed: NetlistContract | None,

@@ -35,7 +35,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .pin_complete_inventory import incomplete_symbol_pins
 from .pin_relationship_checks import pin_relationship_checks as _pin_relationship_checks
-from .power_connectivity_copper import direct_power_copper_requested
+from .power_connectivity_copper import validate_direct_power_copper_source
 from .power_path_electrical_consistency import validate_power_path_electrical_consistency
 from .power_rail_overload_duty import rail_overload_duty_check
 from .power_rail_overload_energy import rail_overload_energy_check
@@ -124,11 +124,9 @@ def load_analysis(root: Path, config: ProjectConfig) -> ElectricalAnalysisContra
     )
     if contract.project_id != config.project_id:
         raise ValueError("Electrical contract belongs to another project")
-    if (
-        direct_power_copper_requested(contract.power_connectivity)
-        and config.kind is not ProjectKind.PCB
-    ):
-        raise ValueError("Direct power copper requires an authoritative PCB project")
+    validate_direct_power_copper_source(
+        contract.power_connectivity, authoritative_pcb=config.kind is ProjectKind.PCB
+    )
     validate_connector_electrical_metadata(contract, config.connector_reviews)
     if config.design_lint is not None:
         validate_power_path_electrical_consistency(

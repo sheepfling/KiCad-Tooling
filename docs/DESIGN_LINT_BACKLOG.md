@@ -34895,4 +34895,12 @@ while retaining numeric and alphanumeric pin numbers.
 
 ## LINT-1357 — Exercise power copper across interfaces
 
-Synthetic CLI and MCP controls agree on direct and series power copper, including an open-copper fault. Native execution remains covered by the pinned-image lane.
+Synthetic CLI and MCP controls agree on direct and series power copper,
+including an open-copper fault. Native execution remains covered by the
+pinned-image lane.
+
+## LINT-1358 — Require a PCB for direct copper contracts
+
+Direct copper requirements are rejected during electrical loading and proposed
+source edits when the project is schematic-only. Synthetic controls cover
+valid PCB and schematic cases.
