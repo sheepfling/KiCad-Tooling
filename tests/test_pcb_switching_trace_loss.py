@@ -87,6 +87,19 @@ def test_reviewed_current_density_boundary() -> None:
         )
 
 
+def test_combined_screen_reports_density_and_loss_bounds() -> None:
+    scope = SwitchingTraceLossScope.model_validate(
+        {
+            **_scope(1).model_dump(),
+            "maximum_current_density_a_per_mm2": 100,
+            "current_density_basis": "Synthetic uniform DC limit",
+        }
+    )
+    report = scope.measurement_text((999_999,), (1_000_000,))
+    assert report == "28.5714 A/mm², 0.000571429 ohm, 0.000571429 V, 0.000571429 W"
+    assert scope.measurement_text((0,), (1_000_000,)) == "unavailable"
+
+
 @pytest.mark.design_lint
 def test_density_only_scope_requires_basis_and_checks_finished_width() -> None:
     data = {

@@ -33357,3 +33357,10 @@ still exclude vias from bank capacity when their loss bound fails.
 An exact-net width screen can derive its minimum width from reviewed DC loss
 limits without a separate current-density limit. At least one limit is required.
 Synthetic controls verify the finished-width boundary and evidence fields.
+
+## LINT-1115 — Report switching trace density alongside DC loss
+
+When both limits are configured, the switching trace review displays the
+maximum uniform current density at the narrowest finished segment alongside
+resistance, drop and dissipation. Synthetic controls cover combined and
+unavailable geometry reports.

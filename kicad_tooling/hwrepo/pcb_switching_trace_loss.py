@@ -105,11 +105,11 @@ class SwitchingTraceLossScope(StrictModel):
         )
 
     def measurement_text(self, lengths_nm: tuple[int, ...], widths_nm: tuple[int, ...]) -> str:
-        """Render bounded resistance, voltage drop and power for review."""
+        """Render the requested density and available DC loss bounds for review."""
         if not self.geometry_valid(lengths_nm, widths_nm):
             return "unavailable"
-        resistance = self.resistance_bound(lengths_nm, widths_nm)
-        if resistance is None:
+        measurements: list[tuple[str, Fraction]] = []
+        if self.maximum_current_density_a_per_mm2 is not None:
             density = (
                 exact_measure(self.maximum_current_a)
                 * 1_000_000_000
@@ -118,13 +118,18 @@ class SwitchingTraceLossScope(StrictModel):
                     * self.minimum_finished_thickness_um
                 )
             )
-            display = finite_fraction_display(density)
-            return f"{display:.6g} A/mm²" if display is not None else "outside report range A/mm²"
-        current = exact_measure(self.maximum_current_a)
-        values = (("ohm", resistance), ("V", current * resistance), ("W", current**2 * resistance))
+            measurements.append(("A/mm²", density))
+        resistance = self.resistance_bound(lengths_nm, widths_nm)
+        if resistance is not None:
+            current = exact_measure(self.maximum_current_a)
+            measurements.extend(
+                (("ohm", resistance), ("V", current * resistance), ("W", current**2 * resistance))
+            )
+        if not measurements:
+            return "unavailable"
         return ", ".join(
             f"{display:.6g} {unit}"
             if (display := finite_fraction_display(value)) is not None
             else f"outside report range {unit}"
-            for unit, value in values
+            for unit, value in measurements
         )
