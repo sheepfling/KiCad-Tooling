@@ -15,7 +15,13 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.p
 
 def series_spec(stack_voltage=24.0):
     spec = requirement()
-    first = spec.requirements[0].model_copy(update={"id": "upper", "nets": ("VINPUT", "MID")})
+    first = spec.requirements[0].model_copy(
+        update={
+            "id": "upper",
+            "nets": ("VINPUT", "MID"),
+            "maximum_expected_voltage_v": round(stack_voltage * 2 / 3, 10),
+        }
+    )
     second = first.model_copy(
         update={"id": "lower", "reference": "C2", "pins": ("C2.1", "C2.2"), "nets": ("MID", "GND")}
     )
@@ -61,7 +67,10 @@ def single_short_stack(rating):
         update={"single_short_fault_basis": "Synthetic single short"}
     )
     requirements = tuple(
-        item.model_copy(update={"rated_working_voltage_v": rating}) for item in spec.requirements
+        item.model_copy(
+            update={"rated_working_voltage_v": rating, "maximum_expected_voltage_v": 19.2}
+        )
+        for item in spec.requirements
     )
     return spec.model_copy(
         update={"series_sharing": (group,), "requirements": requirements}
@@ -105,7 +114,10 @@ def initial_voltage_stack(rating):
     )
     group = group.model_copy(update={"members": members})
     requirements = tuple(
-        item.model_copy(update={"rated_working_voltage_v": rating}) for item in spec.requirements
+        item.model_copy(
+            update={"rated_working_voltage_v": rating, "maximum_expected_voltage_v": 16}
+        )
+        for item in spec.requirements
     )
     return spec.model_copy(
         update={"series_sharing": (group,), "requirements": requirements}

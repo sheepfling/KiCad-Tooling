@@ -9351,6 +9351,10 @@ The nominal value times one minus or plus tolerance must fit the effective
 interval. Voltage bias, temperature and ageing effects must be included in the
 reviewed effective bounds separately.
 
+The calculated ideal series-sharing voltage must also fit each member's
+`maximum_expected_voltage_v`. This consistency check is separate from the
+working-rating utilization check and requires matching native stack evidence.
+
 The checker does not calculate the expected stress from rail names, infer the
 part's rating from its value, or validate the datasheet, operating conditions,
 source envelope, transient/ripple stress, temperature derating, lifetime, or

@@ -33785,3 +33785,10 @@ Constant-current and constant-power hold-up initial voltage requirements must
 fit the declared maximum forward capacitor stress. These minimum initial values
 provide a consistency lower bound for maximum stress, not a peak prediction.
 Synthetic and CLI/MCP controls cover both sides of the boundary.
+
+## LINT-1180 — Reconcile ideal series sharing with declared stress
+
+Each verified series capacitor's calculated ideal transient voltage must fit
+its independently declared forward stress envelope. The rating-utilization
+comparison remains separate. Unmatched native topology withholds the comparison.
+Synthetic and CLI/MCP controls cover equality and an insufficient envelope.

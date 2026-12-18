@@ -104,6 +104,13 @@ def series_sharing_checks(
                         detail="Series sharing requires matching native members and unbranched intermediate nets.",
                     )
                 )
+                checks.append(
+                    ElectricalCheck(
+                        id=f"capacitor-series/{group.id}/{member.requirement_id}/declared-stress",
+                        status="NOT_APPLICABLE",
+                        detail="Series sharing requires matching native members and unbranched intermediate nets.",
+                    )
+                )
                 continue
             inverse = 1 / exact_measure(member.minimum_capacitance_f)
             others = sum(
@@ -127,6 +134,20 @@ def series_sharing_checks(
                     detail=(
                         f"Ideal capacitive sharing bounds {rating.reference} at {display:.6g} V "
                         f"against its reviewed voltage limit. Member basis: {member.basis}. Stack basis: {group.basis}."
+                    ),
+                    observed=display if isfinite(display) else None,
+                    unit="V",
+                )
+            )
+            checks.append(
+                ElectricalCheck(
+                    id=f"capacitor-series/{group.id}/{member.requirement_id}/declared-stress",
+                    status="PASS"
+                    if stress <= exact_measure(rating.maximum_expected_voltage_v)
+                    else "FAIL",
+                    detail=(
+                        f"Ideal series bound {stress} V must fit {rating.reference}'s declared "
+                        f"forward stress {rating.maximum_expected_voltage_v:g} V."
                     ),
                     observed=display if isfinite(display) else None,
                     unit="V",

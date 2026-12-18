@@ -86,7 +86,12 @@ def test_series_stack_reaches_electrical_gate(
     write_model(root / ELECTRICAL_PATH, contract)
     if case == "branch":
         observed = observed.model_copy(
-            update={"nets": {**observed.nets, "MID": ("C1.2", "C2.1", "R1.1")}}
+            update={
+                "components": {**observed.components, "R1": observed.components["C1"]},
+                "component_symbols": {**observed.component_symbols, "R1": "Device:R"},
+                "component_pin_numbers": {**observed.component_pin_numbers, "R1": ("1", "2")},
+                "nets": {**observed.nets, "MID": ("C1.2", "C2.1", "R1.1"), "GND": ("C2.2", "R1.2")},
+            }
         )
     xml = contract_netlist_xml(observed).encode()
 
