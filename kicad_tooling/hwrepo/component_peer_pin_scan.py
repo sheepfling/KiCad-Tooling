@@ -165,6 +165,8 @@ def scan_component_peer_pin_assignments(
     components_by_key = {
         reference.casefold(): component for reference, component in observed.components.items()
     }
+    unique_components = casefolded_unique_index(observed.components)
+    unique_symbols = casefolded_unique_index(observed.component_symbols)
     eligible_references: list[str] = []
     for reference, symbol in observed.component_symbols.items():
         reference_key = reference.casefold()
@@ -261,7 +263,12 @@ def scan_component_peer_pin_assignments(
             part_id_peer_group_count += 1
         peer_inventories = tuple(inventories.get(reference.casefold(), ()) for reference in peers)
         if (
-            not peer_inventories[0]
+            any(
+                reference.casefold() not in unique_components
+                or reference.casefold() not in unique_symbols
+                for reference in peers
+            )
+            or not peer_inventories[0]
             or any(not numbers for numbers in peer_inventories)
             or any(
                 {number.casefold() for number in numbers}

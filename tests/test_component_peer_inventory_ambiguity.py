@@ -45,3 +45,17 @@ def test_unique_complete_inventory_preserves_open_review() -> None:
     scan = scan_component_peer_power_input_open_assignments(source)
     assert len(scan.outliers) == 1
     assert scan.complete_pin_inventory_group_count == 1
+
+
+@pytest.mark.parametrize("field", ("components", "component_symbols"))
+def test_ambiguous_peer_identity_withholds_comparison(field: str) -> None:
+    source = named_peer_power_input_netlist(assignments=("RAIL", None))
+    if field == "components":
+        components = {**source.components, "u2": source.components["U2"]}
+        source = source.model_copy(update={"components": components})
+    else:
+        symbols = {**source.component_symbols, "u2": source.component_symbols["U2"]}
+        source = source.model_copy(update={"component_symbols": symbols})
+    scan = scan_component_peer_power_input_open_assignments(source)
+    assert not scan.outliers
+    assert scan.incomplete_pin_inventory_group_count >= 1

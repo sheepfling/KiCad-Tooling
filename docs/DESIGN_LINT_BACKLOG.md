@@ -33861,6 +33861,11 @@ Every peer must have a unique reference inventory and unique pin numbers.
 Duplicate case-folded references or pin numbers withhold the comparison,
 independently of source order. Synthetic controls cover both peer positions.
 
+## LINT-1192 — Require unique peer component identities
+
+Case-colliding component and symbol references withhold peer comparisons even
+when their pin inventories agree. Synthetic controls cover both evidence maps.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress
