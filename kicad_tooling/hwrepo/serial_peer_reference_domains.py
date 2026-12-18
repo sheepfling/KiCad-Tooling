@@ -7,8 +7,9 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import connected_pin_net_index
 from .peer_reference_assignments import peer_reference_assignments
 from .serial_participants import serial_function_role_and_channel
 from .serial_peer_reference_types import (
@@ -53,24 +54,15 @@ def _serial_channel_label_role_and_channel(value: str) -> tuple[str, str] | None
 def pin_index(
     observed: NetlistContract,
 ) -> SerialPeerPinIndex:
-    pin_nets: dict[str, set[str]] = {}
-    open_pins = native_open_pins(observed)
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            if pin.casefold() not in open_pins:
-                pin_nets.setdefault(pin.casefold(), set()).add(net)
-    references = {reference.casefold(): reference for reference in observed.components}
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
-    footprints = {
-        reference.casefold(): component.footprint
-        for reference, component in observed.components.items()
-    }
-    pin_numbers = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    pin_nets = connected_pin_net_index(observed)
+    references = casefolded_unique_index(
+        {reference: reference for reference in observed.components}
+    )
+    symbols = casefolded_unique_index(observed.component_symbols)
+    footprints = casefolded_unique_index(
+        {reference: component.footprint for reference, component in observed.components.items()}
+    )
+    pin_numbers = casefolded_unique_index(observed.component_pin_numbers)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
     electrical_types = {
@@ -95,12 +87,14 @@ def reference_domain(
     connector_references: AbstractSet[str],
 ) -> SerialReferenceDomain | None:
     reference_key = reference.casefold()
-    if reference_key in index.dnp_references or not (
-        _IC_REFERENCE.fullmatch(reference) or reference_key in connector_references
+    if (
+        reference_key not in index.references
+        or reference_key in index.dnp_references
+        or not (_IC_REFERENCE.fullmatch(reference) or reference_key in connector_references)
     ):
         return None
     numbers = index.pin_numbers.get(reference_key, ())
-    if not numbers:
+    if not numbers or len({number.casefold() for number in numbers}) != len(numbers):
         return None
 
     evidence = peer_reference_assignments(reference, observed, index.pin_nets, numbers)
