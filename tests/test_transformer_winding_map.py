@@ -407,3 +407,29 @@ def test_winding_map_rejects_duplicate_pin_groups_and_builtin_symbol() -> None:
         TransformerWindingMapRequirement.model_validate(
             {**requirement.model_dump(mode="python"), "expected_symbol": "Transformer:TRANSF1"}
         )
+
+
+@pytest.mark.design_lint_rule(rule_id=MAP_MISMATCH_RULE)
+@pytest.mark.parametrize("fault", ("repeated", "no-connect", "duplicate-inventory"))
+def test_unreliable_winding_pin_cannot_establish_cross_side_overlap(fault: str) -> None:
+    observed = custom_transformer_netlist()
+    if fault == "repeated":
+        observed = observed.model_copy(
+            update={"nets": {**observed.nets, "CROSS_SIDE": (*observed.nets["CROSS_SIDE"], "T1.1")}}
+        )
+    elif fault == "no-connect":
+        observed = observed.model_copy(
+            update={"pin_electrical_types": {**observed.pin_electrical_types, "T1.1": "no_connect"}}
+        )
+    else:
+        observed = observed.model_copy(
+            update={
+                "component_pin_numbers": {
+                    **observed.component_pin_numbers,
+                    "t1": ("1", "2", "3", "4"),
+                }
+            }
+        )
+    report = _report(observed, transformer_winding_map())
+    assert MAP_MISMATCH_RULE in {item.rule_id for item in report.findings}
+    assert SHARED_NET_RULE not in {item.rule_id for item in report.findings}

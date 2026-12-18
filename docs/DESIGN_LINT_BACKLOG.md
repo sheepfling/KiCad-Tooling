@@ -35262,3 +35262,9 @@ cases pass.
 Relay coil, contact and suppression orientation checks reject conflicting
 native symbol identities. Synthetic duplicate controls and nine pinned native
 cases pass.
+
+## LINT-1419 — Validate transformer winding assignments
+
+Mapped winding review requires reliable native assignments for every pin.
+Repeated, no-connect or ambiguous inventory evidence cannot establish
+cross-side overlap. Focused controls and pinned native cases pass.

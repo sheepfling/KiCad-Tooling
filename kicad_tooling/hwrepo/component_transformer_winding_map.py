@@ -10,8 +10,8 @@ from .component_transformer_winding_map_models import (
     TransformerWindingMapRequirement,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +90,7 @@ def evaluate_transformer_winding_map_entry(
         )
 
     assigned_nets: dict[str, tuple[str, ...]] = {}
-    pin_nets = connected_pin_net_index(observed)
+    pin_nets = reliable_native_pin_assignments(observed)
     for expected in expected_pins.values():
         pin_ref = f"{requirement.reference}.{expected.number}"
         actual_function = lookup_unique_casefold(observed.pin_functions, pin_ref)
@@ -105,16 +105,12 @@ def evaluate_transformer_winding_map_entry(
                 f"{pin_ref} electrical type is {actual_type or '<missing>'!r}; "
                 f"expected {expected.electrical_type!r}"
             )
-        assigned_nets[expected.number.casefold()] = tuple(
-            sorted(
-                pin_nets.get(pin_ref.casefold(), ()),
-                key=lambda item: (item.casefold(), item),
+        net = pin_nets.get(pin_ref.casefold())
+        assigned_nets[expected.number.casefold()] = (net,) if net is not None else ()
+        if net is None:
+            issues.append(
+                f"{pin_ref} has 0 reliable native net assignments: unconnected or ambiguous"
             )
-        )
-        if len(assigned_nets[expected.number.casefold()]) != 1:
-            actual = assigned_nets[expected.number.casefold()]
-            label = ", ".join(actual) if actual else "unconnected"
-            issues.append(f"{pin_ref} has {len(actual)} native net assignments: {label}")
 
     if issues:
         return TransformerWindingMapEvaluation(
