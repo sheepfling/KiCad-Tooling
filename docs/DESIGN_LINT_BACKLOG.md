@@ -33892,6 +33892,12 @@ to cover every pin mentioned in native assignment or metadata records.
 The shared native index also serves connector footprint comparisons. Synthetic
 controls cover assigned, open, function, and electrical-type evidence.
 
+## LINT-1197 — Validate native net code identity
+
+Native exports with malformed or reused numeric net codes are rejected before
+connectivity analysis. Codes remain optional for legacy contract inputs.
+Synthetic parser controls cover numeric aliases and malformed codes.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress

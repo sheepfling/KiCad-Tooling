@@ -12,6 +12,7 @@ from pydantic import JsonValue
 
 from .connector_identity import similar_connector_pin_groups
 from .kicad_compatibility import require_cli_profile
+from .native_net_identity import validate_native_net_codes
 from .native_pin_metadata import (
     native_library_pin_inventory,
     native_library_pin_metadata,
@@ -204,7 +205,9 @@ def read_netlist(path: Path) -> NetlistContract:
     canonical_references = {reference.casefold(): reference for reference in components}
     declared_pin_numbers = dict(component_pin_numbers)
     assigned_pin_nets: dict[str, str] = {}
-    for net in tree.findall("./nets/net"):
+    native_nets = tree.findall("./nets/net")
+    validate_native_net_codes(native_nets)
+    for net in native_nets:
         name = net.attrib["name"].lstrip("/")
         if not name.strip():
             raise ValueError("Native net name is empty")
