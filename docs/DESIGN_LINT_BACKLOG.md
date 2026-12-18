@@ -34484,3 +34484,9 @@ return fails the reviewed requirement while the common return passes.
 A peer requires matching component and pin-inventory reference spellings.
 When symbol evidence is present it must also be unique and match. Synthetic
 controls cover conflicting and duplicate symbol and inventory identities.
+
+## LINT-1291 — Reject duplicate power peer assignments
+
+A repeated native pin occurrence cannot establish a unique board-side
+power peer, even when both occurrences name the same net. Synthetic controls
+exercise duplicate and unique assignments.

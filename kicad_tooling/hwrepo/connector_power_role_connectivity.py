@@ -17,7 +17,11 @@ from .connector_power_role_separation import (
     separate_power_role_issues,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import ambiguous_native_pin_spellings, connected_pin_net_index
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    connected_pin_net_index,
+    netlist_pin_net_assignments,
+)
 
 
 def connector_power_role_issues(pins: tuple[ConnectorMappedPinEvidence, ...]) -> tuple[str, ...]:
@@ -41,6 +45,7 @@ def connector_external_power_peer_issues(
 ) -> tuple[str, ...]:
     """Require a fitted non-connector-component peer on each mapped power net."""
     assignments = connected_pin_net_index(observed)
+    occurrences = netlist_pin_net_assignments(observed)
     ambiguous = ambiguous_native_pin_spellings(observed)
     no_connect = {
         pin.casefold()
@@ -66,6 +71,7 @@ def connector_external_power_peer_issues(
         numbers = {pin.casefold() for pin in inventory}
         if (
             len(nets) == 1
+            and len(occurrences.get(other, ())) == 1
             and other not in ambiguous
             and other not in no_connect
             and reference in components
