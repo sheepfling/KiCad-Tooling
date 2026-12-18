@@ -32841,3 +32841,10 @@ and shared rails and invalid policy. No current capacity is inferred.
 An optional `minimum_connected_signal_pins` counts unambiguous assigned
 signal contacts and reports open contacts even below the ratio scope.
 Synthetic controls cover connected and open assignments and report validation.
+
+### LINT-1037 — Require exact signal contact assignments
+
+The optional `required_signal_pin_nets` maps reviewed interface signal pins
+to exact native nets. Missing roles leave coverage incomplete. Wrong or open
+assignments produce review below the ratio scope. Synthetic controls cover
+assignment and policy conflicts.

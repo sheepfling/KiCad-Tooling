@@ -14,6 +14,15 @@ def validate_connector_distribution_policy(
     requirement: ConnectorReturnDistributionRequirement,
 ) -> None:
     """Reject conflicting or incomplete contact requirements."""
+    signal = {pin.casefold() for pin in requirement.required_signal_pin_nets}
+    other = {
+        pin.casefold()
+        for pin in (*requirement.required_supply_pin_nets, *requirement.required_return_pin_nets)
+    }
+    if len(signal) != len(requirement.required_signal_pin_nets) or signal & other:
+        raise ValueError(
+            "Required signal pins must be unique and disjoint from supply and return pins"
+        )
     if requirement.allowed_return_nets and not set(requirement.minimum_return_pins_by_net) <= set(
         requirement.allowed_return_nets
     ):

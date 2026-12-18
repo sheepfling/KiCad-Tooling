@@ -4772,6 +4772,9 @@ Set `minimum_connected_signal_pins` to require a number of mapped signal
 contacts with one unambiguous schematic net. This minimum applies below the
 signal-count scope as well. Use exact pin assignments when each specific
 signal must reach a particular net.
+Set `required_signal_pin_nets` to map exact interface signal pin numbers to
+required native nets. Wrong or open assignments are reported even below the
+ratio scope. Signal, supply and return pin requirements must be disjoint.
 
 For example, the shared interface record can classify its contacts this way:
 

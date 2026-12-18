@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
+from .connector_required_contact_nets import required_contact_net_mismatches
 from .connector_supply_contact_count import qualifying_supply_contacts
 
 if TYPE_CHECKING:
@@ -35,3 +36,24 @@ def validate_signal_count_evidence(entry: "ConnectorReturnDistributionEntry") ->
         raise ValueError("Signal count evidence must cover the mapped signal pins")
     if entry.status in {"COMPLETE", "BELOW_SCOPE"} and signal_minimum_failed(entry):
         raise ValueError("Connected signal count must meet the reviewed minimum")
+
+
+def validate_required_signal_evidence(entry: "ConnectorReturnDistributionEntry") -> None:
+    """Validate exact signal-pin evidence independently of the ratio scope."""
+    if entry.status == "INCOMPLETE" or not entry.required_signal_pin_nets:
+        return
+    required = set(entry.required_signal_pin_nets)
+    if (
+        not required <= entry.signal_pin_map.keys()
+        or required != set(entry.required_signal_observed_nets)
+        or not set(entry.required_signal_open_pins) <= required
+    ):
+        raise ValueError("Required signal evidence must cover exact mapped signal pins")
+    expected = required_contact_net_mismatches(
+        entry.required_signal_pin_nets,
+        entry.signal_pin_map,
+        entry.required_signal_observed_nets,
+        frozenset(entry.required_signal_open_pins),
+    )
+    if expected != entry.signal_pin_net_mismatches:
+        raise ValueError("Required signal mismatches must match observed net evidence")

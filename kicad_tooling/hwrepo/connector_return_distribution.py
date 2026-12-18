@@ -46,6 +46,7 @@ def _incomplete_entry(
         allowed_return_nets=requirement.allowed_return_nets,
         required_return_pin_nets=requirement.required_return_pin_nets,
         required_supply_pin_nets=requirement.required_supply_pin_nets,
+        required_signal_pin_nets=requirement.required_signal_pin_nets,
         minimum_connected_supply_pins=requirement.minimum_connected_supply_pins,
         allowed_supply_nets=requirement.allowed_supply_nets,
         require_common_supply_net=requirement.require_common_supply_net,
@@ -152,10 +153,13 @@ def _entry(
     open_required: set[str] = set()
     observed_supply: dict[str, tuple[str, ...]] = {}
     open_supply: set[str] = set()
+    observed_signal: dict[str, tuple[str, ...]] = {}
+    open_signal: set[str] = set()
     missing_roles: list[str] = []
     for role, required, observed_pins, open_pins in (
         ("return", requirement.required_return_pin_nets, observed_required, open_required),
         ("supply", requirement.required_supply_pin_nets, observed_supply, open_supply),
+        ("signal", requirement.required_signal_pin_nets, observed_signal, open_signal),
     ):
         for number in sorted(required):
             pin = by_number.get(number)
@@ -181,6 +185,12 @@ def _entry(
         role_maps["supply"],
         observed_supply,
         frozenset(open_supply),
+    )
+    signal_mismatches = required_contact_net_mismatches(
+        requirement.required_signal_pin_nets,
+        role_maps["signal"],
+        observed_signal,
+        frozenset(open_signal),
     )
     signal_count = len(role_maps["signal"])
     signal_nets = {
@@ -249,7 +259,14 @@ def _entry(
         return_count, len(connected_returns), requirement.count_connected_returns_for_ratio
     )
     ratio = signal_to_return_ratio(signal_count, ratio_count)
-    if pin_mismatches or supply_mismatches or supply_issues or return_issues or signal_issues:
+    if (
+        pin_mismatches
+        or supply_mismatches
+        or signal_mismatches
+        or supply_issues
+        or return_issues
+        or signal_issues
+    ):
         status = "OUT_OF_RANGE"
     elif signal_count < requirement.minimum_signal_pin_count:
         status = "BELOW_SCOPE"
@@ -283,6 +300,10 @@ def _entry(
         connected_return_pins=tuple(sorted(connected_returns)),
         required_return_pin_nets=requirement.required_return_pin_nets,
         required_supply_pin_nets=requirement.required_supply_pin_nets,
+        required_signal_pin_nets=requirement.required_signal_pin_nets,
+        required_signal_observed_nets=observed_signal,
+        required_signal_open_pins=tuple(sorted(open_signal)),
+        signal_pin_net_mismatches=signal_mismatches,
         minimum_connected_supply_pins=requirement.minimum_connected_supply_pins,
         allowed_supply_nets=requirement.allowed_supply_nets,
         require_common_supply_net=requirement.require_common_supply_net,
