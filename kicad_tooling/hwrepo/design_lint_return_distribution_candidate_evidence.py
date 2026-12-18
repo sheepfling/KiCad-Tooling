@@ -85,6 +85,8 @@ def project_return_distribution_evidence(
         evidence["supply_open_numbers"] = entry.supply_open_numbers
         evidence["allowed_supply_nets"] = entry.allowed_supply_nets
         evidence["supply_pin_net_mismatches"] = entry.supply_pin_net_mismatches
+        if entry.require_common_supply_net:
+            evidence["require_common_supply_net"] = ("true",)
     if entry.required_return_pin_nets:
         evidence["required_return_pin_nets"] = tuple(
             f"interface {number}: {net}"

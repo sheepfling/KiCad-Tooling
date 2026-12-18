@@ -7,7 +7,10 @@ from kicad_tooling.hwrepo.connector_return_distribution import (
     scan_connector_return_distribution_map,
 )
 from kicad_tooling.hwrepo.connector_return_distribution_models import ConnectorReturnDistributionMap
-from kicad_tooling.hwrepo.connector_supply_contact_count import qualifying_supply_contacts
+from kicad_tooling.hwrepo.connector_supply_contact_count import (
+    qualifying_supply_contacts,
+    qualifying_supply_count,
+)
 from tests.design_lint_fixtures.connector_return_distribution import (
     connector_coverage,
     distribution_map,
@@ -67,3 +70,27 @@ def test_power_only_connector_obeys_supply_minimum(minimum: int, status: str) ->
         observed,
     )
     assert scan.entries[0].status == status
+
+
+@pytest.mark.parametrize("common", (False, True))
+def test_supply_minimum_can_require_one_net(common: bool) -> None:
+    nets = {"1": ("V1",), "2": ("V2",), "3": ("V1",)}
+    assert qualifying_supply_count(nets, frozenset(), ("V1", "V2"), common_net=common) == (
+        2 if common else 3
+    )
+    roles = ("supply", "supply", "return")
+    observed = observed_link(roles)
+    spec = (
+        distribution_map(minimum_signal_pin_count=1)
+        .requirements[0]
+        .model_copy(
+            update={"minimum_connected_supply_pins": 2, "require_common_supply_net": common}
+        )
+    )
+    scan = scan_connector_return_distribution_map(
+        ConnectorReturnDistributionMap(requirements=(spec,)),
+        connector_coverage(roles, observed=observed),
+        "e" * 64,
+        observed,
+    )
+    assert scan.entries[0].status == ("OUT_OF_RANGE" if common else "BELOW_SCOPE")

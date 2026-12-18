@@ -32792,3 +32792,8 @@ supply assignments on both supported KiCad versions.
 
 An explicitly requested supply minimum is evaluated even when an interface
 falls below the signal-count scope. Synthetic controls cover both outcomes.
+
+### LINT-1030 — Require supply contacts on a common net
+
+An optional common-supply setting applies the connected-contact minimum to
+one exact net. Synthetic controls distinguish split rails from a common rail.

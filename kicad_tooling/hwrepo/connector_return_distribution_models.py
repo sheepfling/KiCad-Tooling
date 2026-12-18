@@ -10,7 +10,7 @@ from pydantic import Field, field_serializer, field_validator, model_validator
 
 from .connector_required_contact_nets import required_contact_net_mismatches
 from .connector_return_ratio import qualifying_return_count, required_return_contacts
-from .connector_supply_contact_count import qualifying_supply_contacts
+from .connector_supply_contact_count import qualifying_supply_count
 from .model_primitives import (
     Digest,
     ElectricalPositive,
@@ -42,6 +42,7 @@ class ConnectorReturnDistributionRequirement(StrictModel):
         default=None, exclude_if=lambda v: v is None
     )
     allowed_supply_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
+    require_common_supply_net: bool = Field(default=False, exclude_if=lambda v: not v)
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
     shared_return_group: Identifier | None = None
@@ -50,6 +51,10 @@ class ConnectorReturnDistributionRequirement(StrictModel):
 
     @model_validator(mode="after")
     def valid_return_nets(self) -> ConnectorReturnDistributionRequirement:
+        if self.require_common_supply_net and not self.minimum_connected_supply_pins:
+            raise ValueError(
+                "Common supply net review requires a positive connected-supply minimum"
+            )
         if len(set(self.allowed_supply_nets)) != len(self.allowed_supply_nets):
             raise ValueError("Allowed supply nets must be unique")
         if self.allowed_supply_nets and not self.minimum_connected_supply_pins:
@@ -140,6 +145,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
         default=None, exclude_if=lambda v: v is None
     )
     allowed_supply_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
+    require_common_supply_net: bool = Field(default=False, exclude_if=lambda v: not v)
     supply_observed_nets: Mapping[NonEmptyText, tuple[NetName, ...]] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -179,12 +185,11 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 self.supply_open_numbers
             ) <= set(self.supply_pin_map):
                 raise ValueError("Supply count evidence must cover the mapped supply pins")
-            count = len(
-                qualifying_supply_contacts(
-                    self.supply_observed_nets,
-                    frozenset(self.supply_open_numbers),
-                    self.allowed_supply_nets,
-                )
+            count = qualifying_supply_count(
+                self.supply_observed_nets,
+                frozenset(self.supply_open_numbers),
+                self.allowed_supply_nets,
+                common_net=self.require_common_supply_net,
             )
             if self.status == "COMPLETE" and count < self.minimum_connected_supply_pins:
                 raise ValueError("Supply count must meet the connected-supply minimum")
@@ -281,12 +286,11 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 and not self.supply_pin_net_mismatches
                 and not (
                     self.minimum_connected_supply_pins is not None
-                    and len(
-                        qualifying_supply_contacts(
-                            self.supply_observed_nets,
-                            frozenset(self.supply_open_numbers),
-                            self.allowed_supply_nets,
-                        )
+                    and qualifying_supply_count(
+                        self.supply_observed_nets,
+                        frozenset(self.supply_open_numbers),
+                        self.allowed_supply_nets,
+                        common_net=self.require_common_supply_net,
                     )
                     < self.minimum_connected_supply_pins
                 )

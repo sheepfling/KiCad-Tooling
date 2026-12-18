@@ -13,7 +13,7 @@ from .connector_return_distribution_models import (
     ConnectorReturnDistributionRequirement,
 )
 from .connector_return_ratio import required_return_contacts
-from .connector_supply_contact_count import qualifying_supply_contacts
+from .connector_supply_contact_count import qualifying_supply_count
 from .netlist_contract_models import NetlistContract
 
 
@@ -36,6 +36,7 @@ def _incomplete_entry(
         required_supply_pin_nets=requirement.required_supply_pin_nets,
         minimum_connected_supply_pins=requirement.minimum_connected_supply_pins,
         allowed_supply_nets=requirement.allowed_supply_nets,
+        require_common_supply_net=requirement.require_common_supply_net,
         require_common_return_net=requirement.require_common_return_net,
         require_shared_return_net=requirement.require_shared_return_net,
         shared_return_group=requirement.shared_return_group,
@@ -164,8 +165,11 @@ def _entry(
         for pin in connector.mapped_pins
         if pin.role == "supply" and pin.unconnected_reason is not None
     )
-    supply_count = len(
-        qualifying_supply_contacts(supply_nets, supply_open, requirement.allowed_supply_nets)
+    supply_count = qualifying_supply_count(
+        supply_nets,
+        supply_open,
+        requirement.allowed_supply_nets,
+        common_net=requirement.require_common_supply_net,
     )
     supply_issues = (
         (
@@ -222,6 +226,7 @@ def _entry(
         required_supply_pin_nets=requirement.required_supply_pin_nets,
         minimum_connected_supply_pins=requirement.minimum_connected_supply_pins,
         allowed_supply_nets=requirement.allowed_supply_nets,
+        require_common_supply_net=requirement.require_common_supply_net,
         supply_observed_nets=supply_nets
         if requirement.minimum_connected_supply_pins is not None
         else {},

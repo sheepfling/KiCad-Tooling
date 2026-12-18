@@ -4750,6 +4750,8 @@ positive minimum. Open and ambiguous assignments do not count. Supply minimum an
 checks also run below the signal-count scope. This does not
 establish continuity to a board reference. Without a configured threshold, coverage is
 `NOT_REQUESTED`.
+Set `require_common_supply_net` to count only the largest group on one exact
+net. Use separate requirements when independent rails each need a minimum.
 
 For example, the shared interface record can classify its contacts this way:
 
