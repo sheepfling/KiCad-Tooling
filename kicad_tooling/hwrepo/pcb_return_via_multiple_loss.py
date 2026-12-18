@@ -7,6 +7,7 @@ from .electrical_report_models import ElectricalCheck
 from .pcb_connectivity_observations import PcbViaObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_return_via_allocation import pcb_return_via_allocation
+from .pcb_return_via_loss_cut import pcb_return_via_loss_cut
 
 MAX_MULTIPLE_LOSS_SCENARIOS = 4096
 
@@ -55,11 +56,17 @@ def pcb_return_via_multiple_loss(
         )
     scenarios = comb(len(centers), loss_count)
     if scenarios > MAX_MULTIPLE_LOSS_SCENARIOS:
-        return ElectricalCheck(
-            id=check_id,
-            status="NOT_RUN",
-            detail=f"{scenarios} loss sets exceed the exhaustive limit of "
-            f"{MAX_MULTIPLE_LOSS_SCENARIOS}; allocation survival remains unverified.",
+        return pcb_return_via_loss_cut(
+            check_id,
+            snapshot,
+            endpoints,
+            vias,
+            maximum_nm,
+            minimum_count,
+            count_overrides,
+            distance_overrides,
+            require_same_net,
+            loss_count,
         )
     for lost in combinations(centers, loss_count):
         removed = set(lost)

@@ -34078,3 +34078,11 @@ A three-pad tie can have one contacting pair and an open third pad. Retain
 measured contact edges when checking isolation even if the whole bond fails.
 Reject contact evidence crossing declared native groups. Missing contact
 evidence remains inconclusive. Synthetic controls cover all three states.
+
+## LINT-1229 — Bound large multiple-loss via allocations
+
+When exhaustive loss sets exceed 4,096, forced minimum cuts determine the
+smallest spare center capacity across nonempty endpoint subsets. This is the
+Hall condition for distinct geometric allocation after arbitrary center loss.
+Large graphs beyond the work budget remain NOT_RUN. Synthetic subset oracles,
+local bottlenecks, and budget controls cover the fallback.

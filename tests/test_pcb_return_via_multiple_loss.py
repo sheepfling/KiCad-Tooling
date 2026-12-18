@@ -11,28 +11,11 @@ from kicad_tooling.hwrepo.pcb_return_via_allocation import pcb_return_via_alloca
 from kicad_tooling.hwrepo.pcb_return_via_models import PcbReturnViaLimits
 from kicad_tooling.hwrepo.pcb_return_via_multiple_loss import pcb_return_via_multiple_loss
 from tests.design_lint_fixtures.pcb_return_paths import checks_for, domain, pad, snapshot
+from tests.design_lint_fixtures.pcb_return_vias import synthetic_return_vias
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.return_path_lint]
 
 ENDPOINTS = ("J1.7", "J2.7")
-
-
-def _vias(points: tuple[int, ...]) -> list[PcbViaObservation]:
-    return [
-        PcbViaObservation(
-            id=f"{index:064x}",
-            net="0V_PWM",
-            x_nm=x,
-            y_nm=0,
-            start_layer="F.Cu",
-            end_layer="B.Cu",
-            diameter_nm=800_000,
-            drill_nm=300_000,
-            kind="through",
-            multiplicity=1,
-        )
-        for index, x in enumerate(points)
-    ]
 
 
 def _snapshot(vias: list[PcbViaObservation]):
@@ -49,7 +32,7 @@ def _snapshot(vias: list[PcbViaObservation]):
     [((0, 5, 10), "FAIL"), ((0, 5, 10, 15), "PASS"), ((0, 0, 5, 10), "FAIL")],
 )
 def test_multiple_loss_checks_distinct_centers(points: tuple[int, ...], expected: str) -> None:
-    vias = _vias(points)
+    vias = synthetic_return_vias(points)
     evidence = _snapshot(vias)
     result = pcb_return_via_multiple_loss(
         "vias", evidence, ENDPOINTS, vias, 100, 1, {}, {}, True, 2
@@ -61,7 +44,7 @@ def test_multiple_loss_checks_distinct_centers(points: tuple[int, ...], expected
 
 
 def test_multiple_loss_matches_removal_oracle() -> None:
-    vias = _vias((0, 3, 6, 9, 12))
+    vias = synthetic_return_vias((0, 3, 6, 9, 12))
     evidence = _snapshot(vias)
     for radius in (1, 4, 20):
         for lost_count in (2, 3, 4):
@@ -86,13 +69,13 @@ def test_multiple_loss_matches_removal_oracle() -> None:
             assert (result.status == "PASS") == expected
 
 
-def test_multiple_loss_budget_is_unverified() -> None:
-    vias = _vias(tuple(range(30)))
+def test_large_multiple_loss_uses_cut_screen() -> None:
+    vias = synthetic_return_vias(tuple(range(30)))
     result = pcb_return_via_multiple_loss(
         "vias", _snapshot(vias), ENDPOINTS, vias, 100, 1, {}, {}, True, 4
     )
-    assert result.status == "NOT_RUN"
-    assert "exceed" in result.detail
+    assert result.status == "PASS"
+    assert "spare capacity" in result.detail
 
 
 def test_multiple_loss_contract_requires_distinct_allocation() -> None:
@@ -108,7 +91,7 @@ def test_multiple_loss_contract_requires_distinct_allocation() -> None:
     spec = PcbReturnPathsAnalysis(
         basis="Synthetic", domains=(domain().model_copy(update={"via_limits": limits}),)
     )
-    checks = checks_for(spec, _snapshot(_vias((0, 5, 10))))
+    checks = checks_for(spec, _snapshot(synthetic_return_vias((0, 5, 10))))
     assert (
         checks["pcb-return-paths/pwm-return/vias/multiple-loss-endpoint-via-allocation"].status
         == "FAIL"

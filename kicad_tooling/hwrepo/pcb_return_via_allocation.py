@@ -5,6 +5,7 @@ from collections import deque
 from .electrical_report_models import ElectricalCheck
 from .pcb_connectivity_observations import PcbViaObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_return_via_neighbors import return_via_neighbors
 
 
 def pcb_return_via_allocation(
@@ -20,29 +21,16 @@ def pcb_return_via_allocation(
 ) -> ElectricalCheck:
     """Find a disjoint geometric allocation using augmenting paths."""
     check_id = f"{prefix}/distinct-endpoint-via-allocation"
-    pads = {pad.pad.casefold(): pad for pad in snapshot.pads}
-    centers = sorted({(via.x_nm, via.y_nm) for via in vias})
-    distances = {key.casefold(): value for key, value in (distance_overrides or {}).items()}
-    neighbors: list[list[int]] = []
-    for endpoint in endpoints:
-        pad = pads.get(endpoint.casefold())
-        if pad is None or len(pad.positions_nm) != 1:
-            return ElectricalCheck(
-                id=check_id,
-                status="NOT_RUN",
-                detail="Allocation requires one native center per pad.",
-            )
-        x, y = pad.positions_nm[0]
-        radius = distances.get(endpoint.casefold(), maximum_nm)
-        matching_centers = {(via.x_nm, via.y_nm) for via in vias if via.net == pad.net}
-        neighbors.append(
-            [
-                index
-                for index, (cx, cy) in enumerate(centers)
-                if (cx - x) ** 2 + (cy - y) ** 2 <= radius**2
-                and (not require_same_net or pad.net is not None and (cx, cy) in matching_centers)
-            ]
+    adjacency = return_via_neighbors(
+        snapshot, endpoints, vias, maximum_nm, distance_overrides, require_same_net
+    )
+    if adjacency is None:
+        return ElectricalCheck(
+            id=check_id,
+            status="NOT_RUN",
+            detail="Allocation requires one physical native center per pad.",
         )
+    centers, neighbors = adjacency
     overrides = {key.casefold(): value for key, value in (count_overrides or {}).items()}
     required = sum(overrides.get(endpoint.casefold(), minimum_count) for endpoint in endpoints)
     if required > len(centers):
