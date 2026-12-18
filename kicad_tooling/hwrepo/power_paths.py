@@ -8,8 +8,10 @@ from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     NetlistPinNetIndex,
+    ambiguous_native_pin_spellings,
     connected_pin_net_index,
     native_open_pins,
+    netlist_pin_net_assignments,
 )
 from .power_path_diode_direction import diode_direction_issues
 from .power_path_models import PowerPathEndpointRequirement, PowerPathMap, PowerPathRequirement
@@ -87,7 +89,12 @@ def _component_issues(
         actual_numbers = {str(number).casefold() for number in pin_numbers}
         open_pins = native_open_pins(observed)
         connected = connected_pin_net_index(observed)
+        occurrences = netlist_pin_net_assignments(observed)
+        ambiguous = ambiguous_native_pin_spellings(observed)
         for pin, expected_net in pins:
+            if pin.casefold() in ambiguous or len(occurrences.get(pin.casefold(), ())) > 1:
+                issues.append(f"{pin} native pin assignment is repeated or ambiguous")
+                continue
             number = pin.rsplit(".", 1)[1]
             if pin.casefold() in open_pins:
                 issues.append(f"{pin} is explicitly unconnected in native evidence")

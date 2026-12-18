@@ -34812,3 +34812,9 @@ Project configuration and proposed manifest/test-contract edits reconcile
 mapped power paths with connector open and named-peer policies even when no
 electrical sidecar is selected. Synthetic controls cover matching and
 contradictory path assignments.
+
+## LINT-1344 — Reject ambiguous mapped native pin evidence
+
+Mapped power-path pins now reject repeated assignments and conflicting native
+pin spellings across evidence maps. Synthetic controls cover repeated records,
+case ambiguity, metadata ambiguity and an unchanged valid assignment.
