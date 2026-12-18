@@ -74,3 +74,18 @@ def test_non_diode_cannot_declare_diode_direction() -> None:
         PowerPathElementRequirement.model_validate(
             {**element.model_dump(), "entry_diode_role": "anode"}
         )
+
+
+@pytest.mark.parametrize("field", ("functions", "inventory", "symbol"))
+def test_ambiguous_native_diode_metadata_is_unresolved(field: str) -> None:
+    mapping, observed = diode_case()
+    if field == "functions":
+        update = {"pin_functions": {**observed.pin_functions, "fb1.1": "K"}}
+    elif field == "inventory":
+        update = {"component_pin_numbers": {**observed.component_pin_numbers, "fb1": ("1", "2")}}
+    else:
+        update = {"component_symbols": {**observed.component_symbols, "fb1": "Device:D"}}
+    findings = power_path_mismatches(mapping, observed.model_copy(update=update))
+    assert any(
+        "terminal roles are unavailable or ambiguous" in issue for issue in findings[0].issues
+    )

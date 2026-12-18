@@ -1,5 +1,6 @@
 """Check an authored series-diode direction against native terminal functions."""
 
+from .casefold_mapping_lookup import casefolded_unique_index, lookup_unique_casefold
 from .component_diode_symbols import diode_terminal_numbers
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathElementRequirement
@@ -11,21 +12,12 @@ def diode_direction_issues(
     """Require the authored entry side to match the native diode terminal role."""
     if element.entry_diode_role is None:
         return ()
-    inventories = [
-        numbers
-        for ref, numbers in observed.component_pin_numbers.items()
-        if ref.casefold() == element.reference.casefold()
-    ]
-    symbols = [
-        symbol
-        for ref, symbol in observed.component_symbols.items()
-        if ref.casefold() == element.reference.casefold()
-    ]
+    inventory = lookup_unique_casefold(observed.component_pin_numbers, element.reference)
+    symbol = lookup_unique_casefold(observed.component_symbols, element.reference)
+    functions = casefolded_unique_index(observed.pin_functions)
     roles = (
-        diode_terminal_numbers(
-            element.reference, symbols[0], inventories[0], observed.pin_functions
-        )
-        if len(symbols) == len(inventories) == 1 and symbols[0] == element.symbol
+        diode_terminal_numbers(element.reference, symbol, inventory, functions)
+        if inventory is not None and symbol is not None and symbol == element.symbol
         else None
     )
     if roles is None:
