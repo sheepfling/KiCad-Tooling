@@ -34570,3 +34570,9 @@ exercise both fields.
 An optional connector policy requires each mapped contact to have one
 native net or a reviewed open disposition. Synthetic controls cover both
 policy modes and source-matched replay.
+
+## LINT-1306 — Verify mapped contact assignments on native exports
+
+A pinned synthetic USB return no-connect fault and common-return control
+exercise the mapped-contact policy on both supported KiCad versions.
+The failed connector is withheld from source-matched evidence.
