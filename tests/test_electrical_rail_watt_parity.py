@@ -1,0 +1,78 @@
+"""Exercise rail watt limits through CLI and MCP."""
+
+import asyncio
+import os
+from unittest.mock import patch
+
+import pytest
+
+from kicad_tooling.hwrepo.contracts import read_model
+from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
+from tests.contract_coach_support import fake_executable
+from tests.electrical_parity_support import parity_harness  # noqa: F401
+from tests.electrical_simulation_support import ISLAND
+from tests.test_component_voltage_ratings import netlist
+
+pytestmark = [
+    pytest.mark.template_checkout,
+    pytest.mark.design_lint,
+    pytest.mark.power_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.parity_lint,
+    pytest.mark.slow,
+]
+
+
+def watt_power(contract, limit):
+    power = contract.power
+    rail = power.rails[0].model_copy(
+        update={
+            "maximum_power_voltage_v": 5,
+            "continuous_limit_w": 0.25,
+            "peak_limit_w": limit,
+            "power_limit_basis": "Synthetic reviewed rail envelope",
+        }
+    )
+    return power.model_copy(update={"rails": (rail,)})
+
+
+def test_rail_watt_parity(parity):
+    binary = parity.root.parent / "watt-simulator"
+    binary.mkdir()
+    waveform = (
+        "Title: synthetic\nFlags: real\nNo. Variables: 2\nNo. Points: 4\n"
+        "Variables:\n0 time time\n1 v(out) voltage\nValues:\n"
+        "0 0\n0\n1 0.001\n4.9\n2 0.004\n4.95\n3 0.005\n5\n"
+    )
+    fake_executable(
+        binary / "ngspice",
+        (
+            "from pathlib import Path\nimport sys\n"
+            "if sys.argv[1:] == ['--version']:\n    print('ngspice-47')\n"
+            "else:\n"
+            + f"    Path('waveforms.raw').write_text({waveform!r})\n"
+            + "    print('check0 = 4.95' if Path.cwd().name == 'startup' else "
+            "'check0 = 0.05\\ncheck1 = 0.25\\ncheck2 = 4.95')\n"
+        ),
+    )
+
+    async def run():
+        parity.configured(simulation=True)
+        contract = read_model(
+            parity.root / ISLAND / "tests/electrical.json", ElectricalAnalysisContract
+        )
+        for limit, expected in ((25, "PASS"), (24.99, "FAIL")):
+            parity.install_netlist_contract(netlist(), {"power": watt_power(contract, limit)})
+            report, _, code = await parity.analyze_electrical(f"rail-watts-{limit}")
+            assert code == (0 if expected == "PASS" else 1), [
+                (c.id, c.status, c.detail)
+                for c in report.checks
+                if c.status not in {"PASS", "NOT_APPLICABLE"}
+            ]
+            assert (
+                next(c for c in report.checks if c.id == "power/supply/peak-watt-limit").status
+                == expected
+            )
+
+    with patch.dict(os.environ, {"PATH": str(binary) + os.pathsep + os.environ.get("PATH", "")}):
+        asyncio.run(run())

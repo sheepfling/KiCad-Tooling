@@ -32,6 +32,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .pin_complete_inventory import incomplete_symbol_pins
 from .pin_relationship_checks import pin_relationship_checks as _pin_relationship_checks
+from .power_rail_watt_limits import rail_watt_checks
 from .power_startup_envelope import (
     finite_power_measure,
     power_current_totals,
@@ -313,6 +314,7 @@ def power_budget_checks(
         return (ElectricalCheck(id="power", status="NOT_APPLICABLE", detail=spec.reason),)
     results: list[ElectricalCheck] = []
     for rail in spec.rails:
+        results.extend(rail_watt_checks(rail))
         steady, peak = power_current_totals(rail)
         duration = startup_overload_duration(rail)
         for name, value, limit, unit in (

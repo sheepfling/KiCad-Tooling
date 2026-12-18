@@ -9968,6 +9968,10 @@ examples of the design considerations.
 ## Record power source and load pin membership
 
 The `power` section budgets the reviewed load currents and simulation cases.
+Each rail can additionally specify `continuous_limit_w` or `peak_limit_w`.
+Supply `maximum_power_voltage_v` and `power_limit_basis` with either limit.
+The check multiplies simultaneous current bounds by the maximum reviewed voltage.
+The voltage must be at least the nominal rail voltage.
 Add `power_connectivity` when the project also needs a pin-level regression
 for which declared sources and loads belong to each schematic rail:
 

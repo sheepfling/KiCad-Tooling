@@ -47,9 +47,34 @@ class PowerRail(StrictModel):
     peak_limit_a: ElectricalPositive
     peak_duration_limit_s: ElectricalPositive
     loads: Annotated[tuple[PowerLoad, ...], Field(min_length=1)]
+    continuous_limit_w: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    peak_limit_w: ElectricalPositive | None = Field(default=None, exclude_if=lambda v: v is None)
+    power_limit_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
+    maximum_power_voltage_v: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def unique_loads(self) -> PowerRail:
+        if (self.continuous_limit_w is not None or self.peak_limit_w is not None) != (
+            self.power_limit_basis is not None
+        ):
+            raise ValueError("Rail power limits require a reviewed basis")
+        if (self.power_limit_basis is None) != (self.maximum_power_voltage_v is None):
+            raise ValueError("Rail power limits require a maximum operating voltage")
+        if (
+            self.maximum_power_voltage_v is not None
+            and self.maximum_power_voltage_v < self.voltage_v
+        ):
+            raise ValueError("Maximum power voltage cannot be below nominal rail voltage")
+        if (
+            self.continuous_limit_w is not None
+            and self.peak_limit_w is not None
+            and self.peak_limit_w < self.continuous_limit_w
+        ):
+            raise ValueError("Peak power limit cannot be below continuous power limit")
         if len({load.id for load in self.loads}) != len(self.loads):
             raise ValueError("Load IDs must be unique within a rail")
         if self.peak_limit_a < self.continuous_limit_a:

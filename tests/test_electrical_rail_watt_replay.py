@@ -1,0 +1,36 @@
+"""Replay reviewed rail watt limits in retained electrical evidence."""
+
+import pytest
+
+from tests.electrical_evidence_support import (
+    ElectricalEvidenceWorkspace,
+    reject_omitted_electrical_checks,
+)
+from tests.electrical_evidence_support import (
+    electrical_evidence_workspace as _electrical_evidence_workspace_fixture,  # noqa: F401
+)
+from tests.electrical_parity_support import contract_netlist_xml
+from tests.test_component_voltage_ratings import netlist
+from tests.test_electrical_rail_watt_parity import watt_power
+
+pytestmark = [
+    pytest.mark.template_checkout,
+    pytest.mark.design_lint,
+    pytest.mark.power_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.slow,
+]
+
+
+def test_rail_watt_replay(electrical_evidence_workspace: ElectricalEvidenceWorkspace):
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="power",
+        requirement=watt_power(workspace.contract, 25),
+        netlist_xml=contract_netlist_xml(netlist()),
+        output_name="rail-watt-replay",
+    )
+    workspace.verify()
+    ids = ("power/supply/continuous-watt-limit", "power/supply/peak-watt-limit")
+    assert all(next(c for c in report.checks if c.id == id_).status == "PASS" for id_ in ids)
+    reject_omitted_electrical_checks(workspace, ids)
