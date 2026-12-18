@@ -39,7 +39,15 @@ pytestmark = [
 @pytest.mark.parametrize("connected", (False, True))
 @pytest.mark.parametrize(
     "external_peer,peer_policy",
-    ((False, "none"), (True, "none"), (True, "component"), (True, "pin"), (True, "all")),
+    (
+        (False, "none"),
+        (True, "none"),
+        (True, "component"),
+        (True, "pin"),
+        (True, "all"),
+        (True, "fitted"),
+        (True, "no-connect"),
+    ),
 )
 def test_power_role_coverage_cli_mcp_parity(
     tmp_path: Path, connected: bool, external_peer: bool, peer_policy: str, shorted: bool
@@ -77,7 +85,7 @@ def test_power_role_coverage_cli_mcp_parity(
         required_power_peer_components={"3": ("U1",)} if peer_policy == "component" else {},
         required_power_peer_pins=(
             {"3": ("U1.1",)}
-            if peer_policy == "pin"
+            if peer_policy in {"pin", "fitted", "no-connect"}
             else {"3": ("U1.1", "U1.2")}
             if peer_policy == "all"
             else {}
@@ -121,6 +129,21 @@ def test_power_role_coverage_cli_mcp_parity(
         nets["UART1_TX"] = ("U3.1",)
         nets["GND"] = (*nets.get("GND", ()), *supply)
         observed = observed.model_copy(update={"nets": nets})
+    if peer_policy in {"fitted", "no-connect"}:
+        observed = observed.model_copy(
+            update={
+                "components": {
+                    **observed.components,
+                    "U1": ComponentContract(value="Synthetic", footprint="Synthetic:IC"),
+                },
+                "component_symbols": {**observed.component_symbols, "U1": "Synthetic:Load"},
+                "component_pin_numbers": {**observed.component_pin_numbers, "U1": ("1",)},
+                "pin_electrical_types": {
+                    "U1.1": "no_connect" if peer_policy == "no-connect" else "passive"
+                },
+                "nets": {**observed.nets, "GND": (*observed.nets.get("GND", ()), "U1.1")},
+            }
+        )
     install_synthetic_netlist(native, contract_netlist_xml(observed))
     process = run_design_lint_cli(tmp_path, root, native)
     cli = DesignLintReport.model_validate_json(process.stdout)
@@ -136,6 +159,12 @@ def test_power_role_coverage_cli_mcp_parity(
 
     mcp = asyncio.run(inspect())
     assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
+    if peer_policy == "no-connect":
+        assert cli.status == "BLOCKED"
+        assert any("no-connect pin is assigned" in issue for issue in cli.issues)
+        return
     assert cli.connector_coverage is not None
     entry = next(item for item in cli.connector_coverage.entries if item.reference == "J1")
-    assert (entry.status == "COVERED") == (connected and peer_policy == "none" and not shorted)
+    assert (entry.status == "COVERED") == (
+        connected and (not external_peer or peer_policy == "fitted") and not shorted
+    )

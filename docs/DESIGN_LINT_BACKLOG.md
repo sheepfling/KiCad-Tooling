@@ -34490,3 +34490,8 @@ controls cover conflicting and duplicate symbol and inventory identities.
 A repeated native pin occurrence cannot establish a unique board-side
 power peer, even when both occurrences name the same net. Synthetic controls
 exercise duplicate and unique assignments.
+
+## LINT-1292 — Verify power peer parity and invalid native evidence
+
+CLI and MCP parity covers fitted power peers and native no-connect conflicts.
+Conflicting native input blocks the report before connector coverage is produced.
