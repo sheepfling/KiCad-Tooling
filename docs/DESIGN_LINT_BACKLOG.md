@@ -33401,3 +33401,9 @@ shared centers, reassignment and missing pad evidence.
 Successful geometric allocation reports the selected center for each endpoint
 slot. Partial matches identify unfilled endpoints when the total population
 is sufficient but the local neighborhoods cannot satisfy every slot.
+
+## LINT-1122 — Validate via allocation with native snapshots
+
+The pinned KiCad 10.0.0 and 10.0.5 multilayer fixture snapshots exercise
+successful distinct allocation and an insufficient population. Direct native
+probes use read-only, network-disabled containers.

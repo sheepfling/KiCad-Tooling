@@ -94,6 +94,46 @@ def verify_native_return_via_geometry(
         if not via_rows or any(row.status != expected for row in via_rows):
             failures.append(f"Native return via {suffix} did not establish {expected}.")
     verify_native_barrel_screen(domain, snapshot, board_sha256, kicad_version, image, failures)
+    verify_native_via_allocation(domain, snapshot, board_sha256, kicad_version, image, failures)
+
+
+def verify_native_via_allocation(
+    domain: PcbReturnDomainRequirement,
+    snapshot: PcbConnectivitySnapshot,
+    board_sha256: str,
+    kicad_version: str,
+    image: str,
+    failures: list[str],
+) -> None:
+    """Check distinct geometric allocation on the native multilayer fixture."""
+    count = len({(via.x_nm, via.y_nm) for via in snapshot.vias})
+    if not count:
+        failures.append("Native local via allocation requires observed vias.")
+        return
+    for minimum, expected in ((count // len(domain.endpoints), "PASS"), (count + 1, "FAIL")):
+        if minimum < 1:
+            failures.append("Native local via allocation requires enough distinct centers.")
+            continue
+        limits = PcbReturnViaLimits(
+            basis="Synthetic native allocation",
+            maximum_endpoint_distance_nm=100_000_000,
+            minimum_endpoint_via_count=minimum,
+            require_distinct_endpoint_via_allocation=True,
+        )
+        bounded = domain.model_copy(update={"via_limits": limits})
+        rows = pcb_return_path_checks(
+            PcbReturnPathsAnalysis(basis="Synthetic native allocation", domains=(bounded,)),
+            snapshot,
+            board_sha256=board_sha256,
+            kicad_version=kicad_version,
+            image=image,
+            probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
+        )
+        allocation = next(
+            (row for row in rows if row.id.endswith("/distinct-endpoint-via-allocation")), None
+        )
+        if allocation is None or allocation.status != expected:
+            failures.append(f"Native via allocation did not establish {expected} at {minimum}.")
 
 
 def verify_native_barrel_screen(
