@@ -32770,3 +32770,8 @@ The optional `require_layer_specific_via_dimensions` checks the narrowest
 native copper land against reviewed thermal-via diameter and annular limits.
 Missing schema 18 widths exclude the via. Synthetic boundary controls and the
 native thermal-via lane cover the option. This remains a nominal geometry screen.
+
+### LINT-1026 — Screen maximum thermal-via drill
+
+An optional maximum drill bounds native thermal vias inclusively. Inverted
+drill limits are rejected. Synthetic controls cover equality and excess.

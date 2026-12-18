@@ -64,6 +64,7 @@ class PcbThermalViaObservation(StrictModel):
         "VIA_ASPECT_RATIO_EXCEEDED",
         "VIA_DIAMETER_BELOW_MINIMUM",
         "VIA_DRILL_BELOW_MINIMUM",
+        "VIA_DRILL_ABOVE_MAXIMUM",
         "VIA_ANNULAR_RING_BELOW_MINIMUM",
         "VIA_LAYER_WIDTHS_UNAVAILABLE",
     ]
@@ -111,6 +112,7 @@ class PcbThermalViaCoverageEntry(StrictModel):
     minimum_via_spacing_um: PositiveCount | None = None
     minimum_via_diameter_um: PositiveCount | None = None
     minimum_via_drill_um: PositiveCount | None = None
+    maximum_via_drill_um: PositiveCount | None = Field(default=None, exclude_if=lambda v: v is None)
     via_aspect_limit: ThermalViaAspectLimit | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
     require_layer_specific_via_dimensions: bool = Field(default=False, exclude_if=lambda v: not v)
@@ -245,6 +247,7 @@ class PcbThermalViaCoverageEntry(StrictModel):
                     via.drill_nm,
                     minimum_diameter_um=self.minimum_via_diameter_um,
                     minimum_drill_um=self.minimum_via_drill_um,
+                    maximum_drill_um=self.maximum_via_drill_um,
                     minimum_annular_ring_um=self.minimum_via_annular_ring_um,
                 )
                 is not None

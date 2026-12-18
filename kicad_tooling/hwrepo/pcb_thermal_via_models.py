@@ -47,6 +47,7 @@ class PcbThermalViaRequirement(StrictModel):
     minimum_via_spacing_um: PositiveCount | None = None
     minimum_via_diameter_um: PositiveCount | None = None
     minimum_via_drill_um: PositiveCount | None = None
+    maximum_via_drill_um: PositiveCount | None = Field(default=None, exclude_if=lambda v: v is None)
     via_aspect_limit: ThermalViaAspectLimit | None = None
     minimum_via_annular_ring_um: PositiveCount | None = None
     require_layer_specific_via_dimensions: bool = Field(default=False, exclude_if=lambda v: not v)
@@ -67,6 +68,12 @@ class PcbThermalViaRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_pad_and_stack(self) -> PcbThermalViaRequirement:
+        if (
+            self.minimum_via_drill_um is not None
+            and self.maximum_via_drill_um is not None
+            and self.minimum_via_drill_um > self.maximum_via_drill_um
+        ):
+            raise ValueError("Thermal-via drill minimum cannot exceed maximum")
         if (self.inner_via_radius_um is None) != (self.minimum_inner_vias is None):
             raise ValueError("Inner thermal-via radius and count must be specified together")
         if self.inner_via_radius_um is not None and (

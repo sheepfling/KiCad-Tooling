@@ -24,6 +24,7 @@ Optional `minimum_via_diameter_um`, `minimum_via_drill_um`, and
 `minimum_via_annular_ring_um` screen nominal native dimensions against inclusive
 project limits. The annular ring is half the difference between the via diameter
 and drill diameter. These limits do not establish fabrication tolerances.
+Set `maximum_via_drill_um` to enforce an inclusive upper drill bound as well.
 Set `require_layer_specific_via_dimensions` to use the narrowest native copper
 land for diameter and annular limits. This requires schema 18 layer widths
 for each counted through-via. Missing widths exclude the via from coverage.

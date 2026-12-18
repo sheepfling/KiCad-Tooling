@@ -61,6 +61,7 @@ def _observation(
         via.drill_nm,
         minimum_diameter_um=requirement.minimum_via_diameter_um,
         minimum_drill_um=requirement.minimum_via_drill_um,
+        maximum_drill_um=requirement.maximum_via_drill_um,
         minimum_annular_ring_um=requirement.minimum_via_annular_ring_um,
     )
     disposition: (
@@ -411,6 +412,7 @@ def evaluate_pcb_thermal_via_requirement(
         minimum_via_spacing_um=requirement.minimum_via_spacing_um,
         minimum_via_diameter_um=requirement.minimum_via_diameter_um,
         minimum_via_drill_um=requirement.minimum_via_drill_um,
+        maximum_via_drill_um=requirement.maximum_via_drill_um,
         via_aspect_limit=requirement.via_aspect_limit,
         minimum_via_annular_ring_um=requirement.minimum_via_annular_ring_um,
         require_layer_specific_via_dimensions=requirement.require_layer_specific_via_dimensions,

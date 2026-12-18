@@ -8,6 +8,7 @@ DimensionFailure = Literal[
     "VIA_INVALID_ANNULAR_GEOMETRY",
     "VIA_DIAMETER_BELOW_MINIMUM",
     "VIA_DRILL_BELOW_MINIMUM",
+    "VIA_DRILL_ABOVE_MAXIMUM",
     "VIA_ANNULAR_RING_BELOW_MINIMUM",
 ]
 
@@ -18,6 +19,7 @@ def thermal_via_dimension_failure(
     *,
     minimum_diameter_um: int | None,
     minimum_drill_um: int | None,
+    maximum_drill_um: int | None = None,
     minimum_annular_ring_um: int | None,
 ) -> DimensionFailure | None:
     """Compare nominal dimensions with inclusive authored limits."""
@@ -33,6 +35,11 @@ def thermal_via_dimension_failure(
             raise ValueError("Thermal-via drill evidence is required")
         if drill_nm < minimum_drill_um * 1000:
             return "VIA_DRILL_BELOW_MINIMUM"
+    if maximum_drill_um is not None:
+        if drill_nm is None:
+            raise ValueError("Thermal-via drill evidence is required")
+        if drill_nm > maximum_drill_um * 1000:
+            return "VIA_DRILL_ABOVE_MAXIMUM"
     if minimum_annular_ring_um is not None:
         if diameter_nm is None or drill_nm is None:
             raise ValueError("Thermal-via annular-ring evidence is required")
