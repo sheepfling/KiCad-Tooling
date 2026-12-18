@@ -142,6 +142,8 @@ class ConnectorDistributionParity(McpParityHarness):
                         minimum_connected_return_pins=2,
                         count_connected_returns_for_ratio=True,
                         minimum_supply_pins_by_net={"SYNTHETIC_SUPPLY": 1},
+                        minimum_signal_pins_by_net={"NET_01": 1},
+                        required_signal_pin_nets={"1": "EXPECTED_SIGNAL"},
                         minimum_connected_supply_pins=1,
                         require_common_supply_net=True,
                         require_shared_supply_net=True,
@@ -191,6 +193,11 @@ class ConnectorDistributionParity(McpParityHarness):
         self.assertEqual(mcp.connector_return_distribution.entries[0].matching_return_pins, ())
         self.assertTrue(mcp.connector_return_distribution.entries[0].require_common_return_net)
         self.assertTrue(mcp.connector_return_distribution.entries[0].require_shared_supply_net)
+        self.assertEqual(
+            mcp.connector_return_distribution.entries[0].required_signal_observed_nets["1"],
+            ("NET_01",),
+        )
+        self.assertTrue(mcp.connector_return_distribution.entries[0].signal_pin_net_mismatches)
         self.assertEqual(
             mcp.connector_return_distribution.entries[0].missing_supply_connectors, ("J2",)
         )
