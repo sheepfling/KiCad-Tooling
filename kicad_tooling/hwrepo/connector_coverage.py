@@ -185,7 +185,7 @@ def evaluate(
             if interface_pin_number in interface_pins
         )
         if review.require_connected_mapped_contacts:
-            issues.extend(reviewed_contact_assignment_issues(mapped_pins, observed))
+            issues.extend(reviewed_contact_assignment_issues(mapped_pins, observed, reference))
         issues.extend(
             reviewed_power_contact_issues(
                 review, mapped_pins, observed, connector_references=tuple(review_references)
@@ -413,7 +413,7 @@ def source_matched_connector_pin_evidence(
                 source_matches = False
                 break
         if entry.require_connected_mapped_contacts and reviewed_contact_assignment_issues(
-            entry.mapped_pins, observed
+            entry.mapped_pins, observed, entry.reference
         ):
             continue
         if not source_matches or reviewed_power_contact_issues(

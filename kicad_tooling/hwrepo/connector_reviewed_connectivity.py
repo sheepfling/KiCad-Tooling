@@ -8,8 +8,11 @@ from .netlist_pin_assignments import netlist_pin_net_assignments
 def reviewed_contact_assignment_issues(
     pins: tuple[ConnectorMappedPinEvidence, ...],
     observed: NetlistContract,
+    reference: str,
 ) -> tuple[str, ...]:
     """Require one native net unless the project explicitly reviewed an open contact."""
+    if reference.casefold() in {ref.casefold() for ref in observed.dnp_components}:
+        return (f"{reference} mapped contact assignment requires a fitted connector",)
     issues: list[str] = []
     occurrences = netlist_pin_net_assignments(observed)
     for pin in pins:

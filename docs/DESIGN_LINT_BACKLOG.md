@@ -34593,3 +34593,8 @@ contradictory retained record.
 The opt-in mapped-contact policy requires a single native occurrence,
 including when duplicate records name the same net. Synthetic controls
 cover duplicated contact evidence.
+
+## LINT-1310 — Require fitted mapped-contact connectors
+
+The opt-in mapped-contact assignment policy rejects DNP connectors and
+withholds their evidence during replay. Synthetic controls cover population.

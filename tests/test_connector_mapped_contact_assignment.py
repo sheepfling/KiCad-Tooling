@@ -97,3 +97,27 @@ def test_duplicate_same_net_is_not_one_assignment() -> None:
     entry = next(item for item in report.entries if item.reference == "J1")
     assert entry.status == "INCOMPLETE"
     assert any("multiple native net occurrences" in issue for issue in entry.issues)
+
+
+@pytest.mark.parametrize("dnp", (False, True))
+def test_mapped_assignment_requires_fitted_connector(dnp: bool) -> None:
+    base = uart_peer_netlist()
+    observed = base.model_copy(update={"dnp_components": ("J1",) if dnp else ()})
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic fitted scope",
+        interface_id="uart",
+        pin_map={"1": "1", "2": "2", "3": "3"},
+        require_connected_mapped_contacts=True,
+    )
+    report = evaluate(
+        observed,
+        ("uart",),
+        (review,),
+        {"uart": uart_header_interface("uart")},
+        interface_catalog_sha256="a" * 64,
+    )
+    entry = next(item for item in report.entries if item.reference == "J1")
+    assert (entry.status == "COVERED") == (not dnp)
+    assert ("J1.1" in source_matched_connector_pin_evidence(observed, report)) == (not dnp)
