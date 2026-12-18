@@ -181,3 +181,17 @@ def test_no_connect_and_duplicate_native_pin_identity_cannot_establish_rails() -
     )
     for incomplete in (no_connect, duplicate_inventory):
         assert findings(lint(incomplete, review_policy())) == ()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_ambiguous_native_symbol_and_inventory_keys_cannot_establish_identity() -> None:
+    observed = mosfet_terminal_order_netlist()
+    symbol = observed.component_symbols["Q1"]
+    ambiguous_symbols = observed.model_copy(
+        update={"component_symbols": {"Q1": symbol, "q1": symbol}}
+    )
+    ambiguous_inventory = observed.model_copy(
+        update={"component_pin_numbers": {"Q1": ("1", "2", "3"), "q1": ("1", "2", "3")}}
+    )
+    for ambiguous in (ambiguous_symbols, ambiguous_inventory):
+        assert findings(lint(ambiguous, review_policy())) == ()

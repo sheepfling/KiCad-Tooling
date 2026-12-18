@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_mosfet_symbols import mosfet_channel_type, mosfet_terminal_role_numbers
 from .component_named_rail_terminal import (
     NamedRailTerminalEvidence,
@@ -35,10 +36,8 @@ def mosfets_with_unusual_drain_source_rail_order(
     """
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    symbols = casefolded_unique_index(observed.component_symbols)
     functions = normalized_pin_function_index(observed)
     nets_by_pin = reliable_native_pin_assignments(observed)
     rail_assignments = fitted_rail_assignments(observed)
@@ -53,6 +52,7 @@ def mosfets_with_unusual_drain_source_rail_order(
         if (
             reference_key not in fitted
             or reference_key in dnp
+            or symbols.get(reference_key) != symbol
             or channel_type is None
             or len(pin_numbers) != 3
             or len({number.casefold() for number in pin_numbers}) != 3

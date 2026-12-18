@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_bjt_symbols import basic_bjt_role_numbers
 from .component_named_rail_terminal import (
     NamedRailTerminalEvidence,
@@ -35,10 +36,8 @@ def bjts_with_unusual_collector_emitter_rail_order(
     """
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    symbols = casefolded_unique_index(observed.component_symbols)
     functions = normalized_pin_function_index(observed)
     nets_by_pin = reliable_native_pin_assignments(observed)
     rail_assignments = fitted_rail_assignments(observed)
@@ -50,7 +49,11 @@ def bjts_with_unusual_collector_emitter_rail_order(
         reference_key = reference.casefold()
         normalized_symbol = symbol.casefold()
         pin_numbers = inventories.get(reference_key, ())
-        if reference_key not in fitted or reference_key in dnp:
+        if (
+            reference_key not in fitted
+            or reference_key in dnp
+            or symbols.get(reference_key) != symbol
+        ):
             continue
         role_to_number = basic_bjt_role_numbers(reference, symbol, pin_numbers, functions)
         if role_to_number is None:

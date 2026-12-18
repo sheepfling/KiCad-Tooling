@@ -35286,3 +35286,9 @@ winding finding. Focused controls and pinned native cases pass.
 BJT and MOSFET rail reviews require reliable native terminal assignments.
 No-connect and duplicate pin inventories cannot establish rail ordering.
 The shared named-terminal evidence validator enforces the same boundary.
+
+## LINT-1423 — Reject ambiguous transistor identities
+
+BJT and MOSFET terminal-order checks require unique case-folded native
+symbol and inventory keys. Conflicting duplicate identities cannot be
+selected by insertion order. Synthetic duplicate controls cover both.

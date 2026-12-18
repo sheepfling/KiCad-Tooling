@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_bjt_symbols import basic_bjt_role_numbers
 from .component_mosfet_symbols import mosfet_channel_type, mosfet_terminal_role_numbers
 from .component_named_rail_terminal import (
@@ -206,15 +207,9 @@ def _current_component_inventory(
     reference_key = reference.casefold()
     fitted = {candidate.casefold() for candidate in observed.components}
     dnp = {candidate.casefold() for candidate in observed.dnp_components}
-    inventory_by_reference = {
-        candidate.casefold(): tuple(numbers)
-        for candidate, numbers in observed.component_pin_numbers.items()
-    }
-    if (
-        reference_key not in fitted
-        or reference_key in dnp
-        or observed.component_symbols.get(reference) != symbol
-    ):
+    inventory_by_reference = casefolded_unique_index(observed.component_pin_numbers)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    if reference_key not in fitted or reference_key in dnp or symbols.get(reference_key) != symbol:
         raise ValueError("Terminal-order evidence requires the current fitted native component")
     inventory = inventory_by_reference.get(reference_key)
     if inventory is None:
