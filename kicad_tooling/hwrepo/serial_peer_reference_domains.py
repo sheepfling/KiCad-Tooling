@@ -64,9 +64,10 @@ def pin_index(
     )
     pin_numbers = casefolded_unique_index(observed.component_pin_numbers)
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
+    functions = casefolded_unique_index(observed.pin_functions)
     electrical_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
+        pin: value.casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
     return SerialPeerPinIndex(
         pin_nets=MappingProxyType({key: frozenset(nets) for key, nets in pin_nets.items()}),

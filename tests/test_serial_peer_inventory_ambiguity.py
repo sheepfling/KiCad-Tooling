@@ -19,3 +19,17 @@ def test_ambiguous_serial_pin_inventory_cannot_establish_domain(fault):
         inventories["u1"] = inventories["U1"]
     changed = source.model_copy(update={"component_pin_numbers": inventories})
     assert reference_domain("U1", changed, pin_index(changed), frozenset()) is None
+
+
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+def test_ambiguous_serial_signal_metadata_is_excluded_from_index(field):
+    source = serial_reference_netlist()
+    mapping = getattr(source, field)
+    changed = source.model_copy(update={field: {**mapping, "u1.1": mapping["U1.1"]}})
+    baseline = pin_index(source)
+    index = pin_index(changed)
+    attribute = (
+        "functions_by_pin_key" if field == "pin_functions" else "electrical_types_by_pin_key"
+    )
+    assert "u1.1" in getattr(baseline, attribute)
+    assert "u1.1" not in getattr(index, attribute)
