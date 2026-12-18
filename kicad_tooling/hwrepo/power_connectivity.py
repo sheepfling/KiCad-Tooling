@@ -7,7 +7,12 @@ from collections.abc import Callable
 from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_inventory_contains
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    native_open_pins,
+    netlist_pin_inventory_contains,
+    netlist_pin_net_assignments,
+)
 from .power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerPinEndpointRequirement,
@@ -84,11 +89,10 @@ def power_endpoint_issue_checker(
     observed: NetlistContract,
 ) -> Callable[[PowerPinEndpointRequirement, str], list[str]]:
     """Build a shared native identity and pin assignment checker."""
-    pin_nets: dict[str, set[str]] = {}
+    pin_nets = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    ambiguous = ambiguous_native_pin_spellings(observed)
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
     components = casefolded_unique_index(
         {reference: (reference, component) for reference, component in observed.components.items()}
     )
@@ -116,6 +120,13 @@ def power_endpoint_issue_checker(
             )
         for pin in endpoint.pins:
             pin_key = pin.casefold()
+            if pin_key in ambiguous or len(pin_nets.get(pin_key, ())) > 1:
+                issues.append(f"{pin} has repeated or ambiguous native assignments")
+                continue
+            electrical_type = electrical_types.get(pin_key)
+            if electrical_type is not None and electrical_type.casefold() == "no_connect":
+                issues.append(f"{pin} native electrical type is no_connect")
+                continue
             if pin_key in open_pins:
                 issues.append(f"{pin} is explicitly unconnected in native evidence")
                 continue
@@ -126,7 +137,7 @@ def power_endpoint_issue_checker(
             if not inventory_match:
                 issues.append(f"{pin} is absent from the native symbol pin inventory")
                 continue
-            actual_nets = pin_nets.get(pin_key, set())
+            actual_nets = set(pin_nets.get(pin_key, ()))
             if actual_nets != {expected_net}:
                 assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
                 issues.append(f"{pin} is assigned to {assigned}; expected {expected_net}")

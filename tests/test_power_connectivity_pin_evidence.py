@@ -1,0 +1,32 @@
+"""Direct power checks reject ambiguous native pin evidence."""
+
+import pytest
+
+from kicad_tooling.hwrepo.power_connectivity import power_connectivity_checks
+from tests.electrical_power_connectivity_support import (
+    power_connectivity_netlist,
+    power_connectivity_requirement,
+)
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint]
+
+
+@pytest.mark.parametrize("fault", ["repeated", "spelling", "no-connect", "open"])
+def test_ambiguous_direct_power_pin_cannot_pass(fault: str) -> None:
+    observed = power_connectivity_netlist()
+    if fault == "repeated":
+        update = {"nets": {**observed.nets, "VIN_IN": (*observed.nets["VIN_IN"], "U40.1")}}
+    elif fault == "spelling":
+        update = {"pin_functions": {"u40.1": "VIN"}}
+    elif fault == "no-connect":
+        update = {"pin_electrical_types": {"U40.1": "no_connect"}}
+    else:
+        update = {"unconnected_nets": {"unconnected-U40": ("U40.1",)}}
+    observed = observed.model_copy(update=update)
+    rows = power_connectivity_checks(power_connectivity_requirement(), observed)
+    assert next(row.status for row in rows if "/load/" in row.id) == "FAIL"
+
+
+def test_unambiguous_power_pins_pass() -> None:
+    rows = power_connectivity_checks(power_connectivity_requirement(), power_connectivity_netlist())
+    assert all(row.status == "PASS" for row in rows)

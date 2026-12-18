@@ -34856,3 +34856,9 @@ An opt-in electrical rail requirement checks native copper for all declared
 loads and source groups. Alternative inputs must satisfy the same copper
 component as the loads. Native controls and open faults cover both pinned
 KiCad versions, with synthetic tests for DNP, stacked pads and split islands.
+
+## LINT-1351 — Reject ambiguous direct power pin evidence
+
+Direct power membership and copper checks reject repeated assignments,
+conflicting native pin spellings, explicit opens and no-connect electrical
+types. Synthetic controls cover each condition and an unchanged valid rail.
