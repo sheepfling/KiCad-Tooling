@@ -33159,6 +33159,13 @@ component identity and contact functions, including explicitly specified
 voltage reference functions. Synthetic controls cover conflicting identities
 and functions.
 
+### LINT-1087 — Verify connector contact electrical types
+
+Optional contact and voltage-reference electrical types bind native pin
+metadata. Changed or missing types invalidate dependent rating comparisons.
+Synthetic controls cover matching, changed and missing contact types and
+reference-type changes.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.

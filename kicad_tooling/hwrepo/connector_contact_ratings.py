@@ -9,6 +9,7 @@ from .connector_contact_voltage import connector_contact_voltage_check
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
+from .pin_relationship_functions import pin_electrical_type_issues
 from .rating_utilization import rating_utilization, utilization_text
 
 
@@ -100,6 +101,10 @@ def connector_contact_rating_checks(
                     f"pin function is {actual_function or 'unknown'}; "
                     f"expected {contact.expected_function}"
                 )
+            if contact.expected_electrical_type is not None:
+                assignment_issues.extend(
+                    pin_electrical_type_issues(observed, {pin: contact.expected_electrical_type})
+                )
             actual_nets = pin_nets.get(pin_key, ())
             if pin_key in open_pins:
                 assignment_issues.append(f"{pin} is explicitly unconnected in native evidence")
@@ -138,6 +143,11 @@ def connector_contact_rating_checks(
                 if reference_pin_key not in known_pins or reference_pin_key in open_pins:
                     reference_issues.append(f"{reference_pin} is missing or explicitly open")
                 actual_function = pin_functions.get(reference_pin_key)
+                reference_type = contact.voltage_limit.expected_reference_electrical_type
+                if reference_type is not None:
+                    reference_issues.extend(
+                        pin_electrical_type_issues(observed, {reference_pin: reference_type})
+                    )
                 if (
                     reference_function is not None
                     and actual_function != reference_function.casefold()

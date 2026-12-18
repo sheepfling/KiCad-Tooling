@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import Field, model_validator
 
+from .control_input_models import ControlElectricalType
 from .electrical_report_models import ElectricalCheck
 from .model_primitives import (
     ElectricalPositive,
@@ -28,6 +29,9 @@ class ConnectorContactVoltageLimit(StrictModel):
     conditions: NonEmptyText
     load_basis: NonEmptyText
     expected_reference_function: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    expected_reference_electrical_type: ControlElectricalType | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
 

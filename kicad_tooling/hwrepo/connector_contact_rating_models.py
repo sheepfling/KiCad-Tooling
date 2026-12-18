@@ -11,6 +11,7 @@ from .connector_current_allocation_models import (
     ConnectorCurrentAllocation,
     ConnectorOpenContactScenario,
 )
+from .control_input_models import ControlElectricalType
 from .model_primitives import (
     ElectricalPositive,
     Identifier,
@@ -27,6 +28,9 @@ class ConnectorContactCurrentRequirement(StrictModel):
     id: Identifier
     pin_number: NonEmptyText
     expected_function: NonEmptyText
+    expected_electrical_type: ControlElectricalType | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     expected_net: NetName
     rated_current_a: ElectricalPositive
     derated_allowable_current_a: ElectricalPositive

@@ -83,12 +83,15 @@ def validate_rating_metadata_consistency(
             ):
                 record(connector.reference, value, index, label)
             for contact in connector.contacts:
+                pin = f"{connector.reference}.{contact.pin_number}"
                 record(
-                    f"{connector.reference}.{contact.pin_number}",
+                    pin,
                     contact.expected_function,
                     functions,
                     "function",
                 )
+                if contact.expected_electrical_type is not None:
+                    record(pin, contact.expected_electrical_type, types, "electrical type")
                 limit = contact.voltage_limit
                 if limit is not None and limit.expected_reference_function is not None:
                     record(
@@ -96,4 +99,11 @@ def validate_rating_metadata_consistency(
                         limit.expected_reference_function,
                         functions,
                         "function",
+                    )
+                if limit is not None and limit.expected_reference_electrical_type is not None:
+                    record(
+                        f"{connector.reference}.{limit.reference_pin_number}",
+                        limit.expected_reference_electrical_type,
+                        types,
+                        "electrical type",
                     )
