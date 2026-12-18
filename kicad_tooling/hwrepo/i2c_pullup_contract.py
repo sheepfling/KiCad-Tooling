@@ -14,6 +14,7 @@ from .i2c_pullup_models import (
     I2cPullupVoltageCompatibilityRequirement,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 from .resistor_array_paths import (
     ResistorArrayNetlistEvidence,
     resistor_array_channel_issue,
@@ -368,10 +369,7 @@ def _i2c_pullup_voltage_compatibility_check(
         reference.casefold(): tuple(number.casefold() for number in numbers)
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     issues: list[str] = []
 

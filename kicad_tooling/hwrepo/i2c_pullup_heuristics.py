@@ -16,6 +16,7 @@ from .i2c_pullup_models import (
 from .i2c_pullup_voltage_coverage import i2c_pullup_voltage_coverage
 from .models import Digest
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 from .resistor_paths import (
     VisibleResistorPath,
     positive_power_net_families,
@@ -101,10 +102,7 @@ def _i2c_bus_pin_assignments(
     exclude_dnp_references: bool = False,
 ) -> tuple[I2cBusPinAssignments, ...]:
     """Build the shared bus index without passing role-keyed maps downstream."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
 
     dnp_references: set[str] = (
         {reference.casefold() for reference in observed.dnp_components}
@@ -132,12 +130,12 @@ def _i2c_bus_pin_assignments(
         sda_assignments = tuple(
             (pin, next(iter(nets)))
             for pin in role_pins.sda_pins
-            if len(nets := pin_nets.get(pin, set())) == 1
+            if len(nets := pin_nets.get(pin.casefold(), frozenset())) == 1
         )
         scl_assignments = tuple(
             (pin, next(iter(nets)))
             for pin in role_pins.scl_pins
-            if len(nets := pin_nets.get(pin, set())) == 1
+            if len(nets := pin_nets.get(pin.casefold(), frozenset())) == 1
         )
         for sda_pin, sda_net in sda_assignments:
             for scl_pin, scl_net in scl_assignments:

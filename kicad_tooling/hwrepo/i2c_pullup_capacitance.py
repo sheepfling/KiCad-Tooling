@@ -10,6 +10,7 @@ from .component_references import is_capacitor_reference
 from .electrical_report_models import ElectricalCheck
 from .i2c_pullup_models import I2cPullupElectricalWindow
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 def i2c_pullup_capacitance_check(
@@ -31,10 +32,11 @@ def i2c_pullup_capacitance_check(
         if is_capacitor_symbol(symbol)
     }
     candidates: dict[str, str] = {}
-    pin_nets: dict[str, set[str]] = {}
+    pin_nets = connected_pin_net_index(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+            if net not in pin_nets.get(pin.casefold(), ()):
+                continue
             reference = pin.rsplit(".", 1)[0]
             if (
                 net == line_net
@@ -47,7 +49,9 @@ def i2c_pullup_capacitance_check(
     issues: list[str] = []
     unreviewed = sorted(set(candidates) - set(requirements))
     attached_references = {
-        pin.rsplit(".", 1)[0].casefold() for pin in observed.nets.get(line_net, ())
+        pin.rsplit(".", 1)[0].casefold()
+        for pin in observed.nets.get(line_net, ())
+        if line_net in pin_nets.get(pin.casefold(), ())
     }
     unobserved = sorted(key for key in requirements if key not in attached_references or key in dnp)
     if unreviewed:
