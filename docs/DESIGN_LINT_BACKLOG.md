@@ -33011,3 +33011,9 @@ merging or splitting. Synthetic and native controls exercise both outcomes.
 
 Reject distinct-net bounds contradicted by guaranteed common-net roots or
 explicit separate-net groups. Synthetic controls exercise both conflicts.
+
+### LINT-1064 — Require complete reviewed pin inventories
+
+An optional `reviewed_pin_inventories` map requires a relationship disposition
+for every listed pin and an exact native symbol inventory match. Synthetic and
+native controls cover missing and added pins and incomplete authored coverage.

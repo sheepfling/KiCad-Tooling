@@ -236,6 +236,21 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         assert diversity_check.status == ("FAIL" if case.endswith("control") else "PASS"), (
             diversity_check.detail
         )
+        inventory = PinConnectivityAnalysis(
+            basis="Synthetic full pin review",
+            reviewed_pin_inventories={"J1": ("1", "2")},
+            rules=(
+                PinRelationshipRule(
+                    id="first", basis="Synthetic", topology="assigned", pins=("J1.1",)
+                ),
+                PinRelationshipRule(
+                    id="second", basis="Synthetic", topology="assigned", pins=("J1.2",)
+                ),
+            ),
+        )
+        inventory_checks = pin_relationship_checks(inventory, exports[0])
+        assert inventory_checks[0].id == "pin-connectivity/inventory/J1"
+        assert inventory_checks[0].status == "PASS", inventory_checks[0].detail
         functions = PinConnectivityAnalysis(
             basis="Synthetic pin identity",
             rules=(

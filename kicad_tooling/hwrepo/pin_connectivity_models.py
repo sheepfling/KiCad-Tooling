@@ -20,6 +20,7 @@ from .model_primitives import (
 from .pin_allowed_peers import validate_allowed_peers
 from .pin_metadata_contracts import validate_pin_metadata_contracts
 from .pin_relationship_closure import validate_pin_relationship_closure
+from .pin_review_inventory import validate_reviewed_pin_inventories
 
 
 class PinRelationshipRule(StrictModel):
@@ -231,6 +232,9 @@ class PinConnectivityAnalysis(StrictModel):
     mode: Literal["required"] = "required"
     basis: NonEmptyText
     rules: Annotated[tuple[PinRelationshipRule, ...], Field(min_length=1)]
+    reviewed_pin_inventories: dict[Identifier, tuple[Identifier, ...]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
 
     @model_validator(mode="after")
     def distinct_rules(self) -> PinConnectivityAnalysis:
@@ -246,6 +250,7 @@ class PinConnectivityAnalysis(StrictModel):
                     )
         validate_pin_relationship_closure(self.rules)
         validate_pin_metadata_contracts(self.rules)
+        validate_reviewed_pin_inventories(self.reviewed_pin_inventories, self.rules)
         return self
 
 

@@ -28,6 +28,7 @@ async def run_forbidden_peer_parity(parity: ElectricalParityHarness) -> None:
     parity.configured()
     requirement = PinConnectivityAnalysis(
         basis="Synthetic isolation",
+        reviewed_pin_inventories={"J1": ("1",)},
         rules=(
             PinRelationshipRule(
                 id="isolated",
@@ -63,6 +64,10 @@ async def run_forbidden_peer_parity(parity: ElectricalParityHarness) -> None:
         fanout = next(item for item in report.checks if item.id == "pin-connectivity/fanout")
         assert fanout.status == "FAIL" and "excessive external fanout" in fanout.detail
         assert "pin function mismatches" in fanout.detail
+        inventory = next(
+            item for item in report.checks if item.id == "pin-connectivity/inventory/J1"
+        )
+        assert inventory.status == "PASS"
 
 
 def test_forbidden_peer_matches_cli_and_mcp(parity: ElectricalParityHarness) -> None:

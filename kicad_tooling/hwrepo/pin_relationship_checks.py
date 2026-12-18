@@ -26,6 +26,7 @@ from .pin_relationship_peers import (
     insufficient_pin_peers,
     missing_required_peer_pins,
 )
+from .pin_review_inventory import reviewed_pin_inventory_checks
 
 
 def pin_relationship_checks(
@@ -62,7 +63,9 @@ def pin_relationship_checks(
         )
         else {}
     )
-    results: list[ElectricalCheck] = []
+    results: list[ElectricalCheck] = list(
+        reviewed_pin_inventory_checks(spec.reviewed_pin_inventories, observed)
+    )
     for rule in spec.rules:
         actual = {pin: tuple(sorted(pin_nets.get(pin.casefold(), ()))) for pin in rule.pins}
         single = {pin: nets[0] for pin, nets in actual.items() if len(nets) == 1}
