@@ -33879,6 +33879,12 @@ pin spellings withhold comparison as incomplete metadata. Multiple assigned
 nets retain their existing downstream ambiguity coverage. Synthetic controls
 and the connector peer regression suite cover these boundaries.
 
+## LINT-1195 — Require unique connector peer identities
+
+Part-ID connector comparisons with case-colliding component or symbol
+references withhold the group as incomplete identity evidence. Synthetic
+controls cover both maps.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress

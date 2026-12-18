@@ -32,3 +32,19 @@ def test_conflicting_native_assignment_withholds_peer_group(conflict: str) -> No
     scan = scan_connector_part_id_peer_pins(changed)
     assert scan.incomplete_pin_metadata_group_count == 1
     assert not scan.pin_groups
+
+
+@pytest.mark.parametrize("field", ("components", "symbols"))
+def test_conflicting_reference_identity_withholds_alias_group(field: str) -> None:
+    source = connector_netlist()
+    if field == "components":
+        changed = source.model_copy(
+            update={"components": {**source.components, "j2": source.components["J2"]}}
+        )
+    else:
+        changed = source.model_copy(
+            update={"component_symbols": {**source.component_symbols, "j2": "Synthetic:Other"}}
+        )
+    scan = scan_connector_part_id_peer_pins(changed)
+    assert scan.incomplete_component_identity_group_count == 1
+    assert not scan.pin_groups

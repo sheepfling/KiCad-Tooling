@@ -123,6 +123,8 @@ def scan_connector_part_id_peer_pins(
     symbols = {
         reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
     }
+    unique_components = casefolded_unique_index(observed.components)
+    unique_symbols = casefolded_unique_index(observed.component_symbols)
     references_by_part_id: dict[str, list[str]] = {}
     part_ids: dict[str, set[str]] = {}
     for reference, component in observed.components.items():
@@ -174,6 +176,13 @@ def scan_connector_part_id_peer_pins(
     incomplete_inventory_references: set[str] = set()
     pin_groups: list[ConnectorPartIdPeerPinGroup] = []
     for part_key, display_id, peers in candidate_groups:
+        if any(
+            reference.casefold() not in unique_components
+            or reference.casefold() not in unique_symbols
+            for reference in peers
+        ):
+            incomplete_identity_count += 1
+            continue
         peer_components = tuple(components[reference.casefold()] for reference in peers)
         values = {component.value.strip().casefold() for component in peer_components}
         footprints = {component.footprint.strip().casefold() for component in peer_components}
