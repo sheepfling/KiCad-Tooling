@@ -113,3 +113,36 @@ def test_common_group_requires_shared_domain() -> None:
         any("requires a shared role and domain" in issue for issue in e.issues)
         for e in report.entries
     )
+
+
+def test_missing_group_member_invalidates_remaining_coverage() -> None:
+    interfaces = {name: uart_header_interface(name) for name in ("first", "second", "third")}
+    reviews = tuple(
+        ConnectorInterfaceReview(
+            reference=reference,
+            disposition="interface",
+            basis="Synthetic common return",
+            interface_id=name,
+            pin_map={"1": "1", "2": "2", "3": "3"},
+            require_group_common_power_domains=True,
+            power_domain_comparison_group="group",
+            power_domain_comparison_basis="Synthetic shared scope",
+        )
+        for reference, name in (("J1", "first"), ("J2", "second"), ("J3", "third"))
+    )
+    observed = uart_peer_netlist()
+    report = evaluate(
+        observed,
+        tuple(interfaces),
+        reviews,
+        interfaces,
+        interface_catalog_sha256="a" * 64,
+        inventory_review=inventory_review(),
+    )
+    assert report.status == "INCOMPLETE"
+    assert all(
+        entry.status != "COVERED"
+        for entry in report.entries
+        if entry.reference in {"J1", "J2", "J3"}
+    )
+    assert not source_matched_connector_pin_evidence(observed, report)

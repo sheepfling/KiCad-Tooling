@@ -25,6 +25,11 @@ def check_power_domain_groups(
     issues: dict[str, list[str]] = defaultdict(list)
     for group, members in sorted(groups.items()):
         if any(member.status != "COVERED" for member in members):
+            for member in members:
+                if member.status == "COVERED":
+                    issues[member.reference].append(
+                        f"Power comparison group {group} requires complete coverage of every member"
+                    )
             continue
         if len({member.reference.casefold() for member in members}) < 2:
             for member in members:
