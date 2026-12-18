@@ -8,7 +8,7 @@ from typing import Literal, TypeAlias
 from pydantic import Field, model_validator
 
 from .connector_peer_pin_models import ConnectorPinRole
-from .connector_power_peer_policy import validate_power_peer_pin_policy, validate_power_peer_policy
+from .connector_power_peer_policy import validate_power_peer_options
 from .model_primitives import (
     Digest,
     Identifier,
@@ -73,24 +73,14 @@ class ConnectorInterfaceReview(StrictModel):
 
     @model_validator(mode="after")
     def complete_disposition(self) -> ConnectorInterfaceReview:
-        validate_power_peer_policy(
+        validate_power_peer_options(
             self.reference,
             self.pin_map,
             self.required_power_peer_components,
-            enabled=self.require_external_power_peer,
-        )
-        validate_power_peer_pin_policy(
-            self.reference,
-            self.pin_map,
             self.required_power_peer_pins,
             enabled=self.require_external_power_peer,
+            all_pins=self.require_all_power_peer_pins,
         )
-        if self.require_all_power_peer_pins and not self.required_power_peer_pins:
-            raise ValueError("All-pin power peer policy requires exact peer pins")
-        if {pin.casefold() for pin in self.required_power_peer_pins} & {
-            pin.casefold() for pin in self.required_power_peer_components
-        }:
-            raise ValueError("Choose component or exact-pin peers for each contact")
         if self.disposition == "interface":
             if self.interface_id is None or not self.pin_map:
                 raise ValueError("Interface review needs an interface ID and a pin map")
@@ -179,6 +169,18 @@ class ConnectorCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def complete_comparison_groups(self) -> ConnectorCoverageEntry:
+        validate_power_peer_options(
+            self.reference,
+            self.interface_pin_map,
+            self.required_power_peer_components,
+            self.required_power_peer_pins,
+            enabled=self.require_external_power_peer,
+            all_pins=self.require_all_power_peer_pins,
+        )
+        if self.status == "NOT_APPLICABLE" and (
+            self.require_connected_power_roles or self.require_external_power_peer
+        ):
+            raise ValueError("Not-applicable connectors cannot require power checks")
         if (self.peer_assignment_group is None) != (self.peer_assignment_basis is None):
             raise ValueError("Connector peer-assignment groups need a review basis")
         if (self.return_comparison_group is None) != (self.return_comparison_basis is None):

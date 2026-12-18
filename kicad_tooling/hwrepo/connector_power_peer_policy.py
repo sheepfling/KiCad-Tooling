@@ -57,3 +57,21 @@ def validate_power_peer_pin_policy(
                 or component.casefold() == reference.casefold()
             ):
                 raise ValueError("Power peer pins must name external component.pin contacts")
+
+
+def validate_power_peer_options(
+    reference: str,
+    pin_map: Mapping[str, str],
+    components: Mapping[str, tuple[str, ...]],
+    pins: Mapping[str, tuple[str, ...]],
+    *,
+    enabled: bool,
+    all_pins: bool,
+) -> None:
+    """Validate the same power policy at project and report boundaries."""
+    validate_power_peer_policy(reference, pin_map, components, enabled=enabled)
+    validate_power_peer_pin_policy(reference, pin_map, pins, enabled=enabled)
+    if all_pins and not pins:
+        raise ValueError("All-pin power peer policy requires exact peer pins")
+    if {pin.casefold() for pin in pins} & {pin.casefold() for pin in components}:
+        raise ValueError("Choose component or exact-pin peers for each contact")

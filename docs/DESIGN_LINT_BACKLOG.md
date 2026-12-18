@@ -34336,3 +34336,10 @@ mandatory parallel contacts. Missing required pins are named in the issue.
 Enabling connector power checks requires at least one mapped supply or return
 role. A signal-only map leaves the requested coverage incomplete. Synthetic
 controls retain normal behavior when power checks are disabled.
+
+## LINT-1268 — Validate serialized connector power policies
+
+Coverage entries apply the same power-policy validation as project reviews.
+Invalid pin alternatives and not-applicable entries with power checks are
+rejected at the report boundary. Synthetic controls exercise malformed
+serialized policy records.
