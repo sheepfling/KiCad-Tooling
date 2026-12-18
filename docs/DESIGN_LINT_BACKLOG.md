@@ -33312,3 +33312,7 @@ Both default to REVIEW and honor project policy and exact ignores.
 Matching metadata is a clue. Confirm the approved pinout and isolation
 boundaries before joining returns. Neither rule proves PCB copper continuity.
 Synthetic fault/control fixtures exercise KiCad 10.0.0 and 10.0.5.
+
+The synthetic source pairs are documented in the
+[anchored fixture README](../tests/fixtures/design_lint/connector-footprint-named-return-open-native/README.md)
+and [unanchored fixture README](../tests/fixtures/design_lint/connector-footprint-named-return-unanchored-open-native/README.md).
