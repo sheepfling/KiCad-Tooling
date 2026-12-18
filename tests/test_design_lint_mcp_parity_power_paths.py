@@ -319,6 +319,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 (False, "voltage-fault"),
                 (False, "sink-pass"),
                 (False, "sink-fault"),
+                (False, "rise-pass"),
+                (False, "rise-fault"),
             ):
                 with self.subTest(open_enable=open_enable, timing_fault=timing_fault):
                     timing_data = sequence_data.copy()
@@ -329,6 +331,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "voltage-fault",
                         "sink-pass",
                         "sink-fault",
+                        "rise-pass",
+                        "rise-fault",
                     ):
                         timing_data = PowerSequenceMap.model_validate(sequence_data).model_dump()
                         timing_data["stages"][0]["power_good_pullup"] = {
@@ -373,6 +377,27 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                 "low_maximum_v": 0.4,
                                 "source": "Synthetic receiver",
                                 "conditions": "Enabled",
+                            }
+                        if timing_fault in ("rise-pass", "rise-fault"):
+                            timing_data["stages"][0]["power_good_pullup"]["supply_voltage"] = {
+                                "minimum_v": 3,
+                                "maximum_v": 3.3,
+                                "maximum_drop_v": 0,
+                                "source": "Synthetic supply",
+                                "conditions": "Static",
+                            }
+                            timing_data["dependencies"][0]["receiver_voltage"] = {
+                                "high_required_v": 2.7,
+                                "absolute_maximum_v": 3.3,
+                                "source": "Synthetic receiver",
+                                "conditions": "Enabled",
+                            }
+                            timing_data["dependencies"][0]["rise_time"] = {
+                                "maximum_capacitance_pf": 100,
+                                "initial_minimum_v": 0,
+                                "maximum_rise_us": 1 if timing_fault == "rise-fault" else 3,
+                                "source": "Synthetic capacitance",
+                                "conditions": "Lumped RC",
                             }
                         write_model(
                             contract_path,
@@ -427,6 +452,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "voltage-fault",
                             "sink-pass",
                             "sink-fault",
+                            "rise-pass",
+                            "rise-fault",
                         ),
                         bad_pullup=timing_fault == "pullup-fault",
                     )
@@ -441,7 +468,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             bool(
                                 open_enable
                                 or timing_fault
-                                not in (False, "pullup", "voltage-pass", "sink-pass")
+                                not in (False, "pullup", "voltage-pass", "sink-pass", "rise-pass")
                             )
                         ),
                     )
@@ -464,7 +491,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             bool(
                                 open_enable
                                 or timing_fault
-                                not in (False, "pullup", "voltage-pass", "sink-pass")
+                                not in (False, "pullup", "voltage-pass", "sink-pass", "rise-pass")
                             )
                         ),
                     )
@@ -472,12 +499,17 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         mcp.status,
                         "REVIEW"
                         if open_enable
-                        or timing_fault not in (False, "pullup", "voltage-pass", "sink-pass")
+                        or timing_fault
+                        not in (False, "pullup", "voltage-pass", "sink-pass", "rise-pass")
                         else "PASS",
                     )
                     if timing_fault == "pullup-fault":
                         self.assertTrue(
                             any("R1 joins" in issue for issue in findings[0].evidence["issues"])
+                        )
+                    elif timing_fault == "rise-fault":
+                        self.assertTrue(
+                            any("modeled rise" in issue for issue in findings[0].evidence["issues"])
                         )
                     elif timing_fault == "sink-fault":
                         self.assertTrue(
@@ -493,6 +525,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "pullup",
                         "voltage-pass",
                         "sink-pass",
+                        "rise-pass",
                     ):
                         expected = (
                             "latest enable" if timing_fault == "deadline" else "earliest enable"

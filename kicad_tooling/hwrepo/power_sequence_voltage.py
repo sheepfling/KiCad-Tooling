@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 from .power_sequence_models import PowerSequenceMap
+from .power_sequence_rise_time import power_good_rise_issues
 
 
 def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple[str, ...]]:
@@ -10,6 +11,10 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
     stages = {stage.id.casefold(): stage for stage in sequence.stages}
     issues: dict[str, list[str]] = {}
     for dependency in sorted(sequence.dependencies, key=lambda item: item.id.casefold()):
+        rise_stage = stages[dependency.predecessor_stage.casefold()]
+        rise_issues = power_good_rise_issues(dependency, rise_stage)
+        if rise_issues:
+            issues.setdefault(dependency.successor_stage.casefold(), []).extend(rise_issues)
         receiver = dependency.receiver_voltage
         predecessor = stages[dependency.predecessor_stage.casefold()]
         pullup = predecessor.power_good_pullup

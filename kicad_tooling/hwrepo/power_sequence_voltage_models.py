@@ -67,3 +67,13 @@ class PowerGoodReceiverLowLimits(StrictModel):
         if self.absolute_minimum_v > self.low_maximum_v:
             raise ValueError("Receiver absolute minimum must not exceed its low threshold")
         return self
+
+
+class PowerGoodRiseTime(StrictModel):
+    """Reviewed lumped-RC assumptions for reaching the receiver high threshold."""
+
+    maximum_capacitance_pf: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    initial_minimum_v: FiniteMeasure
+    maximum_rise_us: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    source: NonEmptyText
+    conditions: NonEmptyText

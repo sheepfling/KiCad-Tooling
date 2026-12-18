@@ -10170,6 +10170,14 @@ minimum output low and minimum pull-up resistance to bound resistor current.
 Review other loads separately and ensure the sink guarantee applies under the
 stated operating conditions. This calculation does not model transients.
 
+For a lumped RC estimate, add `rise_time` to the dependency with
+`maximum_capacitance_pf`, `initial_minimum_v`, `maximum_rise_us`, `source`
+and `conditions`. The check estimates time to the reviewed input high threshold
+using maximum resistance and capacitance and minimum effective supply.
+A threshold at or above the effective supply is unreachable in this model.
+The model assumes a single passive RC and does not establish actual waveforms,
+leakage, hysteresis, or propagation delay.
+
 ```json
 {
   "design_lint": {

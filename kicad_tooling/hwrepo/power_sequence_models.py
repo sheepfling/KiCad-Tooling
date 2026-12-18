@@ -10,7 +10,11 @@ from pydantic import Field, model_validator
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
 from .power_sequence_bias_models import PowerGoodPullupRequirement
 from .power_sequence_timing_models import PowerDependencyTiming, PowerStageTiming
-from .power_sequence_voltage_models import PowerGoodReceiverLowLimits, PowerGoodReceiverVoltage
+from .power_sequence_voltage_models import (
+    PowerGoodReceiverLowLimits,
+    PowerGoodReceiverVoltage,
+    PowerGoodRiseTime,
+)
 
 
 class PowerSequenceEndpointRequirement(StrictModel):
@@ -105,6 +109,8 @@ class PowerSequenceDependencyRequirement(StrictModel):
         default=None, exclude_if=lambda v: v is None
     )
 
+    rise_time: PowerGoodRiseTime | None = Field(default=None, exclude_if=lambda v: v is None)
+
     @model_validator(mode="after")
     def distinct_stages(self) -> PowerSequenceDependencyRequirement:
         if self.predecessor_stage.casefold() == self.successor_stage.casefold():
@@ -177,6 +183,20 @@ class PowerSequenceMap(StrictModel):
                 raise ValueError(
                     f"Power-sequence successor {successor.id} cannot be always on "
                     "and require an upstream power-good dependency"
+                )
+            if item.rise_time is not None and (
+                item.receiver_voltage is None
+                or predecessor.power_good_pullup is None
+                or predecessor.power_good_pullup.supply_voltage is None
+            ):
+                raise ValueError("Rise-time check requires pull-up supply and receiver high bounds")
+            if (
+                item.rise_time is not None
+                and item.receiver_voltage is not None
+                and item.rise_time.initial_minimum_v >= item.receiver_voltage.high_required_v
+            ):
+                raise ValueError(
+                    "Rise-time initial voltage must be below the receiver high threshold"
                 )
             if item.receiver_low_limits is not None and (
                 predecessor.power_good_pullup is None
