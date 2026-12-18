@@ -34849,3 +34849,10 @@ and native control/open cases cover missing copper despite equal net names.
 Replay tests now alter native copper membership, KiCad version and probe
 identity while updating the artifact digest. Each altered receipt must fail
 verification, and the restored receipt must pass.
+
+## LINT-1350 — Verify direct power rail copper
+
+An opt-in electrical rail requirement checks native copper for all declared
+loads and source groups. Alternative inputs must satisfy the same copper
+component as the loads. Native controls and open faults cover both pinned
+KiCad versions, with synthetic tests for DNP, stacked pads and split islands.

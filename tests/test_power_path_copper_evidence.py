@@ -20,6 +20,13 @@ from kicad_tooling.hwrepo.pcb_return_path_capture import (
     NativePcbConnectivityCapture,
     native_probe_source,
 )
+from kicad_tooling.hwrepo.power_connectivity_models import (
+    PowerConnectivityAnalysis,
+    PowerConnectivityRailRequirement,
+    PowerLoadConnectivityRequirement,
+    PowerPinEndpointRequirement,
+    PowerSourceGroupRequirement,
+)
 from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectTestContract
 from kicad_tooling.hwrepo.project_source_hashes import hash_project_sources
 from kicad_tooling.hwrepo.releasing import reference
@@ -60,6 +67,48 @@ def test_power_copper_receipt_replays_native_spans(
             update={"design_lint": DesignLintPolicy(power_path_map=mapping)}
         ),
     )
+    direct = PowerConnectivityAnalysis(
+        basis="Synthetic direct output",
+        rails=(
+            PowerConnectivityRailRequirement(
+                id="output",
+                basis="Synthetic output copper",
+                net="VLOAD",
+                require_pcb_copper=True,
+                source_groups=(
+                    PowerSourceGroupRequirement(
+                        id="bead",
+                        basis="Bead output",
+                        selection="all",
+                        endpoints=(
+                            PowerPinEndpointRequirement(
+                                id="bead",
+                                reference="FB1",
+                                symbol="Device:FerriteBead",
+                                footprint="Synthetic:0603",
+                                pins=("FB1.2",),
+                            ),
+                        ),
+                    ),
+                ),
+                loads=(
+                    PowerLoadConnectivityRequirement(
+                        id="controller",
+                        basis="Controller input",
+                        endpoints=(
+                            PowerPinEndpointRequirement(
+                                id="controller",
+                                reference="U1",
+                                symbol="Synthetic:Controller",
+                                footprint="Synthetic:QFN",
+                                pins=("U1.3",),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
     electrical_path = workspace.root / ISLAND / "tests/electrical.json"
     write_model(
         electrical_path,
@@ -69,6 +118,7 @@ def test_power_copper_receipt_replays_native_spans(
                 "power": NA,
                 "high_frequency": NA,
                 "test_access": NA,
+                "power_connectivity": direct,
             }
         ),
     )
@@ -181,7 +231,10 @@ def test_power_copper_receipt_replays_native_spans(
     workspace.verify()
     from tests.electrical_evidence_support import reject_omitted_electrical_checks
 
-    reject_omitted_electrical_checks(workspace, ("power-path-copper/input-to-controller/span/0",))
+    reject_omitted_electrical_checks(
+        workspace,
+        ("power-path-copper/input-to-controller/span/0", "power-connectivity-copper/output"),
+    )
 
     snapshot_path = workspace.output / "pcb-connectivity/snapshot.json"
     report_path = workspace.path

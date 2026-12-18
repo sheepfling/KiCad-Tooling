@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from .contract_coach import pinned_image
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_return_path_ambiguity import ambiguous_return_components
+from .power_copper_evidence import power_copper_evidence_matches
 from .power_path_models import PowerPathMap, PowerPathRequirement
 from .power_paths import power_path_mismatches
 
@@ -41,18 +41,12 @@ def power_path_copper_checks(
     paths = tuple(path for path in mapping.paths if path.require_pcb_copper)
     if not paths:
         return ()
-    try:
-        image_matches = snapshot is not None and snapshot.image == pinned_image(image)
-    except ValueError:
-        image_matches = False
-    valid = (
-        snapshot is not None
-        and snapshot.board_sha256 == board_sha256
-        and snapshot.kicad_version == kicad_version
-        and kicad_version.startswith("10.")
-        and image_matches
-        and snapshot.probe_sha256 == probe_sha256
-        and snapshot.zones_refilled
+    valid = power_copper_evidence_matches(
+        snapshot,
+        board_sha256=board_sha256,
+        kicad_version=kicad_version,
+        image=image,
+        probe_sha256=probe_sha256,
     )
     if not valid or snapshot is None or observed is None:
         return (

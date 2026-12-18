@@ -1,0 +1,112 @@
+"""Direct power rails require shared copper for their declared source/load groups."""
+
+from typing import Literal
+
+import pytest
+
+from kicad_tooling.hwrepo.power_connectivity_copper import (
+    direct_power_copper_checks,
+    direct_power_copper_requested,
+)
+from tests.design_lint_fixtures.pcb_return_paths import pad, snapshot
+from tests.electrical_power_connectivity_support import (
+    power_connectivity_netlist,
+    power_connectivity_requirement,
+)
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint, pytest.mark.pcb_lint]
+
+
+def _spec(selection: Literal["all", "any"] = "all"):
+    spec = power_connectivity_requirement(source_selection=selection)
+    return spec.model_copy(
+        update={"rails": (spec.rails[0].model_copy(update={"require_pcb_copper": True}),)}
+    )
+
+
+def _pads(*, split: bool = False):
+    refs = (
+        ("J40.1", "Connector_BarrelJack:BarrelJack_Horizontal"),
+        ("J41.1", "Connector_Generic:Conn_01x02"),
+        ("U40.1", "Package_SO:SOIC-8"),
+        ("U41.1", "Package_SOT:SOT-23-5"),
+    )
+    connected = tuple(ref for ref, _ in refs)
+    return tuple(
+        pad(
+            ref,
+            "VIN_IN",
+            footprint=fp,
+            connected=(
+                ("J41.1",) if ref == "J41.1" else tuple(r for r in connected if r != "J41.1")
+            )
+            if split
+            else connected,
+        )
+        for ref, fp in refs
+    )
+
+
+@pytest.mark.parametrize(
+    ("selection", "split", "expected"),
+    [
+        ("all", False, "PASS"),
+        ("all", True, "FAIL"),
+        ("any", True, "PASS"),
+    ],
+)
+def test_direct_rail_copper_alternatives(
+    selection: Literal["all", "any"], split: bool, expected: str
+) -> None:
+    rows = direct_power_copper_checks(
+        _spec(selection),
+        power_connectivity_netlist(),
+        snapshot(_pads(split=split)),
+        evidence_valid=True,
+    )
+    assert [row.status for row in rows] == [expected]
+
+
+def test_different_load_islands_cannot_use_different_alternatives() -> None:
+    pads = list(_pads())
+    groups = (("J40.1", "U40.1"), ("J41.1", "U41.1"))
+    for i, item in enumerate(pads):
+        group = next(group for group in groups if item.pad in group)
+        pads[i] = item.model_copy(update={"connected_pads": group})
+    rows = direct_power_copper_checks(
+        _spec("any"), power_connectivity_netlist(), snapshot(tuple(pads)), evidence_valid=True
+    )
+    assert rows[0].status == "FAIL"
+
+
+@pytest.mark.parametrize("valid", [False, True])
+def test_missing_or_unbound_evidence_cannot_pass(valid: bool) -> None:
+    rows = direct_power_copper_checks(
+        _spec(),
+        power_connectivity_netlist(),
+        None if valid else snapshot(_pads()),
+        evidence_valid=valid,
+    )
+    assert rows[0].status == "NOT_RUN"
+
+
+def test_dnp_and_stacked_pads_cannot_prove_rail() -> None:
+    pads = list(_pads())
+    pads[0] = pads[0].model_copy(update={"dnp": True})
+    rows = direct_power_copper_checks(
+        _spec(), power_connectivity_netlist(), snapshot(tuple(pads)), evidence_valid=True
+    )
+    assert rows[0].status == "FAIL"
+    pads = list(_pads())
+    pads[0] = pads[0].model_copy(update={"positions_nm": ((0, 0), (1, 1)), "physical_count": 2})
+    rows = direct_power_copper_checks(
+        _spec(), power_connectivity_netlist(), snapshot(tuple(pads)), evidence_valid=True
+    )
+    assert rows[0].status == "FAIL"
+
+
+def test_direct_copper_is_opt_in() -> None:
+    spec = power_connectivity_requirement()
+    assert not direct_power_copper_requested(spec)
+    assert direct_power_copper_requested(_spec())
+    assert direct_power_copper_checks(spec, None, None, evidence_valid=False) == ()

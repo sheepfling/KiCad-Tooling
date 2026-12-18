@@ -10212,6 +10212,14 @@ tree. Keep the section `pending` until the source/load map is reviewed; use
 `not_applicable` when this map is not relevant. Older contracts without
 `power_connectivity` make no pin-level source/load membership claim.
 
+For a direct rail, set `power_connectivity.rails[].require_pcb_copper` to
+true in the electrical analysis. The native PCB check requires a single
+copper component satisfying all required source groups and loads. An `any`
+source group may use one fitted alternative in that component. Each listed
+endpoint must have all its pins connected. Net ties and component conduction
+are not inferred. The check requires an authoritative PCB and source-bound
+native evidence.
+
 ## Require a mapped series power path
 
 Use `design_lint.power_path_map` when a reviewed supply-tree requirement crosses

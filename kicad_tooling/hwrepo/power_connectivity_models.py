@@ -60,6 +60,7 @@ class PowerConnectivityRailRequirement(StrictModel):
     id: Identifier
     basis: NonEmptyText
     net: NetName
+    require_pcb_copper: bool = Field(default=False, exclude_if=lambda value: not value)
     source_groups: Annotated[tuple[PowerSourceGroupRequirement, ...], Field(min_length=1)]
     loads: Annotated[tuple[PowerLoadConnectivityRequirement, ...], Field(min_length=1)]
 

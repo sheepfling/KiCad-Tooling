@@ -26,6 +26,26 @@ def retained_power_copper_checks(
     access_probes: bool,
 ) -> tuple[ElectricalCheck, ...]:
     """Validate the retained command and probe before recomputing copper checks."""
+    snapshot = retained_power_copper_snapshot(config, report, artifact, access_probes=access_probes)
+    return power_path_copper_checks(
+        mapping,
+        netlist,
+        snapshot,
+        board_sha256=digest(repo_path(root, config.project).with_suffix(".kicad_pcb")),
+        kicad_version=config.kicad_version,
+        image=config.image,
+        probe_sha256=expected_probe_sha256(),
+    )
+
+
+def retained_power_copper_snapshot(
+    config: ProjectConfig,
+    report: ElectricalAnalysisReport,
+    artifact: Callable[[str], Path],
+    *,
+    access_probes: bool,
+) -> PcbConnectivitySnapshot:
+    """Bind retained native PCB evidence to its command and probe source."""
     if config.kind is not ProjectKind.PCB:
         raise ValueError("Power-path copper requirements need an authoritative PCB project")
     probe = artifact("pcb-connectivity/native_pcb_probe.py")
@@ -39,12 +59,4 @@ def retained_power_copper_checks(
         or snapshot.kicad_version != config.kicad_version
     ):
         raise ValueError("Power-path copper native command, version or probe source differs")
-    return power_path_copper_checks(
-        mapping,
-        netlist,
-        snapshot,
-        board_sha256=digest(repo_path(root, config.project).with_suffix(".kicad_pcb")),
-        kicad_version=config.kicad_version,
-        image=config.image,
-        probe_sha256=expected_probe_sha256(),
-    )
+    return snapshot

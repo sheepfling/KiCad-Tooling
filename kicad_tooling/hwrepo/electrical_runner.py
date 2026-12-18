@@ -74,6 +74,8 @@ from .pcb_return_path_capture import (
 )
 from .pcb_return_schematic_checks import requires_return_schematic
 from .power_connectivity import power_connectivity_checks
+from .power_connectivity_copper import direct_power_copper_checks, direct_power_copper_requested
+from .power_copper_evidence import power_copper_evidence_matches
 from .power_path_copper import power_copper_requested, power_path_copper_checks
 from .project_models import ProjectKind
 from .rs485_heuristics import rs485_checks
@@ -203,6 +205,7 @@ def _analyze(
             )
             power_paths = config.design_lint.power_path_map if config.design_lint else None
             copper_requested = power_copper_requested(power_paths)
+            direct_copper_requested = direct_power_copper_requested(power_connectivity)
             inputs = bind_electrical_inputs(root, config, contract)
             write_model(output / "requirements.json", contract)
             netlist_evidence: ElectricalNetlistEvidence = NetlistEvidenceNotRequested(
@@ -295,6 +298,7 @@ def _analyze(
             needs_pcb_probe = (
                 isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis)
                 or copper_requested
+                or direct_copper_requested
                 or access_probe_requests is not None
             )
             if needs_pcb_probe:
@@ -643,6 +647,38 @@ def _analyze(
                         detail=power_connectivity.reason,
                     )
                 )
+            if direct_copper_requested and isinstance(
+                power_connectivity, electrical_contracts.PowerConnectivityAnalysis
+            ):
+                if config.kind is not ProjectKind.PCB:
+                    checks.append(
+                        ElectricalCheck(
+                            id="power-connectivity-copper/source",
+                            status="FAIL",
+                            detail="Direct power copper requires an authoritative PCB project.",
+                        )
+                    )
+                else:
+                    snapshot = (
+                        pcb_evidence.snapshot
+                        if isinstance(pcb_evidence, PcbEvidenceObserved)
+                        else None
+                    )
+                    board = repo_path(root, config.project).with_suffix(".kicad_pcb")
+                    checks.extend(
+                        direct_power_copper_checks(
+                            power_connectivity,
+                            netlist,
+                            snapshot,
+                            evidence_valid=power_copper_evidence_matches(
+                                snapshot,
+                                board_sha256=digest(board),
+                                kicad_version=config.kicad_version,
+                                image=config.image,
+                                probe_sha256=expected_probe_sha256(),
+                            ),
+                        )
+                    )
             checks.extend(
                 evaluate_electrical_test_access(
                     ElectricalTestAccessEvaluationRequest(

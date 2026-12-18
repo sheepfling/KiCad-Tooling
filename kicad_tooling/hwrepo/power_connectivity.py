@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -17,53 +19,7 @@ def power_connectivity_checks(
     spec: PowerConnectivityAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare reviewed source and load pin assignments with the KiCad netlist."""
-    pin_nets: dict[str, set[str]] = {}
-    open_pins = native_open_pins(observed)
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
-    components = casefolded_unique_index(
-        {reference: (reference, component) for reference, component in observed.components.items()}
-    )
-    symbols = casefolded_unique_index(observed.component_symbols)
-    dnp = {reference.casefold() for reference in observed.dnp_components}
-
-    def endpoint_issues(endpoint: PowerPinEndpointRequirement, expected_net: str) -> list[str]:
-        key = endpoint.reference.casefold()
-        component_entry = components.get(key)
-        if component_entry is None:
-            return [f"{endpoint.reference} is absent or ambiguous in the netlist"]
-        actual_reference, component = component_entry
-        issues: list[str] = []
-        if key in dnp:
-            issues.append(f"{actual_reference} is marked DNP")
-        if symbols.get(key) != endpoint.symbol:
-            issues.append(
-                f"{actual_reference} symbol is {symbols.get(key) or 'unknown'}; "
-                f"expected {endpoint.symbol}"
-            )
-        if component.footprint != endpoint.footprint:
-            issues.append(
-                f"{actual_reference} footprint is {component.footprint or 'empty'}; "
-                f"expected {endpoint.footprint}"
-            )
-        for pin in endpoint.pins:
-            pin_key = pin.casefold()
-            if pin_key in open_pins:
-                issues.append(f"{pin} is explicitly unconnected in native evidence")
-                continue
-            inventory_match = netlist_pin_inventory_contains(observed, pin)
-            if inventory_match is None:
-                issues.append(f"{pin} native symbol pin inventory is unavailable or ambiguous")
-                continue
-            if not inventory_match:
-                issues.append(f"{pin} is absent from the native symbol pin inventory")
-                continue
-            actual_nets = pin_nets.get(pin_key, set())
-            if actual_nets != {expected_net}:
-                assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
-                issues.append(f"{pin} is assigned to {assigned}; expected {expected_net}")
-        return issues
+    endpoint_issues = power_endpoint_issue_checker(observed)
 
     def source_group_issues(
         group: PowerSourceGroupRequirement, expected_net: str
@@ -122,3 +78,58 @@ def power_connectivity_checks(
                 )
             )
     return tuple(results)
+
+
+def power_endpoint_issue_checker(
+    observed: NetlistContract,
+) -> Callable[[PowerPinEndpointRequirement, str], list[str]]:
+    """Build a shared native identity and pin assignment checker."""
+    pin_nets: dict[str, set[str]] = {}
+    open_pins = native_open_pins(observed)
+    for net, pins in observed.nets.items():
+        for pin in pins:
+            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    components = casefolded_unique_index(
+        {reference: (reference, component) for reference, component in observed.components.items()}
+    )
+    symbols = casefolded_unique_index(observed.component_symbols)
+    dnp = {reference.casefold() for reference in observed.dnp_components}
+
+    def endpoint_issues(endpoint: PowerPinEndpointRequirement, expected_net: str) -> list[str]:
+        key = endpoint.reference.casefold()
+        component_entry = components.get(key)
+        if component_entry is None:
+            return [f"{endpoint.reference} is absent or ambiguous in the netlist"]
+        actual_reference, component = component_entry
+        issues: list[str] = []
+        if key in dnp:
+            issues.append(f"{actual_reference} is marked DNP")
+        if symbols.get(key) != endpoint.symbol:
+            issues.append(
+                f"{actual_reference} symbol is {symbols.get(key) or 'unknown'}; "
+                f"expected {endpoint.symbol}"
+            )
+        if component.footprint != endpoint.footprint:
+            issues.append(
+                f"{actual_reference} footprint is {component.footprint or 'empty'}; "
+                f"expected {endpoint.footprint}"
+            )
+        for pin in endpoint.pins:
+            pin_key = pin.casefold()
+            if pin_key in open_pins:
+                issues.append(f"{pin} is explicitly unconnected in native evidence")
+                continue
+            inventory_match = netlist_pin_inventory_contains(observed, pin)
+            if inventory_match is None:
+                issues.append(f"{pin} native symbol pin inventory is unavailable or ambiguous")
+                continue
+            if not inventory_match:
+                issues.append(f"{pin} is absent from the native symbol pin inventory")
+                continue
+            actual_nets = pin_nets.get(pin_key, set())
+            if actual_nets != {expected_net}:
+                assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
+                issues.append(f"{pin} is assigned to {assigned}; expected {expected_net}")
+        return issues
+
+    return endpoint_issues
