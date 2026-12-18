@@ -98,7 +98,16 @@ def pcb_protection_path_entries(
                 and protection_reference_pad is not None
                 and "connected_vias" in protection_reference_pad.model_fields_set
             )
-            if not via_evidence_available:
+            layer_evidence_available = requirement.reference_via_layer is None or (
+                int(snapshot.schema_version) >= 18
+                and requirement.reference_via_layer in snapshot.copper_layers
+            )
+            if not layer_evidence_available:
+                issues.append(
+                    "Requested reference-via layer requires schema 18 native layer widths "
+                    "and a matching board copper layer"
+                )
+            elif not via_evidence_available:
                 issues.append(
                     "Native connected-via evidence for "
                     f"{requirement.protection_reference_pad} is unavailable in PCB snapshot "
@@ -126,6 +135,11 @@ def pcb_protection_path_entries(
                     )
                     for via_id in protection_reference_pad.connected_vias
                     if (via := vias.get(via_id)) is not None
+                    and (
+                        requirement.reference_via_layer is None
+                        or requirement.reference_via_layer
+                        in {width.layer for width in via.layer_widths}
+                    )
                 ]
                 if measurements:
                     nearest_via_distance_squared, nearest_via_id = min(
@@ -146,7 +160,10 @@ def pcb_protection_path_entries(
                 else:
                     vias_within_radius = 0
                     issues.append(
-                        "Native connected-via identities for "
+                        f"No native-connected via for {requirement.protection_reference_pad} "
+                        f"spans reviewed layer {requirement.reference_via_layer}"
+                        if requirement.reference_via_layer is not None
+                        else "Native connected-via identities for "
                         f"{requirement.protection_reference_pad} are absent from the snapshot"
                     )
 
@@ -202,6 +219,7 @@ def pcb_protection_path_entries(
                 ),
                 max_entry_distance_um=requirement.max_entry_distance_um,
                 minimum_reference_vias=requirement.minimum_reference_vias,
+                reference_via_layer=requirement.reference_via_layer,
                 issues=tuple(issues),
             )
         )

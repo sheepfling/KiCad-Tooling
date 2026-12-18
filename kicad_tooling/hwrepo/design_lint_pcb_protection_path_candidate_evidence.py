@@ -84,6 +84,11 @@ def project_pcb_protection_path_evidence(
                 if entry.minimum_reference_vias is None
                 else str(entry.minimum_reference_vias),
             ),
+            **(
+                {"reviewed_reference_via_layer": (entry.reference_via_layer,)}
+                if entry.reference_via_layer is not None
+                else {}
+            ),
             "issues": entry.issues,
         },
     )

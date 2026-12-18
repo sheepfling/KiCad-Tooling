@@ -32744,3 +32744,10 @@ does not establish copper continuity between neighboring vias.
 Pin relationship contracts now reject bare references and multi-part pin
 identifiers at load time. Exact alphanumeric pin numbers remain supported.
 Synthetic controls cover malformed and valid identifiers.
+
+### LINT-1022 — Require protection vias to span a reviewed layer
+
+The optional `reference_via_layer` filters native-connected protection vias
+by their schema 18 copper span. Missing layer evidence leaves the path
+incomplete. Synthetic controls cover matching and nonmatching layers and
+missing evidence. Layer span alone does not prove reference-plane contact.

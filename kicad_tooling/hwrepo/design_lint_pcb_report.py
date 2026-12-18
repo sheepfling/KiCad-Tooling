@@ -90,6 +90,7 @@ def pcb_coverage_report_lines(report: DesignLintReport) -> list[str]:
             f"{entry.protection_signal_pad} {distance}; reference pad "
             f"{entry.protection_reference_pad}, connected vias "
             f"{entry.connected_reference_via_count}, radius count {via_measurement}"
+            + (f", required layer {entry.reference_via_layer}" if entry.reference_via_layer else "")
         )
         for issue in entry.issues:
             lines.append(f"    Coverage issue: {issue}")

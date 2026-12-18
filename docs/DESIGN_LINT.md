@@ -7355,6 +7355,10 @@ count only vias in the mapped reference pad's native copper component and
 within its authored radius; configure both fields together. At least one
 distance or via-count limit is required. Thresholds are project choices, not
 tool defaults.
+Optionally set `reference_via_layer` to a canonical copper layer such as
+`B.Cu`. Only connected vias spanning that layer count. This requires schema 18
+layer-width evidence and the layer in the native board stack. A via spanning
+the layer does not prove connection to a particular reference plane.
 
 The report binds the board, native PCB snapshot, probe, exact KiCad version and
 image, and netlist digest. Missing or mismatched pads, footprints, nets,

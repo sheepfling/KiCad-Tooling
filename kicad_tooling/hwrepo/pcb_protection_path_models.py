@@ -17,6 +17,7 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .pcb_copper_stack_models import is_canonical_copper_layer
 
 
 class PcbProtectionPathRequirement(StrictModel):
@@ -35,6 +36,7 @@ class PcbProtectionPathRequirement(StrictModel):
     max_entry_distance_um: PositiveCount | None = None
     minimum_reference_vias: PositiveCount | None = None
     reference_via_radius_um: PositiveCount | None = None
+    reference_via_layer: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @model_validator(mode="after")
     def exact_protection_pad_mapping(self) -> PcbProtectionPathRequirement:
@@ -56,6 +58,11 @@ class PcbProtectionPathRequirement(StrictModel):
             raise ValueError(
                 "PCB reference-via count and radius limits must be configured together"
             )
+        if self.reference_via_layer is not None and (
+            self.minimum_reference_vias is None
+            or not is_canonical_copper_layer(self.reference_via_layer)
+        ):
+            raise ValueError("Reference via layer requires a via count and canonical copper layer")
         if self.max_entry_distance_um is None and self.minimum_reference_vias is None:
             raise ValueError(
                 "PCB protection path needs at least one project-authored geometry limit"
@@ -114,6 +121,7 @@ class PcbProtectionPathEntry(StrictModel):
     nearest_reference_via_distance_nm: NonNegativeCount | None
     max_entry_distance_um: PositiveCount | None
     minimum_reference_vias: PositiveCount | None
+    reference_via_layer: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
     issues: tuple[NonEmptyText, ...] = ()
 
     @model_validator(mode="after")
