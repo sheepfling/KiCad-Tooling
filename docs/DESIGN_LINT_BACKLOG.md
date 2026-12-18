@@ -34989,3 +34989,9 @@ cover case-only function conflicts and electrical-type case variations.
 Native power signatures cannot be satisfied by explicitly open or repeatedly
 assigned pins. Synthetic controls exercise contradictory assignments and
 conflicting spellings.
+
+## LINT-1374 — Explain unreliable power signatures
+
+Power signature failures identify conflicting pin spellings, explicit opens,
+or repeated assignments before comparing metadata. Synthetic controls assert
+the diagnostic reason.

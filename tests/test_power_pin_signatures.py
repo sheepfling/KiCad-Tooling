@@ -140,4 +140,9 @@ def test_unreliable_native_pin_cannot_satisfy_signature(evidence: str) -> None:
         observed = observed.model_copy(update={"nets": {"A": ("U40.1",), "B": ("U40.1",)}})
     else:
         observed = observed.model_copy(update={"pin_electrical_types": {"u40.1": "power_in"}})
-    assert power_pin_signature_issues(observed, "U40.1", "VIN", None)
+    reason = {
+        "open": "explicitly unconnected",
+        "repeated": "repeated net",
+        "spelling": "conflicting pin spellings",
+    }[evidence]
+    assert reason in power_pin_signature_issues(observed, "U40.1", "VIN", None)[0]

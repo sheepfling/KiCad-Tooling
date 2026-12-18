@@ -22,11 +22,12 @@ def power_pin_signature_issues(
         return []
     issues: list[str] = []
     key = pin.casefold()
-    unreliable = (
-        key in ambiguous_native_pin_spellings(observed)
-        or key in native_open_pins(observed)
-        or len(netlist_pin_net_assignments(observed).get(key, ())) > 1
-    )
+    if key in ambiguous_native_pin_spellings(observed):
+        return [f"{pin} native pin signature has conflicting pin spellings"]
+    if key in native_open_pins(observed):
+        return [f"{pin} native pin signature is explicitly unconnected"]
+    if len(netlist_pin_net_assignments(observed).get(key, ())) > 1:
+        return [f"{pin} native pin signature has repeated net assignments"]
     for label, expected, mapping in (
         ("function", function, observed.pin_functions),
         ("electrical type", electrical_type, observed.pin_electrical_types),
@@ -39,7 +40,7 @@ def power_pin_signature_issues(
             if label == "function"
             else (actual is not None and actual.casefold() == expected.casefold())
         )
-        if unreliable or not matches:
+        if not matches:
             prefix = "native" if endpoint and label == "electrical type" else "native pin"
             issues.append(f"{pin} {prefix} {label} is {actual or '<unknown>'}; expected {expected}")
     return issues
