@@ -108,6 +108,7 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
                     topology="assigned",
                     pins=("J3.1",),
                     minimum_peer_components=2,
+                    peer_references=("J1", "J2"),
                 ),
             ),
         )
