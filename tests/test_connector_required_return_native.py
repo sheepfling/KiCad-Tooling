@@ -16,6 +16,7 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorInventoryReview,
 )
 from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
+from kicad_tooling.hwrepo.design_lint_connectivity_snapshot import capture_connectivity_snapshot
 from kicad_tooling.hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from tests.native_kicad_support import execute_kicad_cli
@@ -97,6 +98,20 @@ def test_native_exact_db9_return_contacts(tmp_path: Path, version: str):
             contracts.append(read_netlist(output))
         assert contracts[0] == contracts[1]
         observed = contracts[0]
+        snapshot = capture_connectivity_snapshot(
+            project_id="synthetic-db9",
+            observed=observed,
+            source_hashes={"fixture.kicad_sch": SOURCE_HASHES[case]},
+            netlist_sha256=hashlib.sha256(output.read_bytes()).hexdigest(),
+            kicad_version=version,
+            toolchain_image=image,
+        )
+        assert snapshot.coverage == "COMPLETE", snapshot.issue
+        assert set(snapshot.pin_states) == {
+            f"{reference}.{number}"
+            for reference, numbers in observed.component_pin_numbers.items()
+            for number in numbers
+        }
         coverage = evaluate_coverage(
             observed,
             ("synthetic-db9",),
