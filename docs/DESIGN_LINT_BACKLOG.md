@@ -33267,3 +33267,11 @@ Optional minimum source voltage and maximum loop resistance establish a
 resistive DC lower fault-current bound. Clearing, clearing-time and selectivity
 comparisons require their declared ranges to cover both source extrema.
 Synthetic controls cover incomplete bounds and out-of-range coordination.
+
+### LINT-1103 — Screen reviewed return-via bank capacity
+
+An optional authored bank current and per-via allocation allowance require
+sufficient distinct connected via centers. Where a barrel screen is configured,
+only vias meeting that screen contribute. The allocation basis requires
+independent review of current sharing. Synthetic controls cover the inclusive
+capacity boundary and conflicting barrel allowances.

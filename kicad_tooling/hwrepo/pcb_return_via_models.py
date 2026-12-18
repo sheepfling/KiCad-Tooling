@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 from .model_primitives import NonEmptyText, PositiveCount, StrictModel
 from .pcb_copper_stack_models import is_canonical_copper_layer
 from .pcb_via_aspect import PcbViaAspectLimit
+from .pcb_via_bank_current import ViaBankCurrentScope
 from .pcb_via_barrel_screen import PcbViaBarrelScreen
 
 
@@ -41,6 +42,7 @@ class PcbReturnViaLimits(StrictModel):
     )
     minimum_annular_width_nm: PositiveCount | None = None
     barrel_screen: PcbViaBarrelScreen | None = Field(default=None, exclude_if=lambda v: v is None)
+    bank_current: ViaBankCurrentScope | None = Field(default=None, exclude_if=lambda v: v is None)
     aspect_limit: PcbViaAspectLimit | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -50,6 +52,13 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if (
+            self.bank_current is not None
+            and self.barrel_screen is not None
+            and self.bank_current.allowable_current_per_via_a
+            > self.barrel_screen.maximum_current_per_via_a
+        ):
+            raise ValueError("Bank per-via allowance exceeds the reviewed barrel current")
         if self.require_shared_layer_stitch_hops and self.maximum_stitch_hop_nm is None:
             raise ValueError("Shared-layer stitch hops require a maximum stitch hop")
         if (
@@ -102,6 +111,7 @@ class PcbReturnViaLimits(StrictModel):
                 self.minimum_annular_width_nm,
                 self.aspect_limit,
                 self.barrel_screen,
+                self.bank_current,
             )
         ):
             raise ValueError("Return via limits require at least one reviewed dimension or count")

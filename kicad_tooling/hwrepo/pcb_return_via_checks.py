@@ -11,6 +11,7 @@ from .pcb_return_via_proximity import pcb_return_via_proximity
 from .pcb_return_via_spacing import pcb_return_via_spacing
 from .pcb_return_via_stitch_chain import pcb_return_via_stitch_chain
 from .pcb_via_aspect import via_aspect_satisfied
+from .pcb_via_bank_current import via_bank_current_check
 
 
 def pcb_return_via_checks(
@@ -78,6 +79,18 @@ def pcb_return_via_checks(
         key=lambda via: via.id,
     )
     checks: list[ElectricalCheck] = []
+    if limits.bank_current is not None:
+        checks.append(
+            via_bank_current_check(
+                prefix=prefix,
+                scope=limits.bank_current,
+                centers={
+                    (via.x_nm, via.y_nm)
+                    for via in vias
+                    if limits.barrel_screen is None or limits.barrel_screen.satisfied(via.drill_nm)
+                },
+            )
+        )
     if limits.minimum_count is not None:
         centers = {(via.x_nm, via.y_nm) for via in vias}
         checks.append(
