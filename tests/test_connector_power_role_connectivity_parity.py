@@ -35,18 +35,24 @@ pytestmark = [
 ]
 
 
+@pytest.mark.parametrize("shorted", (False, True))
 @pytest.mark.parametrize("connected", (False, True))
 @pytest.mark.parametrize(
     "external_peer,peer_policy",
     ((False, "none"), (True, "none"), (True, "component"), (True, "pin"), (True, "all")),
 )
 def test_power_role_coverage_cli_mcp_parity(
-    tmp_path: Path, connected: bool, external_peer: bool, peer_policy: str
+    tmp_path: Path, connected: bool, external_peer: bool, peer_policy: str, shorted: bool
 ) -> None:
     root, native = synthetic_design_lint_project(
         tmp_path, parity_design_lint_policy(DesignLintPolicy())
     )
     interface = uart_header_interface("uart")
+    interface = interface.model_copy(
+        update={
+            "pins": (interface.pins[0].model_copy(update={"role": "supply"}), *interface.pins[1:])
+        }
+    )
     write_model(
         root / "catalog/interfaces.json",
         InterfacesCatalog(schema_version="1", interfaces=(interface,)),
@@ -60,6 +66,7 @@ def test_power_role_coverage_cli_mcp_parity(
         interface_id="uart",
         pin_map={"1": "1", "2": "2", "3": "3"},
         require_connected_power_roles=True,
+        require_separate_power_roles=True,
         require_external_power_peer=external_peer,
         required_power_peer_components={"3": ("U1",)} if peer_policy == "component" else {},
         required_power_peer_pins=(
@@ -90,11 +97,23 @@ def test_power_role_coverage_cli_mcp_parity(
         update={
             "components": {
                 ref: ComponentContract(value="Synthetic", footprint="Synthetic:Port")
-                for ref in ("J1", "J2")
+                for ref in ("J1", "J2", "U3")
             },
-            "nets": observed.nets if connected else {**observed.nets, "GND": ("J2.3",)},
+            "nets": {
+                **observed.nets,
+                "UART1_TX": ("J1.1", "U3.1"),
+                **({} if connected else {"GND": ("J2.3",)}),
+            },
+            "component_symbols": {**observed.component_symbols, "U3": "Synthetic:Driver"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "U3": ("1",)},
         }
     )
+    if shorted:
+        nets = dict(observed.nets)
+        supply = tuple(pin for pin in nets["UART1_TX"] if pin == "J1.1")
+        nets["UART1_TX"] = ("U3.1",)
+        nets["GND"] = (*nets.get("GND", ()), *supply)
+        observed = observed.model_copy(update={"nets": nets})
     install_synthetic_netlist(native, contract_netlist_xml(observed))
     process = run_design_lint_cli(tmp_path, root, native)
     cli = DesignLintReport.model_validate_json(process.stdout)
@@ -112,4 +131,4 @@ def test_power_role_coverage_cli_mcp_parity(
     assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
     assert cli.connector_coverage is not None
     entry = next(item for item in cli.connector_coverage.entries if item.reference == "J1")
-    assert (entry.status == "COVERED") == (connected and peer_policy == "none")
+    assert (entry.status == "COVERED") == (connected and peer_policy == "none" and not shorted)

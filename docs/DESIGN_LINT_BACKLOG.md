@@ -34366,3 +34366,9 @@ mapping. Synthetic controls cover distinct and conflicting alphanumeric pins.
 An opt-in checks mapped supply and return roles for assignments and rejects
 shared native schematic nets. Both roles must be present. Synthetic controls
 cover shorts, missing contacts, missing roles and valid separate nets.
+
+## LINT-1273 — Verify power separation across CLI and MCP
+
+The connector power parity matrix exercises shorted and separate schematic
+nets alongside open contacts and peer policies. A fitted synthetic supply peer
+keeps the valid control independent of a singleton contact.
