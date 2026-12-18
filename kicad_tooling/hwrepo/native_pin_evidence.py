@@ -1,0 +1,61 @@
+"""Shared validity index for native pin connectivity evidence."""
+
+from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    native_open_pins,
+    netlist_pin_net_assignments,
+)
+
+
+def reliable_native_pin_assignments(observed: NetlistContract) -> dict[str, str]:
+    """Return unique, inventoried assignments for fitted or unfitted components.
+
+    Callers decide whether population matters. Explicit no-connect pins and
+    conflicting spellings or assignments cannot establish connectivity.
+    """
+    unusable = (
+        native_open_pins(observed)
+        | ambiguous_native_pin_spellings(observed)
+        | {
+            pin.casefold()
+            for pin, kind in observed.pin_electrical_types.items()
+            if kind.casefold() == "no_connect"
+        }
+    )
+    component_counts: dict[str, int] = {}
+    for reference in observed.components:
+        key = reference.casefold()
+        component_counts[key] = component_counts.get(key, 0) + 1
+    components = {key for key, count in component_counts.items() if count == 1}
+    inventories: dict[str, set[str] | None] = {}
+    for reference, numbers in observed.component_pin_numbers.items():
+        key = reference.casefold()
+        folded = {number.casefold() for number in numbers}
+        inventories[key] = (
+            folded if key not in inventories and len(folded) == len(numbers) else None
+        )
+    assignments = netlist_pin_net_assignments(observed)
+    inconsistent = {
+        reference
+        for pin in assignments
+        for reference, separator, number in (pin.rpartition("."),)
+        if separator
+        and reference in inventories
+        and (inventories[reference] is None or number not in (inventories[reference] or set()))
+    }
+    result: dict[str, str] = {}
+    for pin, nets in assignments.items():
+        reference, separator, number = pin.rpartition(".")
+        inventory = inventories.get(reference)
+        if (
+            pin not in unusable
+            and separator
+            and reference in components
+            and reference not in inconsistent
+            and inventory is not None
+            and number in inventory
+            and len(nets) == 1
+        ):
+            result[pin] = nets[0]
+    return result

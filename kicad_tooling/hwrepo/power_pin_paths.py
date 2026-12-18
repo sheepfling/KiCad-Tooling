@@ -13,15 +13,13 @@ from typing import Literal
 from .capacitor_symbols import is_capacitor_symbol
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .connector_identity import connector_candidate_references, power_function_key
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     AssignedPinNumbersByReference,
-    ambiguous_native_pin_spellings,
     assigned_pin_numbers_by_reference,
     native_open_pins,
     native_two_pin_nets,
-    netlist_pin_inventory_contains,
-    netlist_pin_net_assignments,
 )
 from .power_output_inventory import fitted_power_outputs_by_net
 from .resistor_paths import (
@@ -74,28 +72,15 @@ def power_path_return_net_names(
     observed: NetlistContract, open_pins: frozenset[str]
 ) -> frozenset[str]:
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    unreliable = (
-        open_pins
-        | ambiguous_native_pin_spellings(observed)
-        | {
-            pin.casefold()
-            for pin, kind in observed.pin_electrical_types.items()
-            if kind.casefold() == "no_connect"
-        }
-    )
-    components = {reference.casefold() for reference in observed.components}
-    assignments = netlist_pin_net_assignments(observed)
+    assignments = reliable_native_pin_assignments(observed)
     return frozenset(
         net
         for net, pins in observed.nets.items()
         if is_return_like_net_name(net)
         or any(
             is_return_like_net_name(observed.pin_functions.get(pin, ""))
-            and pin.casefold() not in unreliable
             and pin.rpartition(".")[0].casefold() not in dnp
-            and pin.rpartition(".")[0].casefold() in components
-            and netlist_pin_inventory_contains(observed, pin) is True
-            and assignments.get(pin.casefold(), ()) == (net,)
+            and assignments.get(pin.casefold()) == net
             for pin in pins
         )
     )
@@ -270,20 +255,8 @@ def power_inputs_without_supported_source_paths(
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
     open_pins = native_open_pins(observed)
-    unreliable = (
-        open_pins
-        | ambiguous_native_pin_spellings(observed)
-        | {
-            pin.casefold()
-            for pin, kind in observed.pin_electrical_types.items()
-            if kind.casefold() == "no_connect"
-        }
-    )
-    nets_by_pin = {
-        pin: set(nets)
-        for pin, nets in netlist_pin_net_assignments(observed).items()
-        if pin not in unreliable and len(nets) == 1
-    }
+    assignments = reliable_native_pin_assignments(observed)
+    nets_by_pin = {pin: {net} for pin, net in assignments.items()}
 
     return_nets = power_path_return_net_names(observed, open_pins)
     fitted_outputs = fitted_power_outputs_by_net(observed)
@@ -303,8 +276,7 @@ def power_inputs_without_supported_source_paths(
         if (
             electrical_type.casefold() != "power_in"
             or pin.casefold() in covered
-            or pin.casefold() in unreliable
-            or netlist_pin_inventory_contains(observed, pin) is not True
+            or pin.casefold() not in assignments
         ):
             continue
         reference = pin.rsplit(".", 1)[0]

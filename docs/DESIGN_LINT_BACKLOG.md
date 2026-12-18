@@ -35087,3 +35087,11 @@ invalid capacitor terminals and retain the inventoried custom-return control.
 
 Unfitted components cannot establish a return or positive rail through their
 named pin functions. Synthetic fitted and DNP controls preserve the distinction.
+
+## LINT-1390 — Share native pin validity evidence
+
+Power source-path and decoupling review share an indexed native assignment
+validator. Conflicting component spellings, duplicate or missing inventories,
+extra contacts, no-connect pins and repeated assignments cannot establish
+connectivity. Synthetic controls retain valid cases and exercise these
+boundaries.

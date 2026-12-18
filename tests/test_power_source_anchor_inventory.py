@@ -143,3 +143,14 @@ def test_extra_native_contact_invalidates_path_component(kind: str) -> None:
     reference = next(ref for ref in source.component_pin_numbers if ref in ("D1", "JP1"))
     observed = source.model_copy(update={"nets": {**source.nets, "OTHER": (f"{reference}.9",)}})
     assert power_inputs_without_supported_source_paths(observed)
+
+
+def test_duplicate_component_spelling_cannot_establish_native_assignment() -> None:
+    from kicad_tooling.hwrepo.native_pin_evidence import reliable_native_pin_assignments
+
+    source = external_source_netlist(power_out=True)
+    duplicate = source.model_copy(
+        update={"components": {**source.components, "j1": source.components["J1"]}}
+    )
+    assert "j1.1" in reliable_native_pin_assignments(source)
+    assert "j1.1" not in reliable_native_pin_assignments(duplicate)
