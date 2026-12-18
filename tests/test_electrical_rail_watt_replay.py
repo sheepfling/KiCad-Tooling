@@ -11,7 +11,7 @@ from tests.electrical_evidence_support import (
 )
 from tests.electrical_parity_support import contract_netlist_xml
 from tests.test_component_voltage_ratings import netlist
-from tests.test_electrical_rail_watt_parity import energy_power, watt_power
+from tests.test_electrical_rail_watt_parity import energy_power, repeated_power, watt_power
 
 pytestmark = [
     pytest.mark.template_checkout,
@@ -50,5 +50,19 @@ def test_rail_startup_energy_replay(electrical_evidence_workspace: ElectricalEvi
     )
     workspace.verify()
     ids = ("power/supply/startup-excess-energy",)
+    assert next(c for c in report.checks if c.id == ids[0]).status == "PASS"
+    reject_omitted_electrical_checks(workspace, ids)
+
+
+def test_rail_repeated_start_replay(electrical_evidence_workspace: ElectricalEvidenceWorkspace):
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="power",
+        requirement=repeated_power(workspace.contract, 100),
+        netlist_xml=contract_netlist_xml(netlist()),
+        output_name="rail-repeated-replay",
+    )
+    workspace.verify()
+    ids = ("power/supply/repeated-start-average-power",)
     assert next(c for c in report.checks if c.id == ids[0]).status == "PASS"
     reject_omitted_electrical_checks(workspace, ids)

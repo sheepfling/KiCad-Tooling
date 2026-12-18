@@ -33,6 +33,7 @@ from .netlist_pin_assignments import native_open_pins
 from .pin_complete_inventory import incomplete_symbol_pins
 from .pin_relationship_checks import pin_relationship_checks as _pin_relationship_checks
 from .power_rail_overload_energy import rail_overload_energy_check
+from .power_rail_repeated_start import rail_repeated_start_check
 from .power_rail_watt_limits import rail_watt_checks
 from .power_startup_envelope import (
     finite_power_measure,
@@ -319,6 +320,9 @@ def power_budget_checks(
         energy = rail_overload_energy_check(rail)
         if energy is not None:
             results.append(energy)
+        repeated = rail_repeated_start_check(rail)
+        if repeated is not None:
+            results.append(repeated)
         steady, peak = power_current_totals(rail)
         duration = startup_overload_duration(rail)
         for name, value, limit, unit in (

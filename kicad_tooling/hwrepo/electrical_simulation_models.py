@@ -61,12 +61,33 @@ class PowerRail(StrictModel):
     startup_excess_energy_basis: NonEmptyText | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    repeated_start_period_s: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    repeated_start_average_limit_w: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    repeated_start_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
     peak_power_duration_limit_s: ElectricalPositive | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
 
     @model_validator(mode="after")
     def unique_loads(self) -> PowerRail:
+        repeated = (
+            self.repeated_start_period_s,
+            self.repeated_start_average_limit_w,
+            self.repeated_start_basis,
+        )
+        if any(item is not None for item in repeated) and (
+            any(item is None for item in repeated) or self.maximum_power_voltage_v is None
+        ):
+            raise ValueError("Repeated startup requires period, average limit, basis and voltage")
+        if self.repeated_start_period_s is not None and any(
+            load.startup_a > load.steady_a and load.startup_s > self.repeated_start_period_s
+            for load in self.loads
+        ):
+            raise ValueError("Startup excess duration cannot exceed the repeated start period")
         if (self.startup_excess_energy_limit_j is None) != (
             self.startup_excess_energy_basis is None
         ):

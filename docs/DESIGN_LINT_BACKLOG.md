@@ -33638,3 +33638,9 @@ An optional reviewed rail energy allowance integrates rectangular simultaneous
 startup demand above the continuous watt limit at maximum operating voltage.
 Steady overload is unbounded. Synthetic, parity and evidence replay tests cover
 the check. Thermal behavior remains outside this model.
+
+## LINT-1156 — Bound repeated-start average rail power
+
+A reviewed repetition period and average watt limit bound steady demand plus
+rectangular startup excess per cycle. Intervals must fit the period.
+Synthetic, parity and replay controls cover inclusive boundaries.

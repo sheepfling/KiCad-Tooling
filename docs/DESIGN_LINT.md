@@ -11604,3 +11604,10 @@ and maximum operating voltage. The check integrates demand above the
 continuous limit over the simultaneous rectangular startup intervals. A steady
 overload is unbounded and fails. This envelope does not model thermal dynamics,
 waveform shape, or converter protection behavior.
+### Reviewed repeated-start average power
+
+Set `repeated_start_period_s`, `repeated_start_average_limit_w` and
+`repeated_start_basis` together on a rail with a maximum operating voltage.
+The check averages steady demand and rectangular startup excess over one
+period. Each excess interval must fit within that period. The result does
+not establish thermal equilibrium or protection behavior.
