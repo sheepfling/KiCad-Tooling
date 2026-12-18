@@ -33382,3 +33382,9 @@ unavailable. The displayed value is rounded for review only.
 An optional minimum endpoint via count checks distinct matching connected via
 centers within the reviewed endpoint distance. Coincident centers receive one
 credit. A nearby single via can pass proximity while failing the count.
+
+## LINT-1119 — Count only locally eligible via barrels
+
+The optional endpoint barrel-eligibility policy counts nearby distinct vias
+only when they meet the reviewed barrel limits. Geometric proximity remains
+an independent check. The policy requires both a local count and barrel screen.

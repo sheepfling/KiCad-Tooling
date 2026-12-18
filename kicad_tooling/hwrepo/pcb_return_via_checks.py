@@ -139,6 +139,10 @@ def pcb_return_via_checks(
                 vias,
                 limits.maximum_endpoint_distance_nm,
                 limits.minimum_endpoint_via_count,
+                [via for via in vias if limits.barrel_screen.bank_eligible(via.drill_nm)]
+                if limits.require_endpoint_via_barrel_eligibility
+                and limits.barrel_screen is not None
+                else None,
             )
         )
     if not vias:

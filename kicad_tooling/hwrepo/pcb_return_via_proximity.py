@@ -12,6 +12,7 @@ def pcb_return_via_proximity(
     vias: list[PcbViaObservation],
     maximum_nm: int,
     minimum_count: int | None = None,
+    eligible_vias: list[PcbViaObservation] | None = None,
 ) -> tuple[ElectricalCheck, ...]:
     """Compare straight-line center distances without inferring routed path length."""
     pads = {pad.pad.casefold(): pad for pad in snapshot.pads}
@@ -41,7 +42,7 @@ def pcb_return_via_proximity(
         if minimum_count is not None:
             centers = {
                 (via.x_nm, via.y_nm)
-                for via in vias
+                for via in (vias if eligible_vias is None else eligible_vias)
                 if (via.x_nm - x) ** 2 + (via.y_nm - y) ** 2 <= maximum_nm**2
             }
             checks.append(
@@ -51,6 +52,7 @@ def pcb_return_via_proximity(
                     detail=(
                         f"{endpoint} has {len(centers)} distinct matching via centers within "
                         f"{maximum_nm} nm; reviewed minimum is {minimum_count}."
+                        + (" Only barrel-eligible vias count." if eligible_vias is not None else "")
                     ),
                 )
             )

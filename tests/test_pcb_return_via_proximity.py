@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from kicad_tooling.hwrepo.models import PcbViaObservation
 from kicad_tooling.hwrepo.pcb_return_path_models import PcbReturnPathsAnalysis
 from kicad_tooling.hwrepo.pcb_return_via_models import PcbReturnViaLimits
+from kicad_tooling.hwrepo.pcb_via_barrel_screen import PcbViaBarrelScreen
 from tests.design_lint_fixtures.pcb_return_paths import checks_for, domain, pad, snapshot
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.return_path_lint]
@@ -114,3 +115,45 @@ def test_endpoint_count_uses_connected_matching_vias() -> None:
     checks = checks_for(requirement, evidence)
     assert checks["pcb-return-paths/pwm-return/vias/endpoint-distance/J1.7"].status == "PASS"
     assert checks["pcb-return-paths/pwm-return/vias/endpoint-via-count/J1.7"].status == "FAIL"
+
+
+def test_endpoint_count_can_exclude_barrel_ineligible_vias() -> None:
+    via = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=0,
+        y_nm=0,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+    )
+    screen = PcbViaBarrelScreen(
+        basis="Synthetic barrel",
+        conditions="Uniform DC",
+        maximum_current_per_via_a=2.16,
+        minimum_radial_plating_nm=25_000,
+        maximum_bore_reduction_nm=50_000,
+        maximum_current_density_a_per_mm2=100,
+    )
+    limits = PcbReturnViaLimits(
+        basis="Synthetic",
+        maximum_endpoint_distance_nm=100,
+        minimum_endpoint_via_count=1,
+        require_endpoint_via_barrel_eligibility=True,
+        barrel_screen=screen,
+    )
+    group = ("J1.7", "J2.7")
+    evidence = snapshot(
+        tuple(pad(item, connected=group, connected_vias=(via.id,)) for item in group), vias=(via,)
+    )
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic return", domains=(domain().model_copy(update={"via_limits": limits}),)
+    )
+    checks = checks_for(requirement, evidence)
+    assert checks["pcb-return-paths/pwm-return/vias/endpoint-distance/J1.7"].status == "PASS"
+    assert checks["pcb-return-paths/pwm-return/vias/endpoint-via-count/J1.7"].status == "FAIL"
+    with pytest.raises(ValidationError, match="requires a via count and barrel screen"):
+        PcbReturnViaLimits(basis="Synthetic", require_endpoint_via_barrel_eligibility=True)

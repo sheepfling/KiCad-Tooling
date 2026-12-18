@@ -21,6 +21,9 @@ class PcbReturnViaLimits(StrictModel):
     minimum_endpoint_via_count: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    require_endpoint_via_barrel_eligibility: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     minimum_center_spacing_nm: PositiveCount | None = None
     maximum_nearest_center_spacing_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
@@ -55,6 +58,10 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if self.require_endpoint_via_barrel_eligibility and (
+            self.minimum_endpoint_via_count is None or self.barrel_screen is None
+        ):
+            raise ValueError("Endpoint barrel eligibility requires a via count and barrel screen")
         if (
             self.minimum_endpoint_via_count is not None
             and self.maximum_endpoint_distance_nm is None
