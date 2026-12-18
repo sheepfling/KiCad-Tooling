@@ -58,3 +58,35 @@ def test_dc_lower_bound_requires_ordered_complete_metadata() -> None:
     ):
         with pytest.raises(ValidationError):
             FuseDcFaultCurrentBasis.model_validate({**basis, **change})
+
+
+@pytest.mark.parametrize("minimum_voltage", [24, 4])
+def test_dc_source_bounds_gate_time_and_selectivity(minimum_voltage: float) -> None:
+    from tests.test_fuse_clearing_time import clearing_time
+    from tests.test_fuse_selectivity import selectivity, selectivity_netlist
+
+    basis = FuseDcFaultCurrentBasis(
+        maximum_source_voltage_v=24,
+        minimum_fault_loop_resistance_ohm=0.048,
+        basis="Synthetic upper source bound",
+        minimum_source_voltage_v=minimum_voltage,
+        maximum_fault_loop_resistance_ohm=0.048,
+        minimum_current_basis="Synthetic lower source bound",
+    )
+    rating = fuse_rating().model_copy(
+        update={
+            "dc_fault_current_basis": basis,
+            "clearing_time": clearing_time(),
+            "selectivity": selectivity(),
+        }
+    )
+    checks = {
+        c.id: c for c in component_power_rating_checks(fuse_spec(rating), selectivity_netlist())
+    }
+    base = "component-power-rating/input-fuse"
+    expected = "PASS" if minimum_voltage == 24 else "FAIL"
+    dependent = "PASS" if expected == "PASS" else "NOT_APPLICABLE"
+    assert checks[f"{base}/fuse-clearing-time-scope"].status == expected
+    assert checks[f"{base}/fuse-clearing-time"].status == dependent
+    assert checks[f"{base}/fuse-selectivity-scope"].status == expected
+    assert checks[f"{base}/fuse-selectivity-energy"].status == dependent
