@@ -11636,3 +11636,6 @@ Set `startup_excess_charge_limit_c` and `startup_excess_charge_basis` on a
 rail to bound charge above steady demand. The calculation sums each positive
 rectangular current excess times its duration. Source impedance and voltage
 droop require separate analysis.
+
+Periodic RMS and average-power limits can be configured independently.
+A repeated-start period requires at least one reviewed periodic limit.

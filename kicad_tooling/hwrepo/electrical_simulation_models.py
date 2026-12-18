@@ -116,15 +116,22 @@ class PowerRail(StrictModel):
             raise ValueError(
                 "Repeated energy requires a window, limit, basis, period and continuous power"
             )
-        repeated = (
-            self.repeated_start_period_s,
-            self.repeated_start_average_limit_w,
-            self.repeated_start_basis,
-        )
-        if any(item is not None for item in repeated) and (
-            any(item is None for item in repeated) or self.maximum_power_voltage_v is None
+        average = (self.repeated_start_average_limit_w, self.repeated_start_basis)
+        if any(item is not None for item in average) and (
+            any(item is None for item in average)
+            or self.repeated_start_period_s is None
+            or self.maximum_power_voltage_v is None
         ):
-            raise ValueError("Repeated startup requires period, average limit, basis and voltage")
+            raise ValueError("Repeated average power requires limit, basis, period and voltage")
+        if self.repeated_start_period_s is not None and all(
+            item is None
+            for item in (
+                self.repeated_start_average_limit_w,
+                self.repeated_start_rms_limit_a,
+                self.repeated_start_energy_limit_j,
+            )
+        ):
+            raise ValueError("Repeated startup period requires at least one reviewed limit")
         if self.repeated_start_period_s is not None and any(
             load.startup_a > load.steady_a and load.startup_s > self.repeated_start_period_s
             for load in self.loads

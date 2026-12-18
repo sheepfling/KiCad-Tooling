@@ -33661,3 +33661,8 @@ replay tests cover the screen. Thermal applicability remains a project decision.
 
 A reviewed charge allowance bounds the sum of positive startup current excess
 times duration. Synthetic, parity and replay tests cover the screen.
+
+## LINT-1160 — Configure periodic limits independently
+
+A periodic RMS review no longer requires an average-power limit or voltage.
+Each configured limit still requires its own reviewed basis and period.
