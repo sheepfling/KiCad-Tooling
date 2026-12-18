@@ -1,5 +1,7 @@
 """Reviewed signal pin assignments reach project verification gates."""
 
+from pathlib import Path
+
 import pytest
 
 from kicad_tooling.hwrepo.contracts import read_model, write_model
@@ -21,7 +23,7 @@ pytestmark = [
 
 @pytest.mark.parametrize("gate", ("verify", "check_all"))
 @pytest.mark.parametrize("expected", ("USB1_DP", "MISSING"))
-def test_required_signal_pin_reaches_gates(tmp_path, gate: str, expected: str) -> None:
+def test_required_signal_pin_reaches_gates(tmp_path: Path, gate: str, expected: str) -> None:
     root = create_project(tmp_path / "repository", maximum_ratio=2, split_return=False)
     path = root / CONTRACT_PATH
     contract = read_model(path, ProjectTestContract)
@@ -44,3 +46,4 @@ def test_required_signal_pin_reaches_gates(tmp_path, gate: str, expected: str) -
     assert len(findings) == (2 if expected == "USB1_DP" else 3)
     for finding in findings:
         assert finding.evidence["signal_pin_net_mismatches"]
+        assert finding.evidence["required_signal_observed_nets"]

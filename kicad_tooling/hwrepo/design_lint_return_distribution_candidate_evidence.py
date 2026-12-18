@@ -98,12 +98,22 @@ def project_return_distribution_evidence(
         )
         evidence["signal_open_numbers"] = entry.signal_open_numbers
     if entry.required_supply_pin_nets:
+        evidence["required_supply_observed_nets"] = tuple(
+            f"interface {number}={','.join(nets) or 'unconnected'}"
+            for number, nets in sorted(entry.required_supply_observed_nets.items())
+        )
+        evidence["required_supply_open_pins"] = entry.required_supply_open_pins
         evidence["required_supply_pin_nets"] = tuple(
             f"interface {number}: {net}"
             for number, net in sorted(entry.required_supply_pin_nets.items())
         )
         evidence["supply_pin_net_mismatches"] = entry.supply_pin_net_mismatches
     if entry.required_signal_pin_nets:
+        evidence["required_signal_observed_nets"] = tuple(
+            f"interface {number}={','.join(nets) or 'unconnected'}"
+            for number, nets in sorted(entry.required_signal_observed_nets.items())
+        )
+        evidence["required_signal_open_pins"] = entry.required_signal_open_pins
         evidence["required_signal_pin_nets"] = tuple(
             f"interface {number}: {net}"
             for number, net in sorted(entry.required_signal_pin_nets.items())
@@ -146,6 +156,11 @@ def project_return_distribution_evidence(
         )
         evidence["return_open_numbers"] = entry.return_open_numbers
     if entry.required_return_pin_nets:
+        evidence["required_return_observed_nets"] = tuple(
+            f"interface {number}={','.join(nets) or 'unconnected'}"
+            for number, nets in sorted(entry.required_return_observed_nets.items())
+        )
+        evidence["required_return_open_pins"] = entry.required_return_open_pins
         evidence["required_return_pin_nets"] = tuple(
             f"interface {number}: {net}"
             for number, net in sorted(entry.required_return_pin_nets.items())
