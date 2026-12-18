@@ -35135,3 +35135,9 @@ pinned native power-role fixture cases pass.
 
 IC decoupling and regulator passive topology findings now recheck the retained
 authored map and native netlist before projection. Stale-source regressions pass.
+
+## LINT-1398 — Validate mapped decoupling pin evidence
+
+Mapped IC and capacitor connections require reliable native assignments.
+Duplicate inventory entries and repeated assignments produce review issues
+instead of contributing capacitance. Both pinned native coverage cases pass.

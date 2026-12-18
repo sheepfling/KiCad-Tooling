@@ -15,6 +15,7 @@ from .decimal_products_sum import decimal_products_sum
 from .ic_capacitance_retention import capacitor_retention
 from .ic_capacitor_voltage_checks import capacitor_voltage_issue
 from .ic_decoupling_models import IcDecouplingMap, IcDecouplingRequirement
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
@@ -79,7 +80,11 @@ def _component_pin_inventory_issues(
 
 
 def _pin_assignment_issue(
-    pin_nets: Mapping[str, AbstractSet[str]], pin: str, expected_net: str, open_pins: frozenset[str]
+    pin_nets: Mapping[str, AbstractSet[str]],
+    pin: str,
+    expected_net: str,
+    open_pins: frozenset[str],
+    reliable: Mapping[str, str],
 ) -> str | None:
     if pin.casefold() in open_pins:
         return f"{pin} is explicitly unconnected in native evidence"
@@ -87,6 +92,8 @@ def _pin_assignment_issue(
     if actual != (expected_net,):
         rendered = ", ".join(actual) if actual else "unassigned"
         return f"{pin} is assigned to {rendered}; expected only {expected_net}"
+    if reliable.get(pin.casefold()) != expected_net:
+        return f"{pin} has inconsistent native pin evidence"
     return None
 
 
@@ -102,10 +109,12 @@ def review_ic_decoupling_requirement(
     observed: NetlistContract,
     requirement: IcDecouplingRequirement,
     pin_nets: Mapping[str, AbstractSet[str]] | None = None,
+    reliable_pins: Mapping[str, str] | None = None,
 ) -> IcDecouplingRequirementReview:
     """Recheck authored IC/capacitor identity, fit, inventory, and assignments."""
     assignments = netlist_pin_net_index(observed) if pin_nets is None else pin_nets
     open_pins = native_open_pins(observed)
+    reliable = reliable_native_pin_assignments(observed) if reliable_pins is None else reliable_pins
     issues = _component_identity_issues(
         observed,
         requirement.ic_reference,
@@ -146,6 +155,7 @@ def review_ic_decoupling_requirement(
         requirement.power_pin,
         requirement.power_net,
         open_pins,
+        reliable,
     )
     if power_net_issue is not None:
         issues.append(power_net_issue)
@@ -156,7 +166,7 @@ def review_ic_decoupling_requirement(
             )
         )
         return_issue = _pin_assignment_issue(
-            assignments, requirement.return_pin, requirement.return_net, open_pins
+            assignments, requirement.return_pin, requirement.return_net, open_pins, reliable
         )
         if return_issue is not None:
             issues.append(return_issue)
@@ -245,7 +255,9 @@ def review_ic_decoupling_requirement(
             (capacitor.power_pin, requirement.power_net),
             (capacitor.return_pin, requirement.return_net),
         ):
-            assignment_issue = _pin_assignment_issue(assignments, pin, expected_net, open_pins)
+            assignment_issue = _pin_assignment_issue(
+                assignments, pin, expected_net, open_pins, reliable
+            )
             if assignment_issue is not None:
                 capacitor_issues.append(assignment_issue)
         issues.extend(capacitor_issues)
