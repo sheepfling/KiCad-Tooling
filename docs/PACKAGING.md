@@ -146,10 +146,15 @@ against the current catalog and workflow. Then validate the created local tag
 with the same resolver used by GitHub Actions before pushing:
 
 ```sh
+.venv/bin/python -I scripts/lint_gate_preflight.py
 .venv/bin/python -I scripts/lint_gate_scope.py --message-file /tmp/lint-tag-message.txt
 git tag -a v0.5.0rcNNN -F /tmp/lint-tag-message.txt
 .venv/bin/python -I scripts/lint_gate_scope.py --tag v0.5.0rcNNN
 ```
+
+Run the changed-file preflight before committing. It checks Ruff formatting
+and lint for staged, unstaged and untracked Python files in the CI roots.
+Hosted acceptance still checks the complete roots and installed wheel.
 
 Replace `NNN` with the tag's actual release-candidate number. Both resolver
 modes print the selected pytest expression and native-fixture switches, plus
