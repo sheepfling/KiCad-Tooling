@@ -68,12 +68,34 @@ class PowerRail(StrictModel):
         default=None, exclude_if=lambda v: v is None
     )
     repeated_start_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
+    repeated_start_energy_window_s: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    repeated_start_energy_limit_j: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    repeated_start_energy_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     peak_power_duration_limit_s: ElectricalPositive | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
 
     @model_validator(mode="after")
     def unique_loads(self) -> PowerRail:
+        window = (
+            self.repeated_start_energy_window_s,
+            self.repeated_start_energy_limit_j,
+            self.repeated_start_energy_basis,
+        )
+        if any(item is not None for item in window) and (
+            any(item is None for item in window)
+            or self.repeated_start_period_s is None
+            or self.continuous_limit_w is None
+        ):
+            raise ValueError(
+                "Repeated energy requires a window, limit, basis, period and continuous power"
+            )
         repeated = (
             self.repeated_start_period_s,
             self.repeated_start_average_limit_w,

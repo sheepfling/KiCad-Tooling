@@ -33644,3 +33644,9 @@ the check. Thermal behavior remains outside this model.
 A reviewed repetition period and average watt limit bound steady demand plus
 rectangular startup excess per cycle. Intervals must fit the period.
 Synthetic, parity and replay controls cover inclusive boundaries.
+
+## LINT-1157 — Bound repeated-start energy in a reviewed window
+
+The periodic rail envelope bounds above-continuous energy over a reviewed
+window, including complete cycles and the worst partial cycle. Synthetic,
+parity and replay cases cover the comparison.

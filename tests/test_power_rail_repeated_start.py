@@ -41,3 +41,29 @@ def test_repeated_start_requires_complete_scope_and_nonoverlapping_cycles() -> N
     for change in ({"repeated_start_basis": None}, {"repeated_start_period_s": 0.001}):
         with pytest.raises(ValidationError):
             PowerRail.model_validate(base | scope | change)
+
+
+@pytest.mark.parametrize(("limit", "expected"), ((0.36, "PASS"), (0.359, "FAIL")))
+def test_repeated_energy_includes_partial_cycle(limit: float, expected: str) -> None:
+    rail = _rail(1).model_copy(
+        update={
+            "repeated_start_period_s": 1,
+            "repeated_start_average_limit_w": 10,
+            "repeated_start_basis": "Synthetic periodic envelope",
+            "repeated_start_energy_window_s": 2.005,
+            "repeated_start_energy_limit_j": limit,
+            "repeated_start_energy_basis": "Synthetic window allowance",
+        }
+    )
+    result = next(
+        c
+        for c in power_budget_checks(_analysis(rail))
+        if c.id.endswith("/repeated-start-excess-energy")
+    )
+    assert result.status == expected
+    assert result.observed == pytest.approx(0.36)
+
+
+def test_repeated_energy_requires_complete_scope() -> None:
+    with pytest.raises(ValidationError):
+        PowerRail.model_validate(_rail(1).model_dump() | {"repeated_start_energy_window_s": 2})

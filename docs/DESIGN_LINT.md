@@ -11613,3 +11613,11 @@ Set `repeated_start_period_s`, `repeated_start_average_limit_w` and
 The check averages steady demand and rectangular startup excess over one
 period. Each excess interval must fit within that period. The result does
 not establish thermal equilibrium or protection behavior.
+
+### Reviewed repeated-start energy window
+
+Set `repeated_start_energy_window_s`, `repeated_start_energy_limit_j` and
+`repeated_start_energy_basis` together with the repeated-start period and
+continuous watt limit. The check bounds above-continuous energy in the worst
+window of the periodic rectangular envelope. It includes complete cycles and
+the worst partial cycle. Thermal recovery requires separate evidence.
