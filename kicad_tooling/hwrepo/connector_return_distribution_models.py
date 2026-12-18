@@ -14,7 +14,7 @@ from .connector_distribution_net_validation import (
 )
 from .connector_required_contact_nets import required_contact_net_mismatches
 from .connector_return_ratio import (
-    qualifying_return_count,
+    connected_return_minimum_failed,
     required_return_contacts,
     return_ratio_count,
     signal_to_return_ratio,
@@ -330,20 +330,14 @@ class ConnectorReturnDistributionEntry(StrictModel):
                     )
                 if denominator < expected:
                     raise ValueError("Complete return distribution must meet the contact ratio")
-                if self.minimum_connected_return_pins is not None:
-                    count = (
-                        qualifying_return_count(
-                            tuple(self.return_net_memberships.items()),
-                            self.allowed_return_nets,
-                            True,
-                        )
-                        if self.require_common_return_net
-                        else len(matching if self.allowed_return_nets else connected)
-                    )
-                    if count < self.minimum_connected_return_pins:
-                        raise ValueError(
-                            "Complete return distribution must meet the connected minimum"
-                        )
+                if connected_return_minimum_failed(
+                    self.minimum_connected_return_pins,
+                    len(matching if self.allowed_return_nets else connected),
+                    tuple(self.return_net_memberships.items()),
+                    self.allowed_return_nets,
+                    self.require_common_return_net,
+                ):
+                    raise ValueError("Complete return distribution must meet the connected minimum")
         return self
 
     @field_validator("return_net_memberships")

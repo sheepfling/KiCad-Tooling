@@ -31,3 +31,21 @@ def qualifying_return_count(
         len(set(pins)) for net, pins in memberships if not allowed_nets or net in allowed_nets
     ]
     return max(counts, default=0) if require_common else sum(counts)
+
+
+def connected_return_minimum_failed(
+    minimum: int | None,
+    matching_count: int,
+    memberships: tuple[tuple[str, tuple[str, ...]], ...],
+    allowed_nets: tuple[str, ...],
+    require_common: bool,
+) -> bool:
+    """Check an authored connected-return minimum against eligible contacts."""
+    if minimum is None:
+        return False
+    count = (
+        qualifying_return_count(memberships, allowed_nets, True)
+        if require_common
+        else matching_count
+    )
+    return count < minimum

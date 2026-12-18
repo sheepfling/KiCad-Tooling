@@ -13,6 +13,7 @@ from .connector_return_distribution_models import (
     ConnectorReturnDistributionRequirement,
 )
 from .connector_return_ratio import (
+    connected_return_minimum_failed,
     required_return_contacts,
     return_ratio_count,
     signal_to_return_ratio,
@@ -222,17 +223,12 @@ def _entry(
         status = "OUT_OF_RANGE"
     elif signal_count < requirement.minimum_signal_pin_count:
         status = "BELOW_SCOPE"
-    elif ratio_count < required_count or (
-        requirement.minimum_connected_return_pins is not None
-        and (
-            max(
-                (len(set(pins) & set(matching_returns)) for pins in returns_by_net.values()),
-                default=0,
-            )
-            if requirement.require_common_return_net
-            else len(matching_returns)
-        )
-        < requirement.minimum_connected_return_pins
+    elif ratio_count < required_count or connected_return_minimum_failed(
+        requirement.minimum_connected_return_pins,
+        len(matching_returns),
+        tuple((net, tuple(pins)) for net, pins in returns_by_net.items()),
+        requirement.allowed_return_nets,
+        requirement.require_common_return_net,
     ):
         status = "OUT_OF_RANGE"
     else:
