@@ -71,6 +71,13 @@ def test_shared_supply_group(shared: bool, required: bool) -> None:
         assert entry.status == expected
         assert bool(entry.shared_supply_nets) == (required and shared)
         assert type(entry).model_validate(entry.model_dump()) == entry
+    assert type(report).model_validate(report.model_dump()) == report
+    if required and not shared:
+        forged = report.entries[0].model_copy(update={"supply_peer_connectors": ("J1", "J9")})
+        with pytest.raises(ValidationError, match="must match observed"):
+            type(report).model_validate(
+                {**report.model_dump(), "entries": (forged, report.entries[1])}
+            )
 
 
 def test_shared_supply_requires_common_net_policy() -> None:
