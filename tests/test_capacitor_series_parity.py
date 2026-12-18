@@ -207,7 +207,7 @@ def test_single_short_resistor_matches_cli_and_mcp(parity) -> None:
 def test_capacitor_initial_voltage_matches_cli_and_mcp(parity) -> None:
     async def run():
         parity.configured()
-        for rating, expected in ((21, "PASS"), (20, "FAIL")):
+        for rating, expected in ((20, "PASS"), (19, "FAIL")):
             spec, observed = initial_voltage_stack(rating)
             parity.install_netlist_contract(observed, {"component_voltage_ratings": spec})
             report, _, _ = await parity.analyze_electrical(f"initial-voltage-{expected.lower()}")

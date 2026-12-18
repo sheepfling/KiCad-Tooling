@@ -124,7 +124,7 @@ def initial_voltage_stack(rating: float):
     ), series_netlist()
 
 
-@pytest.mark.parametrize(("rating", "expected"), ((21, "PASS"), (20, "FAIL")))
+@pytest.mark.parametrize(("rating", "expected"), ((20, "PASS"), (19, "FAIL")))
 def test_initial_voltage_bounds_include_precharge(rating, expected):
     spec, observed = initial_voltage_stack(rating)
     check = next(
@@ -133,7 +133,7 @@ def test_initial_voltage_bounds_include_precharge(rating, expected):
         if c.id == "capacitor-series/stack/upper/initial-voltage-bound"
     )
     assert check.status == expected
-    assert check.observed == pytest.approx(6 + 16 * 2 / 3)
+    assert check.observed == pytest.approx(6 + 14 * 2 / 3)
 
 
 def discharge_stack(allowance: float):

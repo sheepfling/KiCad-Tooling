@@ -34112,3 +34112,11 @@ Connector protection paths require unambiguous physical pads along the
 observed signal copper and for reference-via distance measurements. Coincident
 or unknown physical pad inventories cannot establish the mapped path.
 Synthetic fault and control cases cover each endpoint role.
+
+## LINT-1234 — Correlate initial member voltage with stack voltage
+
+The precharged series bound now includes the target member's maximum initial
+voltage in the initial stack sum. This avoids counting the same initial charge
+again in the applied voltage increase. Other members use their minimum initial
+voltages and the worst-case capacitance share. Synthetic, parity and replay
+controls cover the revised bound.
