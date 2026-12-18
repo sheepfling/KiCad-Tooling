@@ -14,7 +14,9 @@ def average_spec(period: float):
     spec = pulse_spec()
     entry = spec.requirements[0].model_dump()
     entry["pulse_budget"].update(
-        minimum_repetition_period_s=period, repetition_basis="Synthetic minimum period"
+        minimum_repetition_period_s=period,
+        rated_minimum_repetition_period_s=0.02,
+        repetition_basis="Synthetic minimum period",
     )
     return type(spec).model_validate({**spec.model_dump(), "requirements": (entry,)})
 

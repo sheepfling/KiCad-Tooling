@@ -302,7 +302,9 @@ async def _run_pulse_average_parity(parity) -> None:
         )
         report, _, returncode = await parity.analyze_electrical(f"pulse-average-{period}")
         checks = {row.id: row for row in report.checks}
-        assert returncode == code
+        assert returncode == code, [
+            (row.id, row.status, row.detail) for row in report.checks if row.status == "FAIL"
+        ]
         assert checks["component-power-rating/sense-resistor/pulse-average"].status == expected
 
 
