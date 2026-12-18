@@ -33567,3 +33567,10 @@ An optional loss-set size requires reviewed scenarios for every combination
 of that size. The coverage check reports the number missing and bounded
 examples. Allocation results remain separate. The project must establish
 which simultaneous losses are relevant.
+
+## LINT-1147 — Check RC source delivery limits
+
+Optional reviewed source limits bound forward charge, source energy and peak
+power during a full ideal unloaded RC charge. Each limit requires its own
+basis. The calculations use conservative source, initial voltage, resistance
+and capacitance bounds. Native path mismatches suppress comparison.

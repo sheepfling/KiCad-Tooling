@@ -9122,6 +9122,12 @@ to a target voltage. It uses the maximum source voltage and minimum series
 resistance for current, and minimum source voltage and maximum R and C for
 time. Supply the reviewed bounds and bases. The model excludes source limiting,
 leakage and concurrent loads.
+Optional `source_limits` compares full forward delivered charge `CΔV`, source
+energy `Vsource CΔV`, and peak source power `Vsource ΔV/Rmin` with reviewed
+limits. Supply each selected `maximum_delivered_charge_c`,
+`maximum_delivered_energy_j`, or `maximum_peak_power_w` with its corresponding
+`charge_basis`, `energy_basis`, or `power_basis`. These bounds exclude reverse
+delivery and source limiting.
 For a precharged capacitor, optionally supply `maximum_initial_voltage_v` and
 `initial_voltage_basis` together. Add `allowable_reverse_current_a` and
 `reverse_current_basis` to compare current back into the source using maximum

@@ -5,6 +5,7 @@ from pydantic import Field, model_validator
 from .capacitor_charge_resistance_scope import validate_charge_resistance_scope
 from .capacitor_rc_charge_path_models import CapacitorChargeResistor
 from .capacitor_rc_charge_stress_models import CapacitorChargeStress
+from .capacitor_rc_source_limits import CapacitorChargeSourceLimits
 from .capacitor_resistive_bypass_models import CapacitorResistiveBypass
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
 from .power_path_models import PowerPathEndpointRequirement
@@ -32,6 +33,7 @@ class CapacitorRcCharge(StrictModel):
     stress: CapacitorChargeStress | None = None
     bypass: CapacitorResistiveBypass | None = None
     source_endpoint: PowerPathEndpointRequirement | None = None
+    source_limits: CapacitorChargeSourceLimits | None = None
     maximum_initial_voltage_v: NonNegativeMeasure | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
