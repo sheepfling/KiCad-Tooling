@@ -4754,7 +4754,12 @@ checks also run below the signal-count scope. This does not
 establish continuity to a board reference. Without a configured threshold, coverage is
 `NOT_REQUESTED`.
 Set `require_common_supply_net` to count only the largest group on one exact
-net. Set `minimum_supply_pins_by_net` to require a positive count for each
+net. Set `require_shared_supply_net` to compare that eligible rail across at
+least two connector instances, including power-only connectors. Use
+`shared_supply_group` for different interfaces and `expected_supply_connectors`
+to require named members. This requires `require_common_supply_net` and a
+positive connected-supply minimum. It compares schematic net names only.
+Set `minimum_supply_pins_by_net` to require a positive count for each
 named rail on the same interface. These minima also apply below signal scope.
 Set `minimum_return_pins_by_net` for independent return-domain contact minima.
 Each named return net is counted separately, including below signal scope.

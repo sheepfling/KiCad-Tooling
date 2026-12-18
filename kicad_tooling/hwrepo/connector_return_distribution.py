@@ -19,6 +19,7 @@ from .connector_return_ratio import (
     signal_to_return_ratio,
 )
 from .connector_shared_returns import shared_returns
+from .connector_shared_supplies import shared_supplies
 from .connector_supply_contact_count import (
     qualifying_supply_count,
     return_net_minimum_failures,
@@ -50,6 +51,9 @@ def _incomplete_entry(
         minimum_supply_pins_by_net=requirement.minimum_supply_pins_by_net,
         minimum_return_pins_by_net=requirement.minimum_return_pins_by_net,
         require_common_return_net=requirement.require_common_return_net,
+        require_shared_supply_net=requirement.require_shared_supply_net,
+        shared_supply_group=requirement.shared_supply_group,
+        expected_supply_connectors=requirement.expected_supply_connectors,
         require_shared_return_net=requirement.require_shared_return_net,
         include_below_scope_in_shared_return=requirement.include_below_scope_in_shared_return,
         shared_return_group=requirement.shared_return_group,
@@ -121,6 +125,9 @@ def _entry(
             minimum_connected_return_pins=requirement.minimum_connected_return_pins,
             allowed_return_nets=requirement.allowed_return_nets,
             require_common_return_net=requirement.require_common_return_net,
+            require_shared_supply_net=requirement.require_shared_supply_net,
+            shared_supply_group=requirement.shared_supply_group,
+            expected_supply_connectors=requirement.expected_supply_connectors,
             require_shared_return_net=requirement.require_shared_return_net,
             include_below_scope_in_shared_return=requirement.include_below_scope_in_shared_return,
             shared_return_group=requirement.shared_return_group,
@@ -279,6 +286,9 @@ def _entry(
         required_return_open_pins=tuple(sorted(open_required)),
         return_pin_net_mismatches=pin_mismatches,
         require_common_return_net=requirement.require_common_return_net,
+        require_shared_supply_net=requirement.require_shared_supply_net,
+        shared_supply_group=requirement.shared_supply_group,
+        expected_supply_connectors=requirement.expected_supply_connectors,
         require_shared_return_net=requirement.require_shared_return_net,
         include_below_scope_in_shared_return=requirement.include_below_scope_in_shared_return,
         shared_return_group=requirement.shared_return_group,
@@ -370,7 +380,7 @@ def scan_connector_return_distribution_map(
                 else _entry(requirement, connector)
             )
             rows.append((requirement, entry))
-    entries = shared_returns(rows)
+    entries = shared_supplies(rows, shared_returns(rows))
 
     return ConnectorReturnDistributionCoverageReport(
         status="INCOMPLETE" if any(item.status == "INCOMPLETE" for item in entries) else "COMPLETE",

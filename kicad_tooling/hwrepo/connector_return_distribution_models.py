@@ -52,6 +52,11 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     )
     allowed_supply_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
     require_common_supply_net: bool = Field(default=False, exclude_if=lambda v: not v)
+    shared_supply_group: Identifier | None = Field(default=None, exclude_if=lambda v: v is None)
+    require_shared_supply_net: bool = Field(default=False, exclude_if=lambda v: not v)
+    expected_supply_connectors: tuple[Identifier, ...] = Field(
+        default=(), exclude_if=lambda v: not v
+    )
     minimum_supply_pins_by_net: Mapping[NetName, Annotated[int, Field(ge=1)]] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -88,6 +93,16 @@ class ConnectorReturnDistributionRequirement(StrictModel):
             raise ValueError(
                 "Common supply net review requires a positive connected-supply minimum"
             )
+        if self.require_shared_supply_net and not self.require_common_supply_net:
+            raise ValueError("Shared supply review requires common supply net review")
+        if (
+            self.shared_supply_group is not None or self.expected_supply_connectors
+        ) and not self.require_shared_supply_net:
+            raise ValueError("Supply group and inventory require shared supply review")
+        if len({ref.casefold() for ref in self.expected_supply_connectors}) != len(
+            self.expected_supply_connectors
+        ):
+            raise ValueError("Expected supply connectors must be unique")
         if len(set(self.allowed_supply_nets)) != len(self.allowed_supply_nets):
             raise ValueError("Allowed supply nets must be unique")
         if self.allowed_supply_nets and not self.minimum_connected_supply_pins:
@@ -182,6 +197,16 @@ class ConnectorReturnDistributionEntry(StrictModel):
     )
     allowed_supply_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
     require_common_supply_net: bool = Field(default=False, exclude_if=lambda v: not v)
+    shared_supply_group: Identifier | None = Field(default=None, exclude_if=lambda v: v is None)
+    require_shared_supply_net: bool = Field(default=False, exclude_if=lambda v: not v)
+    expected_supply_connectors: tuple[Identifier, ...] = Field(
+        default=(), exclude_if=lambda v: not v
+    )
+    missing_supply_connectors: tuple[Identifier, ...] = Field(
+        default=(), exclude_if=lambda v: not v
+    )
+    shared_supply_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
+    supply_peer_connectors: tuple[Identifier, ...] = Field(default=(), exclude_if=lambda v: not v)
     minimum_supply_pins_by_net: Mapping[NetName, Annotated[int, Field(ge=1)]] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -332,6 +357,12 @@ class ConnectorReturnDistributionEntry(StrictModel):
                     and not self.shared_return_nets
                     and self.status == "OUT_OF_RANGE"
                 )
+                and not (
+                    self.require_shared_supply_net
+                    and self.supply_peer_connectors
+                    and not self.shared_supply_nets
+                    and self.status == "OUT_OF_RANGE"
+                )
             ):
                 raise ValueError("Return-distribution scope must match retained signal count")
             if self.status == "COMPLETE":
@@ -448,6 +479,13 @@ class ConnectorReturnDistributionCoverageReport(StrictModel):
             for entry in self.entries
         ):
             raise ValueError("Complete return distribution requires shared return nets")
+        if any(
+            entry.status == "COMPLETE"
+            and entry.require_shared_supply_net
+            and not entry.shared_supply_nets
+            for entry in self.entries
+        ):
+            raise ValueError("Complete supply distribution requires shared supply nets")
         if self.status == "BLOCKED" and self.issue is None:
             raise ValueError("Blocked return-distribution coverage must explain the evidence gap")
         return self

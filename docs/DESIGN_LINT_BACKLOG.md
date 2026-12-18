@@ -32828,3 +32828,10 @@ revalidation of retained evidence. Net-specific requirements remain separate.
 The opt-in `include_below_scope_in_shared_return` includes connectors below
 the signal threshold in the authored shared-return group. Synthetic controls
 cover shared and split returns with the option enabled and disabled.
+
+### LINT-1035 — Compare shared supply rails across connectors
+
+The opt-in shared-supply requirement compares eligible exact native nets
+across connector instances, including power-only connectors. An expected
+connector inventory detects missing members. Synthetic controls cover split
+and shared rails and invalid policy. No current capacity is inferred.

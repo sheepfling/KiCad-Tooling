@@ -104,6 +104,13 @@ def project_return_distribution_evidence(
             for number, nets in sorted(entry.supply_observed_nets.items())
         )
         evidence["supply_open_numbers"] = entry.supply_open_numbers
+    if entry.require_shared_supply_net:
+        evidence["require_shared_supply_net"] = ("true",)
+        evidence["shared_supply_nets"] = entry.shared_supply_nets
+        evidence["supply_peer_connectors"] = entry.supply_peer_connectors
+        evidence["missing_supply_connectors"] = entry.missing_supply_connectors
+        if entry.shared_supply_group is not None:
+            evidence["shared_supply_group"] = (entry.shared_supply_group,)
     if entry.minimum_return_pins_by_net:
         evidence["minimum_return_pins_by_net"] = tuple(
             f"{net}: {count}" for net, count in sorted(entry.minimum_return_pins_by_net.items())
