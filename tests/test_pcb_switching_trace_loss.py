@@ -66,3 +66,22 @@ def test_fabrication_width_loss_reduces_conducting_area() -> None:
     assert narrowed.resistance_bound((1,), (500_000,)) is None
     with pytest.raises(ValidationError):
         SwitchingTraceLossScope.model_validate({**base.model_dump(), "maximum_width_loss_nm": 1})
+
+
+def test_reviewed_current_density_boundary() -> None:
+    scope = SwitchingTraceLossScope.model_validate(
+        {
+            **_scope(1).model_dump(),
+            "maximum_current_density_a_per_mm2": 100,
+            "current_density_basis": "Synthetic uniform DC limit",
+        }
+    )
+    # 1 mm × 35 µm = 0.035 mm², giving 3.5 A at 100 A/mm².
+    assert scope.model_copy(update={"maximum_current_a": 3.5}).satisfied((1,), (1_000_000,))
+    assert not scope.model_copy(update={"maximum_current_a": 3.500001}).satisfied(
+        (1,), (1_000_000,)
+    )
+    with pytest.raises(ValidationError):
+        SwitchingTraceLossScope.model_validate(
+            {**scope.model_dump(), "current_density_basis": None}
+        )

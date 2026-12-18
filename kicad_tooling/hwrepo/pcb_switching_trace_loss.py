@@ -22,6 +22,10 @@ class SwitchingTraceLossScope(StrictModel):
     maximum_resistivity_nanoohm_m: ElectricalPositive
     maximum_drop_v: ElectricalPositive | None = None
     maximum_loss_w: ElectricalPositive | None = None
+    maximum_current_density_a_per_mm2: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    current_density_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
     basis: NonEmptyText
     maximum_width_loss_nm: NonNegativeCount = Field(default=0, exclude_if=lambda v: v == 0)
     width_loss_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
@@ -32,6 +36,8 @@ class SwitchingTraceLossScope(StrictModel):
             raise ValueError("Switching trace loss requires a drop or power limit")
         if bool(self.maximum_width_loss_nm) != (self.width_loss_basis is not None):
             raise ValueError("Trace width loss requires a positive bound and reviewed basis")
+        if (self.maximum_current_density_a_per_mm2 is None) != (self.current_density_basis is None):
+            raise ValueError("Trace current density requires a reviewed basis")
         return self
 
     def resistance_bound(
@@ -62,6 +68,14 @@ class SwitchingTraceLossScope(StrictModel):
         if resistance is None:
             return False
         current = exact_measure(self.maximum_current_a)
+        if self.maximum_current_density_a_per_mm2 is not None and any(
+            current * 1_000_000_000
+            > (width - self.maximum_width_loss_nm)
+            * self.minimum_finished_thickness_um
+            * exact_measure(self.maximum_current_density_a_per_mm2)
+            for width in widths_nm
+        ):
+            return False
         return (
             self.maximum_drop_v is None
             or current * resistance <= exact_measure(self.maximum_drop_v)
