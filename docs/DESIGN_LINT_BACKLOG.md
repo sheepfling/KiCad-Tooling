@@ -34621,3 +34621,9 @@ pin type in a temporary copy of a hash-pinned public synthetic control.
 Mapped role topology and board-endpoint prompts exclude native no-connect
 contacts even when an assignment is present. Retained endpoint findings
 reject the same contradiction. Synthetic controls cover case variations.
+
+## LINT-1315 — Reject repeated native connector pin records
+
+Connector coverage and replay reject repeated native net occurrences even
+without the optional mapped-assignment policy. A synthetic control covers
+both a single occurrence and a repeated occurrence on the same net.

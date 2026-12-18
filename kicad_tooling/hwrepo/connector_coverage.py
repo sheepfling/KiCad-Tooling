@@ -362,6 +362,12 @@ def source_matched_connector_pin_evidence(
             continue
         if not identity.matches(observed, entry.reference, entry.native_symbol):
             continue
+        if identity.issues(
+            observed,
+            entry.reference,
+            set(entry.interface_pin_map.values()) | set(entry.unlisted_pin_reasons),
+        ):
+            continue
         if reviewed_connector_identity_issues(
             observed,
             entry.reference,

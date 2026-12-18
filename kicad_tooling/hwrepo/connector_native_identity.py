@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import ambiguous_native_pin_spellings
+from .netlist_pin_assignments import ambiguous_native_pin_spellings, netlist_pin_net_assignments
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,6 +17,7 @@ class ConnectorNativeIdentity:
     component_references: Mapping[str, str]
     present_component_references: frozenset[str]
     ambiguous_pins: frozenset[str]
+    repeated_pins: frozenset[str]
 
     def matches(self, observed: NetlistContract, reference: str, symbol: str | None) -> bool:
         key = reference.casefold()
@@ -42,6 +43,8 @@ class ConnectorNativeIdentity:
             )
         if any(f"{reference}.{number}".casefold() in self.ambiguous_pins for number in pin_numbers):
             issues.append("Native connector pin evidence has conflicting reference spellings")
+        if any(f"{reference}.{number}".casefold() in self.repeated_pins for number in pin_numbers):
+            issues.append("Native connector pin evidence has repeated net occurrences")
         return tuple(issues)
 
 
@@ -53,4 +56,7 @@ def connector_native_identity(observed: NetlistContract) -> ConnectorNativeIdent
         casefolded_unique_index({reference: reference for reference in observed.components}),
         frozenset(reference.casefold() for reference in observed.components),
         ambiguous_native_pin_spellings(observed),
+        frozenset(
+            pin for pin, nets in netlist_pin_net_assignments(observed).items() if len(nets) > 1
+        ),
     )
