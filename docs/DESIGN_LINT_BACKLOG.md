@@ -34564,3 +34564,9 @@ contradictory identity.
 Coverage entries retain observed footprint and PART_ID and reject
 contradictions with explicitly reviewed identity. Synthetic report controls
 exercise both fields.
+
+## LINT-1305 — Require mapped contact assignments
+
+An optional connector policy requires each mapped contact to have one
+native net or a reviewed open disposition. Synthetic controls cover both
+policy modes and source-matched replay.

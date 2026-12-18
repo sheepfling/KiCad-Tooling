@@ -32,6 +32,7 @@ from .connector_review_identity import (
     duplicate_connector_review_references,
     unique_covered_connector_entries,
 )
+from .connector_reviewed_connectivity import reviewed_contact_assignment_issues
 from .connector_reviewed_identity import reviewed_connector_identity_issues
 from .connector_unavailable_entry import unavailable_connector_entry
 from .connector_undeclared_entry import undeclared_connector_entry
@@ -183,6 +184,8 @@ def evaluate(
             for interface_pin_number, component_pin_number in sorted(review.pin_map.items())
             if interface_pin_number in interface_pins
         )
+        if review.require_connected_mapped_contacts:
+            issues.extend(reviewed_contact_assignment_issues(mapped_pins))
         issues.extend(
             reviewed_power_contact_issues(
                 review, mapped_pins, observed, connector_references=tuple(review_references)
@@ -290,6 +293,7 @@ def evaluate(
                 required_power_peer_pins=review.required_power_peer_pins,
                 require_all_power_peer_pins=review.require_all_power_peer_pins,
                 require_named_power_peer_roles=review.require_named_power_peer_roles,
+                require_connected_mapped_contacts=review.require_connected_mapped_contacts,
                 interface_pin_map=dict(sorted(review.pin_map.items())),
                 unlisted_pin_reasons=dict(sorted(review.unlisted_pin_reasons.items())),
                 mapped_pins=mapped_pins,
@@ -408,6 +412,10 @@ def source_matched_connector_pin_evidence(
             ):
                 source_matches = False
                 break
+        if entry.require_connected_mapped_contacts and reviewed_contact_assignment_issues(
+            entry.mapped_pins
+        ):
+            continue
         if not source_matches or reviewed_power_contact_issues(
             entry,
             entry.mapped_pins,

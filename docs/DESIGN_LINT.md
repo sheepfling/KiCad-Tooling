@@ -4892,6 +4892,14 @@ to report suspicious net splits independently. Synthetic controls show that
 two returns on one net and two returns on separate nets have the same ratio
 result; the latter can still produce that separate repeated-return review.
 
+## Require mapped connector contact assignments
+
+Set `require_connected_mapped_contacts` to require one native net for each
+mapped contact. A contact may remain open when its component pin number has
+an explicit `unconnected_pin_reasons` entry. This checks schematic assignment
+only. A connected net can still lead nowhere useful, so use peer or connectivity
+requirements where the project knows the intended endpoint.
+
 ## Bind connector reviews to part identity
 
 An interface review may set `expected_symbol`, `expected_footprint`, and

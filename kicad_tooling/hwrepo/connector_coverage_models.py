@@ -58,6 +58,9 @@ class ConnectorInterfaceReview(StrictModel):
     expected_footprint: NonEmptyText | None = None
     expected_part_id: Identifier | None = None
     require_mapped_roles: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_connected_mapped_contacts: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     require_connected_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_external_power_peer: bool = Field(default=False, exclude_if=lambda value: not value)
     require_named_power_peer_roles: bool = Field(default=False, exclude_if=lambda value: not value)
@@ -147,6 +150,7 @@ class ConnectorInterfaceReview(StrictModel):
             or self.unlisted_pin_reasons
             or self.unconnected_pin_reasons
             or self.require_mapped_roles
+            or self.require_connected_mapped_contacts
             or self.require_connected_power_roles
             or self.require_external_power_peer
             or self.require_named_power_peer_roles
@@ -214,6 +218,9 @@ class ConnectorCoverageEntry(StrictModel):
     return_comparison_basis: NonEmptyText | None = None
     supply_comparison_group: Identifier | None = None
     supply_comparison_basis: NonEmptyText | None = None
+    require_connected_mapped_contacts: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     require_connected_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_external_power_peer: bool = Field(default=False, exclude_if=lambda value: not value)
     require_named_power_peer_roles: bool = Field(default=False, exclude_if=lambda value: not value)
@@ -304,6 +311,7 @@ class ConnectorCoverageEntry(StrictModel):
             self.expected_symbol
             or self.expected_footprint
             or self.expected_part_id
+            or self.require_connected_mapped_contacts
             or self.require_connected_power_roles
             or self.require_external_power_peer
             or self.require_named_power_peer_roles
