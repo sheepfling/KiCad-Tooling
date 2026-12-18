@@ -148,3 +148,53 @@ def test_source_validation_checks_project_connector_metadata(
             project_source_access._validate_electrical(  # pyright: ignore[reportPrivateUsage]
                 tmp_path, tmp_path, "synthetic", contract.model_dump_json()
             )
+
+
+@pytest.mark.parametrize("conflict", (False, True))
+@pytest.mark.template_checkout
+def test_proposed_manifest_and_test_contract_check_metadata(tmp_path: Path, conflict: bool) -> None:
+    from unittest.mock import patch
+
+    from kicad_tooling.hwrepo import project_source_access
+    from kicad_tooling.hwrepo.contracts import write_model
+    from kicad_tooling.hwrepo.project_models import ProjectManifest, ProjectTestContract
+    from tests.electrical_contract_consistency_support import (
+        electrical_analysis_contract,
+        grounding_requirement,
+    )
+    from tests.verify_connector_return_distribution_support import create_project
+
+    root = create_project(tmp_path / "repository", maximum_ratio=None, split_return=False)
+    island = root / "examples/projects/controller"
+    manifest = project_source_access.read_model(island / "project.json", ProjectManifest)
+    checks = project_source_access.read_model(island / "tests/contract.json", ProjectTestContract)
+    rule = pin_relationship_rule("terminal", "assigned", ("J1.1",)).model_copy(
+        update={"expected_pin_functions": {"J1.1": "TX"}}
+    )
+    contract = electrical_analysis_contract(
+        grounding_requirement(("GND", ("U1.1",))), pin_connectivity_requirement(rule)
+    ).model_copy(update={"project_id": "controller"})
+    write_model(island / "tests/electrical.json", contract)
+    reviews = tuple(
+        review.model_copy(update={"expected_pin_functions": {"1": "RX" if conflict else "TX"}})
+        if review.reference == "J1"
+        else review
+        for review in manifest.connector_reviews
+    )
+    proposed = manifest.model_copy(update={"connector_reviews": reviews})
+    write_model(island / "project.json", proposed)
+    checks = checks.model_copy(update={"electrical": "tests/electrical.json"})
+    write_model(island / "tests/contract.json", checks)
+    for path, text in (
+        (island / "project.json", proposed.model_dump_json()),
+        (island / "tests/contract.json", checks.model_dump_json()),
+    ):
+        with patch("kicad_tooling.hwrepo.project_source_access._island", return_value=island):
+            if conflict:
+                with pytest.raises(ValueError, match="Conflicting reviewed function"):
+                    project_source_access._validate_edit(root, "controller", path, text)  # pyright: ignore[reportPrivateUsage]
+            else:
+                result = project_source_access._validate_edit(  # pyright: ignore[reportPrivateUsage]
+                    root, "controller", path, text
+                )
+                assert result == "JSON_MODEL"

@@ -142,6 +142,18 @@ def _validate_electrical(root: Path, island: Path, project_id: str, text: str) -
                 )
 
 
+def _electrical_sidecar_text(island: Path, name: str) -> str:
+    """Read a bounded authored local electrical sidecar."""
+    sidecar = repo_path(island, name)
+    parts = sidecar.relative_to(island).parts
+    if sidecar.suffix != ".json" or any(
+        part.startswith(".") or part.casefold() in FORBIDDEN_SOURCE_PARTS for part in parts
+    ):
+        raise ValueError("Electrical requirements must name an authored local JSON sidecar")
+    data, _ = read_regular_bytes(sidecar, MAX_EDIT_BYTES)
+    return data.decode("utf-8")
+
+
 def project_file_path(root: Path, project_id: str, value: str) -> Path:
     """Select existing authored text in one island, excluding code and approval records."""
     island = _island(root, project_id)
@@ -209,8 +221,8 @@ def _validate_edit(
         if manifest.toolchain_id not in {item.id for item in catalog.toolchains}:
             raise ValueError("The proposed toolchain is not catalogued")
         if contract.electrical is not None:
-            electrical = read_model(
-                repo_path(island, contract.electrical), ElectricalAnalysisContract
+            electrical = parse_model_text(
+                _electrical_sidecar_text(island, contract.electrical), ElectricalAnalysisContract
             )
             if electrical.project_id != project_id:
                 raise ValueError("Electrical requirements must retain the selected project ID")
@@ -222,14 +234,9 @@ def _validate_edit(
         if contract.validation.kind is not manifest.kind:
             raise ValueError("Test contract kind must match the project")
         if contract.electrical is not None:
-            sidecar = repo_path(island, contract.electrical)
-            parts = sidecar.relative_to(island).parts
-            if sidecar.suffix != ".json" or any(
-                part.startswith(".") or part.casefold() in FORBIDDEN_SOURCE_PARTS for part in parts
-            ):
-                raise ValueError("Electrical requirements must name an authored local JSON sidecar")
-            data, _ = read_regular_bytes(sidecar, MAX_EDIT_BYTES)
-            _validate_electrical(root, island, project_id, data.decode("utf-8"))
+            _validate_electrical(
+                root, island, project_id, _electrical_sidecar_text(island, contract.electrical)
+            )
         return "JSON_MODEL"
     if _electrical_sidecar(island, relative):
         _validate_electrical(root, island, project_id, text)

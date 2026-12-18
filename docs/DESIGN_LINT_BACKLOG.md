@@ -34692,3 +34692,9 @@ are accepted. Synthetic controls exercise matching and conflicting data.
 The connector coverage evaluator delegates native evidence replay to a focused
 module while preserving its compatibility export. Architecture tests enforce
 the module size and ownership boundaries.
+
+## LINT-1327 — Validate proposed sidecar selection
+
+Manifest and test-contract edits read the selected electrical sidecar through
+the same bounded local-source checks and reconcile connector metadata.
+Synthetic project controls cover matching and conflicting proposals.
