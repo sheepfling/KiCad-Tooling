@@ -67,6 +67,9 @@ class ConnectorInterfaceReview(StrictModel):
     )
     power_domain_comparison_group: Identifier | None = None
     power_domain_comparison_basis: NonEmptyText | None = None
+    power_domain_group_members: tuple[Identifier, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
@@ -94,6 +97,17 @@ class ConnectorInterfaceReview(StrictModel):
             raise ValueError("Power domain comparison requires a group policy")
         if self.require_group_common_power_domains and not self.power_domain_comparison_group:
             raise ValueError("Common group power domains require a comparison group")
+        if self.power_domain_group_members:
+            members = {ref.casefold() for ref in self.power_domain_group_members}
+            if (
+                not self.power_domain_comparison_group
+                or len(members) != len(self.power_domain_group_members)
+                or len(members) < 2
+                or self.reference.casefold() not in members
+            ):
+                raise ValueError(
+                    "Power group members require a group and distinct references including self"
+                )
         validate_power_peer_options(
             self.reference,
             self.pin_map,
@@ -128,6 +142,7 @@ class ConnectorInterfaceReview(StrictModel):
             or self.require_group_common_power_domains
             or self.power_domain_comparison_group
             or self.power_domain_comparison_basis
+            or self.power_domain_group_members
             or self.required_power_peer_components
             or self.required_power_peer_pins
             or self.require_all_power_peer_pins
@@ -189,6 +204,9 @@ class ConnectorCoverageEntry(StrictModel):
     )
     power_domain_comparison_group: Identifier | None = None
     power_domain_comparison_basis: NonEmptyText | None = None
+    power_domain_group_members: tuple[Identifier, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
@@ -218,6 +236,17 @@ class ConnectorCoverageEntry(StrictModel):
             raise ValueError("Power domain comparison requires a group policy")
         if self.require_group_common_power_domains and not self.power_domain_comparison_group:
             raise ValueError("Common group power domains require a comparison group")
+        if self.power_domain_group_members:
+            members = {ref.casefold() for ref in self.power_domain_group_members}
+            if (
+                not self.power_domain_comparison_group
+                or len(members) != len(self.power_domain_group_members)
+                or len(members) < 2
+                or self.reference.casefold() not in members
+            ):
+                raise ValueError(
+                    "Power group members require a group and distinct references including self"
+                )
         validate_connector_pin_map(self.interface_pin_map)
         validate_power_peer_options(
             self.reference,
@@ -238,6 +267,7 @@ class ConnectorCoverageEntry(StrictModel):
             or self.require_group_common_power_domains
             or self.power_domain_comparison_group
             or self.power_domain_comparison_basis
+            or self.power_domain_group_members
         ):
             raise ValueError("Not-applicable connectors cannot require power checks")
         if (self.peer_assignment_group is None) != (self.peer_assignment_basis is None):

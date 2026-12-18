@@ -4947,8 +4947,12 @@ require contacts with the same role and domain to share a native net across
 the group. The common policy requires at least one role/domain pair spanning
 two connectors. Both policies may be enabled together. All group members must
 use the same policies and have mapped power roles. A group needs at least two
-distinct connectors. Use separate groups for unrelated interfaces or intentional
-isolation. These checks establish schematic net membership only.
+distinct connectors. Optionally declare the same
+`power_domain_group_members` list on every member to detect removed or
+reassigned participants. Each list must include its own reference and at least
+two distinct references.
+Use separate groups for unrelated interfaces or intentional isolation. These checks
+establish schematic net membership only.
 
 ## Review an unassigned mapped shield contact
 

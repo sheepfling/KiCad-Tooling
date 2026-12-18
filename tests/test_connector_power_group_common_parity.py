@@ -61,6 +61,7 @@ def test_common_group_cli_mcp(tmp_path: Path, split: bool) -> None:
             require_group_common_power_domains=True,
             power_domain_comparison_group="group",
             power_domain_comparison_basis="Synthetic shared return",
+            power_domain_group_members=("J1", "J2"),
         )
         for reference, name in (("J1", "first"), ("J2", "second"))
     )

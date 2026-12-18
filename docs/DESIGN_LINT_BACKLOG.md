@@ -34418,3 +34418,9 @@ domain to share a native schematic net across connectors. Groups require
 consistent policies and at least one role/domain shared across references.
 Synthetic controls cover split returns, intentional isolation, invalid scope
 and evidence replay. Copper continuity remains a separate check.
+
+## LINT-1280 — Preserve reviewed power group membership
+
+An optional explicit connector roster detects removed or reassigned group
+members even when two or more participants remain. Every member must declare
+the same roster. Invalid or stale group evidence is withheld.

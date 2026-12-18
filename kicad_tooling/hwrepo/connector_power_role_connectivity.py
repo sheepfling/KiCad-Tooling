@@ -172,6 +172,7 @@ class PowerDomainPolicyFields(TypedDict):
     require_group_common_power_domains: bool
     power_domain_comparison_group: str | None
     power_domain_comparison_basis: str | None
+    power_domain_group_members: tuple[str, ...]
 
 
 def common_power_policy(review: ConnectorInterfaceReview) -> PowerDomainPolicyFields:
@@ -187,4 +188,5 @@ def common_power_policy(review: ConnectorInterfaceReview) -> PowerDomainPolicyFi
         "require_group_common_power_domains": review.require_group_common_power_domains,
         "power_domain_comparison_group": review.power_domain_comparison_group,
         "power_domain_comparison_basis": review.power_domain_comparison_basis,
+        "power_domain_group_members": review.power_domain_group_members,
     }

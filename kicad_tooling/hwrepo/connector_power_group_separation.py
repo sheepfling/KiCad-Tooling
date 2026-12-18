@@ -10,6 +10,7 @@ from .connector_coverage_models import (
     ConnectorMappedPinEvidenceByComponentPin,
 )
 from .connector_power_group_common import common_group_power_issues
+from .connector_power_group_members import power_group_membership_issue
 
 
 def check_power_domain_groups(
@@ -24,6 +25,11 @@ def check_power_domain_groups(
             groups[review.power_domain_comparison_group].append(entry)
     issues: dict[str, list[str]] = defaultdict(list)
     for group, members in sorted(groups.items()):
+        membership_issue = power_group_membership_issue(members)
+        if membership_issue:
+            for member in members:
+                issues[member.reference].append(membership_issue)
+            continue
         if any(member.status != "COVERED" for member in members):
             for member in members:
                 if member.status == "COVERED":
@@ -126,6 +132,13 @@ def current_power_group_evidence(
         common_conflict = any(m.require_group_common_power_domains for m in members) and bool(
             common_group_power_issues(group, pins)
         )
-        if stale or policy_mismatch or missing_roles or separation_conflict or common_conflict:
+        if (
+            stale
+            or policy_mismatch
+            or missing_roles
+            or separation_conflict
+            or common_conflict
+            or power_group_membership_issue(members) is not None
+        ):
             rejected.update(pin.component_pin for pin in pins)
     return MappingProxyType({pin: item for pin, item in evidence.items() if pin not in rejected})

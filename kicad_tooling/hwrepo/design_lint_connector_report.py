@@ -36,6 +36,10 @@ def connector_peer_report_lines(report: DesignLintReport) -> list[str]:
             if entry.power_domain_comparison_group is not None:
                 lines.append(f"    Power-domain group: {entry.power_domain_comparison_group}")
                 lines.append(f"    Power-domain basis: {entry.power_domain_comparison_basis}")
+                if entry.power_domain_group_members:
+                    lines.append(
+                        f"    Power-domain members: {', '.join(entry.power_domain_group_members)}"
+                    )
                 lines.append(
                     f"    Common domains: {entry.require_group_common_power_domains}; "
                     f"separate domains: {entry.require_separate_power_domains}"
