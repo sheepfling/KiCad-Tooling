@@ -63,3 +63,19 @@ def test_forbidden_peer_rejects_transitive_common_net() -> None:
     )
     with pytest.raises(ValidationError, match="required on the same net"):
         PinConnectivityAnalysis(basis="Synthetic", rules=(isolation_rule(), bridge))
+
+
+def test_forbidden_peer_rejects_contradictory_open_evidence() -> None:
+    observed = NetlistContract.model_construct(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "J2", "U1")
+        },
+        component_symbols={ref: "Synthetic:Part" for ref in ("J1", "J2", "U1")},
+        component_pin_numbers={"J1": ("1",), "J2": ("1",), "U1": ("2",)},
+        nets={"RETURN": ("J1.1", "J2.1"), "OTHER": ("U1.2",)},
+        unconnected_nets={"OPEN": ("U1.2",)},
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(isolation_rule(),)), observed
+    )
+    assert check.status == "FAIL" and "ambiguous native identity" in check.detail

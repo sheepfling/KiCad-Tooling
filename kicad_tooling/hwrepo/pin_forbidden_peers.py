@@ -4,7 +4,11 @@ from collections.abc import Mapping
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import ambiguous_native_pin_spellings, connected_pin_net_index
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    connected_pin_net_index,
+    contradictory_native_pins,
+)
 
 
 def forbidden_peer_issues(
@@ -16,7 +20,7 @@ def forbidden_peer_issues(
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     symbols = casefolded_unique_index(observed.component_symbols)
     components = casefolded_unique_index(observed.components)
-    ambiguous = ambiguous_native_pin_spellings(observed)
+    ambiguous = ambiguous_native_pin_spellings(observed) | contradictory_native_pins(observed)
     nets = connected_pin_net_index(observed)
     issues: list[str] = []
     for pin in forbidden:
