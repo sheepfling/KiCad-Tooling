@@ -33866,6 +33866,12 @@ independently of source order. Synthetic controls cover both peer positions.
 Case-colliding component and symbol references withhold peer comparisons even
 when their pin inventories agree. Synthetic controls cover both evidence maps.
 
+## LINT-1193 — Reconcile generic power-peer native evidence
+
+The generic power-input divergence scan withholds conflicting native pin
+assignments, spellings, and component inventories. Explicit native opens
+cannot count as assigned rails. Synthetic controls retain valid divergence.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress

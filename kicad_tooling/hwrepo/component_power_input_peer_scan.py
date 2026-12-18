@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_peer_pin_scan import (
     PeerPinAssignmentOutlier,
     PeerPinAssignmentScan,
@@ -16,6 +17,11 @@ from .connector_identity import (
     pin_function_is_generic,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    contradictory_native_pins,
+    native_open_pins,
+)
 
 
 def scan_component_peer_power_input_assignments(
@@ -55,10 +61,13 @@ def scan_component_peer_power_input_assignments(
         for symbol_key, references in sorted(references_by_symbol.items())
         if len(references) >= 2
     )
-    inventories: Mapping[str, tuple[str, ...]] = {
-        reference.casefold(): tuple(pin_numbers)
-        for reference, pin_numbers in observed.component_pin_numbers.items()
-    }
+    inventories: Mapping[str, tuple[str, ...]] = casefolded_unique_index(
+        observed.component_pin_numbers
+    )
+    unique_components = casefolded_unique_index(observed.components)
+    unique_symbols = casefolded_unique_index(observed.component_symbols)
+    unreliable = contradictory_native_pins(observed) | ambiguous_native_pin_spellings(observed)
+    open_native = native_open_pins(observed)
     functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
     electrical_types = {
         pin.casefold(): electrical_type.strip().casefold()
@@ -67,7 +76,8 @@ def scan_component_peer_power_input_assignments(
     pin_nets: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+            if pin.casefold() not in open_native:
+                pin_nets.setdefault(pin.casefold(), set()).add(net)
 
     incomplete_inventory_group_count = 0
     incomplete_inventory_references: set[str] = set()
@@ -87,7 +97,12 @@ def scan_component_peer_power_input_assignments(
             tuple(number.casefold() for number in inventory) for inventory in peer_inventories
         )
         if (
-            any(not inventory for inventory in peer_inventories)
+            any(
+                reference.casefold() not in unique_components
+                or reference.casefold() not in unique_symbols
+                for reference in peers
+            )
+            or any(not inventory for inventory in peer_inventories)
             or any(len(set(inventory)) != len(inventory) for inventory in normalized_inventories)
             or any(
                 inventory != normalized_inventories[0] for inventory in normalized_inventories[1:]
@@ -102,6 +117,9 @@ def scan_component_peer_power_input_assignments(
             comparable_pin_group_count += 1
             pins = tuple(f"{reference}.{pin_number}" for reference in peers)
             pin_keys = tuple(pin.casefold() for pin in pins)
+            if any(pin in unreliable for pin in pin_keys):
+                ambiguous_assignment_group_count += 1
+                continue
             if any(electrical_types.get(pin) != "power_in" for pin in pin_keys):
                 continue
             matching_type_group_count += 1
