@@ -224,6 +224,12 @@ class PowerSequenceMap(StrictModel):
                 )
             if item.power_off_limits is not None and predecessor.power_good_pullup is None:
                 raise ValueError("Power-off limits require a mapped predecessor pull-up")
+            if (
+                item.receiver_voltage is not None
+                and item.receiver_low_limits is not None
+                and item.receiver_low_limits.low_maximum_v > item.receiver_voltage.high_required_v
+            ):
+                raise ValueError("Receiver low threshold must not exceed its high threshold")
             if item.rise_time is not None and (
                 item.receiver_voltage is None
                 or predecessor.power_good_pullup is None

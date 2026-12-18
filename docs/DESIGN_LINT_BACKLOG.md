@@ -34173,3 +34173,9 @@ Synthetic controls cover a load that changes the timing disposition.
 The rising screen starts from the lower of the authored initial voltage and
 the reviewed output low minimum when available. Synthetic controls cover a
 low-state bound that changes the timing disposition.
+
+## LINT-1243 — Validate receiver logic windows
+
+When both receiver thresholds are authored, reject a low maximum above the
+high requirement. Synthetic controls cover the shared boundary and an
+inverted window.
