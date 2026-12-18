@@ -28,6 +28,7 @@ def native_return_resilience_failures(
         minimum_endpoint_via_count=1,
         require_distinct_endpoint_via_allocation=True,
         require_single_loss_endpoint_via_allocation=True,
+        endpoint_via_loss_count=2,
         bank_current=ViaBankCurrentScope(
             maximum_bank_current_a=2,
             allowable_current_per_via_a=1,
@@ -53,6 +54,7 @@ def native_return_resilience_failures(
         "shared-layer-redundant-stitch-hops": "FAIL",
         "distinct-endpoint-via-allocation": "PASS",
         "single-loss-endpoint-via-allocation": "FAIL",
+        "multiple-loss-endpoint-via-allocation": "FAIL",
         "bank-current": "PASS",
         "surviving-bank-current": "FAIL",
     }
