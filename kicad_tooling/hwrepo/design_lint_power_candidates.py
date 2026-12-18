@@ -13,6 +13,7 @@ from .component_power_output_candidates import unconnected_power_output_candidat
 from .component_power_singleton import power_input_singleton_candidates
 from .component_role_models import ComponentRoleMap
 from .component_roles import resolve_component_role_map
+from .connector_capacitor_evidence import ConnectorCapacitorEvidence
 from .design_lint_component_unconnected_pin_candidate_evidence import (
     UnconnectedComponentPinCandidate,
 )
@@ -208,7 +209,7 @@ def scan_power_candidates(
     for net in connector_capacitor_only_nets(observed, reviewed_connector_references):
         found.append(
             PowerCandidate.from_source_evidence(
-                net,
+                ConnectorCapacitorEvidence(observed, net, reviewed_connector_references),
                 subject=f"{net.net}: connector/capacitor-only net",
                 message=(
                     "Every fitted pin assigned to this net belongs to a supported connector or "

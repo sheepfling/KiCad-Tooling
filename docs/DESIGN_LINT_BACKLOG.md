@@ -35113,3 +35113,8 @@ component identities, inconsistent pin inventories and no-connect pins.
 Repeated supply-pin findings retain the native netlist and connector scope.
 Evidence validation recomputes the finding, rejecting stale or changed sources.
 Existing ambiguous-assignment review remains visible.
+
+## LINT-1394 — Bind connector capacitor findings to native evidence
+
+Connector/capacitor-only findings retain the native netlist and connector
+scope. Validation recomputes the finding and rejects a changed population.

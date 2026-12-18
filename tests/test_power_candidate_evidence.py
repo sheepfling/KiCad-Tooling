@@ -30,7 +30,6 @@ from kicad_tooling.hwrepo.design_lint_power_regulator_passives import (
 from kicad_tooling.hwrepo.design_lint_regulator_passive_candidate_evidence import (
     RegulatorPassiveTopologyFindingEvidence,
 )
-from kicad_tooling.hwrepo.net_dc_reference import ConnectorCapacitorOnlyNet
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from kicad_tooling.hwrepo.power_rail_models import NumberedPowerRailGroup
 from kicad_tooling.hwrepo.power_rails import numbered_power_rail_groups
@@ -57,22 +56,6 @@ def _numbered_power_rail_source() -> NumberedPowerRailEvidence:
 @pytest.mark.parametrize(
     ("source", "rule_id", "evidence"),
     [
-        pytest.param(
-            ConnectorCapacitorOnlyNet(
-                net="VUSB",
-                connector_pins=("J1.1",),
-                capacitor_pins=("C1.1",),
-                component_symbols=("C1=Device:C", "J1=Connector:USB"),
-            ),
-            "net.connector_capacitor_only_no_dc_anchor",
-            {
-                "net": ("VUSB",),
-                "connector_pins": ("J1.1",),
-                "capacitor_pins": ("C1.1",),
-                "component_symbols": ("C1=Device:C", "J1=Connector:USB"),
-            },
-            id="connector-capacitor-only-net",
-        ),
         pytest.param(
             _numbered_power_rail_source(),
             "net.numbered_power_rails",
@@ -328,3 +311,19 @@ def test_repeated_supply_candidate_revalidates_native_source() -> None:
             candidate.source_evidence,
             observed=repeated_component_supply_pins(second_pin_assigned=False),
         )
+
+
+def test_connector_capacitor_candidate_revalidates_native_source() -> None:
+    from kicad_tooling.hwrepo.connector_capacitor_evidence import ConnectorCapacitorEvidence
+    from tests.design_lint_fixtures import connector_capacitor_only_netlist
+
+    observed = connector_capacitor_only_netlist()
+    (candidate,) = [
+        item
+        for item in candidates(observed)
+        if item.rule_id == "net.connector_capacitor_only_no_dc_anchor"
+    ]
+    assert isinstance(candidate, PowerCandidate)
+    assert isinstance(candidate.source_evidence, ConnectorCapacitorEvidence)
+    with pytest.raises(ValueError, match="current native netlist"):
+        replace(candidate.source_evidence, observed=connector_capacitor_only_netlist(dnp=("C1",)))

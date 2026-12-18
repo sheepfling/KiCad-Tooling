@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from .connector_capacitor_evidence import ConnectorCapacitorEvidence
 from .design_lint_ic_decoupling_candidate_evidence import IcDecouplingFindingEvidence
 from .design_lint_power_pin_role_evidence import (
     NamedPowerPinNetRoleConflictEvidence,
@@ -17,7 +18,6 @@ from .design_lint_regulator_passive_candidate_evidence import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .net_dc_reference import ConnectorCapacitorOnlyNet
 from .netlist_contract_models import NetlistContract
 from .power_decoupling_evidence import PowerDecouplingEvidence
 from .power_input_domain_evidence import PowerInputDomainEvidence
@@ -55,7 +55,7 @@ PowerCandidateSource: TypeAlias = (
     PowerInputDomainEvidence
     | PowerDecouplingEvidence
     | PowerSourcePathEvidence
-    | ConnectorCapacitorOnlyNet
+    | ConnectorCapacitorEvidence
     | RepeatedSupplyEvidence
     | NumberedPowerRailEvidence
     | NamedPowerPinNetRoleConflictEvidence
@@ -118,12 +118,14 @@ def project_power_candidate_evidence(
         if gap.review_basis == "exact_vref_supply_label":
             evidence["review_basis"] = (gap.review_basis,)
         return CandidateEvidenceProjection(rule_id=_POWER_INPUT_SOURCE_PATH_GAP, evidence=evidence)
-    if isinstance(source, ConnectorCapacitorOnlyNet):
+    if isinstance(source, ConnectorCapacitorEvidence):
+        source.validate_current_source()
+        finding = source.finding
         evidence = {
-            "net": (source.net,),
-            "connector_pins": source.connector_pins,
-            "capacitor_pins": source.capacitor_pins,
-            "component_symbols": source.component_symbols,
+            "net": (finding.net,),
+            "connector_pins": finding.connector_pins,
+            "capacitor_pins": finding.capacitor_pins,
+            "component_symbols": finding.component_symbols,
         }
         return CandidateEvidenceProjection(rule_id=_CONNECTOR_CAPACITOR_ONLY_NET, evidence=evidence)
     if isinstance(source, RepeatedSupplyEvidence):
