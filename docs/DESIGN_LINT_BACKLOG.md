@@ -33805,3 +33805,10 @@ Synthetic and CLI/MCP controls cover equality and insufficient stress.
 When the reviewed leakage screen and native balancing topology match, the
 conservative leakage-adjusted voltage bound must fit each capacitor's declared
 forward stress. Synthetic and CLI/MCP controls cover the boundary.
+
+## LINT-1183 — Reconcile precharged series capacitor stress
+
+The conservative positive bound after a stack increase must fit each
+capacitor's declared forward stress. This includes the reviewed initial
+voltage and requires matching native topology. Synthetic and CLI/MCP controls
+cover sufficient and insufficient envelopes.

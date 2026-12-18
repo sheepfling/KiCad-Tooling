@@ -26,6 +26,13 @@ def initial_voltage_checks(
                     id=check_id, status="NOT_APPLICABLE", detail="Native stack topology differs."
                 )
             )
+            checks.append(
+                ElectricalCheck(
+                    id=f"capacitor-series/{group.id}/{member.requirement_id}/initial-declared-stress",
+                    status="NOT_APPLICABLE",
+                    detail="Native stack topology differs.",
+                )
+            )
             continue
         inverse = 1 / exact_measure(member.minimum_capacitance_f)
         others = sum(
@@ -51,6 +58,20 @@ def initial_voltage_checks(
                 detail=(
                     f"Conservative positive voltage after a stack increase is {display:.6g} V for {rating.reference}. "
                     f"Initial basis: {member.initial_voltage_basis}. Independent extrema may be pessimistic."
+                ),
+                observed=display if isfinite(display) else None,
+                unit="V",
+            )
+        )
+        checks.append(
+            ElectricalCheck(
+                id=f"capacitor-series/{group.id}/{member.requirement_id}/initial-declared-stress",
+                status="PASS"
+                if stress <= exact_measure(rating.maximum_expected_voltage_v)
+                else "FAIL",
+                detail=(
+                    f"Precharged stack bound {display:.6g} V must fit {rating.reference}'s declared "
+                    f"forward stress {rating.maximum_expected_voltage_v:g} V."
                 ),
                 observed=display if isfinite(display) else None,
                 unit="V",

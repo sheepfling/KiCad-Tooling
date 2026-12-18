@@ -99,7 +99,7 @@ def test_single_short_requires_exactly_two_members():
         )
 
 
-def initial_voltage_stack(rating):
+def initial_voltage_stack(rating: float):
     spec = series_spec(24)
     group = spec.series_sharing[0]
     members = tuple(
@@ -115,7 +115,7 @@ def initial_voltage_stack(rating):
     group = group.model_copy(update={"members": members})
     requirements = tuple(
         item.model_copy(
-            update={"rated_working_voltage_v": rating, "maximum_expected_voltage_v": 16}
+            update={"rated_working_voltage_v": rating, "maximum_expected_voltage_v": 16.67}
         )
         for item in spec.requirements
     )
