@@ -87,6 +87,15 @@ def project_return_distribution_evidence(
         evidence["supply_pin_net_mismatches"] = entry.supply_pin_net_mismatches
         if entry.require_common_supply_net:
             evidence["require_common_supply_net"] = ("true",)
+    if entry.minimum_supply_pins_by_net:
+        evidence["minimum_supply_pins_by_net"] = tuple(
+            f"{net}: {count}" for net, count in sorted(entry.minimum_supply_pins_by_net.items())
+        )
+        evidence["supply_observed_nets"] = tuple(
+            f"{number}={','.join(nets) or 'unconnected'}"
+            for number, nets in sorted(entry.supply_observed_nets.items())
+        )
+        evidence["supply_open_numbers"] = entry.supply_open_numbers
     if entry.required_return_pin_nets:
         evidence["required_return_pin_nets"] = tuple(
             f"interface {number}: {net}"

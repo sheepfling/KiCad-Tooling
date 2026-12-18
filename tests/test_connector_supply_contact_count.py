@@ -10,6 +10,7 @@ from kicad_tooling.hwrepo.connector_return_distribution_models import ConnectorR
 from kicad_tooling.hwrepo.connector_supply_contact_count import (
     qualifying_supply_contacts,
     qualifying_supply_count,
+    supply_net_minimum_failures,
 )
 from tests.design_lint_fixtures.connector_return_distribution import (
     connector_coverage,
@@ -94,3 +95,27 @@ def test_supply_minimum_can_require_one_net(common: bool) -> None:
         observed,
     )
     assert scan.entries[0].status == ("OUT_OF_RANGE" if common else "BELOW_SCOPE")
+
+
+@pytest.mark.parametrize("missing", (False, True))
+def test_independent_supply_rail_minima(missing: bool) -> None:
+    roles = ("supply", "supply", "return")
+    observed = observed_link(roles)
+    spec = (
+        distribution_map(minimum_signal_pin_count=1)
+        .requirements[0]
+        .model_copy(
+            update={
+                "minimum_supply_pins_by_net": {"NET_01": 1, "NET_02": 2 if missing else 1},
+            }
+        )
+    )
+    scan = scan_connector_return_distribution_map(
+        ConnectorReturnDistributionMap(requirements=(spec,)),
+        connector_coverage(roles, observed=observed),
+        "e" * 64,
+        observed,
+    )
+    assert scan.entries[0].status == ("OUT_OF_RANGE" if missing else "BELOW_SCOPE")
+    assert bool(scan.entries[0].issues) == missing
+    assert supply_net_minimum_failures({"1": ("NET_01",)}, frozenset({"1"}), {"NET_01": 1})

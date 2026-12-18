@@ -36,3 +36,21 @@ def qualifying_supply_count(
         net = assignments[number][0]
         counts[net] = counts.get(net, 0) + 1
     return max(counts.values(), default=0)
+
+
+def supply_net_minimum_failures(
+    assignments: Mapping[str, tuple[str, ...]],
+    open_numbers: frozenset[str],
+    minimums: Mapping[str, int],
+) -> tuple[str, ...]:
+    """Describe missing independently reviewed supply contacts per exact net."""
+    eligible = qualifying_supply_contacts(assignments, open_numbers, ())
+    counts: dict[str, int] = {}
+    for number in eligible:
+        net = assignments[number][0]
+        counts[net] = counts.get(net, 0) + 1
+    return tuple(
+        f"Supply net {net} has {counts.get(net, 0)} connected contacts; requires {minimum}"
+        for net, minimum in sorted(minimums.items())
+        if counts.get(net, 0) < minimum
+    )

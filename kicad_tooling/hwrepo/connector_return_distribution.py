@@ -13,7 +13,7 @@ from .connector_return_distribution_models import (
     ConnectorReturnDistributionRequirement,
 )
 from .connector_return_ratio import required_return_contacts
-from .connector_supply_contact_count import qualifying_supply_count
+from .connector_supply_contact_count import qualifying_supply_count, supply_net_minimum_failures
 from .netlist_contract_models import NetlistContract
 
 
@@ -37,6 +37,7 @@ def _incomplete_entry(
         minimum_connected_supply_pins=requirement.minimum_connected_supply_pins,
         allowed_supply_nets=requirement.allowed_supply_nets,
         require_common_supply_net=requirement.require_common_supply_net,
+        minimum_supply_pins_by_net=requirement.minimum_supply_pins_by_net,
         require_common_return_net=requirement.require_common_return_net,
         require_shared_return_net=requirement.require_shared_return_net,
         shared_return_group=requirement.shared_return_group,
@@ -182,6 +183,9 @@ def _entry(
         and supply_count < requirement.minimum_connected_supply_pins
         else ()
     )
+    supply_issues += supply_net_minimum_failures(
+        supply_nets, supply_open, requirement.minimum_supply_pins_by_net
+    )
     return_count = len(role_maps["return"])
     required_count = (
         required_return_contacts(signal_count, requirement.maximum_signal_to_return_ratio)
@@ -227,11 +231,14 @@ def _entry(
         minimum_connected_supply_pins=requirement.minimum_connected_supply_pins,
         allowed_supply_nets=requirement.allowed_supply_nets,
         require_common_supply_net=requirement.require_common_supply_net,
+        minimum_supply_pins_by_net=requirement.minimum_supply_pins_by_net,
         supply_observed_nets=supply_nets
         if requirement.minimum_connected_supply_pins is not None
+        or requirement.minimum_supply_pins_by_net
         else {},
         supply_open_numbers=tuple(sorted(supply_open))
         if requirement.minimum_connected_supply_pins is not None
+        or requirement.minimum_supply_pins_by_net
         else (),
         required_supply_observed_nets=observed_supply,
         required_supply_open_pins=tuple(sorted(open_supply)),

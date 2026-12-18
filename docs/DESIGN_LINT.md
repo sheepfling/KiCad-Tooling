@@ -4751,7 +4751,8 @@ checks also run below the signal-count scope. This does not
 establish continuity to a board reference. Without a configured threshold, coverage is
 `NOT_REQUESTED`.
 Set `require_common_supply_net` to count only the largest group on one exact
-net. Use separate requirements when independent rails each need a minimum.
+net. Set `minimum_supply_pins_by_net` to require a positive count for each
+named rail on the same interface. These minima also apply below signal scope.
 
 For example, the shared interface record can classify its contacts this way:
 

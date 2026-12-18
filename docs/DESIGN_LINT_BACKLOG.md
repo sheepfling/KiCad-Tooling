@@ -32797,3 +32797,8 @@ falls below the signal-count scope. Synthetic controls cover both outcomes.
 
 An optional common-supply setting applies the connected-contact minimum to
 one exact net. Synthetic controls distinguish split rails from a common rail.
+
+### LINT-1031 — Require per-rail supply contact minima
+
+The optional `minimum_supply_pins_by_net` checks independent exact-net minima
+on one connector. Synthetic controls cover satisfied and missing rail counts.
