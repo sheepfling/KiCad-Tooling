@@ -1,6 +1,7 @@
 """Reconcile reviewed terminal metadata across electrical contract families."""
 
 from .component_rating_models import ComponentPowerRatingAnalysis, ComponentVoltageRatingAnalysis
+from .mosfet_stress_models import MosfetStressAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis
 
 
@@ -8,6 +9,7 @@ def validate_rating_metadata_consistency(
     voltage: ComponentVoltageRatingAnalysis | None,
     power: ComponentPowerRatingAnalysis | None,
     relationships: PinConnectivityAnalysis | None,
+    mosfet: MosfetStressAnalysis | None = None,
 ) -> None:
     """Reject conflicting terminal and component identity expectations."""
     functions: dict[str, str] = {}
@@ -52,3 +54,21 @@ def validate_rating_metadata_consistency(
                 if values is not None:
                     for pin, value in zip(requirement.pins, values, strict=True):
                         record(pin, value, index, label)
+    if mosfet is not None:
+        for device in mosfet.requirements:
+            for value, index, label in (
+                (device.expected_symbol, symbols, "symbol"),
+                (device.expected_footprint, footprints, "footprint"),
+                (device.expected_part_id, part_ids, "part ID"),
+            ):
+                record(device.reference, value, index, label)
+            pins = (device.drain_pin, device.gate_pin, device.source_pin)
+            for pin, function in zip(
+                pins,
+                (device.drain_function, device.gate_function, device.source_function),
+                strict=True,
+            ):
+                record(pin, function, functions, "function")
+            if device.expected_pin_electrical_types is not None:
+                for pin, kind in zip(pins, device.expected_pin_electrical_types, strict=True):
+                    record(pin, kind, types, "electrical type")

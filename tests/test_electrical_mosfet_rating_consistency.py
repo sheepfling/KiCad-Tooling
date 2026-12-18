@@ -111,12 +111,19 @@ def test_mosfet_stress_pin_nets_cannot_conflict_with_mandatory_power_endpoints()
 
 
 def test_mosfet_stress_and_component_rating_maps_cannot_assign_different_nets() -> None:
+    device = mosfet_stress_requirement().requirements[0]
     with pytest.raises(ValidationError) as error:
         electrical_analysis_contract(
             grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             component_voltage_ratings=component_voltage_ratings(
-                component_voltage_requirement("Q1", ("OTHER", "G_NET"))
+                component_voltage_requirement("Q1", ("OTHER", "G_NET")).model_copy(
+                    update={
+                        "expected_symbol": device.expected_symbol,
+                        "expected_footprint": device.expected_footprint,
+                        "expected_part_id": device.expected_part_id,
+                    }
+                )
             ),
             mosfet_stress=mosfet_stress_requirement(),
         )
@@ -128,6 +135,7 @@ def test_mosfet_stress_and_component_rating_maps_cannot_assign_different_nets() 
 
 
 def test_mosfet_stress_maps_accept_matching_exact_ground_and_rating_nets() -> None:
+    device = mosfet_stress_requirement().requirements[0]
     contract = electrical_analysis_contract(
         grounding_requirement(
             ("D_NET", ("Q1.1",)),
@@ -136,7 +144,13 @@ def test_mosfet_stress_maps_accept_matching_exact_ground_and_rating_nets() -> No
         ),
         None,
         component_voltage_ratings=component_voltage_ratings(
-            component_voltage_requirement("Q1", ("D_NET", "G_NET"))
+            component_voltage_requirement("Q1", ("D_NET", "G_NET")).model_copy(
+                update={
+                    "expected_symbol": device.expected_symbol,
+                    "expected_footprint": device.expected_footprint,
+                    "expected_part_id": device.expected_part_id,
+                }
+            )
         ),
         mosfet_stress=mosfet_stress_requirement(),
     )

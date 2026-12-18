@@ -33145,6 +33145,13 @@ An optional drain/gate/source type tuple binds native electrical types to the
 reviewed MOSFET terminal map. Missing or changed types stop dependent stress
 comparisons. Synthetic controls cover matching, changed and missing types.
 
+### LINT-1085 — Reconcile MOSFET and component rating metadata
+
+MOSFET stress, component rating, and pin-relationship contracts must agree
+on reviewed native component identity and terminal metadata. Synthetic controls
+cover matching identities and conflicting symbols, footprints, part IDs,
+and terminal functions.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.

@@ -232,6 +232,7 @@ class ElectricalAnalysisContract(StrictModel):
             self.pin_connectivity
             if isinstance(self.pin_connectivity, PinConnectivityAnalysis)
             else None,
+            self.mosfet_stress if isinstance(self.mosfet_stress, MosfetStressAnalysis) else None,
         )
         validate_exact_assignment_consistency(
             self.grounding,
