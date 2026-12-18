@@ -34105,3 +34105,10 @@ decoupling modes retain their existing multi-center behavior.
 Route-edge resolution also requires one physical pad per mapped endpoint.
 Coincident pads cannot establish an unambiguous track endpoint. Synthetic
 controls cover unknown and multiple physical counts.
+
+## LINT-1233 — Withhold ambiguous protection-path geometry
+
+Connector protection paths require unambiguous physical pads along the
+observed signal copper and for reference-via distance measurements. Coincident
+or unknown physical pad inventories cannot establish the mapped path.
+Synthetic fault and control cases cover each endpoint role.

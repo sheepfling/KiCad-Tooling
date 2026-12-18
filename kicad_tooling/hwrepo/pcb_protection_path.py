@@ -9,13 +9,21 @@ from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_review import pcb_pad_endpoint_issues
 from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_protection_path_models import PcbProtectionPathEntry, PcbProtectionPathMap
+from .pcb_return_path_ambiguity import ambiguous_return_components
 
 
 def _nearest_distance_squared(
     first: PcbPadConnectivityObservation | None,
     second: PcbPadConnectivityObservation | None,
 ) -> int | None:
-    if first is None or second is None or not first.positions_nm or not second.positions_nm:
+    if (
+        first is None
+        or second is None
+        or not first.positions_nm
+        or not second.positions_nm
+        or first.physical_count != len(first.positions_nm)
+        or second.physical_count != len(second.positions_nm)
+    ):
         return None
     return min(
         (x1 - x2) ** 2 + (y1 - y2) ** 2
@@ -67,6 +75,14 @@ def pcb_protection_path_entries(
             and protection_signal_pad is not None
             and connected.find(connector_pad.pad) == connected.find(protection_signal_pad.pad)
         )
+        ambiguous = ambiguous_return_components(
+            snapshot,
+            connected,
+            tuple(pad.pad for pad in (connector_pad, protection_signal_pad) if pad is not None),
+        )
+        if ambiguous:
+            connected_to_entry = False
+            issues.append("Physical signal-path pad identity is ambiguous: " + ", ".join(ambiguous))
         if not connected_to_entry:
             issues.append(
                 f"Native copper path from {requirement.connector_signal_pad} to "
@@ -119,7 +135,11 @@ def pcb_protection_path_entries(
                     f"Protection reference pad {requirement.protection_reference_pad} has no "
                     "native-connected via"
                 )
-            elif not protection_reference_pad.positions_nm:
+            elif (
+                not protection_reference_pad.positions_nm
+                or protection_reference_pad.physical_count
+                != len(protection_reference_pad.positions_nm)
+            ):
                 issues.append(
                     "Native pad geometry is unavailable for connected-via distance at "
                     f"{requirement.protection_reference_pad}"

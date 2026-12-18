@@ -138,6 +138,7 @@ def snapshot(
                 connected_islands=(),
                 connected_vias=via_ids if pad_ref == "D1.2" else (),
                 positions_nm=(coordinates[pad_ref],),
+                physical_count=1,
             )
         )
     return PcbConnectivitySnapshot(
@@ -185,6 +186,26 @@ def test_project_authored_boundaries_accept_exact_entry_and_via_limits() -> None
     assert entries[0].connected_reference_via_count == 2
     assert entries[0].reference_vias_within_radius == 2
     assert entries[0].nearest_reference_via_distance_nm == 2_900_000
+
+
+@pytest.mark.parametrize("reference", ("J1.1", "D1.1", "D1.2"))
+def test_coincident_physical_pads_withhold_protection_evidence(reference: str) -> None:
+    observed = snapshot()
+    observed = observed.model_copy(
+        update={
+            "pads": tuple(
+                pad.model_copy(update={"physical_count": 2}) if pad.pad == reference else pad
+                for pad in observed.pads
+            )
+        }
+    )
+    entry = pcb_protection_path_entries(mapping(), observed)[0]
+    assert entry.status == "INCOMPLETE"
+    if reference != "D1.2":
+        assert not entry.native_signal_path_connected
+        assert entry.connector_to_protection_distance_nm is None
+    else:
+        assert entry.reference_vias_within_radius is None
 
 
 def test_distance_and_via_count_faults_are_causal_and_reviewable() -> None:
