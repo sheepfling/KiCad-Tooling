@@ -33242,3 +33242,10 @@ Optionally compare each fitted capacitor's native nominal value with a reviewed
 range. Missing or out-of-range values prevent dependent stack comparisons.
 Nominal values do not establish effective capacitance under bias. Synthetic
 controls cover inclusive limits, invalid values and incomplete bounds.
+
+### LINT-1099 — Reconcile balancing resistor values
+
+Optionally bind native balancing resistor nominal values and tolerance to the
+reviewed effective resistance bounds. A mismatch suppresses dependent stack
+comparisons. Synthetic controls cover in-range, tolerance failures and
+unparseable values.

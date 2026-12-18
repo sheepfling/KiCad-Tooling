@@ -3,6 +3,7 @@
 from fractions import Fraction
 from math import isfinite
 
+from .capacitor_balance_resistance import balance_resistance_matches
 from .capacitor_series_models import SeriesCapacitorBalanceResistor, SeriesCapacitorSharing
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_rating_models import ComponentVoltageRatingRequirement
@@ -45,6 +46,7 @@ def balancing_evidence_matches(group: SeriesCapacitorSharing, observed: NetlistC
             or symbols.get(ref) != resistor.expected_symbol
             or len(inventory) != len(folded_inventory)
             or folded_inventory != {pin.rsplit(".", 1)[1].casefold() for pin in resistor.pins}
+            or not balance_resistance_matches(resistor, part.value)
         ):
             return False
         if any(

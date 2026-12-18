@@ -139,6 +139,11 @@ class SeriesCapacitorBalanceResistor(StrictModel):
     maximum_ohms: ElectricalPositive
     basis: NonEmptyText
     negligible_leakage_basis: NonEmptyText
+    minimum_nominal_ohm: ElectricalPositive | None = None
+    maximum_nominal_ohm: ElectricalPositive | None = None
+    nominal_basis: NonEmptyText | None = None
+    tolerance_fraction: Annotated[float, Field(ge=0, lt=1, allow_inf_nan=False)] | None = None
+    tolerance_basis: NonEmptyText | None = None
     allowable_power_w: ElectricalPositive | None = None
     power_rating_basis: NonEmptyText | None = None
     maximum_power_utilization: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] | None = (
@@ -152,6 +157,19 @@ class SeriesCapacitorBalanceResistor(StrictModel):
 
     @model_validator(mode="after")
     def valid_resistor(self) -> "SeriesCapacitorBalanceResistor":
+        nominal = (self.minimum_nominal_ohm, self.maximum_nominal_ohm, self.nominal_basis)
+        if any(value is not None for value in nominal) and any(value is None for value in nominal):
+            raise ValueError("Balancing nominal resistance requires both bounds and a basis")
+        if (self.tolerance_fraction is None) != (self.tolerance_basis is None):
+            raise ValueError("Balancing tolerance requires its basis")
+        if self.tolerance_fraction is not None and self.minimum_nominal_ohm is None:
+            raise ValueError("Balancing tolerance requires nominal resistance bounds")
+        if (
+            self.minimum_nominal_ohm is not None
+            and self.maximum_nominal_ohm is not None
+            and self.minimum_nominal_ohm > self.maximum_nominal_ohm
+        ):
+            raise ValueError("Balancing nominal resistance bounds must be ordered")
         power = (self.allowable_power_w, self.power_rating_basis, self.maximum_power_utilization)
         if any(value is not None for value in power) and any(value is None for value in power):
             raise ValueError("Balancing power requires allowance, utilization and rating basis")
