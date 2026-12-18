@@ -84,5 +84,20 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
             assert result.returncode == 0, result.stderr
             exports.append(read_netlist(output))
         assert exports[0] == exports[1]
+        common = PinConnectivityAnalysis(
+            basis="Synthetic approved shared return",
+            rules=(
+                PinRelationshipRule(
+                    id="common",
+                    basis="Synthetic shared rail",
+                    topology="common_net",
+                    pins=("J1.1", "J2.1", "J3.1"),
+                    allowed_nets=("GND",),
+                    forbidden_nets=("COMMON_ANCHOR",),
+                ),
+            ),
+        )
+        (common_check,) = pin_relationship_checks(common, exports[0])
+        assert common_check.status == ("PASS" if case.endswith("control") else "FAIL")
         (check,) = pin_relationship_checks(spec, exports[0])
         assert check.status == ("PASS" if case.endswith("control") else "FAIL")
