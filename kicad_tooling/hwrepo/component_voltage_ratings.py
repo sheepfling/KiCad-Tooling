@@ -310,10 +310,15 @@ def component_voltage_rating_checks(
         )
         if frequency_coverage is not None:
             checks.append(frequency_coverage)
-        spectrum = ripple_spectrum_check(requirement, base, identity_ok and pins_ok)
+        spectrum_applicable = (
+            identity_ok
+            and pins_ok
+            and (frequency_coverage is None or frequency_coverage.status == "PASS")
+        )
+        spectrum = ripple_spectrum_check(requirement, base, spectrum_applicable)
         if spectrum is not None:
             checks.append(spectrum)
-        spectrum_current = ripple_spectrum_current_check(requirement, base, identity_ok and pins_ok)
+        spectrum_current = ripple_spectrum_current_check(requirement, base, spectrum_applicable)
         if spectrum_current is not None:
             checks.append(spectrum_current)
         loss = ripple_loss_check(requirement, base, identity_ok and pins_ok)

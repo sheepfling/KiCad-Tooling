@@ -34218,3 +34218,10 @@ Stages referring to one physical power-good pull-up must agree on its full
 reviewed electrical declaration, including supply and load bounds. Conflicting
 or missing bounds previously allowed different analyses of the same part.
 Synthetic controls cover disagreement and matching declarations.
+
+## LINT-1250 — Withhold incomplete ripple aggregates
+
+When the reviewed frequency inventory is not covered, total RMS and loss
+calculations cannot establish the full operating envelope. The coverage check
+reports the gap and aggregate checks remain not applicable. Synthetic controls
+cover both complete and incomplete inventories.

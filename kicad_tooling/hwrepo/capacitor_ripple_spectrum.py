@@ -23,7 +23,7 @@ def ripple_spectrum_check(
         return ElectricalCheck(
             id=check_id,
             status="NOT_APPLICABLE",
-            detail="Ripple spectrum was not compared because native identity or pins differ.",
+            detail="Ripple spectrum was not compared because native evidence or frequency coverage differs.",
         )
     loss = sum(
         (
@@ -62,7 +62,7 @@ def ripple_spectrum_current_check(
         return ElectricalCheck(
             id=check_id,
             status="NOT_APPLICABLE",
-            detail="Ripple spectrum was not compared because native identity or pins differ.",
+            detail="Ripple spectrum was not compared because native evidence or frequency coverage differs.",
         )
     squared_current = sum(
         (exact_measure(band.maximum_current_a_rms) ** 2 for band in spectrum.bands),
