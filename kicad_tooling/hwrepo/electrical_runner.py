@@ -19,7 +19,7 @@ from .contract_coach import (
     inspect_summary,
     receipt_directory,
 )
-from .contracts import write_model
+from .contracts import repo_path, write_model
 from .control_input_checks import control_input_checks
 from .digital_peer_voltages import digital_peer_voltage_checks
 from .electrical import (
@@ -74,6 +74,7 @@ from .pcb_return_path_capture import (
 )
 from .pcb_return_schematic_checks import requires_return_schematic
 from .power_connectivity import power_connectivity_checks
+from .power_path_copper import power_copper_requested, power_path_copper_checks
 from .project_models import ProjectKind
 from .rs485_heuristics import rs485_checks
 from .selection import ProjectSelector, resolve_project_ids
@@ -200,6 +201,8 @@ def _analyze(
             high_frequency: electrical_contracts.HighFrequencyAnalysis | ElectricalAnalysisState = (
                 contract.high_frequency
             )
+            power_paths = config.design_lint.power_path_map if config.design_lint else None
+            copper_requested = power_copper_requested(power_paths)
             inputs = bind_electrical_inputs(root, config, contract)
             write_model(output / "requirements.json", contract)
             netlist_evidence: ElectricalNetlistEvidence = NetlistEvidenceNotRequested(
@@ -234,6 +237,7 @@ def _analyze(
                     isinstance(control_inputs, electrical_contracts.ControlInputsAnalysis),
                     isinstance(power_connectivity, electrical_contracts.PowerConnectivityAnalysis),
                     isinstance(test_access, electrical_contracts.TestAccessAnalysis),
+                    copper_requested,
                     isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis)
                     and requires_return_schematic(pcb_return_paths),
                 )
@@ -290,6 +294,7 @@ def _analyze(
             pcb_evidence: ElectricalPcbEvidence = PcbEvidenceNotRequested(project_id=project_id)
             needs_pcb_probe = (
                 isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis)
+                or copper_requested
                 or access_probe_requests is not None
             )
             if needs_pcb_probe:
@@ -356,6 +361,30 @@ def _analyze(
                     )
                 )
             )
+            if copper_requested and power_paths is not None:
+                if config.kind is not ProjectKind.PCB:
+                    checks.append(
+                        ElectricalCheck(
+                            id="power-path-copper/source",
+                            status="FAIL",
+                            detail="Power-path copper requirements need an authoritative PCB project.",
+                        )
+                    )
+                else:
+                    board = repo_path(root, config.project).with_suffix(".kicad_pcb")
+                    checks.extend(
+                        power_path_copper_checks(
+                            power_paths,
+                            netlist,
+                            pcb_evidence.snapshot
+                            if isinstance(pcb_evidence, PcbEvidenceObserved)
+                            else None,
+                            board_sha256=digest(board),
+                            kicad_version=config.kicad_version,
+                            image=config.image,
+                            probe_sha256=expected_probe_sha256(),
+                        )
+                    )
             if isinstance(pin_connectivity, electrical_contracts.PinConnectivityAnalysis):
                 if netlist is None:
                     checks.append(

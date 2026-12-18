@@ -34836,3 +34836,10 @@ signatures across paths.
 Shared path function and electrical-type expectations compare case
 insensitively, matching native signature evaluation. Synthetic controls
 preserve equivalent spellings.
+
+## LINT-1348 — Verify mapped power spans on PCB copper
+
+An opt-in path requirement checks native copper between adjacent mapped pins
+without joining across component terminals. Electrical analysis and retained
+evidence replay bind the board, probe, image and exact KiCad version. Synthetic
+and native control/open cases cover missing copper despite equal net names.

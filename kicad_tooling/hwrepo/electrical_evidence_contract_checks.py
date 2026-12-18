@@ -30,6 +30,8 @@ from .pcb_return_path_checks import pcb_return_path_checks
 from .pcb_return_schematic_checks import pcb_return_schematic_checks, requires_return_schematic
 from .pcb_test_access_models import PcbAccessProbeRequestSet
 from .power_connectivity import power_connectivity_checks
+from .power_path_copper import power_copper_requested
+from .power_path_copper_replay import retained_power_copper_checks
 from .project_models import (
     ProjectConfig,
     ProjectKind,
@@ -114,8 +116,11 @@ def retained_electrical_contract_checks(
         contract.high_frequency
     )
     checks: list[ElectricalCheck] = []
+    power_paths = config.design_lint.power_path_map if config.design_lint else None
+    copper_requested = power_copper_requested(power_paths)
     needs_netlist = (
-        isinstance(grounding, electrical_contracts.GroundingAnalysis)
+        copper_requested
+        or isinstance(grounding, electrical_contracts.GroundingAnalysis)
         or isinstance(pin_connectivity, electrical_contracts.PinConnectivityAnalysis)
         or isinstance(i2c_pullups, electrical_contracts.I2cPullupAnalysis)
         or isinstance(can_termination, electrical_contracts.CanTerminationAnalysis)
@@ -202,6 +207,18 @@ def retained_electrical_contract_checks(
         if isinstance(test_access, electrical_contracts.TestAccessAnalysis)
         else None
     )
+    if copper_requested and power_paths is not None:
+        checks.extend(
+            retained_power_copper_checks(
+                root,
+                config,
+                power_paths,
+                netlist,
+                report,
+                artifact,
+                access_probes=access_probe_requests is not None,
+            )
+        )
     access_probe_snapshot: PcbConnectivitySnapshot | None = None
     if access_probe_requests is not None:
         if config.kind is not ProjectKind.PCB:
@@ -450,6 +467,7 @@ def retained_electrical_contract_checks(
 
     requires_pcb_connectivity = (
         isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis)
+        or copper_requested
         or access_probe_requests is not None
     )
     return tuple(checks), requires_pcb_connectivity, native_identity

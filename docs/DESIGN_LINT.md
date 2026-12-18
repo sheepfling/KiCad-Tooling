@@ -10264,6 +10264,14 @@ power:
 }
 ```
 
+Set path-level `require_pcb_copper` to true to require native PCB copper
+between each adjacent pair of mapped pins on the same net. The electrical
+analysis captures the pinned KiCad PCB snapshot and checks fitted footprints,
+net assignments, and physical connectivity. Each component separates two spans.
+Missing or stale evidence and ambiguous stacked pads cannot pass. This option
+requires an authoritative PCB project and a configured electrical analysis.
+Copper continuity does not establish current capacity or component conduction.
+
 Set `review_reverse_diode_bypass` to review an additional fitted supported
 diode facing opposite a mapped series diode. The screen identifies a possible
 reverse-blocking bypass across that element. It requires an authored diode

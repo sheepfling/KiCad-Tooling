@@ -106,6 +106,7 @@ class PowerPathRequirement(StrictModel):
     start: PowerPathEndpointRequirement
     end: PowerPathEndpointRequirement
     elements: Annotated[tuple[PowerPathElementRequirement, ...], Field(min_length=1)]
+    require_pcb_copper: bool = Field(default=False, exclude_if=lambda value: not value)
     review_reverse_diode_bypass: bool = Field(default=False, exclude_if=lambda value: not value)
     review_parallel_diodes: bool = Field(default=False, exclude_if=lambda value: not value)
     forbidden_bypass_references: tuple[Identifier, ...] = ()
