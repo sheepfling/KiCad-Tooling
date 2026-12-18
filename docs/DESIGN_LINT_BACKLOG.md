@@ -35045,3 +35045,10 @@ a source-path gap. Synthetic controls retain the valid-input comparison.
 Native no-connect electrical types cannot provide a source-path edge.
 A synthetic ferrite-bead control verifies that the path is no longer accepted
 when one terminal is marked no-connect.
+
+## LINT-1383 — Validate return-role peer evidence
+
+Source-path return classification uses a single precomputed inventory. Named
+return labels remain clues. A peer function counts only with unique native
+assignment and inventory on a fitted component. Synthetic controls exclude DNP,
+missing inventory and repeated assignments.

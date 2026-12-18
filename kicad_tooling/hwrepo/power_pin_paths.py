@@ -70,11 +70,24 @@ class PowerInputSourcePathGap:
     review_basis: Literal["decoupled_input", "exact_vref_supply_label"]
 
 
-def _is_return_net(observed: NetlistContract, net: str, open_pins: frozenset[str]) -> bool:
-    return is_return_like_net_name(net) or any(
-        is_return_like_net_name(observed.pin_functions.get(pin, ""))
-        for pin in observed.nets.get(net, ())
-        if pin.casefold() not in open_pins
+def power_path_return_net_names(
+    observed: NetlistContract, open_pins: frozenset[str]
+) -> frozenset[str]:
+    dnp = {reference.casefold() for reference in observed.dnp_components}
+    unreliable = open_pins | ambiguous_native_pin_spellings(observed)
+    assignments = netlist_pin_net_assignments(observed)
+    return frozenset(
+        net
+        for net, pins in observed.nets.items()
+        if is_return_like_net_name(net)
+        or any(
+            is_return_like_net_name(observed.pin_functions.get(pin, ""))
+            and pin.casefold() not in unreliable
+            and pin.rpartition(".")[0].casefold() not in dnp
+            and netlist_pin_inventory_contains(observed, pin) is True
+            and assignments.get(pin.casefold(), ()) == (net,)
+            for pin in pins
+        )
     )
 
 
@@ -82,7 +95,7 @@ def _fitted_capacitors_to_return(
     observed: NetlistContract,
     nets_by_pin: Mapping[str, AbstractSet[str]],
     assigned_numbers: AssignedPinNumbersByReference,
-    open_pins: frozenset[str],
+    return_nets: frozenset[str],
 ) -> dict[str, set[str]]:
     dnp = {reference.casefold() for reference in observed.dnp_components}
     capacitors_by_supply_net: dict[str, set[str]] = {}
@@ -94,10 +107,10 @@ def _fitted_capacitors_to_return(
         endpoints = native_two_pin_nets(observed, reference, nets_by_pin, assigned_numbers)
         if endpoints is None:
             continue
-        return_nets = {net for net in endpoints if _is_return_net(observed, net, open_pins)}
-        if len(return_nets) != 1:
+        endpoint_returns = set(endpoints) & return_nets
+        if len(endpoint_returns) != 1:
             continue
-        supply_net = next(iter(set(endpoints) - return_nets))
+        supply_net = next(iter(set(endpoints) - endpoint_returns))
         capacitors_by_supply_net.setdefault(supply_net, set()).add(reference)
     return capacitors_by_supply_net
 
@@ -259,16 +272,16 @@ def power_inputs_without_supported_source_paths(
         if pin not in unreliable and len(nets) == 1
     }
 
+    return_nets = power_path_return_net_names(observed, open_pins)
     fitted_outputs = fitted_power_outputs_by_net(observed)
     source_nets = {
         net
         for net in observed.nets
-        if not _is_return_net(observed, net, open_pins)
-        and (power_function_key(net) is not None or net in fitted_outputs)
+        if net not in return_nets and (power_function_key(net) is not None or net in fitted_outputs)
     }
     assigned_numbers = assigned_pin_numbers_by_reference(nets_by_pin)
     capacitors_by_supply_net = _fitted_capacitors_to_return(
-        observed, nets_by_pin, assigned_numbers, open_pins
+        observed, nets_by_pin, assigned_numbers, return_nets
     )
     adjacent = _supported_path_edges(observed, nets_by_pin, assigned_numbers)
     covered = {pin.casefold() for pin in covered_input_pins}
@@ -292,7 +305,7 @@ def power_inputs_without_supported_source_paths(
         if len(assigned_nets) != 1:
             continue
         net = next(iter(assigned_nets))
-        if _is_return_net(observed, net, open_pins):
+        if net in return_nets:
             continue
         if net not in capacitors_by_supply_net and net.casefold() != "vref":
             continue
