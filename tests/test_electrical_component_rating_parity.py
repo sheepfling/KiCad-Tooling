@@ -8,6 +8,7 @@ import pytest
 
 from kicad_tooling.hwrepo.mosfet_stress_models import (
     MosfetOperatingState,
+    MosfetSignedRating,
     MosfetVoltageInterval,
 )
 from tests.electrical_parity_support import parity_harness  # noqa: F401
@@ -340,6 +341,24 @@ async def _run_mosfet_stress_parity(parity) -> None:
     assert fault_checks["mosfet-stress/switch-q1/state-on/vgs"].status == "FAIL"
     assert fault_checks["mosfet-stress/switch-q2/state-on/vds"].status == "PASS"
     assert fault_checks["mosfet-stress/switch-q2/state-on/vgs"].status == "PASS"
+
+    signed_requirement = requirement.requirements[0].model_copy(
+        update={
+            "signed_vgs_rating": MosfetSignedRating(
+                minimum_v=-5, maximum_v=10, basis="Synthetic asymmetric rating"
+            )
+        }
+    )
+    signed = requirement.model_copy(
+        update={"requirements": (signed_requirement, requirement.requirements[1])}
+    )
+    parity.install_netlist_contract(observed, {"mosfet_stress": signed})
+    signed_report, _, signed_code = await parity.analyze_electrical("mosfet-signed-fault")
+    signed_checks = {row.id: row for row in signed_report.checks}
+    assert signed_code == 1
+    assert signed_checks["mosfet-stress/switch-q1/state-on/vgs"].status == "PASS"
+    assert signed_checks["mosfet-stress/switch-q1/state-on/vgs-signed"].status == "FAIL"
+    assert signed_checks["mosfet-stress/switch-q2/state-on/vgs"].status == "PASS"
 
 
 def test_mosfet_state_stress_requirement_matches_cli_and_mcp(parity) -> None:
