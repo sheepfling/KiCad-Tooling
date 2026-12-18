@@ -5,7 +5,7 @@ from __future__ import annotations
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageEntry, ConnectorCoverageReport
 from .connector_peer_pin_models import ConnectorPinRole
-from .connector_required_return_nets import required_return_net_mismatches
+from .connector_required_contact_nets import required_contact_net_mismatches
 from .connector_return_distribution_models import (
     ConnectorReturnDistributionCoverageReport,
     ConnectorReturnDistributionEntry,
@@ -32,6 +32,7 @@ def _incomplete_entry(
         minimum_connected_return_pins=requirement.minimum_connected_return_pins,
         allowed_return_nets=requirement.allowed_return_nets,
         required_return_pin_nets=requirement.required_return_pin_nets,
+        required_supply_pin_nets=requirement.required_supply_pin_nets,
         require_common_return_net=requirement.require_common_return_net,
         require_shared_return_net=requirement.require_shared_return_net,
         shared_return_group=requirement.shared_return_group,
@@ -119,25 +120,37 @@ def _entry(
     by_number = {pin.interface_pin_number: pin for pin in connector.mapped_pins}
     observed_required: dict[str, tuple[str, ...]] = {}
     open_required: set[str] = set()
+    observed_supply: dict[str, tuple[str, ...]] = {}
+    open_supply: set[str] = set()
     missing_roles: list[str] = []
-    for number in sorted(requirement.required_return_pin_nets):
-        pin = by_number.get(number)
-        if pin is None or pin.role != "return":
-            missing_roles.append(
-                f"Required return interface pin {number} is absent or not a return"
-            )
-        else:
-            observed_required[number] = pin.nets
-            if pin.unconnected_reason is not None:
-                open_required.add(number)
+    for role, required, observed_pins, open_pins in (
+        ("return", requirement.required_return_pin_nets, observed_required, open_required),
+        ("supply", requirement.required_supply_pin_nets, observed_supply, open_supply),
+    ):
+        for number in sorted(required):
+            pin = by_number.get(number)
+            if pin is None or pin.role != role:
+                missing_roles.append(
+                    f"Required {role} interface pin {number} is absent or not a {role}"
+                )
+            else:
+                observed_pins[number] = pin.nets
+                if pin.unconnected_reason is not None:
+                    open_pins.add(number)
     if missing_roles:
         return _incomplete_entry(requirement, connector, tuple(missing_roles))
 
-    pin_mismatches = required_return_net_mismatches(
+    pin_mismatches = required_contact_net_mismatches(
         requirement.required_return_pin_nets,
         role_maps["return"],
         observed_required,
         frozenset(open_required),
+    )
+    supply_mismatches = required_contact_net_mismatches(
+        requirement.required_supply_pin_nets,
+        role_maps["supply"],
+        observed_supply,
+        frozenset(open_supply),
     )
     signal_count = len(role_maps["signal"])
     return_count = len(role_maps["return"])
@@ -147,7 +160,7 @@ def _entry(
         else 0
     )
     ratio = None if return_count == 0 else signal_count / return_count
-    if pin_mismatches:
+    if pin_mismatches or supply_mismatches:
         status = "OUT_OF_RANGE"
     elif signal_count < requirement.minimum_signal_pin_count:
         status = "BELOW_SCOPE"
@@ -181,6 +194,10 @@ def _entry(
         required_return_pin_count=required_count,
         connected_return_pins=tuple(sorted(connected_returns)),
         required_return_pin_nets=requirement.required_return_pin_nets,
+        required_supply_pin_nets=requirement.required_supply_pin_nets,
+        required_supply_observed_nets=observed_supply,
+        required_supply_open_pins=tuple(sorted(open_supply)),
+        supply_pin_net_mismatches=supply_mismatches,
         required_return_observed_nets=observed_required,
         required_return_open_pins=tuple(sorted(open_required)),
         return_pin_net_mismatches=pin_mismatches,

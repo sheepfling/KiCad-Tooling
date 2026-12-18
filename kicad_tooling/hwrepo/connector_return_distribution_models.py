@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, field_serializer, field_validator, model_validator
 
-from .connector_required_return_nets import required_return_net_mismatches
+from .connector_required_contact_nets import required_contact_net_mismatches
 from .connector_return_ratio import qualifying_return_count, required_return_contacts
 from .model_primitives import (
     Digest,
@@ -34,6 +34,9 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     required_return_pin_nets: Mapping[NonEmptyText, NetName] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
+    required_supply_pin_nets: Mapping[NonEmptyText, NetName] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
     shared_return_group: Identifier | None = None
@@ -42,6 +45,14 @@ class ConnectorReturnDistributionRequirement(StrictModel):
 
     @model_validator(mode="after")
     def valid_return_nets(self) -> ConnectorReturnDistributionRequirement:
+        if len({pin.casefold() for pin in self.required_supply_pin_nets}) != len(
+            self.required_supply_pin_nets
+        ):
+            raise ValueError("Required supply interface pins must be unique")
+        if {pin.casefold() for pin in self.required_supply_pin_nets} & {
+            pin.casefold() for pin in self.required_return_pin_nets
+        }:
+            raise ValueError("Required supply and return interface pins must be disjoint")
         if len({pin.casefold() for pin in self.required_return_pin_nets}) != len(
             self.required_return_pin_nets
         ):
@@ -109,6 +120,9 @@ class ConnectorReturnDistributionEntry(StrictModel):
     required_return_pin_nets: Mapping[NonEmptyText, NetName] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
+    required_supply_pin_nets: Mapping[NonEmptyText, NetName] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     required_return_observed_nets: Mapping[NonEmptyText, tuple[NetName, ...]] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -116,6 +130,13 @@ class ConnectorReturnDistributionEntry(StrictModel):
         default=(), exclude_if=lambda v: not v
     )
     return_pin_net_mismatches: tuple[str, ...] = Field(default=(), exclude_if=lambda v: not v)
+    required_supply_observed_nets: Mapping[NonEmptyText, tuple[NetName, ...]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
+    required_supply_open_pins: tuple[NonEmptyText, ...] = Field(
+        default=(), exclude_if=lambda v: not v
+    )
+    supply_pin_net_mismatches: tuple[str, ...] = Field(default=(), exclude_if=lambda v: not v)
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
     shared_return_group: Identifier | None = None
@@ -168,6 +189,24 @@ class ConnectorReturnDistributionEntry(StrictModel):
             and set(members) != connected
         ):
             raise ValueError("Return-distribution memberships must match connected return pins")
+        if self.status != "INCOMPLETE" and self.required_supply_pin_nets:
+            required = set(self.required_supply_pin_nets)
+            if (
+                not required <= self.supply_pin_map.keys()
+                or required != set(self.required_supply_observed_nets)
+                or not set(self.required_supply_open_pins) <= required
+            ):
+                raise ValueError(
+                    "Required supply pin evidence must cover the exact mapped supply pins"
+                )
+            expected = required_contact_net_mismatches(
+                self.required_supply_pin_nets,
+                self.supply_pin_map,
+                self.required_supply_observed_nets,
+                frozenset(self.required_supply_open_pins),
+            )
+            if self.supply_pin_net_mismatches != expected:
+                raise ValueError("Required supply pin mismatches must match observed net evidence")
         if self.status != "INCOMPLETE" and self.required_return_pin_nets:
             required = set(self.required_return_pin_nets)
             if (
@@ -178,7 +217,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 raise ValueError(
                     "Required return pin evidence must cover the exact mapped return pins"
                 )
-            expected_mismatches = required_return_net_mismatches(
+            expected_mismatches = required_contact_net_mismatches(
                 self.required_return_pin_nets,
                 self.return_pin_map,
                 self.required_return_observed_nets,
@@ -204,10 +243,11 @@ class ConnectorReturnDistributionEntry(StrictModel):
             if (self.status == "BELOW_SCOPE") != (
                 self.signal_pin_count < self.minimum_signal_pin_count
                 and not self.return_pin_net_mismatches
+                and not self.supply_pin_net_mismatches
             ):
                 raise ValueError("Return-distribution scope must match retained signal count")
             if self.status == "COMPLETE":
-                if self.return_pin_net_mismatches:
+                if self.return_pin_net_mismatches or self.supply_pin_net_mismatches:
                     raise ValueError(
                         "Complete return distribution cannot contain pin-net mismatches"
                     )

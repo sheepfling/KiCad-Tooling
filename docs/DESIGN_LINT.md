@@ -4729,7 +4729,9 @@ role and be assigned to that net. Missing or misclassified pins leave coverage
 incomplete. Wrong or open assignments produce REVIEW even below the ratio
 scope. If `allowed_return_nets` is configured, every required net must be in it.
 Use this for reviewed pin-specific bonds, including intentionally separate
-return domains. This does not establish continuity to a board reference.
+return domains. `required_supply_pin_nets` applies the same exact assignment
+check to supply-role contacts. Supply and return pin requirements must be
+disjoint. Both checks run even when the signal-count ratio is below scope. This does not establish continuity to a board reference.
 Without a configured threshold, coverage
 is `NOT_REQUESTED`.
 

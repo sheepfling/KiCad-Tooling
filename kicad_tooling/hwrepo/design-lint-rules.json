@@ -13871,7 +13871,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Project-authored connector interface pin-role catalog and return-distribution threshold compared with source-bound KiCad 10 native XML netlist evidence",
-      "predicate": "For each explicitly mapped connector whose interface is configured with a minimum signal-contact scope and maximum signal-to-return contact ratio, count pins explicitly classified as signal or return and report an undefined or greater-than-allowed ratio. An optional minimum counts return contacts with exactly one assigned net and no intentional-open reason, optionally restricted to exact allowed net names and a single common net. An optional shared-net requirement compares qualifying nets across all in-scope instances of the interface. Optional required return pin nets compare each named interface contact with its exact authored net. Require explicit roles for every mapped interface pin; exclude supply, shield, and other roles from the ratio. A required connector marked DNP in the native netlist leaves its return coverage incomplete. Require each covered connector mapping to match the current native symbol, pin functions, electrical types and net assignments.",
+      "predicate": "For each explicitly mapped connector whose interface is configured with a minimum signal-contact scope and maximum signal-to-return contact ratio, count pins explicitly classified as signal or return and report an undefined or greater-than-allowed ratio. An optional minimum counts return contacts with exactly one assigned net and no intentional-open reason, optionally restricted to exact allowed net names and a single common net. An optional shared-net requirement compares qualifying nets across all in-scope instances of the interface. Optional required return and supply pin nets compare each named interface contact with its exact authored net. Require explicit roles for every mapped interface pin; exclude supply, shield, and other roles from the ratio. A required connector marked DNP in the native netlist leaves its return coverage incomplete. Require each covered connector mapping to match the current native symbol, pin functions, electrical types and net assignments.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -13881,6 +13881,7 @@
         "Contact counts do not prove return-current capacity, PCB copper continuity, shield termination, chassis bonding, isolation, off-board wiring, or physical connector assembly."
       ],
       "fault_fixtures": [
+        "tests.test_connector_required_supply_pins.test_required_supply_pin_assignments",
         "tests.test_connector_required_return_pins.test_exact_required_return_contact_nets",
         "tests.test_return_distribution_report_integrity.test_return_distribution_rejects_altered_ratio_evidence",
         "tests.test_return_distribution_report_integrity.test_return_distribution_entry_rejects_inconsistent_inventory",
@@ -13907,6 +13908,7 @@
         "tests.test_connector_return_distribution_population.test_stale_connector_map_cannot_satisfy_return_requirement"
       ],
       "valid_control_fixtures": [
+        "tests.test_connector_required_supply_pins.test_required_supply_pin_assignments",
         "tests.test_connector_required_return_pins.test_exact_required_return_contact_nets",
         "tests.test_connector_return_distribution_population.test_return_only_interface_is_below_signal_scope",
         "tests.test_return_distribution_report_integrity.test_return_distribution_findings_match_coverage_on_reload",

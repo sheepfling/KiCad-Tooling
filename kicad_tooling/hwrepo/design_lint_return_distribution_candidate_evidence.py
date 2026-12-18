@@ -71,6 +71,12 @@ def project_return_distribution_evidence(
         "basis": (entry.basis,),
         "issues": entry.issues,
     }
+    if entry.required_supply_pin_nets:
+        evidence["required_supply_pin_nets"] = tuple(
+            f"interface {number}: {net}"
+            for number, net in sorted(entry.required_supply_pin_nets.items())
+        )
+        evidence["supply_pin_net_mismatches"] = entry.supply_pin_net_mismatches
     if entry.required_return_pin_nets:
         evidence["required_return_pin_nets"] = tuple(
             f"interface {number}: {net}"

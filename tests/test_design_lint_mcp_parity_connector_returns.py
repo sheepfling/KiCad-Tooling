@@ -408,6 +408,7 @@ class _DesignLintMcpParityConnectorReturnsCases(McpParityHarness):
                         minimum_connected_return_pins=2,
                         allowed_return_nets=("SYNTHETIC_RETURN",),
                         required_return_pin_nets={"7": "SYNTHETIC_RETURN"},
+                        required_supply_pin_nets={"8": "SYNTHETIC_SUPPLY"},
                         require_common_return_net=True,
                         basis="Synthetic authored signal/return contact threshold",
                     ),
