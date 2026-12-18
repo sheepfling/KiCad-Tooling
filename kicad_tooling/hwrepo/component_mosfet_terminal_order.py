@@ -17,8 +17,8 @@ from .design_lint_component_terminal_order_candidate_evidence import (
     ComponentTerminalOrderCandidate,
     MosfetTerminalOrderEvidence,
 )
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = MOSFET_TERMINAL_ORDER_RULE_ID
 
@@ -40,8 +40,7 @@ def mosfets_with_unusual_drain_source_rail_order(
         for reference, numbers in observed.component_pin_numbers.items()
     }
     functions = normalized_pin_function_index(observed)
-    nets_by_pin = netlist_pin_net_assignments(observed)
-    open_pins = native_open_pins(observed)
+    nets_by_pin = reliable_native_pin_assignments(observed)
     rail_assignments = fitted_rail_assignments(observed)
 
     findings: list[ComponentTerminalOrderCandidate] = []
@@ -68,21 +67,18 @@ def mosfets_with_unusual_drain_source_rail_order(
 
         drain_pin = f"{reference}.{role_to_number.drain}"
         source_pin = f"{reference}.{role_to_number.source}"
-        if {drain_pin.casefold(), source_pin.casefold()} & open_pins:
+        drain_net = nets_by_pin.get(drain_pin.casefold())
+        source_net = nets_by_pin.get(source_pin.casefold())
+        if drain_net is None or source_net is None:
             continue
-        drain_assignments = nets_by_pin.get(drain_pin.casefold(), ())
-        source_assignments = nets_by_pin.get(source_pin.casefold(), ())
-        if len(drain_assignments) != 1 or len(source_assignments) != 1:
-            continue
-        drain_net, source_net = drain_assignments[0], source_assignments[0]
         if drain_net.casefold() == source_net.casefold():
             continue
 
         drain_potential = connected_named_net_potential(
-            drain_net, observed.nets[drain_net], functions, open_pins, rail_assignments
+            drain_net, observed.nets[drain_net], functions, frozenset(), rail_assignments
         )
         source_potential = connected_named_net_potential(
-            source_net, observed.nets[source_net], functions, open_pins, rail_assignments
+            source_net, observed.nets[source_net], functions, frozenset(), rail_assignments
         )
         if drain_potential is None or source_potential is None:
             continue

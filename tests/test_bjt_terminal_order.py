@@ -138,3 +138,14 @@ def test_input_reordering_and_rail_repair_keep_findings_stable() -> None:
 
     assert (first.fingerprint, first.evidence) == (second.fingerprint, second.evidence)
     assert repaired == ()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_no_connect_and_duplicate_native_pin_identity_cannot_establish_rails() -> None:
+    observed = bjt_terminal_order_netlist()
+    no_connect = observed.model_copy(update={"pin_electrical_types": {"Q1.2": "no_connect"}})
+    duplicate_inventory = observed.model_copy(
+        update={"component_pin_numbers": {"Q1": ("1", "2", "2", "3")}}
+    )
+    for incomplete in (no_connect, duplicate_inventory):
+        assert findings(lint(incomplete, review_policy())) == ()

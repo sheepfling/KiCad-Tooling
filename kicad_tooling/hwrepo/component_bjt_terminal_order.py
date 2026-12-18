@@ -17,8 +17,8 @@ from .design_lint_component_terminal_order_candidate_evidence import (
     BjtTerminalOrderEvidence,
     ComponentTerminalOrderCandidate,
 )
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = BJT_TERMINAL_ORDER_RULE_ID
 
@@ -40,8 +40,7 @@ def bjts_with_unusual_collector_emitter_rail_order(
         for reference, numbers in observed.component_pin_numbers.items()
     }
     functions = normalized_pin_function_index(observed)
-    nets_by_pin = netlist_pin_net_assignments(observed)
-    open_pins = native_open_pins(observed)
+    nets_by_pin = reliable_native_pin_assignments(observed)
     rail_assignments = fitted_rail_assignments(observed)
 
     findings: list[ComponentTerminalOrderCandidate] = []
@@ -59,21 +58,18 @@ def bjts_with_unusual_collector_emitter_rail_order(
 
         collector_pin = f"{reference}.{role_to_number.collector}"
         emitter_pin = f"{reference}.{role_to_number.emitter}"
-        if {collector_pin.casefold(), emitter_pin.casefold()} & open_pins:
+        collector_net = nets_by_pin.get(collector_pin.casefold())
+        emitter_net = nets_by_pin.get(emitter_pin.casefold())
+        if collector_net is None or emitter_net is None:
             continue
-        collector_assignments = nets_by_pin.get(collector_pin.casefold(), ())
-        emitter_assignments = nets_by_pin.get(emitter_pin.casefold(), ())
-        if len(collector_assignments) != 1 or len(emitter_assignments) != 1:
-            continue
-        collector_net, emitter_net = collector_assignments[0], emitter_assignments[0]
         if collector_net.casefold() == emitter_net.casefold():
             continue
 
         collector_potential = connected_named_net_potential(
-            collector_net, observed.nets[collector_net], functions, open_pins, rail_assignments
+            collector_net, observed.nets[collector_net], functions, frozenset(), rail_assignments
         )
         emitter_potential = connected_named_net_potential(
-            emitter_net, observed.nets[emitter_net], functions, open_pins, rail_assignments
+            emitter_net, observed.nets[emitter_net], functions, frozenset(), rail_assignments
         )
         if collector_potential is None or emitter_potential is None:
             continue

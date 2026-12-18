@@ -35280,3 +35280,9 @@ native cases pass.
 The supported TRANSF1 heuristic now requires reliable native pin assignments
 and unique component identities. Repeated occurrences cannot establish a
 winding finding. Focused controls and pinned native cases pass.
+
+## LINT-1422 — Validate transistor terminal assignments
+
+BJT and MOSFET rail reviews require reliable native terminal assignments.
+No-connect and duplicate pin inventories cannot establish rail ordering.
+The shared named-terminal evidence validator enforces the same boundary.

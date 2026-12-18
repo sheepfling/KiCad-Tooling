@@ -13,8 +13,9 @@ from .component_rail_potentials import (
     fitted_rail_assignments,
 )
 from .model_primitives import NonEmptyText, Reference
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
+from .netlist_pin_assignments import native_open_pins
 
 ComponentPinFunctionIndex: TypeAlias = Mapping[Reference, NonEmptyText]
 
@@ -62,8 +63,8 @@ def validate_named_rail_terminal(
         raise ValueError("Terminal evidence pin must match its current native role")
     if terminal.pin.casefold() in native_open_pins(observed):
         raise ValueError("Terminal evidence cannot be explicitly unconnected")
-    assignments = netlist_pin_net_assignments(observed).get(terminal.pin.casefold(), ())
-    if assignments != (terminal.net,):
+    assignment = reliable_native_pin_assignments(observed).get(terminal.pin.casefold())
+    if assignment != terminal.net:
         raise ValueError("Terminal evidence net must match its unique current native assignment")
     pins = observed.nets.get(terminal.net)
     if pins is None:
