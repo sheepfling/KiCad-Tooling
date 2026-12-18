@@ -13,7 +13,7 @@ from tests.test_electrical_return_contracts import isolated_ground_inputs
 pytestmark = [pytest.mark.design_lint, pytest.mark.return_path_lint, pytest.mark.evidence_lint]
 
 
-def _spec(pins=("u1.2", "j1.2")):
+def _spec(pins: tuple[str, ...] = ("u1.2", "j1.2")) -> PinConnectivityAnalysis:
     return PinConnectivityAnalysis(
         basis="Synthetic pinout",
         rules=(
@@ -40,3 +40,13 @@ def test_dnp_pin_does_not_satisfy_required_connection():
 def test_case_variant_cannot_count_as_two_pins():
     with pytest.raises(ValidationError, match="pins must be unique"):
         _spec(("J1.2", "j1.2"))
+
+
+@pytest.mark.parametrize("pin", ("J1", "J1.2.3"))
+def test_relationship_rejects_non_pin_references(pin: str) -> None:
+    with pytest.raises(ValidationError, match="exact reference.pin"):
+        _spec((pin, "U1.2"))
+
+
+def test_alphanumeric_pin_number_is_supported() -> None:
+    assert _spec(("J1.A1", "U1.B2")).rules[0].pins == ("J1.A1", "U1.B2")

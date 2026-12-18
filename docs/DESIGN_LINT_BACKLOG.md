@@ -32738,3 +32738,9 @@ the geometric stitch screen. Each hop must share a native copper layer.
 Missing schema 18 widths leave the check unverified. Synthetic controls cover
 disjoint spans, a bridging span, and exact distance boundaries. The check
 does not establish copper continuity between neighboring vias.
+
+### LINT-1021 — Validate exact pin relationship identifiers
+
+Pin relationship contracts now reject bare references and multi-part pin
+identifiers at load time. Exact alphanumeric pin numbers remain supported.
+Synthetic controls cover malformed and valid identifiers.

@@ -20,6 +20,8 @@ class PinRelationshipRule(StrictModel):
 
     @model_validator(mode="after")
     def valid_relationship(self) -> PinRelationshipRule:
+        if any(pin.count(".") != 1 for pin in self.pins):
+            raise ValueError("Pin relationships must use exact reference.pin identifiers")
         if len({pin.casefold() for pin in self.pins}) != len(self.pins):
             raise ValueError("Pin relationship pins must be unique")
         if self.topology in {"common_net", "separate_nets"} and len(self.pins) < 2:
