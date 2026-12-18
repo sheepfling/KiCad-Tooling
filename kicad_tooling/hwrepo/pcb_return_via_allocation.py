@@ -15,11 +15,13 @@ def pcb_return_via_allocation(
     maximum_nm: int,
     minimum_count: int,
     count_overrides: dict[str, int] | None = None,
+    distance_overrides: dict[str, int] | None = None,
 ) -> ElectricalCheck:
     """Find a disjoint geometric allocation using augmenting paths."""
     check_id = f"{prefix}/distinct-endpoint-via-allocation"
     pads = {pad.pad.casefold(): pad for pad in snapshot.pads}
     centers = sorted({(via.x_nm, via.y_nm) for via in vias})
+    distances = {key.casefold(): value for key, value in (distance_overrides or {}).items()}
     neighbors: list[list[int]] = []
     for endpoint in endpoints:
         pad = pads.get(endpoint.casefold())
@@ -30,11 +32,12 @@ def pcb_return_via_allocation(
                 detail="Allocation requires one native center per pad.",
             )
         x, y = pad.positions_nm[0]
+        radius = distances.get(endpoint.casefold(), maximum_nm)
         neighbors.append(
             [
                 index
                 for index, (cx, cy) in enumerate(centers)
-                if (cx - x) ** 2 + (cy - y) ** 2 <= maximum_nm**2
+                if (cx - x) ** 2 + (cy - y) ** 2 <= radius**2
             ]
         )
     overrides = {key.casefold(): value for key, value in (count_overrides or {}).items()}
@@ -104,7 +107,7 @@ def pcb_return_via_allocation(
         status="PASS" if matched == required else "FAIL",
         detail=(
             f"{matched} of {required} endpoint slots can use distinct via centers "
-            f"within {maximum_nm} nm. This is geometric allocation only. "
+            f"within reviewed endpoint radii. This is geometric allocation only. "
             + (f"Assigned centers: {assignments}." if assignments else "No centers assigned.")
             + (
                 " Unfilled endpoints: "

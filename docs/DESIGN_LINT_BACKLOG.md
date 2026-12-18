@@ -33445,3 +33445,9 @@ otherwise optional per-via limits from silently producing no results.
 Reviewed pad-specific count overrides apply to proximity and distinct allocation.
 Unknown pads and duplicate case-insensitive references are rejected. Synthetic
 controls exercise unequal endpoint demands and invalid mappings.
+
+## LINT-1129 — Set per-endpoint via radii
+
+Reviewed pad-specific radius overrides apply to local proximity, population and
+distinct allocation. Overrides require a default radius and known domain pads.
+Synthetic controls cover the radius boundary and invalid configuration.

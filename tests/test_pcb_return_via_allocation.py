@@ -92,6 +92,53 @@ def test_per_endpoint_count_overrides_apply_to_matching() -> None:
         )
 
 
+def test_per_endpoint_radius_overrides_apply_to_matching() -> None:
+    via = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=0,
+        y_nm=0,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+    )
+    other = via.model_copy(update={"id": "e" * 64, "x_nm": 20})
+    group = ("J1.7", "J2.7")
+    evidence = snapshot(
+        tuple(
+            pad(
+                p,
+                connected=group,
+                connected_vias=(via.id, other.id),
+                positions_nm=((0 if p == "J1.7" else 10, 0),),
+            )
+            for p in group
+        ),
+        vias=(via, other),
+    )
+    limits = PcbReturnViaLimits(
+        basis="Synthetic",
+        maximum_endpoint_distance_nm=5,
+        minimum_endpoint_via_count=1,
+        endpoint_distance_overrides_nm={"J2.7": 10},
+        require_distinct_endpoint_via_allocation=True,
+    )
+    spec = PcbReturnPathsAnalysis(
+        basis="Synthetic", domains=(domain().model_copy(update={"via_limits": limits}),)
+    )
+    checks = checks_for(spec, evidence)
+    prefix = "pcb-return-paths/pwm-return/vias"
+    assert checks[f"{prefix}/endpoint-distance/J2.7"].status == "PASS"
+    assert checks[f"{prefix}/distinct-endpoint-via-allocation"].status == "PASS"
+    without_override = pcb_return_via_allocation("test", evidence, group, [via, other], 5, 1)
+    assert without_override.status == "FAIL"
+    with pytest.raises(ValidationError, match="require a default maximum distance"):
+        PcbReturnViaLimits(basis="Synthetic", endpoint_distance_overrides_nm={"J1.7": 10})
+
+
 def test_allocation_reports_local_bottleneck_with_sufficient_total() -> None:
     via = PcbViaObservation(
         id="d" * 64,

@@ -19,6 +19,9 @@ class PcbReturnViaLimits(StrictModel):
     net: NetName | None = Field(default=None, exclude_if=lambda value: value is None)
     layer_span: tuple[str, str] | None = None
     maximum_endpoint_distance_nm: PositiveCount | None = None
+    endpoint_distance_overrides_nm: dict[Reference, PositiveCount] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
     minimum_endpoint_via_count: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -65,6 +68,12 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if self.endpoint_distance_overrides_nm and self.maximum_endpoint_distance_nm is None:
+            raise ValueError("Endpoint distance overrides require a default maximum distance")
+        if len({pad.casefold() for pad in self.endpoint_distance_overrides_nm}) != len(
+            self.endpoint_distance_overrides_nm
+        ):
+            raise ValueError("Endpoint distance overrides must use distinct pads")
         if self.endpoint_via_count_overrides and self.minimum_endpoint_via_count is None:
             raise ValueError(
                 "Endpoint count overrides require a default minimum endpoint via count"

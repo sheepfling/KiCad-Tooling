@@ -158,6 +158,7 @@ def pcb_return_via_checks(
                 and limits.barrel_screen is not None
                 else None,
                 limits.endpoint_via_count_overrides,
+                limits.endpoint_distance_overrides_nm,
             )
         )
     if (
@@ -181,6 +182,7 @@ def pcb_return_via_checks(
                 limits.maximum_endpoint_distance_nm,
                 limits.minimum_endpoint_via_count,
                 limits.endpoint_via_count_overrides,
+                limits.endpoint_distance_overrides_nm,
             )
         )
     if not vias:
