@@ -32822,3 +32822,9 @@ The optional `count_connected_returns_for_ratio` uses connected, unambiguous
 return contacts as the denominator. The default preserves inventory-based
 ratios. Synthetic controls cover open contacts, threshold boundaries and
 revalidation of retained evidence. Net-specific requirements remain separate.
+
+### LINT-1034 — Include power-only connectors in shared-return review
+
+The opt-in `include_below_scope_in_shared_return` includes connectors below
+the signal threshold in the authored shared-return group. Synthetic controls
+cover shared and split returns with the option enabled and disabled.

@@ -1,6 +1,7 @@
 """Check authored return groups across different connector interfaces."""
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.connector_return_distribution import (
     scan_connector_return_distribution_map,
@@ -197,3 +198,69 @@ def test_below_scope_exact_pin_fault_cannot_establish_shared_return() -> None:
     assert second_entry.status == "OUT_OF_RANGE"
     assert second_entry.return_pin_net_mismatches
     assert not second_entry.shared_return_nets
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+@pytest.mark.parametrize("shared", (False, True))
+@pytest.mark.parametrize("include_below", (False, True))
+def test_power_only_connectors_can_join_shared_return_review(shared: bool, include_below: bool):
+    second_net = "NET_02" if shared else "OTHER"
+    coverage = connector_coverage(("signal", "return"))
+    (first,) = coverage.entries
+    first = first.model_copy(
+        update={
+            "mapped_pins": tuple(
+                pin.model_copy(update={"role": "supply"}) if pin.role == "signal" else pin
+                for pin in first.mapped_pins
+            )
+        }
+    )
+    second = first.model_copy(
+        update={
+            "reference": "J2",
+            "mapped_pins": tuple(
+                pin.model_copy(
+                    update={
+                        "component_pin": pin.component_pin.replace("J1.", "J2."),
+                        "nets": (second_net,) if pin.role == "return" else pin.nets,
+                    }
+                )
+                for pin in first.mapped_pins
+            ),
+        }
+    )
+    requirement = ConnectorReturnDistributionRequirement(
+        id="power",
+        interface_id="synthetic-link",
+        minimum_signal_pin_count=1,
+        maximum_signal_to_return_ratio=1,
+        minimum_connected_return_pins=1,
+        require_common_return_net=True,
+        require_shared_return_net=True,
+        include_below_scope_in_shared_return=include_below,
+        basis="Synthetic power returns",
+    )
+    report = scan_connector_return_distribution_map(
+        ConnectorReturnDistributionMap(requirements=(requirement,)),
+        coverage.model_copy(update={"entries": (first, second)}),
+        "e" * 64,
+        _two_connector_source(second_net),
+    )
+    expected = "OUT_OF_RANGE" if include_below and not shared else "BELOW_SCOPE"
+    assert tuple(entry.status for entry in report.entries) == (expected, expected)
+    for entry in report.entries:
+        assert type(entry).model_validate(entry.model_dump()) == entry
+        assert bool(entry.shared_return_nets) == (include_below and shared)
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+def test_below_scope_option_requires_shared_review() -> None:
+    with pytest.raises(ValidationError, match="requires shared return"):
+        ConnectorReturnDistributionRequirement(
+            id="power",
+            interface_id="synthetic-link",
+            minimum_signal_pin_count=1,
+            maximum_signal_to_return_ratio=1,
+            include_below_scope_in_shared_return=True,
+            basis="Synthetic invalid policy",
+        )

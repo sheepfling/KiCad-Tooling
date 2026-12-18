@@ -60,6 +60,7 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     )
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
+    include_below_scope_in_shared_return: bool = Field(default=False, exclude_if=lambda v: not v)
     shared_return_group: Identifier | None = None
     expected_shared_connectors: tuple[Identifier, ...] = ()
     basis: NonEmptyText
@@ -119,6 +120,8 @@ class ConnectorReturnDistributionRequirement(StrictModel):
             )
         if self.require_shared_return_net and not self.require_common_return_net:
             raise ValueError("Shared return net review requires common return net review")
+        if self.include_below_scope_in_shared_return and not self.require_shared_return_net:
+            raise ValueError("Below-scope shared return review requires shared return net review")
         if self.shared_return_group is not None and not self.require_shared_return_net:
             raise ValueError("A shared return group requires shared return net review")
         if self.expected_shared_connectors and not self.require_shared_return_net:
@@ -209,6 +212,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
     supply_pin_net_mismatches: tuple[str, ...] = Field(default=(), exclude_if=lambda v: not v)
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
+    include_below_scope_in_shared_return: bool = Field(default=False, exclude_if=lambda v: not v)
     shared_return_group: Identifier | None = None
     expected_shared_connectors: tuple[Identifier, ...] = ()
     missing_shared_connectors: tuple[Identifier, ...] = ()
@@ -321,6 +325,13 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 and not self.return_pin_net_mismatches
                 and not self.supply_pin_net_mismatches
                 and not distribution_net_minimum_failed(self)
+                and not (
+                    self.include_below_scope_in_shared_return
+                    and self.require_shared_return_net
+                    and self.return_peer_connectors
+                    and not self.shared_return_nets
+                    and self.status == "OUT_OF_RANGE"
+                )
             ):
                 raise ValueError("Return-distribution scope must match retained signal count")
             if self.status == "COMPLETE":

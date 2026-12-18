@@ -130,6 +130,8 @@ def project_return_distribution_evidence(
         )
     if entry.require_shared_return_net:
         evidence["require_shared_return_net"] = ("true",)
+        if entry.include_below_scope_in_shared_return:
+            evidence["include_below_scope_in_shared_return"] = ("true",)
         if entry.shared_return_group is not None:
             evidence["shared_return_group"] = (entry.shared_return_group,)
         evidence["shared_return_nets"] = entry.shared_return_nets

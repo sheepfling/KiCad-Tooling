@@ -50,6 +50,7 @@ def _incomplete_entry(
         minimum_return_pins_by_net=requirement.minimum_return_pins_by_net,
         require_common_return_net=requirement.require_common_return_net,
         require_shared_return_net=requirement.require_shared_return_net,
+        include_below_scope_in_shared_return=requirement.include_below_scope_in_shared_return,
         shared_return_group=requirement.shared_return_group,
         expected_shared_connectors=requirement.expected_shared_connectors,
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,
@@ -120,6 +121,7 @@ def _entry(
             allowed_return_nets=requirement.allowed_return_nets,
             require_common_return_net=requirement.require_common_return_net,
             require_shared_return_net=requirement.require_shared_return_net,
+            include_below_scope_in_shared_return=requirement.include_below_scope_in_shared_return,
             shared_return_group=requirement.shared_return_group,
             expected_shared_connectors=requirement.expected_shared_connectors,
             minimum_signal_pin_count=requirement.minimum_signal_pin_count,
@@ -277,6 +279,7 @@ def _entry(
         return_pin_net_mismatches=pin_mismatches,
         require_common_return_net=requirement.require_common_return_net,
         require_shared_return_net=requirement.require_shared_return_net,
+        include_below_scope_in_shared_return=requirement.include_below_scope_in_shared_return,
         shared_return_group=requirement.shared_return_group,
         expected_shared_connectors=requirement.expected_shared_connectors,
         return_net_memberships={
@@ -387,6 +390,7 @@ def _shared_returns(
         in_scope = (
             entry.status == "INCOMPLETE"
             or entry.signal_pin_count >= requirement.minimum_signal_pin_count
+            or requirement.include_below_scope_in_shared_return
         )
         if requirement.require_shared_return_net and in_scope:
             key = (
