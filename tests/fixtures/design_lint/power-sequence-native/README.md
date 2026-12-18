@@ -67,3 +67,8 @@ were validated by the focused `power_lint` prerelease gate `v0.5.0rc124`
 (commit `c12c004`, GitHub Actions run `38205612152`).
 
 The pull-up control and wrong-rail cases also passed the repeat-export acceptance lane on KiCad 10.0.0 and 10.0.5. Their normalized netlists matched across repeated exports on each version.
+
+The pull-up control also exercises reviewed continuous dissipation limits.
+The same native export passes a 3 mW allowance and produces a REVIEW for a
+2 mW allowance at the synthetic 3.3 V supply and 4.7 kΩ nominal resistance.
+These are authored calculation inputs and do not establish actual temperature.

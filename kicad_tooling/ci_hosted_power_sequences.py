@@ -9,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .ci_hosted_power_sequence_limits import verify_native_power_good_limits
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
@@ -360,6 +361,8 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             observed=observed,
             netlist_sha256=raw_hashes[(case, "first")],
         )
+        if case == "pullup-control":
+            verify_native_power_good_limits(coach, case_sequence_map)
         reports[case] = evaluate(
             f"synthetic-power-sequence-{case}",
             coach,
