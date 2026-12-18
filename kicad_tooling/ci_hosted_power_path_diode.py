@@ -1,5 +1,7 @@
 """Exercise mapped diode direction against pinned native fixture exports."""
 
+from .ci_hosted_power_path_parallel_diodes import check_native_parallel_diode
+from .ci_hosted_power_path_requirements import power_path_requirement_map
 from .hwrepo.netlist_contract_models import NetlistContract
 from .hwrepo.power_path_diode_direction import diode_direction_issues
 from .hwrepo.power_path_models import PowerPathElementRequirement
@@ -26,3 +28,5 @@ def check_native_diode_direction(case: str, observed: NetlistContract) -> None:
             raise ValueError("Native reversed diode did not fail the direction check")
     elif issues:
         raise ValueError(f"Native diode direction control failed: {issues}")
+    if case == "diode-control":
+        check_native_parallel_diode(power_path_requirement_map(), observed)

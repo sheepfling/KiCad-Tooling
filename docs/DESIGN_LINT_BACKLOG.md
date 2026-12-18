@@ -34778,3 +34778,10 @@ An opt-in path check identifies additional fitted supported diodes across
 a mapped diode in the same authored direction. Synthetic controls cover
 opposite direction, DNP, disabled policy and digest changes. Current sharing
 and device ratings require separate review.
+
+## LINT-1339 — Verify parallel diode review on native evidence
+
+The pinned KiCad power-path lane exercises the parallel-diode screen against
+a native-export control and a synthetic additional branch derived from it.
+Both 10.0.0 and 10.0.5 passed locally. The additional branch is an in-memory
+mutation, so this does not establish native export behavior for a second diode.
