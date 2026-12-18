@@ -7,13 +7,7 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.pcb_return_path_capture import capture_native_pcb_connectivity
-from kicad_tooling.hwrepo.project_models import (
-    ComponentIdentity,
-    IgnoredChecks,
-    PcbValidationContract,
-    ProjectConfig,
-    ProjectKind,
-)
+from tests.pcb_return_native_support import native_pcb_return_config
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 
 pytestmark = [
@@ -35,29 +29,6 @@ HASHES = {
 }
 
 
-def _config(version: str, project: str) -> ProjectConfig:
-    return ProjectConfig(
-        schema_version="1",
-        kind=ProjectKind.PCB,
-        assurance_profile="training",
-        not_for_manufacture=True,
-        project_id="synthetic",
-        component_identity=ComponentIdentity(required=False, part_ids=()),
-        toolchain_id=f"kicad-{version}",
-        kicad_version=version,
-        image=PINNED_NATIVE_KICAD_IMAGES[version],
-        project=project,
-        source_roots=("kicad",),
-        required_inputs=("kicad/board.kicad_pcb",),
-        validation=PcbValidationContract(
-            kind=ProjectKind.PCB,
-            components={},
-            nets={},
-            expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
-        ),
-    )
-
-
 @pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
 @pytest.mark.parametrize("case", ("control", "fault"))
 def test_native_coincident_pad_count(tmp_path: Path, version: str, case: str) -> None:
@@ -67,7 +38,7 @@ def test_native_coincident_pad_count(tmp_path: Path, version: str, case: str) ->
     assert hashlib.sha256(source).hexdigest() == HASHES[case]
     board.write_bytes(source)
     board.with_suffix(".kicad_pro").write_text("{}\n", encoding="utf-8")
-    config = _config(version, "kicad/board.kicad_pro")
+    config = native_pcb_return_config(version, "kicad/board.kicad_pro")
     command, snapshot = capture_native_pcb_connectivity(tmp_path, config, tmp_path / "build/probe")
     assert command.returncode == 0, command.stderr or command.error
     assert snapshot is not None
@@ -97,7 +68,7 @@ def test_native_bond_pad_nets(version: str, tmp_path: Path) -> None:
     )
     board.write_bytes(fixture.read_bytes())
     board.with_suffix(".kicad_pro").write_text("{}\n", encoding="utf-8")
-    config = _config(version, "kicad/board.kicad_pro")
+    config = native_pcb_return_config(version, "kicad/board.kicad_pro")
     command, snapshot = capture_native_pcb_connectivity(tmp_path, config, tmp_path / "build/probe")
     assert command.returncode == 0, command.stderr or command.error
     assert snapshot is not None
@@ -174,7 +145,7 @@ def test_native_direct_bond_contact(version: str, case: str, tmp_path: Path) -> 
     board.parent.mkdir()
     shutil.copyfile(source, board)
     board.with_suffix(".kicad_pro").write_text("{}\n", encoding="utf-8")
-    config = _config(version, "kicad/board.kicad_pro")
+    config = native_pcb_return_config(version, "kicad/board.kicad_pro")
     command, observed = capture_native_pcb_connectivity(tmp_path, config, tmp_path / "build/probe")
     assert command.returncode == 0, command.stderr or command.error
     assert observed is not None
