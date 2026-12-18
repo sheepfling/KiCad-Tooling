@@ -23,23 +23,24 @@ def connector_external_power_peer_issues(
     assignments = connected_pin_net_index(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     components = casefolded_unique_index(observed.components)
+    fitted_peers: dict[str, set[str]] = {}
+    for other, nets in assignments.items():
+        reference = other.rpartition(".")[0]
+        if (
+            len(nets) == 1
+            and reference in components
+            and reference not in dnp
+            and not reference.startswith("#")
+        ):
+            fitted_peers.setdefault(next(iter(nets)), set()).add(reference)
     issues: list[str] = []
     for pin in pins:
         if pin.role not in {"supply", "return"}:
             continue
         reference = pin.component_pin.rpartition(".")[0].casefold()
         nets = assignments.get(pin.component_pin.casefold(), frozenset())
-        peers = (
-            other
-            for other, other_nets in assignments.items()
-            if len(nets) == 1
-            and other_nets == nets
-            and other.rpartition(".")[0] != reference
-            and other.rpartition(".")[0] in components
-            and other.rpartition(".")[0] not in dnp
-            and not other.startswith("#")
-        )
-        if not any(peers):
+        peers: set[str] = fitted_peers.get(next(iter(nets)), set()) if len(nets) == 1 else set()
+        if not peers - {reference}:
             issues.append(
                 f"{pin.component_pin} mapped {pin.role} has no unique fitted external "
                 "component peer on its native net"
