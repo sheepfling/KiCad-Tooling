@@ -115,3 +115,56 @@ def test_native_mapped_contact_assignment(tmp_path: Path, version: str) -> None:
             assert "J3.4" not in source_matched_connector_pin_evidence(observed, report)
         else:
             assert source_matched_connector_pin_evidence(observed, report)
+
+
+@pytest.mark.native_kicad
+@pytest.mark.slow
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
+    reason="pinned native connector fixtures run in package acceptance",
+)
+@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
+def test_native_required_contact_no_connect_type(tmp_path: Path, version: str) -> None:
+    control = (USB / "control.kicad_sch").read_bytes()
+    assert hashlib.sha256(control).hexdigest() == HASHES["control.kicad_sch"]
+    original = b"(pin passive line (at 0 5.08 270)"
+    assert control.count(original) == 1
+    source = tmp_path / "no-connect.kicad_sch"
+    source.write_bytes(control.replace(original, b"(pin no_connect line (at 0 5.08 270)"))
+    output = tmp_path / "no-connect.xml"
+    command = execute_kicad_cli(
+        PINNED_NATIVE_KICAD_IMAGES[version],
+        (
+            "kicad-cli",
+            "sch",
+            "export",
+            "netlist",
+            "--format",
+            "kicadxml",
+            "--output",
+            str(output),
+            str(source),
+        ),
+        tmp_path,
+        home_directory=f"no-connect-{version}",
+    )
+    assert command.returncode == 0, command.model_dump_json(indent=2)
+    observed = read_netlist(output)
+    assert observed.pin_electrical_types.get("J1.4") == "no_connect"
+    catalog = read_model(MAP / "interfaces.json", InterfacesCatalog)
+    document = read_model(MAP / "connector-reviews.json", ConnectorReviewsDocument)
+    reviews = tuple(
+        review.model_copy(update={"require_connected_mapped_contacts": True})
+        for review in document.connector_reviews
+    )
+    report = evaluate(
+        observed,
+        tuple(item.id for item in catalog.interfaces),
+        reviews,
+        {item.id: item for item in catalog.interfaces},
+        interface_catalog_sha256="a" * 64,
+        inventory_review=document.inventory_review,
+    )
+    entry = next(item for item in report.entries if item.reference == "J1")
+    assert any("native no-connect electrical type" in issue for issue in entry.issues)
+    assert "J1.4" not in source_matched_connector_pin_evidence(observed, report)

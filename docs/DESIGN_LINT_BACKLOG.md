@@ -34609,3 +34609,9 @@ footprint still requires an exact match. Synthetic controls cover both policies.
 The mapped-contact policy rejects native no-connect electrical types on
 required contacts even if an export assigns a net. Reviewed open contacts
 remain permitted. Synthetic controls exercise evaluation and evidence replay.
+
+## LINT-1313 — Verify no-connect contact metadata on native exports
+
+Pinned synthetic KiCad exports exercise the required-contact no-connect
+metadata check on both supported versions. The mutation changes the symbol
+pin type in a temporary copy of a hash-pinned public synthetic control.
