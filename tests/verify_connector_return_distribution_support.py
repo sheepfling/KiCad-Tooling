@@ -45,19 +45,22 @@ def _distribution_map(
     require_common_return_net: bool = False,
     require_shared_return_net: bool = False,
     count_connected_returns_for_ratio: bool = False,
+    include_below_scope_in_shared_return: bool = False,
+    minimum_signal_pin_count: int = 2,
 ) -> ConnectorReturnDistributionMap:
     return ConnectorReturnDistributionMap(
         requirements=(
             ConnectorReturnDistributionRequirement(
                 id="usb-contact-allocation",
                 interface_id="synthetic-usb-port",
-                minimum_signal_pin_count=2,
+                minimum_signal_pin_count=minimum_signal_pin_count,
                 maximum_signal_to_return_ratio=maximum_ratio,
                 minimum_connected_return_pins=minimum_connected_return_pins,
                 allowed_return_nets=allowed_return_nets,
                 require_common_return_net=require_common_return_net,
                 require_shared_return_net=require_shared_return_net,
                 count_connected_returns_for_ratio=count_connected_returns_for_ratio,
+                include_below_scope_in_shared_return=include_below_scope_in_shared_return,
                 basis="Synthetic authored USB contact allocation threshold",
             ),
         )
@@ -138,6 +141,8 @@ def create_project(
     require_common_return_net: bool = False,
     require_shared_return_net: bool = False,
     count_connected_returns_for_ratio: bool = False,
+    include_below_scope_in_shared_return: bool = False,
+    minimum_signal_pin_count: int = 2,
     open_return: bool = False,
     dnp_connector: bool = False,
 ) -> Path:
@@ -184,6 +189,8 @@ def create_project(
                     require_common_return_net,
                     require_shared_return_net,
                     count_connected_returns_for_ratio,
+                    include_below_scope_in_shared_return,
+                    minimum_signal_pin_count,
                 )
             ),
         }
