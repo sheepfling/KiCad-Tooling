@@ -41,8 +41,17 @@ def test_native_split_path_and_missing_leg_control(tmp_path: Path, version: str)
         output = tmp_path / f"{case}.xml"
         command = execute_kicad_cli(
             image,
-            ("kicad-cli", "sch", "export", "netlist", "--format", "kicadxml",
-             "--output", str(output), str(source)),
+            (
+                "kicad-cli",
+                "sch",
+                "export",
+                "netlist",
+                "--format",
+                "kicadxml",
+                "--output",
+                str(output),
+                str(source),
+            ),
             tmp_path,
             home_directory=f"can-split-{version}-{case}",
         )

@@ -138,7 +138,10 @@ def connector_contact_rating_checks(
                 if reference_pin_key not in known_pins or reference_pin_key in open_pins:
                     reference_issues.append(f"{reference_pin} is missing or explicitly open")
                 actual_function = pin_functions.get(reference_pin_key)
-                if reference_function is not None and actual_function != reference_function.casefold():
+                if (
+                    reference_function is not None
+                    and actual_function != reference_function.casefold()
+                ):
                     reference_issues.append(
                         f"{reference_pin} function is {actual_function or 'unknown'}; "
                         f"expected {reference_function}"

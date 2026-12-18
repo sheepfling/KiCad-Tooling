@@ -73,7 +73,11 @@ def project_mask_expansion(source: MaskExpansionEvidence) -> CandidateEvidencePr
             "minimum_expansion_nm": (str(source.requirement.minimum_expansion_nm),),
             "maximum_expansion_nm": (str(source.requirement.maximum_expansion_nm),),
             "configured_expansion_nm": (
-                str(override[0]) if override is not None else "NOT_EXPLICIT" if value is None else str(value),
+                str(override[0])
+                if override is not None
+                else "NOT_EXPLICIT"
+                if value is None
+                else str(value),
             ),
             "effective_expansion_nm": (str(source.effective_nm),),
         },

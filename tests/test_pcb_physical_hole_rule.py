@@ -68,7 +68,9 @@ def test_unrelated_rule_order_preserves_physical_hole() -> None:
 def test_duplicate_named_rule_with_different_constraint_is_ambiguous(constraint: str) -> None:
     source = rule() + f'(rule "synthetic_physical_hole" {constraint})'
     issue = physical_hole_clearance_coverage_issue(
-        "SYNTHETIC_PHYSICAL_HOLE", 300_000, native_constraints(source),
+        "SYNTHETIC_PHYSICAL_HOLE",
+        300_000,
+        native_constraints(source),
         frozenset(),
         native_rule_declarations(source),
     )

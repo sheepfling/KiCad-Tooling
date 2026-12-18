@@ -15,13 +15,13 @@ from .design_lint_pcb_dru_rule_candidate_evidence import (
     PcbMechanicalEdgeClearanceFindingEvidence,
 )
 from .design_lint_policy_models import DesignLintPolicy
+from .pcb_drc_rule_identity import ambiguous_rule_identity, coverage_rule_declarations
 from .pcb_drc_rule_parser import (
     NativeDrcRuleDeclaration,
     NativeRuleConstraint,
     native_clearance_limit_issue,
     native_constraints,
 )
-from .pcb_drc_rule_identity import ambiguous_rule_identity, coverage_rule_declarations
 from .pcb_drc_source_evidence import (
     source_bound_drc_evidence,
     verify_source_bound_drc_unchanged,

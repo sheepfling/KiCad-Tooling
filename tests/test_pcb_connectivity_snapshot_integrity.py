@@ -61,27 +61,27 @@ def test_v18_rejects_incomplete_or_contradictory_via_layer_widths() -> None:
         multiplicity=1,
         layer_widths=(PcbViaLayerWidth(layer="F.Cu", diameter_nm=800_000),),
     )
-    data = dict(
-        schema_version="18",
-        board_sha256="a" * 64,
-        kicad_version="10.0.5",
-        image="synthetic",
-        probe_sha256="b" * 64,
-        zones_refilled=True,
-        pads=(),
-        net_ties=(),
-        zones=(),
-        vias=(via,),
-        access_probe_observations=(),
-        access_probe_requests_sha256=None,
-        tracks=(),
-        copper_layers=("F.Cu", "B.Cu"),
-        touch_pad_clearance_observations=(),
-        touch_pad_clearance_requests_sha256=None,
-        rule_areas=(),
-        footprints=(),
-        footprint_outlines=(),
-    )
+    data = {
+        "schema_version": "18",
+        "board_sha256": "a" * 64,
+        "kicad_version": "10.0.5",
+        "image": "synthetic",
+        "probe_sha256": "b" * 64,
+        "zones_refilled": True,
+        "pads": (),
+        "net_ties": (),
+        "zones": (),
+        "vias": (via,),
+        "access_probe_observations": (),
+        "access_probe_requests_sha256": None,
+        "tracks": (),
+        "copper_layers": ("F.Cu", "B.Cu"),
+        "touch_pad_clearance_observations": (),
+        "touch_pad_clearance_requests_sha256": None,
+        "rule_areas": (),
+        "footprints": (),
+        "footprint_outlines": (),
+    }
     with pytest.raises(ValidationError, match="complete ordered span"):
         PcbConnectivitySnapshot.model_validate(data)
     complete = via.model_copy(

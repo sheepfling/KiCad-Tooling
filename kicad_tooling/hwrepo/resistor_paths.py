@@ -13,8 +13,10 @@ from typing import TypeAlias
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import power_function_key
 from .decimal_calculation import calculation_context
-from .netlist_contract_models import NetlistContract
+from .netlist_contract_models import ComponentContract, NetlistContract
 from .netlist_pin_assignments import (
+    AssignedPinNumbersByReference,
+    NetlistPinNetIndex,
     assigned_pin_numbers_by_reference,
     connected_pin_net_index,
     native_open_pins,
@@ -117,10 +119,16 @@ def direct_resistors(
     for pin in set(observed.pin_functions) | set(pin_nets):
         component_pins.setdefault(pin.rsplit(".", 1)[0], set()).add(pin)
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    symbols = casefolded_unique_index(observed.component_symbols) if require_device_r_symbol else {}
-    components = casefolded_unique_index(observed.components) if require_device_r_symbol else {}
-    connected = connected_pin_net_index(observed) if require_device_r_symbol else {}
-    assigned = (
+    symbols: Mapping[str, str] = (
+        casefolded_unique_index(observed.component_symbols) if require_device_r_symbol else {}
+    )
+    components: Mapping[str, ComponentContract] = (
+        casefolded_unique_index(observed.components) if require_device_r_symbol else {}
+    )
+    connected: NetlistPinNetIndex = (
+        connected_pin_net_index(observed) if require_device_r_symbol else {}
+    )
+    assigned: AssignedPinNumbersByReference = (
         assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
         if require_device_r_symbol
         else {}

@@ -1,5 +1,6 @@
 """Bound resistor stress during an ideal, unloaded RC charge."""
 
+from fractions import Fraction
 from math import isfinite
 
 from .component_rating_models import ComponentVoltageRatingRequirement
@@ -22,7 +23,7 @@ def rc_charge_stress_checks(
             - exact_measure(charge.minimum_source_voltage_v)
         )
         if charge.maximum_initial_voltage_v is not None
-        else 0,
+        else Fraction(0),
     )
     power = delta**2 / exact_measure(charge.minimum_series_resistance_ohm)
     energy = exact_measure(charge.maximum_capacitance_f) * delta**2 / 2

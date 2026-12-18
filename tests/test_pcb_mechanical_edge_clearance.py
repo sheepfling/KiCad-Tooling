@@ -343,7 +343,10 @@ def test_mechanical_edge_source_evidence_rejects_detached_requirements() -> None
 
 
 def test_duplicate_rule_identity_without_supported_constraint_is_ambiguous() -> None:
-    source = _rule() + '(rule "front-mechanical-board-edge-clearance" (constraint hole_size (min 0.2mm)))'
+    source = (
+        _rule()
+        + '(rule "front-mechanical-board-edge-clearance" (constraint hole_size (min 0.2mm)))'
+    )
     constraints = native_constraints(source)
     declarations = native_rule_declarations(source)
     issue = mechanical_edge_rule_coverage_issue(

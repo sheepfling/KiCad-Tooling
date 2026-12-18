@@ -252,14 +252,14 @@ def read_netlist(path: Path) -> NetlistContract:
             pin_functions.pop(pin)
         elif number not in ambiguous_functions_by_reference.get(reference, ()):
             pin_functions.setdefault(pin, function)
-    node_types, conflicting_types = native_node_pin_types(native_nodes)
-    for pin in conflicting_types:
+    node_types, conflicting_node_types = native_node_pin_types(native_nodes)
+    for pin in conflicting_node_types:
         pin_electrical_types.pop(pin, None)
     for pin, kind in node_types.items():
         reference, number = pin.rsplit(".", 1)
         if pin in pin_electrical_types and pin_electrical_types[pin] != kind:
             pin_electrical_types.pop(pin)
-        elif number not in ambiguous_types_by_reference.get(reference, ()):
+        elif number not in ambiguous_types_by_reference.get(reference, frozenset()):
             pin_electrical_types.setdefault(pin, kind)
     return NetlistContract(
         components=components,

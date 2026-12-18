@@ -26,7 +26,10 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
-        if self.maximum_annular_radial_loss_nm is not None and self.minimum_annular_width_nm is None:
+        if (
+            self.maximum_annular_radial_loss_nm is not None
+            and self.minimum_annular_width_nm is None
+        ):
             raise ValueError("Annular radial loss requires a reviewed minimum annular width")
         if self.layer_span is not None and (
             self.layer_span[0] == self.layer_span[1]
