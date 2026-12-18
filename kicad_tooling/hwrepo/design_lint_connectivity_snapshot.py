@@ -60,6 +60,8 @@ def capture_connectivity_snapshot(
         coverage_issues.append("native pin inventory contains an unknown component")
     if pins_outside_inventory:
         coverage_issues.append("native connectivity includes pins outside the declared inventories")
+    if known_pins - observed_pins:
+        coverage_issues.append("native assignments are missing for inventoried pins")
     if not known_pins:
         coverage_issues.append("native pin inventories contain no pins")
     if conflicts:
@@ -68,9 +70,9 @@ def capture_connectivity_snapshot(
     if conflicts:
         pin_states: dict[str, NetlistPinConnectivityState] = {}
     else:
-        all_pins = known_pins | observed_pins
+        # Inventory membership alone does not establish an open connection.
         pin_states = {}
-        for pin in sorted(all_pins):
+        for pin in sorted(observed_pins):
             net_name = pin_nets.get(pin)
             peers = tuple(sorted(net_members[net_name] - {pin})) if net_name is not None else ()
             pin_states[pin] = NetlistPinConnectivityState(net=net_name, peers=peers)

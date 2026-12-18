@@ -33617,3 +33617,10 @@ tests cover the comparison. The screen does not derive discharge dynamics.
 Reviewed shutdown dependencies may also declare a latest predecessor-invalid
 time and deadline. Missing paired bounds are rejected. Synthetic, parity and
 native fixture cases cover inclusive and exceeded deadlines.
+
+## LINT-1154 — Require observed assignments for complete pin snapshots
+
+An inventoried pin without an assigned net or an explicit native open record
+remains unknown. The snapshot becomes partial and omits the unknown pin from
+its state inventory. Explicitly open pins remain observable. Synthetic controls
+cover both cases.
