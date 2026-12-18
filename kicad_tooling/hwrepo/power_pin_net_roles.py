@@ -16,9 +16,8 @@ from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
-    ambiguous_native_pins,
     native_open_pins,
-    netlist_pin_net_index,
+    netlist_pin_net_assignments,
 )
 
 
@@ -44,11 +43,11 @@ def named_power_pin_net_role_conflicts(
         )
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    nets_by_pin = netlist_pin_net_index(observed)
+    nets_by_pin = netlist_pin_net_assignments(observed)
     unusable = (
         native_open_pins(observed)
-        | ambiguous_native_pins(observed)
         | ambiguous_native_pin_spellings(observed)
+        | {pin for pin, assignments in nets_by_pin.items() if len(assignments) != 1}
     )
 
     findings: list[Candidate] = []
@@ -63,10 +62,10 @@ def named_power_pin_net_role_conflicts(
             continue
         if supply_key is None and not is_return:
             continue
-        assigned_nets = nets_by_pin.get(pin.casefold(), set())
+        assigned_nets = nets_by_pin.get(pin.casefold(), ())
         if len(assigned_nets) != 1:
             continue
-        net = next(iter(assigned_nets))
+        net = assigned_nets[0]
         opposite_role = "return" if supply_key is not None else "positive"
         role_sources = opposite_net_role_sources(
             observed,

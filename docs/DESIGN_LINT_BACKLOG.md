@@ -35008,3 +35008,9 @@ changing the comparison policy.
 Named power-role review excludes DNP, explicitly open, ambiguously assigned
 and conflicting-spelling peer pins. Synthetic controls show that such peers
 cannot establish a conflicting net role. Label-based clues remain review-only.
+
+## LINT-1377 — Reject repeated role assignments
+
+Repeated occurrences of a pin on the same native net cannot establish a
+power-role conflict or serve as peer evidence. Synthetic controls cover both
+the target and the peer.

@@ -13,8 +13,8 @@ from .connector_identity import (
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
-    ambiguous_native_pins,
     native_open_pins,
+    netlist_pin_net_assignments,
     netlist_pin_net_index,
 )
 from .power_rails import negative_voltage_rail_key
@@ -31,11 +31,12 @@ def opposite_net_role_sources(
     exclude_pin: str,
 ) -> tuple[str, ...]:
     """Return bounded label and peer-pin evidence for one apparent net role."""
-    unusable = (
-        native_open_pins(observed)
-        | ambiguous_native_pins(observed)
-        | ambiguous_native_pin_spellings(observed)
-    )
+    unusable = native_open_pins(observed) | ambiguous_native_pin_spellings(observed)
+    unusable |= {
+        pin
+        for pin, assignments in netlist_pin_net_assignments(observed).items()
+        if len(assignments) != 1
+    }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     if role == "return":
         if power_function_key(net) is not None:
@@ -94,10 +95,12 @@ def _require_unique_pin_net(
     pin: str,
     net: str,
 ) -> None:
+    if pin.casefold() in ambiguous_native_pin_spellings(observed):
+        raise ValueError("Power-pin evidence cannot have conflicting pin spellings")
     if pin.casefold() in native_open_pins(observed):
         raise ValueError("Power-pin evidence cannot be explicitly unconnected")
-    assignments = netlist_pin_net_index(observed).get(pin.casefold(), set())
-    if len(assignments) != 1 or next(iter(assignments)) != net:
+    assignments = netlist_pin_net_assignments(observed).get(pin.casefold(), ())
+    if assignments != (net,):
         raise ValueError("Power-pin evidence must match one exact current net assignment")
 
 

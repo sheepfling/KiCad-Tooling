@@ -317,3 +317,16 @@ def test_unreliable_peer_cannot_establish_opposite_role(kind: str) -> None:
             update={"pin_electrical_types": {**observed.pin_electrical_types, "u2.1": "passive"}}
         )
     assert not _findings(observed)
+
+
+def test_repeated_same_net_assignment_cannot_establish_role_conflict() -> None:
+    observed = _netlist({"GND": ("U1.1", "U1.1")}, {"U1.1": "VDD"})
+    assert not _findings(observed)
+
+
+def test_repeated_peer_on_same_net_cannot_establish_role() -> None:
+    observed = _netlist(
+        {"LOCAL": ("U1.1", "U2.1", "U2.1")},
+        {"U1.1": "VDD", "U2.1": "GND"},
+    )
+    assert not _findings(observed)
