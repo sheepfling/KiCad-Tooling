@@ -67,6 +67,16 @@ class CapacitorRcCharge(StrictModel):
             raise ValueError("Charge stress requires a mapped resistor")
         if self.bypass is not None and self.resistor is None:
             raise ValueError("Charge bypass screening requires a mapped resistor")
+        if (
+            self.resistor is not None
+            and self.resistor.minimum_nominal_ohm is not None
+            and self.resistor.maximum_nominal_ohm is not None
+            and (
+                self.resistor.minimum_nominal_ohm < self.minimum_series_resistance_ohm
+                or self.resistor.maximum_nominal_ohm > self.maximum_series_resistance_ohm
+            )
+        ):
+            raise ValueError("Nominal charge resistance bounds must fit the series bounds")
         if self.minimum_source_voltage_v > self.maximum_source_voltage_v:
             raise ValueError("Charge source bounds must be ordered")
         if self.minimum_series_resistance_ohm > self.maximum_series_resistance_ohm:

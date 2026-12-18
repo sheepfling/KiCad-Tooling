@@ -33204,3 +33204,10 @@ Reject authored shared return or supply groups whose allowed nets, exact
 assignments or per-net minima cannot admit one common net. Independent
 interface scopes and explicit group names remain distinct. Synthetic controls
 cover intersecting and disjoint policies for both roles.
+
+### LINT-1093 — Reconcile charge resistor nominal bounds
+
+Optionally bind the fitted charge resistor's native nominal value to reviewed
+bounds inside the series-resistance envelope. Missing or out-of-range values
+prevent dependent charge calculations. Synthetic controls cover both endpoints,
+invalid values and contradictory authored bounds.

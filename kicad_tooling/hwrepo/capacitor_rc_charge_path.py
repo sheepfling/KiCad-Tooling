@@ -37,6 +37,14 @@ def rc_charge_path_check(
         != {p.rpartition(".")[2].casefold() for p in resistor.pins}
     ):
         issues.append("native resistor identity, population or inventory differs")
+    if resistor.minimum_nominal_ohm is not None and resistor.maximum_nominal_ohm is not None:
+        nominal = None if part is None else resistance_decimal_ohms(part.value)
+        if nominal is None or not (
+            exact_measure(resistor.minimum_nominal_ohm)
+            <= nominal
+            <= exact_measure(resistor.maximum_nominal_ohm)
+        ):
+            issues.append("native nominal resistance is missing or outside reviewed bounds")
     if resistor.tolerance_fraction is not None:
         nominal = None if part is None else resistance_decimal_ohms(part.value)
         if nominal is None or nominal <= 0:
