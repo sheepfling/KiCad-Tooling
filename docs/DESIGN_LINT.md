@@ -11090,6 +11090,13 @@ current, rated interrupting current, and the fault, rating and conditions
 bases. The scope check must pass before comparing current. This comparison
 does not establish clearing time, coordination or conductor protection.
 
+For DC ratings, optional `dc_time_constant` records the maximum circuit L/R
+and the maximum time constant covered by the reviewed interrupting rating.
+Its optional `circuit_parameters` supplies maximum loop inductance, minimum
+loop resistance, and a basis. The calculation checks that L/R fits the
+declared circuit bound. The rating scope must also cover circuit voltage.
+These bounds require project review of the fault loop and rating conditions.
+
 An optional `fuse_interrupting.clearing` compares a reviewed total-clearing
 I²t upper bound with the protected element's minimum withstand. Declare the
 fault-current range, the range covered by the clearing bound, and the fault,

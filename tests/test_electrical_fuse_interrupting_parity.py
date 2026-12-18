@@ -4,7 +4,10 @@ import asyncio
 
 import pytest
 
-from kicad_tooling.hwrepo.fuse_interrupting_models import FuseDcTimeConstantScope
+from kicad_tooling.hwrepo.fuse_interrupting_models import (
+    FuseDcCircuitParameters,
+    FuseDcTimeConstantScope,
+)
 from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.test_fuse_interrupting import fuse_netlist, fuse_rating, fuse_spec
 
@@ -41,6 +44,11 @@ def test_fuse_interrupting_parity(parity):
                         maximum_circuit_time_constant_s=constant,
                         rated_maximum_time_constant_s=0.005,
                         basis="Synthetic reviewed DC time constant",
+                        circuit_parameters=FuseDcCircuitParameters(
+                            maximum_inductance_h=constant * 2,
+                            minimum_resistance_ohm=2,
+                            basis="Synthetic loop bounds",
+                        ),
                     )
                 }
             )
@@ -53,5 +61,9 @@ def test_fuse_interrupting_parity(parity):
                 next(c for c in report.checks if c.id.endswith("/fuse-dc-time-constant")).status
                 == expected
             )
+            calculated = next(
+                c for c in report.checks if c.id.endswith("/fuse-dc-time-constant-calculation")
+            )
+            assert calculated.status == "PASS"
 
     asyncio.run(run())
