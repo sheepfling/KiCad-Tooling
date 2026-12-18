@@ -11,6 +11,7 @@ from .component_resistive_stress import resistive_stress_check
 from .component_resistor_voltage import resistor_voltage_checks
 from .component_thermal_budget import component_thermal_check
 from .component_transient_thermal import transient_thermal_checks
+from .component_voltage_pin_functions import rating_pin_function_checks
 from .electrical_report_models import ElectricalCheck
 from .fuse_bypass import fuse_bypass_check
 from .fuse_clearing import fuse_clearing_checks
@@ -125,6 +126,9 @@ def component_power_rating_checks(
                 )
             )
 
+        function_checks = rating_pin_function_checks(requirement, observed, base)
+        checks.extend(function_checks)
+        pins_ok = pins_ok and all(check.status == "PASS" for check in function_checks)
         if identity_ok and pins_ok:
             utilization, passed = rating_utilization(
                 requirement.maximum_expected_power_w,

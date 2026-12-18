@@ -33101,6 +33101,12 @@ bound screen rectangular pulse temperature rise. The impedance must cover the
 declared duration. A repetitive pulse budget is outside this single-pulse model.
 Synthetic controls cover temperature limits, unsupported duration and identity.
 
+### LINT-1078 — Verify power-rating terminal functions
+
+Power requirements can specify exact native pin functions. A function mismatch
+prevents dependent stress comparisons. Synthetic controls cover matching and
+swapped terminal functions; voltage and power ratings share the comparison.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.

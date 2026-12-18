@@ -197,6 +197,9 @@ class ComponentPowerRatingRequirement(StrictModel):
     expected_part_id: Identifier
     pins: Annotated[tuple[Reference, Reference], Field(min_length=2, max_length=2)]
     nets: Annotated[tuple[NetName, NetName], Field(min_length=2, max_length=2)]
+    expected_pin_functions: (
+        Annotated[tuple[NonEmptyText, NonEmptyText], Field(min_length=2, max_length=2)] | None
+    ) = None
     rated_power_w: ElectricalPositive
     derated_allowable_power_w: ElectricalPositive
     maximum_expected_power_w: NonNegativeMeasure
