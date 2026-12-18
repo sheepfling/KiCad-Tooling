@@ -34730,3 +34730,9 @@ relationship search. At least one choice per policy must be jointly compatible
 with exact assignments and other power-source choices. Synthetic controls
 cover no compatible peer, one compatible peer, and multiple compatible peers.
 The native check still establishes fitted membership and actual connectivity.
+
+## LINT-1332 — Exercise interacting peer policies
+
+Synthetic controls cover multiple one-of policies sharing candidate peers
+and separation requirements excluding one or all alternatives. The checks
+exercise joint compatibility through the existing relationship solver.
