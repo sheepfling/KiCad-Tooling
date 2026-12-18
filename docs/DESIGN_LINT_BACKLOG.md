@@ -32688,3 +32688,10 @@ An optional minimum copper gap compares circular via lands on shared layers
 using exact squared distances. Duplicate native instances fail the gap check.
 Schema 18 widths are required. Synthetic boundary tests cover unequal layer
 widths and missing evidence. This screen does not establish fabrication yield.
+
+### LINT-1014 — Preserve independently observable drill failures
+
+Missing layer widths leave diameter and annular checks unverified. A known
+drill or aspect-ratio violation still fails the return-via screen, with the
+missing evidence described in the finding. Synthetic controls cover both
+outcomes.

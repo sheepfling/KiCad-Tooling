@@ -115,33 +115,7 @@ def pcb_return_via_checks(
             ),
         )
     for via in vias:
-        if (
-            limits.minimum_diameter_nm is not None
-            or limits.maximum_diameter_nm is not None
-            or limits.minimum_annular_width_nm is not None
-        ) and not via.layer_widths:
-            checks.append(
-                ElectricalCheck(
-                    id=f"{prefix}/{via.id}",
-                    status="NOT_RUN",
-                    detail="Layer-specific native via widths are required for diameter and annular checks.",
-                )
-            )
-            continue
-        minimum_diameter = min(
-            (item.diameter_nm for item in via.layer_widths), default=via.diameter_nm
-        )
-        invalid = via.drill_nm >= minimum_diameter
         failures: list[str] = []
-        if invalid:
-            failures.append("drill is at least the copper diameter")
-        if limits.minimum_diameter_nm is not None and minimum_diameter < limits.minimum_diameter_nm:
-            failures.append("diameter below minimum")
-        maximum_diameter = max(
-            (item.diameter_nm for item in via.layer_widths), default=via.diameter_nm
-        )
-        if limits.maximum_diameter_nm is not None and maximum_diameter > limits.maximum_diameter_nm:
-            failures.append("diameter above reviewed maximum")
         if limits.minimum_drill_nm is not None and via.drill_nm < limits.minimum_drill_nm:
             failures.append("drill below minimum")
         if limits.maximum_drill_nm is not None and via.drill_nm > limits.maximum_drill_nm:
@@ -151,6 +125,39 @@ def pcb_return_via_checks(
             via.drill_nm, aspect.drill_depth_um, aspect.maximum_ratio_milli
         ):
             failures.append("drill aspect ratio above reviewed maximum")
+        if (
+            limits.minimum_diameter_nm is not None
+            or limits.maximum_diameter_nm is not None
+            or limits.minimum_annular_width_nm is not None
+        ) and not via.layer_widths:
+            checks.append(
+                ElectricalCheck(
+                    id=f"{prefix}/{via.id}",
+                    status="FAIL" if failures else "NOT_RUN",
+                    detail=(
+                        "Layer-specific native via widths are required for diameter and annular checks."
+                        + (
+                            f" Independent drill failures: {', '.join(failures)}."
+                            if failures
+                            else ""
+                        )
+                    ),
+                )
+            )
+            continue
+        minimum_diameter = min(
+            (item.diameter_nm for item in via.layer_widths), default=via.diameter_nm
+        )
+        invalid = via.drill_nm >= minimum_diameter
+        if invalid:
+            failures.append("drill is at least the copper diameter")
+        if limits.minimum_diameter_nm is not None and minimum_diameter < limits.minimum_diameter_nm:
+            failures.append("diameter below minimum")
+        maximum_diameter = max(
+            (item.diameter_nm for item in via.layer_widths), default=via.diameter_nm
+        )
+        if limits.maximum_diameter_nm is not None and maximum_diameter > limits.maximum_diameter_nm:
+            failures.append("diameter above reviewed maximum")
         radial_loss = limits.maximum_annular_radial_loss_nm or 0
         if limits.minimum_annular_width_nm is not None and (
             minimum_diameter - via.drill_nm - 2 * radial_loss < 2 * limits.minimum_annular_width_nm
