@@ -20,3 +20,17 @@ def test_assigned_and_open_pin_is_ambiguous() -> None:
         ("MATCH", ("RETURN",)),
         ("UNCONNECTED", ()),
     ]
+
+
+def test_extra_pin_retains_conflicting_native_assignments() -> None:
+    observed = NetlistContract(
+        components={},
+        nets={"RETURN": ("J1.1", "J2.1", "J3.1"), "OTHER": ("J2.1",)},
+        unconnected_nets={"NC": ("J3.1",)},
+    )
+    rows = net_pin_membership("RETURN", ("J1.1",), observed)
+    assert [(row.pin, row.status, row.observed_nets) for row in rows] == [
+        ("J1.1", "MATCH", ("RETURN",)),
+        ("J2.1", "AMBIGUOUS", ("OTHER", "RETURN")),
+        ("J3.1", "AMBIGUOUS", ("RETURN",)),
+    ]

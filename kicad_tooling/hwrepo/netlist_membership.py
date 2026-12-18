@@ -55,5 +55,8 @@ def net_pin_membership(
         if pin.casefold() not in declared_keys:
             extra_by_key.setdefault(pin.casefold(), pin)
     for pin in extra_by_key.values():
-        rows.append(PinMembership(pin, None, (net,), "UNDECLARED"))
+        key = pin.casefold()
+        found = tuple(sorted(locations[key]))
+        status: PinStatus = "AMBIGUOUS" if len(found) > 1 or key in unconnected else "UNDECLARED"
+        rows.append(PinMembership(pin, None, found, status))
     return tuple(rows)
