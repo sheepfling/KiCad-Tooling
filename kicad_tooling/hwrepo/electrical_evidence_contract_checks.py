@@ -30,10 +30,10 @@ from .pcb_return_path_checks import pcb_return_path_checks
 from .pcb_return_schematic_checks import pcb_return_schematic_checks, requires_return_schematic
 from .pcb_test_access_models import PcbAccessProbeRequestSet
 from .power_connectivity import power_connectivity_checks
-from .power_connectivity_copper import direct_power_copper_checks, direct_power_copper_requested
-from .power_copper_evidence import power_copper_evidence_matches
+from .power_connectivity_copper import direct_power_copper_requested
+from .power_connectivity_copper_replay import retained_direct_power_copper_checks
 from .power_path_copper import power_copper_requested
-from .power_path_copper_replay import retained_power_copper_checks, retained_power_copper_snapshot
+from .power_path_copper_replay import retained_power_copper_checks
 from .project_models import (
     ProjectConfig,
     ProjectKind,
@@ -415,26 +415,15 @@ def retained_electrical_contract_checks(
     if direct_copper_requested and isinstance(
         power_connectivity, electrical_contracts.PowerConnectivityAnalysis
     ):
-        if config.kind is not ProjectKind.PCB:
-            raise ValueError("Direct power copper requires an authoritative PCB project")
-        snapshot = retained_power_copper_snapshot(
-            config,
-            report,
-            artifact,
-            access_probes=access_probe_requests is not None,
-        )
         checks.extend(
-            direct_power_copper_checks(
+            retained_direct_power_copper_checks(
+                root,
+                config,
                 power_connectivity,
                 netlist,
-                snapshot,
-                evidence_valid=power_copper_evidence_matches(
-                    snapshot,
-                    board_sha256=digest(repo_path(root, config.project).with_suffix(".kicad_pcb")),
-                    kicad_version=config.kicad_version,
-                    image=config.image,
-                    probe_sha256=expected_probe_sha256(),
-                ),
+                report,
+                artifact,
+                access_probes=access_probe_requests is not None,
             )
         )
     if isinstance(test_access, electrical_contracts.TestAccessAnalysis):
