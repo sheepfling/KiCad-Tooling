@@ -34295,3 +34295,10 @@ Separate nets remain valid until a reviewed relationship says otherwise.
 An independent opt-in requires each mapped supply or return net to reach a
 fitted component outside the connector. Synthetic controls cover singleton,
 same-component and DNP peers. Review the external peer's function separately.
+
+## LINT-1262 — Exercise mapped power contacts on native exports
+
+The pinned DB9 fault and control exports also exercise both connector power
+options. Singleton returns must report missing external peers; shared returns
+must retain complete coverage. Repeated exports are checked on both supported
+native KiCad versions.

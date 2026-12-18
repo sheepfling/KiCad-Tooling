@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from .ci_hosted_connector_power_contacts import verify_native_power_contacts
 from .ci_hosted_connector_return_context import ConnectorReturnFixtureContext
 from .ci_hosted_connector_return_policy import connector_fixture_policy
 from .ci_hosted_connector_shared_return import (
@@ -21,6 +22,7 @@ from .hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
 
 def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
     """Verify reviewed return-role mappings against native netlists."""
+    verify_native_power_contacts(ctx)
     mapped_return_interface = InterfaceRecord(
         id="synthetic-db9",
         revision="synthetic-1",
