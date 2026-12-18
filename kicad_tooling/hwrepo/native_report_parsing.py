@@ -184,12 +184,19 @@ def read_netlist(path: Path) -> NetlistContract:
         for ref, symbol in component_symbols.items()
     }
     nets: dict[str, tuple[str, ...]] = {}
+    canonical_references = {reference.casefold(): reference for reference in components}
     for net in tree.findall("./nets/net"):
         name = net.attrib["name"].lstrip("/")
         if name in nets:
             raise ValueError("Duplicate normalized net name")
         pins: list[str] = []
         for node in net.findall("node"):
+            reference = node.attrib["ref"]
+            canonical = canonical_references.get(reference.casefold())
+            if canonical is None:
+                raise ValueError(f"Native node refers to unknown component {reference}")
+            if canonical != reference:
+                raise ValueError(f"Native node reference {reference} differs from {canonical}")
             pin = f"{node.attrib['ref']}.{node.attrib['pin']}"
             pins.append(pin)
             reference, number = pin.rsplit(".", 1)

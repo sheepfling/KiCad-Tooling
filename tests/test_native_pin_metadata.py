@@ -92,3 +92,17 @@ def test_native_node_functions_must_agree_with_library(
     path.write_text(source, encoding="utf-8")
     functions = read_netlist(path).pin_functions
     assert functions.get("U1.1") == ("PG" if nodes == ("PG",) else None)
+
+
+@pytest.mark.parametrize(
+    ("reference", "error"), (("u1", "differs from U1"), ("U2", "unknown component"))
+)
+def test_native_nodes_require_exact_component_reference(
+    tmp_path: Path, reference: str, error: str
+) -> None:
+    path = tmp_path / "netlist.xml"
+    _write_netlist(path, '<pin num="1" name="PG" type="output"/>')
+    source = path.read_text(encoding="utf-8").replace('<node ref="U1"', f'<node ref="{reference}"')
+    path.write_text(source, encoding="utf-8")
+    with pytest.raises(ValueError, match=error):
+        read_netlist(path)
