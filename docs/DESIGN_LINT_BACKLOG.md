@@ -34868,3 +34868,9 @@ types. Synthetic controls cover each condition and an unchanged valid rail.
 Authored direct power rails must agree on the symbol and footprint of any
 shared component. Synthetic controls cover compatible and conflicting
 identities across distinct rails.
+
+## LINT-1353 — Reconcile series and direct rail identities
+
+Shared components in the series-path map and direct-rail contract must agree
+on symbol and footprint. Synthetic controls cover matching and conflicting
+identities. The replay routing split also restores the module-size limit.
