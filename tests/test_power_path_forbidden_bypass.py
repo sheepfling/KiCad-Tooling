@@ -150,3 +150,13 @@ def test_inconsistent_forbidden_bridge_requires_review(fault: str) -> None:
     (mismatch,) = power_path_mismatches(bypass_map(), observed)
     assert any("R9 bypass" in issue for issue in mismatch.issues)
     assert not any("R9 bridges" in issue for issue in mismatch.issues)
+
+
+@pytest.mark.parametrize("reference", ("FB1",))
+def test_duplicate_mapped_element_inventory_requires_review(reference: str) -> None:
+    observed = power_path_netlist()
+    observed = observed.model_copy(
+        update={"component_pin_numbers": {**observed.component_pin_numbers, reference: ("1", "1")}}
+    )
+    (mismatch,) = power_path_mismatches(power_path_map(), observed)
+    assert any("duplicate numbers" in issue for issue in mismatch.issues)

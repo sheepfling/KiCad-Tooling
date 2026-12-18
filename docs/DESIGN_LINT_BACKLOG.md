@@ -35165,3 +35165,9 @@ Focused tests and both pinned native sequence lanes pass.
 Authored forbidden bridges require reliable native terminal assignments.
 No-connect, explicit opens and duplicate inventories require review.
 Focused tests and both pinned native power-path lanes pass.
+
+## LINT-1403 — Validate mapped element inventory consistency
+
+Mapped power-path components reject duplicate native pin numbers and
+inconsistent assignments even when the requested net appears to match.
+Focused controls and both pinned native power-path lanes pass.
