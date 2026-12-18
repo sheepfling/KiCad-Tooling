@@ -20,6 +20,7 @@ from .netlist_pin_assignments import (
     assigned_pin_numbers_by_reference,
     native_open_pins,
     native_two_pin_nets,
+    netlist_pin_inventory_contains,
     netlist_pin_net_assignments,
 )
 from .power_output_inventory import fitted_power_outputs_by_net
@@ -269,10 +270,15 @@ def power_inputs_without_supported_source_paths(
             electrical_type.casefold() != "power_in"
             or pin.casefold() in covered
             or pin.casefold() in unreliable
+            or netlist_pin_inventory_contains(observed, pin) is not True
         ):
             continue
         reference = pin.rsplit(".", 1)[0]
-        if reference.casefold() in dnp or reference.casefold() in connector_references:
+        if (
+            reference.casefold() in dnp
+            or reference.casefold() in connector_references
+            or lookup_unique_casefold(observed.components, reference) is None
+        ):
             continue
         assigned_nets = nets_by_pin.get(pin.casefold(), set())
         if len(assigned_nets) != 1:

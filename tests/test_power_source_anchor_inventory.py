@@ -71,3 +71,23 @@ def test_unreliable_output_cannot_anchor(kind: str) -> None:
     else:
         source = source.model_copy(update={"unconnected_nets": {"open": ("J1.1",)}})
     assert [gap.net for gap in power_inputs_without_supported_source_paths(source)] == ["VLOAD"]
+
+
+@pytest.mark.parametrize("kind", ["missing_component", "missing_pin", "duplicate_pin"])
+def test_uninventoried_input_cannot_establish_gap(kind: str) -> None:
+    from tests.design_lint_fixtures.power_input_paths import source_path_netlist
+
+    source = source_path_netlist(source_present=False)
+    assert power_inputs_without_supported_source_paths(source)
+    if kind == "missing_component":
+        source = source.model_copy(
+            update={
+                "components": {ref: item for ref, item in source.components.items() if ref != "U2"}
+            }
+        )
+    else:
+        inventory = ("2",) if kind == "missing_pin" else ("1", "1")
+        source = source.model_copy(
+            update={"component_pin_numbers": {**source.component_pin_numbers, "U2": inventory}}
+        )
+    assert not power_inputs_without_supported_source_paths(source)

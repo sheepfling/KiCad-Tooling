@@ -35033,3 +35033,9 @@ Source-path review uses the fitted power-output inventory and excludes
 contradictory native pin assignments from path edges. Explicit rail-name
 clues remain heuristic. Synthetic controls cover repeated assignments,
 conflicting spellings, open pins and duplicate component inventories.
+
+## LINT-1381 — Require inventoried source-path inputs
+
+Source-path review requires a fitted component and unique native pin inventory
+for each input under review. Missing or duplicate inventory cannot establish
+a source-path gap. Synthetic controls retain the valid-input comparison.
