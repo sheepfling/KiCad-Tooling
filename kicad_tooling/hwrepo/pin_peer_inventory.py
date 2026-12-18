@@ -2,9 +2,8 @@
 
 from collections.abc import Mapping
 
-from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
-from .pin_complete_inventory import incomplete_symbol_references
+from .pin_complete_inventory import incomplete_symbol_pins
 
 
 def incomplete_peer_pins(
@@ -23,14 +22,4 @@ def incomplete_peer_pins(
         if (ref := pin.rpartition(".")[0].casefold()) not in own | dnp
         and not symbols.get(ref, "").casefold().startswith("power:")
     )
-    incomplete = {ref.casefold() for ref in incomplete_symbol_references(observed, peers)}
-    inventories = casefolded_unique_index(observed.component_pin_numbers)
-    return tuple(
-        sorted(
-            pin
-            for pin in peers
-            if (ref := pin.rpartition(".")[0].casefold()) in incomplete
-            or pin.rpartition(".")[2].casefold()
-            not in {number.casefold() for number in inventories.get(ref, ())}
-        )
-    )
+    return incomplete_symbol_pins(observed, peers)

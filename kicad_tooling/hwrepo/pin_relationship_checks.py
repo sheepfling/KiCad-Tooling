@@ -5,7 +5,7 @@ from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .pin_allowed_peers import unexpected_allowed_peers
-from .pin_complete_inventory import incomplete_symbol_references
+from .pin_complete_inventory import incomplete_symbol_pins
 from .pin_connectivity_models import PinConnectivityAnalysis
 from .pin_exact_net_members import exact_net_member_issues
 from .pin_forbidden_peers import forbidden_peer_issues
@@ -71,7 +71,7 @@ def pin_relationship_checks(
     )
     for rule in spec.rules:
         incomplete = (
-            incomplete_symbol_references(
+            incomplete_symbol_pins(
                 observed, (*rule.pins, *rule.required_peer_pins, *rule.exact_net_members)
             )
             if rule.require_complete_symbol_inventory

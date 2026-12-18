@@ -27,10 +27,10 @@ from .electrical_report_models import (
     ElectricalInputBindingRole,
     ElectricalInputDigest,
 )
-from .grounding_inventory import incomplete_ground_pins
 from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
+from .pin_complete_inventory import incomplete_symbol_pins
 from .pin_relationship_checks import pin_relationship_checks as _pin_relationship_checks
 from .power_startup_envelope import (
     finite_power_measure,
@@ -226,7 +226,7 @@ def grounding_checks(
     dnp = {reference.casefold() for reference in observed.dnp_components}
     for domain in spec.domains:
         incomplete = (
-            incomplete_ground_pins(observed, domain.pins)
+            incomplete_symbol_pins(observed, domain.pins)
             if spec.require_complete_symbol_inventory
             else ()
         )

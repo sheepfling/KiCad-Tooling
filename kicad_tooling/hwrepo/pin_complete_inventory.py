@@ -25,3 +25,18 @@ def incomplete_symbol_references(
             or len({number.casefold() for number in numbers}) != len(numbers)
         )
     )
+
+
+def incomplete_symbol_pins(observed: NetlistContract, pins: tuple[str, ...]) -> tuple[str, ...]:
+    """Return pins not established by a complete native symbol inventory."""
+    incomplete = {ref.casefold() for ref in incomplete_symbol_references(observed, pins)}
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    return tuple(
+        sorted(
+            pin
+            for pin in pins
+            if (ref := pin.rpartition(".")[0].casefold()) in incomplete
+            or pin.rpartition(".")[2].casefold()
+            not in {number.casefold() for number in inventories.get(ref, ())}
+        )
+    )
