@@ -2787,3 +2787,11 @@ No cohort source or generated trial output is committed.
 [allserial-revision]: https://github.com/Phunkafizer/AllSerial/tree/c1f2f4fd425533afa4bd752ce2393f0d2cb2821c
 [allserial-license]: https://github.com/Phunkafizer/AllSerial/blob/c1f2f4fd425533afa4bd752ce2393f0d2cb2821c/LICENSE
 [lint-450-symbolic-pin-backlog]: DESIGN_LINT_BACKLOG.md#lint-450--retain-symbolic-kicad-pin-numbers-in-native-netlists
+
+### Paired review timing
+
+Cohort summaries include the number of faster, unchanged and slower supported
+units, median minutes saved, and the fraction of total baseline time saved.
+Untimed supported units are counted separately. A zero total baseline has no
+percentage. These figures describe recorded pairs and require independent
+review timing to establish reviewer value.

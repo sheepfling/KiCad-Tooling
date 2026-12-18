@@ -5,6 +5,7 @@ from statistics import mean
 
 from .cohort_measurement_models import CohortMeasurement
 from .cohort_paired_metrics import paired_mutation_metrics
+from .cohort_timing_metrics import paired_timing_changes
 
 
 def summarize_cohort_measurement(record: CohortMeasurement) -> dict[str, object]:
@@ -104,4 +105,5 @@ def summarize_cohort_measurement(record: CohortMeasurement) -> dict[str, object]
             if timed
             else None,
         },
+        "paired_timing_changes": paired_timing_changes(record.units),
     }
