@@ -45,6 +45,9 @@ class PinRelationshipRule(StrictModel):
     expected_component_footprints: dict[Identifier, NonEmptyText] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
+    expected_component_part_ids: dict[Identifier, Identifier] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     minimum_peer_components: PositiveCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -64,7 +67,11 @@ class PinRelationshipRule(StrictModel):
                 pin.casefold() for pin in self.pins
             }:
                 raise ValueError("Expected pin metadata must uniquely identify pins in the rule")
-        for identities in (self.expected_component_symbols, self.expected_component_footprints):
+        for identities in (
+            self.expected_component_symbols,
+            self.expected_component_footprints,
+            self.expected_component_part_ids,
+        ):
             refs = [ref.casefold() for ref in identities]
             if len(refs) != len(set(refs)) or not set(refs) <= {
                 pin.rpartition(".")[0].casefold() for pin in self.pins

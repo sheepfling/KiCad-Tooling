@@ -333,6 +333,9 @@ rejected at contract load.
 The corresponding `expected_component_footprints` map checks exact schematic
 footprint IDs for rule components. It does not validate pad geometry or the
 board's assigned footprint.
+Use `expected_component_part_ids` to compare reviewed `PART_ID` fields from
+the native schematic export. Missing values fail the check. A matching field
+does not establish supplier identity or part suitability.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a

@@ -162,3 +162,26 @@ def test_reviewed_footprint_identity(footprint: str, status: str) -> None:
     assert check.status == status
     if status == "FAIL":
         assert "component footprint mismatches" in check.detail
+
+
+@pytest.mark.parametrize(
+    ("part_id", "status"), (("PART-A", "PASS"), ("PART-B", "FAIL"), (None, "FAIL"))
+)
+def test_reviewed_part_identity(part_id: str | None, status: str) -> None:
+    observed = NetlistContract(
+        components={"J1": ComponentContract(value="Synthetic", footprint="", part_id=part_id)},
+        nets={"RETURN": ("J1.1",)},
+    )
+    rule = PinRelationshipRule(
+        id="return",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        expected_component_part_ids={"J1": "PART-A"},
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == status
+    if status == "FAIL":
+        assert "component part ID mismatches" in check.detail

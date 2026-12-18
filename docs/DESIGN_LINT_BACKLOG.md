@@ -32967,3 +32967,9 @@ the matching symbol identity.
 Optional `expected_component_footprints` checks exact schematic footprint IDs
 and rejects conflicting expectations. Synthetic and native controls cover
 identity matching. Board assignment and pad geometry require separate checks.
+
+### LINT-1056 — Verify reviewed component part IDs
+
+Optional `expected_component_part_ids` compares exact native `PART_ID` fields
+and rejects conflicting expectations. Synthetic and pinned native controls
+cover matching and changed IDs. Supplier identity remains separately reviewed.

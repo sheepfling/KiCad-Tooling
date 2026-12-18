@@ -63,3 +63,17 @@ def component_footprint_issues(
         for ref, footprint in sorted(expected.items())
         if (component := components.get(ref.casefold())) is None or component.footprint != footprint
     )
+
+
+def component_part_id_issues(
+    observed: NetlistContract, expected: Mapping[str, str]
+) -> tuple[str, ...]:
+    """Compare exact native PART_ID fields for reviewed components."""
+    if not expected:
+        return ()
+    components = casefolded_unique_index(observed.components)
+    return tuple(
+        f"{ref} expected part ID {part_id!r}, observed {component.part_id if component else None!r}"
+        for ref, part_id in sorted(expected.items())
+        if (component := components.get(ref.casefold())) is None or component.part_id != part_id
+    )
