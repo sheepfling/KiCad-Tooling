@@ -10264,6 +10264,12 @@ power:
 }
 ```
 
+For a supported `Device:D` or `Device:D_Schottky` element, set
+`entry_diode_role` to `anode` or `cathode` to require the native A/K terminal
+functions to agree with the ordered path. Missing or ambiguous terminal roles
+produce a review. This checks the authored direction and native pin mapping;
+it does not establish forward voltage, current capacity, or reverse blocking.
+
 An optional path-level `forbidden_bypass_references` array names two-terminal
 parts that must not directly bridge the start and end nets or any contiguous
 span of mapped elements. A fitted listed

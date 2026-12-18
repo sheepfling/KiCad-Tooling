@@ -34743,3 +34743,10 @@ Named power peers must include an eligible non-connector component under the
 native checker’s scope. Project validation rejects connector-only alternatives
 and any mandatory connector peer. Mixed alternatives remain available for
 native fitted-component and net checks.
+
+## LINT-1334 — Check mapped series diode direction
+
+An optional `entry_diode_role` binds a supported two-terminal diode's entry
+side to its native A/K function. Synthetic controls cover both directions,
+missing metadata, unsupported symbols, and map digest changes. Device
+conduction and ratings remain outside this check.

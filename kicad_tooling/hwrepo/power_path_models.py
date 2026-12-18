@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .component_diode_symbols import SUPPORTED_TWO_TERMINAL_DIODE_SYMBOLS
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
 from .resistor_tolerance_models import ResistorTolerance, validate_resistor_tolerances
 
@@ -76,9 +77,16 @@ class PowerPathElementRequirement(StrictModel):
     side_b_function: NonEmptyText | None = None
     side_a_electrical_type: NonEmptyText | None = None
     side_b_electrical_type: NonEmptyText | None = None
+    entry_diode_role: Literal["anode", "cathode"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def valid_component_sides(self) -> PowerPathElementRequirement:
+        if self.entry_diode_role is not None and self.symbol.casefold() not in (
+            SUPPORTED_TWO_TERMINAL_DIODE_SYMBOLS
+        ):
+            raise ValueError("Diode direction requires a supported two-terminal diode symbol")
         if self.side_a_pin.casefold() == self.side_b_pin.casefold():
             raise ValueError("Power-path component sides must use distinct pins")
         for pin in (self.side_a_pin, self.side_b_pin):
@@ -289,6 +297,7 @@ def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
                         field
                         for field in (
                             "value",
+                            "entry_diode_role",
                             "part_id",
                             "side_a_function",
                             "side_b_function",

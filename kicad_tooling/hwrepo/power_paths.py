@@ -11,6 +11,7 @@ from .netlist_pin_assignments import (
     connected_pin_net_index,
     native_open_pins,
 )
+from .power_path_diode_direction import diode_direction_issues
 from .power_path_models import PowerPathEndpointRequirement, PowerPathMap, PowerPathRequirement
 from .power_path_resistive_bypass import low_resistance_bypass_issues
 from .power_path_topology import mapped_power_spans
@@ -189,6 +190,7 @@ def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple
     for endpoint in (path.start, path.end):
         issues.extend(power_path_endpoint_issues(endpoint, observed))
     for element in path.elements:
+        issues.extend(diode_direction_issues(element, observed))
         issues.extend(
             _component_issues(
                 observed,
