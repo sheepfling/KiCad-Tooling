@@ -34,12 +34,14 @@ pytestmark = [
 
 
 @pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
-@pytest.mark.parametrize("shared", (False, True))
-def test_native_partial_isolation(tmp_path: Path, version: str, shared: bool) -> None:
-    fixture = "shared-net" if shared else "open"
+@pytest.mark.parametrize("fixture", ("open", "shared-net", "bridged"))
+def test_native_partial_isolation(tmp_path: Path, version: str, fixture: str) -> None:
+    shared = fixture == "shared-net"
+    bridged = fixture == "bridged"
     hashes = {
         "shared-net": "d152073a4006ff0aa3419cd5a2ae5a2ccb8f4987a4d6bff93bb69db67ffce39f",
         "open": "a5677bd980d589cc57805c958a8d8b4d61a648b2a1d1a31f0f13970decdf5e8b",
+        "bridged": "df14ee718a74d9d5070cc67ae0748c57fbb1d444f127e8caeeb7f2081617c0cd",
     }
     source = (
         Path(__file__).resolve().parents[1]
@@ -82,4 +84,4 @@ def test_native_partial_isolation(tmp_path: Path, version: str, shared: bool) ->
         )
     }
     assert checks["pcb-return-paths/logical-isolation/a/b"] == ("FAIL" if shared else "NOT_RUN")
-    assert checks["pcb-return-paths/isolation/a/b"] == ("FAIL" if shared else "NOT_RUN")
+    assert checks["pcb-return-paths/isolation/a/b"] == ("FAIL" if shared or bridged else "NOT_RUN")
