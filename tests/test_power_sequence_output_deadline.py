@@ -41,3 +41,11 @@ def test_output_deadline_requires_complete_bounds(fields: dict[str, float | str]
     data["path_deadlines"][0].update(fields)
     with pytest.raises(ValidationError, match="settling bound and basis"):
         PowerSequenceMap.model_validate(data)
+
+
+def test_path_can_use_maximum_propagation_without_local_deadline() -> None:
+    data = path_deadline_data()
+    for dependency in data["dependencies"]:
+        dependency["timing"].pop("enable_deadline_ms")
+    sequence = PowerSequenceMap.model_validate(data)
+    assert not power_sequence_path_issues(sequence)

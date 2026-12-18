@@ -10359,7 +10359,7 @@ an ordered, contiguous list of at least two `dependency_ids`, an `id`, a
 `latest_enable_ms` deadline and a reviewed `basis`. The time origin is the
 first stage's enable assertion. Each predecessor must supply
 `power_good_latest_ms` and each dependency must supply
-`propagation_maximum_ms` and `enable_deadline_ms`. The bound sums the latest
+`propagation_maximum_ms`. A local `enable_deadline_ms` remains optional. The bound sums the latest
 power-good and propagation times along the named path. Repeated stages and
 disconnected paths are rejected. Parallel branches require separate paths.
 

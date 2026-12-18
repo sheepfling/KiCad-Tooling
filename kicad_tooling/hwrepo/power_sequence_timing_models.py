@@ -40,7 +40,7 @@ class PowerDependencyTiming(StrictModel):
 
     @model_validator(mode="after")
     def complete_deadline_bounds(self) -> "PowerDependencyTiming":
-        if (self.propagation_maximum_ms is None) != (self.enable_deadline_ms is None):
+        if self.enable_deadline_ms is not None and self.propagation_maximum_ms is None:
             raise ValueError("Enable deadline requires maximum propagation and deadline bounds")
         if (
             self.propagation_maximum_ms is not None
