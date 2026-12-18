@@ -342,6 +342,9 @@ unique, explicitly complete native symbol inventory for each component
 containing its rule pins, required peers or exact net members. This verifies evidence completeness without asserting
 that the symbol matches the physical part. Use `reviewed_pin_inventories`
 when the project also specifies the exact expected pin numbers.
+Connected relationships require fitted components. For an intentionally
+unconnected pin, set `require_fitted_components` when the component must
+also be populated. This prevents a DNP component from satisfying that rule.
 For a `common_net` rule, `exact_net_members` lists every schematic pin on
 the net. The list must include the rule pins and any required peers. Extra
 members on the same component also fail the comparison.

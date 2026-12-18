@@ -105,7 +105,7 @@ def pin_relationship_checks(
         )
         dnp_pins = (
             sorted(pin for pin in rule.pins if pin.rsplit(".", 1)[0].casefold() in dnp)
-            if rule.topology != "unconnected"
+            if rule.topology != "unconnected" or rule.require_fitted_components
             else []
         )
         conflicting_open = sorted(
@@ -194,6 +194,7 @@ def pin_relationship_checks(
                 not unknown
                 and not unknown_pins
                 and not ambiguous
+                and not dnp_pins
                 and not missing_pin_inventory
                 and all(not nets for nets in actual.values())
             )

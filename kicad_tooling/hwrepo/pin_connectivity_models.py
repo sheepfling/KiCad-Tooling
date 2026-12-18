@@ -32,6 +32,7 @@ class PinRelationshipRule(StrictModel):
     require_complete_symbol_inventory: bool = Field(
         default=False, exclude_if=lambda value: not value
     )
+    require_fitted_components: bool = Field(default=False, exclude_if=lambda value: not value)
     net: NetName | None = None
     forbidden_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
     allowed_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
