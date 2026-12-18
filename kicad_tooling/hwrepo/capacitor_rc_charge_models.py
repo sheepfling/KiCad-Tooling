@@ -2,6 +2,7 @@
 
 from pydantic import Field, model_validator
 
+from .capacitor_charge_resistance_scope import validate_charge_resistance_scope
 from .capacitor_rc_charge_path_models import CapacitorChargeResistor
 from .capacitor_rc_charge_stress_models import CapacitorChargeStress
 from .capacitor_resistive_bypass_models import CapacitorResistiveBypass
@@ -81,6 +82,7 @@ class CapacitorRcCharge(StrictModel):
             raise ValueError("Charge source bounds must be ordered")
         if self.minimum_series_resistance_ohm > self.maximum_series_resistance_ohm:
             raise ValueError("Charge resistance bounds must be ordered")
+        validate_charge_resistance_scope(self)
         if self.minimum_initial_voltage_v >= self.maximum_source_voltage_v:
             raise ValueError("Initial voltage must be below the source voltage")
         if (

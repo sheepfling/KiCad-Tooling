@@ -33217,3 +33217,10 @@ invalid values and contradictory authored bounds.
 Reject authored discharge resistor nominal ranges outside the time upper
 bound or below the stress lower bound. Synthetic controls cover compatible
 and contradictory contracts.
+
+### LINT-1095 — Check charge resistor tolerance feasibility
+
+Reject a reviewed charge envelope when no nominal resistance can satisfy both
+series bounds across the full declared tolerance. Optional nominal bounds
+further constrain the feasible interval. Synthetic controls cover feasible,
+infeasible and disjoint intervals.
