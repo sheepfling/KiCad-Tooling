@@ -10409,6 +10409,13 @@ compatibility and pull-up behavior. The checker does not infer that logic from
 a schematic. Separate controller inputs, independent roots, any-of joins and
 unmodeled controller delays require separate analysis.
 
+A join can also specify `output_settling_min_ms` with
+`output_valid_earliest_ms`, or `output_settling_max_ms` with
+`output_valid_latest_ms`. Supply `output_valid_basis` for either pair.
+The bounds add final-stage settling to the corresponding all-of enable
+arrival. Equality passes. When both settling bounds are supplied they must
+be ordered.
+
 For an open-drain power-good output requiring a direct pull-up, a stage may
 also declare `power_good_pullup`. Supply `reference`, `footprint`,
 `supply_net`, `minimum_ohms`, `maximum_ohms` and a reviewed `basis`.

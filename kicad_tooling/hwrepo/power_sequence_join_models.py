@@ -19,10 +19,44 @@ class PowerSequenceJoinDeadline(StrictModel):
         default=None, exclude_if=lambda value: value is None
     )
 
+    output_settling_min_ms: Milliseconds | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    output_settling_max_ms: Milliseconds | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    output_valid_earliest_ms: Milliseconds | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    output_valid_latest_ms: Milliseconds | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    output_valid_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
+
     @model_validator(mode="after")
     def ordered_bounds(self) -> "PowerSequenceJoinDeadline":
         if len({id_.casefold() for id_ in self.path_ids}) != len(self.path_ids):
             raise ValueError("Join path IDs must be unique")
         if self.earliest_enable_ms is not None and self.earliest_enable_ms > self.latest_enable_ms:
             raise ValueError("Earliest join enable cannot exceed latest deadline")
+        minimum = (self.output_settling_min_ms, self.output_valid_earliest_ms)
+        maximum = (self.output_settling_max_ms, self.output_valid_latest_ms)
+        for pair in (minimum, maximum):
+            if (pair[0] is None) != (pair[1] is None):
+                raise ValueError("Join output bounds require settling and absolute time")
+        has_output = any(v is not None for v in (*minimum, *maximum))
+        if has_output != (self.output_valid_basis is not None):
+            raise ValueError("Join output bounds require a reviewed basis")
+        if (
+            self.output_settling_min_ms is not None
+            and self.output_settling_max_ms is not None
+            and self.output_settling_min_ms > self.output_settling_max_ms
+        ):
+            raise ValueError("Join output settling bounds must be ordered")
+        if (
+            self.output_valid_earliest_ms is not None
+            and self.output_valid_latest_ms is not None
+            and self.output_valid_earliest_ms > self.output_valid_latest_ms
+        ):
+            raise ValueError("Join output-valid bounds must be ordered")
         return self

@@ -9,7 +9,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .ci_hosted_power_sequence_joins import native_sequence_join_map, verify_native_sequence_join
+from .ci_hosted_power_sequence_joins import (
+    native_sequence_join_map,
+    verify_native_join_output,
+    verify_native_sequence_join,
+)
 from .ci_hosted_power_sequence_limits import (
     verify_native_power_good_limits,
     verify_native_power_off_clamp,
@@ -396,6 +400,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             verify_native_shutdown_order(coach, case_sequence_map)
         if case == "all-of-join":
             verify_native_sequence_join(coach, case_sequence_map)
+            verify_native_join_output(coach, case_sequence_map)
             if issues:
                 raise ValueError("Native all-of join failed endpoint comparison")
         if case == "ordered-path":

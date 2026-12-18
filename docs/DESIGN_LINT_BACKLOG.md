@@ -33942,3 +33942,9 @@ The all-of native acceptance fixture uses two power-good outputs on the
 same enable net. Both pinned KiCad versions export the source twice. The
 fixture assumes reviewed wired-join behavior and does not establish electrical
 compatibility or separate controller-input logic.
+
+## LINT-1208 — Bound all-of output validity
+
+Optional reviewed minimum and maximum settling times extend all-of join
+checks to output-valid windows. Synthetic controls cover exact limits,
+early and late output, and incomplete or reversed bounds.

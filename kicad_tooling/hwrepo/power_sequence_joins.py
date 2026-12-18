@@ -58,4 +58,18 @@ def power_sequence_join_issues(sequence: "PowerSequenceMap") -> dict[str, tuple[
                 f"{join.id}: earliest all-of enable ({earliest} ms) precedes join minimum "
                 f"({join.earliest_enable_ms:g} ms); basis: {join.basis}"
             )
+        if join.output_settling_min_ms is not None and join.output_valid_earliest_ms is not None:
+            valid = earliest + Fraction(str(join.output_settling_min_ms))
+            if valid < Fraction(str(join.output_valid_earliest_ms)):
+                issues.setdefault(stage.casefold(), []).append(
+                    f"{join.id}: earliest all-of output valid ({valid} ms) precedes minimum "
+                    f"({join.output_valid_earliest_ms:g} ms); basis: {join.output_valid_basis}"
+                )
+        if join.output_settling_max_ms is not None and join.output_valid_latest_ms is not None:
+            valid = latest + Fraction(str(join.output_settling_max_ms))
+            if valid > Fraction(str(join.output_valid_latest_ms)):
+                issues.setdefault(stage.casefold(), []).append(
+                    f"{join.id}: latest all-of output valid ({valid} ms) exceeds deadline "
+                    f"({join.output_valid_latest_ms:g} ms); basis: {join.output_valid_basis}"
+                )
     return {stage: tuple(messages) for stage, messages in issues.items()}

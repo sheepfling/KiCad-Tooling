@@ -52,6 +52,11 @@ def native_sequence_join_map(template: PowerSequenceMap) -> PowerSequenceMap:
             "latest_enable_ms": 1.9,
             "earliest_enable_ms": 0.7,
             "basis": "Synthetic reviewed wired all-of power-good signals",
+            "output_settling_min_ms": 0.1,
+            "output_settling_max_ms": 0.3,
+            "output_valid_earliest_ms": 0.8,
+            "output_valid_latest_ms": 2.2,
+            "output_valid_basis": "Synthetic final-stage settling",
         },
     )
     return PowerSequenceMap.model_validate(data)
@@ -81,3 +86,32 @@ def verify_native_sequence_join(coach: ContractCoachReport, sequence: PowerSeque
             "all-of enable" in issue for issue in findings[0].evidence["issues"]
         ):
             raise ValueError("Native all-of join lost timing evidence")
+
+
+def verify_native_join_output(coach: ContractCoachReport, sequence: PowerSequenceMap) -> None:
+    """Exercise both output window limits against the native topology."""
+    for earliest, latest, expected in (
+        (0.8, 2.2, "PASS"),
+        (0.81, 2.2, "REVIEW"),
+        (0.8, 2.19, "REVIEW"),
+    ):
+        data = sequence.model_dump()
+        data["join_deadlines"][0].update(
+            output_valid_earliest_ms=earliest, output_valid_latest_ms=latest
+        )
+        report = evaluate(
+            coach.project_id,
+            coach,
+            DesignLintPolicy(power_sequence_map=PowerSequenceMap.model_validate(data)),
+        )
+        findings = tuple(
+            item
+            for item in report.findings
+            if item.rule_id == "power.mapped_sequence_dependency_mismatch"
+        )
+        if report.status != expected or len(findings) != int(expected == "REVIEW"):
+            raise ValueError("Native join output window produced unexpected results")
+        if findings and not any(
+            "all-of output valid" in issue for issue in findings[0].evidence["issues"]
+        ):
+            raise ValueError("Native join output window lost timing evidence")

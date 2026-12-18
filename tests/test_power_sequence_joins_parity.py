@@ -30,10 +30,26 @@ pytestmark = [
 ]
 
 
-@pytest.mark.parametrize(("deadline", "fails"), ((1.89, True), (1.9, False)))
-def test_join_deadline_cli_mcp(tmp_path: Path, deadline: float, fails: bool) -> None:
+@pytest.mark.parametrize(
+    ("field", "deadline", "fails"),
+    (
+        ("latest_enable_ms", 1.89, True),
+        ("latest_enable_ms", 1.9, False),
+        ("output_valid_earliest_ms", 0.91, True),
+        ("output_valid_latest_ms", 2.2, False),
+        ("output_valid_latest_ms", 2.19, True),
+    ),
+)
+def test_join_deadline_cli_mcp(tmp_path: Path, field: str, deadline: float, fails: bool) -> None:
     data = join_deadline_data()
-    data["join_deadlines"][0]["latest_enable_ms"] = deadline
+    data["join_deadlines"][0].update(
+        output_settling_min_ms=0.1,
+        output_settling_max_ms=0.3,
+        output_valid_earliest_ms=0.9,
+        output_valid_latest_ms=2.2,
+        output_valid_basis="Synthetic",
+    )
+    data["join_deadlines"][0][field] = deadline
     policy = parity_design_lint_policy(
         DesignLintPolicy(power_sequence_map=PowerSequenceMap.model_validate(data))
     )
@@ -55,4 +71,4 @@ def test_join_deadline_cli_mcp(tmp_path: Path, deadline: float, fails: bool) -> 
     findings = [item for item in cli.findings if item.rule_id == RULE_ID]
     assert bool(findings) == fails
     if fails:
-        assert any("all-of enable" in issue for issue in findings[0].evidence["issues"])
+        assert any("all-of" in issue for issue in findings[0].evidence["issues"])
