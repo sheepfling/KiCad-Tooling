@@ -20,6 +20,11 @@ and VIO or VDD_WRONG respectively. The authored map requires VIO and a
 4.7–10 kΩ resistor. The control passes and the wrong-rail case produces REVIEW.
 Both cases use the same stage map and differ only in the supply label.
 
+The ordered-path fixture connects U1.3 to U2.1 on GOOD_A and U2.3 to U3.1
+on GOOD_B. Its reviewed timing map checks the final enable and output-valid
+deadlines at equality and with insufficient budgets. The same native topology
+is used for all three timing comparisons.
+
 The native lane exports each schematic twice through its selected
 digest-pinned KiCad image, checks the exact KiCad version, parses the XML netlist,
 compares canonical parsed-netlist hashes, and evaluates the project-authored

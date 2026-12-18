@@ -59,6 +59,7 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
             "pullup-wrong-rail.kicad_sch",
             "open-enable.kicad_sch",
             "output-enable-cycle.kicad_sch",
+            "ordered-path.kicad_sch",
         }
         for case in (
             "control",
@@ -66,6 +67,7 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
             "pullup-wrong-rail",
             "open-enable",
             "output-enable-cycle",
+            "ordered-path",
         ):
             for run in ("first", "repeat"):
                 (output / f"{case}.{run}.netlist.xml").write_text(
@@ -79,6 +81,20 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
         )
 
     def fake_read_netlist(path: Path):
+        if path.name.startswith("ordered-path"):
+            return power_sequence_output_cycle_netlist(cycle=False).model_copy(
+                update={
+                    "nets": {
+                        "CONTROL_ON": ("U1.1",),
+                        "RAIL_A": ("U1.2",),
+                        "GOOD_A": ("U1.3", "U2.1"),
+                        "RAIL_B": ("U2.2",),
+                        "GOOD_B": ("U2.3", "U3.1"),
+                        "RAIL_C": ("U3.2",),
+                        "GOOD_C": ("U3.3",),
+                    }
+                }
+            )
         if path.name.startswith("output-enable-cycle"):
             return power_sequence_output_cycle_netlist(cycle=True)
         observed = (
@@ -112,7 +128,10 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
             )
         return observed.model_copy(update={"nets": nets})
 
-    monkeypatch.setattr(power_sequence_service, "selected_config", lambda *_args: config)
+    def selected_config(*_args: object) -> SimpleNamespace:
+        return config
+
+    monkeypatch.setattr(power_sequence_service, "selected_config", selected_config)
     monkeypatch.setattr(power_sequence_service, "run_command", fake_run_command)
     monkeypatch.setattr(power_sequence_service, "read_netlist", fake_read_netlist)
 
@@ -139,6 +158,7 @@ def test_native_export_checks_mapped_sequence_faults_and_controls(
     assert fault["power_sequence_findings"] == "power.mapped_sequence_dependency_mismatch"
     assert fault["observed_enable_net"] == "FLOATING_ENABLE"
     cycle = results["power-sequence-fixture/output-enable-cycle"]
+    assert results["power-sequence-fixture/ordered-path"]["lint_status"] == "PASS"
     assert cycle["status"] == "PASS"
     assert cycle["lint_status"] == "REVIEW"
     assert cycle["power_sequence_findings"] == "power.mapped_sequence_dependency_mismatch"
@@ -165,7 +185,10 @@ def test_unsupported_native_version_fails_before_export(
         invoked = True
         raise AssertionError("unsupported KiCad version must fail before export")
 
-    monkeypatch.setattr(power_sequence_service, "selected_config", lambda *_args: config)
+    def selected_config(*_args: object) -> SimpleNamespace:
+        return config
+
+    monkeypatch.setattr(power_sequence_service, "selected_config", selected_config)
     monkeypatch.setattr(power_sequence_service, "run_command", unexpected_run_command)
     with pytest.raises(ValueError, match="do not cover KiCad 9.0.0"):
         power_sequence_fixture_lane(

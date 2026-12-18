@@ -14,6 +14,7 @@ from .ci_hosted_power_sequence_limits import (
     verify_native_power_off_clamp,
     verify_native_shutdown_order,
 )
+from .ci_hosted_power_sequence_paths import native_sequence_path_map, verify_native_sequence_path
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
@@ -56,6 +57,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         "pullup-wrong-rail": "pullup-wrong-rail.kicad_sch",
         "open-enable": "open-enable.kicad_sch",
         "output-enable-cycle": "output-enable-cycle.kicad_sch",
+        "ordered-path": "ordered-path.kicad_sch",
     }
     fixtures = {case: fixture_root / filename for case, filename in cases.items()}
     source_hashes = {case: digest(path) for case, path in fixtures.items()}
@@ -265,6 +267,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         "control": sequence_map,
         "open-enable": sequence_map,
         "output-enable-cycle": cycle_sequence_map,
+        "ordered-path": native_sequence_path_map(cycle_sequence_map),
     }
 
     parsed: dict[tuple[str, str], NetlistContract] = {}
@@ -319,6 +322,17 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             "U3.2": "RAIL_C",
             "U3.3": "GOOD_C",
         },
+        "ordered-path": {
+            "U1.1": "CONTROL_ON",
+            "U1.2": "RAIL_A",
+            "U1.3": "GOOD_A",
+            "U2.1": "GOOD_A",
+            "U2.2": "RAIL_B",
+            "U2.3": "GOOD_B",
+            "U3.1": "GOOD_B",
+            "U3.2": "RAIL_C",
+            "U3.3": "GOOD_C",
+        },
     }
     for case, supply in (("pullup-control", "VIO"), ("pullup-wrong-rail", "VDD_WRONG")):
         expected_nets[case] = {**expected_nets["control"], "R1.1": "GOOD_A", "R1.2": supply}
@@ -328,6 +342,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         "pullup-wrong-rail": ("U1", "U2"),
         "open-enable": ("U1", "U2"),
         "output-enable-cycle": ("U1", "U2", "U3"),
+        "ordered-path": ("U1", "U2", "U3"),
     }
     reports: dict[str, DesignLintReport] = {}
     for case in cases:
@@ -369,6 +384,10 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             verify_native_power_good_limits(coach, case_sequence_map)
             verify_native_power_off_clamp(coach, case_sequence_map)
             verify_native_shutdown_order(coach, case_sequence_map)
+        if case == "ordered-path":
+            verify_native_sequence_path(coach, case_sequence_map)
+            if issues:
+                raise ValueError("Native ordered path failed endpoint comparison")
         reports[case] = evaluate(
             f"synthetic-power-sequence-{case}",
             coach,

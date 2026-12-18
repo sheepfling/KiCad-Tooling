@@ -28,6 +28,7 @@ _NATIVE_FIXTURE_SOURCES = MappingProxyType(
         "pullup-wrong-rail": "2b84c372abea2bbbe639f4453194ed9eecfba2c9acad573012c28c65527ee291",
         "open-enable": "b093d3b7b7b57f7a8aa3e1fa86b4c7c6b3440ebc6c3ee5d5c4a15ee4818f99fb",
         "output-enable-cycle": "da22daa43ad104bdce3e499d651c36b5a0ed6556cd75347a07eed5a21ea22c6d",
+        "ordered-path": "a08d05cb0353a1f4c534848e2fab5133a7d16d94686dfc1a0e21dbfbcf505e25",
     }
 )
 
@@ -95,6 +96,7 @@ def test_control_fault_and_cycle_repeat_on_pinned_kicad_versions(
         "power-sequence-fixture/pullup-wrong-rail",
         "power-sequence-fixture/open-enable",
         "power-sequence-fixture/output-enable-cycle",
+        "power-sequence-fixture/ordered-path",
     }
     native = results["power-sequence-fixture/native-export"]
     assert native["status"] == "PASS"
@@ -110,6 +112,7 @@ def test_control_fault_and_cycle_repeat_on_pinned_kicad_versions(
     assert results["power-sequence-fixture/pullup-wrong-rail"]["lint_status"] == "REVIEW"
     assert results["power-sequence-fixture/open-enable"]["lint_status"] == "REVIEW"
     cycle = results["power-sequence-fixture/output-enable-cycle"]
+    assert results["power-sequence-fixture/ordered-path"]["lint_status"] == "PASS"
     assert cycle["lint_status"] == "REVIEW"
     assert cycle["observed_enable_cycle_stages"] == "rail-a,rail-b"
     for case, digest in _NATIVE_FIXTURE_SOURCES.items():
