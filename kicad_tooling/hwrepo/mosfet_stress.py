@@ -107,12 +107,9 @@ def _identity_check(
     requirement: MosfetStressRequirement, observed: NetlistContract, *, base: str
 ) -> tuple[ElectricalCheck, bool]:
     reference_key = requirement.reference.casefold()
-    components = {key.casefold(): value for key, value in observed.components.items()}
-    symbols = {key.casefold(): value for key, value in observed.component_symbols.items()}
-    pin_numbers = {
-        key.casefold(): {number.casefold() for number in value}
-        for key, value in observed.component_pin_numbers.items()
-    }
+    components = casefolded_unique_index(observed.components)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    pin_numbers = casefolded_unique_index(observed.component_pin_numbers)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     component = components.get(reference_key)
     issues: list[str] = []
@@ -138,8 +135,13 @@ def _identity_check(
             )
         terminals = _terminal_assignments(requirement)
         expected_numbers = {pin.rsplit(".", maxsplit=1)[1].casefold() for _, pin, _, _ in terminals}
-        actual_numbers = pin_numbers.get(reference_key)
-        if actual_numbers != expected_numbers:
+        inventory = pin_numbers.get(reference_key)
+        actual_numbers = (
+            {number.casefold() for number in inventory} if inventory is not None else None
+        )
+        if actual_numbers != expected_numbers or (
+            inventory is not None and len(inventory) != len(actual_numbers or ())
+        ):
             issues.append(
                 f"native pin inventory is {', '.join(sorted(actual_numbers or ())) or 'unknown'}; "
                 f"expected {', '.join(sorted(expected_numbers))}"
