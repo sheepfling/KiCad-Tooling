@@ -11185,6 +11185,11 @@ Optional `fuse_interrupting.clearing_time` compares maximum total clearing
 time with the protected circuit's allowable fault duration. Supply the fault
 range, curve coverage range, time bounds and supporting bases. The reviewed
 curve must cover the entire declared fault range and circuit conditions.
+Optional `clearing_time.curve_intervals` records `minimum_current_a`,
+`maximum_current_a`, `maximum_total_clearing_time_s` and `basis` for each
+reviewed closed interval. The intervals must cover the full fault range and
+their largest applicable time must fit the declared maximum. Touching
+boundaries are accepted. Overlapping bounds are treated conservatively.
 
 Optional `fuse_interrupting.selectivity` maps a fitted upstream fuse to
 the downstream input net. Supply both curve bounds, the fault range,

@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_clearing_time_curve import clearing_time_curve_checks
 from .fuse_dc_fault_current import dc_fault_range_covers_source
 from .fuse_rating_scope import fuse_interrupting_scope_matches
 
@@ -22,7 +23,7 @@ def fuse_clearing_time_checks(
                 detail="Clearing time was not compared because native identity or pins differ.",
             )
             for name in names
-        )
+        ) + clearing_time_curve_checks(timing, base, False)
     scope = (
         fuse_interrupting_scope_matches(rating)
         and dc_fault_range_covers_source(
@@ -62,4 +63,4 @@ def fuse_clearing_time_checks(
             observed=timing.maximum_total_clearing_time_s if scope else None,
             unit="s" if scope else None,
         ),
-    )
+    ) + clearing_time_curve_checks(timing, base, scope)
