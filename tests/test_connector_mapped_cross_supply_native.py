@@ -77,6 +77,7 @@ def test_native_cross_supply_domain_fault_and_control(tmp_path: Path, version: s
         contracts.append(read_netlist(output))
     assert contracts[0] == contracts[1]
     observed = contracts[0]
+    assert {"J1", "J2", "J3"} <= set(observed.complete_symbol_inventories)
     assert observed.pin_functions["J1.1"] == "REFERENCE_B"
     assert observed.pin_functions["J2.9"] == "REFERENCE_D"
     interfaces: dict[str, InterfaceRecord] = {}
@@ -133,7 +134,9 @@ def test_native_cross_supply_domain_fault_and_control(tmp_path: Path, version: s
             interfaces=maps,
             interface_catalog_path="catalog/interfaces.json",
             interface_catalog_sha256="c" * 64,
-            inventory_review=ConnectorInventoryReview(basis="Synthetic complete inventory"),
+            inventory_review=ConnectorInventoryReview(
+                basis="Synthetic complete inventory", require_complete_native_symbols=True
+            ),
         )
 
     fault = mapped_cross_supply_domain_candidates(observed, coverage(False))
