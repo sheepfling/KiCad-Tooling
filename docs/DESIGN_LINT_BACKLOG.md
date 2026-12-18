@@ -34264,3 +34264,10 @@ Synthetic controls cover each endpoint and unrelated open pins.
 Mapped capacitor-bank totals use exact finite decimal products and sums.
 Synthetic controls cover a deficit beyond fixed 100-digit precision and
 independence from the caller's decimal context.
+
+## LINT-1257 — Count distinct nearby via centers
+
+Coincident native via records count once toward a capacitor's nearby return-via
+minimum, consistent with the bank-level distinct-center screen. Synthetic
+controls cover coincident and separated centers. This does not establish
+fabricated via quality or current capacity.

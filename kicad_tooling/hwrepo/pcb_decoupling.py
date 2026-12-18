@@ -69,13 +69,14 @@ def _nearest_connected_via(
     if not measurements:
         return len(pad.connected_vias), None, None, ()
     distance_squared, via_id = min(measurements)
-    nearby = tuple(
-        sorted(
-            identity
-            for distance, identity in measurements
-            if limit_nm is not None and distance <= limit_nm**2
-        )
-    )
+    by_center: dict[tuple[int, int], str] = {}
+    for distance, identity in measurements:
+        if limit_nm is None or distance > limit_nm**2:
+            continue
+        via = vias[identity]
+        center = (via.x_nm, via.y_nm)
+        by_center[center] = min(identity, by_center.get(center, identity))
+    nearby = tuple(sorted(by_center.values()))
     return len(pad.connected_vias), via_id, distance_squared, nearby
 
 
