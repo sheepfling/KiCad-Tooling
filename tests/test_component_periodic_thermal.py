@@ -47,3 +47,22 @@ def test_periodic_thermal_bounds(period, impedance, scope, temperature):
     assert next(c for c in checks if c.id.endswith("/transient-thermal")).status == temperature
     checks = component_power_rating_checks(spec, netlist(fault="wrong-part-id"))
     assert next(c for c in checks if c.id.endswith("/transient-thermal")).status == "NOT_APPLICABLE"
+
+
+def test_periodic_bound_requires_a_pulse_train_and_duration_coverage():
+    from tests.test_component_power_ratings import requirement
+
+    periodic = ComponentPeriodicThermal(
+        minimum_valid_period_s=0.02,
+        maximum_valid_duration_s=0.009,
+        maximum_peak_impedance_c_per_w=10,
+        basis="Synthetic periodic bound",
+    )
+    for spec in (requirement(), repetition_spec(0.02)):
+        entry = spec.requirements[0].model_copy(
+            update={"transient_thermal": thermal().model_copy(update={"periodic": periodic})}
+        )
+        checks = component_power_rating_checks(
+            spec.model_copy(update={"requirements": (entry,)}), netlist()
+        )
+        assert next(c for c in checks if c.id.endswith("/transient-thermal-scope")).status == "FAIL"
