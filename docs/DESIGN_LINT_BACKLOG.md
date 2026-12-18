@@ -33470,3 +33470,8 @@ An optional same-net policy prevents a via on the opposite side of a declared
 net tie from satisfying a local endpoint population. Both proximity and
 geometric allocation honor the policy. Synthetic bonded controls cover the
 asymmetric via population.
+
+## LINT-1133 — Validate same-net local counts on native snapshots
+
+The pinned multilayer fixture checks same-net local via counts with per-pad
+radius and population boundaries on KiCad 10.0.0 and 10.0.5 snapshots.

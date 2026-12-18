@@ -116,6 +116,7 @@ def verify_native_endpoint_overrides(
             basis="Synthetic native per-pad limits",
             maximum_endpoint_distance_nm=10_000_000,
             minimum_endpoint_via_count=1,
+            require_same_net_endpoint_vias=True,
             endpoint_distance_overrides_nm={"J2.1": radius},
             endpoint_via_count_overrides={"J2.1": minimum},
         )
