@@ -35118,3 +35118,9 @@ Existing ambiguous-assignment review remains visible.
 
 Connector/capacitor-only findings retain the native netlist and connector
 scope. Validation recomputes the finding and rejects a changed population.
+
+## LINT-1395 — Require reliable connector DC-reference assignments
+
+Connector/capacitor-only review now uses the shared native pin validity index.
+Missing inventories, conflicting assignments and no-connect pins cannot
+establish a candidate. Both pinned native fixture lanes pass.

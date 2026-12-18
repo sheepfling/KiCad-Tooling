@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.models import (
     DesignLintPolicy,
     DesignLintRuleOverride,
 )
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from tests.design_lint_fixtures import (
     coach,
     connector_capacitor_only_netlist,
@@ -95,7 +96,7 @@ def test_conflicting_open_pin_is_not_evidence_for_dc_reference_review() -> None:
     ),
 )
 def test_connector_capacitor_only_prompt_requires_fitted_known_peer_pins(
-    source,
+    source: NetlistContract,
 ) -> None:
     assert not any(
         item.rule_id == "net.connector_capacitor_only_no_dc_anchor" for item in candidates(source)
@@ -193,3 +194,23 @@ def test_connector_capacitor_only_finding_is_order_stable_and_extra_pin_clears_i
     assert "net.connector_capacitor_only_no_dc_anchor" not in {
         item.rule_id for item in candidates(expanded)
     }
+
+
+@pytest.mark.parametrize(
+    "updates",
+    (
+        pytest.param({"component_pin_numbers": {"J1": ("2",), "C1": ("1", "2")}}, id="missing-pin"),
+        pytest.param({"component_pin_numbers": {"C1": ("1", "2")}}, id="missing-inventory"),
+        pytest.param({"unconnected_nets": {"open": ("C1.1",)}}, id="native-open"),
+        pytest.param(
+            {"nets": {"ANALOG_IN": ("J1.1", "C1.1"), "OTHER": ("J1.1",)}},
+            id="conflicting-net",
+        ),
+        pytest.param({"pin_electrical_types": {"J1.1": "no_connect"}}, id="no-connect"),
+    ),
+)
+def test_dc_reference_requires_reliable_native_assignments(updates: dict[str, object]) -> None:
+    source = connector_capacitor_only_netlist().model_copy(update=updates)
+    assert not any(
+        item.rule_id == "net.connector_capacitor_only_no_dc_anchor" for item in candidates(source)
+    )

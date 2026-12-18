@@ -45,12 +45,15 @@ def connector_capacitor_only_netlist(
     extra_signal_pin: bool = False,
 ) -> NetlistContract:
     """Build a synthetic connector/capacitor net and bounded controls."""
-    components = {"C1": ComponentContract(value="100n", footprint="")}
+    components = {
+        "J1": ComponentContract(value="Synthetic connector", footprint=""),
+        "C1": ComponentContract(value="100n", footprint=""),
+    }
     component_symbols = {
         "J1": "Connector_Generic:Conn_01x02",
         "C1": "Device:C",
     }
-    component_pin_numbers = {"J1": ("1", "2"), "C1": ("1", "2")}
+    component_pin_numbers: dict[str, tuple[str, ...]] = {"J1": ("1", "2"), "C1": ("1", "2")}
     nets: dict[str, tuple[str, ...]] = {
         "ANALOG_IN": ("J1.1", "C1.1"),
         "GND": ("J1.2", "C1.2"),
@@ -137,7 +140,9 @@ def generic_connector_power_input_netlist(
 ) -> NetlistContract:
     pins = tuple(f"{reference}.1" for reference in references)
     nets = {"+5V": pins} if connected else {}
-    pin_functions = {pin: function for pin in pins} if function not in {None, ""} else {}
+    pin_functions = (
+        {pin: function for pin in pins} if function is not None and function != "" else {}
+    )
     return NetlistContract(
         components={
             reference: ComponentContract(value="Synthetic port", footprint="Synthetic:Port")

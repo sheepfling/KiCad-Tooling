@@ -7,8 +7,8 @@ from dataclasses import dataclass
 
 from .capacitor_symbols import is_capacitor_symbol
 from .connector_identity import connector_candidate_references
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
 from .return_nets import is_return_like_net_name
 
 
@@ -56,14 +56,7 @@ def connector_capacitor_only_nets(
         and is_capacitor_symbol(symbol)
     }
 
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
-    ambiguous_assignments = {
-        pin for pin, assigned_nets in nets_by_pin.items() if len(assigned_nets) != 1
-    }
-    ambiguous_assignments.update(native_open_pins(observed))
+    reliable_assignments = reliable_native_pin_assignments(observed)
 
     findings: list[ConnectorCapacitorOnlyNet] = []
     for net, raw_pins in sorted(
@@ -72,7 +65,7 @@ def connector_capacitor_only_nets(
         if is_return_like_net_name(net):
             continue
         pins = tuple(sorted(set(raw_pins), key=lambda value: (value.casefold(), value)))
-        if not pins or any(pin.casefold() in ambiguous_assignments for pin in pins):
+        if not pins:
             continue
         if any(is_return_like_net_name(observed.pin_functions.get(pin, "")) for pin in pins):
             continue
@@ -87,8 +80,11 @@ def connector_capacitor_only_nets(
                 unsupported_pin = True
                 break
             key = reference.casefold()
-            if key in dnp or key in ambiguous_symbols:
+            if key in dnp:
                 continue
+            if key in ambiguous_symbols or reliable_assignments.get(pin.casefold()) != net:
+                unsupported_pin = True
+                break
             symbol = symbols_by_reference.get(key)
             if symbol is None:
                 unsupported_pin = True
