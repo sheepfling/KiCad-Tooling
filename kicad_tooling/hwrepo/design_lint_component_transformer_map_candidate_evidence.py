@@ -48,6 +48,10 @@ class TransformerWindingMapFindingEvidence:
     overlap: TransformerWindingNetOverlap | None = None
 
     def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained winding result to match the current map and netlist."""
         if (self.issue is None) == (self.overlap is None):
             raise ValueError("Transformer map evidence needs one mismatch or shared-net result")
         requirements = tuple(
@@ -68,6 +72,7 @@ def project_transformer_winding_map_evidence(
     source: TransformerWindingMapFindingEvidence,
 ) -> CandidateEvidenceProjection:
     """Project exact map and native-netlist evidence into named finding fields."""
+    source.validate_current_source()
     requirements = tuple(
         item
         for item in source.winding_map.requirements

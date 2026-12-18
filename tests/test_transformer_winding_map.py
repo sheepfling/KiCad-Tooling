@@ -433,3 +433,21 @@ def test_unreliable_winding_pin_cannot_establish_cross_side_overlap(fault: str) 
     report = _report(observed, transformer_winding_map())
     assert MAP_MISMATCH_RULE in {item.rule_id for item in report.findings}
     assert SHARED_NET_RULE not in {item.rule_id for item in report.findings}
+
+
+@pytest.mark.design_lint_rule(rule_id=SHARED_NET_RULE)
+def test_transformer_projection_revalidates_retained_native_source() -> None:
+    from kicad_tooling.hwrepo.design_lint_component_transformer_map_candidate_evidence import (
+        project_transformer_winding_map_evidence,
+    )
+
+    observed = custom_transformer_netlist()
+    mapping = transformer_winding_map()
+    requirement = mapping.requirements[0]
+    overlap = evaluate_transformer_winding_map_entry(requirement, observed).overlaps[0]
+    source = TransformerWindingMapFindingEvidence(
+        observed=observed, winding_map=mapping, requirement_id=requirement.id, overlap=overlap
+    )
+    object.__setattr__(source, "observed", custom_transformer_netlist(shared_net=False))
+    with pytest.raises(ValueError, match="native source"):
+        project_transformer_winding_map_evidence(source)

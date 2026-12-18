@@ -35268,3 +35268,9 @@ cases pass.
 Mapped winding review requires reliable native assignments for every pin.
 Repeated, no-connect or ambiguous inventory evidence cannot establish
 cross-side overlap. Focused controls and pinned native cases pass.
+
+## LINT-1420 — Replay transformer winding evidence
+
+Transformer map projections re-evaluate retained native netlists and authored
+maps. A stale shared-net result is rejected. Focused controls and pinned
+native cases pass.
