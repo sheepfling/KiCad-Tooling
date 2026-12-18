@@ -32,8 +32,14 @@ class SwitchingTraceLossScope(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "SwitchingTraceLossScope":
-        if self.maximum_drop_v is None and self.maximum_loss_w is None:
-            raise ValueError("Switching trace loss requires a drop or power limit")
+        if (
+            self.maximum_drop_v is None
+            and self.maximum_loss_w is None
+            and self.maximum_current_density_a_per_mm2 is None
+        ):
+            raise ValueError(
+                "Switching trace screening requires a drop, power or current-density limit"
+            )
         if bool(self.maximum_width_loss_nm) != (self.width_loss_basis is not None):
             raise ValueError("Trace width loss requires a positive bound and reviewed basis")
         if (self.maximum_current_density_a_per_mm2 is None) != (self.current_density_basis is None):

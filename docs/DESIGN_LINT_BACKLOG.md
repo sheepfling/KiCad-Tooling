@@ -33332,3 +33332,10 @@ The synthetic check does not establish physical continuity.
 
 Review the same all-open return pattern without a common anchor. The weaker
 peer similarity requires an independent pinout and isolation review.
+
+## LINT-1111 — Allow density-only switching trace screens
+
+A reviewed current-density limit can be requested without a drop or power
+limit. The current, minimum finished thickness and density basis remain
+required. The screen uses the same resolved native widths and fabrication
+allowance as the combined screen. It does not establish temperature rise.

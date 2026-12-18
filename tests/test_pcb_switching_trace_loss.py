@@ -85,3 +85,42 @@ def test_reviewed_current_density_boundary() -> None:
         SwitchingTraceLossScope.model_validate(
             {**scope.model_dump(), "current_density_basis": None}
         )
+
+
+@pytest.mark.design_lint
+def test_density_only_scope_requires_basis_and_checks_finished_width() -> None:
+    data = {
+        **_scope(1).model_dump(),
+        "maximum_drop_v": None,
+        "maximum_current_density_a_per_mm2": 100,
+        "current_density_basis": "Synthetic reviewed density limit",
+        "maximum_current_a": 3.5,
+    }
+    scope = SwitchingTraceLossScope.model_validate(data)
+    assert scope.satisfied((1_000_000,), (1_000_000,))
+    assert not scope.satisfied((1_000_000,), (999_999,))
+    with pytest.raises(ValidationError):
+        SwitchingTraceLossScope.model_validate({**data, "current_density_basis": None})
+    with pytest.raises(ValidationError):
+        SwitchingTraceLossScope.model_validate({**data, "maximum_current_density_a_per_mm2": None})
+
+
+@pytest.mark.parametrize(("current", "failed"), [(0.875, False), (0.875001, True)])
+def test_density_only_scope_reaches_switching_loop_review(current: float, failed: bool) -> None:
+    spec = routed_mapping()
+    requirement = spec.requirements[0]
+    scope = SwitchingTraceLossScope(
+        maximum_current_a=current,
+        minimum_finished_thickness_um=35,
+        maximum_resistivity_nanoohm_m=20,
+        maximum_current_density_a_per_mm2=100,
+        current_density_basis="Synthetic reviewed density limit",
+        basis="Synthetic uniform copper and current",
+    )
+    edge = requirement.route_edges[0].model_copy(update={"trace_loss_scope": scope})
+    requirement = requirement.model_copy(
+        update={"route_edges": (edge, *requirement.route_edges[1:])}
+    )
+    spec = spec.model_copy(update={"requirements": (requirement,)})
+    entry = pcb_switching_loop_entries(spec, routed_snapshot())[0]
+    assert any("exceeds the reviewed uniform DC loss" in issue for issue in entry.issues) == failed
