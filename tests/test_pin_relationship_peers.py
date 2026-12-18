@@ -74,3 +74,27 @@ def test_peer_requirement_only_for_assigned_or_common_rules() -> None:
             pins=("J1.1",),
             minimum_peer_components=1,
         )
+
+
+@pytest.mark.parametrize("case", ("known", "stale-pin", "ambiguous-reference", "ambiguous-pin"))
+def test_peer_identity_must_match_available_native_inventory(case: str) -> None:
+    components = {ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")}
+    if case == "ambiguous-reference":
+        components["u1"] = ComponentContract(value="Synthetic", footprint="")
+    observed = NetlistContract(
+        components=components,
+        component_pin_numbers={"J1": ("1",), "U1": ("2",) if case == "stale-pin" else ("1",)},
+        nets={"RAIL": ("J1.1", "U1.1")},
+        pin_functions={"u1.1": "FUNCTION"} if case == "ambiguous-pin" else {},
+    )
+    rule = PinRelationshipRule(
+        id="peer",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        minimum_peer_components=1,
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == ("PASS" if case == "known" else "FAIL")

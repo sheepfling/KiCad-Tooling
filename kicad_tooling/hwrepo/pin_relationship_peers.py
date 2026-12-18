@@ -3,7 +3,11 @@
 from collections.abc import Mapping
 
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    connected_pin_net_index,
+    netlist_pin_inventory_contains,
+)
 
 
 def insufficient_pin_peers(
@@ -17,13 +21,24 @@ def insufficient_pin_peers(
     if minimum is None:
         return ()
     own = {pin.rpartition(".")[0].casefold() for pin in assignments}
-    fitted = {ref.casefold() for ref in observed.components} - {
+    identities: dict[str, int] = {}
+    for ref in observed.components:
+        key = ref.casefold()
+        identities[key] = identities.get(key, 0) + 1
+    fitted = {ref for ref, count in identities.items() if count == 1} - {
         ref.casefold() for ref in observed.dnp_components
     }
+    ambiguous = ambiguous_native_pin_spellings(observed)
     peers: dict[str, set[str]] = {}
     for pin, nets in connected_pin_net_index(observed).items():
         reference = pin.rpartition(".")[0]
-        if len(nets) == 1 and reference in fitted and reference not in own:
+        if (
+            len(nets) == 1
+            and pin not in ambiguous
+            and reference in fitted
+            and reference not in own
+            and netlist_pin_inventory_contains(observed, pin) is not False
+        ):
             peers.setdefault(next(iter(nets)), set()).add(reference)
     return tuple(
         f"{pin} on {net} has {len(peers.get(net, set()))} external fitted components; "
