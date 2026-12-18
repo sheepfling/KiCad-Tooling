@@ -13,6 +13,7 @@ from pydantic import JsonValue
 from .connector_identity import similar_connector_pin_groups
 from .kicad_compatibility import require_cli_profile
 from .native_pin_metadata import (
+    native_library_pin_inventory,
     native_library_pin_metadata,
     native_no_connect_pins,
     native_node_pin_functions,
@@ -122,6 +123,7 @@ def read_netlist(path: Path) -> NetlistContract:
     library_pin_types: dict[tuple[str, str], dict[str, str]] = {}
     conflicting_types: dict[str, frozenset[str]] = {}
     library_pin_numbers: dict[tuple[str, str], tuple[str, ...]] = {}
+    complete_library_parts: set[tuple[str, str]] = set()
     conflicting_functions: dict[str, frozenset[str]] = {}
     for part in tree.findall("./libparts/libpart"):
         identity = (part.get("lib", ""), part.get("part", ""))
@@ -133,9 +135,9 @@ def read_netlist(path: Path) -> NetlistContract:
                 library_elements, "name"
             )
             conflicting_functions[":".join(identity)] = ambiguous_functions
-            library_pin_numbers[identity] = tuple(
-                sorted({pin.attrib["num"] for pin in library_elements if pin.get("num")})
-            )
+            library_pin_numbers[identity], complete = native_library_pin_inventory(library_elements)
+            if complete:
+                complete_library_parts.add(identity)
             library_pin_types[identity], ambiguous_types = native_library_pin_metadata(
                 library_elements, "type", casefold=True
             )
@@ -183,7 +185,7 @@ def read_netlist(path: Path) -> NetlistContract:
                     if pin.get("num")
                 )
                 library_numbers = library_pin_numbers.get(identity, ())
-                if library_numbers and numbers == set(library_numbers):
+                if identity in complete_library_parts and numbers == set(library_numbers):
                     complete_symbol_inventories.append(ref)
                 component_pin_numbers[ref] = tuple(sorted(numbers))
                 for number in sorted(numbers):

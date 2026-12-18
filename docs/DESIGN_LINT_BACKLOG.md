@@ -33749,3 +33749,9 @@ previously matched evidence when either metadata map gains an extra pin.
 Direct peer partitioning now rejects repeated case-insensitive scope references
 through the shared scope normalizer. Synthetic controls cover both insertion
 orders and a unique mixed-case reference.
+
+## LINT-1175 — Withhold malformed native inventory completeness
+
+Library pins with missing, padded, or case-ambiguous numbers cannot establish
+complete native inventory evidence. Identical stacked pin numbers remain
+supported. Synthetic XML controls cover both cases.

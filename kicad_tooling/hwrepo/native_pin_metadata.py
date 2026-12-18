@@ -3,6 +3,14 @@
 from xml.etree.ElementTree import Element
 
 
+def native_library_pin_inventory(pins: list[Element]) -> tuple[tuple[str, ...], bool]:
+    """Retain stacked numbers while withholding completeness for malformed inventory."""
+    numbers = {pin.get("num", "") for pin in pins}
+    valid = {number for number in numbers if number and number == number.strip()}
+    complete = bool(valid) and valid == numbers and len({n.casefold() for n in valid}) == len(valid)
+    return tuple(sorted(valid)), complete
+
+
 def native_library_pin_metadata(
     pins: list[Element], attribute: str, *, casefold: bool = False
 ) -> tuple[dict[str, str], frozenset[str]]:
