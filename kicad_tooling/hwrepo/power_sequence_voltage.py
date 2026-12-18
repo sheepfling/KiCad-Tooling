@@ -4,6 +4,7 @@ from fractions import Fraction
 
 from .power_sequence_high_voltage import power_good_minimum_high_v
 from .power_sequence_models import PowerSequenceMap
+from .power_sequence_resistance import power_good_resistance_bounds
 from .power_sequence_rise_time import power_good_rise_issues
 
 
@@ -48,7 +49,7 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
             current_ma = (
                 (Fraction(str(supply.maximum_v)) - Fraction(str(sink.low_minimum_v)))
                 * 1000
-                / Fraction(str(pullup.minimum_ohms))
+                / power_good_resistance_bounds(pullup)[0]
             )
             if current_ma > Fraction(str(sink.sink_capacity_ma)):
                 problems.append(

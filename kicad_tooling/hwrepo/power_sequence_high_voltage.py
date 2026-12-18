@@ -3,6 +3,7 @@
 from fractions import Fraction
 
 from .power_sequence_bias_models import PowerGoodPullupRequirement
+from .power_sequence_resistance import power_good_resistance_bounds
 
 
 def power_good_minimum_high_v(pullup: PowerGoodPullupRequirement) -> Fraction:
@@ -13,7 +14,7 @@ def power_good_minimum_high_v(pullup: PowerGoodPullupRequirement) -> Fraction:
     voltage = Fraction(str(supply.minimum_v)) - Fraction(str(supply.maximum_drop_v))
     if pullup.high_leakage is not None:
         voltage -= (
-            Fraction(str(pullup.maximum_ohms))
+            power_good_resistance_bounds(pullup)[1]
             * Fraction(str(pullup.high_leakage.maximum_sink_ua))
             / 1_000_000
         )

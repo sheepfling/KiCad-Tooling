@@ -23,6 +23,10 @@ class PowerGoodPullupRequirement(StrictModel):
     basis: NonEmptyText
     part_id: Identifier | None = Field(default=None, exclude_if=lambda value: value is None)
 
+    tolerance_percent: Annotated[float, Field(ge=0, lt=100, allow_inf_nan=False)] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+
     supply_voltage: PowerGoodSupplyVoltage | None = Field(
         default=None, exclude_if=lambda v: v is None
     )

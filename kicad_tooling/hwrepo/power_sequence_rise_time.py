@@ -5,6 +5,7 @@ from fractions import Fraction
 
 from .power_sequence_high_voltage import power_good_minimum_high_v
 from .power_sequence_models import PowerSequenceDependencyRequirement, PowerSequenceStageRequirement
+from .power_sequence_resistance import power_good_resistance_bounds
 
 
 def power_good_rise_issues(
@@ -35,7 +36,7 @@ def power_good_rise_issues(
     else:
         logarithm = math.log(remaining.denominator) - math.log(remaining.numerator)
     scale = (
-        Fraction(str(pullup.maximum_ohms))
+        power_good_resistance_bounds(pullup)[1]
         * Fraction(str(timing.maximum_capacitance_pf))
         / 1_000_000
     )

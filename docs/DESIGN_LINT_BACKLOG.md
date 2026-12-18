@@ -32571,3 +32571,9 @@ by maximum resistance times current. Static high and lumped-RC rise checks use
 that bound. Synthetic controls cover a passing load, excessive rise time, and
 an unreachable high threshold. The model assumes constant bounded sink current
 and does not establish actual device leakage or waveform behavior.
+
+### LINT-1001 — Apply reviewed power-good resistor tolerance
+
+An optional resistor tolerance expands nominal bounds for high-state leakage,
+sink current and rise time. Synthetic controls exercise all three comparisons
+and reject invalid percentages. The native nominal value check remains separate.

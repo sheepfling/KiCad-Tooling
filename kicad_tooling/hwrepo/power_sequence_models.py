@@ -140,7 +140,7 @@ class PowerSequenceMap(StrictModel):
         pin_nets: dict[str, str] = {}
         pin_metadata: dict[tuple[str, str], str] = {}
         outputs: set[str] = set()
-        pullups: dict[str, tuple[str, str, str, float, float, str | None]] = {}
+        pullups: dict[str, tuple[str, str, str, float, float, str | None, float | None]] = {}
         for stage in self.stages:
             output_pin = stage.output.pin.casefold()
             if output_pin in outputs:
@@ -156,6 +156,7 @@ class PowerSequenceMap(StrictModel):
                     pullup.minimum_ohms,
                     pullup.maximum_ohms,
                     pullup.part_id,
+                    pullup.tolerance_percent,
                 )
                 if pullups.setdefault(reference, identity) != identity:
                     raise ValueError("Shared power-good pull-up declarations must agree")

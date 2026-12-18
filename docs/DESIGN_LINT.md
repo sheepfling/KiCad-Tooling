@@ -10161,6 +10161,11 @@ net and the named supply. Bounds are inclusive. Omit this requirement for
 push-pull outputs or externally supplied pull-ups. The check does not establish
 voltage compatibility, rise time, or PCB continuity.
 
+Optional `tolerance_percent` expands the nominal resistance interval for
+leakage, sink-current and rise-time calculations. Supply nominal bounds when
+using this field. The native value is still compared with the nominal interval.
+Omit the field if the supplied interval already includes tolerance.
+
 For an optional static high-state check, add `supply_voltage` to the pull-up
 with `minimum_v`, `maximum_v`, `maximum_drop_v`, `source` and `conditions`.
 On the dependency add `receiver_voltage` with `high_required_v`,
