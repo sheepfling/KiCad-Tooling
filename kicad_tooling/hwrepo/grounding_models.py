@@ -19,6 +19,9 @@ class GroundDomain(StrictModel):
 class GroundingAnalysis(StrictModel):
     mode: Literal["required"] = "required"
     basis: NonEmptyText
+    require_complete_symbol_inventory: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     domains: Annotated[tuple[GroundDomain, ...], Field(min_length=1)]
     exempt_components: Mapping[Identifier, NonEmptyText] = Field(default_factory=dict)
     reviewed_return_exceptions: Mapping[NetName, NonEmptyText] = Field(default_factory=dict)

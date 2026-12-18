@@ -27,6 +27,7 @@ from .electrical_report_models import (
     ElectricalInputBindingRole,
     ElectricalInputDigest,
 )
+from .grounding_inventory import incomplete_ground_pins
 from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
@@ -224,6 +225,11 @@ def grounding_checks(
     components = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
     for domain in spec.domains:
+        incomplete = (
+            incomplete_ground_pins(observed, domain.pins)
+            if spec.require_complete_symbol_inventory
+            else ()
+        )
         expected = set(domain.pins)
         expected_keys = {pin.casefold() for pin in expected}
         actual = set(observed.nets.get(domain.net, ()))
@@ -242,14 +248,17 @@ def grounding_checks(
             {pin.rsplit(".", 1)[0] for pin in expected if pin.rsplit(".", 1)[0].casefold() in dnp}
         )
         covered.update(pin.rsplit(".", 1)[0].casefold() for pin in expected)
-        failed = bool(missing or extra or multiple or missing_components or dnp_components)
+        failed = bool(
+            missing or extra or multiple or missing_components or dnp_components or incomplete
+        )
         results.append(
             ElectricalCheck(
                 id=f"grounding/{domain.net}",
                 status="FAIL" if failed else "PASS",
                 detail=(
                     f"Missing pins={missing}; unexpected pins={extra}; wrong/ambiguous net={multiple}; "
-                    f"unknown components={missing_components}; DNP components={dnp_components}"
+                    f"unknown components={missing_components}; DNP components={dnp_components}; "
+                    f"incomplete native inventories={incomplete}"
                     if failed
                     else f"All {len(expected)} declared ground pins match the exported schematic net."
                 ),

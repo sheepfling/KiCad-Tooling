@@ -283,6 +283,9 @@ reference fails against the available inventory. Pin relationships can cover
 power, returns, and other reviewed connector functions. The separate
 `grounding` section still covers declared ground domains and component
 ground-pin review.
+Set `grounding.require_complete_symbol_inventory` to require complete native
+symbol inventories for every declared ground pin. This adds an evidence
+boundary to the existing exact ground-domain comparison.
 
 An assigned rule may optionally list `forbidden_nets` to exclude exact native
 net names without choosing the final rail. For example, a reviewed supply
