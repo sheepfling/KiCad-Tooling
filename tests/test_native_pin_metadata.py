@@ -76,3 +76,19 @@ def test_conflicting_node_fallback_functions_are_not_selected(
         encoding="utf-8",
     )
     assert "U1.1" not in read_netlist(path).pin_functions
+
+
+@pytest.mark.parametrize("nodes", (("PG",), ("EN",), ("PG", "EN"), ("EN", "PG")))
+def test_native_node_functions_must_agree_with_library(
+    tmp_path: Path, nodes: tuple[str, ...]
+) -> None:
+    path = tmp_path / "netlist.xml"
+    _write_netlist(path, '<pin num="1" name="PG" type="output"/>')
+    source = path.read_text(encoding="utf-8")
+    source = source.replace(
+        '<node ref="U1" pin="1" pinfunction="PG"/>',
+        "".join(f'<node ref="U1" pin="1" pinfunction="{name}"/>' for name in nodes),
+    )
+    path.write_text(source, encoding="utf-8")
+    functions = read_netlist(path).pin_functions
+    assert functions.get("U1.1") == ("PG" if nodes == ("PG",) else None)

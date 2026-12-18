@@ -20,7 +20,7 @@ def native_library_pin_metadata(
     )
 
 
-def native_node_pin_functions(nodes: list[Element]) -> dict[str, str]:
+def native_node_pin_functions(nodes: list[Element]) -> tuple[dict[str, str], frozenset[str]]:
     """Resolve fallback node functions only when all occurrences agree."""
     values: dict[str, set[str]] = {}
     for node in nodes:
@@ -29,4 +29,7 @@ def native_node_pin_functions(nodes: list[Element]) -> dict[str, str]:
         function = node.get("pinfunction", "").removesuffix(f"_{number}").strip()
         if number and reference and function and function != "~":
             values.setdefault(f"{reference}.{number}", set()).add(function)
-    return {pin: next(iter(items)) for pin, items in values.items() if len(items) == 1}
+    return (
+        {pin: next(iter(items)) for pin, items in values.items() if len(items) == 1},
+        frozenset(pin for pin, items in values.items() if len(items) > 1),
+    )

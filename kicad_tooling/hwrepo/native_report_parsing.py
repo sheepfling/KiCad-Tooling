@@ -198,9 +198,14 @@ def read_netlist(path: Path) -> NetlistContract:
                     sorted(set(component_pin_numbers.get(reference, ())) | {number})
                 )
         nets[name] = tuple(sorted(pins))
-    for pin, function in native_node_pin_functions(tree.findall("./nets/net/node")).items():
+    node_functions, conflicting_nodes = native_node_pin_functions(tree.findall("./nets/net/node"))
+    for pin in conflicting_nodes:
+        pin_functions.pop(pin, None)
+    for pin, function in node_functions.items():
         reference, number = pin.rsplit(".", 1)
-        if number not in ambiguous_functions_by_reference.get(reference, ()):
+        if pin in pin_functions and pin_functions[pin] != function:
+            pin_functions.pop(pin)
+        elif number not in ambiguous_functions_by_reference.get(reference, ()):
             pin_functions.setdefault(pin, function)
     return NetlistContract(
         components=components,
