@@ -71,3 +71,38 @@ def test_matching_metadata_is_accepted() -> None:
         component_power_ratings=component_power_ratings(power),
     )
     assert contract.component_power_ratings is not None
+
+
+@pytest.mark.parametrize(
+    "field,label",
+    (
+        ("expected_symbol", "symbol"),
+        ("expected_footprint", "footprint"),
+        ("expected_part_id", "part ID"),
+    ),
+)
+def test_rating_component_identity_must_agree(field: str, label: str) -> None:
+    voltage = component_voltage_requirement("R50", ("SIGNAL", "RETURN"))
+    power = component_power_requirement("R50", ("SIGNAL", "RETURN")).model_copy(
+        update={field: "Different"}
+    )
+    with pytest.raises(ValidationError, match=f"Conflicting reviewed {label}"):
+        electrical_analysis_contract(
+            grounding_requirement(("RETURN", ("R50.2",))),
+            None,
+            component_voltage_ratings=component_voltage_ratings(voltage),
+            component_power_ratings=component_power_ratings(power),
+        )
+
+
+def test_relationship_component_identity_must_match_rating() -> None:
+    power = component_power_requirement("R50", ("SIGNAL", "RETURN"))
+    rule = pin_relationship_rule("terminal", "assigned", ("R50.1",)).model_copy(
+        update={"expected_component_footprints": {"R50": "Different"}}
+    )
+    with pytest.raises(ValidationError, match="Conflicting reviewed footprint"):
+        electrical_analysis_contract(
+            grounding_requirement(("RETURN", ("R50.2",))),
+            pin_connectivity_requirement(rule),
+            component_power_ratings=component_power_ratings(power),
+        )

@@ -33119,6 +33119,12 @@ Electrical contract validation rejects conflicting reviewed pin functions or
 electrical types across voltage, power and pin-relationship requirements.
 Matching and conflicting synthetic contracts exercise the shared pin identity.
 
+### LINT-1081 — Reconcile component identities across contracts
+
+Voltage, power and pin-relationship requirements must agree on reviewed symbol,
+footprint and part IDs for the same reference. Synthetic controls cover each
+identity field and a conflicting relationship footprint.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.
