@@ -33235,3 +33235,10 @@ the feasible and infeasible cases.
 
 Require a reviewed basis and nominal bounds when charge resistor tolerance is
 specified. Synthetic controls reject incomplete metadata before path evaluation.
+
+### LINT-1098 — Bind series capacitor nominal ranges
+
+Optionally compare each fitted capacitor's native nominal value with a reviewed
+range. Missing or out-of-range values prevent dependent stack comparisons.
+Nominal values do not establish effective capacitance under bias. Synthetic
+controls cover inclusive limits, invalid values and incomplete bounds.

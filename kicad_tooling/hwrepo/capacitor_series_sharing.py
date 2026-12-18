@@ -17,6 +17,7 @@ from .capacitor_leakage_screen import (
     leakage_screen_check,
 )
 from .capacitor_series_fault import single_short_resistor_checks, single_short_voltage_checks
+from .capacitor_series_nominal import series_nominal_checks
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
@@ -57,6 +58,13 @@ def series_sharing_checks(
                 )
             )
         members_verified = all(item.requirement_id.casefold() in verified for item in group.members)
+        nominal_checks = series_nominal_checks(
+            group, by_id, observed, unbranched and members_verified
+        )
+        checks.extend(nominal_checks)
+        members_verified = members_verified and all(
+            check.status == "PASS" for check in nominal_checks
+        )
         if group.dc_balancing:
             members_verified = members_verified and balancing_evidence_matches(group, observed)
         checks.extend(single_short_voltage_checks(group, by_id, unbranched and members_verified))

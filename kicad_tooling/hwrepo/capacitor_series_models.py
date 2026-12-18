@@ -34,9 +34,25 @@ class SeriesCapacitorMember(StrictModel):
     initial_voltage_min_v: NonNegativeMeasure | None = None
     initial_voltage_max_v: NonNegativeMeasure | None = None
     initial_voltage_basis: NonEmptyText | None = None
+    minimum_nominal_capacitance_f: ElectricalPositive | None = None
+    maximum_nominal_capacitance_f: ElectricalPositive | None = None
+    nominal_capacitance_basis: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def ordered_bounds(self) -> "SeriesCapacitorMember":
+        nominal = (
+            self.minimum_nominal_capacitance_f,
+            self.maximum_nominal_capacitance_f,
+            self.nominal_capacitance_basis,
+        )
+        if any(value is not None for value in nominal) and any(value is None for value in nominal):
+            raise ValueError("Nominal capacitance requires both bounds and a basis")
+        if (
+            self.minimum_nominal_capacitance_f is not None
+            and self.maximum_nominal_capacitance_f is not None
+            and self.minimum_nominal_capacitance_f > self.maximum_nominal_capacitance_f
+        ):
+            raise ValueError("Nominal capacitance bounds must be ordered")
         if self.minimum_capacitance_f > self.maximum_capacitance_f:
             raise ValueError("Minimum capacitance cannot exceed maximum capacitance")
         initial = (
