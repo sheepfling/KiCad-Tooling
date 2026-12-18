@@ -150,6 +150,4 @@ def test_direct_bond_pad_contact(
     )
     checks = checks_for(spec, evidence)
     assert checks["pcb-return-paths/pwm-return/bond-contact/NT1"].status == expected
-    assert checks["pcb-return-paths/pwm-return/connectivity"].status == (
-        "PASS" if expected == "PASS" else "FAIL"
-    )
+    assert checks["pcb-return-paths/pwm-return/connectivity"].status == expected

@@ -80,6 +80,7 @@ def pcb_return_path_checks(
                         active_ties.join(group[0], pad)
 
     valid_bonds: dict[str, bool] = {}
+    unverified_bonds: set[str] = set()
     domain_pads: list[tuple[str, tuple[str, ...], bool]] = []
     for domain in spec.domains:
         endpoint_pads: list[str] = []
@@ -142,6 +143,8 @@ def pcb_return_path_checks(
             if bond.require_direct_pad_contact:
                 contact = return_bond_contact_check(domain.id, bond, observed_tie, evidence_valid)
                 checks.append(contact)
+                if contact.status == "NOT_RUN":
+                    unverified_bonds.add(bond.reference.casefold())
                 passed = passed and contact.status == "PASS"
             valid_bonds[bond.reference.casefold()] = passed
             checks.append(
@@ -265,7 +268,9 @@ def pcb_return_path_checks(
                 id=f"pcb-return-paths/{domain.id}/connectivity",
                 status=(
                     "NOT_RUN"
-                    if not evidence_valid or ambiguous
+                    if not evidence_valid
+                    or ambiguous
+                    or any(bond.reference.casefold() in unverified_bonds for bond in domain.bonds)
                     else "PASS"
                     if connected
                     else "FAIL"
@@ -273,6 +278,8 @@ def pcb_return_path_checks(
                 detail=(
                     "Return connectivity requires source-matched native evidence."
                     if not evidence_valid
+                    else "Required net-tie pad contact evidence is unavailable."
+                    if any(bond.reference.casefold() in unverified_bonds for bond in domain.bonds)
                     else "Missing or multiple physical pad centers cannot establish one copper path: "
                     + ", ".join(ambiguous)
                     + "."

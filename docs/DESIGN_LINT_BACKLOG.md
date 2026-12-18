@@ -34053,3 +34053,8 @@ shape collisions on a shared copper layer. Each declared group must have a
 connected contact graph. Duplicate physical pad references withhold evidence.
 This narrow screen excludes copper graphics and other footprint primitives.
 Pinned native fault/control boards cover separated and overlapping pad shapes.
+
+## LINT-1225 — Propagate unavailable bond contact evidence
+
+A required direct-contact screen without native geometry now leaves return
+connectivity NOT_RUN. A measured open contact still fails connectivity.
