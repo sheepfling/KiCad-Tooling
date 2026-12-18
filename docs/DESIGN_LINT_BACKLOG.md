@@ -34656,3 +34656,8 @@ the shared pin checks. Synthetic controls cover missing and changed metadata.
 Hash-pinned synthetic KiCad exports exercise matching and mismatched
 connector pin-function expectations and native electrical types on both
 supported versions. The reviewed mismatch withholds connector evidence.
+
+## LINT-1321 — Carry reviewed pin metadata through project gates
+
+Verify and check-all retain exact connector pin-function and electrical-type
+requirements. Synthetic project controls cover matching and changed metadata.
