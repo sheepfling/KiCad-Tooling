@@ -23,6 +23,7 @@ from .component_pulse_models import ComponentPulseBudget
 from .component_resistive_stress_models import ComponentResistiveStress
 from .component_resistor_voltage_models import ComponentResistorVoltage
 from .component_thermal_models import ComponentThermalBudget
+from .component_transient_thermal_models import ComponentTransientThermal
 from .component_voltage_transient_models import ComponentVoltageTransient
 from .fuse_interrupting_models import FuseInterruptingRating
 from .model_primitives import (
@@ -206,6 +207,7 @@ class ComponentPowerRatingRequirement(StrictModel):
     stress_basis: NonEmptyText
     fuse_interrupting: FuseInterruptingRating | None = None
     thermal_budget: ComponentThermalBudget | None = None
+    transient_thermal: ComponentTransientThermal | None = None
     power_derating: ComponentPowerDerating | None = None
     resistive_stress: ComponentResistiveStress | None = None
     resistor_voltage: ComponentResistorVoltage | None = None
@@ -213,6 +215,17 @@ class ComponentPowerRatingRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentPowerRatingRequirement:
+        if (
+            self.transient_thermal is not None
+            and self.pulse_budget is not None
+            and (
+                self.transient_thermal.maximum_pulse_power_w
+                < self.pulse_budget.maximum_pulse_power_w
+                or self.transient_thermal.maximum_pulse_duration_s
+                < self.pulse_budget.maximum_pulse_duration_s
+            )
+        ):
+            raise ValueError("Transient thermal bounds must cover the declared pulse budget")
         if self.resistor_voltage is not None and (
             self.expected_symbol != "Device:R" or self.nets[0] == self.nets[1]
         ):

@@ -33094,6 +33094,13 @@ minimum resistance. Checks require matching native part and pin evidence.
 Synthetic controls cover inclusive limits and exceeded bounds. Pulse stress
 requires a separate reviewed pulse envelope.
 
+### LINT-1077 — Screen single-pulse transient temperature
+
+An optional reviewed initial temperature and transient thermal impedance upper
+bound screen rectangular pulse temperature rise. The impedance must cover the
+declared duration. A repetitive pulse budget is outside this single-pulse model.
+Synthetic controls cover temperature limits, unsupported duration and identity.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.

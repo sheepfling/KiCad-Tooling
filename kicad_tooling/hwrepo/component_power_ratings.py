@@ -10,6 +10,7 @@ from .component_rating_models import ComponentPowerRatingAnalysis
 from .component_resistive_stress import resistive_stress_check
 from .component_resistor_voltage import resistor_voltage_checks
 from .component_thermal_budget import component_thermal_check
+from .component_transient_thermal import transient_thermal_checks
 from .electrical_report_models import ElectricalCheck
 from .fuse_bypass import fuse_bypass_check
 from .fuse_clearing import fuse_clearing_checks
@@ -162,6 +163,7 @@ def component_power_rating_checks(
         checks.extend(fuse_interrupting_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(component_power_derating_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(resistor_voltage_checks(requirement, base, identity_ok and pins_ok))
+        checks.extend(transient_thermal_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(fuse_clearing_time_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(fuse_clearing_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(fuse_startup_checks(requirement, base, identity_ok and pins_ok))
