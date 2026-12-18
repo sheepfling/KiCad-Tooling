@@ -350,17 +350,23 @@ def power_budget_checks(
                 "s",
             ),
         ):
-            display = finite_power_measure(Fraction(str(value)))
+            display = None if value is None else finite_power_measure(Fraction(str(value)))
             results.append(
                 ElectricalCheck(
                     id=f"power/{rail.id}/{name}",
-                    status="PASS" if Fraction(str(value)) <= Fraction(str(limit)) else "FAIL",
+                    status="PASS"
+                    if value is not None and Fraction(str(value)) <= Fraction(str(limit))
+                    else "FAIL",
                     observed=display,
                     unit=unit,
                     detail=(
                         f"Simultaneous load budget {display:g} {unit}; limit {limit:g} {unit}."
                         if display is not None
-                        else f"Simultaneous load budget exceeds report range; limit {limit:g} {unit}."
+                        else (
+                            "Steady demand exceeds the continuous current limit; duration is unbounded."
+                            if value is None
+                            else f"Simultaneous load budget exceeds report range; limit {limit:g} {unit}."
+                        )
                     ),
                 )
             )

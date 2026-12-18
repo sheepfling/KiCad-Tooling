@@ -163,6 +163,14 @@ def test_rail_watt_parity(parity):
                 == expected
             )
             assert code == (0 if expected == "PASS" else 1)
+        power = watt_power(contract, 25)
+        overloaded = power.rails[0].model_copy(update={"continuous_limit_a": 0.001})
+        parity.install_netlist_contract(
+            netlist(), {"power": power.model_copy(update={"rails": (overloaded,)})}
+        )
+        report, _, code = await parity.analyze_electrical("rail-unbounded-duration")
+        check = next(c for c in report.checks if c.id == "power/supply/startup-duration")
+        assert code == 1 and check.status == "FAIL" and check.observed is None
         for limit, expected in ((100, "PASS"), (0.000000001, "FAIL")):
             parity.install_netlist_contract(netlist(), {"power": repeated_power(contract, limit)})
             report, _, code = await parity.analyze_electrical(f"rail-repeated-{limit}")

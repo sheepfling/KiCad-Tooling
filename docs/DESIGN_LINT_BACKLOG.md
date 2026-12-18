@@ -33677,3 +33677,9 @@ and steady-only loads. The affected Docker regression slice passes.
 
 A reviewed fraction limits time above continuous power in each startup period.
 Synthetic, parity and replay tests cover the comparison and configuration.
+
+## LINT-1163 — Report unbounded current overload duration
+
+A steady current above the continuous rating makes startup overload duration
+unbounded. The duration check fails without a finite observed time. Synthetic
+and parity controls cover the case.

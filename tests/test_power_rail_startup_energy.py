@@ -60,6 +60,16 @@ def test_equal_endpoints_are_grouped_without_counting_steady_loads() -> None:
     assert startup_excess_endpoints(rail) == {Fraction("0.1"): Fraction(3)}
 
 
+def test_steady_current_overload_has_unbounded_duration() -> None:
+    rail = _rail(1).model_copy(update={"continuous_limit_a": 0.5})
+    result = next(
+        c for c in power_budget_checks(_analysis(rail)) if c.id.endswith("/startup-duration")
+    )
+    assert result.status == "FAIL"
+    assert result.observed is None
+    assert "unbounded" in result.detail
+
+
 @pytest.mark.parametrize(
     "change", ({"startup_excess_energy_basis": None}, {"continuous_limit_w": None})
 )

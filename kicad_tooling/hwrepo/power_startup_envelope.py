@@ -26,22 +26,24 @@ def startup_excess_endpoints(rail: PowerRail) -> dict[Fraction, Fraction]:
     return ending
 
 
-def startup_overload_duration(rail: PowerRail) -> float:
+def startup_overload_duration(rail: PowerRail) -> Fraction | None:
     """Return the time until simultaneous startup demand falls to the limit.
 
     Each load contributes its steady demand throughout and any positive
-    startup excess until its declared duration. A steady overload is handled
-    separately by the continuous-current check.
+    startup excess until its declared duration. None represents an unbounded
+    steady overload.
     """
     steady, _ = power_current_totals(rail)
     limit = Fraction(str(rail.continuous_limit_a))
+    if steady > limit:
+        return None
     excess_by_duration = startup_excess_endpoints(rail)
     active = steady
     for endpoint in sorted(excess_by_duration, reverse=True):
         active += excess_by_duration[endpoint]
         if active > limit:
-            return float(endpoint)
-    return 0.0
+            return endpoint
+    return Fraction(0)
 
 
 def finite_power_measure(value: Fraction) -> float | None:
