@@ -34134,3 +34134,10 @@ An optional reviewed frequency range must fit within one modeled ripple
 band. Point-frequency coverage remains available. A range crossing an
 unmodeled gap fails even when both endpoints fall in modeled bands.
 Synthetic controls cover inclusive bounds, gaps and reversed ranges.
+
+## LINT-1237 — Bound energy returned to an RC charge source
+
+Optional reviewed source absorption limits cover returned charge, energy and
+peak source power under precharge. Energy and power consider the interior
+maximum over the source voltage interval. Native identity and path evidence
+remain required. Synthetic and CLI/MCP controls cover the limits.

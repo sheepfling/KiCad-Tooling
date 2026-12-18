@@ -1,6 +1,7 @@
 """Bound ideal forward RC charge delivered by the voltage source."""
 
 from .capacitor_rc_charge_models import CapacitorRcCharge
+from .capacitor_rc_returned_source import charge_returned_source_checks
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import exact_measure, finite_fraction_display
 
@@ -58,4 +59,4 @@ def charge_source_limit_checks(
                 unit=unit if evidence_matches else None,
             )
         )
-    return tuple(checks)
+    return tuple(checks) + charge_returned_source_checks(charge, base, evidence_matches)

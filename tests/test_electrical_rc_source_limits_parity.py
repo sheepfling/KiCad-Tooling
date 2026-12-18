@@ -44,3 +44,33 @@ def test_rc_source_limits_parity(parity):
             )
 
     asyncio.run(run())
+
+
+def test_rc_returned_source_parity(parity):
+    async def run():
+        parity.configured()
+        for limit, expected in ((0.121, "PASS"), (0.120, "FAIL")):
+            charge = charge_envelope().model_copy(
+                update={
+                    "maximum_initial_voltage_v": 22,
+                    "initial_voltage_basis": "Synthetic precharge",
+                    "source_limits": CapacitorChargeSourceLimits(
+                        maximum_returned_energy_j=limit,
+                        returned_energy_basis="Synthetic source sink",
+                    ),
+                }
+            )
+            spec = requirement()
+            entry = spec.requirements[0].model_copy(update={"rc_charge": charge})
+            parity.install_netlist_contract(
+                netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            cli, mcp, _ = await parity.analyze_electrical(f"returned-energy-{limit}")
+            assert cli.checks == mcp.checks
+            assert (
+                next(c for c in cli.checks if c.id.endswith("/rc-source-returned-energy")).status
+                == expected
+            )
+
+    asyncio.run(run())

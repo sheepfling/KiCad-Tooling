@@ -55,6 +55,19 @@ class CapacitorRcCharge(StrictModel):
             raise ValueError("Reverse charge current requires its reviewed basis")
         if self.allowable_reverse_current_a is not None and self.maximum_initial_voltage_v is None:
             raise ValueError("Reverse charge current requires maximum initial voltage")
+        if (
+            self.source_limits is not None
+            and any(
+                value is not None
+                for value in (
+                    self.source_limits.maximum_returned_charge_c,
+                    self.source_limits.maximum_returned_energy_j,
+                    self.source_limits.maximum_returned_peak_power_w,
+                )
+            )
+            and self.maximum_initial_voltage_v is None
+        ):
+            raise ValueError("Returned source limits require maximum initial voltage")
         if self.maximum_initial_voltage_v is not None and (
             self.maximum_initial_voltage_v < self.minimum_initial_voltage_v
         ):
