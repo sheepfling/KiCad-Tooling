@@ -175,6 +175,7 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
                     topology="assigned",
                     pins=("J1.1", "J1.2"),
                     expected_pin_functions={"J1.1": "GND", "J1.2": "AUX_REF"},
+                    expected_pin_electrical_types={"J1.1": "passive", "J1.2": "passive"},
                 ),
             ),
         )

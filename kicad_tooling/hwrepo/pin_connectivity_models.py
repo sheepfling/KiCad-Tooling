@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .control_input_models import ControlElectricalType
 from .model_primitives import (
     Identifier,
     NetName,
@@ -34,6 +35,9 @@ class PinRelationshipRule(StrictModel):
     expected_pin_functions: dict[Reference, NonEmptyText] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
+    expected_pin_electrical_types: dict[Reference, ControlElectricalType] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     minimum_peer_components: PositiveCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -47,11 +51,12 @@ class PinRelationshipRule(StrictModel):
             raise ValueError("Pin relationships must use exact reference.pin identifiers")
         if len({pin.casefold() for pin in self.pins}) != len(self.pins):
             raise ValueError("Pin relationship pins must be unique")
-        function_pins = [pin.casefold() for pin in self.expected_pin_functions]
-        if len(set(function_pins)) != len(function_pins) or not set(function_pins) <= {
-            pin.casefold() for pin in self.pins
-        }:
-            raise ValueError("Expected pin functions must uniquely identify pins in the rule")
+        for metadata in (self.expected_pin_functions, self.expected_pin_electrical_types):
+            metadata_pins = [pin.casefold() for pin in metadata]
+            if len(set(metadata_pins)) != len(metadata_pins) or not set(metadata_pins) <= {
+                pin.casefold() for pin in self.pins
+            }:
+                raise ValueError("Expected pin metadata must uniquely identify pins in the rule")
         if self.topology in {"common_net", "separate_nets"} and len(self.pins) < 2:
             raise ValueError("Connected pin relationships need at least two pins")
         if self.topology != "common_net" and self.net is not None:

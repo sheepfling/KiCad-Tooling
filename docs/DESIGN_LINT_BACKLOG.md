@@ -32943,3 +32943,9 @@ exercise the inclusive boundary against shared and divergent connections.
 Optional `expected_pin_functions` binds reviewed rule pins to exact native
 symbol function strings. Synthetic and native controls cover missing and
 swapped functions. This verifies symbol metadata, not datasheet accuracy.
+
+### LINT-1052 — Verify native pin electrical types
+
+Optional `expected_pin_electrical_types` checks reviewed KiCad pin types for
+rule pins. Synthetic and native controls cover matching, missing and changed
+types. The contract rejects unsupported type names.

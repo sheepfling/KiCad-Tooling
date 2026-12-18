@@ -18,3 +18,19 @@ def pin_function_issues(observed: NetlistContract, expected: Mapping[str, str]) 
         for pin, function in sorted(expected.items())
         if pin.casefold() in ambiguous or functions.get(pin.casefold()) != function
     )
+
+
+def pin_electrical_type_issues(
+    observed: NetlistContract, expected: Mapping[str, str]
+) -> tuple[str, ...]:
+    """Compare native electrical types without accepting missing or conflicting metadata."""
+    if not expected:
+        return ()
+    types = casefolded_unique_index(observed.pin_electrical_types)
+    ambiguous = ambiguous_native_pin_spellings(observed)
+    return tuple(
+        f"{pin} expected electrical type {kind!r}, observed {types.get(pin.casefold())!r}"
+        for pin, kind in sorted(expected.items())
+        if pin.casefold() in ambiguous
+        or types.get(pin.casefold(), "").strip().casefold() != kind.strip().casefold()
+    )

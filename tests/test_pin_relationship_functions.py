@@ -47,3 +47,28 @@ def test_function_policy_requires_unique_rule_pins(functions: dict[str, str]) ->
             pins=("J1.1",),
             expected_pin_functions=functions,
         )
+
+
+@pytest.mark.parametrize(
+    ("kind", "status"),
+    (("power_in", "PASS"), ("POWER_IN", "PASS"), ("output", "FAIL"), (None, "FAIL")),
+)
+def test_reviewed_electrical_type(kind: str | None, status: str) -> None:
+    observed = NetlistContract(
+        components={"J1": ComponentContract(value="Synthetic", footprint="")},
+        pin_electrical_types={"J1.1": kind} if kind else {},
+        nets={"SUPPLY": ("J1.1",)},
+    )
+    rule = PinRelationshipRule(
+        id="supply",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        expected_pin_electrical_types={"J1.1": "power_in"},
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == status
+    if status == "FAIL":
+        assert "pin electrical type mismatches" in check.detail
