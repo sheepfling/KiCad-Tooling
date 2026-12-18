@@ -69,3 +69,26 @@ def test_strict_inventory_requirement_survives_report_serialization() -> None:
     assert restored.require_complete_native_symbols
     incomplete = observed.model_copy(update={"complete_symbol_inventories": ()})
     assert not source_matched_connector_pin_evidence(incomplete, restored)
+
+
+@pytest.mark.parametrize("extra_open", (False, True))
+def test_strict_inventory_rejects_outside_native_pin_states(extra_open: bool) -> None:
+    observed = observed_connector().model_copy(
+        update={
+            "components": {"J1": ComponentContract(value="Synthetic connector", footprint="")},
+            "complete_symbol_inventories": ("J1",),
+            "unconnected_nets": {"open": ("J1.2", "J1.3")},
+        }
+    )
+    report = _coverage(observed, True)
+    assert report.status == "COMPLETE"
+    change = (
+        {"unconnected_nets": {"open": ("J1.2", "J1.3", "J1.4")}}
+        if extra_open
+        else {"nets": {**observed.nets, "EXTRA": ("J1.4",)}}
+    )
+    faulty = observed.model_copy(update=change)
+    result = _coverage(faulty, True)
+    assert result.status == "INCOMPLETE"
+    assert any("exceed the symbol inventory" in issue for issue in result.entries[0].issues)
+    assert not source_matched_connector_pin_evidence(faulty, report)

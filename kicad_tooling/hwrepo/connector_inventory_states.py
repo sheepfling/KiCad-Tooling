@@ -18,6 +18,17 @@ def connector_inventory_state_issues(observed: NetlistContract, reference: str) 
     unknown = sorted(
         number for number in numbers if f"{reference}.{number}".casefold() not in known
     )
+    declared = {f"{reference}.{number}".casefold() for number in numbers}
+    observed_extra = sorted(
+        pin
+        for pin in known
+        if pin.rpartition(".")[0] == reference.casefold() and pin not in declared
+    )
+    issues: list[str] = []
     if unknown:
-        return (f"Native connector pin states are unobserved: {tuple(unknown)}",)
-    return ()
+        issues.append(f"Native connector pin states are unobserved: {tuple(unknown)}")
+    if observed_extra:
+        issues.append(
+            f"Native connector pin states exceed the symbol inventory: {tuple(observed_extra)}"
+        )
+    return tuple(issues)

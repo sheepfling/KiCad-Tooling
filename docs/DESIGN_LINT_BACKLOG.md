@@ -33731,3 +33731,9 @@ Strict connector inventory coverage also requires each inventoried pin to
 have a native net assignment or explicit native open record. Unknown states
 remain incomplete and cannot supply mapped evidence. Synthetic and pinned
 native controls cover the distinction.
+
+## LINT-1172 — Reject connector states outside the symbol inventory
+
+Strict connector coverage rejects native assigned or open pins absent from
+the complete symbol inventory. Synthetic controls cover both kinds of excess
+state and invalidate stale source-matched evidence.
