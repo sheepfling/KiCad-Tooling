@@ -65,6 +65,9 @@ class ConnectorInterfaceReview(StrictModel):
     require_group_common_power_domains: bool = Field(
         default=False, exclude_if=lambda value: not value
     )
+    require_group_separate_power_roles: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     power_domain_comparison_group: Identifier | None = None
     power_domain_comparison_basis: NonEmptyText | None = None
     power_domain_group_members: tuple[Identifier, ...] = Field(
@@ -92,11 +95,15 @@ class ConnectorInterfaceReview(StrictModel):
         ):
             raise ValueError("Power domain comparison requires a group and review basis")
         if self.power_domain_comparison_group and not (
-            self.require_separate_power_domains or self.require_group_common_power_domains
+            self.require_separate_power_domains
+            or self.require_group_common_power_domains
+            or self.require_group_separate_power_roles
         ):
             raise ValueError("Power domain comparison requires a group policy")
-        if self.require_group_common_power_domains and not self.power_domain_comparison_group:
-            raise ValueError("Common group power domains require a comparison group")
+        if (
+            self.require_group_common_power_domains or self.require_group_separate_power_roles
+        ) and not self.power_domain_comparison_group:
+            raise ValueError("Group power checks require a comparison group")
         if self.power_domain_group_members:
             members = {ref.casefold() for ref in self.power_domain_group_members}
             if (
@@ -140,6 +147,7 @@ class ConnectorInterfaceReview(StrictModel):
             or self.require_common_power_domains
             or self.require_separate_power_domains
             or self.require_group_common_power_domains
+            or self.require_group_separate_power_roles
             or self.power_domain_comparison_group
             or self.power_domain_comparison_basis
             or self.power_domain_group_members
@@ -202,6 +210,9 @@ class ConnectorCoverageEntry(StrictModel):
     require_group_common_power_domains: bool = Field(
         default=False, exclude_if=lambda value: not value
     )
+    require_group_separate_power_roles: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     power_domain_comparison_group: Identifier | None = None
     power_domain_comparison_basis: NonEmptyText | None = None
     power_domain_group_members: tuple[Identifier, ...] = Field(
@@ -231,11 +242,15 @@ class ConnectorCoverageEntry(StrictModel):
         ):
             raise ValueError("Power domain comparison requires a group and review basis")
         if self.power_domain_comparison_group and not (
-            self.require_separate_power_domains or self.require_group_common_power_domains
+            self.require_separate_power_domains
+            or self.require_group_common_power_domains
+            or self.require_group_separate_power_roles
         ):
             raise ValueError("Power domain comparison requires a group policy")
-        if self.require_group_common_power_domains and not self.power_domain_comparison_group:
-            raise ValueError("Common group power domains require a comparison group")
+        if (
+            self.require_group_common_power_domains or self.require_group_separate_power_roles
+        ) and not self.power_domain_comparison_group:
+            raise ValueError("Group power checks require a comparison group")
         if self.power_domain_group_members:
             members = {ref.casefold() for ref in self.power_domain_group_members}
             if (
@@ -265,6 +280,7 @@ class ConnectorCoverageEntry(StrictModel):
             or self.require_common_power_domains
             or self.require_separate_power_domains
             or self.require_group_common_power_domains
+            or self.require_group_separate_power_roles
             or self.power_domain_comparison_group
             or self.power_domain_comparison_basis
             or self.power_domain_group_members

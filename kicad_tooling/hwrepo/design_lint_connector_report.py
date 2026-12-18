@@ -42,7 +42,8 @@ def connector_peer_report_lines(report: DesignLintReport) -> list[str]:
                     )
                 lines.append(
                     f"    Common domains: {entry.require_group_common_power_domains}; "
-                    f"separate domains: {entry.require_separate_power_domains}"
+                    f"separate domains: {entry.require_separate_power_domains}; "
+                    f"separate roles: {entry.require_group_separate_power_roles}"
                 )
             if entry.return_comparison_group is not None:
                 lines.append(f"    Return-comparison group: {entry.return_comparison_group}")

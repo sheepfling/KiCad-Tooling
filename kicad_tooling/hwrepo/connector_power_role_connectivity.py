@@ -126,6 +126,7 @@ def reviewed_power_contact_issues(
         or review.require_common_power_domains
         or review.require_separate_power_domains
         or review.require_group_common_power_domains
+        or review.require_group_separate_power_roles
     ) and (
         review.reference.casefold()
         in {reference.casefold() for reference in observed.dnp_components}
@@ -170,6 +171,7 @@ class PowerDomainPolicyFields(TypedDict):
     require_common_power_domains: bool
     require_separate_power_domains: bool
     require_group_common_power_domains: bool
+    require_group_separate_power_roles: bool
     power_domain_comparison_group: str | None
     power_domain_comparison_basis: str | None
     power_domain_group_members: tuple[str, ...]
@@ -186,6 +188,7 @@ def common_power_policy(review: ConnectorInterfaceReview) -> PowerDomainPolicyFi
         "require_common_power_domains": review.require_common_power_domains,
         "require_separate_power_domains": review.require_separate_power_domains,
         "require_group_common_power_domains": review.require_group_common_power_domains,
+        "require_group_separate_power_roles": review.require_group_separate_power_roles,
         "power_domain_comparison_group": review.power_domain_comparison_group,
         "power_domain_comparison_basis": review.power_domain_comparison_basis,
         "power_domain_group_members": review.power_domain_group_members,

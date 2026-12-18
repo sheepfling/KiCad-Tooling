@@ -4945,7 +4945,10 @@ Enable `require_separate_power_domains` to reject shared native nets across
 distinct domain identifiers. Enable `require_group_common_power_domains` to
 require contacts with the same role and domain to share a native net across
 the group. The common policy requires at least one role/domain pair spanning
-two connectors. Both policies may be enabled together. All group members must
+two connectors. Enable `require_group_separate_power_roles` to reject any
+native net shared by mapped supply and return contacts across the group,
+including contacts with the same domain identifier. Policies may be combined.
+All group members must
 use the same policies and have mapped power roles. A group needs at least two
 distinct connectors. Optionally declare the same
 `power_domain_group_members` list on every member to detect removed or

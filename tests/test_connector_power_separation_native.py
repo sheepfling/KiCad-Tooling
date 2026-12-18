@@ -358,3 +358,60 @@ def test_native_cross_connector_power_domains(tmp_path: Path, project: str, vers
                     assert (entry.status == "COVERED") == (role == "return")
                     if role == "supply":
                         assert any("spans native nets" in issue for issue in entry.issues)
+
+    for enabled in (False, True):
+        interfaces = {}
+        reviews = []
+        role_targets: tuple[tuple[str, tuple[str, ...], str, ConnectorPinRole], ...] = (
+            ("J1", ("1", "4"), "4", "supply"),
+            ("J2", ("7", "9"), "7", "return"),
+        )
+        for reference, numbers, target, role in role_targets:
+            interface = InterfaceRecord(
+                id=reference,
+                revision="synthetic",
+                pins=tuple(
+                    InterfacePin(
+                        number=number,
+                        signal=f"contact-{number}",
+                        role=role if number == target else "other",
+                        direction="passive",
+                        voltage_domain="shared",
+                        mating="synthetic",
+                        orientation="straight",
+                        mechanical_clearance="synthetic",
+                    )
+                    for number in numbers
+                ),
+            )
+            interfaces[reference] = interface
+            reviews.append(
+                ConnectorInterfaceReview(
+                    reference=reference,
+                    disposition="interface",
+                    basis="Synthetic role separation",
+                    interface_id=reference,
+                    pin_map={number: number for number in numbers},
+                    require_group_separate_power_roles=enabled,
+                    power_domain_comparison_group="group" if enabled else None,
+                    power_domain_comparison_basis="Synthetic scope" if enabled else None,
+                    power_domain_group_members=("J1", "J2") if enabled else (),
+                )
+            )
+        reviews.append(
+            ConnectorInterfaceReview(
+                reference="J3",
+                disposition="not_applicable",
+                basis="Synthetic shield excluded",
+            )
+        )
+        for run in ("first", "repeat"):
+            observed = context.observed_contracts["mapped-cross-return", run]
+            report = evaluate(observed, tuple(interfaces), tuple(reviews), interfaces)
+            for entry in report.entries:
+                if entry.reference in {"J1", "J2"}:
+                    assert (entry.status == "COVERED") == (not enabled)
+                    if enabled:
+                        assert any(
+                            "share native net COMMON_RETURN" in issue for issue in entry.issues
+                        )

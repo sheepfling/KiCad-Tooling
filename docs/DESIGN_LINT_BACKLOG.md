@@ -34424,3 +34424,9 @@ and evidence replay. Copper continuity remains a separate check.
 An optional explicit connector roster detects removed or reassigned group
 members even when two or more participants remain. Every member must declare
 the same roster. Invalid or stale group evidence is withheld.
+
+## LINT-1281 — Separate supply and return roles across connector groups
+
+An opt-in rejects shared native nets between mapped supply and return roles
+across reviewed connectors, including contacts with the same domain identifier.
+Synthetic and pinned native controls cover separated and shared nets.

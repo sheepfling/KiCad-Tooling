@@ -11,6 +11,7 @@ from .connector_coverage_models import (
 )
 from .connector_power_group_common import common_group_power_issues
 from .connector_power_group_members import power_group_membership_issue
+from .connector_power_role_separation import separate_power_role_issues
 
 
 def check_power_domain_groups(
@@ -44,7 +45,11 @@ def check_power_domain_groups(
                 )
             continue
         policies = {
-            (member.require_group_common_power_domains, member.require_separate_power_domains)
+            (
+                member.require_group_common_power_domains,
+                member.require_separate_power_domains,
+                member.require_group_separate_power_roles,
+            )
             for member in members
         }
         if len(policies) != 1:
@@ -62,6 +67,10 @@ def check_power_domain_groups(
         if any(member.require_group_common_power_domains for member in members):
             for reference, message in common_group_power_issues(group, pins):
                 issues[reference].append(message)
+        if any(member.require_group_separate_power_roles for member in members):
+            for message in separate_power_role_issues(pins):
+                for member in members:
+                    issues[member.reference].append(f"Power comparison group {group}: {message}")
         if not any(member.require_separate_power_domains for member in members):
             continue
         nets: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
@@ -117,7 +126,11 @@ def current_power_group_evidence(
         policy_mismatch = (
             len(
                 {
-                    (m.require_group_common_power_domains, m.require_separate_power_domains)
+                    (
+                        m.require_group_common_power_domains,
+                        m.require_separate_power_domains,
+                        m.require_group_separate_power_roles,
+                    )
                     for m in members
                 }
             )
@@ -132,8 +145,12 @@ def current_power_group_evidence(
         common_conflict = any(m.require_group_common_power_domains for m in members) and bool(
             common_group_power_issues(group, pins)
         )
+        role_conflict = any(m.require_group_separate_power_roles for m in members) and bool(
+            separate_power_role_issues(pins)
+        )
         if (
-            stale
+            role_conflict
+            or stale
             or policy_mismatch
             or missing_roles
             or separation_conflict

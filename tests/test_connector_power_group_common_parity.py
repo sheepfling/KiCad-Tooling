@@ -44,7 +44,17 @@ def test_common_group_cli_mcp(tmp_path: Path, split: bool) -> None:
     root, native = synthetic_design_lint_project(
         tmp_path, parity_design_lint_policy(DesignLintPolicy())
     )
-    interfaces = tuple(uart_header_interface(name) for name in ("first", "second"))
+    interfaces = tuple(
+        item.model_copy(
+            update={
+                "pins": (
+                    item.pins[0].model_copy(update={"role": "supply", "voltage_domain": item.id}),
+                    *item.pins[1:],
+                )
+            }
+        )
+        for item in (uart_header_interface(name) for name in ("first", "second"))
+    )
     write_model(
         root / "catalog/interfaces.json",
         InterfacesCatalog(schema_version="1", interfaces=interfaces),
@@ -59,6 +69,7 @@ def test_common_group_cli_mcp(tmp_path: Path, split: bool) -> None:
             interface_id=name,
             pin_map={"1": "1", "2": "2", "3": "3"},
             require_group_common_power_domains=True,
+            require_group_separate_power_roles=True,
             power_domain_comparison_group="group",
             power_domain_comparison_basis="Synthetic shared return",
             power_domain_group_members=("J1", "J2"),
