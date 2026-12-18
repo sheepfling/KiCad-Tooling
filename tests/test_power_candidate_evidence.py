@@ -327,3 +327,36 @@ def test_connector_capacitor_candidate_revalidates_native_source() -> None:
     assert isinstance(candidate.source_evidence, ConnectorCapacitorEvidence)
     with pytest.raises(ValueError, match="current native netlist"):
         replace(candidate.source_evidence, observed=connector_capacitor_only_netlist(dnp=("C1",)))
+
+
+@pytest.mark.parametrize("kind", ("role", "negative", "output"))
+def test_power_pin_projection_revalidates_retained_native_source(kind: str) -> None:
+    from kicad_tooling.hwrepo.design_lint_power_pin_role_evidence import (
+        ReturnLikeNetPowerOutputEvidence,
+    )
+    from tests.design_lint_fixtures.power_pin_net_roles import return_like_power_output_netlist
+
+    source: PowerCandidateSource
+    if kind == "role":
+        source = NamedPowerPinNetRoleConflictEvidence(
+            observed=positive_supply_on_return_netlist(),
+            pin="U1.1",
+            function="VDD",
+            net="GND",
+            opposite_role_sources=("net_name=return_like",),
+        )
+    elif kind == "negative":
+        source = NamedSupplyPinNegativeRailEvidence(
+            observed=supply_pin_on_rail_netlist("-5V"),
+            pin="U1.1",
+            function="VDD",
+            net="-5V",
+        )
+    else:
+        source = ReturnLikeNetPowerOutputEvidence(
+            observed=return_like_power_output_netlist(), net="VSS", source_pins=("U1.1",)
+        )
+    changed = source.observed.model_copy(update={"nets": {"OTHER": ("U1.1",)}})
+    object.__setattr__(source, "observed", changed)
+    with pytest.raises(ValueError):
+        project_power_candidate_evidence(source)

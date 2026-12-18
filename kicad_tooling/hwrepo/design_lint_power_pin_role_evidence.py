@@ -114,6 +114,10 @@ class NamedSupplyPinNegativeRailEvidence:
     net: str
 
     def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained native pin and rail to remain current."""
         _require_current_fitted_pin(self.observed, pin=self.pin, function=self.function)
         _require_unique_pin_net(self.observed, pin=self.pin, net=self.net)
         if power_function_key(self.function) is None:
@@ -156,6 +160,10 @@ class NamedPowerPinNetRoleConflictEvidence:
             tuple(self.reviewed_connector_references),
         )
         object.__setattr__(self, "opposite_role_sources", tuple(self.opposite_role_sources))
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained pin and conflicting role evidence to remain current."""
         reference = _require_current_fitted_pin(
             self.observed,
             pin=self.pin,
@@ -200,6 +208,11 @@ class ReturnLikeNetPowerOutputEvidence:
     def __post_init__(self) -> None:
         sources = tuple(sorted(set(self.source_pins), key=str.casefold))
         object.__setattr__(self, "source_pins", sources)
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained output pins to match the current native netlist."""
+        sources = self.source_pins
         if not is_return_like_net_name(self.net):
             raise ValueError("Power-output source evidence requires a return-like net label")
         if not sources:

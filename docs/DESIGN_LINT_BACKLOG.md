@@ -35124,3 +35124,9 @@ scope. Validation recomputes the finding and rejects a changed population.
 Connector/capacitor-only review now uses the shared native pin validity index.
 Missing inventories, conflicting assignments and no-connect pins cannot
 establish a candidate. Both pinned native fixture lanes pass.
+
+## LINT-1396 — Revalidate power-role evidence at projection
+
+Named power-role, negative-rail and return-like output findings recheck their
+retained native source before reporting. Stale source regressions and all eight
+pinned native power-role fixture cases pass.

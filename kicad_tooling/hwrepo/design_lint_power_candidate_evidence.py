@@ -135,6 +135,7 @@ def project_power_candidate_evidence(
             evidence=_string_tuples(source.split.pins),
         )
     if isinstance(source, NamedPowerPinNetRoleConflictEvidence):
+        source.validate_current_source()
         return CandidateEvidenceProjection(
             rule_id=_POWER_PIN_NET_ROLE_CONFLICT,
             evidence={
@@ -147,6 +148,7 @@ def project_power_candidate_evidence(
             },
         )
     if isinstance(source, NamedSupplyPinNegativeRailEvidence):
+        source.validate_current_source()
         return CandidateEvidenceProjection(
             rule_id=_NAMED_SUPPLY_PIN_ON_NEGATIVE_RAIL,
             evidence={
@@ -159,6 +161,7 @@ def project_power_candidate_evidence(
             },
         )
     if isinstance(source, ReturnLikeNetPowerOutputEvidence):
+        source.validate_current_source()
         return CandidateEvidenceProjection(
             rule_id=_RETURN_LIKE_NET_POWER_OUTPUT,
             evidence={
