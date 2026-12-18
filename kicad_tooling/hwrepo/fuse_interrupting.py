@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_dc_time_constant import dc_time_constant_calculation
 
 
 def fuse_interrupting_checks(
@@ -14,6 +15,8 @@ def fuse_interrupting_checks(
     if not evidence_matches:
         if rating.dc_time_constant is not None:
             names += ("fuse-dc-time-constant",)
+            if rating.dc_time_constant.circuit_parameters is not None:
+                names += ("fuse-dc-time-constant-calculation",)
         return tuple(
             ElectricalCheck(
                 id=f"{base}/{name}",
@@ -59,25 +62,32 @@ def fuse_interrupting_checks(
     time_constant = rating.dc_time_constant
     if time_constant is None:
         return checks
-    return checks + (
-        ElectricalCheck(
-            id=f"{base}/fuse-dc-time-constant",
-            status=(
-                "PASS"
-                if time_constant.maximum_circuit_time_constant_s
-                <= time_constant.rated_maximum_time_constant_s
-                else "FAIL"
-            )
-            if scope
-            else "NOT_APPLICABLE",
-            detail=(
-                f"DC circuit time constant {time_constant.maximum_circuit_time_constant_s:g} s "
-                f"against reviewed rating scope {time_constant.rated_maximum_time_constant_s:g} s. "
-                f"Basis: {time_constant.basis}."
+    calculation = dc_time_constant_calculation(
+        time_constant, check_id=f"{base}/fuse-dc-time-constant-calculation"
+    )
+    return (
+        checks
+        + ((calculation,) if calculation is not None else ())
+        + (
+            ElectricalCheck(
+                id=f"{base}/fuse-dc-time-constant",
+                status=(
+                    "PASS"
+                    if time_constant.maximum_circuit_time_constant_s
+                    <= time_constant.rated_maximum_time_constant_s
+                    else "FAIL"
+                )
                 if scope
-                else "DC interrupting voltage scope is not satisfied."
+                else "NOT_APPLICABLE",
+                detail=(
+                    f"DC circuit time constant {time_constant.maximum_circuit_time_constant_s:g} s "
+                    f"against reviewed rating scope {time_constant.rated_maximum_time_constant_s:g} s. "
+                    f"Basis: {time_constant.basis}."
+                    if scope
+                    else "DC interrupting voltage scope is not satisfied."
+                ),
+                observed=time_constant.maximum_circuit_time_constant_s if scope else None,
+                unit="s" if scope else None,
             ),
-            observed=time_constant.maximum_circuit_time_constant_s if scope else None,
-            unit="s" if scope else None,
-        ),
+        )
     )

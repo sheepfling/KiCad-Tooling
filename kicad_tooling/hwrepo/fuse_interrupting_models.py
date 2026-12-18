@@ -12,12 +12,23 @@ from .fuse_startup_models import FuseStartupPulse
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
 
 
+class FuseDcCircuitParameters(StrictModel):
+    """Reviewed independent bounds for the fault-loop inductance and resistance."""
+
+    maximum_inductance_h: NonNegativeMeasure
+    minimum_resistance_ohm: ElectricalPositive
+    basis: NonEmptyText
+
+
 class FuseDcTimeConstantScope(StrictModel):
     """Reviewed DC circuit L/R bound and the interrupting rating's tested scope."""
 
     maximum_circuit_time_constant_s: NonNegativeMeasure
     rated_maximum_time_constant_s: ElectricalPositive
     basis: NonEmptyText
+    circuit_parameters: FuseDcCircuitParameters | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
 
 class FuseInterruptingRating(StrictModel):

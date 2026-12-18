@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.component_power_ratings import component_power_rating_checks
 from kicad_tooling.hwrepo.fuse_interrupting_models import (
+    FuseDcCircuitParameters,
     FuseDcTimeConstantScope,
     FuseInterruptingRating,
 )
@@ -61,4 +62,27 @@ def test_missing_native_identity_suppresses_dc_scope() -> None:
     assert (
         next(row for row in checks if row.id.endswith("/fuse-dc-time-constant")).status
         == "NOT_APPLICABLE"
+    )
+
+
+@pytest.mark.parametrize("inductance,status", [(0.01, "PASS"), (0.012, "FAIL")])
+def test_dc_loop_parameters_bound_declared_time_constant(inductance: float, status: str) -> None:
+    rating = fuse_rating().model_copy(
+        update={
+            "dc_time_constant": FuseDcTimeConstantScope(
+                maximum_circuit_time_constant_s=0.005,
+                rated_maximum_time_constant_s=0.005,
+                basis="Synthetic scope",
+                circuit_parameters=FuseDcCircuitParameters(
+                    maximum_inductance_h=inductance,
+                    minimum_resistance_ohm=2,
+                    basis="Synthetic reviewed loop bounds",
+                ),
+            )
+        }
+    )
+    checks = component_power_rating_checks(fuse_spec(rating), fuse_netlist())
+    assert (
+        next(row for row in checks if row.id.endswith("/fuse-dc-time-constant-calculation")).status
+        == status
     )
