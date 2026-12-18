@@ -34666,3 +34666,9 @@ requirements. Synthetic project controls cover matching and changed metadata.
 
 Connector pin metadata expectations use the shared KiCad electrical-type
 vocabulary. Unknown type names fail project validation before native checks.
+
+## LINT-1323 — Reject contradictory connector contact policies
+
+A required connected contact cannot be authored as no-connect unless it has
+an explicit reviewed-open disposition. The same validation applies to retained
+coverage records. Synthetic controls exercise both cases.

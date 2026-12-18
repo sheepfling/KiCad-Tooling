@@ -106,7 +106,11 @@ class ConnectorInterfaceReview(StrictModel):
     def complete_disposition(self) -> ConnectorInterfaceReview:
         validate_connector_pin_map(self.pin_map)
         validate_reviewed_pin_metadata(
-            self.pin_map, self.expected_pin_functions, self.expected_pin_electrical_types
+            self.pin_map,
+            self.expected_pin_functions,
+            self.expected_pin_electrical_types,
+            require_connected=self.require_connected_mapped_contacts,
+            open_pins=self.unconnected_pin_reasons,
         )
         if (self.power_domain_comparison_group is None) != (
             self.power_domain_comparison_basis is None
@@ -279,7 +283,15 @@ class ConnectorCoverageEntry(StrictModel):
     @model_validator(mode="after")
     def complete_comparison_groups(self) -> ConnectorCoverageEntry:
         validate_reviewed_pin_metadata(
-            self.interface_pin_map, self.expected_pin_functions, self.expected_pin_electrical_types
+            self.interface_pin_map,
+            self.expected_pin_functions,
+            self.expected_pin_electrical_types,
+            require_connected=self.require_connected_mapped_contacts,
+            open_pins={
+                pin.component_pin.rpartition(".")[2]: pin.unconnected_reason
+                for pin in self.mapped_pins
+                if pin.unconnected_reason is not None
+            },
         )
         if self.status == "COVERED":
             by_number = {pin.component_pin.rpartition(".")[2]: pin for pin in self.mapped_pins}

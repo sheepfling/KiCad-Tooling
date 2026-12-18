@@ -192,3 +192,22 @@ def test_reviewed_pin_type_rejects_unknown_kicad_type() -> None:
                 "expected_pin_electrical_types": {"1": "made_up"},
             }
         )
+
+
+@pytest.mark.parametrize("reviewed_open", (False, True))
+def test_connected_policy_rejects_no_connect_type_unless_reviewed_open(reviewed_open: bool) -> None:
+    fields = {
+        "reference": "J1",
+        "disposition": "interface",
+        "basis": "Synthetic type",
+        "interface_id": "uart",
+        "pin_map": {"1": "1"},
+        "require_connected_mapped_contacts": True,
+        "expected_pin_electrical_types": {"1": "no_connect"},
+        "unconnected_pin_reasons": {"1": "Unused contact"} if reviewed_open else {},
+    }
+    if reviewed_open:
+        assert ConnectorInterfaceReview.model_validate(fields).unconnected_pin_reasons
+    else:
+        with pytest.raises(ValidationError, match="reviewed no-connect type"):
+            ConnectorInterfaceReview.model_validate(fields)
