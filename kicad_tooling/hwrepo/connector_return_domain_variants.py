@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import connector_candidate_references, is_return_function
 from .netlist_contract_models import NetlistContract
@@ -77,15 +79,18 @@ def connector_return_domain_variants(
             )
         )
 
-    participating: set[tuple[str, tuple[str, str], str, str]] = set()
-    for index, first in enumerate(assignments):
-        for second in assignments[index + 1 :]:
-            if (
-                first[0].casefold() != second[0].casefold()
-                and first[1] != second[1]
-                and first[2] != second[2]
-            ):
-                participating.update((first, second))
+    # A connector has one identity, so distinct identities imply distinct
+    # references. Count peers differing in both identity and net by inclusion
+    # and exclusion, avoiding a pairwise scan on large connector inventories.
+    identities = Counter(identity for _, identity, _, _ in assignments)
+    nets = Counter(net for _, _, net, _ in assignments)
+    combinations = Counter((identity, net) for _, identity, net, _ in assignments)
+    participating = {
+        item
+        for item in assignments
+        if len(assignments) - identities[item[1]] - nets[item[2]] + combinations[item[1], item[2]]
+        > 0
+    }
     if not participating:
         return ()
 
