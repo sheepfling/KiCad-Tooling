@@ -33650,3 +33650,9 @@ Synthetic, parity and replay controls cover inclusive boundaries.
 The periodic rail envelope bounds above-continuous energy over a reviewed
 window, including complete cycles and the worst partial cycle. Synthetic,
 parity and replay cases cover the comparison.
+
+## LINT-1158 — Bound periodic rail RMS current
+
+Integrate squared simultaneous rectangular current over the reviewed period
+and compare against the squared reviewed RMS limit. Synthetic, parity and
+replay tests cover the screen. Thermal applicability remains a project decision.

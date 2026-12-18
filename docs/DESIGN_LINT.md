@@ -11621,3 +11621,11 @@ Set `repeated_start_energy_window_s`, `repeated_start_energy_limit_j` and
 continuous watt limit. The check bounds above-continuous energy in the worst
 window of the periodic rectangular envelope. It includes complete cycles and
 the worst partial cycle. Thermal recovery requires separate evidence.
+
+### Reviewed repeated-start RMS current
+
+Set `repeated_start_rms_limit_a` and `repeated_start_rms_basis` with the
+repetition period. The screen integrates squared simultaneous current and
+compares its mean with the squared RMS limit. The report gives mean-square
+current in A². The project must establish that the rating applies to this
+waveform and thermal environment.

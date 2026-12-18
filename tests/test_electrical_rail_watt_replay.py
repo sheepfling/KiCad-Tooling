@@ -14,6 +14,7 @@ from tests.test_component_voltage_ratings import netlist
 from tests.test_electrical_rail_watt_parity import (
     energy_power,
     repeated_power,
+    rms_power,
     watt_power,
     window_power,
 )
@@ -83,5 +84,19 @@ def test_rail_repeated_energy_replay(electrical_evidence_workspace: ElectricalEv
     )
     workspace.verify()
     ids = ("power/supply/repeated-start-excess-energy",)
+    assert next(c for c in report.checks if c.id == ids[0]).status == "PASS"
+    reject_omitted_electrical_checks(workspace, ids)
+
+
+def test_rail_repeated_rms_replay(electrical_evidence_workspace: ElectricalEvidenceWorkspace):
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="power",
+        requirement=rms_power(workspace.contract, 100),
+        netlist_xml=contract_netlist_xml(netlist()),
+        output_name="rail-rms-replay",
+    )
+    workspace.verify()
+    ids = ("power/supply/repeated-start-rms-current",)
     assert next(c for c in report.checks if c.id == ids[0]).status == "PASS"
     reject_omitted_electrical_checks(workspace, ids)

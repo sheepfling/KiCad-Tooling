@@ -68,6 +68,12 @@ class PowerRail(StrictModel):
         default=None, exclude_if=lambda v: v is None
     )
     repeated_start_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
+    repeated_start_rms_limit_a: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    repeated_start_rms_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     repeated_start_energy_window_s: ElectricalPositive | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -83,6 +89,10 @@ class PowerRail(StrictModel):
 
     @model_validator(mode="after")
     def unique_loads(self) -> PowerRail:
+        if (self.repeated_start_rms_limit_a is None) != (self.repeated_start_rms_basis is None) or (
+            self.repeated_start_rms_limit_a is not None and self.repeated_start_period_s is None
+        ):
+            raise ValueError("Repeated RMS current requires a limit, basis and period")
         window = (
             self.repeated_start_energy_window_s,
             self.repeated_start_energy_limit_j,
