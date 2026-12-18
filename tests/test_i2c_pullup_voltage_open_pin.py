@@ -28,3 +28,14 @@ def test_open_sda_pin_cannot_be_reported_as_voltage_covered():
         for item in checks
         if item.id.endswith("/voltage-compatibility")
     )
+
+
+@pytest.mark.parametrize("pin", ("R10.1", "R10.2", "R11.1", "R11.2"))
+def test_open_series_resistor_pin_invalidates_authored_path(pin):
+    source = i2c_series_pullup_netlist()
+    spec = i2c_pullup_voltage_requirement()
+    baseline = i2c_pullup_checks(spec, source)
+    opened = source.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    checks = i2c_pullup_checks(spec, opened)
+    assert any(item.status == "PASS" and item.id.endswith("/sda") for item in baseline)
+    assert any(item.status == "FAIL" and pin in item.detail for item in checks)

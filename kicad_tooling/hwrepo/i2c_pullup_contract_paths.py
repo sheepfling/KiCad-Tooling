@@ -5,6 +5,7 @@ from __future__ import annotations
 from .electrical_report_models import ElectricalCheck
 from .i2c_pullup_models import I2cPullupSeriesPathRequirement
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 from .resistor_paths import DirectResistor
 
 
@@ -16,6 +17,7 @@ def i2c_series_path_check(
 ) -> tuple[ElectricalCheck, float | None]:
     """Check one authored resistor chain and its branch-free native junctions."""
     issues: list[str] = []
+    connected = connected_pin_net_index(observed)
     total_ohms = 0.0
     pin_for_net_by_reference: dict[str, dict[str, str]] = {}
     resistor_by_reference: dict[str, list[DirectResistor]] = {}
@@ -107,11 +109,7 @@ def i2c_series_path_check(
         pin_for_net: dict[str, str] = {}
         for number in pin_numbers:
             pin = f"{component_reference}.{number}"
-            assigned = {
-                net
-                for net, pins in observed.nets.items()
-                if any(candidate.casefold() == pin.casefold() for candidate in pins)
-            }
+            assigned = connected.get(pin.casefold(), frozenset())
             if len(assigned) != 1:
                 actual_nets = ", ".join(sorted(assigned)) or "unconnected"
                 issues.append(
