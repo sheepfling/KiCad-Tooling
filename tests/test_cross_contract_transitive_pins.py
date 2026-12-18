@@ -94,3 +94,16 @@ def test_optional_sources_respect_ratings_without_pin_relationships() -> None:
             power_connectivity_requirement(source_selection="any"),
             component_voltage_ratings=blocked,
         )
+
+
+def test_optional_source_respects_unconnected_relationship() -> None:
+    relationships = pin_connectivity_requirement(
+        pin_relationship_rule("open-a", "unconnected", ("J40.1",)),
+        pin_relationship_rule("open-b", "unconnected", ("J41.1",)),
+    )
+    with pytest.raises(ValidationError, match="every alternative endpoint conflicts"):
+        electrical_analysis_contract(
+            grounding_requirement(("RETURN", ("J99.1",))),
+            relationships,
+            power_connectivity_requirement(source_selection="any"),
+        )

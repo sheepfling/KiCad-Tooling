@@ -20,10 +20,17 @@ def validate_pin_relationship_closure(
         edges[first].add(second)
         edges[second].add(first)
 
-    for pin, net in (fixed_nets or {}).items():
+    fixed = {pin.casefold(): net for pin, net in (fixed_nets or {}).items()}
+    for pin, net in fixed.items():
         connect(("pin", pin.casefold()), ("net", net))
 
     for rule in rules:
+        if rule.topology == "unconnected":
+            assigned = tuple(sorted(pin for pin in rule.pins if pin.casefold() in fixed))
+            if assigned:
+                raise ValueError(
+                    f"Unconnected pin relationship {rule.id!r} conflicts with assigned pins {assigned}"
+                )
         if rule.topology != "common_net":
             continue
         pins = tuple(("pin", pin.casefold()) for pin in rule.pins)
