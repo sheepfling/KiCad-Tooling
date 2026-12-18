@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import Field, model_validator
 
 from .model_primitives import Identifier, NonEmptyText, StrictModel
+from .power_sequence_join_offsets import PowerSequenceJoinOrigins
 from .power_sequence_timing_models import Milliseconds
 
 
@@ -18,6 +19,8 @@ class PowerSequenceJoinDeadline(StrictModel):
     earliest_enable_ms: Milliseconds | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+
+    origins: PowerSequenceJoinOrigins | None = Field(default=None, exclude_if=lambda v: v is None)
 
     output_settling_min_ms: Milliseconds | None = Field(
         default=None, exclude_if=lambda v: v is None
@@ -39,6 +42,10 @@ class PowerSequenceJoinDeadline(StrictModel):
             raise ValueError("Join path IDs must be unique")
         if self.earliest_enable_ms is not None and self.earliest_enable_ms > self.latest_enable_ms:
             raise ValueError("Earliest join enable cannot exceed latest deadline")
+        if self.origins is not None and {
+            item.path_id.casefold() for item in self.origins.offsets
+        } != {id_.casefold() for id_ in self.path_ids}:
+            raise ValueError("Join origins must cover exactly the named paths")
         minimum = (self.output_settling_min_ms, self.output_valid_earliest_ms)
         maximum = (self.output_settling_max_ms, self.output_valid_latest_ms)
         for pair in (minimum, maximum):

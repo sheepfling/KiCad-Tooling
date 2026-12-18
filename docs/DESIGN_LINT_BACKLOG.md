@@ -33948,3 +33948,9 @@ compatibility or separate controller-input logic.
 Optional reviewed minimum and maximum settling times extend all-of join
 checks to output-valid windows. Synthetic controls cover exact limits,
 early and late output, and incomplete or reversed bounds.
+
+## LINT-1209 — Align independent startup roots
+
+Reviewed common-event offsets allow all-of joins across independently
+enabled roots. Every path needs an offset and shared roots must agree.
+Synthetic controls cover missing, reversed and contradictory origins.

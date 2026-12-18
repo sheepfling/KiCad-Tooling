@@ -78,3 +78,33 @@ def join_netlist() -> NetlistContract:
             },
         }
     )
+
+
+def independent_roots_data() -> dict[str, Any]:
+    data = join_deadline_data()
+    root = dict(data["stages"][0])
+    root["id"] = "rail-e"
+    for role, pin, net in (
+        ("output", "2", "RAIL_E"),
+        ("power_good", "3", "GOOD_E"),
+        ("enable", "1", "CONTROL_E"),
+    ):
+        root[role] = {
+            **root[role],
+            "reference": "U5",
+            "pin": f"U5.{pin}",
+            "part_id": "SYNTH-REG-E",
+            "net": net,
+        }
+    data["stages"] = (*data["stages"], root)
+    data["dependencies"][2].update(predecessor_stage="rail-e", signal_net="GOOD_E")
+    data["stages"][3]["enable"]["net"] = "GOOD_E"
+    data["join_deadlines"][0]["origins"] = {
+        "event": "Synthetic system power-on",
+        "basis": "Reviewed root enable delays",
+        "offsets": (
+            {"path_id": "startup", "earliest_ms": 0, "latest_ms": 0.1},
+            {"path_id": "alternate", "earliest_ms": 0.2, "latest_ms": 0.4},
+        ),
+    }
+    return data

@@ -16,9 +16,14 @@ def power_sequence_join_bounds(
     """Require distinct incoming paths with one time origin and one destination."""
     paths = {path.id.casefold(): path for path in sequence.path_deadlines}
     dependencies = {item.id.casefold(): item for item in sequence.dependencies}
-    roots: set[str] = set()
+    roots: dict[str, tuple[Fraction, Fraction]] = {}
     destinations: set[str] = set()
     final_edges: set[str] = set()
+    offsets = (
+        {item.path_id.casefold(): item for item in join.origins.offsets}
+        if join.origins is not None
+        else {}
+    )
     earliest: list[Fraction] = []
     latest: list[Fraction] = []
     destination: str | None = None
@@ -28,14 +33,28 @@ def power_sequence_join_bounds(
             raise ValueError("Join must name declared timing paths")
         destination, maximum = power_sequence_path_bounds(sequence, path)
         first = dependencies[path.dependency_ids[0].casefold()]
-        roots.add(first.predecessor_stage.casefold())
+        offset = offsets.get(id_.casefold())
+        root_bounds = (
+            (Fraction(str(offset.earliest_ms)), Fraction(str(offset.latest_ms)))
+            if offset is not None
+            else (Fraction(0), Fraction(0))
+        )
+        if roots.setdefault(first.predecessor_stage.casefold(), root_bounds) != root_bounds:
+            raise ValueError("Paths sharing a root must agree on its reviewed offset")
         destinations.add(destination.casefold())
         final_edges.add(path.dependency_ids[-1].casefold())
-        earliest.append(power_sequence_path_earliest(sequence, path))
-        latest.append(maximum)
-    if len(roots) != 1 or len(destinations) != 1 or len(final_edges) != len(join.path_ids):
+        earliest.append(
+            power_sequence_path_earliest(sequence, path)
+            + (Fraction(str(offset.earliest_ms)) if offset is not None else 0)
+        )
+        latest.append(maximum + (Fraction(str(offset.latest_ms)) if offset is not None else 0))
+    if (
+        (len(roots) != 1 and join.origins is None)
+        or len(destinations) != 1
+        or len(final_edges) != len(join.path_ids)
+    ):
         raise ValueError(
-            "Join paths require a common root and destination with distinct final edges"
+            "Join paths require a common root or reviewed origins, a common destination and distinct final edges"
         )
     assert destination is not None
     return destination, max(earliest), max(latest)

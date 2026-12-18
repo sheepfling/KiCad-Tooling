@@ -10398,16 +10398,24 @@ model, including control delays, and do not establish measured startup timing.
 
 For a reviewed all-of join, add `join_deadlines` with an `id`,
 `path_ids`, `latest_enable_ms`, optional `earliest_enable_ms`, and a
-reviewed `basis`. The named paths must share their first stage and final
-stage, and arrive through distinct final dependencies. The join uses the
+reviewed `basis`. The named paths must share their final stage and
+arrive through distinct final dependencies. A common first stage is required
+unless reviewed root offsets are supplied. The join uses the
 maximum of the paths' earliest bounds and the maximum of their latest bounds.
-All times share the first stage's enable assertion. The project must establish
+By default times share the first stage's enable assertion. The project must establish
 that the controller actually waits for every input. The current endpoint map
 represents a single enable pin, so incoming power-good signals must share its
 net. A wired all-of arrangement requires independently reviewed output
 compatibility and pull-up behavior. The checker does not infer that logic from
-a schematic. Separate controller inputs, independent roots, any-of joins and
-unmodeled controller delays require separate analysis.
+a schematic. Separate controller inputs, any-of joins and unmodeled
+controller delays require separate analysis.
+
+For independent roots, supply `origins` with a common `event`, reviewed
+`basis`, and an `offsets` entry for every path containing `path_id`,
+`earliest_ms` and `latest_ms`. These offsets describe each root enable after
+the common event. Paths sharing a root must agree on its offsets. Join limits
+then use the common event as time zero. Individual path limits retain their
+own root-enable origin.
 
 A join can also specify `output_settling_min_ms` with
 `output_valid_earliest_ms`, or `output_settling_max_ms` with
