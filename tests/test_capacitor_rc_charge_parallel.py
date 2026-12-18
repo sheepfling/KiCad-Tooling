@@ -41,3 +41,17 @@ def test_parallel_load_requires_basis_and_separate_stress():
                 },
             }
         )
+
+
+def test_target_at_loaded_asymptote_is_unreachable():
+    envelope = CapacitorRcCharge.model_validate(
+        {
+            **charge_envelope().model_dump(),
+            "maximum_parallel_load_a": 0.01,
+            "parallel_load_basis": "Synthetic constant load",
+        }
+    )
+    time = next(row for row in charge_checks(envelope) if row.id.endswith("/rc-charge-time"))
+    assert time.status == "FAIL"
+    assert time.observed is None
+    assert "unreachable" in time.detail

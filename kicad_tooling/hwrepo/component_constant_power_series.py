@@ -54,6 +54,12 @@ def constant_power_series_check(
             "Initial voltage is capacitor internal voltage and cutoff is load terminal voltage. "
             f"Capacitance: {envelope.capacitance_basis}. Load: {envelope.load_basis}. "
             f"Voltage: {envelope.voltage_basis}. Efficiency: {envelope.efficiency_basis}."
+            + (
+                f" Parallel power: {envelope.maximum_parallel_power_w:g} W. "
+                f"Basis: {envelope.parallel_power_basis}."
+                if envelope.maximum_parallel_power_w is not None
+                else ""
+            )
         ),
         observed=display if isfinite(display) else None,
         unit="s",
