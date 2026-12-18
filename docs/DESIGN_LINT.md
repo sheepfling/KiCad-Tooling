@@ -10354,6 +10354,36 @@ the predecessor and both `propagation_maximum_ms` and `enable_deadline_ms`
 on the dependency. The deadline uses the same upstream enable assertion as
 time zero. Equality passes. Incomplete or reversed bounds are rejected.
 
+For a multi-stage deadline, add `path_deadlines` to the map. Each entry names
+an ordered, contiguous list of at least two `dependency_ids`, an `id`, a
+`latest_enable_ms` deadline and a reviewed `basis`. The time origin is the
+first stage's enable assertion. Each predecessor must supply
+`power_good_latest_ms` and each dependency must supply
+`propagation_maximum_ms` and `enable_deadline_ms`. The bound sums the latest
+power-good and propagation times along the named path. Repeated stages and
+disconnected paths are rejected. Parallel branches require separate paths.
+
+An optional `output_valid_deadline_ms` also includes the final stage's
+`final_output_valid_max_after_enable_ms`. Supply both fields and an
+`output_valid_basis` together. These bounds describe the reviewed serial
+model, including control delays, and do not establish measured startup timing.
+
+```json
+{
+  "path_deadlines": [
+    {
+      "id": "startup",
+      "dependency_ids": ["a-before-b", "b-before-c"],
+      "latest_enable_ms": 1.7,
+      "basis": "Synthetic startup budget",
+      "final_output_valid_max_after_enable_ms": 0.3,
+      "output_valid_deadline_ms": 2.0,
+      "output_valid_basis": "Synthetic final-stage settling bound"
+    }
+  ]
+}
+```
+
 For an open-drain power-good output requiring a direct pull-up, a stage may
 also declare `power_good_pullup`. Supply `reference`, `footprint`,
 `supply_net`, `minimum_ohms`, `maximum_ohms` and a reviewed `basis`.
