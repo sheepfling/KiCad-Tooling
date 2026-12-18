@@ -9602,6 +9602,10 @@ or `signed_vgs_rating` with `minimum_v`, `maximum_v`, and a reviewed
 boundaries. The existing absolute rating and utilization checks still apply
 independently. Missing pair evidence leaves the signed check unavailable.
 
+An optional `expected_pin_electrical_types` tuple supplies native electrical
+types in drain, gate, source order. Missing, ambiguous, or changed types
+prevent dependent stress comparisons.
+
 The project owns state selection, all interval endpoints, exact part identity,
 datasheet source and conditions, and its utilization limit. The analyzer does
 not infer voltages from net names or values, predict switching waveforms, or

@@ -33139,6 +33139,12 @@ conservative terminal-potential intervals. Native identity and pair coverage
 remain prerequisites. Synthetic controls cover asymmetric limits, exact
 boundaries, missing evidence and extreme values.
 
+### LINT-1084 — Verify MOSFET native electrical pin types
+
+An optional drain/gate/source type tuple binds native electrical types to the
+reviewed MOSFET terminal map. Missing or changed types stop dependent stress
+comparisons. Synthetic controls cover matching, changed and missing types.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.

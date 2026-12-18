@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .control_input_models import ControlElectricalType
 from .model_primitives import (
     ElectricalPositive,
     FiniteMeasure,
@@ -69,6 +70,9 @@ class MosfetStressRequirement(StrictModel):
     source_pin: Reference
     source_function: NonEmptyText
     source_net: NetName
+    expected_pin_electrical_types: (
+        tuple[ControlElectricalType, ControlElectricalType, ControlElectricalType] | None
+    ) = None
     rated_maximum_vds_v: ElectricalPositive
     rated_maximum_vgs_v: ElectricalPositive
     signed_vds_rating: MosfetSignedRating | None = None

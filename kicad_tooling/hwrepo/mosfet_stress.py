@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .mosfet_signed_stress import signed_voltage_check
 from .mosfet_stress_models import (
@@ -13,7 +14,8 @@ from .mosfet_stress_models import (
     MosfetVoltageInterval,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
+from .pin_relationship_functions import pin_electrical_type_issues
 from .rating_utilization import (
     exact_measure,
     finite_fraction_display,
@@ -60,21 +62,27 @@ def _terminal_checks(
     }
     known_pins.update(pin.casefold() for pin in observed.pin_functions)
     known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
+    functions = casefolded_unique_index(observed.pin_functions)
+    ambiguous = ambiguous_native_pin_spellings(observed)
     open_pins = native_open_pins(observed)
 
     checks: list[ElectricalCheck] = []
     all_ok = True
-    for role, pin, function, net in terminals:
+    for index, (role, pin, function, net) in enumerate(terminals):
         key = pin.casefold()
         issues: list[str] = []
         if key in open_pins:
             issues.append("native pin is explicitly unconnected")
+        if key in ambiguous:
+            issues.append("native pin spelling is ambiguous")
         if key not in known_pins:
             issues.append(f"{pin} is absent from the native symbol pin inventory")
         actual_function = functions.get(key)
         if actual_function != function:
             issues.append(f"native function is {actual_function or 'unknown'}; expected {function}")
+        if requirement.expected_pin_electrical_types is not None:
+            expected_type = requirement.expected_pin_electrical_types[index]
+            issues.extend(pin_electrical_type_issues(observed, {pin: expected_type}))
         assigned_nets = pin_nets.get(key, set())
         if assigned_nets != {net}:
             observed_nets = ", ".join(sorted(assigned_nets)) if assigned_nets else "unconnected"
