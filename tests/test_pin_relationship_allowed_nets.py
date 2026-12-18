@@ -108,7 +108,37 @@ def test_separation_respects_forced_allowed_nets(second: tuple[str, ...]) -> Non
         ),
     )
     if len(second) == 1:
-        with pytest.raises(ValidationError, match="same net"):
+        with pytest.raises(ValidationError, match="distinct nets"):
             PinConnectivityAnalysis(basis="Synthetic", rules=rules)
     else:
         assert len(PinConnectivityAnalysis(basis="Synthetic", rules=rules).rules) == 3
+
+
+def test_separation_requires_enough_distinct_allowed_nets() -> None:
+    pins = ("J1.1", "J2.1", "J3.1")
+    rules = (
+        PinRelationshipRule(
+            id="allowed",
+            basis="Synthetic",
+            topology="assigned",
+            pins=pins,
+            allowed_nets=("A", "B"),
+        ),
+        PinRelationshipRule(
+            id="separate",
+            basis="Synthetic",
+            topology="separate_nets",
+            pins=pins,
+        ),
+    )
+    with pytest.raises(ValidationError, match="distinct nets"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=rules)
+    expanded = rules[0].model_copy(update={"allowed_nets": ("A", "B", "C")})
+    assert len(PinConnectivityAnalysis(basis="Synthetic", rules=(expanded, rules[1])).rules) == 2
+
+
+def test_separation_can_reassign_an_earlier_choice() -> None:
+    from kicad_tooling.hwrepo.pin_relationship_closure import distinct_net_choices_possible
+
+    assert distinct_net_choices_possible([{"A", "B"}, {"A"}, {"B", "C"}, None])
+    assert not distinct_net_choices_possible([{"A", "B"}, {"A"}, {"B"}, None])
