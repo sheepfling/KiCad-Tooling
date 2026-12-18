@@ -66,9 +66,15 @@ class CapacitorConstantPowerHoldUp(StrictModel):
     efficiency_basis: NonEmptyText
     maximum_series_resistance_ohm: NonNegativeMeasure | None = None
     series_resistance_basis: NonEmptyText | None = None
+    maximum_parallel_power_w: NonNegativeMeasure | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    parallel_power_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorConstantPowerHoldUp":
+        if (self.maximum_parallel_power_w is None) != (self.parallel_power_basis is None):
+            raise ValueError("Constant-power parallel load requires a value and basis")
         if (self.maximum_series_resistance_ohm is None) != (self.series_resistance_basis is None):
             raise ValueError("Constant-power series resistance requires a value and basis")
         if self.minimum_initial_voltage_v <= self.minimum_final_voltage_v:

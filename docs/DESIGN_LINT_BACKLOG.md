@@ -34198,3 +34198,9 @@ native identity. Positive injection cannot use the unloaded stress model.
 The constant-current hold-up envelope accepts a separately sourced parallel
 current bound. It contributes to both capacitor depletion and series voltage
 drop. Synthetic controls cover the resulting duration and missing basis.
+
+## LINT-1247 — Include parallel power in hold-up
+
+The constant-power hold-up envelope accepts separately sourced parallel output
+power. The ideal and series screens include it before the efficiency bound.
+Synthetic controls cover both duration dispositions and missing basis.

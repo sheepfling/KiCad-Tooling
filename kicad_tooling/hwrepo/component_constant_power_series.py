@@ -22,9 +22,10 @@ def constant_power_series_check(
             detail="Series hold-up was not compared because native identity or pins differ.",
         )
     resistance = exact_measure(envelope.maximum_series_resistance_ohm)
-    input_power = exact_measure(envelope.maximum_load_power_w) / exact_measure(
-        envelope.minimum_efficiency
-    )
+    input_power = (
+        exact_measure(envelope.maximum_load_power_w)
+        + exact_measure(envelope.maximum_parallel_power_w or 0)
+    ) / exact_measure(envelope.minimum_efficiency)
     cutoff = exact_measure(envelope.minimum_final_voltage_v)
     initial = exact_measure(envelope.minimum_initial_voltage_v)
     current_bound = input_power / cutoff

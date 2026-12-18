@@ -29,7 +29,13 @@ def constant_power_hold_up_check(
         exact_measure(envelope.minimum_effective_capacitance_f)
         * voltage_squared
         * exact_measure(envelope.minimum_efficiency)
-        / (2 * exact_measure(envelope.maximum_load_power_w))
+        / (
+            2
+            * (
+                exact_measure(envelope.maximum_load_power_w)
+                + exact_measure(envelope.maximum_parallel_power_w or 0)
+            )
+        )
     )
     try:
         display = float(duration)
@@ -44,6 +50,12 @@ def constant_power_hold_up_check(
             f"and minimum efficiency {envelope.minimum_efficiency:g} must last {envelope.required_duration_s:g} s. "
             f"Capacitance: {envelope.capacitance_basis}. Load: {envelope.load_basis}. "
             f"Voltage: {envelope.voltage_basis}. Efficiency: {envelope.efficiency_basis}."
+            + (
+                f" Parallel power: {envelope.maximum_parallel_power_w:g} W. "
+                f"Basis: {envelope.parallel_power_basis}."
+                if envelope.maximum_parallel_power_w is not None
+                else ""
+            )
         ),
         observed=display if isfinite(display) else None,
         unit="s",

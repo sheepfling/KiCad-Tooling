@@ -9184,6 +9184,11 @@ mapped discharge resistor. It checks the capacitor's two declared nets and
 prevents discharge time and stress comparisons from passing when a bridge
 is found or its resistance is unknown.
 
+The constant-power envelope can include `maximum_parallel_power_w` and
+`parallel_power_basis` for a separate output-side load. Both the ideal and
+series-resistance screens include that load before applying efficiency.
+Use the same efficiency bound only when it covers all included loads.
+
 The constant-current `hold_up_envelope` can include a separate
 `maximum_parallel_current_a` and `parallel_current_basis`. The bound adds this
 current to the main load for both charge depletion and series voltage drop.
