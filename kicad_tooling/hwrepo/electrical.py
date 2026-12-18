@@ -32,6 +32,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .pin_complete_inventory import incomplete_symbol_pins
 from .pin_relationship_checks import pin_relationship_checks as _pin_relationship_checks
+from .power_rail_overload_duty import rail_overload_duty_check
 from .power_rail_overload_energy import rail_overload_energy_check
 from .power_rail_repeated_rms import rail_repeated_rms_check
 from .power_rail_repeated_start import rail_repeated_energy_check, rail_repeated_start_check
@@ -334,6 +335,9 @@ def power_budget_checks(
         charge = rail_startup_charge_check(rail)
         if charge is not None:
             results.append(charge)
+        duty = rail_overload_duty_check(rail)
+        if duty is not None:
+            results.append(duty)
         steady, peak = power_current_totals(rail)
         duration = startup_overload_duration(rail)
         for name, value, limit, unit in (

@@ -11639,3 +11639,10 @@ droop require separate analysis.
 
 Periodic RMS and average-power limits can be configured independently.
 A repeated-start period requires at least one reviewed periodic limit.
+
+### Reviewed overload duty
+
+Set `repeated_start_overload_duty_limit` and
+`repeated_start_overload_duty_basis` with the repetition period and continuous
+watt limit. The limit is a fraction up to one. The screen compares the fraction
+of the period above continuous power. A steady overload occupies the full period.

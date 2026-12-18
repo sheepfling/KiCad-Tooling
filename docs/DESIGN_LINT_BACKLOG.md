@@ -33672,3 +33672,8 @@ Each configured limit still requires its own reviewed basis and period.
 Current-duration, watt-duration, excess-energy and RMS screens use the same
 positive startup-excess endpoints. Synthetic controls cover coincident endpoints
 and steady-only loads. The affected Docker regression slice passes.
+
+## LINT-1162 — Bound periodic overload duty
+
+A reviewed fraction limits time above continuous power in each startup period.
+Synthetic, parity and replay tests cover the comparison and configuration.

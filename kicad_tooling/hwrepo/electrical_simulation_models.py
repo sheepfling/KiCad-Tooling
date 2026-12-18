@@ -80,6 +80,12 @@ class PowerRail(StrictModel):
     repeated_start_rms_basis: NonEmptyText | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    repeated_start_overload_duty_limit: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    repeated_start_overload_duty_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     repeated_start_energy_window_s: ElectricalPositive | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -95,6 +101,14 @@ class PowerRail(StrictModel):
 
     @model_validator(mode="after")
     def unique_loads(self) -> PowerRail:
+        duty = (self.repeated_start_overload_duty_limit, self.repeated_start_overload_duty_basis)
+        if any(item is not None for item in duty) and (
+            any(item is None for item in duty)
+            or self.repeated_start_period_s is None
+            or self.continuous_limit_w is None
+            or (self.repeated_start_overload_duty_limit or 0) > 1
+        ):
+            raise ValueError("Overload duty requires a limit at most one, basis, period and power")
         if (self.startup_excess_charge_limit_c is None) != (
             self.startup_excess_charge_basis is None
         ):
@@ -129,6 +143,7 @@ class PowerRail(StrictModel):
                 self.repeated_start_average_limit_w,
                 self.repeated_start_rms_limit_a,
                 self.repeated_start_energy_limit_j,
+                self.repeated_start_overload_duty_limit,
             )
         ):
             raise ValueError("Repeated startup period requires at least one reviewed limit")

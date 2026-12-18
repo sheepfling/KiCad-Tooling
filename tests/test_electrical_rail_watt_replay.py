@@ -13,6 +13,7 @@ from tests.electrical_parity_support import contract_netlist_xml
 from tests.test_component_voltage_ratings import netlist
 from tests.test_electrical_rail_watt_parity import (
     charge_power,
+    duty_power,
     energy_power,
     repeated_power,
     rms_power,
@@ -113,5 +114,19 @@ def test_rail_startup_charge_replay(electrical_evidence_workspace: ElectricalEvi
     )
     workspace.verify()
     ids = ("power/supply/startup-excess-charge",)
+    assert next(c for c in report.checks if c.id == ids[0]).status == "PASS"
+    reject_omitted_electrical_checks(workspace, ids)
+
+
+def test_rail_overload_duty_replay(electrical_evidence_workspace: ElectricalEvidenceWorkspace):
+    workspace = electrical_evidence_workspace
+    report = workspace.run_native_requirement(
+        contract_field="power",
+        requirement=duty_power(workspace.contract, 1),
+        netlist_xml=contract_netlist_xml(netlist()),
+        output_name="rail-duty-replay",
+    )
+    workspace.verify()
+    ids = ("power/supply/repeated-start-overload-duty",)
     assert next(c for c in report.checks if c.id == ids[0]).status == "PASS"
     reject_omitted_electrical_checks(workspace, ids)

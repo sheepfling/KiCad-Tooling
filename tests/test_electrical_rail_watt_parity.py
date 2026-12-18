@@ -94,6 +94,17 @@ def charge_power(contract, limit):
     return power.model_copy(update={"rails": (rail,)})
 
 
+def duty_power(contract, limit):
+    power = repeated_power(contract, 100)
+    rail = power.rails[0].model_copy(
+        update={
+            "repeated_start_overload_duty_limit": limit,
+            "repeated_start_overload_duty_basis": "Synthetic duty rating",
+        }
+    )
+    return power.model_copy(update={"rails": (rail,)})
+
+
 def test_rail_watt_parity(parity):
     binary = parity.root.parent / "watt-simulator"
     binary.mkdir()
@@ -180,6 +191,14 @@ def test_rail_watt_parity(parity):
             parity.install_netlist_contract(netlist(), {"power": charge_power(contract, limit)})
             report, _, code = await parity.analyze_electrical(f"rail-charge-{limit}")
             check = next(c for c in report.checks if c.id == "power/supply/startup-excess-charge")
+            assert check.status == expected
+            assert code == (0 if expected == "PASS" else 1)
+        for limit, expected in ((1, "PASS"), (0.000000001, "FAIL")):
+            parity.install_netlist_contract(netlist(), {"power": duty_power(contract, limit)})
+            report, _, code = await parity.analyze_electrical(f"rail-duty-{limit}")
+            check = next(
+                c for c in report.checks if c.id == "power/supply/repeated-start-overload-duty"
+            )
             assert check.status == expected
             assert code == (0 if expected == "PASS" else 1)
 
