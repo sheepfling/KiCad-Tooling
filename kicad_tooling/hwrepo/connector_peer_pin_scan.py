@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_comparison_scope_types import ConnectorComparisonScopes
 from .connector_identity import (
     connector_candidate_references,
@@ -144,10 +145,10 @@ def scan_connector_part_id_peer_pins(
         display_id = min(part_ids[part_key], key=lambda item: (item.casefold(), item))
         candidate_groups.append((part_key, display_id, peers))
 
-    pin_functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
+    pin_functions = casefolded_unique_index(observed.pin_functions)
     pin_types = {
-        pin.casefold(): electrical_type
-        for pin, electrical_type in observed.pin_electrical_types.items()
+        pin: electrical_type
+        for pin, electrical_type in casefolded_unique_index(observed.pin_electrical_types).items()
     }
     pin_nets = connected_pin_net_index(observed)
 
