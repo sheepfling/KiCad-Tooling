@@ -34377,7 +34377,8 @@ keeps the valid control independent of a singleton contact.
 
 Synthetic source-pinned KiCad fault/control schematics exercise mapped supply
 and return separation on both supported native versions. Repeated exports
-must retain the expected pin functions and net membership.
+must retain the expected pin functions and net membership. See the
+[fixture notes](../tests/fixtures/design_lint/connector-power-separation-native/README.md).
 
 ## LINT-1275 — Require common mapped power-role nets
 
