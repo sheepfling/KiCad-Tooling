@@ -34495,3 +34495,9 @@ exercise duplicate and unique assignments.
 
 CLI and MCP parity covers fitted power peers and native no-connect conflicts.
 Conflicting native input blocks the report before connector coverage is produced.
+
+## LINT-1293 — Carry common power groups through project gates
+
+Both verify and check-all retain reviewed common-return group results.
+Synthetic project controls cover common and split returns and a removed
+participant declaration. These gates use injected native evidence.
