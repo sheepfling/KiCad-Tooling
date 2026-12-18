@@ -72,6 +72,7 @@ from .pcb_return_path_capture import (
     capture_native_pcb_connectivity_result,
     expected_probe_sha256,
 )
+from .pcb_return_schematic_checks import requires_return_schematic
 from .power_connectivity import power_connectivity_checks
 from .project_models import ProjectKind
 from .rs485_heuristics import rs485_checks
@@ -233,6 +234,8 @@ def _analyze(
                     isinstance(control_inputs, electrical_contracts.ControlInputsAnalysis),
                     isinstance(power_connectivity, electrical_contracts.PowerConnectivityAnalysis),
                     isinstance(test_access, electrical_contracts.TestAccessAnalysis),
+                    isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis)
+                    and requires_return_schematic(pcb_return_paths),
                 )
             )
             if needs_netlist:
@@ -341,6 +344,7 @@ def _analyze(
                         config=config,
                         requirement=pcb_return_paths,
                         evidence=pcb_evidence,
+                        netlist_evidence=netlist_evidence,
                         expected_probe_sha256=(
                             expected_probe_sha256()
                             if isinstance(

@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
-from kicad_tooling.hwrepo.contracts import repo_path, write_model
+from kicad_tooling.hwrepo.contracts import read_model, repo_path, write_model
 from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.electrical_runner import analyze
 from kicad_tooling.hwrepo.evidence import digest, source_state
@@ -24,6 +24,7 @@ from kicad_tooling.hwrepo.models import (
     PcbZoneIdentity,
     PcbZoneIslandIdentity,
     PcbZoneObservation,
+    ValidationSummary,
 )
 from kicad_tooling.hwrepo.pcb_return_path_capture import (
     NativePcbConnectivityCapture,
@@ -31,8 +32,11 @@ from kicad_tooling.hwrepo.pcb_return_path_capture import (
     native_pcb_command_matches,
     native_probe_source,
 )
+from kicad_tooling.hwrepo.project_source_hashes import hash_project_sources
+from kicad_tooling.hwrepo.releasing import reference
 from tests.electrical_evidence_support import (
     ElectricalEvidenceWorkspace,
+    reject_omitted_electrical_checks,
 )
 from tests.electrical_evidence_support import (
     electrical_evidence_workspace as _electrical_evidence_workspace_fixture,  # noqa: F401
@@ -67,15 +71,43 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
                 topology="direct",
                 endpoints=(
                     PcbReturnEndpointRequirement(
-                        pad="J1.1", net="RETURN", footprint="Synthetic:TestPad"
+                        pad="J1.1",
+                        net="RETURN",
+                        footprint="Synthetic:TestPad",
+                        schematic_pin="J1.2",
                     ),
                     PcbReturnEndpointRequirement(
-                        pad="J2.1", net="RETURN", footprint="Synthetic:TestPad"
+                        pad="J2.1",
+                        net="RETURN",
+                        footprint="Synthetic:TestPad",
+                        schematic_pin="J2.2",
                     ),
                 ),
             ),
         ),
     )
+    summary_path = workspace.root / "build/native/controller/summary.json"
+    netlist_path = summary_path.parent / "netlist.xml"
+    netlist_path.write_text(
+        '<export><components><comp ref="J1"><value>Port</value><libsource lib="S" part="Port"/></comp>'
+        '<comp ref="J2"><value>Port</value><libsource lib="S" part="Port"/></comp></components>'
+        '<libparts><libpart lib="S" part="Port"><pins><pin num="2"/></pins></libpart></libparts>'
+        '<nets><net name="RETURN"><node ref="J1" pin="2"/><node ref="J2" pin="2"/></net></nets></export>',
+        encoding="utf-8",
+    )
+    summary = read_model(summary_path, ValidationSummary)
+    write_model(
+        summary_path,
+        summary.model_copy(
+            update={
+                "artifacts_sha256": {
+                    **summary.artifacts_sha256,
+                    "netlist.xml": digest(netlist_path),
+                }
+            }
+        ),
+    )
+    workspace.native = reference(workspace.root, summary_path)
     contract_path = workspace.root / ISLAND / "tests/electrical.json"
     contract = workspace.contract.model_copy(
         update={
@@ -116,6 +148,23 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
         capture_output=True,
     )
     workspace.source = source_state(workspace.root)
+    current = hash_project_sources(workspace.root, config.source_roots)
+    summary = read_model(summary_path, ValidationSummary)
+    write_model(
+        summary_path,
+        summary.model_copy(
+            update={
+                "checks": {
+                    **summary.checks,
+                    **{
+                        key: summary.checks[key].model_copy(update={"source_hashes": current})
+                        for key in ("source_scope", "source_unchanged")
+                    },
+                }
+            }
+        ),
+    )
+    workspace.native = reference(workspace.root, summary_path)
     workspace.output = workspace.root / "build/electrical/pcb-return-paths"
 
     def capture(_root, selected, output):
@@ -213,7 +262,13 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
         "kicad_tooling.hwrepo.electrical_runner.capture_native_pcb_connectivity_result",
         side_effect=capture,
     ):
-        report = analyze(workspace.root, PROJECT, workspace.output, ngspice="missing-simulator")
+        report = analyze(
+            workspace.root,
+            PROJECT,
+            workspace.output,
+            native_summary=summary_path,
+            ngspice="missing-simulator",
+        )
     assert report.status == "PASS", tuple(
         row for row in report.checks if row.status in {"FAIL", "NOT_RUN"}
     )
@@ -227,6 +282,7 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
     )
     workspace.path = workspace.output / "electrical.json"
     workspace.verify()
+    reject_omitted_electrical_checks(workspace, ("pcb-return-paths/serial-returns/schematic/J2.1",))
 
     snapshot_path = workspace.output / "pcb-connectivity/snapshot.json"
     saved_snapshot = snapshot_path.read_bytes()

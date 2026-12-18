@@ -11767,3 +11767,13 @@ reviews. An incomplete inventory prevents source-matched pin evidence from
 being used. Every inventoried pin must have a native assignment or explicit
 native open record. The default preserves existing coverage behavior. A not-applicable
 review remains a project disposition.
+
+### Return endpoint schematic mappings
+
+When a return domain declares `schematic_pin` for every endpoint, electrical
+analysis checks those pins against the current source-bound native netlist.
+The mapped pin may have a different number from the PCB pad, but must belong
+to the same reference. Each pin must be on a fitted component and assigned
+exclusively to the endpoint's exact net. An unavailable netlist yields NOT_RUN.
+The separate PCB checks still verify pad assignment and physical connectivity.
+Domains without mappings do not request a schematic capture for this check.

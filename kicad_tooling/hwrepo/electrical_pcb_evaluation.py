@@ -25,6 +25,7 @@ from .evidence import digest
 from .model_primitives import Digest, Identifier, StrictModel
 from .pcb_return_path_checks import pcb_return_path_checks
 from .pcb_return_path_models import PcbReturnPathsAnalysis
+from .pcb_return_schematic_checks import pcb_return_schematic_checks, requires_return_schematic
 from .pcb_test_access_models import TestAccessAnalysis
 from .project_models import ProjectConfig, ProjectKind
 from .test_access import (
@@ -52,12 +53,21 @@ class ElectricalPcbReturnEvaluationRequest(StrictModel):
     config: ProjectConfig
     requirement: PcbReturnPathsRequirement
     evidence: ElectricalPcbEvidence
+    netlist_evidence: ElectricalNetlistEvidence
     expected_probe_sha256: Digest | None = None
 
     @model_validator(mode="after")
     def project_and_capture_match(self) -> ElectricalPcbReturnEvaluationRequest:
         if self.config.project_id != self.project_id or self.evidence.project_id != self.project_id:
             raise ValueError("PCB return requirements and evidence belong to another project")
+        if self.netlist_evidence.project_id != self.project_id:
+            raise ValueError("PCB return netlist evidence belongs to another project")
+        if (
+            isinstance(self.requirement, PcbReturnPathsAnalysis)
+            and requires_return_schematic(self.requirement)
+            and isinstance(self.netlist_evidence, NetlistEvidenceNotRequested)
+        ):
+            raise ValueError("Mapped PCB return endpoints need a netlist capture")
         if isinstance(self.requirement, PcbReturnPathsAnalysis) and isinstance(
             self.evidence, PcbEvidenceNotRequested
         ):
@@ -128,8 +138,15 @@ def evaluate_pcb_return_paths(
                 detail="PCB return-path requirements need an authoritative PCB project.",
             ),
         )
+    schematic_checks = pcb_return_schematic_checks(
+        requirement,
+        request.netlist_evidence.observed
+        if isinstance(request.netlist_evidence, NetlistEvidenceObserved)
+        else None,
+    )
     if isinstance(request.evidence, PcbEvidenceUnavailable):
         return (
+            *schematic_checks,
             ElectricalCheck(
                 id="pcb-return-paths/native-probe",
                 status="NOT_RUN",
@@ -139,13 +156,16 @@ def evaluate_pcb_return_paths(
     assert isinstance(request.evidence, PcbEvidenceObserved)
     assert request.expected_probe_sha256 is not None
     board_path = repo_path(request.root, request.config.project).with_suffix(".kicad_pcb")
-    return pcb_return_path_checks(
-        requirement,
-        request.evidence.snapshot,
-        board_sha256=digest(board_path),
-        kicad_version=request.config.kicad_version,
-        image=request.config.image,
-        probe_sha256=request.expected_probe_sha256,
+    return (
+        *schematic_checks,
+        *pcb_return_path_checks(
+            requirement,
+            request.evidence.snapshot,
+            board_sha256=digest(board_path),
+            kicad_version=request.config.kicad_version,
+            image=request.config.image,
+            probe_sha256=request.expected_probe_sha256,
+        ),
     )
 
 

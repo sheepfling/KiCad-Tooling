@@ -33979,3 +33979,11 @@ and an ambiguous intermediate tie.
 Separately declared return domains must use distinct native nets. A
 synthetic board with disconnected copper on a shared net tests the logical
 failure independently of the physical isolation result.
+
+## LINT-1214 — Verify mapped PCB returns against native schematic evidence
+
+Explicit return endpoint mappings now require a current source-bound schematic
+netlist. Each mapped pin must exist on a fitted component and have one exact
+assigned net matching the reviewed endpoint. Open, ambiguous, missing and
+DNP pins fail. Unmapped domains retain their PCB-only behavior. Electrical
+replay recomputes the same checks from retained native evidence.

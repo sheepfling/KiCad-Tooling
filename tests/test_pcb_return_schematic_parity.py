@@ -1,0 +1,96 @@
+"""Exercise mapped return evidence through both electrical interfaces."""
+
+import asyncio
+import os
+from unittest.mock import patch
+
+import pytest
+
+from kicad_tooling.hwrepo.electrical import selected_config
+from kicad_tooling.hwrepo.models import (
+    ComponentContract,
+    PcbReturnDomainRequirement,
+    PcbReturnEndpointRequirement,
+    PcbReturnPathsAnalysis,
+)
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
+from tests.contract_coach_support import fake_executable
+from tests.electrical_parity_support import (  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    ElectricalParityHarness,
+    parity_harness,  # pyright: ignore[reportUnusedImport]
+)
+from tests.electrical_simulation_support import PROJECT
+
+pytestmark = [
+    pytest.mark.template_checkout,
+    pytest.mark.design_lint,
+    pytest.mark.pcb_lint,
+    pytest.mark.return_path_lint,
+    pytest.mark.parity_lint,
+    pytest.mark.slow,
+]
+
+
+def test_mapped_return_schematic_cli_mcp(parity: ElectricalParityHarness) -> None:
+    parity.configured()
+    config = selected_config(parity.root, PROJECT)
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic reviewed return",
+        domains=(
+            PcbReturnDomainRequirement(
+                id="return",
+                basis="Synthetic pinout",
+                topology="direct",
+                endpoints=tuple(
+                    PcbReturnEndpointRequirement(
+                        pad=f"J{n}.1",
+                        schematic_pin=f"J{n}.2",
+                        net="RETURN",
+                        footprint="Synthetic:Port",
+                    )
+                    for n in (1, 2)
+                ),
+            ),
+        ),
+    )
+    directory = parity.root.parent / "mapped-return-docker"
+    directory.mkdir()
+    fake = fake_executable(
+        directory / "docker",
+        "import hashlib, json, sys\n"
+        "from pathlib import Path\n"
+        "args = sys.argv[1:]\n"
+        "work = Path(next(a[:-len(':/work:ro')] for a in args if a.endswith(':/work:ro')))\n"
+        "out = Path(next(a[:-len(':/output:rw')] for a in args if a.endswith(':/output:rw')))\n"
+        "board = work / args[-2].removeprefix('/work/')\n"
+        "pads = [dict(pad=f'J{n}.1', net='RETURN', footprint='Synthetic:Port', dnp=False, "
+        "connected_pads=['J1.1','J2.1'], connected_zones=[], connected_islands=[], "
+        "connected_vias=[], positions_nm=[[n,0]]) for n in (1,2)]\n"
+        f"data = dict(schema_version='3', board_sha256=hashlib.sha256(board.read_bytes()).hexdigest(), "
+        f"kicad_version={config.kicad_version!r}, zones_refilled=True, pads=pads, net_ties=[], zones=[], vias=[])\n"
+        "(out / args[-1].removeprefix('/output/')).write_text(json.dumps(data))\n",
+    )
+    for fault in (False, True):
+        observed = NetlistContract(
+            components={
+                f"J{n}": ComponentContract(value="Port", footprint="Synthetic:Port") for n in (1, 2)
+            },
+            component_symbols={"J1": "Synthetic:Port", "J2": "Synthetic:Port"},
+            component_pin_numbers={"J1": ("2",), "J2": ("2",)},
+            nets={"RETURN": ("J1.2",), "OTHER": ("J2.2",)}
+            if fault
+            else {"RETURN": ("J1.2", "J2.2")},
+        )
+        parity.install_netlist_contract(observed, {"pcb_return_paths": requirement})
+
+        async def compare(fault: bool = fault) -> None:
+            with patch.dict(
+                os.environ, {"PATH": str(fake.parent) + os.pathsep + os.environ["PATH"]}
+            ):
+                cli, _, code = await parity.analyze_electrical(f"mapped-return-{fault}")
+            checks = {check.id: check.status for check in cli.checks}
+            assert checks["pcb-return-paths/return/schematic/J1.1"] == "PASS"
+            assert checks["pcb-return-paths/return/schematic/J2.1"] == ("FAIL" if fault else "PASS")
+            assert code == (1 if fault else 0)
+
+        asyncio.run(compare())

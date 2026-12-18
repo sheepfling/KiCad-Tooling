@@ -27,6 +27,7 @@ from .native_netlist_evidence import NativeNetlistEvidenceIdentity, read_bound_n
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_return_path_capture import expected_probe_sha256, native_pcb_command_matches
 from .pcb_return_path_checks import pcb_return_path_checks
+from .pcb_return_schematic_checks import pcb_return_schematic_checks, requires_return_schematic
 from .pcb_test_access_models import PcbAccessProbeRequestSet
 from .power_connectivity import power_connectivity_checks
 from .project_models import (
@@ -134,6 +135,10 @@ def retained_electrical_contract_checks(
         or isinstance(control_inputs, electrical_contracts.ControlInputsAnalysis)
         or isinstance(power_connectivity, electrical_contracts.PowerConnectivityAnalysis)
         or isinstance(test_access, electrical_contracts.TestAccessAnalysis)
+        or (
+            isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis)
+            and requires_return_schematic(pcb_return_paths)
+        )
     )
     netlist, native_identity = (
         read_bound_native_netlist(root, native, config, hashes(root, config.source_roots))
@@ -152,6 +157,7 @@ def retained_electrical_contract_checks(
     if isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis):
         if config.kind is not ProjectKind.PCB:
             raise ValueError("PCB return-path requirements need an authoritative PCB project")
+        checks.extend(pcb_return_schematic_checks(pcb_return_paths, netlist))
         board_path = repo_path(root, config.project).with_suffix(".kicad_pcb")
         probe_path = artifact("pcb-connectivity/native_pcb_probe.py")
         snapshot = read_model(artifact("pcb-connectivity/snapshot.json"), PcbConnectivitySnapshot)
