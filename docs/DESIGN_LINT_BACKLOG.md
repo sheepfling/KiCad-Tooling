@@ -33407,3 +33407,9 @@ is sufficient but the local neighborhoods cannot satisfy every slot.
 The pinned KiCad 10.0.0 and 10.0.5 multilayer fixture snapshots exercise
 successful distinct allocation and an insufficient population. Direct native
 probes use read-only, network-disabled containers.
+
+## LINT-1123 — Cross-check allocation with an exhaustive oracle
+
+A small synthetic enumeration compares the geometric matcher with an independent
+search over disjoint center combinations. It covers overlapping neighborhoods,
+multiple endpoints, multiple radii and multiple required counts.
