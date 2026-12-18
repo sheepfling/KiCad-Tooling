@@ -97,6 +97,8 @@ def verify_return_minimum_export(
             ),
         )
     )
+    if coach.observed is None:
+        raise ValueError("Native return minima require an observed netlist")
     report = scan_connector_return_distribution_map(
         requirements, coverage, coach.netlist_sha256, coach.observed
     )
