@@ -11,6 +11,7 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
 )
+from kicad_tooling.hwrepo.connector_peer_pin_models import ConnectorPinRole
 from kicad_tooling.hwrepo.connector_return_distribution import (
     scan_connector_return_distribution_map,
 )
@@ -20,6 +21,7 @@ from kicad_tooling.hwrepo.connector_return_distribution_models import (
 )
 from kicad_tooling.hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 
@@ -49,7 +51,7 @@ def test_native_exact_supply_contacts(tmp_path: Path, version: str) -> None:
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     result = execute_kicad_cli(image, ("kicad-cli", "version"), tmp_path, home_directory="version")
     assert result.returncode == 0 and result.stdout.strip() == version
-    definitions = {
+    definitions: dict[str, tuple[tuple[str, ConnectorPinRole], ...]] = {
         "usb": (("4", "return"), ("1", "supply")),
         "serial": (("7", "return"), ("9", "supply")),
         "shield": (("1", "shield"),),
@@ -105,7 +107,7 @@ def test_native_exact_supply_contacts(tmp_path: Path, version: str) -> None:
         assert hashlib.sha256(source).hexdigest() == SOURCE_HASHES[case]
         schematic = tmp_path / f"{case}.kicad_sch"
         schematic.write_bytes(source)
-        contracts = []
+        contracts: list[NetlistContract] = []
         for run in ("first", "repeat"):
             output = tmp_path / f"{case}.{run}.xml"
             result = execute_kicad_cli(
@@ -147,3 +149,25 @@ def test_native_exact_supply_contacts(tmp_path: Path, version: str) -> None:
             len(entry.supply_pin_net_mismatches) == int(expected == "OUT_OF_RANGE")
             for entry in report.entries
         )
+        count_requirements = requirements.model_copy(
+            update={
+                "requirements": tuple(
+                    item.model_copy(
+                        update={
+                            "required_supply_pin_nets": {},
+                            "minimum_connected_supply_pins": 1,
+                            "minimum_signal_pin_count": 1,
+                        }
+                    )
+                    for item in requirements.requirements
+                )
+            }
+        )
+        counts = scan_connector_return_distribution_map(
+            count_requirements,
+            coverage,
+            hashlib.sha256(output.read_bytes()).hexdigest(),
+            contracts[0],
+        )
+        assert len(counts.entries) == 2
+        assert all(len(entry.supply_observed_nets) == 1 for entry in counts.entries)

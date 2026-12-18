@@ -32781,3 +32781,9 @@ drill limits are rejected. Synthetic controls cover equality and excess.
 Connector distribution review can require a minimum connected supply count,
 optionally restricted to exact allowed nets. Open and ambiguous assignments
 are excluded. Synthetic controls cover the boundary and invalid policy.
+
+### LINT-1028 — Verify supply-count policy through project gates
+
+Both project gates exercise the connected-supply minimum with passing and
+failing controls. The exact native connector lane also verifies retained
+supply assignments on both supported KiCad versions.
