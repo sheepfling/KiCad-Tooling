@@ -20,7 +20,11 @@ from .connector_return_ratio import (
 )
 from .connector_shared_returns import shared_returns
 from .connector_shared_supplies import shared_supplies
-from .connector_signal_contact_count import connected_signal_count, signal_net_minimum_failures
+from .connector_signal_contact_count import (
+    connected_signal_count,
+    distinct_signal_net_minimum_failure,
+    signal_net_minimum_failures,
+)
 from .connector_supply_contact_count import (
     qualifying_supply_count,
     return_net_minimum_failures,
@@ -61,6 +65,7 @@ def _incomplete_entry(
         shared_return_group=requirement.shared_return_group,
         expected_shared_connectors=requirement.expected_shared_connectors,
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,
+        minimum_distinct_signal_nets=requirement.minimum_distinct_signal_nets,
         minimum_connected_signal_pins=requirement.minimum_connected_signal_pins,
         minimum_signal_pins_by_net=requirement.minimum_signal_pins_by_net,
         maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
@@ -145,6 +150,7 @@ def _entry(
             shared_return_group=requirement.shared_return_group,
             expected_shared_connectors=requirement.expected_shared_connectors,
             minimum_signal_pin_count=requirement.minimum_signal_pin_count,
+            minimum_distinct_signal_nets=requirement.minimum_distinct_signal_nets,
             minimum_connected_signal_pins=requirement.minimum_connected_signal_pins,
             minimum_signal_pins_by_net=requirement.minimum_signal_pins_by_net,
             maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
@@ -220,6 +226,11 @@ def _entry(
         and connected_signal_count(signal_nets, signal_open) < signal_minimum
         else ()
     )
+    distinct_issue = distinct_signal_net_minimum_failure(
+        signal_nets, signal_open, requirement.minimum_distinct_signal_nets
+    )
+    if distinct_issue:
+        signal_issues += (distinct_issue,)
     signal_issues += signal_net_minimum_failures(
         signal_nets, signal_open, requirement.minimum_signal_pins_by_net
     )
@@ -304,13 +315,18 @@ def _entry(
         shield_pin_map=dict(sorted(role_maps["shield"].items())),
         other_pin_map=dict(sorted(role_maps["other"].items())),
         signal_pin_count=signal_count,
+        minimum_distinct_signal_nets=requirement.minimum_distinct_signal_nets,
         minimum_connected_signal_pins=signal_minimum,
         minimum_signal_pins_by_net=requirement.minimum_signal_pins_by_net,
         signal_observed_nets=signal_nets
-        if signal_minimum is not None or requirement.minimum_signal_pins_by_net
+        if signal_minimum is not None
+        or requirement.minimum_distinct_signal_nets is not None
+        or requirement.minimum_signal_pins_by_net
         else {},
         signal_open_numbers=tuple(sorted(signal_open))
-        if signal_minimum is not None or requirement.minimum_signal_pins_by_net
+        if signal_minimum is not None
+        or requirement.minimum_distinct_signal_nets is not None
+        or requirement.minimum_signal_pins_by_net
         else (),
         return_pin_count=return_count,
         count_connected_returns_for_ratio=requirement.count_connected_returns_for_ratio,

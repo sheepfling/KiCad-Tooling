@@ -4777,6 +4777,9 @@ required native nets. Wrong or open assignments are reported even below the
 ratio scope. Signal, supply and return pin requirements must be disjoint.
 Set `minimum_signal_pins_by_net` to require independent connected-contact
 counts on each named signal net, including below ratio scope.
+Set `minimum_distinct_signal_nets` to require a minimum number of distinct
+assigned signal nets. Multiple contacts on one net count once. The check
+also applies below ratio scope and does not identify which nets are required.
 
 For example, the shared interface record can classify its contacts this way:
 

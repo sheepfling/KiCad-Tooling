@@ -32854,3 +32854,10 @@ assignment and policy conflicts.
 The optional `minimum_signal_pins_by_net` checks each named signal net
 independently. Synthetic controls cover satisfied and missing counts below
 ratio scope, including validation of retained evidence.
+
+### LINT-1039 — Require distinct signal nets
+
+The optional `minimum_distinct_signal_nets` counts unique unambiguous,
+non-open signal assignments. Synthetic controls distinguish two independent
+nets from two contacts on one net, including below ratio scope. This does
+not establish signal identity or electrical independence beyond net names.

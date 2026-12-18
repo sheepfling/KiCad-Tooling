@@ -11,6 +11,7 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
 )
+from kicad_tooling.hwrepo.connector_peer_pin_models import ConnectorPinRole
 from kicad_tooling.hwrepo.connector_return_distribution import (
     scan_connector_return_distribution_map,
 )
@@ -20,6 +21,7 @@ from kicad_tooling.hwrepo.connector_return_distribution_models import (
 )
 from kicad_tooling.hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 
@@ -51,6 +53,7 @@ def test_native_connected_return_ratio(tmp_path: Path, version: str) -> None:
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     command = execute_kicad_cli(image, ("kicad-cli", "version"), tmp_path, home_directory="version")
     assert command.returncode == 0 and command.stdout.strip() == version
+    roles: tuple[tuple[int, ConnectorPinRole], ...] = ((1, "return"), (2, "signal"))
     interface = InterfaceRecord(
         id="synthetic-link",
         revision="synthetic-1",
@@ -65,7 +68,7 @@ def test_native_connected_return_ratio(tmp_path: Path, version: str) -> None:
                 orientation="straight",
                 mechanical_clearance="synthetic",
             )
-            for number, role in ((1, "return"), (2, "signal"))
+            for number, role in roles
         ),
     )
     signal_interface = interface.model_copy(
@@ -103,7 +106,7 @@ def test_native_connected_return_ratio(tmp_path: Path, version: str) -> None:
         assert hashlib.sha256(source).hexdigest() == digest
         schematic = tmp_path / f"{case}.kicad_sch"
         schematic.write_bytes(source)
-        exports = []
+        exports: list[NetlistContract] = []
         for run in ("first", "repeat"):
             output = tmp_path / f"{case}-{run}.xml"
             command = execute_kicad_cli(
@@ -156,6 +159,7 @@ def test_native_connected_return_ratio(tmp_path: Path, version: str) -> None:
         signal_spec = requirements.requirements[0].model_copy(
             update={
                 "minimum_connected_signal_pins": 1,
+                "minimum_distinct_signal_nets": 1,
                 "minimum_signal_pins_by_net": {"GND": 1},
                 "required_signal_pin_nets": {"1": "GND"},
             }
@@ -171,3 +175,14 @@ def test_native_connected_return_ratio(tmp_path: Path, version: str) -> None:
             assert entry.status == ("OUT_OF_RANGE" if fault else "COMPLETE")
             assert entry.signal_observed_nets["1"] == (() if fault else ("GND",))
             assert bool(entry.signal_pin_net_mismatches) == fault
+
+        distinct_spec = signal_spec.model_copy(update={"minimum_distinct_signal_nets": 2})
+        distinct = scan_connector_return_distribution_map(
+            ConnectorReturnDistributionMap(requirements=(distinct_spec,)),
+            signal_coverage,
+            hashlib.sha256(output.read_bytes()).hexdigest(),
+            observed,
+        )
+        for entry in distinct.entries:
+            assert entry.status == "OUT_OF_RANGE"
+            assert any("Distinct signal nets" in issue for issue in entry.issues)

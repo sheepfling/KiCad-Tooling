@@ -26,6 +26,21 @@ def signal_minimum_failed(entry: "ConnectorReturnDistributionEntry") -> bool:
     )
 
 
+def distinct_signal_net_minimum_failure(
+    assignments: Mapping[str, tuple[str, ...]], open_numbers: frozenset[str], minimum: int | None
+) -> str | None:
+    """Check the number of distinct unambiguous signal nets without naming them."""
+    if minimum is None:
+        return None
+    contacts = qualifying_supply_contacts(assignments, open_numbers, ())
+    count = len({assignments[number][0] for number in contacts})
+    return (
+        f"Distinct signal nets {count} are below the reviewed minimum {minimum}"
+        if count < minimum
+        else None
+    )
+
+
 def signal_net_minimum_failures(
     assignments: Mapping[str, tuple[str, ...]],
     open_numbers: frozenset[str],
@@ -35,16 +50,41 @@ def signal_net_minimum_failures(
     return contact_net_minimum_failures(assignments, open_numbers, minimums, role="Signal")
 
 
+def signal_count_failed(entry: "ConnectorReturnDistributionEntry") -> bool:
+    """Evaluate all reviewed signal contact count limits."""
+    return bool(
+        signal_minimum_failed(entry)
+        or distinct_signal_net_minimum_failure(
+            entry.signal_observed_nets,
+            frozenset(entry.signal_open_numbers),
+            entry.minimum_distinct_signal_nets,
+        )
+        or signal_net_minimum_failures(
+            entry.signal_observed_nets,
+            frozenset(entry.signal_open_numbers),
+            entry.minimum_signal_pins_by_net,
+        )
+    )
+
+
 def validate_signal_count_evidence(entry: "ConnectorReturnDistributionEntry") -> None:
     """Require complete signal assignment evidence when the minimum is requested."""
     if (
-        entry.minimum_connected_signal_pins is None and not entry.minimum_signal_pins_by_net
+        entry.minimum_connected_signal_pins is None
+        and entry.minimum_distinct_signal_nets is None
+        and not entry.minimum_signal_pins_by_net
     ) or entry.status == "INCOMPLETE":
         return
     if set(entry.signal_observed_nets) != set(entry.signal_pin_map) or not set(
         entry.signal_open_numbers
     ) <= set(entry.signal_pin_map):
         raise ValueError("Signal count evidence must cover the mapped signal pins")
+    if entry.status in {"COMPLETE", "BELOW_SCOPE"} and distinct_signal_net_minimum_failure(
+        entry.signal_observed_nets,
+        frozenset(entry.signal_open_numbers),
+        entry.minimum_distinct_signal_nets,
+    ):
+        raise ValueError("Distinct signal nets must meet the reviewed minimum")
     if entry.status in {"COMPLETE", "BELOW_SCOPE"} and signal_minimum_failed(entry):
         raise ValueError("Connected signal count must meet the reviewed minimum")
     if entry.status in {"COMPLETE", "BELOW_SCOPE"} and signal_net_minimum_failures(

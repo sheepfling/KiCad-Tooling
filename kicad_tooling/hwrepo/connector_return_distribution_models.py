@@ -24,8 +24,7 @@ from .connector_return_ratio import (
 from .connector_shared_return_evidence import validate_shared_return_evidence
 from .connector_shared_supply_evidence import validate_shared_supply_evidence
 from .connector_signal_contact_count import (
-    signal_minimum_failed,
-    signal_net_minimum_failures,
+    signal_count_failed,
     validate_required_signal_evidence,
     validate_signal_count_evidence,
 )
@@ -47,6 +46,7 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     id: Identifier
     interface_id: Identifier
     minimum_signal_pin_count: Annotated[int, Field(ge=1)]
+    minimum_distinct_signal_nets: NonNegativeCount | None = None
     minimum_connected_signal_pins: NonNegativeCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -133,6 +133,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
     other_pin_map: Mapping[NonEmptyText, Reference] = Field(default_factory=dict)
     unclassified_pin_map: Mapping[NonEmptyText, Reference] = Field(default_factory=dict)
     signal_pin_count: NonNegativeCount
+    minimum_distinct_signal_nets: NonNegativeCount | None = None
     minimum_connected_signal_pins: NonNegativeCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -328,12 +329,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 and not self.supply_pin_net_mismatches
                 and not self.signal_pin_net_mismatches
                 and not distribution_net_minimum_failed(self)
-                and not signal_minimum_failed(self)
-                and not signal_net_minimum_failures(
-                    self.signal_observed_nets,
-                    frozenset(self.signal_open_numbers),
-                    self.minimum_signal_pins_by_net,
-                )
+                and not signal_count_failed(self)
                 and not (
                     self.include_below_scope_in_shared_return
                     and self.require_shared_return_net
