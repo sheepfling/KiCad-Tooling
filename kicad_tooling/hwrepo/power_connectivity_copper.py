@@ -79,11 +79,21 @@ def direct_power_copper_checks(
         labels: list[str] = []
         issues: list[str] = []
         uncertain: list[str] = []
+        possible: list[set[str]] = []
+
+        def possible_roots(endpoint: PowerPinEndpointRequirement) -> set[str]:
+            roots = {copper.find(pin) for pin in endpoint.pins}
+            return roots if len(roots) == 1 and "" not in roots else set()
+
         for group in rail.source_groups:
             options = [roots(endpoint, rail.net) for endpoint in group.endpoints]
             if group.selection == "any":
                 combined = {root for option, _, _ in options for root in option}
-                uncertain.extend(issue for _, issue, unknown in options if unknown and issue)
+                unknown_options = [issue for _, issue, unknown in options if unknown and issue]
+                uncertain.extend(unknown_options)
+                possible.append(
+                    {root for endpoint in group.endpoints for root in possible_roots(endpoint)}
+                )
                 requirements.append(combined)
                 labels.append(f"source group {group.id}")
                 if not combined:
@@ -93,6 +103,7 @@ def direct_power_copper_checks(
                     group.endpoints, options, strict=True
                 ):
                     requirements.append(groups)
+                    possible.append(possible_roots(endpoint) if unknown else groups)
                     labels.append(endpoint.reference)
                     if issue is not None:
                         issues.append(issue)
@@ -102,6 +113,7 @@ def direct_power_copper_checks(
             for endpoint in load.endpoints:
                 groups, issue, unknown = roots(endpoint, rail.net)
                 requirements.append(groups)
+                possible.append(possible_roots(endpoint) if unknown else groups)
                 labels.append(endpoint.reference)
                 if issue is not None:
                     issues.append(issue)
@@ -110,15 +122,19 @@ def direct_power_copper_checks(
         common = requirements[0].copy() if requirements else set[str]()
         for requirement in requirements[1:]:
             common.intersection_update(requirement)
+        feasible = possible[0].copy() if possible else set[str]()
+        for groups in possible[1:]:
+            feasible.intersection_update(groups)
+        could_connect = bool(feasible)
         checks.append(
             ElectricalCheck(
                 id=f"power-connectivity-copper/{rail.id}",
-                status="PASS" if common else "NOT_RUN" if uncertain else "FAIL",
+                status="PASS" if common else "NOT_RUN" if uncertain and could_connect else "FAIL",
                 detail=(
                     f"All required sources and loads share native copper on {rail.net}."
                     if common
                     else f"Physical pad evidence is ambiguous on {rail.net}: {'; '.join(uncertain)}."
-                    if uncertain
+                    if uncertain and could_connect
                     else f"No single verified copper component on {rail.net} satisfies "
                     f"{', '.join(labels)}. "
                     + ("; ".join(issues) if issues else "Review routing between these endpoints.")

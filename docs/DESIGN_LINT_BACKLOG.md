@@ -34909,3 +34909,8 @@ valid PCB and schematic cases.
 
 Stacked or unlocated physical pads leave direct copper unproven and report
 NOT_RUN. A verified alternative can still satisfy an any-source group.
+
+## LINT-1360 — Preserve known copper failures
+
+Direct copper reports a known open when required loads cannot share a
+component, even if a source has ambiguous physical pads.
