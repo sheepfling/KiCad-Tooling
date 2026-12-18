@@ -24,6 +24,9 @@ def periodic_thermal_checks(
         and thermal.maximum_pulse_duration_s <= periodic.maximum_valid_duration_s
         and thermal.maximum_pulse_duration_s <= thermal.impedance_valid_duration_s
     )
+    if scope and period is not None and periodic.minimum_valid_off_time_s is not None:
+        off_time = exact_measure(period) - exact_measure(thermal.maximum_pulse_duration_s)
+        scope = off_time >= exact_measure(periodic.minimum_valid_off_time_s)
     scope_id, temperature_id = f"{base}/transient-thermal-scope", f"{base}/transient-thermal"
     if not scope:
         return (

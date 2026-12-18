@@ -1,6 +1,6 @@
 """Reviewed single-pulse transient thermal impedance bounds."""
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .component_power_derating_models import TemperatureC
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
@@ -13,6 +13,14 @@ class ComponentPeriodicThermal(StrictModel):
     maximum_valid_duration_s: ElectricalPositive
     maximum_peak_impedance_c_per_w: ElectricalPositive
     basis: NonEmptyText
+    minimum_valid_off_time_s: ElectricalPositive | None = None
+    off_time_basis: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def paired_off_time(self) -> "ComponentPeriodicThermal":
+        if (self.minimum_valid_off_time_s is None) != (self.off_time_basis is None):
+            raise ValueError("Periodic thermal off-time requires a minimum and reviewed basis")
+        return self
 
 
 class ComponentTransientThermal(StrictModel):

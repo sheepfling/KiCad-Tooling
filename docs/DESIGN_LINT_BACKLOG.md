@@ -33689,3 +33689,9 @@ and parity controls cover the case.
 Rail reports omit a floating-point observation when an exact nonzero value
 underflows to zero or overflows. Limit comparisons retain exact arithmetic.
 Synthetic controls distinguish a true zero from an unavailable observation.
+
+## LINT-1165 — Require periodic thermal recovery time
+
+A reviewed minimum off-time can constrain periodic thermal impedance scope.
+The operating period minus the maximum thermal pulse duration must meet the
+bound. Synthetic and parity tests cover inclusive and insufficient recovery.

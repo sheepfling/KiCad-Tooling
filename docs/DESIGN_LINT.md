@@ -11646,3 +11646,10 @@ Set `repeated_start_overload_duty_limit` and
 `repeated_start_overload_duty_basis` with the repetition period and continuous
 watt limit. The limit is a fraction up to one. The screen compares the fraction
 of the period above continuous power. A steady overload occupies the full period.
+
+### Reviewed periodic thermal recovery
+
+A periodic thermal impedance may specify `minimum_valid_off_time_s` and
+`off_time_basis` together. The minimum operating period minus the maximum
+thermal pulse duration must meet the reviewed recovery interval. An insufficient
+interval makes the impedance comparison inapplicable.

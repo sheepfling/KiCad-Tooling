@@ -44,5 +44,28 @@ def test_periodic_thermal_parity(parity):
                 next(c for c in report.checks if c.id.endswith("/transient-thermal-scope")).status
                 == expected
             )
+        spec = repetition_spec(0.02)
+        for off_time, expected in ((0.01, "PASS"), (0.0101, "FAIL")):
+            periodic = ComponentPeriodicThermal(
+                minimum_valid_period_s=0.02,
+                maximum_valid_duration_s=0.01,
+                maximum_peak_impedance_c_per_w=10,
+                basis="Synthetic periodic impedance",
+                minimum_valid_off_time_s=off_time,
+                off_time_basis="Synthetic recovery interval",
+            )
+            entry = spec.requirements[0].model_copy(
+                update={"transient_thermal": thermal().model_copy(update={"periodic": periodic})}
+            )
+            parity.install_netlist_contract(
+                netlist(),
+                {"component_power_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"periodic-off-time-{off_time}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/transient-thermal-scope")).status
+                == expected
+            )
 
     asyncio.run(run())
