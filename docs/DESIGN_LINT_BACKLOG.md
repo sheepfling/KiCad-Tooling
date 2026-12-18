@@ -33152,6 +33152,13 @@ on reviewed native component identity and terminal metadata. Synthetic controls
 cover matching identities and conflicting symbols, footprints, part IDs,
 and terminal functions.
 
+### LINT-1086 — Reconcile connector rating metadata
+
+Connector contact ratings must agree with other reviewed contracts on
+component identity and contact functions, including explicitly specified
+voltage reference functions. Synthetic controls cover conflicting identities
+and functions.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.

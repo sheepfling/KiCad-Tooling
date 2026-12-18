@@ -32,7 +32,7 @@ pytestmark = [
 ]
 
 
-def _contact_ratings(*assignments: tuple[str, str, str]) -> ConnectorContactRatingAnalysis:
+def contact_ratings(*assignments: tuple[str, str, str]) -> ConnectorContactRatingAnalysis:
     grouped: dict[str, list[ConnectorContactCurrentRequirement]] = {}
     for reference, pin_number, expected_net in assignments:
         grouped.setdefault(reference, []).append(
@@ -75,7 +75,7 @@ def test_connector_contact_net_cannot_conflict_with_grounding() -> None:
         electrical_analysis_contract(
             grounding_requirement(("OTHER_RETURN", ("J1.2",))),
             None,
-            connector_contact_ratings=_contact_ratings(("J1", "2", "RETURN")),
+            connector_contact_ratings=contact_ratings(("J1", "2", "RETURN")),
         )
 
     message = str(error.value)
@@ -90,7 +90,7 @@ def test_connector_contact_net_cannot_conflict_with_mandatory_power_endpoint() -
             grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             power_connectivity_requirement(),
-            connector_contact_ratings=_contact_ratings(("J40", "1", "OTHER")),
+            connector_contact_ratings=contact_ratings(("J40", "1", "OTHER")),
         )
 
     message = str(error.value)
@@ -101,14 +101,22 @@ def test_connector_contact_net_cannot_conflict_with_mandatory_power_endpoint() -
 
 
 def test_connector_contact_and_component_rating_cannot_assign_different_nets() -> None:
+    connector = contact_ratings(("J1", "1", "OTHER"))
+    identity = connector.requirements[0]
     with pytest.raises(ValidationError) as error:
         electrical_analysis_contract(
             grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             component_voltage_ratings=component_voltage_ratings(
-                component_voltage_requirement("J1", ("SIGNAL", "RETURN"))
+                component_voltage_requirement("J1", ("SIGNAL", "RETURN")).model_copy(
+                    update={
+                        "expected_symbol": identity.expected_symbol,
+                        "expected_footprint": identity.expected_footprint,
+                        "expected_part_id": identity.expected_part_id,
+                    }
+                )
             ),
-            connector_contact_ratings=_contact_ratings(("J1", "1", "OTHER")),
+            connector_contact_ratings=connector,
         )
 
     message = str(error.value)
@@ -129,7 +137,7 @@ def test_connector_contact_maps_cannot_contradict_shared_return_requirement() ->
                     net="RETURN",
                 )
             ),
-            connector_contact_ratings=_contact_ratings(
+            connector_contact_ratings=contact_ratings(
                 ("J1", "2", "RETURN_A"), ("J2", "2", "RETURN_B")
             ),
         )
@@ -151,7 +159,7 @@ def test_matching_connector_contact_maps_satisfy_shared_return_requirement() -> 
                 net="RETURN",
             )
         ),
-        connector_contact_ratings=_contact_ratings(("J1", "2", "RETURN"), ("J2", "2", "RETURN")),
+        connector_contact_ratings=contact_ratings(("J1", "2", "RETURN"), ("J2", "2", "RETURN")),
     )
 
     assert isinstance(contract.connector_contact_ratings, ConnectorContactRatingAnalysis)
@@ -161,7 +169,7 @@ def test_connector_contact_rating_accepts_matching_exact_ground_net() -> None:
     contract = electrical_analysis_contract(
         grounding_requirement(("RETURN", ("J1.2",))),
         None,
-        connector_contact_ratings=_contact_ratings(("J1", "2", "RETURN")),
+        connector_contact_ratings=contact_ratings(("J1", "2", "RETURN")),
     )
 
     assert isinstance(contract.connector_contact_ratings, ConnectorContactRatingAnalysis)
@@ -172,7 +180,7 @@ def test_any_source_group_accepts_an_unrated_viable_connector_alternative() -> N
         grounding_requirement(("UNUSED", ("J99.1",))),
         None,
         power_connectivity_requirement(source_selection="any"),
-        connector_contact_ratings=_contact_ratings(("J40", "1", "OTHER")),
+        connector_contact_ratings=contact_ratings(("J40", "1", "OTHER")),
     )
 
     assert isinstance(contract.power_connectivity, PowerConnectivityAnalysis)
@@ -184,7 +192,7 @@ def test_any_source_group_fails_when_all_contact_rated_alternatives_conflict() -
             grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             power_connectivity_requirement(source_selection="any"),
-            connector_contact_ratings=_contact_ratings(
+            connector_contact_ratings=contact_ratings(
                 ("J40", "1", "OTHER"),
                 ("J41", "1", "OTHER"),
             ),

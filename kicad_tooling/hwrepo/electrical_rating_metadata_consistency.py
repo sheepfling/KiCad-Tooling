@@ -1,6 +1,7 @@
 """Reconcile reviewed terminal metadata across electrical contract families."""
 
 from .component_rating_models import ComponentPowerRatingAnalysis, ComponentVoltageRatingAnalysis
+from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .mosfet_stress_models import MosfetStressAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis
 
@@ -10,6 +11,7 @@ def validate_rating_metadata_consistency(
     power: ComponentPowerRatingAnalysis | None,
     relationships: PinConnectivityAnalysis | None,
     mosfet: MosfetStressAnalysis | None = None,
+    connectors: ConnectorContactRatingAnalysis | None = None,
 ) -> None:
     """Reject conflicting terminal and component identity expectations."""
     functions: dict[str, str] = {}
@@ -72,3 +74,26 @@ def validate_rating_metadata_consistency(
             if device.expected_pin_electrical_types is not None:
                 for pin, kind in zip(pins, device.expected_pin_electrical_types, strict=True):
                     record(pin, kind, types, "electrical type")
+    if connectors is not None:
+        for connector in connectors.requirements:
+            for value, index, label in (
+                (connector.expected_symbol, symbols, "symbol"),
+                (connector.expected_footprint, footprints, "footprint"),
+                (connector.expected_part_id, part_ids, "part ID"),
+            ):
+                record(connector.reference, value, index, label)
+            for contact in connector.contacts:
+                record(
+                    f"{connector.reference}.{contact.pin_number}",
+                    contact.expected_function,
+                    functions,
+                    "function",
+                )
+                limit = contact.voltage_limit
+                if limit is not None and limit.expected_reference_function is not None:
+                    record(
+                        f"{connector.reference}.{limit.reference_pin_number}",
+                        limit.expected_reference_function,
+                        functions,
+                        "function",
+                    )
