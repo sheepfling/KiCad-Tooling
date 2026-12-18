@@ -33048,6 +33048,12 @@ Validate external pin and component minima against the authored complete net
 membership and any peer filters. Synthetic controls cover multiple contacts on
 one component and impossible component or pin counts.
 
+### LINT-1072 — Reject inconsistent exact-member identities
+
+Exact membership comparison rejects missing component identities and native
+pin inventories that contradict a listed pin. Synthetic controls cover
+missing and duplicate native inventory entries.
+
 ### LINT-1066 — Review assigned pads without schematic pins
 
 The existing schematic-to-PCB pad-net rule now reports an assigned board pad

@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
@@ -53,14 +54,36 @@ def exact_net_member_issues(
     net = next(iter(assignments.values()))
     actual = {pin.casefold() for pin in observed.nets.get(net, ())}
     expected = {pin.casefold() for pin in members}
+    components = casefolded_unique_index(observed.components)
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    inventory_refs = {ref.casefold() for ref in observed.component_pin_numbers}
+    unknown: set[str] = set()
+    for pin in expected:
+        ref, _, number = pin.rpartition(".")
+        inventory = inventories.get(ref)
+        if (
+            ref not in components
+            or (ref in inventory_refs and inventory is None)
+            or (
+                inventory is not None
+                and (
+                    len({n.casefold() for n in inventory}) != len(inventory)
+                    or number not in {n.casefold() for n in inventory}
+                )
+            )
+        ):
+            unknown.add(pin)
     conflicts = actual & (
         contradictory_native_pins(observed)
         | ambiguous_native_pins(observed)
         | ambiguous_native_pin_spellings(observed)
     )
-    if actual != expected or conflicts:
+    if actual != expected or conflicts or unknown:
         return (
-            f"missing={sorted(expected - actual)}, unexpected={sorted(actual - expected)}, contradictory={sorted(conflicts)}",
+            (
+                f"missing={sorted(expected - actual)}, unexpected={sorted(actual - expected)}, "
+                f"contradictory={sorted(conflicts)}, unknown={sorted(unknown)}"
+            ),
         )
     return ()
 

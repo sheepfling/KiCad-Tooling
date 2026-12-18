@@ -8,6 +8,7 @@ from kicad_tooling.hwrepo.pin_connectivity_models import (
     PinConnectivityAnalysis,
     PinRelationshipRule,
 )
+from kicad_tooling.hwrepo.pin_exact_net_members import exact_net_member_issues
 from kicad_tooling.hwrepo.pin_relationship_checks import pin_relationship_checks
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.return_path_lint]
@@ -113,3 +114,16 @@ def test_exact_members_allow_multiple_contacts_on_one_external_component() -> No
         minimum_peer_components=1,
     )
     assert rule.minimum_external_pins == 2
+
+
+@pytest.mark.parametrize("inventory", (("2",), ("1", "1")))
+def test_exact_members_reject_inconsistent_native_inventory(inventory: tuple[str, ...]) -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
+        },
+        nets={"RAIL": ("J1.1", "U1.1")},
+        component_pin_numbers={"U1": inventory},
+    )
+    issues = exact_net_member_issues(observed, {"J1.1": "RAIL", "U1.1": "RAIL"}, ("J1.1", "U1.1"))
+    assert issues and "u1.1" in issues[0]
