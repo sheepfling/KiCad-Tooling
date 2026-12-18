@@ -181,3 +181,7 @@ and the count of unresolved prompts. An empty supported sample has no timing
 fraction.
 Out-of-range timing ratios are null. Timing comparisons retain exact decimal
 arithmetic before conversion to report values.
+
+Candidate-only prompt metrics count actionable, documented no-action and
+unresolved dispositions. The actionable fraction is withheld until all
+candidate-only prompts have dispositions. Duplicate prompts are excluded.

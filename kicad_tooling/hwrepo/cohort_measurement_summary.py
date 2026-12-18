@@ -3,6 +3,7 @@
 from collections import Counter
 from statistics import mean
 
+from .cohort_incremental_metrics import incremental_prompt_metrics
 from .cohort_measurement_models import CohortMeasurement
 from .cohort_paired_metrics import paired_mutation_metrics
 from .cohort_timing_metrics import paired_timing_changes
@@ -92,6 +93,7 @@ def summarize_cohort_measurement(record: CohortMeasurement) -> dict[str, object]
             "unpaired": len(record.mutations) - sum(paired.values()),
         },
         "paired_mutation_metrics": paired_mutation_metrics(record.mutations),
+        "incremental_prompt_metrics": incremental_prompt_metrics(record.units),
         "paired_timing": {
             "units": len(timed),
             "baseline_mean_minutes": mean(
