@@ -11,7 +11,12 @@ from .connector_identity import (
     power_function_key,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    ambiguous_native_pins,
+    native_open_pins,
+    netlist_pin_net_index,
+)
 from .power_rails import negative_voltage_rail_key
 from .return_nets import is_return_like_net_name
 
@@ -26,7 +31,12 @@ def opposite_net_role_sources(
     exclude_pin: str,
 ) -> tuple[str, ...]:
     """Return bounded label and peer-pin evidence for one apparent net role."""
-    open_pins = native_open_pins(observed)
+    unusable = (
+        native_open_pins(observed)
+        | ambiguous_native_pins(observed)
+        | ambiguous_native_pin_spellings(observed)
+    )
+    dnp = {reference.casefold() for reference in observed.dnp_components}
     if role == "return":
         if power_function_key(net) is not None:
             return ()
@@ -37,7 +47,9 @@ def opposite_net_role_sources(
                 f"{pin}:native_function={observed.pin_functions[pin]}"
                 for pin in observed.nets.get(net, ())
                 if pin.casefold() != exclude_pin.casefold()
-                and pin.casefold() not in open_pins
+                and pin.casefold() not in unusable
+                and pin.rpartition(".")[0].casefold() not in dnp
+                and not pin.startswith("#")
                 and is_return_function(observed.pin_functions.get(pin, ""))
             )
         )
@@ -51,7 +63,9 @@ def opposite_net_role_sources(
             f"{pin}:native_function={observed.pin_functions[pin]}"
             for pin in observed.nets.get(net, ())
             if pin.casefold() != exclude_pin.casefold()
-            and pin.casefold() not in open_pins
+            and pin.casefold() not in unusable
+            and pin.rpartition(".")[0].casefold() not in dnp
+            and not pin.startswith("#")
             and power_function_key(observed.pin_functions.get(pin, "")) is not None
         )
     )

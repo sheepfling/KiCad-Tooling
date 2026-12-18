@@ -300,3 +300,20 @@ def test_peer_pin_role_evidence_is_order_stable() -> None:
     original = next(item for item in _findings(observed) if item.subject.startswith("U1.1"))
     stable = next(item for item in _findings(reordered) if item.subject.startswith("U1.1"))
     assert (stable.fingerprint, stable.evidence) == (original.fingerprint, original.evidence)
+
+
+@pytest.mark.parametrize("kind", ["dnp", "ambiguous", "spelling"])
+def test_unreliable_peer_cannot_establish_opposite_role(kind: str) -> None:
+    peer = "U2.1"
+    observed = _netlist(
+        {"LOCAL": ("U1.1", peer)},
+        {"U1.1": "VDD", peer: "GND"},
+        dnp=("U2",) if kind == "dnp" else (),
+    )
+    if kind == "ambiguous":
+        observed = observed.model_copy(update={"nets": {**observed.nets, "OTHER": (peer,)}})
+    if kind == "spelling":
+        observed = observed.model_copy(
+            update={"pin_electrical_types": {**observed.pin_electrical_types, "u2.1": "passive"}}
+        )
+    assert not _findings(observed)

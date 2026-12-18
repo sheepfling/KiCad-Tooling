@@ -35002,3 +35002,9 @@ Direct and mapped power analysis reuse native signature indexes across
 endpoints. Synthetic controls compare indexed and single-check results for
 present and missing pins. This reduces repeated evidence scans without
 changing the comparison policy.
+
+## LINT-1376 — Exclude unreliable power-role peers
+
+Named power-role review excludes DNP, explicitly open, ambiguously assigned
+and conflicting-spelling peer pins. Synthetic controls show that such peers
+cannot establish a conflicting net role. Label-based clues remain review-only.
