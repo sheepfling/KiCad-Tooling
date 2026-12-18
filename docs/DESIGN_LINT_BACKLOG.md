@@ -32695,3 +32695,10 @@ Missing layer widths leave diameter and annular checks unverified. A known
 drill or aspect-ratio violation still fails the return-via screen, with the
 missing evidence described in the finding. Synthetic controls cover both
 outcomes.
+
+### LINT-1015 — Screen return-via nearest-neighbor spacing
+
+An optional maximum requires each distinct matching via center to have a
+neighbor within the reviewed distance. Coincident centers do not count as
+neighbors. Synthetic boundary and outlier tests cover the screen. This is a
+local spacing check and does not establish a connected stitching chain.

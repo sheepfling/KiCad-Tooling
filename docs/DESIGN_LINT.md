@@ -3358,6 +3358,9 @@ An optional `maximum_diameter_nm` checks the widest native copper layer.
 An optional `minimum_copper_gap_nm` checks straight-line edge gaps between
 matching circular via lands on shared native copper layers. It requires schema
 18 layer widths. A single via provides no pair for comparison.
+An optional `maximum_nearest_center_spacing_nm` requires every distinct via
+center to have another matching center within the reviewed distance. This
+screen does not establish a continuous stitching path.
 An optional `aspect_limit` compares reviewed drill depth in micrometers against
 the native drill and a maximum ratio in thousandths. Supply the applicable
 depth for the selected via kind and span.

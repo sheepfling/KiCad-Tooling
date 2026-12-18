@@ -5,6 +5,7 @@ from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_return_path_models import PcbReturnDomainRequirement
 from .pcb_return_via_copper_gap import pcb_return_via_copper_gap
+from .pcb_return_via_nearest_spacing import pcb_return_via_nearest_spacing
 from .pcb_return_via_proximity import pcb_return_via_proximity
 from .pcb_return_via_spacing import pcb_return_via_spacing
 from .pcb_via_aspect import via_aspect_satisfied
@@ -89,6 +90,10 @@ def pcb_return_via_checks(
         )
     if limits.minimum_center_spacing_nm is not None:
         checks.append(pcb_return_via_spacing(prefix, vias, limits.minimum_center_spacing_nm))
+    if limits.maximum_nearest_center_spacing_nm is not None:
+        checks.append(
+            pcb_return_via_nearest_spacing(prefix, vias, limits.maximum_nearest_center_spacing_nm)
+        )
     if limits.minimum_copper_gap_nm is not None:
         checks.append(
             pcb_return_via_copper_gap(
