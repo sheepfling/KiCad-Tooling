@@ -10,6 +10,7 @@ from .design_lint_component_polarity_candidate_evidence import (
     ComponentPolarityCandidate,
     DiodeRailOrientationEvidence,
 )
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
@@ -26,6 +27,7 @@ def diodes_with_anode_below_cathode_on_named_rails(
     participate. Rail labels are a review clue; this check does not assert the
     diode's intended current direction or whether reverse bias is wrong.
     """
+    reliable = reliable_native_pin_assignments(observed)
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
     inventories = {
@@ -61,6 +63,8 @@ def diodes_with_anode_below_cathode_on_named_rails(
         anode_pin = f"{reference}.{roles.anode}"
         cathode_pin = f"{reference}.{roles.cathode}"
         if {anode_pin.casefold(), cathode_pin.casefold()} & open_pins:
+            continue
+        if anode_pin.casefold() not in reliable or cathode_pin.casefold() not in reliable:
             continue
         anode_nets = nets_by_pin.get(anode_pin.casefold(), ())
         cathode_nets = nets_by_pin.get(cathode_pin.casefold(), ())

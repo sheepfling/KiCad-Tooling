@@ -10,6 +10,7 @@ from .design_lint_component_polarity_candidate_evidence import (
     ComponentPolarityCandidate,
     PolarizedCapacitorRailOrientationEvidence,
 )
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     assigned_pin_numbers_by_reference,
@@ -32,6 +33,7 @@ def polarized_capacitors_on_reversed_named_rails(
     rail labels, or a clearly named return against a positive symbolic rail;
     other role conflicts and unresolved potentials are excluded.
     """
+    reliable = reliable_native_pin_assignments(observed)
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
     inventories = {
@@ -63,6 +65,8 @@ def polarized_capacitors_on_reversed_named_rails(
         positive_pin = f"{reference}.{roles.positive}"
         negative_pin = f"{reference}.{roles.negative}"
         if {positive_pin.casefold(), negative_pin.casefold()} & open_pins:
+            continue
+        if positive_pin.casefold() not in reliable or negative_pin.casefold() not in reliable:
             continue
         positive_nets = nets_by_pin.get(positive_pin.casefold(), ())
         negative_nets = nets_by_pin.get(negative_pin.casefold(), ())

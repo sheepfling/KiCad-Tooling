@@ -44,3 +44,20 @@ def test_ambiguous_peer_cannot_supply_a_named_rail_role() -> None:
     for pin in ("U1.1", "U2.1"):
         observed = source.model_copy(update={"nets": {**source.nets, "OTHER": (pin,)}})
         assert not polarized_capacitors_on_reversed_named_rails(observed)
+
+
+@pytest.mark.parametrize("fault", ("no-connect", "repeated", "duplicate-component"))
+def test_unreliable_capacitor_terminals_cannot_establish_polarity(fault: str) -> None:
+    source = netlist()
+    if fault == "no-connect":
+        observed = source.model_copy(update={"pin_electrical_types": {"C1.1": "no_connect"}})
+    elif fault == "repeated":
+        first_net = next(net for net, pins in source.nets.items() if "C1.1" in pins)
+        observed = source.model_copy(
+            update={"nets": {**source.nets, first_net: (*source.nets[first_net], "C1.1")}}
+        )
+    else:
+        observed = source.model_copy(
+            update={"components": {**source.components, "c1": source.components["C1"]}}
+        )
+    assert not polarized_capacitors_on_reversed_named_rails(observed)

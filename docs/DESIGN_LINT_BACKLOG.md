@@ -35214,3 +35214,9 @@ uses the same assignment interpretation. Both native versions pass.
 Stateful contact identity and topology findings revalidate their retained
 netlist and authored map during projection. Stale-source controls and both
 pinned native connector versions pass.
+
+## LINT-1411 — Validate native polarity terminals
+
+Diode and polarized-capacitor rail orientation checks require reliable
+terminal assignments. No-connect, repeated and duplicate component evidence
+cannot establish polarity. Focused controls and both pinned native versions pass.
