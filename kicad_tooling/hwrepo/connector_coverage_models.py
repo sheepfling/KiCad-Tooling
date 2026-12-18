@@ -60,6 +60,7 @@ class ConnectorInterfaceReview(StrictModel):
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
+    require_all_power_peer_pins: bool = Field(default=False, exclude_if=lambda value: not value)
     required_power_peer_pins: Mapping[NonEmptyText, tuple[Reference, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
@@ -84,6 +85,8 @@ class ConnectorInterfaceReview(StrictModel):
             self.required_power_peer_pins,
             enabled=self.require_external_power_peer,
         )
+        if self.require_all_power_peer_pins and not self.required_power_peer_pins:
+            raise ValueError("All-pin power peer policy requires exact peer pins")
         if {pin.casefold() for pin in self.required_power_peer_pins} & {
             pin.casefold() for pin in self.required_power_peer_components
         }:
@@ -108,6 +111,7 @@ class ConnectorInterfaceReview(StrictModel):
             or self.require_external_power_peer
             or self.required_power_peer_components
             or self.required_power_peer_pins
+            or self.require_all_power_peer_pins
             or self.peer_assignment_group is not None
             or self.peer_assignment_basis is not None
             or self.return_comparison_group is not None
@@ -159,6 +163,7 @@ class ConnectorCoverageEntry(StrictModel):
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
+    require_all_power_peer_pins: bool = Field(default=False, exclude_if=lambda value: not value)
     required_power_peer_pins: Mapping[NonEmptyText, tuple[Reference, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )

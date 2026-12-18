@@ -298,6 +298,7 @@ def evaluate(
                 require_external_power_peer=review.require_external_power_peer,
                 required_power_peer_components=review.required_power_peer_components,
                 required_power_peer_pins=review.required_power_peer_pins,
+                require_all_power_peer_pins=review.require_all_power_peer_pins,
                 interface_pin_map=dict(sorted(review.pin_map.items())),
                 unlisted_pin_reasons=dict(sorted(review.unlisted_pin_reasons.items())),
                 mapped_pins=mapped_pins,

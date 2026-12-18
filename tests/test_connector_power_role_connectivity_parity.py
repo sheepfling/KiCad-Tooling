@@ -38,7 +38,7 @@ pytestmark = [
 @pytest.mark.parametrize("connected", (False, True))
 @pytest.mark.parametrize(
     "external_peer,peer_policy",
-    ((False, "none"), (True, "none"), (True, "component"), (True, "pin")),
+    ((False, "none"), (True, "none"), (True, "component"), (True, "pin"), (True, "all")),
 )
 def test_power_role_coverage_cli_mcp_parity(
     tmp_path: Path, connected: bool, external_peer: bool, peer_policy: str
@@ -62,7 +62,14 @@ def test_power_role_coverage_cli_mcp_parity(
         require_connected_power_roles=True,
         require_external_power_peer=external_peer,
         required_power_peer_components={"3": ("U1",)} if peer_policy == "component" else {},
-        required_power_peer_pins={"3": ("U1.1",)} if peer_policy == "pin" else {},
+        required_power_peer_pins=(
+            {"3": ("U1.1",)}
+            if peer_policy == "pin"
+            else {"3": ("U1.1", "U1.2")}
+            if peer_policy == "all"
+            else {}
+        ),
+        require_all_power_peer_pins=peer_policy == "all",
     )
     write_model(
         manifest_path,

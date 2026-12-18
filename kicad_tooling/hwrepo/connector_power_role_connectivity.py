@@ -27,6 +27,8 @@ def connector_external_power_peer_issues(
     observed: NetlistContract,
     required_components: Mapping[str, tuple[str, ...]],
     required_pins: Mapping[str, tuple[str, ...]],
+    *,
+    require_all_pins: bool = False,
 ) -> tuple[str, ...]:
     """Require a fitted non-connector-component peer on each mapped power net."""
     assignments = connected_pin_net_index(observed)
@@ -81,10 +83,13 @@ def connector_external_power_peer_issues(
             if len(nets) == 1 and pin.component_pin.casefold() not in ambiguous
             else set()
         )
-        if number in exact and not connected & exact[number]:
+        missing = exact.get(number, set()) - connected
+        if number in exact and (
+            bool(missing) if require_all_pins else not connected & exact[number]
+        ):
             issues.append(
                 f"{pin.component_pin} mapped {pin.role} has no fitted external component peer "
-                f"pin from the reviewed set {', '.join(sorted(exact[number]))}"
+                f"pin from the reviewed set {', '.join(sorted(missing if require_all_pins else exact[number]))}"
             )
         elif number in required and not (peers - {reference}) & required[number]:
             issues.append(
@@ -113,6 +118,7 @@ def reviewed_power_contact_issues(
                 observed,
                 review.required_power_peer_components,
                 review.required_power_peer_pins,
+                require_all_pins=review.require_all_power_peer_pins,
             )
             if review.require_external_power_peer
             else ()

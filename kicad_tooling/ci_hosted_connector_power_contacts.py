@@ -34,7 +34,8 @@ def verify_native_power_contacts(ctx: ConnectorReturnFixtureContext) -> None:
             pin_map={str(number): str(number) for number in range(1, 10)},
             require_connected_power_roles=True,
             require_external_power_peer=True,
-            required_power_peer_pins={"7": (f"J{index % 4 + 1}.7",)},
+            required_power_peer_pins={"7": (f"J{index % 4 + 1}.7", f"J{index % 4 + 1}.9")},
+            require_all_power_peer_pins=True,
         )
         for index in range(1, 5)
     )

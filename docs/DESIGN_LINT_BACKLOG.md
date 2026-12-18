@@ -34324,3 +34324,9 @@ Connector coverage retains the requested power-contact policies. Replaying
 mapped evidence checks those policies against the current native netlist,
 including external peer population and pin inventory. Synthetic controls
 cover removed, moved and DNP peers and missing inventories.
+
+## LINT-1266 — Require all named power peer pins
+
+An optional all-pins policy checks every listed exact board-side pin on the
+mapped contact's native net. Synthetic controls distinguish alternatives from
+mandatory parallel contacts. Missing required pins are named in the issue.
