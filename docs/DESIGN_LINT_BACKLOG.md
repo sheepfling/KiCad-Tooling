@@ -33597,3 +33597,10 @@ A partial native pin inventory can omit peers or assignments. Reconciliation
 compares observed relationships on both sides and leaves unknown relationships
 unclassified. Known net changes remain visible. Synthetic controls cover both
 comparison directions and known rewiring.
+
+## LINT-1151 — Verify local cohort artifacts
+
+The optional cohort artifact manifest verifies exact source and native export
+ID coverage and hashes, including the native report when recorded. Local paths
+stay out of the summary. Synthetic tests cover missing and changed artifacts.
+Remote commit identity and independent review remain separate obligations.

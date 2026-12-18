@@ -166,3 +166,12 @@ the measurement ID, run identity, units and mutations against the record.
 Measurement revisions must match the recorded commits. A tagged native image
 must agree with its recorded KiCad version. These checks establish internal
 consistency and file identity. Independent review still establishes truth.
+
+To verify local artifacts, add `--artifacts local-manifest.json`. The manifest
+maps opaque IDs to paths relative to its directory, for example
+`{"sources":{"board":"board.sch"},"exports":{"netlist":"board.net"},"native_report":"report.json"}`.
+The source and export ID sets must exactly match the recorded identities.
+A native identity requires its matching report. Hashes are checked on local
+files and the summary reports counts without including paths. This verifies
+file contents and completeness of the supplied mapping. It does not verify
+remote Git commits or the truth of reviewer dispositions.
