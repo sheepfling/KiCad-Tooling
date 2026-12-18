@@ -105,7 +105,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
         "for name in ('J1.7', 'J2.7'):\n"
         "    rows.append({'pad': name, 'net': '0V_PWM', 'footprint': 'Synthetic:DB9', "
         "'dnp': False, 'connected_pads': group or [name], 'connected_zones': [], "
-        "'connected_islands': [], 'positions_nm': [[0, 0]], 'connected_vias': ['d' * 64] if connected else []})\n"
+        "'connected_islands': [], 'positions_nm': [[0, 0]], 'connected_vias': (['d' * 64, 'e' * 64] if os.environ.get('FAKE_EXTRA_VIA') else ['d' * 64]) if connected else []})\n"
         "data = {'schema_version': '3', 'board_sha256': hashlib.sha256(board.read_bytes()).hexdigest(), "
         f"'kicad_version': {config.kicad_version!r}, "
         "'zones_refilled': True, 'pads': rows, 'net_ties': [], 'zones': [], 'vias': "
@@ -113,16 +113,21 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
         "'end_layer': 'B.Cu', 'diameter_nm': 800000, 'drill_nm': 300000, 'kind': 'through', "
         "'multiplicity': 1, 'layer_widths': [{'layer': 'F.Cu', 'diameter_nm': 800000}, "
         "{'layer': 'B.Cu', 'diameter_nm': 800000}]}] if connected else [])}\n"
+        "if connected and os.environ.get('FAKE_EXTRA_VIA'):\n"
+        "    data['vias'].append(dict(data['vias'][0], id='e' * 64, x_nm=2))\n"
         "snapshot.write_text(json.dumps(data, sort_keys=True), encoding='utf-8')\n",
     )
     before = source_bytes(parity.root)
 
-    async def analyze_pair(view: str, connected: bool, allocation_required: bool = False) -> None:
+    async def analyze_pair(
+        view: str, connected: bool, allocation_required: bool = False, multiple_loss: bool = False
+    ) -> None:
         with patch.dict(
             os.environ,
             {
                 "PATH": str(fake_docker.parent) + os.pathsep + os.environ.get("PATH", ""),
                 "FAKE_PCB_CONNECTIVITY": "connected" if connected else "disconnected",
+                "FAKE_EXTRA_VIA": "1" if multiple_loss else "",
             },
         ):
             process = await parity.cli(
@@ -132,7 +137,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                 "--output",
                 f"build/electrical/{view}",
             )
-            expected_exit = 0 if connected and not allocation_required else 1
+            expected_exit = 0 if connected and not allocation_required and not multiple_loss else 1
             assert process.returncode == expected_exit, process.stderr + process.stdout
             cli_report = ElectricalAnalysisReport.model_validate_json(process.stdout)
             async with Client(
@@ -150,7 +155,9 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
         assert cli_report.input_sha256 == mcp_report.input_sha256
         wanted = "PASS" if connected else "FAIL"
         for report in (cli_report, mcp_report):
-            assert report.status == ("PASS" if connected and not allocation_required else "FAIL")
+            assert report.status == (
+                "PASS" if connected and not allocation_required and not multiple_loss else "FAIL"
+            )
             check = next(
                 row
                 for row in report.checks
@@ -183,6 +190,14 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                     if row.id == "pcb-return-paths/serial-returns/vias/endpoint-via-count/J1.7"
                 )
                 assert count.status == ("FAIL" if allocation_required else "PASS")
+                if multiple_loss:
+                    loss = next(
+                        row
+                        for row in report.checks
+                        if row.id
+                        == "pcb-return-paths/serial-returns/vias/multiple-loss-endpoint-via-allocation"
+                    )
+                    assert loss.status == "FAIL"
                 if allocation_required:
                     allocation = next(
                         row
@@ -220,6 +235,27 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
         contract = read_model(contract_path, ElectricalAnalysisContract)
         write_model(contract_path, contract.model_copy(update={"pcb_return_paths": allocated}))
     await analyze_pair("pcb-return-allocation-fault", True, True)
+    multiple = requirement.model_copy(
+        update={
+            "domains": (
+                requirement.domains[0].model_copy(
+                    update={
+                        "via_limits": limits.model_copy(
+                            update={
+                                "require_distinct_endpoint_via_allocation": True,
+                                "endpoint_via_loss_count": 2,
+                            }
+                        )
+                    }
+                ),
+            )
+        }
+    )
+    for root in (parity.root, parity.mcp_root):
+        contract_path = root / ISLAND / "tests/electrical.json"
+        contract = read_model(contract_path, ElectricalAnalysisContract)
+        write_model(contract_path, contract.model_copy(update={"pcb_return_paths": multiple}))
+    await analyze_pair("pcb-return-multiple-loss-fault", True, multiple_loss=True)
 
 
 def test_pcb_return_path_contract_matches_cli_and_mcp_for_pass_and_fault(parity) -> None:
