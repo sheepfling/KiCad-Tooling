@@ -1,7 +1,8 @@
 """Reviewed passive capacitor discharge requirements."""
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
+from .capacitor_discharge_injection import CapacitorDischargeInjection
 from .capacitor_discharge_path_models import CapacitorDischargeResistor
 from .capacitor_discharge_resistance_scope import validate_discharge_resistance_scope
 from .capacitor_discharge_stress_models import CapacitorDischargeStress
@@ -24,9 +25,20 @@ class CapacitorDischargeTime(StrictModel):
     resistor: CapacitorDischargeResistor | None = None
     stress: CapacitorDischargeStress | None = None
     bypass: CapacitorResistiveBypass | None = None
+    injection: CapacitorDischargeInjection | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorDischargeTime":
+        if (
+            self.injection is not None
+            and self.injection.maximum_current_a > 0
+            and self.stress is not None
+        ):
+            raise ValueError(
+                "Discharge stress with persistent injection requires a separate stress model"
+            )
         if self.bypass is not None and self.resistor is None:
             raise ValueError("Discharge bypass screening requires a mapped resistor")
         if (

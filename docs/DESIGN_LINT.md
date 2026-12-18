@@ -9189,6 +9189,12 @@ Cmax Rmax ln(Vinitial / Vtarget) with an authored maximum time. Both voltage
 thresholds must be positive and descending. Provide the effective capacitance,
 resistance, voltage and duration bases. The check assumes a continuously
 connected resistor and excludes other loads, leakage and switching delays.
+An optional `injection` with `maximum_current_a` and `basis` models persistent
+current into the node. The equilibrium is Imax Rmax; a target at or below it
+cannot be reached in finite time. Otherwise the screen uses
+Cmax Rmax ln((Vinitial − Veq) / (Vtarget − Veq)). This assumes constant
+worst-case injection and a continuously connected resistor. Positive injection
+requires a separate stress analysis and cannot be combined with `stress`.
 An optional `resistor` binds the exact fitted Device:R part, footprint,
 and pins directly across the capacitor's declared nets. A mismatched path
 fails the path check and makes the duration comparison not applicable.

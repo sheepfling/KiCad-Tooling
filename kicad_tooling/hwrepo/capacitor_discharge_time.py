@@ -1,11 +1,12 @@
 """Bound ideal resistor-capacitor discharge time."""
 
-from decimal import Decimal, localcontext
+from fractions import Fraction
 from math import isfinite
 
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
-from .rc_log_precision import rc_calculation_context
+from .rating_utilization import exact_measure
+from .rc_ratio_logarithm import rc_ratio_logarithm
 
 
 def discharge_time_check(
@@ -21,9 +22,8 @@ def discharge_time_check(
             status="NOT_APPLICABLE",
             detail="Discharge time was not compared because native identity, pins or mapped path differ.",
         )
-    # Keep logarithm precision independent of the caller's decimal context.
     cap, resistance, initial, target, allowed = (
-        Decimal(str(value))
+        exact_measure(value)
         for value in (
             envelope.maximum_effective_capacitance_f,
             envelope.maximum_discharge_resistance_ohm,
@@ -32,9 +32,24 @@ def discharge_time_check(
             envelope.allowable_duration_s,
         )
     )
-    with localcontext(rc_calculation_context(initial, target)):
-        duration = cap * resistance * (initial / target).ln()
-        passed = duration <= allowed
+    injection = (
+        exact_measure(envelope.injection.maximum_current_a) if envelope.injection else Fraction(0)
+    )
+    equilibrium = injection * resistance
+    if equilibrium >= target:
+        return ElectricalCheck(
+            id=check_id,
+            status="FAIL",
+            detail=(
+                "Persistent injection prevents reaching the discharge target in finite time. "
+                f"Injection basis: {envelope.injection.basis if envelope.injection else '<none>'}."
+            ),
+            unit="s",
+        )
+    duration = rc_ratio_logarithm(
+        (initial - equilibrium) / (target - equilibrium), cap * resistance
+    )
+    passed = duration <= allowed
     display = float(duration)
     return ElectricalCheck(
         id=check_id,
@@ -44,6 +59,7 @@ def discharge_time_check(
             f"{envelope.target_voltage_v:g} V must finish within {envelope.allowable_duration_s:g} s. "
             f"Capacitance: {envelope.capacitance_basis}. Resistance: {envelope.resistance_basis}. "
             f"Voltage: {envelope.voltage_basis}. Duration: {envelope.duration_basis}."
+            + (f" Injection: {envelope.injection.basis}." if envelope.injection else "")
         ),
         observed=display if isfinite(display) else None,
         unit="s",

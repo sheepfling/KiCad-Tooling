@@ -34185,3 +34185,10 @@ inverted window.
 The falling screen includes reviewed released-state injection alongside
 transition and asserted-state sources. Synthetic controls cover overlapping
 injection. Enter distinct sources only to avoid double counting.
+
+## LINT-1245 — Screen persistent discharge-node injection
+
+An opt-in reviewed current bound accounts for backfeed during passive RC
+discharge. A target at or below the equilibrium voltage fails the time screen.
+Synthetic controls cover finite duration, unreachable targets and missing
+native identity. Positive injection cannot use the unloaded stress model.
