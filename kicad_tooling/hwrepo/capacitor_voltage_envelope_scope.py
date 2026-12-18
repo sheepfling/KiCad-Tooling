@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .rating_utilization import exact_measure
 
 
 def rc_voltage_envelope_checks(
@@ -42,4 +43,29 @@ def rc_voltage_envelope_checks(
             unit="V" if evidence_matches else None,
         )
         for name, voltage in bounds
+    )
+
+
+def ramp_voltage_envelope_check(
+    requirement: ComponentVoltageRatingRequirement, base: str, evidence_matches: bool
+) -> ElectricalCheck | None:
+    """Check whether a ramp fits the combined reviewed polarity envelope."""
+    ramp = requirement.charging_envelope
+    reverse = requirement.maximum_expected_reverse_voltage_v
+    if ramp is None or reverse is None:
+        return None
+    span = exact_measure(requirement.maximum_expected_voltage_v) + exact_measure(reverse)
+    return ElectricalCheck(
+        id=f"{base}/ramp-voltage-envelope",
+        status=("PASS" if exact_measure(ramp.voltage_change_v) <= span else "FAIL")
+        if evidence_matches
+        else "NOT_APPLICABLE",
+        detail=(
+            f"Ramp change {ramp.voltage_change_v:g} V must fit the combined reviewed forward "
+            f"and reverse voltage span. Ramp basis: {ramp.ramp_basis}."
+            if evidence_matches
+            else "Native capacitor identity or pins differ."
+        ),
+        observed=ramp.voltage_change_v if evidence_matches else None,
+        unit="V" if evidence_matches else None,
     )

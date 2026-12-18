@@ -33819,6 +33819,13 @@ For the authored two-member short fault, the surviving capacitor's full-stack
 voltage must fit its declared forward stress. Native topology must match.
 Synthetic and CLI/MCP controls cover equality and insufficient envelopes.
 
+## LINT-1186 — Reconcile capacitor ramp voltage span
+
+A reviewed linear ramp's voltage change must fit the sum of the declared
+forward and reverse voltage envelopes when both are supplied. This is a
+necessary consistency condition and does not establish ramp polarity or
+absolute endpoints. Synthetic and CLI/MCP controls cover the boundary.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress
