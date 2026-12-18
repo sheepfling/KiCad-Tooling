@@ -251,6 +251,13 @@ def test_power_only_connectors_can_join_shared_return_review(shared: bool, inclu
     for entry in report.entries:
         assert type(entry).model_validate(entry.model_dump()) == entry
         assert bool(entry.shared_return_nets) == (include_below and shared)
+    assert type(report).model_validate(report.model_dump()) == report
+    if include_below and not shared:
+        forged = report.entries[0].model_copy(update={"return_peer_connectors": ("J1", "J9")})
+        with pytest.raises(ValidationError, match="must match observed"):
+            type(report).model_validate(
+                {**report.model_dump(), "entries": (forged, report.entries[1])}
+            )
 
 
 @pytest.mark.design_lint_rule(rule_id="connector.return_distribution")

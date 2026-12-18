@@ -19,6 +19,7 @@ from .connector_return_ratio import (
     return_ratio_count,
     signal_to_return_ratio,
 )
+from .connector_shared_return_evidence import validate_shared_return_evidence
 from .connector_shared_supply_evidence import validate_shared_supply_evidence
 from .connector_shared_supply_policy import validate_shared_supply_policy
 from .model_primitives import (
@@ -464,6 +465,7 @@ class ConnectorReturnDistributionCoverageReport(StrictModel):
 
     @model_validator(mode="after")
     def source_bound_when_configured(self) -> ConnectorReturnDistributionCoverageReport:
+        validate_shared_return_evidence(self.entries)
         validate_shared_supply_evidence(self.entries)
         if self.status in {"COMPLETE", "INCOMPLETE"} and (
             self.netlist_sha256 is None or self.interface_catalog_sha256 is None
