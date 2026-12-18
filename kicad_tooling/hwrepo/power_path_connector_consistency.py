@@ -5,6 +5,7 @@ from .connector_coverage_models import ConnectorInterfaceReview
 from .connector_electrical_connectivity import connector_contact_relationships
 from .connector_power_peer_relationships import alternative_power_peer_relationships
 from .electrical_combined_pin_closure import validate_combined_pin_closure
+from .power_connector_signatures import validate_power_path_connector_signatures
 from .power_path_models import PowerPathMap
 
 
@@ -28,6 +29,7 @@ def validate_power_path_connector_consistency(
     """Reject path assignments that cannot satisfy reviewed connector policies."""
     if mapping is None or not reviews:
         return
+    validate_power_path_connector_signatures(mapping, reviews)
     assignments = {item.pin: item.net for item in power_path_assignments(mapping)}
     validate_combined_pin_closure(
         None,

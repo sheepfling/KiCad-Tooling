@@ -34958,3 +34958,9 @@ pin metadata. Synthetic controls cover matching and conflicting functions.
 
 Pinned KiCad 10.0.0 and 10.0.5 exports exercise matching and changed native
 pin signatures. Both versions passed the local Docker lane.
+
+## LINT-1369 — Reconcile series and connector signatures
+
+Mapped series power paths now reconcile native pin signatures with connector
+reviews during project admission. Matching and conflicting controls cover the
+no-sidecar path.
