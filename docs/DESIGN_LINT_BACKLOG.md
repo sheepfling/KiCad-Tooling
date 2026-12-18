@@ -34771,3 +34771,10 @@ Project electrical loading and source-edit validation compare mapped path
 assignments with independently authored grounding, power, rating and pin
 relationships. Synthetic controls cover agreement and contradictions. Native
 path verification remains separate.
+
+## LINT-1338 — Review parallel mapped diodes
+
+An opt-in path check identifies additional fitted supported diodes across
+a mapped diode in the same authored direction. Synthetic controls cover
+opposite direction, DNP, disabled policy and digest changes. Current sharing
+and device ratings require separate review.

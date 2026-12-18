@@ -106,6 +106,7 @@ class PowerPathRequirement(StrictModel):
     start: PowerPathEndpointRequirement
     end: PowerPathEndpointRequirement
     elements: Annotated[tuple[PowerPathElementRequirement, ...], Field(min_length=1)]
+    review_parallel_diodes: bool = Field(default=False, exclude_if=lambda value: not value)
     forbidden_bypass_references: tuple[Identifier, ...] = ()
     review_low_resistance_bypass: bool = False
     low_resistance_bypass_max_parts: Annotated[int, Field(ge=1, le=3)] = 1
@@ -175,6 +176,10 @@ class PowerPathRequirement(StrictModel):
             raise ValueError(
                 "Individual tolerances require parallel chains without uniform tolerance"
             )
+        if self.review_parallel_diodes and not any(
+            element.entry_diode_role is not None for element in self.elements
+        ):
+            raise ValueError("Parallel diode review requires a mapped diode direction")
         if self.start.role == "current_controlled_sink":
             raise ValueError("A current-controlled sink must terminate a mapped power path")
         if self.start.pin.casefold() == self.end.pin.casefold():
@@ -237,6 +242,7 @@ def power_path_map_sha256(power_path_map: PowerPathMap) -> Digest:
     exclude = {
         "paths": {
             path_index: {
+                **({"review_parallel_diodes": True} if not path.review_parallel_diodes else {}),
                 **(
                     {"forbidden_bypass_references": True}
                     if not path.forbidden_bypass_references

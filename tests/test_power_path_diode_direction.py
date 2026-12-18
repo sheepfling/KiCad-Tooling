@@ -8,36 +8,14 @@ from kicad_tooling.hwrepo.power_path_models import (
     power_path_map_sha256,
 )
 from kicad_tooling.hwrepo.power_paths import power_path_mismatches
-from tests.design_lint_fixtures.power_paths import power_path_map, power_path_netlist
+from tests.design_lint_fixtures.power_path_diodes import diode_case
+from tests.design_lint_fixtures.power_paths import power_path_map
 
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.power_lint,
     pytest.mark.design_lint_rule(rule_id="power.mapped_series_path_mismatch"),
 ]
-
-
-def diode_case(role: str = "anode"):
-    mapping = power_path_map()
-    path = mapping.paths[0]
-    element = PowerPathElementRequirement.model_validate(
-        {
-            **path.elements[0].model_dump(),
-            "symbol": "Device:D",
-            "entry_diode_role": role,
-        }
-    )
-    mapping = mapping.model_copy(
-        update={"paths": (path.model_copy(update={"elements": (element,)}),)}
-    )
-    observed = power_path_netlist()
-    observed = observed.model_copy(
-        update={
-            "component_symbols": {**observed.component_symbols, "FB1": "Device:D"},
-            "pin_functions": {"FB1.1": "A", "FB1.2": "K"},
-        }
-    )
-    return mapping, observed
 
 
 @pytest.mark.parametrize(("role", "mismatch"), (("anode", False), ("cathode", True)))

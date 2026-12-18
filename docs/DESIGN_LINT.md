@@ -10264,6 +10264,11 @@ power:
 }
 ```
 
+Set path-level `review_parallel_diodes` to review additional fitted supported
+diodes directly across a mapped diode in the same authored forward direction.
+At least one element must declare `entry_diode_role`. Opposite-direction and
+DNP parts do not trigger this screen. It does not establish current sharing.
+
 For a supported `Device:D` or `Device:D_Schottky` element, set
 `entry_diode_role` to `anode` or `cathode` to require the native A/K terminal
 functions to agree with the ordered path. Missing or ambiguous terminal roles
