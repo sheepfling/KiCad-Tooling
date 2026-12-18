@@ -1,0 +1,45 @@
+"""Authored exact assignments constrain transitive common-net rules."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.pin_connectivity_models import (
+    PinConnectivityAnalysis,
+    PinRelationshipRule,
+)
+from tests.electrical_contract_consistency_support import (
+    electrical_analysis_contract,
+    grounding_requirement,
+    pin_connectivity_requirement,
+    pin_relationship_rule,
+)
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.return_path_lint]
+
+
+@pytest.mark.parametrize("reverse", (False, True))
+def test_grounding_conflicts_through_unassigned_intermediate_pin(reverse: bool) -> None:
+    rules = (
+        pin_relationship_rule("first", "common_net", ("J1.1", "J2.1")),
+        pin_relationship_rule("second", "common_net", ("j2.1", "J3.1")),
+    )
+    with pytest.raises(ValidationError, match="conflict through common-net relationships"):
+        electrical_analysis_contract(
+            grounding_requirement(("RETURN_A", ("J1.1",)), ("RETURN_B", ("J3.1",))),
+            pin_connectivity_requirement(*(tuple(reversed(rules)) if reverse else rules)),
+        )
+
+
+def test_transitive_common_net_matches_exact_grounding_control() -> None:
+    rules = PinConnectivityAnalysis(
+        basis="Synthetic",
+        rules=(
+            PinRelationshipRule(
+                id="first", basis="Synthetic", topology="common_net", pins=("J1.1", "J2.1")
+            ),
+            PinRelationshipRule(
+                id="second", basis="Synthetic", topology="common_net", pins=("J2.1", "J3.1")
+            ),
+        ),
+    )
+    assert electrical_analysis_contract(grounding_requirement(("RETURN", ("J1.1", "J3.1"))), rules)

@@ -19,6 +19,7 @@ from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
 from .mosfet_stress_models import MosfetStressAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis, PinRelationshipRule
+from .pin_relationship_closure import validate_pin_relationship_closure
 from .power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerPinEndpointRequirement,
@@ -319,11 +320,24 @@ def validate_power_pin_relationship_consistency(
     for optional_assignment in optional_groups:
         blocked_alternatives: list[str] = []
         for endpoint in optional_assignment.group.endpoints:
+            assignments = _with_endpoint_assignments(
+                mandatory_nets, endpoint, optional_assignment.net
+            )
             conflict = _first_rule_conflict(
                 pin_connectivity.rules,
-                _with_endpoint_assignments(mandatory_nets, endpoint, optional_assignment.net),
+                assignments,
             )
             if conflict is None:
+                try:
+                    validate_pin_relationship_closure(
+                        pin_connectivity.rules,
+                        {pin: assignment.net for pin, assignment in assignments.items()},
+                    )
+                except ValueError as exc:
+                    blocked_alternatives.append(
+                        f"{endpoint.id!r} conflicts through common-net relationships: {exc}"
+                    )
+                    continue
                 break
             rule, reason = conflict
             blocked_alternatives.append(
@@ -421,6 +435,12 @@ def _validate_rules_against_exact_nets(
     if conflict is not None:
         rule, reason = conflict
         _raise_conflict(rule, label, reason)
+    try:
+        validate_pin_relationship_closure(
+            pin_connectivity.rules, {pin: assignment.net for pin, assignment in assignments.items()}
+        )
+    except ValueError as exc:
+        raise ValueError(f"{label} conflict through common-net relationships: {exc}") from exc
 
 
 def _first_rule_conflict(

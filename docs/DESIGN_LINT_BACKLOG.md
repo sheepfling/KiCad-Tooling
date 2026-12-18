@@ -32716,3 +32716,10 @@ An opt-in connector review setting requires explicit roles on mapped catalog
 pins. Missing roles make coverage incomplete, preventing those mappings from
 silently bypassing role-based checks. The default preserves existing projects.
 Synthetic controls cover complete, incomplete and unrequested role coverage.
+
+### LINT-1018 — Reconcile transitive common-net requirements
+
+Exact grounding and mandatory power assignments constrain the transitive
+closure of common-net pin relationships. A conflict through an unassigned
+intermediate pin is rejected at contract load. Synthetic controls cover rule
+order and compatible assignments.

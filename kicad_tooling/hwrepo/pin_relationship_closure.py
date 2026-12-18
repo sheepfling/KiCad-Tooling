@@ -3,19 +3,25 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .pin_connectivity_models import PinRelationshipRule
 
 
-def validate_pin_relationship_closure(rules: tuple[PinRelationshipRule, ...]) -> None:
+def validate_pin_relationship_closure(
+    rules: tuple[PinRelationshipRule, ...], fixed_nets: Mapping[str, str] | None = None
+) -> None:
     """Reject incompatible net names or separation after common-net closure."""
     edges: dict[tuple[str, str], set[tuple[str, str]]] = defaultdict(set)
 
     def connect(first: tuple[str, str], second: tuple[str, str]) -> None:
         edges[first].add(second)
         edges[second].add(first)
+
+    for pin, net in (fixed_nets or {}).items():
+        connect(("pin", pin.casefold()), ("net", net))
 
     for rule in rules:
         if rule.topology != "common_net":
