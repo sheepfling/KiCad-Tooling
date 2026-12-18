@@ -131,3 +131,28 @@ def test_pullup_cannot_be_a_different_mapped_regulator():
     data["stages"][0]["power_good_pullup"]["reference"] = "U2"
     with pytest.raises(ValidationError, match="cannot also be mapped regulator"):
         PowerSequenceMap.model_validate(data)
+
+
+def test_shared_pullup_electrical_bounds_must_agree():
+    data = _mapped().model_dump()
+    first, second = data["stages"]
+    second["power_good"] = {
+        **first["power_good"],
+        "reference": "U2",
+        "pin": "U2.3",
+        "part_id": "SYNTH-REG-B",
+    }
+    second["power_good_pullup"] = {
+        **first["power_good_pullup"],
+        "supply_voltage": {
+            "minimum_v": 3,
+            "maximum_v": 3.3,
+            "maximum_drop_v": 0,
+            "source": "Synthetic supply",
+            "conditions": "Static",
+        },
+    }
+    with pytest.raises(ValidationError, match="Shared power-good pull-up"):
+        PowerSequenceMap.model_validate(data)
+    first["power_good_pullup"] = second["power_good_pullup"].copy()
+    assert PowerSequenceMap.model_validate(data)

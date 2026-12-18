@@ -34211,3 +34211,10 @@ A separately reviewed constant parallel load reduces the charging asymptote
 by Rmax Iload. Targets at or above that asymptote are unreachable in finite
 time. Synthetic controls cover delayed and unreachable targets. Positive load
 requires separate stress and source-delivery models.
+
+## LINT-1249 — Reconcile shared pull-up electrical bounds
+
+Stages referring to one physical power-good pull-up must agree on its full
+reviewed electrical declaration, including supply and load bounds. Conflicting
+or missing bounds previously allowed different analyses of the same part.
+Synthetic controls cover disagreement and matching declarations.
