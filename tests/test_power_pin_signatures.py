@@ -127,3 +127,17 @@ def test_native_function_comparison_is_case_sensitive() -> None:
     observed = power_connectivity_netlist().model_copy(update={"pin_functions": {"U40.1": "VIN"}})
     assert not power_pin_signature_issues(observed, "U40.1", "VIN", None)
     assert power_pin_signature_issues(observed, "U40.1", "vin", None)
+
+
+@pytest.mark.parametrize("evidence", ["open", "repeated", "spelling"])
+def test_unreliable_native_pin_cannot_satisfy_signature(evidence: str) -> None:
+    from kicad_tooling.hwrepo.power_pin_signatures import power_pin_signature_issues
+
+    observed = power_connectivity_netlist().model_copy(update={"pin_functions": {"U40.1": "VIN"}})
+    if evidence == "open":
+        observed = observed.model_copy(update={"unconnected_nets": {"open": ("U40.1",)}})
+    elif evidence == "repeated":
+        observed = observed.model_copy(update={"nets": {"A": ("U40.1",), "B": ("U40.1",)}})
+    else:
+        observed = observed.model_copy(update={"pin_electrical_types": {"u40.1": "power_in"}})
+    assert power_pin_signature_issues(observed, "U40.1", "VIN", None)

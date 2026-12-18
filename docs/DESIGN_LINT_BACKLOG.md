@@ -34983,3 +34983,9 @@ Power signature comparisons and shared requirements now preserve exact native
 function spelling while comparing electrical types case-insensitively.
 Ambiguous native pin spellings cannot satisfy a signature. Synthetic controls
 cover case-only function conflicts and electrical-type case variations.
+
+## LINT-1373 — Reject contradictory power signature evidence
+
+Native power signatures cannot be satisfied by explicitly open or repeatedly
+assigned pins. Synthetic controls exercise contradictory assignments and
+conflicting spellings.
