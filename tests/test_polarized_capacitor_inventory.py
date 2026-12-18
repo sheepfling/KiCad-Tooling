@@ -83,3 +83,16 @@ def test_duplicate_symbol_identity_cannot_establish_polarity() -> None:
         update={"component_symbols": {**source.component_symbols, "c1": "Device:C_Polarized"}}
     )
     assert not polarized_capacitors_on_reversed_named_rails(observed)
+
+
+def test_unfitted_peer_cannot_establish_a_rail_role() -> None:
+    source = netlist(
+        positive_terminal_net="LOCAL_A",
+        negative_terminal_net="LOCAL_B",
+        positive_peer_function="GND",
+        negative_peer_function="VCC",
+    )
+    assert polarized_capacitors_on_reversed_named_rails(source)
+    for reference in ("U1", "U2"):
+        observed = source.model_copy(update={"dnp_components": (reference,)})
+        assert not polarized_capacitors_on_reversed_named_rails(observed)

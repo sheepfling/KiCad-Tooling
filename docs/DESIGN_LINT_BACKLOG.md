@@ -35232,3 +35232,9 @@ native fixture lanes pass.
 Diode and polarized-capacitor orientation scans reject conflicting native
 symbol references. The duplicate-symbol control and four pinned native cases
 pass.
+
+## LINT-1414 — Restrict rail roles to fitted native peers
+
+Component rail ordering and evidence replay use reliable fitted native pins
+for peer-role inference. DNP peers cannot establish a rail role. Synthetic
+controls and both pinned diode and capacitor native lanes pass.

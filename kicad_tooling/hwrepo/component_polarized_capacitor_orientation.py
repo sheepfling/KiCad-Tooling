@@ -5,7 +5,11 @@ from __future__ import annotations
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_named_rail_terminal import NamedRailTerminalEvidence
 from .component_polarized_capacitor_symbols import polarized_capacitor_terminal_numbers
-from .component_rail_potentials import connected_named_net_potential, potential_is_lower
+from .component_rail_potentials import (
+    connected_named_net_potential,
+    fitted_rail_assignments,
+    potential_is_lower,
+)
 from .design_lint_component_polarity_candidate_evidence import (
     POLARIZED_CAPACITOR_RAIL_ORIENTATION_RULE_ID,
     ComponentPolarityCandidate,
@@ -48,6 +52,7 @@ def polarized_capacitors_on_reversed_named_rails(
     nets_by_pin = netlist_pin_net_assignments(observed)
     assigned_numbers = assigned_pin_numbers_by_reference(connected_pin_net_index(observed))
     open_pins = native_open_pins(observed)
+    rail_assignments = fitted_rail_assignments(observed)
 
     findings: list[ComponentPolarityCandidate] = []
     for reference, symbol in sorted(
@@ -85,14 +90,14 @@ def polarized_capacitors_on_reversed_named_rails(
             observed.nets[positive_net],
             functions,
             open_pins,
-            nets_by_pin,
+            rail_assignments,
         )
         negative_potential = connected_named_net_potential(
             negative_net,
             observed.nets[negative_net],
             functions,
             open_pins,
-            nets_by_pin,
+            rail_assignments,
         )
         if (
             positive_potential is None

@@ -7,7 +7,11 @@ from .component_named_rail_terminal import (
     NamedRailTerminalEvidence,
     normalized_pin_function_index,
 )
-from .component_rail_potentials import connected_named_net_potential, potential_is_lower
+from .component_rail_potentials import (
+    connected_named_net_potential,
+    fitted_rail_assignments,
+    potential_is_lower,
+)
 from .design_lint_component_terminal_order_candidate_evidence import (
     BJT_TERMINAL_ORDER_RULE_ID,
     BjtTerminalOrderEvidence,
@@ -38,6 +42,7 @@ def bjts_with_unusual_collector_emitter_rail_order(
     functions = normalized_pin_function_index(observed)
     nets_by_pin = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
+    rail_assignments = fitted_rail_assignments(observed)
 
     findings: list[ComponentTerminalOrderCandidate] = []
     for reference, symbol in sorted(
@@ -65,10 +70,10 @@ def bjts_with_unusual_collector_emitter_rail_order(
             continue
 
         collector_potential = connected_named_net_potential(
-            collector_net, observed.nets[collector_net], functions, open_pins, nets_by_pin
+            collector_net, observed.nets[collector_net], functions, open_pins, rail_assignments
         )
         emitter_potential = connected_named_net_potential(
-            emitter_net, observed.nets[emitter_net], functions, open_pins, nets_by_pin
+            emitter_net, observed.nets[emitter_net], functions, open_pins, rail_assignments
         )
         if collector_potential is None or emitter_potential is None:
             continue

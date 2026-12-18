@@ -31,11 +31,25 @@ def netlist(
         anode_net: ("D1.2",),
         cathode_net: ("D1.1",),
     }
+    peers = {pin.rpartition(".")[0] for pin in functions} - {"D1"}
     return NetlistContract(
-        components={"D1": ComponentContract(value="Synthetic diode", footprint="Synthetic:D")},
+        components={
+            "D1": ComponentContract(value="Synthetic diode", footprint="Synthetic:D"),
+            **{
+                peer: ComponentContract(value="Synthetic rail peer", footprint="") for peer in peers
+            },
+        },
         nets=assignments,
         dnp_components=dnp,
         component_symbols={"D1": symbol},
         pin_functions=functions,
-        component_pin_numbers={"D1": pin_numbers},
+        component_pin_numbers={
+            "D1": pin_numbers,
+            **{
+                peer: tuple(
+                    pin.rpartition(".")[2] for pin in functions if pin.rpartition(".")[0] == peer
+                )
+                for peer in peers
+            },
+        },
     )

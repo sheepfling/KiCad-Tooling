@@ -7,7 +7,11 @@ from .component_named_rail_terminal import (
     NamedRailTerminalEvidence,
     normalized_pin_function_index,
 )
-from .component_rail_potentials import connected_named_net_potential, potential_is_lower
+from .component_rail_potentials import (
+    connected_named_net_potential,
+    fitted_rail_assignments,
+    potential_is_lower,
+)
 from .design_lint_component_terminal_order_candidate_evidence import (
     MOSFET_TERMINAL_ORDER_RULE_ID,
     ComponentTerminalOrderCandidate,
@@ -38,6 +42,7 @@ def mosfets_with_unusual_drain_source_rail_order(
     functions = normalized_pin_function_index(observed)
     nets_by_pin = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
+    rail_assignments = fitted_rail_assignments(observed)
 
     findings: list[ComponentTerminalOrderCandidate] = []
     for reference, symbol in sorted(
@@ -74,10 +79,10 @@ def mosfets_with_unusual_drain_source_rail_order(
             continue
 
         drain_potential = connected_named_net_potential(
-            drain_net, observed.nets[drain_net], functions, open_pins, nets_by_pin
+            drain_net, observed.nets[drain_net], functions, open_pins, rail_assignments
         )
         source_potential = connected_named_net_potential(
-            source_net, observed.nets[source_net], functions, open_pins, nets_by_pin
+            source_net, observed.nets[source_net], functions, open_pins, rail_assignments
         )
         if drain_potential is None or source_potential is None:
             continue

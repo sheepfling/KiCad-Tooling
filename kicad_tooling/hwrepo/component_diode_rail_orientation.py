@@ -5,7 +5,11 @@ from __future__ import annotations
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_diode_symbols import diode_terminal_numbers
 from .component_named_rail_terminal import NamedRailTerminalEvidence
-from .component_rail_potentials import connected_named_net_potential, potential_is_lower
+from .component_rail_potentials import (
+    connected_named_net_potential,
+    fitted_rail_assignments,
+    potential_is_lower,
+)
 from .design_lint_component_polarity_candidate_evidence import (
     DIODE_RAIL_ORIENTATION_RULE_ID,
     ComponentPolarityCandidate,
@@ -43,6 +47,7 @@ def diodes_with_anode_below_cathode_on_named_rails(
     }
     nets_by_pin = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
+    rail_assignments = fitted_rail_assignments(observed)
 
     findings: list[ComponentPolarityCandidate] = []
     for reference, symbol in sorted(
@@ -79,10 +84,10 @@ def diodes_with_anode_below_cathode_on_named_rails(
             continue
 
         anode_potential = connected_named_net_potential(
-            anode_net, observed.nets[anode_net], functions, open_pins, nets_by_pin
+            anode_net, observed.nets[anode_net], functions, open_pins, rail_assignments
         )
         cathode_potential = connected_named_net_potential(
-            cathode_net, observed.nets[cathode_net], functions, open_pins, nets_by_pin
+            cathode_net, observed.nets[cathode_net], functions, open_pins, rail_assignments
         )
         if (
             anode_potential is None

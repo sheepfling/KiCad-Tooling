@@ -5,8 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
+from types import MappingProxyType
 
 from .connector_identity import is_return_function, power_function_key
+from .native_pin_evidence import reliable_native_pin_assignments
+from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import NetlistPinNetAssignmentsByPin
 from .power_rails import explicit_voltage_rail_value
 from .return_nets import is_return_like_net_name
@@ -85,6 +88,18 @@ def named_net_potential(
             evidence=tuple(sorted(evidence)),
         )
     return None
+
+
+def fitted_rail_assignments(observed: NetlistContract) -> NetlistPinNetAssignmentsByPin:
+    """Return reliable fitted component pins eligible to establish a rail role."""
+    dnp = {reference.casefold() for reference in observed.dnp_components}
+    return MappingProxyType(
+        {
+            pin: (net,)
+            for pin, net in reliable_native_pin_assignments(observed).items()
+            if pin.rpartition(".")[0] not in dnp and not pin.startswith("#")
+        }
+    )
 
 
 def connected_named_net_potential(
