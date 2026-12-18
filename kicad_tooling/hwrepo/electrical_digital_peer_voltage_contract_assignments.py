@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
 
+from .authored_pin_net_assignment import AuthoredPinNetAssignment
 from .digital_peer_voltage_models import DigitalPeerVoltageAnalysis
-from .electrical_contract_consistency import AuthoredPinNetAssignment
 
 
 def digital_peer_voltage_authored_pin_net_assignments(

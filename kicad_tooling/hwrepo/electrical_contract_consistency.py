@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from types import MappingProxyType
 
 from .analysis_state_models import AnalysisNotApplicable, AnalysisPending
+from .authored_pin_net_assignment import AuthoredPinNetAssignment
 from .component_rating_models import (
     ComponentPowerRatingAnalysis,
     ComponentPowerRatingRequirement,
@@ -15,6 +15,7 @@ from .component_rating_models import (
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .control_input_models import ControlInputsAnalysis
 from .electrical_combined_pin_closure import validate_combined_pin_closure
+from .electrical_connector_contract_assignments import connector_authored_pin_net_assignments
 from .electrical_power_assignment_inventory import (
     ExactPinNetAssignment,
     power_connectivity_endpoint_assignments,
@@ -30,15 +31,6 @@ from .power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerPinEndpointRequirement,
 )
-
-
-@dataclass(frozen=True, slots=True)
-class AuthoredPinNetAssignment:
-    """One authored pin/net relationship with its requirement provenance."""
-
-    pin: str
-    net: str
-    source: str
 
 
 def validate_grounding_pin_relationship_consistency(
@@ -140,25 +132,7 @@ def validate_exact_assignment_consistency(
                 )
 
     if isinstance(connector_contact_ratings, ConnectorContactRatingAnalysis):
-        for requirement in connector_contact_ratings.requirements:
-            for contact in requirement.contacts:
-                pin = f"{requirement.reference}.{contact.pin_number}"
-                assignment_rows.append(
-                    AuthoredPinNetAssignment(
-                        pin=pin,
-                        net=contact.expected_net,
-                        source=f"connector contact rating {requirement.id!r}/{contact.id!r}",
-                    )
-                )
-                if contact.voltage_limit is not None:
-                    limit = contact.voltage_limit
-                    assignment_rows.append(
-                        AuthoredPinNetAssignment(
-                            pin=f"{requirement.reference}.{limit.reference_pin_number}",
-                            net=limit.expected_reference_net,
-                            source=f"connector voltage reference {requirement.id!r}/{contact.id!r}",
-                        )
-                    )
+        assignment_rows.extend(connector_authored_pin_net_assignments(connector_contact_ratings))
 
     if isinstance(mosfet_stress, MosfetStressAnalysis):
         for requirement in mosfet_stress.requirements:

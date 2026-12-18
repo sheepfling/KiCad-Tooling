@@ -16,13 +16,18 @@ _TREE = ast.parse(_SOURCE.read_text(encoding="utf-8"))
 _INVENTORY = ast.parse(
     _SOURCE.with_name("electrical_power_assignment_inventory.py").read_text(encoding="utf-8")
 )
+_ASSIGNMENTS = ast.parse(
+    _SOURCE.with_name("authored_pin_net_assignment.py").read_text(encoding="utf-8")
+)
 _FUNCTIONS = {
     node.name: node
     for node in (*_TREE.body, *_INVENTORY.body)
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
 }
 _CLASSES = {
-    node.name: node for node in (*_TREE.body, *_INVENTORY.body) if isinstance(node, ast.ClassDef)
+    node.name: node
+    for node in (*_TREE.body, *_INVENTORY.body, *_ASSIGNMENTS.body)
+    if isinstance(node, ast.ClassDef)
 }
 
 

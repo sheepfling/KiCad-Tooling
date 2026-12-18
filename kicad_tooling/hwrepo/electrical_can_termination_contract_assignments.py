@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
 
+from .authored_pin_net_assignment import AuthoredPinNetAssignment
 from .can_termination_models import CanTerminationAnalysis
-from .electrical_contract_consistency import AuthoredPinNetAssignment
 
 
 def can_termination_authored_pin_net_assignments(

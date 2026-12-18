@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
 
-from .electrical_contract_consistency import AuthoredPinNetAssignment
+from .authored_pin_net_assignment import AuthoredPinNetAssignment
 from .rs485_models import Rs485Analysis
 
 

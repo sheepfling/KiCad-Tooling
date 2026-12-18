@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .analysis_state_models import AnalysisNotApplicable, AnalysisPending
-from .electrical_contract_consistency import AuthoredPinNetAssignment
+from .authored_pin_net_assignment import AuthoredPinNetAssignment
 from .pcb_test_access_models import TestAccessAnalysis
 
 
