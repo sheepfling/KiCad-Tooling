@@ -11795,3 +11795,8 @@ Return connectivity requires one known physical pad per logical reference.
 Coincident physical pads can share a center, so the native probe also records
 their count. Legacy snapshots without that count remain NOT_RUN for physical
 return connectivity and isolation.
+
+A bond can optionally declare `schematic_nets`, mapping every exact bridge
+pad reference to its native net name. Each group must bridge distinct nets.
+The electrical gate compares the map against both schematic pins and PCB pads.
+Omitting the map leaves those assignment checks unconfigured.

@@ -43,6 +43,7 @@ class PcbReturnBondRequirement(StrictModel):
     reference: Identifier
     footprint: NonEmptyText
     pad_groups: Annotated[tuple[tuple[Reference, ...], ...], Field(min_length=1)]
+    schematic_nets: dict[Reference, NetName] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def exact_bridge_groups(self) -> PcbReturnBondRequirement:
@@ -56,6 +57,17 @@ class PcbReturnBondRequirement(StrictModel):
         prefix = f"{self.reference}.".casefold()
         if any(not pad.casefold().startswith(prefix) for pad in pads):
             raise ValueError("PCB return bond pads must belong to the declared component")
+        if self.schematic_nets and (
+            len({pin.casefold() for pin in self.schematic_nets}) != len(self.schematic_nets)
+            or {pin.casefold() for pin in self.schematic_nets} != {pad.casefold() for pad in pads}
+        ):
+            raise ValueError("PCB return bond schematic nets must cover exactly its bridge pads")
+        if any(PurePosixPath(net).is_absolute() for net in self.schematic_nets.values()):
+            raise ValueError("Use native bond net names without a leading slash")
+        if self.schematic_nets:
+            nets = {pin.casefold(): net for pin, net in self.schematic_nets.items()}
+            if any(len({nets[pad.casefold()] for pad in group}) < 2 for group in self.pad_groups):
+                raise ValueError("Each mapped PCB return bond group must bridge distinct nets")
         return self
 
 
@@ -88,6 +100,11 @@ class PcbReturnDomainRequirement(StrictModel):
             )
         if len({item.reference.casefold() for item in self.bonds}) != len(self.bonds):
             raise ValueError("PCB return bond component references must be unique")
+        bond_pads = {
+            pad.casefold() for bond in self.bonds for group in bond.pad_groups for pad in group
+        }
+        if bond_pads & set(pads):
+            raise ValueError("PCB return endpoints cannot also be bond pads")
         if self.topology == "direct":
             if self.bonds:
                 raise ValueError("Direct PCB return domains cannot declare net-tie bonds")

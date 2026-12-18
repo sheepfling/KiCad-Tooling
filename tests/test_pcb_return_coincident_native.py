@@ -35,16 +35,8 @@ HASHES = {
 }
 
 
-@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
-@pytest.mark.parametrize("case", ("control", "fault"))
-def test_native_coincident_pad_count(tmp_path: Path, version: str, case: str) -> None:
-    board = tmp_path / "kicad/board.kicad_pcb"
-    board.parent.mkdir()
-    source = (FIXTURES / f"{case}.kicad_pcb").read_bytes()
-    assert hashlib.sha256(source).hexdigest() == HASHES[case]
-    board.write_bytes(source)
-    board.with_suffix(".kicad_pro").write_text("{}\n", encoding="utf-8")
-    config = ProjectConfig(
+def _config(version: str, project: str) -> ProjectConfig:
+    return ProjectConfig(
         schema_version="1",
         kind=ProjectKind.PCB,
         assurance_profile="training",
@@ -54,7 +46,7 @@ def test_native_coincident_pad_count(tmp_path: Path, version: str, case: str) ->
         toolchain_id=f"kicad-{version}",
         kicad_version=version,
         image=PINNED_NATIVE_KICAD_IMAGES[version],
-        project="kicad/board.kicad_pro",
+        project=project,
         source_roots=("kicad",),
         required_inputs=("kicad/board.kicad_pcb",),
         validation=PcbValidationContract(
@@ -64,6 +56,18 @@ def test_native_coincident_pad_count(tmp_path: Path, version: str, case: str) ->
             expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
         ),
     )
+
+
+@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
+@pytest.mark.parametrize("case", ("control", "fault"))
+def test_native_coincident_pad_count(tmp_path: Path, version: str, case: str) -> None:
+    board = tmp_path / "kicad/board.kicad_pcb"
+    board.parent.mkdir()
+    source = (FIXTURES / f"{case}.kicad_pcb").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == HASHES[case]
+    board.write_bytes(source)
+    board.with_suffix(".kicad_pro").write_text("{}\n", encoding="utf-8")
+    config = _config(version, "kicad/board.kicad_pro")
     command, snapshot = capture_native_pcb_connectivity(tmp_path, config, tmp_path / "build/probe")
     assert command.returncode == 0, command.stderr or command.error
     assert snapshot is not None
@@ -71,3 +75,69 @@ def test_native_coincident_pad_count(tmp_path: Path, version: str, case: str) ->
     assert pads["J1.1"].physical_count == (2 if case == "fault" else 1)
     assert len(pads["J1.1"].positions_nm) == 1
     assert pads["J2.1"].physical_count == 1
+
+
+@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
+def test_native_bond_pad_nets(version: str, tmp_path: Path) -> None:
+    from kicad_tooling.hwrepo.evidence import digest
+    from kicad_tooling.hwrepo.pcb_return_path_capture import expected_probe_sha256
+    from kicad_tooling.hwrepo.pcb_return_path_checks import pcb_return_path_checks
+    from kicad_tooling.hwrepo.pcb_return_path_models import (
+        PcbReturnBondRequirement,
+        PcbReturnDomainRequirement,
+        PcbReturnEndpointRequirement,
+        PcbReturnPathsAnalysis,
+    )
+
+    board = tmp_path / "kicad/board.kicad_pcb"
+    board.parent.mkdir()
+    fixture = (
+        Path(__file__).resolve().parents[1]
+        / "kicad_tooling/hwrepo/fixtures/pcb-return-net-tie-connected.kicad_pcb"
+    )
+    board.write_bytes(fixture.read_bytes())
+    board.with_suffix(".kicad_pro").write_text("{}\n", encoding="utf-8")
+    config = _config(version, "kicad/board.kicad_pro")
+    command, snapshot = capture_native_pcb_connectivity(tmp_path, config, tmp_path / "build/probe")
+    assert command.returncode == 0, command.stderr or command.error
+    assert snapshot is not None
+    for expected in ("RETURN_B", "WRONG"):
+        spec = PcbReturnPathsAnalysis(
+            basis="Synthetic reviewed return",
+            domains=(
+                PcbReturnDomainRequirement(
+                    id="return",
+                    basis="Synthetic tie",
+                    topology="bonded",
+                    endpoints=tuple(
+                        PcbReturnEndpointRequirement(
+                            pad=f"J{n}.1", net=net, footprint="Synthetic:TestPad"
+                        )
+                        for n, net in ((1, "RETURN_A"), (2, "RETURN_B"))
+                    ),
+                    bonds=(
+                        PcbReturnBondRequirement(
+                            reference="NT1",
+                            footprint="Synthetic:NetTie-2",
+                            pad_groups=(("NT1.1", "NT1.2"),),
+                            schematic_nets={"NT1.1": "RETURN_A", "NT1.2": expected},
+                        ),
+                    ),
+                ),
+            ),
+        )
+        checks = {
+            row.id: row.status
+            for row in pcb_return_path_checks(
+                spec,
+                snapshot,
+                board_sha256=digest(board),
+                kicad_version=version,
+                image=config.image,
+                probe_sha256=expected_probe_sha256(),
+            )
+        }
+        assert checks["pcb-return-paths/return/bond-net/NT1.1"] == "PASS"
+        assert checks["pcb-return-paths/return/bond-net/NT1.2"] == (
+            "PASS" if expected == "RETURN_B" else "FAIL"
+        )

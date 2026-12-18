@@ -34037,3 +34037,11 @@ are rejected. Pinned native fault/control boards cover coincident pads.
 Native PCB pad connectivity must be symmetric and transitive. A partial group
 cannot be unioned into a claimed continuous path. Synthetic contradictory and
 complete groups are covered alongside the pinned native return fixtures.
+
+## LINT-1223 — Verify authored net-tie pad assignments
+
+A return bond may declare `schematic_nets` for every bridge pad. The map
+requires distinct nets in each group and participates in authored consistency
+checks. Native schematic and PCB pad assignments are checked separately.
+Unmapped bonds retain their existing footprint and copper checks. Synthetic
+and pinned native controls cover incorrect assignments.

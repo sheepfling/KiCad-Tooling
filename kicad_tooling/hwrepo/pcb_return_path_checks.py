@@ -119,6 +119,25 @@ def pcb_return_path_checks(
                 and not observed_tie.dnp
                 and actual_groups == expected_groups
             )
+            for bond_pad, expected_net in bond.schematic_nets.items():
+                actual_pad = pads.get(bond_pad.casefold())
+                net_matches = actual_pad is not None and actual_pad.net == expected_net
+                checks.append(
+                    ElectricalCheck(
+                        id=f"pcb-return-paths/{domain.id}/bond-net/{bond_pad}",
+                        status="NOT_RUN"
+                        if not evidence_valid
+                        else "PASS"
+                        if net_matches
+                        else "FAIL",
+                        detail=(
+                            "Bond pad net requires source-matched native PCB evidence."
+                            if not evidence_valid
+                            else f"{bond_pad} expected {expected_net!r}, "
+                            f"native net={actual_pad.net if actual_pad else None!r}."
+                        ),
+                    )
+                )
             valid_bonds[bond.reference.casefold()] = passed
             checks.append(
                 ElectricalCheck(

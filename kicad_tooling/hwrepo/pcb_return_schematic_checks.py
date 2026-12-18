@@ -11,12 +11,16 @@ from .netlist_pin_assignments import (
     netlist_pin_inventory_contains,
     netlist_pin_net_index,
 )
-from .pcb_return_path_models import PcbReturnPathsAnalysis
+from .pcb_return_path_models import PcbReturnEndpointRequirement, PcbReturnPathsAnalysis
 
 
 def requires_return_schematic(spec: PcbReturnPathsAnalysis) -> bool:
     """Only explicitly mapped endpoints require a schematic capture."""
-    return any(endpoint.schematic_pin for domain in spec.domains for endpoint in domain.endpoints)
+    return any(
+        any(endpoint.schematic_pin for endpoint in domain.endpoints)
+        or any(bond.schematic_nets for bond in domain.bonds)
+        for domain in spec.domains
+    )
 
 
 def pcb_return_schematic_checks(
@@ -41,10 +45,19 @@ def pcb_return_schematic_checks(
     ambiguous = ambiguous_native_pin_spellings(observed)
     checks: list[ElectricalCheck] = []
     for domain in spec.domains:
-        for endpoint in domain.endpoints:
+        bond_endpoints = tuple(
+            PcbReturnEndpointRequirement(
+                pad=pin, schematic_pin=pin, net=net, footprint=bond.footprint
+            )
+            for bond in domain.bonds
+            for pin, net in bond.schematic_nets.items()
+        )
+        for endpoint in (*domain.endpoints, *bond_endpoints):
             pin = endpoint.schematic_pin
             if pin is None:
                 continue
+            is_bond = endpoint in bond_endpoints
+            stage = "bond-schematic" if is_bond else "schematic"
             reference = pin.rsplit(".", 1)[0].casefold()
             key = pin.casefold()
             nets = assignments.get(key, frozenset())
@@ -54,7 +67,7 @@ def pcb_return_schematic_checks(
             footprint_matches = footprint == endpoint.footprint and reference not in dnp
             checks.append(
                 ElectricalCheck(
-                    id=f"pcb-return-paths/{domain.id}/schematic-footprint/{endpoint.pad}",
+                    id=f"pcb-return-paths/{domain.id}/{stage}-footprint/{endpoint.pad}",
                     status="PASS" if footprint_matches else "FAIL",
                     detail=(
                         f"{pin} uses the reviewed footprint {endpoint.footprint}."
@@ -76,7 +89,7 @@ def pcb_return_schematic_checks(
             status = "FAIL" if contradictory else "NOT_RUN" if incomplete else "PASS"
             checks.append(
                 ElectricalCheck(
-                    id=f"pcb-return-paths/{domain.id}/schematic/{endpoint.pad}",
+                    id=f"pcb-return-paths/{domain.id}/{stage}/{endpoint.pad}",
                     status=status,
                     detail=(
                         f"{pin} is fitted and assigned exclusively to {endpoint.net}."
