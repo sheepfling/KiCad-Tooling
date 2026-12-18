@@ -33255,3 +33255,8 @@ unparseable values.
 Reject balancing resistor contracts whose nominal range and tolerance cannot
 fit the effective resistance interval. Synthetic controls cover empty and
 feasible intersections.
+
+### LINT-1101 — Bound series discharge targets by initial voltage
+
+Reject a monotonic discharge target above the maximum possible authored
+initial stack voltage. Synthetic controls cover zero, equality and excess.

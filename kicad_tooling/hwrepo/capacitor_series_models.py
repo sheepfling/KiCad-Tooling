@@ -106,6 +106,10 @@ class SeriesCapacitorSharing(StrictModel):
                 self.maximum_stack_voltage_v
             ):
                 raise ValueError("Initial voltage bounds exceed maximum stack voltage")
+            if self.minimum_discharge_stack_voltage_v is not None and exact_measure(
+                self.minimum_discharge_stack_voltage_v
+            ) > sum(exact_measure(value) for value in initial if value is not None):
+                raise ValueError("Discharge minimum exceeds the initial stack voltage bounds")
         if self.single_short_fault_basis is not None and len(self.members) != 2:
             raise ValueError("Single-short voltage review requires exactly two capacitors")
         if self.leakage_screen is not None:
