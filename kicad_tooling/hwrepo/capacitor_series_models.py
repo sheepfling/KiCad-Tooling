@@ -37,9 +37,36 @@ class SeriesCapacitorMember(StrictModel):
     minimum_nominal_capacitance_f: ElectricalPositive | None = None
     maximum_nominal_capacitance_f: ElectricalPositive | None = None
     nominal_capacitance_basis: NonEmptyText | None = None
+    capacitance_tolerance_fraction: (
+        Annotated[float, Field(ge=0, lt=1, allow_inf_nan=False)] | None
+    ) = Field(default=None, exclude_if=lambda value: value is None)
+    capacitance_tolerance_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def ordered_bounds(self) -> "SeriesCapacitorMember":
+        if (self.capacitance_tolerance_fraction is None) != (
+            self.capacitance_tolerance_basis is None
+        ):
+            raise ValueError("Capacitance tolerance requires its basis")
+        if self.capacitance_tolerance_fraction is not None:
+            if (
+                self.minimum_nominal_capacitance_f is None
+                or self.maximum_nominal_capacitance_f is None
+            ):
+                raise ValueError("Capacitance tolerance requires nominal bounds")
+            from .rating_utilization import exact_measure
+
+            tolerance = exact_measure(self.capacitance_tolerance_fraction)
+            if max(
+                exact_measure(self.minimum_nominal_capacitance_f),
+                exact_measure(self.minimum_capacitance_f) / (1 - tolerance),
+            ) > min(
+                exact_measure(self.maximum_nominal_capacitance_f),
+                exact_measure(self.maximum_capacitance_f) / (1 + tolerance),
+            ):
+                raise ValueError("Capacitance tolerance cannot fit the effective bounds")
         nominal = (
             self.minimum_nominal_capacitance_f,
             self.maximum_nominal_capacitance_f,

@@ -9334,6 +9334,13 @@ check that every independently reviewed frequency falls within a modeled band.
 Band endpoints are inclusive. This inventory check does not establish that the
 frequency list or band RMS bounds cover the full waveform.
 
+For series capacitor members, `capacitance_tolerance_fraction` and
+`capacitance_tolerance_basis` optionally bind the native nominal value to the
+effective capacitance bounds. Nominal bounds and their basis are required.
+The nominal value times one minus or plus tolerance must fit the effective
+interval. Voltage bias, temperature and ageing effects must be included in the
+reviewed effective bounds separately.
+
 The checker does not calculate the expected stress from rail names, infer the
 part's rating from its value, or validate the datasheet, operating conditions,
 source envelope, transient/ripple stress, temperature derating, lifetime, or

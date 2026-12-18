@@ -42,11 +42,21 @@ def series_nominal_checks(
             <= capacitance
             <= exact_measure(member.maximum_nominal_capacitance_f)
         )
+        tolerance = member.capacitance_tolerance_fraction
+        if passed and capacitance is not None and tolerance is not None:
+            fraction = exact_measure(tolerance)
+            passed = capacitance * (1 - fraction) >= exact_measure(
+                member.minimum_capacitance_f
+            ) and capacitance * (1 + fraction) <= exact_measure(member.maximum_capacitance_f)
         checks.append(
             ElectricalCheck(
                 id=check_id,
                 status="PASS" if passed else "FAIL",
-                detail=f"Native nominal capacitance for {requirement.reference} must fit the reviewed range. Basis: {member.nominal_capacitance_basis}.",
+                detail=(
+                    f"Native nominal capacitance for {requirement.reference} must fit the reviewed "
+                    f"range and any declared effective tolerance bounds. "
+                    f"Basis: {member.nominal_capacitance_basis}. Tolerance: {member.capacitance_tolerance_basis}."
+                ),
                 observed=None if capacitance is None else finite_fraction_display(capacitance),
                 unit="F",
             )
