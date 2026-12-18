@@ -11,6 +11,7 @@ from .connector_coverage_models import (
 from .connector_power_role_separation import (
     common_power_domain_issues,
     common_power_role_issues,
+    separate_power_domain_issues,
     separate_power_role_issues,
 )
 from .netlist_contract_models import NetlistContract
@@ -122,6 +123,7 @@ def reviewed_power_contact_issues(
         or review.require_common_supply
         or review.require_common_return
         or review.require_common_power_domains
+        or review.require_separate_power_domains
     ) and (
         review.reference.casefold()
         in {reference.casefold() for reference in observed.dnp_components}
@@ -137,6 +139,7 @@ def reviewed_power_contact_issues(
         )
     return (
         *(common_power_domain_issues(pins) if review.require_common_power_domains else ()),
+        *(separate_power_domain_issues(pins) if review.require_separate_power_domains else ()),
         *common_power_role_issues(
             pins, supply=review.require_common_supply, return_=review.require_common_return
         ),
@@ -162,4 +165,5 @@ def common_power_policy(review: ConnectorInterfaceReview) -> dict[str, bool]:
         "require_common_supply": review.require_common_supply,
         "require_common_return": review.require_common_return,
         "require_common_power_domains": review.require_common_power_domains,
+        "require_separate_power_domains": review.require_separate_power_domains,
     }

@@ -34392,3 +34392,10 @@ split and common nets. Copper continuity remains a separate requirement.
 An opt-in groups mapped contacts by role and exact voltage-domain identifier
 within a connector. Each group must share one native net. Synthetic controls
 cover distinct domains, split contacts, open contacts and common nets.
+
+## LINT-1277 — Separate reviewed connector power domains
+
+An opt-in rejects a native schematic net shared by distinct mapped power
+domains within one connector. Synthetic controls cover joined and distinct
+domains, same-domain contacts, missing roles and open contacts. Physical
+isolation and cross-connector separation require separate requirements.

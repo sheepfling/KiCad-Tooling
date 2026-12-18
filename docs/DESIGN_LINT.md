@@ -4933,6 +4933,12 @@ contacts by role and the catalog's exact voltage-domain identifier. Each group
 must use one native net. Distinct domains may remain separate. Use explicit
 connectivity contracts for reviewed bonds and cross-connector requirements.
 
+Set `require_separate_power_domains` to reject a native net shared by distinct
+reviewed domain identifiers within one connector. Contacts need assigned
+domains and native nets. This checks schematic membership only. Use
+`require_separate_power_roles` separately when supply and return must differ
+even if their domain identifiers are the same.
+
 ## Review an unassigned mapped shield contact
 
 Set `require_mapped_roles` on a connector interface review to require an
