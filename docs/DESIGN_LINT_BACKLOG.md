@@ -33925,3 +33925,9 @@ scope are required. Synthetic and CLI/MCP controls cover the boundary.
 An optional minimum final-enable time checks the sum of reviewed earliest
 power-good and minimum propagation delays on an ordered path. Synthetic and
 native controls cover equality and premature enable.
+
+## LINT-1206 — Bound earliest output validity
+
+An optional reviewed minimum final-stage settling time checks the earliest
+output-valid time along a serial startup path. Synthetic controls cover
+equality, premature validity and incomplete or contradictory bounds.

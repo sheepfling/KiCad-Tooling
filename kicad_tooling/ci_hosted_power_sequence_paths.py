@@ -53,6 +53,9 @@ def native_sequence_path_map(template: PowerSequenceMap) -> PowerSequenceMap:
             "dependency_ids": ("a-before-b", "b-before-c"),
             "latest_enable_ms": 1.7,
             "earliest_enable_ms": 0.6,
+            "final_output_valid_min_after_enable_ms": 0.1,
+            "earliest_output_valid_ms": 0.7,
+            "earliest_output_valid_basis": "Synthetic minimum settling",
             "basis": "Synthetic enable budget",
             "final_output_valid_max_after_enable_ms": 0.3,
             "output_valid_deadline_ms": 2,
@@ -64,15 +67,19 @@ def native_sequence_path_map(template: PowerSequenceMap) -> PowerSequenceMap:
 
 def verify_native_sequence_path(coach: ContractCoachReport, sequence: PowerSequenceMap) -> None:
     """Exercise both deadline boundaries on the same native topology."""
-    for enable, output, earliest, expected in (
-        (1.7, 2, 0.6, "PASS"),
-        (1.69, 2, 0.6, "REVIEW"),
-        (1.7, 1.99, 0.6, "REVIEW"),
-        (1.7, 2, 0.61, "REVIEW"),
+    for enable, output, earliest, earliest_output, expected in (
+        (1.7, 2, 0.6, 0.7, "PASS"),
+        (1.69, 2, 0.6, 0.7, "REVIEW"),
+        (1.7, 1.99, 0.6, 0.7, "REVIEW"),
+        (1.7, 2, 0.61, 0.7, "REVIEW"),
+        (1.7, 2, 0.6, 0.71, "REVIEW"),
     ):
         data = sequence.model_dump()
         data["path_deadlines"][0].update(
-            latest_enable_ms=enable, output_valid_deadline_ms=output, earliest_enable_ms=earliest
+            latest_enable_ms=enable,
+            output_valid_deadline_ms=output,
+            earliest_enable_ms=earliest,
+            earliest_output_valid_ms=earliest_output,
         )
         report = evaluate(
             coach.project_id,
@@ -87,7 +94,9 @@ def verify_native_sequence_path(coach: ContractCoachReport, sequence: PowerSeque
         if report.status != expected or len(findings) != int(expected == "REVIEW"):
             raise ValueError("Native sequence path deadline produced unexpected results")
         if findings and not any(
-            "deadline" in issue or "earliest final enable" in issue
+            "deadline" in issue
+            or "earliest final enable" in issue
+            or "earliest output valid" in issue
             for issue in findings[0].evidence["issues"]
         ):
             raise ValueError("Native sequence path deadline lost timing evidence")

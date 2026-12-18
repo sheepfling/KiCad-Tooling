@@ -10368,6 +10368,12 @@ power-good time and each dependency’s minimum propagation time. The bound
 uses the same time origin and must not exceed `latest_enable_ms`. Equality
 passes. This can flag a final stage enabled before a required startup holdoff.
 
+To check a minimum output-valid time, supply
+`final_output_valid_min_after_enable_ms`, `earliest_output_valid_ms` and
+`earliest_output_valid_basis` together. The check adds minimum final-stage
+settling to the earliest path enable. If maximum settling is also supplied,
+the minimum cannot exceed it. Equality passes.
+
 An optional `output_valid_deadline_ms` also includes the final stage's
 `final_output_valid_max_after_enable_ms`. Supply both fields and an
 `output_valid_basis` together. These bounds describe the reviewed serial

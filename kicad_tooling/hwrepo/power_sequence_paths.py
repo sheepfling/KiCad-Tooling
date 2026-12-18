@@ -52,28 +52,48 @@ def power_sequence_path_bounds(
     return stages[previous].id, total
 
 
+def power_sequence_path_earliest(
+    sequence_map: "PowerSequenceMap", path: PowerSequencePathDeadline
+) -> Fraction:
+    """Sum minimum delays after the ordered path has been validated."""
+    stages = {stage.id.casefold(): stage for stage in sequence_map.stages}
+    dependencies = {item.id.casefold(): item for item in sequence_map.dependencies}
+    earliest = Fraction(0)
+    for identifier in path.dependency_ids:
+        dependency = dependencies[identifier.casefold()]
+        timing = stages[dependency.predecessor_stage.casefold()].timing
+        assert timing is not None and dependency.timing is not None
+        earliest += Fraction(str(timing.power_good_earliest_ms)) + Fraction(
+            str(dependency.timing.propagation_minimum_ms)
+        )
+    return earliest
+
+
 def power_sequence_path_issues(sequence_map: "PowerSequenceMap") -> dict[str, tuple[str, ...]]:
     """Report exceeded deadlines at the final stage of each authored path."""
     issues: dict[str, list[str]] = {}
     for path in sequence_map.path_deadlines:
         stage, latest = power_sequence_path_bounds(sequence_map, path)
-        if path.earliest_enable_ms is not None:
-            stages = {stage.id.casefold(): stage for stage in sequence_map.stages}
-            dependencies = {item.id.casefold(): item for item in sequence_map.dependencies}
-            earliest = Fraction(0)
-            for identifier in path.dependency_ids:
-                dependency = dependencies[identifier.casefold()]
-                timing = stages[dependency.predecessor_stage.casefold()].timing
-                assert timing is not None and dependency.timing is not None
-                earliest += Fraction(str(timing.power_good_earliest_ms)) + Fraction(
-                    str(dependency.timing.propagation_minimum_ms)
-                )
-            minimum = Fraction(str(path.earliest_enable_ms))
-            if earliest < minimum:
-                issues.setdefault(stage.casefold(), []).append(
-                    f"{path.id}: earliest final enable ({earliest} ms) precedes minimum "
-                    f"({minimum} ms); basis: {path.basis}"
-                )
+        if path.earliest_enable_ms is not None or path.earliest_output_valid_ms is not None:
+            earliest = power_sequence_path_earliest(sequence_map, path)
+            if path.earliest_enable_ms is not None:
+                minimum = Fraction(str(path.earliest_enable_ms))
+                if earliest < minimum:
+                    issues.setdefault(stage.casefold(), []).append(
+                        f"{path.id}: earliest final enable ({earliest} ms) precedes minimum "
+                        f"({minimum} ms); basis: {path.basis}"
+                    )
+            if (
+                path.final_output_valid_min_after_enable_ms is not None
+                and path.earliest_output_valid_ms is not None
+            ):
+                valid = earliest + Fraction(str(path.final_output_valid_min_after_enable_ms))
+                minimum = Fraction(str(path.earliest_output_valid_ms))
+                if valid < minimum:
+                    issues.setdefault(stage.casefold(), []).append(
+                        f"{path.id}: earliest output valid ({valid} ms) precedes minimum "
+                        f"({minimum} ms); basis: {path.earliest_output_valid_basis}"
+                    )
         deadline = Fraction(str(path.latest_enable_ms))
         if latest > deadline:
             issues.setdefault(stage.casefold(), []).append(
