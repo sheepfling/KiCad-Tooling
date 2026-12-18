@@ -120,18 +120,12 @@ def test_multiple_native_nets_make_connector_coverage_incomplete() -> None:
     assert not source_matched_connector_pin_evidence(observed, _coverage())
 
 
-def test_duplicate_nodes_on_same_net_do_not_imply_distinct_assignments() -> None:
-    observed = observed_connector().model_copy(update={"nets": {"TX": ("J1.1", "J1.1")}})
-    coverage = evaluate(
-        observed,
-        ("debug-port",),
-        (_review(),),
-        interfaces={"debug-port": interface_record()},
-        interface_catalog_sha256="9" * 64,
-        inventory_review=inventory_review(),
-    )
-    assert coverage.status == "COMPLETE"
+def test_duplicate_nodes_on_same_net_cannot_replay_as_unique_evidence() -> None:
+    observed = observed_connector()
+    coverage = _coverage()
     assert source_matched_connector_pin_evidence(observed, coverage)
+    changed = observed.model_copy(update={"nets": {"TX": ("J1.1", "J1.1")}})
+    assert not source_matched_connector_pin_evidence(changed, coverage)
 
 
 @pytest.mark.parametrize("duplicate", ("symbol", "inventory", "function", "net"))

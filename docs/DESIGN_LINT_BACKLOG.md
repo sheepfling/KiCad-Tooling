@@ -35171,3 +35171,9 @@ Focused tests and both pinned native power-path lanes pass.
 Mapped power-path components reject duplicate native pin numbers and
 inconsistent assignments even when the requested net appears to match.
 Focused controls and both pinned native power-path lanes pass.
+
+## LINT-1404 — Reject duplicate connector replay occurrences
+
+Connector evidence replay rejects repeated native pin occurrences on the same
+net as well as conflicting nets. Focused replay controls and both pinned native
+connector versions pass.
