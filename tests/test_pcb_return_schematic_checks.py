@@ -45,6 +45,7 @@ def _observed(**updates: object) -> NetlistContract:
                 f"J{n}": ComponentContract(value="Port", footprint="Synthetic:Port") for n in (1, 2)
             },
             "component_pin_numbers": {"J1": ("2",), "J2": ("2",)},
+            "complete_symbol_inventories": ("J1", "J2"),
             "nets": {"RETURN": ("J1.2", "J2.2")},
             **updates,
         }
@@ -88,3 +89,14 @@ def test_mapped_return_footprint_must_match_schematic() -> None:
     assert checks["pcb-return-paths/return/schematic/J2.7"] == "PASS"
     assert checks["pcb-return-paths/return/schematic-footprint/J1.7"] == "PASS"
     assert checks["pcb-return-paths/return/schematic-footprint/J2.7"] == "FAIL"
+
+
+def test_fallback_inventory_cannot_prove_mapped_pin() -> None:
+    checks = {
+        check.id: check.status
+        for check in pcb_return_schematic_checks(
+            _spec(), _observed(complete_symbol_inventories=("J1",))
+        )
+    }
+    assert checks["pcb-return-paths/return/schematic/J1.7"] == "PASS"
+    assert checks["pcb-return-paths/return/schematic/J2.7"] == "NOT_RUN"

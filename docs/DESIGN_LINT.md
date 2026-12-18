@@ -11781,3 +11781,6 @@ Domains without mappings do not request a schematic capture for this check.
 Mapped return endpoints also check the schematic component's footprint against
 the reviewed endpoint footprint. The schematic-footprint result is separate
 from the pin-to-net result and the physical PCB pad check.
+
+A mapped pin also needs complete native library inventory evidence. A matching
+assignment seen only in a fallback inventory remains NOT_RUN.

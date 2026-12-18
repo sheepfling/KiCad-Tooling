@@ -36,6 +36,7 @@ def pcb_return_schematic_checks(
     components = casefolded_unique_index(observed.components)
     dnp = {ref.casefold() for ref in observed.dnp_components}
     assignments = netlist_pin_net_index(observed)
+    complete = {reference.casefold() for reference in observed.complete_symbol_inventories}
     open_pins = native_open_pins(observed)
     ambiguous = ambiguous_native_pin_spellings(observed)
     checks: list[ElectricalCheck] = []
@@ -71,12 +72,15 @@ def pcb_return_schematic_checks(
                     ),
                 )
             )
+            incomplete = reference in components and reference not in complete
             checks.append(
                 ElectricalCheck(
                     id=f"pcb-return-paths/{domain.id}/schematic/{endpoint.pad}",
-                    status="PASS" if passed else "FAIL",
+                    status="NOT_RUN" if passed and incomplete else "PASS" if passed else "FAIL",
                     detail=(
-                        f"{pin} is fitted and assigned exclusively to {endpoint.net}."
+                        f"{pin} has no complete native library inventory."
+                        if passed and incomplete
+                        else f"{pin} is fitted and assigned exclusively to {endpoint.net}."
                         if passed
                         else f"{pin} does not establish a fitted, inventoried assignment "
                         f"exclusively to {endpoint.net}; native nets={sorted(nets)}, "

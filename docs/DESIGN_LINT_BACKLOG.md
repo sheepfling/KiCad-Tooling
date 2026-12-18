@@ -33993,3 +33993,10 @@ replay recomputes the same checks from retained native evidence.
 Mapped return endpoints also require the native schematic footprint to match
 the reviewed PCB footprint. Separate results distinguish footprint identity
 from pin assignment. Synthetic and pinned native controls cover the comparison.
+
+## LINT-1216 — Require native library inventory for mapped returns
+
+Connected-node fallback inventory cannot establish a complete symbol pin
+inventory. A mapped return with otherwise matching assignment now yields
+NOT_RUN when native library inventory is incomplete. Native fault/control
+fixtures and a synthetic fallback case cover the boundary.
