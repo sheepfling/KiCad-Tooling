@@ -35189,3 +35189,10 @@ pinned native connector versions pass.
 Current and voltage comparisons require reliable native contact assignments,
 including the voltage reference. No-connect and repeated evidence cannot
 support a rating. Focused tests and both pinned native versions pass.
+
+## LINT-1407 — Validate shared two-terminal evidence
+
+The shared two-terminal helper requires reliable native assignments and reuses
+an indexed validity map in analysis loops. Duplicate, no-connect, missing
+component and open controls pass. Cross-domain focused tests and pinned CAN,
+RS-485 and power-path native lanes pass.

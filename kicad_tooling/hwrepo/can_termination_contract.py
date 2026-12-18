@@ -8,6 +8,7 @@ from .can_termination_models import (
 )
 from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     assigned_pin_numbers_by_reference,
@@ -41,6 +42,7 @@ def can_termination_checks(
         {reference: (reference, item) for reference, item in observed.components.items()}
     )
     symbols = casefolded_unique_index(observed.component_symbols)
+    reliable = reliable_native_pin_assignments(observed)
     connected = connected_pin_net_index(observed)
     assigned_numbers = assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -168,7 +170,9 @@ def can_termination_checks(
                         if symbols.get(key) != "Device:R":
                             failures.append(f"{reference} is not a native Device:R resistor")
                         if (
-                            native_two_pin_nets(observed, reference, connected, assigned_numbers)
+                            native_two_pin_nets(
+                                observed, reference, connected, assigned_numbers, reliable=reliable
+                            )
                             is None
                         ):
                             failures.append(

@@ -62,7 +62,9 @@ def ic_power_rails_without_fitted_capacitors(
     for reference in capacitor_references:
         if lookup_unique_casefold(observed.components, reference) is None:
             continue
-        endpoints = native_two_pin_nets(observed, reference, pin_nets, assigned_numbers)
+        endpoints = native_two_pin_nets(
+            observed, reference, pin_nets, assigned_numbers, reliable=assignments
+        )
         if endpoints is None:
             continue
         assigned_nets = set(endpoints)

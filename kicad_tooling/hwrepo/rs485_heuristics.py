@@ -19,6 +19,7 @@ from kicad_tooling.hwrepo.rs485_models import (
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     assigned_pin_numbers_by_reference,
@@ -44,6 +45,7 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
             pin_nets.setdefault(pin.casefold(), set()).add(net)
 
     open_pins = native_open_pins(observed)
+    reliable = reliable_native_pin_assignments(observed)
     connected = connected_pin_net_index(observed)
     assigned_numbers = assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
     components = casefolded_unique_index(
@@ -133,7 +135,12 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
                 failures.append(
                     f"{requirement.reference} is not a recognized fitted two-terminal resistor"
                 )
-        elif native_two_pin_nets(observed, actual.reference, connected, assigned_numbers) is None:
+        elif (
+            native_two_pin_nets(
+                observed, actual.reference, connected, assigned_numbers, reliable=reliable
+            )
+            is None
+        ):
             failures.append(
                 f"{requirement.reference} lacks complete unambiguous native pin inventory"
             )
@@ -178,7 +185,10 @@ def rs485_checks(spec: Rs485Analysis, observed: NetlistContract) -> tuple[Electr
         assigned = [pin_nets.get(pin, set()) for pin in pins]
         expected = {requirement.first_net, requirement.second_net}
         if (
-            native_two_pin_nets(observed, actual_reference, connected, assigned_numbers) is None
+            native_two_pin_nets(
+                observed, actual_reference, connected, assigned_numbers, reliable=reliable
+            )
+            is None
             or bool(pins & open_pins)
             or len(pins) != 2
             or (pin_numbers is not None and len(pin_numbers) != 2)

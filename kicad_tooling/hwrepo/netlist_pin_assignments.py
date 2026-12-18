@@ -82,6 +82,8 @@ def native_two_pin_nets(
     reference: str,
     nets_by_pin: NetlistPinNetIndex,
     assigned_numbers: AssignedPinNumbersByReference,
+    *,
+    reliable: Mapping[str, str] | None = None,
 ) -> tuple[str, str] | None:
     """Return distinct, unambiguous net assignments for a native two-pin inventory.
 
@@ -90,11 +92,18 @@ def native_two_pin_nets(
     numbers = lookup_unique_casefold(observed.component_pin_numbers, reference)
     if numbers is None or len(numbers) != 2 or len({n.casefold() for n in numbers}) != 2:
         return None
+    if lookup_unique_casefold(observed.components, reference) is None:
+        return None
     if assigned_numbers.get(reference.casefold(), frozenset()) != {n.casefold() for n in numbers}:
         return None
-    assigned = [
-        nets_by_pin.get(f"{reference}.{number}".casefold(), frozenset()) for number in numbers
-    ]
+    pins = tuple(f"{reference}.{number}".casefold() for number in numbers)
+    if reliable is None:
+        from .native_pin_evidence import reliable_native_pin_assignments
+
+        reliable = reliable_native_pin_assignments(observed)
+    if any(reliable.get(pin) not in nets_by_pin.get(pin, ()) for pin in pins):
+        return None
+    assigned = [nets_by_pin.get(pin, frozenset()) for pin in pins]
     if any(len(nets) != 1 for nets in assigned):
         return None
     first, second = (next(iter(nets)) for nets in assigned)

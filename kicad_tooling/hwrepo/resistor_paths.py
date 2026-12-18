@@ -13,6 +13,7 @@ from typing import TypeAlias
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import power_function_key
 from .decimal_calculation import calculation_context
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import ComponentContract, NetlistContract
 from .netlist_pin_assignments import (
     AssignedPinNumbersByReference,
@@ -125,6 +126,7 @@ def direct_resistors(
     components: Mapping[str, ComponentContract] = (
         casefolded_unique_index(observed.components) if require_device_r_symbol else {}
     )
+    reliable = reliable_native_pin_assignments(observed) if require_device_r_symbol else {}
     connected: NetlistPinNetIndex = (
         connected_pin_net_index(observed) if require_device_r_symbol else {}
     )
@@ -138,7 +140,8 @@ def direct_resistors(
         if require_device_r_symbol and (
             reference.casefold() not in components
             or symbols.get(reference.casefold(), "").casefold() != "device:r"
-            or native_two_pin_nets(observed, reference, connected, assigned) is None
+            or native_two_pin_nets(observed, reference, connected, assigned, reliable=reliable)
+            is None
         ):
             continue
         symbol_identified = (

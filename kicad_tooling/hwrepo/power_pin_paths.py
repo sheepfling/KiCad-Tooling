@@ -94,12 +94,15 @@ def _fitted_capacitors_to_return(
 ) -> dict[str, set[str]]:
     dnp = {reference.casefold() for reference in observed.dnp_components}
     capacitors_by_supply_net: dict[str, set[str]] = {}
+    reliable = reliable_native_pin_assignments(observed)
     for reference, symbol in observed.component_symbols.items():
         if reference.casefold() in dnp or not is_capacitor_symbol(symbol):
             continue
         if lookup_unique_casefold(observed.components, reference) is None:
             continue
-        endpoints = native_two_pin_nets(observed, reference, nets_by_pin, assigned_numbers)
+        endpoints = native_two_pin_nets(
+            observed, reference, nets_by_pin, assigned_numbers, reliable=reliable
+        )
         if endpoints is None:
             continue
         endpoint_returns = set(endpoints) & return_nets
@@ -117,6 +120,7 @@ def _supported_path_edges(
 ) -> dict[str, set[str]]:
     dnp = {reference.casefold() for reference in observed.dnp_components}
     adjacent: dict[str, set[str]] = {}
+    reliable = reliable_native_pin_assignments(observed)
     for reference, symbol in observed.component_symbols.items():
         if reference.casefold() in dnp:
             continue
@@ -200,7 +204,9 @@ def _supported_path_edges(
             _INDUCTOR_SYMBOL.fullmatch(symbol) or symbol.casefold() in _SUPPORTED_FIXED_PATH_SYMBOLS
         ):
             continue
-        endpoints = native_two_pin_nets(observed, reference, nets_by_pin, assigned_numbers)
+        endpoints = native_two_pin_nets(
+            observed, reference, nets_by_pin, assigned_numbers, reliable=reliable
+        )
         if endpoints is None:
             continue
         first, second = endpoints

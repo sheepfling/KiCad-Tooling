@@ -2,6 +2,7 @@
 
 from .capacitor_symbols import is_capacitor_symbol
 from .casefold_mapping_lookup import casefolded_unique_index
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     assigned_pin_numbers_by_reference,
@@ -27,13 +28,14 @@ def split_resistor_termination_paths(
     dnp = {ref.casefold() for ref in observed.dnp_components}
     symbols = casefolded_unique_index(observed.component_symbols)
     components = casefolded_unique_index(observed.components)
+    reliable = reliable_native_pin_assignments(observed)
     connected = connected_pin_net_index(observed)
     assigned = assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
     capacitor_nets: dict[str, tuple[str, str]] = {}
     for reference in components:
         if reference in dnp or not is_capacitor_symbol(symbols.get(reference, "")):
             continue
-        endpoints = native_two_pin_nets(observed, reference, connected, assigned)
+        endpoints = native_two_pin_nets(observed, reference, connected, assigned, reliable=reliable)
         if endpoints is not None:
             capacitor_nets[reference] = endpoints
     found: list[ResistorChainPath] = []

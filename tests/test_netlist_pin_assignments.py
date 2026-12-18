@@ -73,3 +73,38 @@ def test_inventory_lookup_distinguishes_missing_inventory_from_missing_pin() -> 
 def test_duplicate_native_inventory_is_unavailable(inventory: tuple[str, ...]) -> None:
     observed = NetlistContract(components={}, nets={}, component_pin_numbers={"U1": inventory})
     assert netlist_pin_inventory_contains(observed, f"U1.{inventory[0]}") is None
+
+
+@pytest.mark.parametrize("fault", ("repeated", "no-connect", "missing-component", "open"))
+def test_two_terminal_evidence_rejects_unreliable_native_contacts(fault: str) -> None:
+    from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract
+    from kicad_tooling.hwrepo.netlist_pin_assignments import (
+        assigned_pin_numbers_by_reference,
+        connected_pin_net_index,
+        native_two_pin_nets,
+    )
+
+    source = NetlistContract(
+        components={"R1": ComponentContract(value="1k", footprint="")},
+        nets={"A": ("R1.1",), "B": ("R1.2",)},
+        component_pin_numbers={"R1": ("1", "2")},
+    )
+
+    def evaluate() -> tuple[str, str] | None:
+        return native_two_pin_nets(
+            source,
+            "R1",
+            connected_pin_net_index(source),
+            assigned_pin_numbers_by_reference(netlist_pin_net_index(source)),
+        )
+
+    assert evaluate() == ("A", "B")
+    if fault == "repeated":
+        source = source.model_copy(update={"nets": {"A": ("R1.1", "R1.1"), "B": ("R1.2",)}})
+    elif fault == "no-connect":
+        source = source.model_copy(update={"pin_electrical_types": {"R1.1": "no_connect"}})
+    elif fault == "missing-component":
+        source = source.model_copy(update={"components": {}})
+    else:
+        source = source.model_copy(update={"unconnected_nets": {"open": ("R1.1",)}})
+    assert evaluate() is None
