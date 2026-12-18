@@ -110,3 +110,12 @@ def test_direct_copper_is_opt_in() -> None:
     assert not direct_power_copper_requested(spec)
     assert direct_power_copper_requested(_spec())
     assert direct_power_copper_checks(spec, None, None, evidence_valid=False) == ()
+
+
+def test_failure_identifies_the_unproven_endpoint() -> None:
+    pads = list(_pads())
+    pads[0] = pads[0].model_copy(update={"dnp": True})
+    rows = direct_power_copper_checks(
+        _spec(), power_connectivity_netlist(), snapshot(tuple(pads)), evidence_valid=True
+    )
+    assert "J40.1" in rows[0].detail or "J40" in rows[0].detail

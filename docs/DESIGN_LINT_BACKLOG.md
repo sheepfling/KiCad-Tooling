@@ -34874,3 +34874,9 @@ identities across distinct rails.
 Shared components in the series-path map and direct-rail contract must agree
 on symbol and footprint. Synthetic controls cover matching and conflicting
 identities. The replay routing split also restores the module-size limit.
+
+## LINT-1354 — Explain direct rail copper failures
+
+Direct copper failures identify the affected endpoint or source group and
+distinguish missing or DNP pads, ambiguous physical pads and split copper.
+Synthetic controls check the diagnostic location.

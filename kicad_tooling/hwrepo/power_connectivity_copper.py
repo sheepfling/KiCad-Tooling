@@ -45,31 +45,50 @@ def direct_power_copper_checks(
     pads = {pad.pad.casefold(): pad for pad in snapshot.pads}
     copper = PcbPadUnionFind(snapshot.pads)
 
-    def roots(endpoint: PowerPinEndpointRequirement, net: str) -> set[str]:
-        if schematic_issues(endpoint, net):
-            return set()
+    def roots(endpoint: PowerPinEndpointRequirement, net: str) -> tuple[set[str], str | None]:
+        issues = schematic_issues(endpoint, net)
+        if issues:
+            return set(), f"{endpoint.reference}: {'; '.join(issues)}"
         selected = [pads.get(pin.casefold()) for pin in endpoint.pins]
         if any(
             pad is None or pad.net != net or pad.footprint != endpoint.footprint or pad.dnp
             for pad in selected
         ):
-            return set()
-        if ambiguous_return_components(snapshot, copper, endpoint.pins):
-            return set()
+            return set(), f"{endpoint.reference}: missing, DNP, or mismatched PCB pad"
+        ambiguous = ambiguous_return_components(snapshot, copper, endpoint.pins)
+        if ambiguous:
+            return set(), f"Ambiguous physical pads: {', '.join(ambiguous)}"
         groups = {copper.find(pin) for pin in endpoint.pins}
-        return groups if len(groups) == 1 and "" not in groups else set()
+        if len(groups) != 1 or "" in groups:
+            return set(), f"{endpoint.reference}: required pins occupy separate copper components"
+        return groups, None
 
     checks: list[ElectricalCheck] = []
     for rail in rails:
         requirements: list[set[str]] = []
+        labels: list[str] = []
+        issues: list[str] = []
         for group in rail.source_groups:
             options = [roots(endpoint, rail.net) for endpoint in group.endpoints]
             if group.selection == "any":
-                requirements.append({root for option in options for root in option})
+                combined = {root for option, _ in options for root in option}
+                requirements.append(combined)
+                labels.append(f"source group {group.id}")
+                if not combined:
+                    issues.extend(issue for _, issue in options if issue is not None)
             else:
-                requirements.extend(options)
+                for endpoint, (groups, issue) in zip(group.endpoints, options, strict=True):
+                    requirements.append(groups)
+                    labels.append(endpoint.reference)
+                    if issue is not None:
+                        issues.append(issue)
         for load in rail.loads:
-            requirements.extend(roots(endpoint, rail.net) for endpoint in load.endpoints)
+            for endpoint in load.endpoints:
+                groups, issue = roots(endpoint, rail.net)
+                requirements.append(groups)
+                labels.append(endpoint.reference)
+                if issue is not None:
+                    issues.append(issue)
         common = requirements[0].copy() if requirements else set[str]()
         for requirement in requirements[1:]:
             common.intersection_update(requirement)
@@ -80,8 +99,9 @@ def direct_power_copper_checks(
                 detail=(
                     f"All required sources and loads share native copper on {rail.net}."
                     if common
-                    else f"No single verified copper component on {rail.net} satisfies all source groups and loads; "
-                    "review fitted footprints, pin assignments, stacked pads and routing."
+                    else f"No single verified copper component on {rail.net} satisfies "
+                    f"{', '.join(labels)}. "
+                    + ("; ".join(issues) if issues else "Review routing between these endpoints.")
                 ),
             )
         )
