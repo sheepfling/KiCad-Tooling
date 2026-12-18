@@ -15,6 +15,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pins,
     contradictory_native_pins,
+    netlist_pin_inventory_contains,
     netlist_pin_net_index,
 )
 
@@ -37,11 +38,6 @@ def unbacked_connector_contacts(
     unreliable = ambiguous_native_pins(observed) | contradictory_native_pins(observed)
     symbols = casefolded_unique_index(observed.component_symbols)
     components = casefolded_unique_index(observed.components)
-    inventories = {
-        f"{ref}.{pin}".casefold()
-        for ref, pins in observed.component_pin_numbers.items()
-        for pin in pins
-    }
     results: list[ConnectorMappedPinEvidence] = []
     for role in roles:
         for contact in source_matched_role_contacts(observed, coverage, role):
@@ -66,7 +62,7 @@ def unbacked_connector_contacts(
                 if (
                     reference not in components
                     or symbol is None
-                    or pin.casefold() not in inventories
+                    or netlist_pin_inventory_contains(observed, pin) is not True
                     or len(assignments.get(pin.casefold(), ())) != 1
                 ):
                     uncertain = True

@@ -143,13 +143,15 @@ def test_ambiguous_peer_cannot_create_a_missing_endpoint_prompt() -> None:
     }
 
 
-@pytest.mark.parametrize("missing", ("component", "symbol_collision"))
+@pytest.mark.parametrize("missing", ("component", "symbol_collision", "inventory_collision"))
 def test_incomplete_peer_identity_cannot_clear_board_side_review(missing: str) -> None:
     observed, coverage = _source(board=True)
     if missing == "component":
         update = {"components": {k: v for k, v in observed.components.items() if k != "U1"}}
-    else:
+    elif missing == "symbol_collision":
         update = {"component_symbols": {**observed.component_symbols, "u1": "Synthetic:Other"}}
+    else:
+        update = {"component_pin_numbers": {**observed.component_pin_numbers, "u1": ("2",)}}
     uncertain = observed.model_copy(update=update)
     contacts = {
         item.evidence["contact"] for item in connector_board_side_candidates(uncertain, coverage)
