@@ -87,7 +87,8 @@ def pcb_return_via_checks(
                 centers={
                     (via.x_nm, via.y_nm)
                     for via in vias
-                    if limits.barrel_screen is None or limits.barrel_screen.satisfied(via.drill_nm)
+                    if limits.barrel_screen is None
+                    or limits.barrel_screen.bank_eligible(via.drill_nm)
                 },
             )
         )

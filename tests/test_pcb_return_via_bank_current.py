@@ -7,6 +7,7 @@ from kicad_tooling.hwrepo.pcb_connectivity_snapshot import PcbViaObservation
 from kicad_tooling.hwrepo.pcb_return_path_models import PcbReturnPathsAnalysis
 from kicad_tooling.hwrepo.pcb_return_via_models import PcbReturnViaLimits
 from kicad_tooling.hwrepo.pcb_via_bank_current import ViaBankCurrentScope
+from kicad_tooling.hwrepo.pcb_via_dc_loss import PcbViaDcLossLimit
 from tests.design_lint_fixtures.pcb_return_paths import checks_for, domain, pad, snapshot
 from tests.test_pcb_return_via_barrel import screen
 
@@ -57,3 +58,16 @@ def test_distinct_via_bank_capacity(current: float, expected: str) -> None:
 def test_bank_allocation_cannot_exceed_barrel_scope() -> None:
     with pytest.raises(ValidationError, match="exceeds the reviewed barrel"):
         PcbReturnViaLimits(basis="Synthetic", bank_current=_scope(1), barrel_screen=screen(0.5))
+
+
+def test_barrel_loss_failure_excludes_via_from_bank_capacity() -> None:
+    loss = PcbViaDcLossLimit(
+        basis="Synthetic loss limit",
+        maximum_resistivity_nanoohm_m=20,
+        maximum_barrel_length_um=1000,
+        maximum_drop_v=0.0008,
+    )
+    barrel = screen(1).model_copy(update={"dc_loss_limit": loss})
+    assert barrel.satisfied(300_000)
+    assert not barrel.bank_eligible(300_000)
+    assert barrel.bank_eligible(500_000)

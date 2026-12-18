@@ -45,3 +45,10 @@ class PcbViaBarrelScreen(StrictModel):
         required = exact_measure(self.maximum_current_per_via_a) * 1_000_000_000_000
         limit = exact_measure(self.maximum_current_density_a_per_mm2)
         return required <= area * limit
+
+    def bank_eligible(self, drill_nm: int) -> bool:
+        """Require both barrel density and any reviewed DC loss limits."""
+        return self.satisfied(drill_nm) and (
+            self.dc_loss_limit is None
+            or self.dc_loss_limit.satisfied(self.area_nm2(drill_nm), self.maximum_current_per_via_a)
+        )
