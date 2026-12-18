@@ -8,6 +8,7 @@ from .connector_coverage_models import (
     ConnectorInterfaceReview,
     ConnectorMappedPinEvidence,
 )
+from .connector_power_role_separation import separate_power_role_issues
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, connected_pin_net_index
 
@@ -110,7 +111,11 @@ def reviewed_power_contact_issues(
     observed: NetlistContract,
 ) -> tuple[str, ...]:
     """Apply only the power checks requested by the project."""
-    if (review.require_connected_power_roles or review.require_external_power_peer) and (
+    if (
+        review.require_connected_power_roles
+        or review.require_external_power_peer
+        or review.require_separate_power_roles
+    ) and (
         review.reference.casefold()
         in {reference.casefold() for reference in observed.dnp_components}
     ):
@@ -122,6 +127,7 @@ def reviewed_power_contact_issues(
             "Requested connector power checks require at least one mapped supply or return role",
         )
     return (
+        *(separate_power_role_issues(pins) if review.require_separate_power_roles else ()),
         *(connector_power_role_issues(pins) if review.require_connected_power_roles else ()),
         *(
             connector_external_power_peer_issues(

@@ -34360,3 +34360,9 @@ the policy enabled and disabled.
 
 Interface records reject pin numbers that differ only by case before connector
 mapping. Synthetic controls cover distinct and conflicting alphanumeric pins.
+
+## LINT-1272 — Require distinct connector supply and return nets
+
+An opt-in checks mapped supply and return roles for assignments and rejects
+shared native schematic nets. Both roles must be present. Synthetic controls
+cover shorts, missing contacts, missing roles and valid separate nets.

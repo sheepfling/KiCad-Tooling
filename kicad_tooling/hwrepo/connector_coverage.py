@@ -296,6 +296,7 @@ def evaluate(
                 supply_comparison_basis=review.supply_comparison_basis,
                 require_connected_power_roles=review.require_connected_power_roles,
                 require_external_power_peer=review.require_external_power_peer,
+                require_separate_power_roles=review.require_separate_power_roles,
                 required_power_peer_components=review.required_power_peer_components,
                 required_power_peer_pins=review.required_power_peer_pins,
                 require_all_power_peer_pins=review.require_all_power_peer_pins,
