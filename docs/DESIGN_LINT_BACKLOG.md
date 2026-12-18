@@ -33283,3 +33283,10 @@ resistivity, maximum path length, finished thickness and voltage-drop or
 power-loss limits. The larger of density and loss floors applies to measured
 finished widths. Length and material bounds are authored inputs; this screen
 does not establish actual routed path length or thermal performance.
+
+### LINT-1105 — Bound switching-loop trace lengths
+
+An optional per-trace limit compares the uniquely resolved native centerline
+length against a reviewed maximum. Unresolved routes retain their evidence
+gap. The limit does not establish loop inductance or component internal length.
+Synthetic controls cover equality, excess and unresolved routes.

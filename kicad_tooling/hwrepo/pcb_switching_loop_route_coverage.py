@@ -139,7 +139,9 @@ def route_map_coverage(
     if not requirement.route_edges:
         return "NOT_REQUESTED", (), []
     edges = tuple(
-        _route_edge_coverage(index, edge, requirement, snapshot, pads)
+        _route_edge_coverage(index, edge, requirement, snapshot, pads).model_copy(
+            update={"maximum_trace_length_nm": edge.maximum_trace_length_nm}
+        )
         for index, edge in enumerate(requirement.route_edges)
     )
     issues = [
@@ -150,3 +152,16 @@ def route_map_coverage(
     if any(edge.status != "RESOLVED" for edge in edges):
         return "INCOMPLETE", edges, issues
     return "COMPLETE", edges, []
+
+
+def trace_length_issues(edges: tuple[PcbSwitchingLoopRouteEdgeCoverage, ...]) -> tuple[str, ...]:
+    """Report measured trace lengths exceeding independently reviewed limits."""
+    return tuple(
+        f"Trace edge {edge.edge_index} length {edge.length_nm} nm exceeds "
+        f"the reviewed {edge.maximum_trace_length_nm} nm limit."
+        for edge in edges
+        if edge.status == "RESOLVED"
+        and edge.length_nm is not None
+        and edge.maximum_trace_length_nm is not None
+        and edge.length_nm > edge.maximum_trace_length_nm
+    )

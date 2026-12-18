@@ -44,9 +44,14 @@ class PcbSwitchingLoopEdge(StrictModel):
     layers: tuple[NonEmptyText, ...] = ()
     component_reference: Identifier | None = None
     plane_layer: NonEmptyText | None = None
+    maximum_trace_length_nm: PositiveCount | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def exact_edge_role(self) -> PcbSwitchingLoopEdge:
+        if self.maximum_trace_length_nm is not None and self.kind != "trace":
+            raise ValueError("A trace length limit requires a trace edge")
         if self.from_pad.casefold() == self.to_pad.casefold():
             raise ValueError("A switching-loop edge must join two distinct pads")
         if self.kind == "trace":
@@ -155,6 +160,7 @@ class PcbSwitchingLoopRouteEdgeCoverage(StrictModel):
     track_lengths_nm: tuple[PositiveCount | None, ...] = ()
     vertices_nm: tuple[tuple[int, int], ...] = ()
     length_nm: NonNegativeCount | None = None
+    maximum_trace_length_nm: PositiveCount | None = None
     plane_zone_uuid: NativePcbUuid | None = None
     plane_island_index: NonNegativeCount | None = None
     plane_island_area_twice_nm2: NonNegativeCount | None = None
@@ -162,6 +168,8 @@ class PcbSwitchingLoopRouteEdgeCoverage(StrictModel):
 
     @model_validator(mode="after")
     def exact_route_edge_state(self) -> PcbSwitchingLoopRouteEdgeCoverage:
+        if self.maximum_trace_length_nm is not None and self.kind != "trace":
+            raise ValueError("Only trace coverage may carry a trace length limit")
         if self.status == "RESOLVED":
             if self.kind != "trace" or not self.track_uuids or len(self.vertices_nm) < 2:
                 raise ValueError("A resolved trace edge needs track IDs and route vertices")
@@ -322,6 +330,12 @@ class PcbSwitchingLoopCoverageEntry(StrictModel):
             or self.route_status == "INCOMPLETE"
         ):
             raise ValueError("Complete switching-loop coverage needs measured, acceptable geometry")
+        if self.status == "COMPLETE" and any(
+            edge.maximum_trace_length_nm is not None
+            and (edge.length_nm is None or edge.length_nm > edge.maximum_trace_length_nm)
+            for edge in self.route_edges
+        ):
+            raise ValueError("Complete switching-loop coverage must meet trace length limits")
         if self.status == "INCOMPLETE" and not self.issues:
             raise ValueError("Incomplete switching-loop coverage must explain its gap")
         return self

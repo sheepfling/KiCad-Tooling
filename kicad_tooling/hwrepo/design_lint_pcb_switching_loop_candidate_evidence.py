@@ -56,6 +56,11 @@ def project_pcb_switching_loop_evidence(
                     else ""
                 )
                 + ("; " + item.issue if item.issue is not None else "")
+                + (
+                    f"; maximum length {item.maximum_trace_length_nm} nm"
+                    if item.maximum_trace_length_nm is not None
+                    else ""
+                )
                 for item in entry.route_edges
             ),
             "maximum_area_um2": (
