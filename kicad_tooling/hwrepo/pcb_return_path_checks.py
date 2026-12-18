@@ -76,7 +76,6 @@ def pcb_return_path_checks(
     vias = {item.id: item for item in snapshot.vias}
     active_ties = PcbPadUnionFind(snapshot.pads)
     possible_ties = PcbPadUnionFind(snapshot.pads)
-    native_copper = PcbPadUnionFind(snapshot.pads)
     contact_requirements = {
         bond.reference.casefold(): bond
         for domain in spec.domains
@@ -393,20 +392,12 @@ def pcb_return_path_checks(
             proven_pair = next(
                 (
                     (left, right)
-                    for left in left_pads
-                    for right in right_pads
-                    if active_ties.find(left)
+                    for left in witnessed_pads[left_id]
+                    for right in witnessed_pads[right_id]
+                    if evidence_valid
+                    and active_ties.find(left)
                     and active_ties.find(left) == active_ties.find(right)
-                    and (
-                        isolation_complete
-                        or (
-                            evidence_valid
-                            and native_copper.find(left) != native_copper.find(right)
-                            and not ambiguous_return_components(
-                                snapshot, active_ties, (left, right)
-                            )
-                        )
-                    )
+                    and not ambiguous_return_components(snapshot, active_ties, (left, right))
                 ),
                 None,
             )

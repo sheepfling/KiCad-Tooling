@@ -251,7 +251,9 @@ def test_stacked_pad_cannot_certify_physical_return_connectivity() -> None:
         update={
             "pads": (
                 *evidence.pads[:2],
-                evidence.pads[2].model_copy(update={"positions_nm": ((5, 0),)}),
+                evidence.pads[2].model_copy(
+                    update={"positions_nm": ((5, 0),), "physical_count": 1}
+                ),
             )
         }
     )
