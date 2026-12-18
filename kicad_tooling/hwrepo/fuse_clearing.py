@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_clearing_curve import clearing_curve_checks
 from .fuse_conductor_withstand import conductor_withstand_check
 from .fuse_dc_fault_current import dc_fault_range_covers_source
 from .fuse_rating_scope import fuse_interrupting_scope_matches
@@ -18,7 +19,7 @@ def fuse_clearing_checks(
     if not evidence_matches:
         if coordination.conductor_withstand is not None:
             names += ("fuse-conductor-withstand",)
-        return tuple(
+        unavailable = tuple(
             ElectricalCheck(
                 id=f"{base}/{name}",
                 status="NOT_APPLICABLE",
@@ -26,6 +27,7 @@ def fuse_clearing_checks(
             )
             for name in names
         )
+        return (*unavailable, *clearing_curve_checks(coordination, base, False, False))
     scope = (
         fuse_interrupting_scope_matches(rating)
         and dc_fault_range_covers_source(
@@ -71,4 +73,6 @@ def fuse_clearing_checks(
         ),
     )
     conductor = conductor_withstand_check(coordination, f"{base}/fuse-conductor-withstand")
-    return (*checks, conductor) if conductor is not None else checks
+    if conductor is not None:
+        checks = (*checks, conductor)
+    return (*checks, *clearing_curve_checks(coordination, base, True, scope))

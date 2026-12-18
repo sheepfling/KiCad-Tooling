@@ -33546,3 +33546,10 @@ An optional reviewed conductor cross-section and material coefficient bound
 the declared withstand using the adiabatic k²S² relationship. Native fuse
 identity must match. The coefficient must account for the applicable material
 and temperature limits. This check does not establish adiabatic applicability.
+
+## LINT-1144 — Detect gaps in fuse clearing curves
+
+Reviewed closed current intervals must cover the full fault range before their
+largest applicable total-clearing energy is compared with the declared bound.
+Touching intervals are accepted. Gaps and exceeded bounds fail independently.
+The intervals must already represent conservative reviewed curve bounds.
