@@ -98,9 +98,11 @@ def pcb_return_path_checks(
             checks.append(
                 ElectricalCheck(
                     id=f"pcb-return-paths/{domain.id}/pad/{endpoint.pad}",
-                    status="PASS" if passed else "FAIL",
-                    detail=_endpoint_detail(
-                        endpoint.pad, endpoint.net, endpoint.footprint, observed
+                    status="NOT_RUN" if not evidence_valid else "PASS" if passed else "FAIL",
+                    detail=(
+                        _endpoint_detail(endpoint.pad, endpoint.net, endpoint.footprint, observed)
+                        if evidence_valid
+                        else "Pad assignment requires source-matched native PCB evidence."
                     ),
                 )
             )
@@ -121,12 +123,11 @@ def pcb_return_path_checks(
             checks.append(
                 ElectricalCheck(
                     id=f"pcb-return-paths/{domain.id}/bond/{bond.reference}",
-                    status="PASS" if passed else "FAIL",
-                    detail=_bond_detail(
-                        bond.reference,
-                        bond.footprint,
-                        expected_groups,
-                        observed_tie,
+                    status="NOT_RUN" if not evidence_valid else "PASS" if passed else "FAIL",
+                    detail=(
+                        _bond_detail(bond.reference, bond.footprint, expected_groups, observed_tie)
+                        if evidence_valid
+                        else "Bond identity requires source-matched native PCB evidence."
                     ),
                 )
             )

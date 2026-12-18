@@ -34018,3 +34018,9 @@ evidence still fail. Synthetic controls cover the distinction.
 The mapped-return native test verifies source digests and the exact KiCad
 version before exporting. Its scoped tag declares the connector native fixture
 switch so the native tests execute in the hosted gate.
+
+## LINT-1220 — Withhold stale PCB identity results
+
+Endpoint and bond identity results now remain NOT_RUN when native PCB
+provenance fails. The provenance result itself fails. Synthetic controls
+cover matching and stale evidence.
