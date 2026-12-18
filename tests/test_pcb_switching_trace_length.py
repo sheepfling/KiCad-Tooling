@@ -54,3 +54,19 @@ def test_trace_limit_cannot_apply_to_component_or_unresolved_route() -> None:
     entry = pcb_switching_loop_entries(spec, routed_snapshot(disconnected=True))[0]
     assert entry.route_edges[0].status == "INCOMPLETE"
     assert not any("exceeds the reviewed" in issue for issue in entry.issues)
+
+
+def test_report_cannot_omit_authored_trace_limit() -> None:
+    spec = _mapping(1_000_000)
+    report = coverage(spec, routed_snapshot())
+    entry = report.entries[0]
+    edge = entry.route_edges[0].model_copy(update={"maximum_trace_length_nm": None})
+    altered = entry.model_copy(update={"route_edges": (edge, *entry.route_edges[1:])})
+    report = report.model_copy(update={"entries": (altered,)})
+    result = evaluate(
+        "synthetic-loop",
+        coach(),
+        DesignLintPolicy(pcb_switching_loop_map=spec),
+        pcb_switching_loop_coverage=report,
+    )
+    assert result.pcb_switching_loop.status == "BLOCKED"

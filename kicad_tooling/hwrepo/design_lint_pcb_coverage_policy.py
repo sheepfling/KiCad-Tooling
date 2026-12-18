@@ -20,6 +20,7 @@ from .pcb_protection_path_models import PcbProtectionPathCoverageReport, PcbProt
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport, PcbReferencePlaneMap
 from .pcb_reference_plane_transitions import pcb_reference_plane_transition_enabled
 from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport, PcbSwitchingLoopMap
+from .pcb_switching_loop_policy import switching_loop_limits_match
 from .pcb_thermal_via_records import (
     PcbThermalViaCoverageReport,
 )
@@ -209,6 +210,16 @@ def normalize_pcb_mapped_coverage_policy(
             mode=loop_mode,
             map_sha256=loop_map_sha256,
             issue="Switching-loop coverage does not bind the current project-authored map",
+        )
+    elif pcb_switching_loop_coverage.status in {
+        "COMPLETE",
+        "INCOMPLETE",
+    } and not switching_loop_limits_match(loop_map, pcb_switching_loop_coverage):
+        pcb_switching_loop_coverage = PcbSwitchingLoopCoverageReport(
+            status="BLOCKED",
+            mode=loop_mode,
+            map_sha256=loop_map_sha256,
+            issue="Switching-loop report limits differ from the current project-authored map",
         )
     elif pcb_switching_loop_coverage.status in {"COMPLETE", "INCOMPLETE"} and not (
         pcb_board_source_matches(
