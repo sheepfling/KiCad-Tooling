@@ -11,16 +11,11 @@ from .electrical_report_models import ElectricalCheck
 from .rating_utilization import exact_measure
 
 
-def parallel_contact_current_check(
-    group: ConnectorContactGroupCurrentLimit,
+def permitted_contact_capacity(
     contacts: tuple[ConnectorContactCurrentRequirement, ...],
-    check_id: str,
-) -> ElectricalCheck:
-    """Compare demand with the sum of permitted per-contact upper bounds."""
-    if group.required_parallel_current_a is None:
-        raise ValueError("A parallel contact check requires an authored current demand")
-
-    capacity = sum(
+) -> Fraction:
+    """Sum contact bounds without assuming a current-sharing allocation."""
+    return sum(
         (
             min(
                 exact_measure(contact.maximum_expected_current_a),
@@ -31,6 +26,18 @@ def parallel_contact_current_check(
         ),
         Fraction(0),
     )
+
+
+def parallel_contact_current_check(
+    group: ConnectorContactGroupCurrentLimit,
+    contacts: tuple[ConnectorContactCurrentRequirement, ...],
+    check_id: str,
+) -> ElectricalCheck:
+    """Compare demand with the sum of permitted per-contact upper bounds."""
+    if group.required_parallel_current_a is None:
+        raise ValueError("A parallel contact check requires an authored current demand")
+
+    capacity = permitted_contact_capacity(contacts)
     demand = exact_measure(group.required_parallel_current_a)
     display_capacity = Decimal(capacity.numerator) / Decimal(capacity.denominator)
     return ElectricalCheck(

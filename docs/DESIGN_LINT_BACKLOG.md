@@ -33516,3 +33516,12 @@ An optional fanout policy requires complete native symbol inventories for
 observed external fitted net members. Power symbols and DNP parts are excluded.
 The screen cannot identify a missing peer that never appears on the net.
 Synthetic controls and pinned native exports exercise the evidence boundary.
+
+## LINT-1140 — Screen capacity after any single contact opens
+
+An optional parallel-contact policy checks the worst surviving sum of permitted
+contact bounds against unchanged authored demand. It requires valid native
+assignments and a common exact net. Passing establishes a necessary capacity
+bound only. Reviewed fault-state allocations remain necessary to establish
+current sharing. Synthetic controls cover the inclusive boundary and invalid
+assignments.

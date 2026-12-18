@@ -77,6 +77,7 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
     parallel_allocation: ConnectorCurrentAllocation | None = None
     open_contact_scenarios: tuple[ConnectorOpenContactScenario, ...] = ()
     require_all_single_open_scenarios: bool = False
+    require_single_open_capacity: bool = False
 
     @model_validator(mode="after")
     def unique_contacts(self) -> ConnectorContactGroupCurrentLimit:
@@ -86,6 +87,7 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
             self.parallel_allocation is not None
             or self.open_contact_scenarios
             or self.require_all_single_open_scenarios
+            or self.require_single_open_capacity
         ) and self.required_parallel_current_a is None:
             raise ValueError("Parallel allocation requires an authored parallel demand")
         if self.parallel_allocation is not None:

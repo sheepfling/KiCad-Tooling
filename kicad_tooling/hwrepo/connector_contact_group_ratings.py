@@ -7,6 +7,7 @@ from .connector_contact_rating_models import ConnectorContactRatingRequirement
 from .connector_current_allocations import contact_allocation_check
 from .connector_open_contact_checks import open_contact_checks
 from .connector_parallel_current import parallel_contact_current_check
+from .connector_single_open_capacity import single_open_capacity_check
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import fractional_rating_utilization, utilization_text
 
@@ -45,6 +46,14 @@ def contact_group_checks(
                         id=f"{base}/group-{group.id}/parallel-allocation",
                         status="NOT_APPLICABLE",
                         detail="Allocation was not compared because a contact assignment differs.",
+                    )
+                )
+            if group.require_single_open_capacity:
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{base}/group-{group.id}/single-open-capacity",
+                        status="NOT_APPLICABLE",
+                        detail="Single-open capacity requires valid contact assignments.",
                     )
                 )
             continue
@@ -88,6 +97,14 @@ def contact_group_checks(
                     group,
                     tuple(contacts[ref.casefold()] for ref in group.contact_ids),
                     f"{base}/group-{group.id}/parallel-allocation",
+                )
+            )
+        if group.require_single_open_capacity:
+            checks.append(
+                single_open_capacity_check(
+                    group,
+                    members,
+                    f"{base}/group-{group.id}/single-open-capacity",
                 )
             )
     return tuple(checks)
