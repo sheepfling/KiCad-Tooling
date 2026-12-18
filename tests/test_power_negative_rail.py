@@ -33,8 +33,8 @@ def test_open_supply_pin_cannot_establish_negative_rail_review() -> None:
     assert not any(item.rule_id == RULE_ID for item in report.findings)
 
 
-def _report(rail: str, *, function: str = "VDD", **options: object):
-    observed = supply_pin_on_rail_netlist(rail, function=function, **options)
+def _report(rail: str):
+    observed = supply_pin_on_rail_netlist(rail)
     return evaluate("synthetic-negative-supply-rail", coach(observed), DesignLintPolicy())
 
 
@@ -123,9 +123,10 @@ def test_unrecognized_negative_roles_and_nonunique_assignments_are_controls(
     function: str,
     options: SupplyPinNetlistOverrides,
 ) -> None:
+    overrides: SupplyPinNetlistOverrides = {"function": function, **options}
     report = evaluate(
         "synthetic-negative-supply-rail-control",
-        coach(supply_pin_on_rail_netlist(rail, function=function, **options)),
+        coach(supply_pin_on_rail_netlist(rail, **overrides)),
         DesignLintPolicy(),
     )
 
@@ -195,3 +196,21 @@ def test_assignment_correction_clears_the_negative_rail_candidate() -> None:
 
     assert [item.rule_id for item in fault_report.findings].count(RULE_ID) == 1
     assert RULE_ID not in {item.rule_id for item in corrected_report.findings}
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize(
+    "updates",
+    (
+        {"component_pin_numbers": {}},
+        {"components": {}},
+        {"component_pin_numbers": {"U1": ("1", "2", "2")}},
+        {"nets": {"-5V": ("U1.1", "U1.1"), "GND": ("U1.2",)}},
+    ),
+)
+def test_inconsistent_native_pin_evidence_cannot_establish_negative_rail(
+    updates: dict[str, object],
+) -> None:
+    observed = supply_pin_on_rail_netlist("-5V").model_copy(update=updates)
+    report = evaluate("synthetic", coach(observed), DesignLintPolicy())
+    assert not any(item.rule_id == RULE_ID for item in report.findings)

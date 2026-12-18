@@ -13,12 +13,8 @@ from .design_lint_power_pin_role_evidence import (
     opposite_net_role_sources,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import (
-    ambiguous_native_pin_spellings,
-    native_open_pins,
-    netlist_pin_net_assignments,
-)
 
 
 def named_power_pin_net_role_conflicts(
@@ -43,17 +39,12 @@ def named_power_pin_net_role_conflicts(
         )
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    nets_by_pin = netlist_pin_net_assignments(observed)
-    unusable = (
-        native_open_pins(observed)
-        | ambiguous_native_pin_spellings(observed)
-        | {pin for pin, assignments in nets_by_pin.items() if len(assignments) != 1}
-    )
+    nets_by_pin = reliable_native_pin_assignments(observed)
 
     findings: list[Candidate] = []
     for pin, function in sorted(observed.pin_functions.items()):
         reference = pin.rsplit(".", 1)[0]
-        if reference.startswith("#") or reference.casefold() in dnp or pin.casefold() in unusable:
+        if reference.startswith("#") or reference.casefold() in dnp:
             continue
         supply_key = power_function_key(function)
         is_return = is_return_function(function)
@@ -62,10 +53,9 @@ def named_power_pin_net_role_conflicts(
             continue
         if supply_key is None and not is_return:
             continue
-        assigned_nets = nets_by_pin.get(pin.casefold(), ())
-        if len(assigned_nets) != 1:
+        net = nets_by_pin.get(pin.casefold())
+        if net is None:
             continue
-        net = assigned_nets[0]
         opposite_role = "return" if supply_key is not None else "positive"
         role_sources = opposite_net_role_sources(
             observed,

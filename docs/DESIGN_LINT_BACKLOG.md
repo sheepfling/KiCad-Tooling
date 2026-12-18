@@ -35141,3 +35141,9 @@ authored map and native netlist before projection. Stale-source regressions pass
 Mapped IC and capacitor connections require reliable native assignments.
 Duplicate inventory entries and repeated assignments produce review issues
 instead of contributing capacitance. Both pinned native coverage cases pass.
+
+## LINT-1399 — Require reliable native power-role assignments
+
+Power-role and negative-rail checks now require inventoried, uniquely assigned
+native pins. Peer-role evidence uses the same index. Missing and inconsistent
+inventory controls and all eight pinned native cases pass.

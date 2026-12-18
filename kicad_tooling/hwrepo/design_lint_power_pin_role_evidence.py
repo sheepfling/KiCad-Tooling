@@ -10,12 +10,8 @@ from .connector_identity import (
     is_return_function,
     power_function_key,
 )
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import (
-    ambiguous_native_pin_spellings,
-    native_open_pins,
-    netlist_pin_net_assignments,
-)
 from .power_output_inventory import fitted_power_outputs_by_net
 from .power_rails import negative_voltage_rail_key
 from .return_nets import is_return_like_net_name
@@ -31,12 +27,7 @@ def opposite_net_role_sources(
     exclude_pin: str,
 ) -> tuple[str, ...]:
     """Return bounded label and peer-pin evidence for one apparent net role."""
-    unusable = native_open_pins(observed) | ambiguous_native_pin_spellings(observed)
-    unusable |= {
-        pin
-        for pin, assignments in netlist_pin_net_assignments(observed).items()
-        if len(assignments) != 1
-    }
+    reliable = reliable_native_pin_assignments(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     if role == "return":
         if power_function_key(net) is not None:
@@ -48,7 +39,7 @@ def opposite_net_role_sources(
                 f"{pin}:native_function={observed.pin_functions[pin]}"
                 for pin in observed.nets.get(net, ())
                 if pin.casefold() != exclude_pin.casefold()
-                and pin.casefold() not in unusable
+                and reliable.get(pin.casefold()) == net
                 and pin.rpartition(".")[0].casefold() not in dnp
                 and not pin.startswith("#")
                 and is_return_function(observed.pin_functions.get(pin, ""))
@@ -64,7 +55,7 @@ def opposite_net_role_sources(
             f"{pin}:native_function={observed.pin_functions[pin]}"
             for pin in observed.nets.get(net, ())
             if pin.casefold() != exclude_pin.casefold()
-            and pin.casefold() not in unusable
+            and reliable.get(pin.casefold()) == net
             and pin.rpartition(".")[0].casefold() not in dnp
             and not pin.startswith("#")
             and power_function_key(observed.pin_functions.get(pin, "")) is not None
@@ -95,12 +86,7 @@ def _require_unique_pin_net(
     pin: str,
     net: str,
 ) -> None:
-    if pin.casefold() in ambiguous_native_pin_spellings(observed):
-        raise ValueError("Power-pin evidence cannot have conflicting pin spellings")
-    if pin.casefold() in native_open_pins(observed):
-        raise ValueError("Power-pin evidence cannot be explicitly unconnected")
-    assignments = netlist_pin_net_assignments(observed).get(pin.casefold(), ())
-    if assignments != (net,):
+    if reliable_native_pin_assignments(observed).get(pin.casefold()) != net:
         raise ValueError("Power-pin evidence must match one exact current net assignment")
 
 

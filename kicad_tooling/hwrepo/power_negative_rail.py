@@ -6,27 +6,25 @@ from .connector_identity import power_function_key
 from .design_lint_power_candidate_evidence import PowerCandidate
 from .design_lint_power_pin_role_evidence import NamedSupplyPinNegativeRailEvidence
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 from .power_rails import negative_voltage_rail_key
 
 
 def positive_supply_pins_on_negative_rails(observed: NetlistContract) -> tuple[Candidate, ...]:
     """Prompt review for a named supply pin assigned to a bounded negative rail label."""
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    nets_by_pin = netlist_pin_net_index(observed)
-    open_pins = native_open_pins(observed)
+    nets_by_pin = reliable_native_pin_assignments(observed)
 
     candidates: list[PowerCandidate] = []
     for pin, function in sorted(observed.pin_functions.items()):
         reference = pin.rsplit(".", 1)[0]
-        if reference.startswith("#") or reference.casefold() in dnp or pin.casefold() in open_pins:
+        if reference.startswith("#") or reference.casefold() in dnp:
             continue
         function_key = power_function_key(function)
-        assigned_nets = nets_by_pin.get(pin.casefold(), set())
-        if function_key is None or len(assigned_nets) != 1:
+        net = nets_by_pin.get(pin.casefold())
+        if function_key is None or net is None:
             continue
-        net = next(iter(assigned_nets))
         negative_rail_key = negative_voltage_rail_key(net)
         if negative_rail_key is None:
             continue

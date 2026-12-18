@@ -330,3 +330,19 @@ def test_repeated_peer_on_same_net_cannot_establish_role() -> None:
         {"U1.1": "VDD", "U2.1": "GND"},
     )
     assert not _findings(observed)
+
+
+@pytest.mark.parametrize(
+    "updates",
+    (
+        {"component_pin_numbers": {}},
+        {"components": {}},
+        {"component_pin_numbers": {"U1": ("1", "2", "2")}},
+        {"nets": {"GND": ("U1.1", "U1.1", "U1.2")}},
+    ),
+)
+def test_inconsistent_native_pin_evidence_cannot_establish_role_conflict(
+    updates: dict[str, object],
+) -> None:
+    observed = positive_supply_on_return_netlist().model_copy(update=updates)
+    assert not _findings(observed)
