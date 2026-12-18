@@ -10,7 +10,6 @@ from typing import cast
 import pytest
 
 from kicad_tooling.hwrepo.component_pin_patterns import RepeatedComponentSupplyPins
-from kicad_tooling.hwrepo.component_power_input_domains import SplitPowerInputDomains
 from kicad_tooling.hwrepo.design_lint import candidates
 from kicad_tooling.hwrepo.design_lint_ic_decoupling_candidate_evidence import (
     IcDecouplingFindingEvidence,
@@ -59,17 +58,6 @@ def _numbered_power_rail_source() -> NumberedPowerRailEvidence:
 @pytest.mark.parametrize(
     ("source", "rule_id", "evidence"),
     [
-        pytest.param(
-            SplitPowerInputDomains(
-                reference="U1",
-                symbol="MCU:Example",
-                nominal_voltage="3.3",
-                pins={"U1.1": ("3V3_A",), "U1.2": ("3V3_B",)},
-            ),
-            "component.same_voltage_power_inputs_split",
-            {"U1.1": ("3V3_A",), "U1.2": ("3V3_B",)},
-            id="same-voltage-inputs",
-        ),
         pytest.param(
             ConnectorCapacitorOnlyNet(
                 net="VUSB",
@@ -168,21 +156,6 @@ def test_power_candidate_rejects_fields_that_do_not_match_its_source() -> None:
             evidence={"net": ("OTHER",)},
             source_evidence=source,
         )
-
-
-def test_same_voltage_source_copies_and_freezes_its_pin_mapping() -> None:
-    input_map = {"U1.1": ("3V3",)}
-    source = SplitPowerInputDomains(
-        reference="U1",
-        symbol="MCU:Example",
-        nominal_voltage="3.3",
-        pins=input_map,
-    )
-    input_map["U1.1"] = ("5V",)
-
-    assert source.pins == {"U1.1": ("3V3",)}
-    with pytest.raises(TypeError):
-        setitem(cast(MutableMapping[str, tuple[str, ...]], source.pins), "U1.2", ("5V",))
 
 
 def test_repeated_supply_source_copies_and_freezes_its_pin_mapping() -> None:
@@ -345,3 +318,21 @@ def test_power_decoupling_candidate_revalidates_native_source() -> None:
     assert isinstance(candidate.source_evidence, PowerDecouplingEvidence)
     with pytest.raises(ValueError, match="current native netlist"):
         replace(candidate.source_evidence, observed=source_path_netlist())
+
+
+def test_split_supply_candidate_revalidates_native_source() -> None:
+    from kicad_tooling.hwrepo.power_input_domain_evidence import PowerInputDomainEvidence
+    from tests.design_lint_fixtures.same_voltage_power_inputs import (
+        same_voltage_power_input_netlist,
+    )
+
+    source = same_voltage_power_input_netlist()
+    (candidate,) = [
+        item
+        for item in candidates(source)
+        if item.rule_id == "component.same_voltage_power_inputs_split"
+    ]
+    assert isinstance(candidate, PowerCandidate)
+    assert isinstance(candidate.source_evidence, PowerInputDomainEvidence)
+    with pytest.raises(ValueError, match="current native netlist"):
+        replace(candidate.source_evidence, observed=source.model_copy(update={"nets": {}}))

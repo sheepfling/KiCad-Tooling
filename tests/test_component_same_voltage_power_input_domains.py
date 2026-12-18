@@ -131,3 +131,42 @@ def test_unreliable_supply_pin_cannot_establish_split(kind: str) -> None:
     else:
         source = source.model_copy(update={"nets": {**source.nets, "3.3V": ("U1.2", "U1.2")}})
     assert not same_voltage_power_inputs_on_different_nets(source)
+
+
+@pytest.mark.parametrize(
+    "kind", ["duplicate_component", "duplicate_inventory", "extra_contact", "no_connect"]
+)
+def test_inconsistent_native_inventory_cannot_establish_split(kind: str) -> None:
+    source = same_voltage_power_input_netlist()
+    if kind == "duplicate_component":
+        source = source.model_copy(
+            update={"components": {**source.components, "u1": source.components["U1"]}}
+        )
+    elif kind == "duplicate_inventory":
+        source = source.model_copy(
+            update={
+                "component_pin_numbers": {**source.component_pin_numbers, "U1": ("1", "1", "2")}
+            }
+        )
+    elif kind == "extra_contact":
+        source = source.model_copy(update={"nets": {**source.nets, "OTHER": ("U1.9",)}})
+    else:
+        source = source.model_copy(
+            update={"pin_electrical_types": {**source.pin_electrical_types, "U1.2": "no_connect"}}
+        )
+    assert not same_voltage_power_inputs_on_different_nets(source)
+
+
+def test_split_pin_mapping_is_immutable() -> None:
+    from collections.abc import MutableMapping
+    from operator import setitem
+    from typing import cast
+
+    from kicad_tooling.hwrepo.component_power_input_domains import SplitPowerInputDomains
+
+    pins = {"U1.1": ("3V3",)}
+    source = SplitPowerInputDomains("U1", "MCU:Example", "3.3", pins)
+    pins["U1.1"] = ("5V",)
+    assert source.pins == {"U1.1": ("3V3",)}
+    with pytest.raises(TypeError):
+        setitem(cast(MutableMapping[str, tuple[str, ...]], source.pins), "U1.2", ("5V",))

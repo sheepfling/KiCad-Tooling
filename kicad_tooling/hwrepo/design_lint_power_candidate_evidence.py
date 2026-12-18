@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 from .component_pin_patterns import RepeatedComponentSupplyPins
-from .component_power_input_domains import SplitPowerInputDomains
 from .design_lint_ic_decoupling_candidate_evidence import IcDecouplingFindingEvidence
 from .design_lint_power_pin_role_evidence import (
     NamedPowerPinNetRoleConflictEvidence,
@@ -22,6 +21,7 @@ from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .net_dc_reference import ConnectorCapacitorOnlyNet
 from .netlist_contract_models import NetlistContract
 from .power_decoupling_evidence import PowerDecouplingEvidence
+from .power_input_domain_evidence import PowerInputDomainEvidence
 from .power_rail_models import NumberedPowerRailGroup
 from .power_rails import numbered_power_rail_groups
 from .power_source_path_evidence import PowerSourcePathEvidence
@@ -52,7 +52,7 @@ class NumberedPowerRailEvidence:
 
 
 PowerCandidateSource: TypeAlias = (
-    SplitPowerInputDomains
+    PowerInputDomainEvidence
     | PowerDecouplingEvidence
     | PowerSourcePathEvidence
     | ConnectorCapacitorOnlyNet
@@ -89,10 +89,11 @@ def project_power_candidate_evidence(
     source: PowerCandidateSource,
 ) -> CandidateEvidenceProjection:
     """Map a typed power scan record to its established rule and evidence fields."""
-    if isinstance(source, SplitPowerInputDomains):
+    if isinstance(source, PowerInputDomainEvidence):
+        source.validate_current_source()
         return CandidateEvidenceProjection(
             rule_id=_SAME_VOLTAGE_POWER_INPUTS,
-            evidence=_string_tuples(source.pins),
+            evidence=_string_tuples(source.split.pins),
         )
     if isinstance(source, PowerDecouplingEvidence):
         source.validate_current_source()

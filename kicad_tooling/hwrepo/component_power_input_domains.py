@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from .connector_identity import power_function_key
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .power_rails import explicit_voltage_rail_value
@@ -39,23 +40,18 @@ def same_voltage_power_inputs_on_different_nets(
     joined; filters, ferrite beads, and intentional supply partitions are valid.
     """
     unusable = native_open_pins(observed) | ambiguous_native_pin_spellings(observed)
-    functions = {pin.casefold(): name for pin, name in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): kind.casefold() for pin, kind in observed.pin_electrical_types.items()
-    }
-    symbols = {
-        reference.casefold(): (reference, symbol)
-        for reference, symbol in observed.component_symbols.items()
-    }
-    components = {reference.casefold(): reference for reference in observed.components}
-    inventories = {
-        reference.casefold(): numbers
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
-    assignments: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), []).append(net)
+    from .casefold_mapping_lookup import casefolded_unique_index
+
+    functions = casefolded_unique_index(observed.pin_functions)
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
+    symbols = casefolded_unique_index(
+        {reference: (reference, symbol) for reference, symbol in observed.component_symbols.items()}
+    )
+    components = casefolded_unique_index(
+        {reference: reference for reference in observed.components}
+    )
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    assignments = reliable_native_pin_assignments(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
 
     findings: list[SplitPowerInputDomains] = []
@@ -81,20 +77,20 @@ def same_voltage_power_inputs_on_different_nets(
             pin_key = pin.casefold()
             function = functions[pin_key]
             function_key = power_function_key(function)
-            if function_key is None or electrical_types[pin_key] != "power_in":
+            if function_key is None or electrical_types[pin_key].casefold() != "power_in":
                 continue
             if pin_key in unusable:
                 supply_pins = []
                 break
-            nets = assignments.get(pin_key, [])
-            if len(nets) != 1:
+            net = assignments.get(pin_key)
+            if net is None:
                 supply_pins = []
                 break
-            voltage = explicit_voltage_rail_value(nets[0])
+            voltage = explicit_voltage_rail_value(net)
             if voltage is None:
                 supply_pins = []
                 break
-            supply_pins.append((pin, function_key, nets[0], str(voltage)))
+            supply_pins.append((pin, function_key, net, str(voltage)))
 
         if len(supply_pins) < 2:
             continue

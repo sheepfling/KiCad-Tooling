@@ -35101,3 +35101,9 @@ boundaries.
 Fitted power-output inventory uses the shared native pin validator.
 Extra contacts and conflicting component identities cannot establish a
 source anchor or return-label finding. Synthetic controls cover the boundary.
+
+## LINT-1392 — Bind split-supply findings to native evidence
+
+Equal-voltage IC supply review uses the shared native validity index and
+revalidates its retained netlist. Synthetic controls reject duplicate
+component identities, inconsistent pin inventories and no-connect pins.

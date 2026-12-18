@@ -27,6 +27,7 @@ from .net_dc_reference import connector_capacitor_only_nets
 from .netlist_contract_models import NetlistContract
 from .power_decoupling import ic_power_rails_without_fitted_capacitors
 from .power_decoupling_evidence import PowerDecouplingEvidence
+from .power_input_domain_evidence import PowerInputDomainEvidence
 from .power_negative_rail import positive_supply_pins_on_negative_rails
 from .power_open_drain_voltage import (
     open_drain_alert_input_pullup_voltage_candidates,
@@ -92,7 +93,7 @@ def scan_power_candidates(
     for split in same_voltage_power_inputs_on_different_nets(observed):
         found.append(
             PowerCandidate.from_source_evidence(
-                split,
+                PowerInputDomainEvidence(observed, split),
                 subject=(
                     f"{split.reference} ({split.symbol}): distinct supply inputs on "
                     f"separate {split.nominal_voltage} V-labeled nets"
