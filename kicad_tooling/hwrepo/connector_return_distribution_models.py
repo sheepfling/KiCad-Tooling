@@ -21,6 +21,7 @@ from .connector_return_ratio import (
     return_ratio_count,
     signal_to_return_ratio,
 )
+from .connector_shared_net_policy import validate_shared_net_policies
 from .connector_shared_return_evidence import validate_shared_return_evidence
 from .connector_shared_supply_evidence import validate_shared_supply_evidence
 from .connector_signal_contact_count import (
@@ -111,6 +112,7 @@ class ConnectorReturnDistributionMap(StrictModel):
 
     @model_validator(mode="after")
     def unique_requirements(self) -> ConnectorReturnDistributionMap:
+        validate_shared_net_policies(self.requirements)
         if len({item.id.casefold() for item in self.requirements}) != len(self.requirements):
             raise ValueError("Connector return-distribution IDs must be unique")
         interfaces = [item.interface_id.casefold() for item in self.requirements]

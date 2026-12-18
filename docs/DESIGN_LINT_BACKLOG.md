@@ -33197,3 +33197,10 @@ An optional reviewed Thevenin source voltage and minimum fault-loop resistance
 bound prospective current using V/R. The declared voltage and current must
 cover the inputs before dependent interrupting and coordination checks run.
 This model requires a reviewed resistive DC source and loop basis.
+
+### LINT-1092 — Validate shared connector net policy across interfaces
+
+Reject authored shared return or supply groups whose allowed nets, exact
+assignments or per-net minima cannot admit one common net. Independent
+interface scopes and explicit group names remain distinct. Synthetic controls
+cover intersecting and disjoint policies for both roles.
