@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 from tests.test_fuse_clearing import clearing
+from tests.test_fuse_clearing_time_curve import time_curve
 from tests.test_fuse_interrupting import fuse_rating, fuse_spec
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
@@ -104,5 +105,19 @@ def test_native_fuse_conductor_bound(tmp_path: Path, version: str):
         )
         assert (
             next(c for c in checks if c.id.endswith("/fuse-clearing-curve-coverage")).status
+            == expected
+        )
+        updated = entry.model_copy(
+            update={
+                "fuse_interrupting": rating.model_copy(
+                    update={"clearing_time": time_curve(((100, 300, 0.1), (boundary, 500, 0.09)))}
+                )
+            }
+        )
+        checks = component_power_rating_checks(
+            spec.model_copy(update={"requirements": (updated,)}), observed
+        )
+        assert (
+            next(c for c in checks if c.id.endswith("/fuse-clearing-time-curve-coverage")).status
             == expected
         )
