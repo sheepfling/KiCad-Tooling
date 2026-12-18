@@ -73,6 +73,7 @@ def pcb_return_path_checks(
     vias = {item.id: item for item in snapshot.vias}
     active_ties = PcbPadUnionFind(snapshot.pads)
     possible_ties = PcbPadUnionFind(snapshot.pads)
+    native_copper = PcbPadUnionFind(snapshot.pads)
     contact_requirements = {
         bond.reference.casefold(): bond
         for domain in spec.domains
@@ -88,6 +89,18 @@ def pcb_return_path_checks(
             if requirement is not None
             else "PASS"
         )
+        # An incomplete bridge can still short two domains through a contacting
+        # subset of its pads. Preserve those measured edges for isolation.
+        if (
+            requirement is not None
+            and evidence_valid
+            and tie.footprint == requirement.footprint
+            and tie.direct_pad_contacts is not None
+        ):
+            for first, second in tie.direct_pad_contacts:
+                active_ties.join(first, second)
+                possible_ties.join(first, second)
+            continue
         for group in tie.pad_groups:
             for pad in group[1:]:
                 if contact_status == "PASS":
@@ -353,20 +366,34 @@ def pcb_return_path_checks(
                 and right_complete
                 and not ambiguous_return_components(snapshot, active_ties, left_pads + right_pads)
             )
+            proven_pair = next(
+                (
+                    (left, right)
+                    for left in left_pads
+                    for right in right_pads
+                    if active_ties.find(left)
+                    and active_ties.find(left) == active_ties.find(right)
+                    and (
+                        isolation_complete
+                        or (
+                            evidence_valid
+                            and native_copper.find(left) != native_copper.find(right)
+                            and not ambiguous_return_components(
+                                snapshot, active_ties, (left, right)
+                            )
+                        )
+                    )
+                ),
+                None,
+            )
             checks.append(
                 ElectricalCheck(
                     id=f"pcb-return-paths/isolation/{left_id}/{right_id}",
-                    status=(
-                        "FAIL"
-                        if shared_pair is not None and isolation_complete
-                        else "PASS"
-                        if isolation_complete
-                        else "NOT_RUN"
-                    ),
+                    status=("FAIL" if proven_pair else "PASS" if isolation_complete else "NOT_RUN"),
                     detail=(
                         f"Separately declared return domains share a physical copper or fitted net-tie path: "
-                        f"{shared_pair[0]} and {shared_pair[1]} are connected."
-                        if shared_pair is not None and isolation_complete
+                        f"{proven_pair[0]} and {proven_pair[1]} are connected."
+                        if proven_pair is not None
                         else "Return-domain isolation requires complete verified endpoints, bonds and unambiguous physical copper evidence."
                         if not isolation_complete
                         else "Separately declared return domains remain physically disconnected in the board evidence."

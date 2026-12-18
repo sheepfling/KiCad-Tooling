@@ -34071,3 +34071,10 @@ Extract synthetic power-sequence maps and PCB snapshot inventory validation
 into focused modules. Update the hosted architecture inventory and synthetic
 power fixture controls. The native power and PCB fixture lanes retain their
 existing behavior.
+
+## LINT-1228 — Preserve partial net-tie shorts
+
+A three-pad tie can have one contacting pair and an open third pad. Retain
+measured contact edges when checking isolation even if the whole bond fails.
+Reject contact evidence crossing declared native groups. Missing contact
+evidence remains inconclusive. Synthetic controls cover all three states.

@@ -341,10 +341,12 @@ class PcbNetTieObservation(StrictModel):
         if self.direct_pad_contacts is not None:
             allowed = {pad.casefold() for pad in pads}
             pairs = [frozenset(pin.casefold() for pin in pair) for pair in self.direct_pad_contacts]
-            if any(len(pair) != 2 or not pair <= allowed for pair in pairs) or len(
-                set(pairs)
-            ) != len(pairs):
+            groups = [{pad.casefold() for pad in group} for group in self.pad_groups]
+            if any(
+                len(pair) != 2 or not pair <= allowed or not any(pair <= group for group in groups)
+                for pair in pairs
+            ) or len(set(pairs)) != len(pairs):
                 raise ValueError(
-                    "Native net-tie direct contacts must be unique distinct declared pads"
+                    "Native net-tie direct contacts must be unique distinct pads in one declared group"
                 )
         return self
