@@ -54,3 +54,25 @@ def test_repeated_mapping_of_one_physical_output_is_not_a_shared_driver():
     assert not shared_power_good_issues(
         sequence, sequence.stages[0], power_sequence_pullup_netlist()
     )
+
+
+@pytest.mark.design_lint_rule(rule_id="power.mapped_sequence_dependency_mismatch")
+def test_repeated_native_resistor_assignment_cannot_establish_parallel_pullup() -> None:
+    from kicad_tooling.hwrepo.power_sequence_parallel_pullups import (
+        other_power_good_resistor_branches,
+    )
+
+    observed = power_sequence_pullup_netlist()
+    observed = observed.model_copy(
+        update={
+            "components": {**observed.components, "R2": observed.components["R1"]},
+            "component_symbols": {**observed.component_symbols, "R2": "Device:R"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "R2": ("1", "2")},
+            "nets": {
+                **observed.nets,
+                "GOOD_A": (*observed.nets["GOOD_A"], "R2.1", "R2.1"),
+                "VIO": (*observed.nets["VIO"], "R2.2"),
+            },
+        }
+    )
+    assert not other_power_good_resistor_branches(observed, "R1", "GOOD_A")
