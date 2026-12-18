@@ -33187,6 +33187,6 @@ boundary, excess current and excess duration.
 
 ### LINT-1090 — Check repetitive fuse startup recovery
 
-An optional reviewed start-to-start period must cover both the startup
-duration and the rating's minimum recovery period. Synthetic controls cover
+An optional reviewed start-to-start period minus the startup duration must
+cover the rating's minimum recovery off-time. Synthetic controls cover
 inclusive, short-period and missing-native-identity cases.

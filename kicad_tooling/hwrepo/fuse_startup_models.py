@@ -14,7 +14,7 @@ class FuseStartupCurrentEnvelope(StrictModel):
 
 
 class FuseStartupRecoveryScope(StrictModel):
-    """Reviewed minimum operating period and the rating's required recovery period."""
+    """Reviewed start-to-start period and the rating's required off-time."""
 
     minimum_operating_period_s: ElectricalPositive
     rated_minimum_recovery_period_s: ElectricalPositive

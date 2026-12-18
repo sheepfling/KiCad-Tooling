@@ -10,7 +10,7 @@ from tests.test_fuse_startup import startup
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
 
 
-@pytest.mark.parametrize("period,status", [(0.1, "PASS"), (0.09, "FAIL"), (0.005, "FAIL")])
+@pytest.mark.parametrize("period,status", [(0.11, "PASS"), (0.1, "FAIL"), (0.005, "FAIL")])
 def test_startup_recovery_period(period: float, status: str) -> None:
     pulse = startup().model_copy(
         update={

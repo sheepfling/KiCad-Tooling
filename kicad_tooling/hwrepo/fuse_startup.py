@@ -3,6 +3,7 @@
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .fuse_startup_envelope import startup_envelope_check
+from .rating_utilization import exact_measure
 
 
 def fuse_startup_checks(
@@ -57,20 +58,21 @@ def fuse_startup_checks(
     recovery = pulse.recovery_scope
     recovery_checks: tuple[ElectricalCheck, ...] = ()
     if recovery is not None:
+        available = exact_measure(recovery.minimum_operating_period_s) - exact_measure(
+            pulse.maximum_pulse_duration_s
+        )
         recovery_checks = (
             ElectricalCheck(
                 id=f"{base}/fuse-startup-recovery",
                 status=(
                     "PASS"
-                    if recovery.minimum_operating_period_s
-                    >= recovery.rated_minimum_recovery_period_s
-                    and recovery.minimum_operating_period_s >= pulse.maximum_pulse_duration_s
+                    if available >= exact_measure(recovery.rated_minimum_recovery_period_s)
                     else "FAIL"
                 ),
                 detail=(
-                    f"Operating period {recovery.minimum_operating_period_s:g} s must cover "
-                    f"pulse duration {pulse.maximum_pulse_duration_s:g} s and reviewed recovery "
-                    f"period {recovery.rated_minimum_recovery_period_s:g} s. Basis: {recovery.basis}."
+                    f"Start-to-start period {recovery.minimum_operating_period_s:g} s minus "
+                    f"pulse duration {pulse.maximum_pulse_duration_s:g} s must cover reviewed "
+                    f"off-time {recovery.rated_minimum_recovery_period_s:g} s. Basis: {recovery.basis}."
                 ),
             ),
         )
