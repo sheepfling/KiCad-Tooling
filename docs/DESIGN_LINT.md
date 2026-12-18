@@ -9972,6 +9972,9 @@ Each rail can additionally specify `continuous_limit_w` or `peak_limit_w`.
 Supply `maximum_power_voltage_v` and `power_limit_basis` with either limit.
 The check multiplies simultaneous current bounds by the maximum reviewed voltage.
 The voltage must be at least the nominal rail voltage.
+Set `peak_power_duration_limit_s` with a continuous watt limit to bound the
+time simultaneous startup demand exceeds that limit. Sustained overload fails
+the duration check as well.
 Add `power_connectivity` when the project also needs a pin-level regression
 for which declared sources and loads belong to each schematic rail:
 

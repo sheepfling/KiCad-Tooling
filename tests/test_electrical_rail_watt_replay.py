@@ -31,6 +31,10 @@ def test_rail_watt_replay(electrical_evidence_workspace: ElectricalEvidenceWorks
         output_name="rail-watt-replay",
     )
     workspace.verify()
-    ids = ("power/supply/continuous-watt-limit", "power/supply/peak-watt-limit")
+    ids = (
+        "power/supply/continuous-watt-limit",
+        "power/supply/peak-watt-limit",
+        "power/supply/watt-overload-duration",
+    )
     assert all(next(c for c in report.checks if c.id == id_).status == "PASS" for id_ in ids)
     reject_omitted_electrical_checks(workspace, ids)

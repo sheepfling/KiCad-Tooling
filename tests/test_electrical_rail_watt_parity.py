@@ -31,6 +31,7 @@ def watt_power(contract, limit):
             "continuous_limit_w": 0.25,
             "peak_limit_w": limit,
             "power_limit_basis": "Synthetic reviewed rail envelope",
+            "peak_power_duration_limit_s": 0.001,
         }
     )
     return power.model_copy(update={"rails": (rail,)})
@@ -73,6 +74,17 @@ def test_rail_watt_parity(parity):
                 next(c for c in report.checks if c.id == "power/supply/peak-watt-limit").status
                 == expected
             )
+        power = watt_power(contract, 25)
+        rail = power.rails[0].model_copy(update={"peak_power_duration_limit_s": 0.0009})
+        parity.install_netlist_contract(
+            netlist(), {"power": power.model_copy(update={"rails": (rail,)})}
+        )
+        report, _, code = await parity.analyze_electrical("rail-watt-duration")
+        assert code == 1
+        assert (
+            next(c for c in report.checks if c.id == "power/supply/watt-overload-duration").status
+            == "FAIL"
+        )
 
     with patch.dict(os.environ, {"PATH": str(binary) + os.pathsep + os.environ.get("PATH", "")}):
         asyncio.run(run())
