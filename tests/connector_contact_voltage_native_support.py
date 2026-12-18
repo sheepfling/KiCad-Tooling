@@ -9,4 +9,6 @@ def assert_contact_voltage_events(results: Mapping[str, Mapping[str, Any]]) -> N
     control = results["connector-contact-rating-fixture/control"]
     assert control["voltage_status"] == "PASS"
     assert control["voltage_fault_status"] == "FAIL"
+    assert control["reference_function_control_status"] == "PASS"
+    assert control["reference_function_fault_status"] == "FAIL"
     assert results["connector-contact-rating-fixture/over-limit-fault"]["voltage_status"] == "PASS"

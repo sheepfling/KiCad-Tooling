@@ -76,7 +76,9 @@ def verify_connector_contact_rating_fixture(
     contact_observed = contact_parsed["first"]
 
     def contact_check(
-        maximum_expected_current_a: float, maximum_expected_voltage_v: float = 1.6
+        maximum_expected_current_a: float,
+        maximum_expected_voltage_v: float = 1.6,
+        reference_function: str | None = None,
     ) -> tuple[str, str]:
         contact = ConnectorContactCurrentRequirement(
             id="contact-current",
@@ -94,6 +96,7 @@ def verify_connector_contact_rating_fixture(
             voltage_limit=ConnectorContactVoltageLimit(
                 reference_pin_number="2",
                 expected_reference_net="GND",
+                expected_reference_function=reference_function,
                 rated_voltage_v=3.0,
                 allowable_voltage_v=2.0,
                 maximum_expected_voltage_v=maximum_expected_voltage_v,
@@ -135,6 +138,10 @@ def verify_connector_contact_rating_fixture(
     contact_control_status, voltage_control = contact_check(1.6)
     contact_fault_status, voltage_current_fault = contact_check(1.61)
     voltage_current_control, voltage_fault = contact_check(1.6, 1.61)
+    _, reference_function_control = contact_check(1.6, reference_function="Pin_2")
+    _, reference_function_fault = contact_check(1.6, reference_function="Wrong_Return")
+    if (reference_function_control, reference_function_fault) != ("PASS", "FAIL"):
+        raise ValueError("Native connector reference function fault was not distinguished")
     if (contact_control_status, voltage_control) != ("PASS", "PASS"):
         raise ValueError("Native connector contact-rating equality control did not pass")
     if (contact_fault_status, voltage_current_fault) != ("FAIL", "PASS"):
@@ -189,6 +196,8 @@ def verify_connector_contact_rating_fixture(
             utilization_status=status,
             voltage_status=voltage_control if case == "control" else voltage_current_fault,
             voltage_fault_status=voltage_fault,
+            reference_function_control_status=reference_function_control,
+            reference_function_fault_status=reference_function_fault,
             repeatable="true",
         )
     for case, status in (("group-control", group_control), ("group-over-limit-fault", group_fault)):
