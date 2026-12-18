@@ -20,6 +20,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint]
     ("function", "electrical_type", "expected"),
     [
         ("1", "power_in", "PASS"),
+        ("1", "POWER_IN", "PASS"),
         ("wrong", "power_in", "FAIL"),
         ("1", "output", "FAIL"),
         ("1", None, "PASS"),
@@ -104,7 +105,7 @@ def test_series_and_direct_signatures_agree(conflict: bool) -> None:
             "pin_signatures": (
                 PowerPinSignatureRequirement(
                     pin="J1.1",
-                    function="VOUT" if conflict else "vin",
+                    function="VOUT" if conflict else "VIN",
                 ),
             ),
         }
@@ -118,3 +119,11 @@ def test_series_and_direct_signatures_agree(conflict: bool) -> None:
             validate_power_path_rail_identities(paths, rails)
     else:
         validate_power_path_rail_identities(paths, rails)
+
+
+def test_native_function_comparison_is_case_sensitive() -> None:
+    from kicad_tooling.hwrepo.power_pin_signatures import power_pin_signature_issues
+
+    observed = power_connectivity_netlist().model_copy(update={"pin_functions": {"U40.1": "VIN"}})
+    assert not power_pin_signature_issues(observed, "U40.1", "VIN", None)
+    assert power_pin_signature_issues(observed, "U40.1", "vin", None)

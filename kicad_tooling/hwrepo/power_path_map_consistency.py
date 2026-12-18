@@ -63,7 +63,7 @@ def _identity(
     for field, value in fields.items():
         if value is None:
             continue
-        comparable = value.casefold() if field in {"function", "electrical type"} else value
+        comparable = value.casefold() if field == "electrical type" else value
         if field in current and current[field] != comparable:
             raise ValueError(f"Power path {path!r} conflicts on {reference} {field}")
         current[field] = comparable

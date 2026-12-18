@@ -86,12 +86,15 @@ def test_source_edit_checks_selected_power_path_policy(tmp_path: Path, conflict:
 
     from kicad_tooling.hwrepo import project_source_access
     from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+    from kicad_tooling.hwrepo.project_models import ProjectKind
 
     contract = electrical_analysis_contract(
         grounding_requirement(("OTHER" if conflict else "VIN", ("J1.1",))),
         pin_connectivity_requirement(pin_relationship_rule("terminal", "assigned", ("U3.1",))),
     )
-    manifest = SimpleNamespace(checks="tests/contract.json", connector_reviews=(), shared_inputs=())
+    manifest = SimpleNamespace(
+        checks="tests/contract.json", connector_reviews=(), shared_inputs=(), kind=ProjectKind.PCB
+    )
     checks = SimpleNamespace(design_lint=DesignLintPolicy(power_path_map=power_path_map()))
     with patch(
         "kicad_tooling.hwrepo.project_source_access.read_model", side_effect=(manifest, checks)

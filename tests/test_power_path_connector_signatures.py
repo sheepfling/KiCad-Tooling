@@ -29,7 +29,7 @@ def test_path_connector_signature_consistency(conflict: bool) -> None:
         basis="Synthetic input",
         interface_id="input",
         pin_map={"1": "1"},
-        expected_pin_functions={"1": "VOUT" if conflict else "vin"},
+        expected_pin_functions={"1": "VOUT" if conflict else "VIN"},
     )
     if conflict:
         with pytest.raises(ValueError, match="conflict on J1.1 function"):

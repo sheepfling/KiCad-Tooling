@@ -10217,7 +10217,8 @@ pins. Each entry names `pin` and at least one of `function` or
 `electrical_type`. For example, a synthetic endpoint with
 `pins: ["U1.1"]` may include
 `pin_signatures: [{"pin": "U1.1", "function": "VIN", "electrical_type": "power_in"}]`.
-The check compares supplied fields with native pin metadata, case insensitively.
+The check compares native function names exactly and electrical types
+case-insensitively.
 Missing or ambiguous metadata fails the comparison. Shared direct and series
 requirements must agree on any jointly specified signature.
 

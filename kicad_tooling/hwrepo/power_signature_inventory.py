@@ -13,6 +13,6 @@ def validate_power_signature_inventory(
         for label, value in (("function", function), ("electrical type", electrical_type)):
             if value is None:
                 continue
-            normalized = value.casefold()
+            normalized = value.casefold() if label == "electrical type" else value
             if fields.setdefault(label, normalized) != normalized:
                 raise ValueError(f"Power requirements conflict on {pin} {label}")

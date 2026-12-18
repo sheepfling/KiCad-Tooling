@@ -83,7 +83,7 @@ def test_shared_pin_signature_case_matches_native_comparison() -> None:
         update={"side_a_function": "VIN", "side_a_electrical_type": "power_in"}
     )
     second = path.elements[0].model_copy(
-        update={"side_a_function": "vin", "side_a_electrical_type": "POWER_IN"}
+        update={"side_a_function": "VIN", "side_a_electrical_type": "POWER_IN"}
     )
     result = PowerPathMap.model_validate(
         {
@@ -95,3 +95,20 @@ def test_shared_pin_signature_case_matches_native_comparison() -> None:
         }
     )
     assert len(result.paths) == 2
+
+
+def test_shared_pin_function_case_is_significant() -> None:
+    mapping = power_path_map()
+    path = mapping.paths[0]
+    first = path.elements[0].model_copy(update={"side_a_function": "VIN"})
+    second = path.elements[0].model_copy(update={"side_a_function": "vin"})
+    with pytest.raises(ValidationError, match="conflicts on FB1.1 function"):
+        PowerPathMap.model_validate(
+            {
+                **mapping.model_dump(),
+                "paths": (
+                    path.model_copy(update={"elements": (first,)}),
+                    path.model_copy(update={"id": "second", "elements": (second,)}),
+                ),
+            }
+        )

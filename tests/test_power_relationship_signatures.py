@@ -46,7 +46,7 @@ def test_power_and_relationship_signature_consistency(conflict: bool) -> None:
                 basis="Synthetic input",
                 topology="assigned",
                 pins=("U40.1",),
-                expected_pin_functions={"U40.1": "VOUT" if conflict else "vin"},
+                expected_pin_functions={"U40.1": "VOUT" if conflict else "VIN"},
             ),
         ),
     )
@@ -80,10 +80,17 @@ def test_power_and_connector_signature_consistency(conflict: bool) -> None:
         basis="Synthetic connector",
         interface_id="input",
         pin_map={"1": "1"},
-        expected_pin_functions={"1": "VOUT" if conflict else "vin"},
+        expected_pin_functions={"1": "VOUT" if conflict else "VIN"},
     )
     if conflict:
         with pytest.raises(ValueError, match="conflict on J40.1 function"):
             validate_power_connector_identities(power, (review,))
     else:
         validate_power_connector_identities(power, (review,))
+
+
+def test_shared_power_function_case_conflict() -> None:
+    from kicad_tooling.hwrepo.power_signature_inventory import validate_power_signature_inventory
+
+    with pytest.raises(ValueError, match="conflict on U1.1 function"):
+        validate_power_signature_inventory((("U1.1", "VIN", None), ("U1.1", "vin", None)))

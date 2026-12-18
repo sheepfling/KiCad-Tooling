@@ -34976,3 +34976,10 @@ controls cover matching and conflicting functions.
 Mapped series path component identities and pin signatures are reconciled
 with electrical rating requirements during project admission. Synthetic
 controls cover matching and conflicting functions.
+
+## LINT-1372 — Preserve native power function spelling
+
+Power signature comparisons and shared requirements now preserve exact native
+function spelling while comparing electrical types case-insensitively.
+Ambiguous native pin spellings cannot satisfy a signature. Synthetic controls
+cover case-only function conflicts and electrical-type case variations.
