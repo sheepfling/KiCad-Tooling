@@ -7,6 +7,7 @@ from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open
 from .pin_allowed_peers import unexpected_allowed_peers
 from .pin_connectivity_models import PinConnectivityAnalysis
 from .pin_forbidden_peers import forbidden_peer_issues
+from .pin_net_cardinality import pin_net_cardinality_issues
 from .pin_peer_fanout import (
     excessive_external_pins,
     excessive_external_references,
@@ -125,6 +126,9 @@ def pin_relationship_checks(
         symbol_issues = component_symbol_issues(observed, rule.expected_component_symbols)
         footprint_issues = component_footprint_issues(observed, rule.expected_component_footprints)
         part_id_issues = component_part_id_issues(observed, rule.expected_component_part_ids)
+        cardinality_issues = pin_net_cardinality_issues(
+            single, rule.minimum_distinct_nets, rule.maximum_distinct_nets
+        )
         excessive_fanout = excessive_external_references(
             peer_index, single, rule.pins, rule.maximum_external_references
         )
@@ -191,6 +195,7 @@ def pin_relationship_checks(
             and not excessive_pin_fanout
             and not unexpected_peers
             and not insufficient_pins
+            and not cardinality_issues
         )
         if rule.forbidden_nets:
             requirement += f" outside {sorted(rule.forbidden_nets)}"
@@ -247,6 +252,8 @@ def pin_relationship_checks(
             inventory_detail += f"; component footprint mismatches={footprint_issues}"
         if part_id_issues:
             inventory_detail += f"; component part ID mismatches={part_id_issues}"
+        if cardinality_issues:
+            inventory_detail += f"; distinct net count mismatch={cardinality_issues}"
         if symbol_issues:
             inventory_detail += f"; component symbol mismatches={symbol_issues}"
         if peer_issues:

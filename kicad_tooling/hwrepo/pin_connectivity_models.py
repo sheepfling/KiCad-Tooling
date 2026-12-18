@@ -56,6 +56,12 @@ class PinRelationshipRule(StrictModel):
     minimum_external_pins: PositiveCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    minimum_distinct_nets: PositiveCount | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    maximum_distinct_nets: PositiveCount | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     maximum_external_references: NonNegativeCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -66,6 +72,23 @@ class PinRelationshipRule(StrictModel):
     @model_validator(mode="after")
     def valid_relationship(self) -> PinRelationshipRule:
         validate_allowed_peers(self)
+        if self.minimum_distinct_nets is not None or self.maximum_distinct_nets is not None:
+            if self.topology != "assigned":
+                raise ValueError("Net cardinality bounds require an assigned relationship")
+            if self.minimum_distinct_nets is not None and self.minimum_distinct_nets > len(
+                self.pins
+            ):
+                raise ValueError("Distinct net minimum exceeds the number of pins")
+            if self.maximum_distinct_nets is not None and self.maximum_distinct_nets > len(
+                self.pins
+            ):
+                raise ValueError("Distinct net maximum exceeds the number of pins")
+            if (
+                self.minimum_distinct_nets is not None
+                and self.maximum_distinct_nets is not None
+                and self.minimum_distinct_nets > self.maximum_distinct_nets
+            ):
+                raise ValueError("Distinct net minimum exceeds the maximum")
         if any(pin.count(".") != 1 for pin in self.pins):
             raise ValueError("Pin relationships must use exact reference.pin identifiers")
         if len({pin.casefold() for pin in self.pins}) != len(self.pins):

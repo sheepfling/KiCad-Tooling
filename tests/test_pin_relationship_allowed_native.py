@@ -205,6 +205,37 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         assert minimum_check.status == ("PASS" if case.endswith("control") else "FAIL"), (
             minimum_check.detail
         )
+        diversity = fanout.model_copy(
+            update={
+                "rules": (
+                    fanout.rules[0].model_copy(
+                        update={
+                            "pins": ("J1.1", "J2.1", "J3.1"),
+                            "maximum_external_references": None,
+                            "minimum_distinct_nets": 1,
+                            "maximum_distinct_nets": 2,
+                        }
+                    ),
+                )
+            }
+        )
+        (diversity_check,) = pin_relationship_checks(diversity, exports[0])
+        assert diversity_check.status == ("PASS" if case.endswith("control") else "FAIL"), (
+            diversity_check.detail
+        )
+        diversity = diversity.model_copy(
+            update={
+                "rules": (
+                    diversity.rules[0].model_copy(
+                        update={"minimum_distinct_nets": 2, "maximum_distinct_nets": 3}
+                    ),
+                )
+            }
+        )
+        (diversity_check,) = pin_relationship_checks(diversity, exports[0])
+        assert diversity_check.status == ("FAIL" if case.endswith("control") else "PASS"), (
+            diversity_check.detail
+        )
         functions = PinConnectivityAnalysis(
             basis="Synthetic pin identity",
             rules=(

@@ -33001,3 +33001,8 @@ common-net member. Synthetic controls cover the conflicting relationship.
 The optional `minimum_external_pins` counts fitted external pins on each
 assigned net. Synthetic and native controls distinguish one contact from
 multiple contacts. This count does not establish current capacity.
+
+### LINT-1062 — Bound assigned-net diversity
+
+Optional distinct-net bounds on assigned pin groups detect unexpected
+merging or splitting. Synthetic and native controls exercise both outcomes.

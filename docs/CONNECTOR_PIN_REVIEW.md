@@ -327,6 +327,8 @@ common-net rule to require specific members as well.
 Transitive common-net requirements must also fit the allowlist.
 Use `minimum_external_pins` for a lower bound on fitted external contacts,
 including multiple contacts on one component.
+For `assigned` groups, `minimum_distinct_nets` and `maximum_distinct_nets`
+bound the number of unique assigned native nets across the rule pins.
 An optional `expected_pin_functions` map compares exact native symbol function
 strings for pins in the rule, such as `{"J1.1": "GND"}`. Missing or changed
 metadata fails the check. The symbol metadata still requires independent
