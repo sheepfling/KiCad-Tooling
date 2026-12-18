@@ -10,6 +10,20 @@ from .model_primitives import Identifier, NetName, NonEmptyText, Reference, Stri
 from .power_connectivity_identity import validate_direct_power_identities
 
 
+class PowerPinSignatureRequirement(StrictModel):
+    """Optional reviewed native function and electrical type for one exact pin."""
+
+    pin: Reference
+    function: NonEmptyText | None = None
+    electrical_type: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def require_signature(self) -> PowerPinSignatureRequirement:
+        if self.pin.count(".") != 1 or (self.function is None and self.electrical_type is None):
+            raise ValueError("Power pin signature requires an exact pin and a function or type")
+        return self
+
+
 class PowerPinEndpointRequirement(StrictModel):
     """Reviewed component identity and pins assigned to one authored rail role."""
 
@@ -18,6 +32,9 @@ class PowerPinEndpointRequirement(StrictModel):
     symbol: NonEmptyText
     footprint: NonEmptyText
     pins: Annotated[tuple[Reference, ...], Field(min_length=1)]
+    pin_signatures: tuple[PowerPinSignatureRequirement, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
 
     @model_validator(mode="after")
     def endpoint_pins_are_local_and_unique(self) -> PowerPinEndpointRequirement:
@@ -28,6 +45,11 @@ class PowerPinEndpointRequirement(StrictModel):
             raise ValueError("Power endpoint pins must name exact pins of the declared component")
         if len({pin.casefold() for pin in self.pins}) != len(self.pins):
             raise ValueError("Power endpoint pins must be unique")
+        signatures = [item.pin.casefold() for item in self.pin_signatures]
+        if len(set(signatures)) != len(signatures) or not set(signatures) <= {
+            pin.casefold() for pin in self.pins
+        }:
+            raise ValueError("Power pin signatures must uniquely name declared endpoint pins")
         return self
 
 

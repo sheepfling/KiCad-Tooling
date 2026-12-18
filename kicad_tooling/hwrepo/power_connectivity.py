@@ -18,6 +18,7 @@ from .power_connectivity_models import (
     PowerPinEndpointRequirement,
     PowerSourceGroupRequirement,
 )
+from .power_pin_signatures import power_pin_signature_issues
 
 
 def power_connectivity_checks(
@@ -117,6 +118,16 @@ def power_endpoint_issue_checker(
             issues.append(
                 f"{actual_reference} footprint is {component.footprint or 'empty'}; "
                 f"expected {endpoint.footprint}"
+            )
+        for signature in endpoint.pin_signatures:
+            issues.extend(
+                power_pin_signature_issues(
+                    observed,
+                    signature.pin,
+                    signature.function,
+                    signature.electrical_type,
+                    endpoint=True,
+                )
             )
         for pin in endpoint.pins:
             pin_key = pin.casefold()

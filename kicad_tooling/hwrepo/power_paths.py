@@ -18,6 +18,7 @@ from .power_path_models import PowerPathEndpointRequirement, PowerPathMap, Power
 from .power_path_parallel_diodes import parallel_diode_issues
 from .power_path_resistive_bypass import low_resistance_bypass_issues
 from .power_path_topology import mapped_power_spans
+from .power_pin_signatures import power_pin_signature_issues
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +112,7 @@ def _component_issues(
                 assigned = ", ".join(actual_nets) if actual_nets else "unconnected"
                 issues.append(f"{pin} is assigned to {assigned}; expected {expected_net}")
     issues.extend(
-        _pin_signature_issues(
+        power_pin_signature_issues(
             observed,
             pins[0][0],
             expected_pin_function,
@@ -119,28 +120,6 @@ def _component_issues(
             endpoint=True,
         )
     )
-    return issues
-
-
-def _pin_signature_issues(
-    observed: NetlistContract,
-    pin: str,
-    function: str | None,
-    electrical_type: str | None,
-    *,
-    endpoint: bool = False,
-) -> list[str]:
-    issues: list[str] = []
-    for label, expected, mapping in (
-        ("function", function, observed.pin_functions),
-        ("electrical type", electrical_type, observed.pin_electrical_types),
-    ):
-        if expected is None:
-            continue
-        actual = _lookup(mapping, pin)
-        if actual is None or actual.casefold() != expected.casefold():
-            prefix = "native" if endpoint and label == "electrical type" else "native pin"
-            issues.append(f"{pin} {prefix} {label} is {actual or '<unknown>'}; expected {expected}")
     return issues
 
 
@@ -219,7 +198,7 @@ def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple
             )
         )
         issues.extend(
-            _pin_signature_issues(
+            power_pin_signature_issues(
                 observed,
                 element.side_a_pin,
                 element.side_a_function,
@@ -227,7 +206,7 @@ def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple
             )
         )
         issues.extend(
-            _pin_signature_issues(
+            power_pin_signature_issues(
                 observed,
                 element.side_b_pin,
                 element.side_b_function,

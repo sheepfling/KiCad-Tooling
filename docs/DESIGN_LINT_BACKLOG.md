@@ -34930,3 +34930,9 @@ controls cover bare, foreign, nested and valid alphanumeric pins.
 Power copper evidence now requires the current native probe schema. Retained
 electrical snapshots preserve required null fields for valid replay. Synthetic
 controls reject older schemas and exercise current-schema CLI and MCP output.
+
+## LINT-1364 — Bind direct power pin signatures
+
+Optional per-pin native function and electrical-type expectations supplement
+direct rail membership. Synthetic controls cover changed signatures and
+invalid signature declarations. Existing contracts remain unconstrained.

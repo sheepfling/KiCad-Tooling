@@ -1,0 +1,77 @@
+"""Reviewed direct power pin signatures bind native function and type."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.power_connectivity import power_connectivity_checks
+from kicad_tooling.hwrepo.power_connectivity_models import (
+    PowerPinEndpointRequirement,
+    PowerPinSignatureRequirement,
+)
+from tests.electrical_power_connectivity_support import (
+    power_connectivity_netlist,
+    power_connectivity_requirement,
+)
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint]
+
+
+@pytest.mark.parametrize(
+    ("function", "electrical_type", "expected"),
+    [
+        ("1", "power_in", "PASS"),
+        ("wrong", "power_in", "FAIL"),
+        ("1", "output", "FAIL"),
+        ("1", None, "PASS"),
+    ],
+)
+def test_direct_power_signature(function: str, electrical_type: str | None, expected: str) -> None:
+    spec = power_connectivity_requirement()
+    rail = spec.rails[0]
+    load = rail.loads[0]
+    endpoint = load.endpoints[0]
+    signed = endpoint.model_copy(
+        update={
+            "pin_signatures": (
+                PowerPinSignatureRequirement(
+                    pin="U40.1", function=function, electrical_type=electrical_type
+                ),
+            )
+        }
+    )
+    updated = spec.model_copy(
+        update={
+            "rails": (
+                rail.model_copy(
+                    update={
+                        "loads": (
+                            load.model_copy(update={"endpoints": (signed, *load.endpoints[1:])}),
+                        ),
+                    }
+                ),
+            )
+        }
+    )
+    observed = power_connectivity_netlist()
+    observed = observed.model_copy(
+        update={
+            "pin_electrical_types": {
+                **observed.pin_electrical_types,
+                "U40.1": "power_in",
+            }
+        }
+    )
+    rows = power_connectivity_checks(updated, observed)
+    assert rows[-1].status == expected
+
+
+@pytest.mark.parametrize("pins", [("U40.2",), ("U40.1", "u40.1")])
+def test_signatures_must_uniquely_name_declared_pins(pins: tuple[str, ...]) -> None:
+    endpoint = power_connectivity_requirement().rails[0].loads[0].endpoints[0]
+    with pytest.raises(ValidationError, match="uniquely name declared"):
+        PowerPinEndpointRequirement.model_validate(
+            {
+                **endpoint.model_dump(),
+                "pin_signatures": tuple({"pin": pin, "function": "1"} for pin in pins),
+            }
+        )
