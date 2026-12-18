@@ -16,6 +16,19 @@ See [current design lint rules](DESIGN_LINT.md) for implemented behavior and
 configuration. Items below are proposed work unless explicitly marked
 implemented.
 
+## Native evidence boundaries for control and interface checks
+
+Control-driver, digital-peer, I2C pull-up and mapped power-path checks exclude
+pins explicitly reported open when evaluating required connectivity. Fitted
+driver checks exclude DNP components. Peer-reference and voltage scans reject
+ambiguous native inventories or metadata where those records establish a
+connection. Synthetic fault and valid-control tests exercise these cases.
+The focused Docker regression slice covers the affected services and
+architecture checks. This establishes behavior for the tested evidence
+boundaries; native export compatibility and field detection require separate
+validation. Continue prioritizing new defect coverage with independently
+specified controls and measured incremental value.
+
 ## Reviewed series-capacitor envelopes
 
 The electrical analysis contract supports an ordered, project-authored series
