@@ -54,3 +54,20 @@ def test_source_inventory_reference_case_and_order_are_stable() -> None:
     assert power_inputs_without_supported_source_paths(observed) == (
         power_inputs_without_supported_source_paths(source)
     )
+
+
+@pytest.mark.parametrize("kind", ["repeated", "spelling", "open"])
+def test_unreliable_output_cannot_anchor(kind: str) -> None:
+    source = external_source_netlist(power_out=True)
+    if kind == "repeated":
+        net = next(net for net, pins in source.nets.items() if "J1.1" in pins)
+        source = source.model_copy(
+            update={"nets": {**source.nets, net: (*source.nets[net], "J1.1")}}
+        )
+    elif kind == "spelling":
+        source = source.model_copy(
+            update={"pin_functions": {**source.pin_functions, "j1.1": "OUT"}}
+        )
+    else:
+        source = source.model_copy(update={"unconnected_nets": {"open": ("J1.1",)}})
+    assert [gap.net for gap in power_inputs_without_supported_source_paths(source)] == ["VLOAD"]

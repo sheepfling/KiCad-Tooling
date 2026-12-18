@@ -16,11 +16,13 @@ from .connector_identity import connector_candidate_references, power_function_k
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     AssignedPinNumbersByReference,
+    ambiguous_native_pin_spellings,
     assigned_pin_numbers_by_reference,
     native_open_pins,
     native_two_pin_nets,
-    netlist_pin_inventory_contains,
+    netlist_pin_net_assignments,
 )
+from .power_output_inventory import fitted_power_outputs_by_net
 from .resistor_paths import (
     resistance_ohms,
 )
@@ -240,27 +242,21 @@ def power_inputs_without_supported_source_paths(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
-    nets_by_pin: dict[str, set[str]] = {}
     open_pins = native_open_pins(observed)
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            if pin.casefold() not in open_pins:
-                nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    unreliable = open_pins | ambiguous_native_pin_spellings(observed)
+    nets_by_pin = {
+        pin: set(nets)
+        for pin, nets in netlist_pin_net_assignments(observed).items()
+        if pin not in unreliable and len(nets) == 1
+    }
 
-    source_nets: set[str] = set()
-    for net, pins in observed.nets.items():
-        if _is_return_net(observed, net, open_pins):
-            continue
-        if power_function_key(net) is not None or any(
-            observed.pin_electrical_types.get(pin, "").casefold() == "power_out"
-            and pin.casefold() not in open_pins
-            and pin.rsplit(".", 1)[0].casefold() not in dnp
-            and lookup_unique_casefold(observed.components, pin.rsplit(".", 1)[0]) is not None
-            and netlist_pin_inventory_contains(observed, pin) is True
-            and len(nets_by_pin.get(pin.casefold(), ())) == 1
-            for pin in pins
-        ):
-            source_nets.add(net)
+    fitted_outputs = fitted_power_outputs_by_net(observed)
+    source_nets = {
+        net
+        for net in observed.nets
+        if not _is_return_net(observed, net, open_pins)
+        and (power_function_key(net) is not None or net in fitted_outputs)
+    }
     assigned_numbers = assigned_pin_numbers_by_reference(nets_by_pin)
     capacitors_by_supply_net = _fitted_capacitors_to_return(
         observed, nets_by_pin, assigned_numbers, open_pins
@@ -272,7 +268,7 @@ def power_inputs_without_supported_source_paths(
         if (
             electrical_type.casefold() != "power_in"
             or pin.casefold() in covered
-            or pin.casefold() in open_pins
+            or pin.casefold() in unreliable
         ):
             continue
         reference = pin.rsplit(".", 1)[0]

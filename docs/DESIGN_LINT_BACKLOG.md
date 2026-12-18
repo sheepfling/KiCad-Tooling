@@ -35026,3 +35026,10 @@ Synthetic controls verify both detection and rejection of stale evidence.
 The equal-voltage IC supply review excludes explicitly open pins and
 conflicting native pin spellings. Repeated assignments remain ineligible.
 Synthetic controls and project-gate tests cover the review boundary.
+
+## LINT-1380 — Reuse fitted output anchors in source-path review
+
+Source-path review uses the fitted power-output inventory and excludes
+contradictory native pin assignments from path edges. Explicit rail-name
+clues remain heuristic. Synthetic controls cover repeated assignments,
+conflicting spellings, open pins and duplicate component inventories.

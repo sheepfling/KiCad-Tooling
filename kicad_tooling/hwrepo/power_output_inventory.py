@@ -4,6 +4,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     native_open_pins,
+    netlist_pin_inventory_contains,
     netlist_pin_net_assignments,
 )
 
@@ -17,13 +18,13 @@ def fitted_power_outputs_by_net(observed: NetlistContract) -> dict[str, tuple[st
     for pin, electrical_type in observed.pin_electrical_types.items():
         if electrical_type.casefold() != "power_out" or pin.casefold() in unusable:
             continue
-        reference, separator, number = pin.rpartition(".")
+        reference, separator, _ = pin.rpartition(".")
         if (
             not separator
             or reference.startswith("#")
             or reference not in observed.components
             or reference.casefold() in dnp
-            or number not in observed.component_pin_numbers.get(reference, ())
+            or netlist_pin_inventory_contains(observed, pin) is not True
         ):
             continue
         nets = assignments.get(pin.casefold(), ())
