@@ -35,7 +35,8 @@ pytestmark = [
 
 
 @pytest.mark.parametrize("connected", (False, True))
-def test_power_role_coverage_cli_mcp_parity(tmp_path, connected):
+@pytest.mark.parametrize("external_peer", (False, True))
+def test_power_role_coverage_cli_mcp_parity(tmp_path, connected, external_peer):
     root, native = synthetic_design_lint_project(
         tmp_path, parity_design_lint_policy(DesignLintPolicy())
     )
@@ -53,6 +54,7 @@ def test_power_role_coverage_cli_mcp_parity(tmp_path, connected):
         interface_id="uart",
         pin_map={"1": "1", "2": "2", "3": "3"},
         require_connected_power_roles=True,
+        require_external_power_peer=external_peer,
     )
     write_model(
         manifest_path,
