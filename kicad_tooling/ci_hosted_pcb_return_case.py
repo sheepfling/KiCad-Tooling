@@ -303,11 +303,19 @@ def verify_pcb_return_fixture_case(
                 minimum_drill_nm=300_000,
                 minimum_annular_width_nm=250_000,
             )
-            for minimum, expected in ((250_000, "PASS"), (250_001, "FAIL")):
+            for minimum, loss, expected in (
+                (250_000, None, "PASS"),
+                (250_001, None, "FAIL"),
+                (240_000, 10_000, "PASS"),
+                (240_001, 10_000, "FAIL"),
+            ):
                 bounded = domains[0].model_copy(
                     update={
                         "via_limits": limits.model_copy(
-                            update={"minimum_annular_width_nm": minimum}
+                            update={
+                                "minimum_annular_width_nm": minimum,
+                                "maximum_annular_radial_loss_nm": loss,
+                            }
                         )
                     }
                 )
