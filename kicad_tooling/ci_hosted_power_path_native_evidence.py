@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .ci_hosted_power_path_diode import check_native_diode_direction
 from .hwrepo.netlist_contract_models import NetlistContract
 from .hwrepo.power_paths import PowerPathMismatch
 
@@ -28,6 +29,7 @@ def validate_power_path_fixture_netlist(
                 f"Native {case} does not preserve the exact diode identity, pin roles, "
                 "and source/load assignments"
             )
+    check_native_diode_direction(case, observed)
     if case in {"bridged-jumper-control", "open-jumper-fault"}:
         expected_symbol = (
             "Jumper:SolderJumper_2_Open"

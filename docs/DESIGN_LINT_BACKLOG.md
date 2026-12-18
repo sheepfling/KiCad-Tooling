@@ -34750,3 +34750,10 @@ An optional `entry_diode_role` binds a supported two-terminal diode's entry
 side to its native A/K function. Synthetic controls cover both directions,
 missing metadata, unsupported symbols, and map digest changes. Device
 conduction and ratings remain outside this check.
+
+## LINT-1335 — Verify mapped diode direction on native exports
+
+The pinned KiCad 10.0.0 and 10.0.5 power-path fixture lane now exercises the
+authored diode direction check on native diode and Schottky controls and a
+reversed diode fault. Both native lanes passed locally. This confirms the
+supported export mapping for these synthetic cases.
