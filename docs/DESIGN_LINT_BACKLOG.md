@@ -34627,3 +34627,8 @@ reject the same contradiction. Synthetic controls cover case variations.
 Connector coverage and replay reject repeated native net occurrences even
 without the optional mapped-assignment policy. A synthetic control covers
 both a single occurrence and a repeated occurrence on the same net.
+
+## LINT-1316 — Exclude no-connect mapped signal relationships
+
+Native no-connect electrical types cannot establish signal sharing or split
+relationships. Synthetic controls cover case variations and a passive contact.

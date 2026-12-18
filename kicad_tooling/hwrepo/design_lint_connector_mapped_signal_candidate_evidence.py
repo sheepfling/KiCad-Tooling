@@ -41,6 +41,7 @@ def source_matched_generic_connector_signal_contacts(
             not separator
             or mapped.role != "signal"
             or mapped.unconnected_reason is not None
+            or (mapped.electrical_type or "").casefold() == "no_connect"
             or reference.casefold() in dnp_references
             or not pin_function_is_generic(mapped.symbol_function)
             or len(mapped.nets) != 1
