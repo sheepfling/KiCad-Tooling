@@ -4908,6 +4908,13 @@ before the mapping is covered or reused as source-matched evidence. Missing
 component metadata leaves the requested check incomplete. Review these values
 against the actual connector and its pinout before authoring the requirement.
 
+Optional `expected_pin_functions` and `expected_pin_electrical_types` maps
+bind selected mapped component pin numbers to native symbol metadata. Function
+names match exactly and electrical types match case-insensitively. Missing or
+changed metadata makes coverage incomplete and prevents evidence replay. These
+maps validate symbol metadata against the reviewed values and do not establish
+the physical connector pinout.
+
 ## Require mapped connector power contacts
 
 Set `require_connected_power_roles` on an interface review to require exactly

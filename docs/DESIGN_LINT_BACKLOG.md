@@ -34644,3 +34644,9 @@ retained records for both signal sharing and splitting.
 Retained signal relationship findings must carry the fingerprint derived
 from their rule, subject and evidence. Synthetic report controls reject
 altered fingerprints for both shared and split signal nets.
+
+## LINT-1319 — Bind connector reviews to native pin metadata
+
+Optional per-contact function and electrical-type expectations detect symbol
+pin metadata changes under an unchanged symbol ID. Coverage and replay apply
+the shared pin checks. Synthetic controls cover missing and changed metadata.

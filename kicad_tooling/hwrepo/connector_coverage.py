@@ -34,6 +34,7 @@ from .connector_review_identity import (
 )
 from .connector_reviewed_connectivity import reviewed_contact_assignment_issues
 from .connector_reviewed_identity import reviewed_connector_identity_issues
+from .connector_reviewed_pin_metadata import reviewed_pin_metadata_issues
 from .connector_unavailable_entry import unavailable_connector_entry
 from .connector_undeclared_entry import undeclared_connector_entry
 from .connector_unreviewed_pins import (
@@ -163,6 +164,14 @@ def evaluate(
                 part_id=review.expected_part_id,
             )
         )
+        issues.extend(
+            reviewed_pin_metadata_issues(
+                observed,
+                reference,
+                review.expected_pin_functions,
+                review.expected_pin_electrical_types,
+            )
+        )
         if review.require_mapped_roles:
             unclassified = unclassified_mapped_roles(mapped_interface_pins, interface_pins)
             if unclassified:
@@ -280,6 +289,8 @@ def evaluate(
                 expected_symbol=review.expected_symbol,
                 expected_footprint=review.expected_footprint,
                 expected_part_id=review.expected_part_id,
+                expected_pin_functions=review.expected_pin_functions,
+                expected_pin_electrical_types=review.expected_pin_electrical_types,
                 interface_id=interface_id,
                 basis=review.basis,
                 peer_assignment_group=review.peer_assignment_group,
@@ -374,6 +385,13 @@ def source_matched_connector_pin_evidence(
             symbol=entry.expected_symbol,
             footprint=entry.expected_footprint,
             part_id=entry.expected_part_id,
+        ):
+            continue
+        if reviewed_pin_metadata_issues(
+            observed,
+            entry.reference,
+            entry.expected_pin_functions,
+            entry.expected_pin_electrical_types,
         ):
             continue
         component_pin_numbers = observed.component_pin_numbers.get(entry.reference)

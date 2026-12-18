@@ -132,3 +132,49 @@ def test_empty_native_footprint_is_unknown(expected: str | None) -> None:
     assert entry.native_footprint is None
     assert (entry.status == "COVERED") == (expected is None)
     assert ("J1.1" in source_matched_connector_pin_evidence(observed, report)) == (expected is None)
+
+
+@pytest.mark.parametrize("field", ("none", "function", "type", "missing"))
+def test_reviewed_pin_metadata_and_replay(field: str) -> None:
+    base = uart_peer_netlist()
+    observed = base.model_copy(update={"pin_electrical_types": {"J1.1": "passive"}})
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic pin metadata",
+        interface_id="uart",
+        pin_map={"1": "1", "2": "2", "3": "3"},
+        expected_pin_functions={"1": "WRONG" if field == "function" else "Pin_1"},
+        expected_pin_electrical_types={"1": "input" if field == "type" else "passive"},
+    )
+    if field == "missing":
+        observed = observed.model_copy(update={"pin_electrical_types": {}})
+    report = evaluate(
+        observed,
+        ("uart",),
+        (review,),
+        {"uart": uart_header_interface("uart")},
+        interface_catalog_sha256="a" * 64,
+    )
+    entry = next(item for item in report.entries if item.reference == "J1")
+    assert (entry.status == "COVERED") == (field == "none")
+    assert ("J1.1" in source_matched_connector_pin_evidence(observed, report)) == (field == "none")
+    if field == "none":
+        changed = observed.model_copy(
+            update={"pin_functions": {**observed.pin_functions, "J1.1": "CHANGED"}}
+        )
+        assert "J1.1" not in source_matched_connector_pin_evidence(changed, report)
+        changed = observed.model_copy(update={"pin_electrical_types": {"J1.1": "input"}})
+        assert "J1.1" not in source_matched_connector_pin_evidence(changed, report)
+
+
+def test_reviewed_metadata_must_name_mapped_component_pins() -> None:
+    with pytest.raises(ValidationError, match="mapped component pins"):
+        ConnectorInterfaceReview(
+            reference="J1",
+            disposition="interface",
+            basis="Synthetic metadata",
+            interface_id="uart",
+            pin_map={"1": "4"},
+            expected_pin_functions={"1": "TX"},
+        )

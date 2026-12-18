@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 
 from .connector_peer_pin_models import ConnectorPinRole
 from .connector_power_peer_policy import validate_connector_pin_map, validate_power_peer_options
+from .connector_reviewed_pin_metadata import validate_reviewed_pin_metadata
 from .model_primitives import (
     Digest,
     Identifier,
@@ -57,6 +58,12 @@ class ConnectorInterfaceReview(StrictModel):
     expected_symbol: NonEmptyText | None = None
     expected_footprint: NonEmptyText | None = None
     expected_part_id: Identifier | None = None
+    expected_pin_functions: Mapping[NonEmptyText, NonEmptyText] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
+    expected_pin_electrical_types: Mapping[NonEmptyText, NonEmptyText] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
     require_mapped_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_connected_mapped_contacts: bool = Field(
         default=False, exclude_if=lambda value: not value
@@ -97,6 +104,9 @@ class ConnectorInterfaceReview(StrictModel):
     @model_validator(mode="after")
     def complete_disposition(self) -> ConnectorInterfaceReview:
         validate_connector_pin_map(self.pin_map)
+        validate_reviewed_pin_metadata(
+            self.pin_map, self.expected_pin_functions, self.expected_pin_electrical_types
+        )
         if (self.power_domain_comparison_group is None) != (
             self.power_domain_comparison_basis is None
         ):
@@ -146,6 +156,8 @@ class ConnectorInterfaceReview(StrictModel):
             or self.expected_symbol
             or self.expected_footprint
             or self.expected_part_id
+            or self.expected_pin_functions
+            or self.expected_pin_electrical_types
             or self.pin_map
             or self.unlisted_pin_reasons
             or self.unconnected_pin_reasons
@@ -210,6 +222,12 @@ class ConnectorCoverageEntry(StrictModel):
     expected_symbol: NonEmptyText | None = None
     expected_footprint: NonEmptyText | None = None
     expected_part_id: Identifier | None = None
+    expected_pin_functions: Mapping[NonEmptyText, NonEmptyText] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
+    expected_pin_electrical_types: Mapping[NonEmptyText, NonEmptyText] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
     interface_id: Identifier | None = None
     basis: NonEmptyText | None = None
     peer_assignment_group: Identifier | None = None
@@ -259,6 +277,18 @@ class ConnectorCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def complete_comparison_groups(self) -> ConnectorCoverageEntry:
+        validate_reviewed_pin_metadata(
+            self.interface_pin_map, self.expected_pin_functions, self.expected_pin_electrical_types
+        )
+        if self.status == "COVERED":
+            by_number = {pin.component_pin.rpartition(".")[2]: pin for pin in self.mapped_pins}
+            for number, expected in self.expected_pin_functions.items():
+                if number not in by_number or by_number[number].symbol_function != expected:
+                    raise ValueError("Covered connector pin function must match reviewed metadata")
+            for number, expected in self.expected_pin_electrical_types.items():
+                actual = by_number[number].electrical_type if number in by_number else None
+                if actual is None or actual.casefold() != expected.casefold():
+                    raise ValueError("Covered connector pin type must match reviewed metadata")
         if (
             self.status == "COVERED"
             and self.expected_symbol is not None
@@ -311,6 +341,8 @@ class ConnectorCoverageEntry(StrictModel):
             self.expected_symbol
             or self.expected_footprint
             or self.expected_part_id
+            or self.expected_pin_functions
+            or self.expected_pin_electrical_types
             or self.require_connected_mapped_contacts
             or self.require_connected_power_roles
             or self.require_external_power_peer
