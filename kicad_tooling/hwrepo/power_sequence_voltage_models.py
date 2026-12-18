@@ -104,6 +104,15 @@ class PowerGoodRiseTime(StrictModel):
     conditions: NonEmptyText
 
 
+class PowerGoodClampCurrentLimit(StrictModel):
+    """Reviewed minimum conducting clamp voltage and allowable injection current."""
+
+    clamp_minimum_v: FiniteMeasure
+    allowable_injection_ma: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    source: NonEmptyText
+    conditions: NonEmptyText
+
+
 class PowerGoodPowerOffLimits(StrictModel):
     """Reviewed simultaneous supply and receiver limits while the receiver is off."""
 
@@ -111,3 +120,6 @@ class PowerGoodPowerOffLimits(StrictModel):
     receiver_absolute_maximum_v: FiniteMeasure
     source: NonEmptyText
     conditions: NonEmptyText
+    clamp_current: PowerGoodClampCurrentLimit | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )

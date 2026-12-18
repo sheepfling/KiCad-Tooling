@@ -32597,3 +32597,10 @@ outcomes. Receiver voltage compatibility still requires its own bounds.
 An optional reviewed current injected into the power-good net adds to the
 pull-up resistor current for the sink-capacity comparison. Synthetic cases
 cover equality and excess demand. The bound must include simultaneous loads.
+
+### LINT-1005 — Bound power-off clamp injection
+
+An optional reviewed clamp model compares worst-case pull-up injection with
+the allowable current using minimum resistance. Synthetic cases cover equality,
+tolerance and nonconducting bounds. The separate absolute voltage limit still
+applies. The model does not establish clamp behavior or back-powering safety.

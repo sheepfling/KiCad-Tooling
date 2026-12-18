@@ -333,6 +333,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 (False, "power-fault"),
                 (False, "off-pass"),
                 (False, "off-fault"),
+                (False, "clamp-pass"),
+                (False, "clamp-fault"),
             ):
                 with self.subTest(open_enable=open_enable, timing_fault=timing_fault):
                     timing_data = sequence_data.copy()
@@ -357,6 +359,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "power-fault",
                         "off-pass",
                         "off-fault",
+                        "clamp-pass",
+                        "clamp-fault",
                     ):
                         timing_data = PowerSequenceMap.model_validate(sequence_data).model_dump()
                         timing_data["stages"][0]["power_good_pullup"] = {
@@ -505,6 +509,21 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                 "source": "Synthetic unpowered input rating",
                                 "conditions": "Receiver supply off",
                             }
+                        if timing_fault in ("clamp-pass", "clamp-fault"):
+                            timing_data["dependencies"][0]["power_off_limits"] = {
+                                "pullup_maximum_v": 0.2,
+                                "receiver_absolute_maximum_v": 0.3,
+                                "source": "Synthetic off state",
+                                "conditions": "Receiver off",
+                                "clamp_current": {
+                                    "clamp_minimum_v": 0,
+                                    "allowable_injection_ma": 0.01
+                                    if timing_fault == "clamp-fault"
+                                    else 1,
+                                    "source": "Synthetic clamp",
+                                    "conditions": "Receiver off",
+                                },
+                            }
                         write_model(
                             contract_path,
                             contract.model_copy(
@@ -572,6 +591,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "power-fault",
                             "off-pass",
                             "off-fault",
+                            "clamp-pass",
+                            "clamp-fault",
                         ),
                         bad_pullup=timing_fault == "pullup-fault",
                     )
@@ -598,6 +619,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                     "tolerance-pass",
                                     "power-pass",
                                     "off-pass",
+                                    "clamp-pass",
                                 )
                             )
                         ),
@@ -633,6 +655,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                     "tolerance-pass",
                                     "power-pass",
                                     "off-pass",
+                                    "clamp-pass",
                                 )
                             )
                         ),
@@ -654,6 +677,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "tolerance-pass",
                             "power-pass",
                             "off-pass",
+                            "clamp-pass",
                         )
                         else "PASS",
                     )
@@ -665,6 +689,13 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         self.assertTrue(
                             any(
                                 "unpowered input" in issue
+                                for issue in findings[0].evidence["issues"]
+                            )
+                        )
+                    elif timing_fault == "clamp-fault":
+                        self.assertTrue(
+                            any(
+                                "clamp injection" in issue
                                 for issue in findings[0].evidence["issues"]
                             )
                         )
@@ -708,6 +739,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "tolerance-pass",
                         "power-pass",
                         "off-pass",
+                        "clamp-pass",
                     ):
                         expected = (
                             "latest enable" if timing_fault == "deadline" else "earliest enable"

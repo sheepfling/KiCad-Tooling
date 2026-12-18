@@ -10214,7 +10214,11 @@ For a receiver that can be off while the pull-up is energized, add
 `power_off_limits` to the dependency with `pullup_maximum_v`,
 `receiver_absolute_maximum_v`, `source` and `conditions`. Use simultaneous
 worst-case bounds for that state. The comparison flags an exceeded absolute
-limit. It does not model clamp current, sequencing switches or back-powering.
+limit. Optionally add `clamp_current` with `clamp_minimum_v`,
+`allowable_injection_ma`, `source` and `conditions`. The check bounds current
+through the pull-up using the minimum resistance and reviewed clamp voltage.
+This model assumes the pull-up is the only source. It does not establish
+clamp behavior, sequencing switch behavior or actual back-powering.
 
 ```json
 {

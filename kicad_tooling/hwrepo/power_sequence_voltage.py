@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 
+from .power_sequence_clamp import power_good_clamp_issues
 from .power_sequence_high_voltage import power_good_minimum_high_v
 from .power_sequence_models import PowerSequenceMap
 from .power_sequence_resistance import power_good_resistance_bounds
@@ -27,8 +28,12 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
         receiver = dependency.receiver_voltage
         predecessor = stages[dependency.predecessor_stage.casefold()]
         pullup = predecessor.power_good_pullup
+        if pullup is not None and off is not None:
+            clamp_issues = power_good_clamp_issues(pullup, off)
+            if clamp_issues:
+                issues.setdefault(dependency.successor_stage.casefold(), []).extend(clamp_issues)
         if pullup is None or pullup.supply_voltage is None:
-            continue  # No reviewed voltage comparison is configured.
+            continue  # No reviewed static supply comparison is configured.
         supply = pullup.supply_voltage
         problems: list[str] = []
         if receiver is not None:
