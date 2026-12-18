@@ -39,6 +39,7 @@ from .power_pin_paths import power_inputs_without_supported_source_paths
 from .power_rails import numbered_power_rail_groups
 from .power_return_net_source import return_like_net_power_output_candidates
 from .power_source_path_evidence import PowerSourcePathEvidence
+from .repeated_supply_evidence import RepeatedSupplyEvidence
 
 
 def power_candidates(
@@ -224,7 +225,7 @@ def scan_power_candidates(
     for group in component_supply_pins_on_different_nets(observed, reviewed_connector_references):
         found.append(
             PowerCandidate.from_source_evidence(
-                group,
+                RepeatedSupplyEvidence(observed, group, reviewed_connector_references),
                 subject=f"{group.reference} ({group.symbol}): {group.function} supply pins",
                 message=(
                     "Pins on this component with a matching supply function use different or "

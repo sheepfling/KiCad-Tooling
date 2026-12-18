@@ -75,8 +75,9 @@ def test_native_repeated_supply_pin_fault_and_control_are_focused_and_repeatable
 
     control = results[f"repeated-supply-pin-fixture/{REPEATED_SUPPLY_PIN_CASES[1]}"]
     assert control["status"] == "PASS"
-    assert control["lint_status"] == "REVIEW"
-    assert cast(str, control["findings"]).split(",") == ["power.ic_rail_without_fitted_capacitor"]
+    # The fixture explicitly disables unrelated decoupling review.
+    assert control["lint_status"] == "PASS"
+    assert control["findings"] == "none"
     assert RULE_ID not in cast(str, control["findings"]).split(",")
     assert control["kicad_version"] == version
     assert control["repeatable"] == "true"

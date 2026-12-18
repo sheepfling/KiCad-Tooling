@@ -6,7 +6,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TypeAlias
 
-from .component_pin_patterns import RepeatedComponentSupplyPins
 from .design_lint_ic_decoupling_candidate_evidence import IcDecouplingFindingEvidence
 from .design_lint_power_pin_role_evidence import (
     NamedPowerPinNetRoleConflictEvidence,
@@ -25,6 +24,7 @@ from .power_input_domain_evidence import PowerInputDomainEvidence
 from .power_rail_models import NumberedPowerRailGroup
 from .power_rails import numbered_power_rail_groups
 from .power_source_path_evidence import PowerSourcePathEvidence
+from .repeated_supply_evidence import RepeatedSupplyEvidence
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,7 +56,7 @@ PowerCandidateSource: TypeAlias = (
     | PowerDecouplingEvidence
     | PowerSourcePathEvidence
     | ConnectorCapacitorOnlyNet
-    | RepeatedComponentSupplyPins
+    | RepeatedSupplyEvidence
     | NumberedPowerRailEvidence
     | NamedPowerPinNetRoleConflictEvidence
     | NamedSupplyPinNegativeRailEvidence
@@ -126,10 +126,11 @@ def project_power_candidate_evidence(
             "component_symbols": source.component_symbols,
         }
         return CandidateEvidenceProjection(rule_id=_CONNECTOR_CAPACITOR_ONLY_NET, evidence=evidence)
-    if isinstance(source, RepeatedComponentSupplyPins):
+    if isinstance(source, RepeatedSupplyEvidence):
+        source.validate_current_source()
         return CandidateEvidenceProjection(
             rule_id=_REPEATED_SUPPLY_PIN_FUNCTION,
-            evidence=_string_tuples(source.pins),
+            evidence=_string_tuples(source.split.pins),
         )
     if isinstance(source, NamedPowerPinNetRoleConflictEvidence):
         return CandidateEvidenceProjection(

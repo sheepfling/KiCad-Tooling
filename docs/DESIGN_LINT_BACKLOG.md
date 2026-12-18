@@ -35107,3 +35107,9 @@ source anchor or return-label finding. Synthetic controls cover the boundary.
 Equal-voltage IC supply review uses the shared native validity index and
 revalidates its retained netlist. Synthetic controls reject duplicate
 component identities, inconsistent pin inventories and no-connect pins.
+
+## LINT-1393 — Bind repeated supply findings to native evidence
+
+Repeated supply-pin findings retain the native netlist and connector scope.
+Evidence validation recomputes the finding, rejecting stale or changed sources.
+Existing ambiguous-assignment review remains visible.

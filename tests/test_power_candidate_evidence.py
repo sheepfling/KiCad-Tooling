@@ -9,7 +9,6 @@ from typing import cast
 
 import pytest
 
-from kicad_tooling.hwrepo.component_pin_patterns import RepeatedComponentSupplyPins
 from kicad_tooling.hwrepo.design_lint import candidates
 from kicad_tooling.hwrepo.design_lint_ic_decoupling_candidate_evidence import (
     IcDecouplingFindingEvidence,
@@ -73,17 +72,6 @@ def _numbered_power_rail_source() -> NumberedPowerRailEvidence:
                 "component_symbols": ("C1=Device:C", "J1=Connector:USB"),
             },
             id="connector-capacitor-only-net",
-        ),
-        pytest.param(
-            RepeatedComponentSupplyPins(
-                reference="U1",
-                symbol="MCU:Example",
-                function="VDD",
-                pins={"U1.1": ("3V3_A",), "U1.2": ("3V3_B",)},
-            ),
-            "component.repeated_supply_pin_function",
-            {"U1.1": ("3V3_A",), "U1.2": ("3V3_B",)},
-            id="repeated-supply-function",
         ),
         pytest.param(
             _numbered_power_rail_source(),
@@ -156,21 +144,6 @@ def test_power_candidate_rejects_fields_that_do_not_match_its_source() -> None:
             evidence={"net": ("OTHER",)},
             source_evidence=source,
         )
-
-
-def test_repeated_supply_source_copies_and_freezes_its_pin_mapping() -> None:
-    input_map = {"U1.1": ("3V3",)}
-    source = RepeatedComponentSupplyPins(
-        reference="U1",
-        symbol="MCU:Example",
-        function="VDD",
-        pins=input_map,
-    )
-    input_map["U1.1"] = ("5V",)
-
-    assert source.pins == {"U1.1": ("3V3",)}
-    with pytest.raises(TypeError):
-        setitem(cast(MutableMapping[str, tuple[str, ...]], source.pins), "U1.2", ("5V",))
 
 
 def test_numbered_rail_source_copies_and_freezes_its_net_mapping() -> None:
@@ -336,3 +309,22 @@ def test_split_supply_candidate_revalidates_native_source() -> None:
     assert isinstance(candidate.source_evidence, PowerInputDomainEvidence)
     with pytest.raises(ValueError, match="current native netlist"):
         replace(candidate.source_evidence, observed=source.model_copy(update={"nets": {}}))
+
+
+def test_repeated_supply_candidate_revalidates_native_source() -> None:
+    from kicad_tooling.hwrepo.repeated_supply_evidence import RepeatedSupplyEvidence
+    from tests.design_lint_fixtures import repeated_component_supply_pins
+
+    observed = repeated_component_supply_pins()
+    (candidate,) = [
+        item
+        for item in candidates(observed)
+        if item.rule_id == "component.repeated_supply_pin_function"
+    ]
+    assert isinstance(candidate, PowerCandidate)
+    assert isinstance(candidate.source_evidence, RepeatedSupplyEvidence)
+    with pytest.raises(ValueError, match="current native netlist"):
+        replace(
+            candidate.source_evidence,
+            observed=repeated_component_supply_pins(second_pin_assigned=False),
+        )
