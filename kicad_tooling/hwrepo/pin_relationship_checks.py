@@ -1,8 +1,9 @@
 """Check authored pin relationships against native netlist evidence."""
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .pin_connectivity_models import PinConnectivityAnalysis
 from .pin_relationship_peers import (
     fitted_peer_net_index,
@@ -20,11 +21,17 @@ def pin_relationship_checks(
     for net, pins in observed.nets.items():
         for pin in pins:
             pin_nets.setdefault(pin.casefold(), set()).add(net)
-    components = {reference.casefold() for reference in observed.components}
+    components = casefolded_unique_index(observed.components)
+    unique_inventories = casefolded_unique_index(observed.component_pin_numbers)
     inventories = {
-        reference.casefold(): {number.casefold() for number in numbers}
-        for reference, numbers in observed.component_pin_numbers.items()
+        reference: {number.casefold() for number in numbers}
+        for reference, numbers in unique_inventories.items()
+        if len({number.casefold() for number in numbers}) == len(numbers)
     }
+    ambiguous_pins = ambiguous_native_pin_spellings(observed)
+    ambiguous_inventories = {
+        ref.casefold() for ref in observed.component_pin_numbers
+    } - inventories.keys()
     dnp = {reference.casefold() for reference in observed.dnp_components}
     peer_index = (
         fitted_peer_net_index(observed)
@@ -57,6 +64,12 @@ def pin_relationship_checks(
                 and pin.rsplit(".", 1)[0].casefold() not in inventories
             }
         )
+        ambiguous = sorted(
+            pin
+            for pin in rule.pins
+            if pin.casefold() in ambiguous_pins
+            or pin.rpartition(".")[0].casefold() in ambiguous_inventories
+        )
         dnp_pins = (
             sorted(pin for pin in rule.pins if pin.rsplit(".", 1)[0].casefold() in dnp)
             if rule.topology != "unconnected"
@@ -69,6 +82,7 @@ def pin_relationship_checks(
             len(single) == len(rule.pins)
             and not unknown
             and not unknown_pins
+            and not ambiguous
             and not dnp_pins
             and not conflicting_open
         )
@@ -106,6 +120,7 @@ def pin_relationship_checks(
             passed = (
                 not unknown
                 and not unknown_pins
+                and not ambiguous
                 and not missing_pin_inventory
                 and all(not nets for nets in actual.values())
             )
@@ -129,6 +144,8 @@ def pin_relationship_checks(
             if missing_pin_inventory
             else ""
         )
+        if ambiguous:
+            inventory_detail += f"; ambiguous native identities={ambiguous}"
         if missing_peers:
             inventory_detail += f"; missing required peer pins={missing_peers}"
         if peer_issues:

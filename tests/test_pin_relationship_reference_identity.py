@@ -50,3 +50,25 @@ def test_relationship_rejects_non_pin_references(pin: str) -> None:
 
 def test_alphanumeric_pin_number_is_supported() -> None:
     assert _spec(("J1.A1", "U1.B2")).rules[0].pins == ("J1.A1", "U1.B2")
+
+
+@pytest.mark.parametrize("case", ("component", "inventory", "pin", "inventory-number"))
+def test_ambiguous_native_identity_cannot_satisfy_relationship(case: str) -> None:
+    _, observed = isolated_ground_inputs()
+    if case == "component":
+        observed = observed.model_copy(
+            update={"components": {**observed.components, "u1": observed.components["U1"]}}
+        )
+    elif case == "inventory":
+        observed = observed.model_copy(
+            update={"component_pin_numbers": {"U1": ("2",), "u1": ("2",)}}
+        )
+    elif case == "inventory-number":
+        observed = observed.model_copy(
+            update={
+                "component_pin_numbers": {**observed.component_pin_numbers, "U1": ("2", "a", "A")}
+            }
+        )
+    else:
+        observed = observed.model_copy(update={"pin_functions": {"u1.2": "GND"}})
+    assert pin_relationship_checks(_spec(), observed)[0].status == "FAIL"
