@@ -16,6 +16,7 @@ from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .control_input_models import ControlInputsAnalysis
 from .electrical_combined_pin_closure import validate_combined_pin_closure
 from .electrical_connector_contract_assignments import connector_authored_pin_net_assignments
+from .electrical_mosfet_contract_assignments import mosfet_authored_pin_net_assignments
 from .electrical_power_assignment_inventory import (
     ExactPinNetAssignment,
     power_connectivity_endpoint_assignments,
@@ -135,19 +136,7 @@ def validate_exact_assignment_consistency(
         assignment_rows.extend(connector_authored_pin_net_assignments(connector_contact_ratings))
 
     if isinstance(mosfet_stress, MosfetStressAnalysis):
-        for requirement in mosfet_stress.requirements:
-            for role, pin, net in (
-                ("drain", requirement.drain_pin, requirement.drain_net),
-                ("gate", requirement.gate_pin, requirement.gate_net),
-                ("source", requirement.source_pin, requirement.source_net),
-            ):
-                assignment_rows.append(
-                    AuthoredPinNetAssignment(
-                        pin=pin,
-                        net=net,
-                        source=f"MOSFET stress {role} map {requirement.id!r}",
-                    )
-                )
+        assignment_rows.extend(mosfet_authored_pin_net_assignments(mosfet_stress))
 
     if isinstance(i2c_pullups, I2cPullupAnalysis):
         for array in i2c_pullups.arrays:
