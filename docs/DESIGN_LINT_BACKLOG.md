@@ -34698,3 +34698,20 @@ the module size and ownership boundaries.
 Manifest and test-contract edits read the selected electrical sidecar through
 the same bounded local-source checks and reconcile connector metadata.
 Synthetic project controls cover matching and conflicting proposals.
+
+## LINT-1328 — Reconcile connector contact dispositions
+
+Reviewed open contacts and opt-in mapped-contact assignments now participate
+in the electrical contract's combined pin-relationship closure. Ground,
+exact-net and power assignments and transitive pin relationships are checked
+against the connector policy before native evaluation. Synthetic controls
+cover matching and conflicting requirements, including an explicitly open
+contact and a connected contact with an unconnected rule. This checks authored
+consistency and does not establish physical continuity.
+
+## LINT-1329 — Reconcile named power peers with reviewed opens
+
+Named connector power-peer policies cannot depend on a contact explicitly
+reviewed open. For alternative peers, at least one must remain available;
+for all-pin policies every named peer must remain available. Native checks
+still establish fitted membership and actual net assignment.
