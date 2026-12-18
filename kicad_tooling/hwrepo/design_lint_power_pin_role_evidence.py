@@ -15,8 +15,8 @@ from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     native_open_pins,
     netlist_pin_net_assignments,
-    netlist_pin_net_index,
 )
+from .power_output_inventory import fitted_power_outputs_by_net
 from .power_rails import negative_voltage_rail_key
 from .return_nets import is_return_like_net_name
 
@@ -205,25 +205,6 @@ class ReturnLikeNetPowerOutputEvidence:
         if not sources:
             raise ValueError("Power-output source evidence requires at least one pin")
 
-        dnp = {reference.casefold() for reference in self.observed.dnp_components}
-        open_pins = native_open_pins(self.observed)
-        assignments_by_pin = netlist_pin_net_index(self.observed)
-        current_sources: list[str] = []
-        for pin, electrical_type in self.observed.pin_electrical_types.items():
-            if electrical_type.casefold() != "power_out" or "." not in pin:
-                continue
-            reference, number = pin.rsplit(".", 1)
-            if (
-                reference not in self.observed.components
-                or reference.casefold() in dnp
-                or number not in self.observed.component_pin_numbers.get(reference, ())
-                or pin.casefold() in open_pins
-            ):
-                continue
-            assignments = assignments_by_pin.get(pin.casefold(), set())
-            if len(assignments) == 1 and next(iter(assignments)) == self.net:
-                current_sources.append(pin)
-
-        expected = tuple(sorted(current_sources, key=str.casefold))
+        expected = fitted_power_outputs_by_net(self.observed).get(self.net, ())
         if expected != sources:
             raise ValueError("Power-output source evidence must match the current native netlist")

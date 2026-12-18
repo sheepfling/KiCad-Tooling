@@ -35014,3 +35014,9 @@ cannot establish a conflicting net role. Label-based clues remain review-only.
 Repeated occurrences of a pin on the same native net cannot establish a
 power-role conflict or serve as peer evidence. Synthetic controls cover both
 the target and the peer.
+
+## LINT-1378 — Share reliable power-output inventory
+
+Return-label review and its evidence validation use the same fitted-output
+inventory. Repeated assignments and conflicting pin spellings are excluded.
+Synthetic controls verify both detection and rejection of stale evidence.

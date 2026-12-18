@@ -200,3 +200,18 @@ def test_evidence_rejects_stale_or_non_return_sources() -> None:
         ReturnLikeNetPowerOutputEvidence(observed, "+3V3", ("U1.1",))
     with pytest.raises(ValueError, match="current native netlist"):
         ReturnLikeNetPowerOutputEvidence(observed, "VSS", ("U1.2",))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("kind", ["repeated", "spelling"])
+def test_unreliable_power_output_is_excluded(kind: str) -> None:
+    observed = return_like_power_output_netlist()
+    if kind == "repeated":
+        observed = observed.model_copy(update={"nets": {**observed.nets, "VSS": ("U1.1", "U1.1")}})
+    else:
+        observed = observed.model_copy(
+            update={"pin_functions": {**observed.pin_functions, "u1.1": "OUT"}}
+        )
+    assert RULE_ID not in {item.rule_id for item in _report(observed).findings}
+    with pytest.raises(ValueError, match="current native netlist"):
+        ReturnLikeNetPowerOutputEvidence(observed, "VSS", ("U1.1",))
