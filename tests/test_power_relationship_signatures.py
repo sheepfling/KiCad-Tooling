@@ -55,3 +55,35 @@ def test_power_and_relationship_signature_consistency(conflict: bool) -> None:
             validate_power_relationship_signatures(power, relationships)
     else:
         validate_power_relationship_signatures(power, relationships)
+
+
+@pytest.mark.parametrize("conflict", [False, True])
+def test_power_and_connector_signature_consistency(conflict: bool) -> None:
+    from kicad_tooling.hwrepo.connector_coverage_models import ConnectorInterfaceReview
+    from kicad_tooling.hwrepo.power_connector_identity import validate_power_connector_identities
+
+    power = power_connectivity_requirement()
+    rail = power.rails[0]
+    group = rail.source_groups[0]
+    endpoint = group.endpoints[0].model_copy(
+        update={
+            "pin_signatures": (PowerPinSignatureRequirement(pin="J40.1", function="VIN"),),
+        }
+    )
+    group = group.model_copy(update={"endpoints": (endpoint, *group.endpoints[1:])})
+    power = power.model_copy(
+        update={"rails": (rail.model_copy(update={"source_groups": (group,)}),)}
+    )
+    review = ConnectorInterfaceReview(
+        reference="J40",
+        disposition="interface",
+        basis="Synthetic connector",
+        interface_id="input",
+        pin_map={"1": "1"},
+        expected_pin_functions={"1": "VOUT" if conflict else "vin"},
+    )
+    if conflict:
+        with pytest.raises(ValueError, match="conflict on J40.1 function"):
+            validate_power_connector_identities(power, (review,))
+    else:
+        validate_power_connector_identities(power, (review,))

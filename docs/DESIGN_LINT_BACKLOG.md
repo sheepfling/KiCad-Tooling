@@ -34948,3 +34948,8 @@ compatible. Synthetic controls cover matching and conflicting signatures.
 Direct power pin signatures are checked against independently authored pin
 relationships during electrical contract validation. Matching and conflicting
 synthetic controls cover the shared metadata boundary.
+
+## LINT-1367 — Reconcile connector and power signatures
+
+Direct power endpoint signatures are reconciled with reviewed connector
+pin metadata. Synthetic controls cover matching and conflicting functions.

@@ -2,6 +2,7 @@
 
 from .connector_coverage_models import ConnectorInterfaceReview
 from .power_connectivity_models import PowerConnectivityAnalysis
+from .power_signature_inventory import validate_power_signature_inventory
 
 
 def validate_power_connector_identities(
@@ -26,3 +27,23 @@ def validate_power_connector_identities(
                     raise ValueError(
                         f"Direct power and connector review conflict on {endpoint.reference} {label}"
                     )
+
+    signatures: list[tuple[str, str | None, str | None]] = []
+    for rail in rails.rails:
+        for endpoint in (
+            *(item for group in rail.source_groups for item in group.endpoints),
+            *(item for load in rail.loads for item in load.endpoints),
+        ):
+            signatures.extend(
+                (item.pin, item.function, item.electrical_type) for item in endpoint.pin_signatures
+            )
+    for review in reviews:
+        signatures.extend(
+            (f"{review.reference}.{number}", function, None)
+            for number, function in review.expected_pin_functions.items()
+        )
+        signatures.extend(
+            (f"{review.reference}.{number}", None, kind)
+            for number, kind in review.expected_pin_electrical_types.items()
+        )
+    validate_power_signature_inventory(signatures)
