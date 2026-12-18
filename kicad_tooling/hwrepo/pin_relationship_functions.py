@@ -34,3 +34,17 @@ def pin_electrical_type_issues(
         if pin.casefold() in ambiguous
         or types.get(pin.casefold(), "").strip().casefold() != kind.strip().casefold()
     )
+
+
+def component_symbol_issues(
+    observed: NetlistContract, expected: Mapping[str, str]
+) -> tuple[str, ...]:
+    """Compare exact native library symbol identities for reviewed components."""
+    if not expected:
+        return ()
+    symbols = casefolded_unique_index(observed.component_symbols)
+    return tuple(
+        f"{ref} expected symbol {symbol!r}, observed {symbols.get(ref.casefold())!r}"
+        for ref, symbol in sorted(expected.items())
+        if symbols.get(ref.casefold()) != symbol
+    )

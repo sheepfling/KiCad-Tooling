@@ -32954,3 +32954,10 @@ types. The contract rejects unsupported type names.
 
 Contract validation rejects conflicting function or electrical-type expectations
 for the same exact pin across rules. Synthetic controls exercise both conflicts.
+
+### LINT-1054 — Bind pin rules to native symbol identity
+
+Optional `expected_component_symbols` checks exact library symbol IDs for
+components in a rule. Synthetic controls cover replacement and missing IDs,
+and conflicting expectations are rejected. A pinned native fixture verifies
+the matching symbol identity.

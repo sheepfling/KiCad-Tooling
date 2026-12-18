@@ -326,6 +326,10 @@ Use `expected_pin_electrical_types` to require KiCad electrical types such as
 compared without case sensitivity. Missing metadata fails the check.
 Conflicting function or electrical-type expectations for the same pin in
 different rules are rejected when the contract is loaded.
+An optional `expected_component_symbols` maps rule references to exact native
+library symbol IDs. This detects replacement symbols even when pin numbers
+and net assignments remain unchanged. Conflicting symbol expectations are
+rejected at contract load.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a

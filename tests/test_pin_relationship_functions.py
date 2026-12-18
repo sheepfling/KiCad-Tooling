@@ -94,5 +94,48 @@ def test_conflicting_pin_metadata_contracts(field: str, first: str, second: str)
         )
         for name, value in (("first", first), ("second", second))
     )
-    with pytest.raises(ValidationError, match="Conflicting expected pin"):
+    with pytest.raises(ValidationError, match="Conflicting expected"):
         PinConnectivityAnalysis(basis="Synthetic", rules=rules)
+
+
+@pytest.mark.parametrize(
+    ("symbol", "status"), (("Synthetic:Port", "PASS"), ("Other:Port", "FAIL"), (None, "FAIL"))
+)
+def test_reviewed_symbol_identity(symbol: str | None, status: str) -> None:
+    observed = NetlistContract(
+        components={"J1": ComponentContract(value="Synthetic", footprint="")},
+        component_symbols={"J1": symbol} if symbol else {},
+        nets={"RETURN": ("J1.1",)},
+    )
+    rule = PinRelationshipRule(
+        id="return",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        expected_component_symbols={"J1": "Synthetic:Port"},
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == status
+    if status == "FAIL":
+        assert "component symbol mismatches" in check.detail
+
+
+def test_symbol_expectations_cannot_conflict_or_reference_unrelated_parts() -> None:
+    first = PinRelationshipRule(
+        id="first",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        expected_component_symbols={"J1": "Synthetic:Port"},
+    )
+    second = first.model_copy(
+        update={"id": "second", "expected_component_symbols": {"J1": "Other:Port"}}
+    )
+    with pytest.raises(ValidationError, match="Conflicting expected symbol"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=(first, second))
+    with pytest.raises(ValidationError, match="components in the rule"):
+        PinRelationshipRule.model_validate(
+            {**first.model_dump(), "expected_component_symbols": {"J2": "Synthetic:Port"}}
+        )

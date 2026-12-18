@@ -39,6 +39,9 @@ class PinRelationshipRule(StrictModel):
     expected_pin_electrical_types: dict[Reference, ControlElectricalType] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
+    expected_component_symbols: dict[Identifier, NonEmptyText] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     minimum_peer_components: PositiveCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -58,6 +61,11 @@ class PinRelationshipRule(StrictModel):
                 pin.casefold() for pin in self.pins
             }:
                 raise ValueError("Expected pin metadata must uniquely identify pins in the rule")
+        symbol_refs = [ref.casefold() for ref in self.expected_component_symbols]
+        if len(set(symbol_refs)) != len(symbol_refs) or not set(symbol_refs) <= {
+            pin.rpartition(".")[0].casefold() for pin in self.pins
+        }:
+            raise ValueError("Expected symbols must uniquely identify components in the rule")
         if self.topology in {"common_net", "separate_nets"} and len(self.pins) < 2:
             raise ValueError("Connected pin relationships need at least two pins")
         if self.topology != "common_net" and self.net is not None:

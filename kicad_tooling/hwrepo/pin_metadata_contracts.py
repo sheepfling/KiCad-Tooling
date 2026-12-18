@@ -11,9 +11,11 @@ def validate_pin_metadata_contracts(rules: Iterable["PinRelationshipRule"]) -> N
     """Require one function and one electrical type per exact native pin."""
     functions: dict[str, str] = {}
     types: dict[str, str] = {}
+    symbols: dict[str, str] = {}
     for rule in rules:
         _merge_metadata(functions, rule.expected_pin_functions, "function", casefold=False)
         _merge_metadata(types, rule.expected_pin_electrical_types, "electrical type", casefold=True)
+        _merge_metadata(symbols, rule.expected_component_symbols, "symbol", casefold=False)
 
 
 def _merge_metadata(
@@ -23,5 +25,5 @@ def _merge_metadata(
         key = pin.casefold()
         normalized = value.casefold() if casefold else value
         if key in known and known[key] != normalized:
-            raise ValueError(f"Conflicting expected pin {label} for {pin!r}")
+            raise ValueError(f"Conflicting expected {label} for {pin!r}")
         known[key] = normalized
