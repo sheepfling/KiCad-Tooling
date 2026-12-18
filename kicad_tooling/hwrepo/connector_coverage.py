@@ -21,6 +21,7 @@ from .connector_coverage_models import (
 from .connector_identity import connector_candidate_references
 from .connector_inventory_states import connector_inventory_state_issues
 from .connector_native_identity import connector_native_identity
+from .connector_power_role_connectivity import connector_power_role_issues
 from .connector_required_roles import unclassified_mapped_roles
 from .connector_review_identity import (
     duplicate_connector_review_entry,
@@ -206,6 +207,8 @@ def evaluate(
             for interface_pin_number, component_pin_number in sorted(review.pin_map.items())
             if interface_pin_number in interface_pins
         )
+        if review.require_connected_power_roles:
+            issues.extend(connector_power_role_issues(mapped_pins))
 
         known_component_pins = observed.component_pin_numbers.get(reference)
         if known_component_pins is None:

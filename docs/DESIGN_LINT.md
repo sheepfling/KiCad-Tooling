@@ -4892,6 +4892,14 @@ to report suspicious net splits independently. Synthetic controls show that
 two returns on one net and two returns on separate nets have the same ratio
 result; the latter can still produce that separate repeated-return review.
 
+## Require mapped connector power contacts
+
+Set `require_connected_power_roles` on an interface review to require exactly
+one native net assignment for every mapped supply and return contact.
+Unassigned or multiply assigned contacts make coverage incomplete. Separate
+nets remain valid until a reviewed comparison group or grounding contract
+establishes the intended relationship.
+
 ## Review an unassigned mapped shield contact
 
 Set `require_mapped_roles` on a connector interface review to require an

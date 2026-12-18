@@ -34282,3 +34282,10 @@ connectivity. Synthetic controls cover refilled and stale snapshots.
 Grouped native via membership cannot associate a via with one of several
 physical pads sharing a number. Return-via proximity requires one physical
 pad center. Synthetic controls cover coincident physical pads.
+
+## LINT-1260 — Require connected mapped power contacts
+
+An opt-in connector review requires each mapped supply and return contact
+to have one native net assignment. Missing or ambiguous assignments leave
+coverage incomplete. Synthetic controls cover open and connected contacts.
+Separate nets remain valid until a reviewed relationship says otherwise.
