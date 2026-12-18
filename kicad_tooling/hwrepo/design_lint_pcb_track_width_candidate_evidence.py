@@ -134,6 +134,24 @@ def project_pcb_track_width_evidence(
                             )
                         ),
                     ),
+                    **(
+                        {
+                            "dc_loss_maximum_drop_v": (
+                                str(entry.cross_section_screen.dc_loss.maximum_drop_v),
+                            )
+                        }
+                        if entry.cross_section_screen.dc_loss.maximum_drop_v is not None
+                        else {}
+                    ),
+                    **(
+                        {
+                            "dc_loss_maximum_loss_w": (
+                                str(entry.cross_section_screen.dc_loss.maximum_loss_w),
+                            )
+                        }
+                        if entry.cross_section_screen.dc_loss.maximum_loss_w is not None
+                        else {}
+                    ),
                 }
                 if entry.cross_section_screen is not None
                 and entry.cross_section_screen.dc_loss is not None
