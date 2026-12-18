@@ -67,6 +67,7 @@ def validate_mapped_signal_findings(
                 or contact is None
                 or contact.role != "signal"
                 or contact.unconnected_reason is not None
+                or (contact.electrical_type or "").casefold() == "no_connect"
                 or len(contact.nets) != 1
                 or not pin_function_is_generic(contact.symbol_function)
                 or not contact.interface_signal.strip()

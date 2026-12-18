@@ -34632,3 +34632,9 @@ both a single occurrence and a repeated occurrence on the same net.
 
 Native no-connect electrical types cannot establish signal sharing or split
 relationships. Synthetic controls cover case variations and a passive contact.
+
+## LINT-1317 — Validate retained signal electrical types
+
+Retained mapped-signal findings reject no-connect electrical types, matching
+the current source predicate. Synthetic report controls cover contradictory
+retained records for both signal sharing and splitting.

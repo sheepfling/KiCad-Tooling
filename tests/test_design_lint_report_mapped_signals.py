@@ -48,3 +48,20 @@ def test_retained_signal_evidence_rejects_tampering(split: bool) -> None:
         validate_mapped_signal_findings(coverage, snapshot, (finding, finding))
     with pytest.raises(ValueError, match="complete catalog"):
         validate_mapped_signal_findings(None, snapshot, (finding,))
+
+    entries = tuple(
+        entry.model_copy(
+            update={
+                "mapped_pins": tuple(
+                    pin.model_copy(update={"electrical_type": "no_connect"})
+                    if pin.component_pin == "J1.1"
+                    else pin
+                    for pin in entry.mapped_pins
+                )
+            }
+        )
+        for entry in coverage.entries
+    )
+    contradictory = coverage.model_copy(update={"entries": entries})
+    with pytest.raises(ValueError, match="retained signal contacts"):
+        validate_mapped_signal_findings(contradictory, snapshot, (finding,))
