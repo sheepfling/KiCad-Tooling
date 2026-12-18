@@ -21,6 +21,7 @@ from .hwrepo.evidence import digest
 from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.pcb_component_inventory import evaluate_native_component_inventory_coverage
+from .hwrepo.pcb_pad_net_comparison import compare_schematic_pcb_pad_nets
 from .hwrepo.project_models import ProjectKind
 
 _FIXTURE_HASHES = MappingProxyType(
@@ -137,6 +138,19 @@ def pcb_schematic_pcb_pad_net_fixture_lane(
                 raise ValueError(f"Native PCB pad net {case} evidence is unavailable")
             if retained_snapshot_path is None:
                 raise ValueError(f"Native PCB pad net {case} snapshot receipt is unavailable")
+            if case == "control":
+                # Exercise incomplete assignment evidence without changing native source files.
+                incomplete = retained_netlist.model_copy(
+                    update={"nets": {}, "unconnected_nets": {}}
+                )
+                missing = compare_schematic_pcb_pad_nets(incomplete, retained_snapshot)
+                if (
+                    len(missing) != 1
+                    or missing[0].mismatch != "board_pad_without_schematic_assignment"
+                ):
+                    raise ValueError(
+                        "Native symbol inventory did not expose missing assignment evidence"
+                    )
             coverage = evaluate_native_component_inventory_coverage(
                 retained_netlist,
                 retained_snapshot,

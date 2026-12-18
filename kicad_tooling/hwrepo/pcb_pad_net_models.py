@@ -20,6 +20,7 @@ class PcbSchematicBoardPadNetMismatch(StrictModel):
         "net_assignment_differs",
         "schematic_unconnected_board_assigned",
         "board_pad_without_schematic_pin",
+        "board_pad_without_schematic_assignment",
     ]
     schematic_net: NonEmptyText | None
     board_net: NonEmptyText | None
@@ -30,7 +31,10 @@ class PcbSchematicBoardPadNetMismatch(StrictModel):
             valid = self.schematic_net is not None and self.board_net is None
         elif self.mismatch == "net_assignment_differs":
             valid = self.schematic_net is not None and self.board_net is not None
-        elif self.mismatch == "board_pad_without_schematic_pin":
+        elif self.mismatch in {
+            "board_pad_without_schematic_pin",
+            "board_pad_without_schematic_assignment",
+        }:
             valid = self.schematic_net is None and self.board_net is not None
         else:
             valid = self.schematic_net is None and self.board_net is not None

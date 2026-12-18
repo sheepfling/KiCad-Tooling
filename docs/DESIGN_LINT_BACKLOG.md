@@ -33029,3 +33029,11 @@ The existing schematic-to-PCB pad-net rule now reports an assigned board pad
 absent from a complete native symbol inventory when footprint IDs match.
 Missing inventories and mismatched footprints remain outside this comparison.
 Synthetic and pinned native controls cover the extra pad and matching board.
+
+### LINT-1067 — Review pads lacking schematic assignment evidence
+
+The pad-net review also identifies an assigned board pad whose number exists
+in the native symbol inventory but has no exported electrical state. Explicit
+native unconnected states retain their separate mismatch classification.
+Synthetic controls and an incomplete-evidence mutation of a native export
+exercise the distinction. The mutation leaves the CAD sources unchanged.

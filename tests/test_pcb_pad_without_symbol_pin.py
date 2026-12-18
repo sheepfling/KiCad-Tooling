@@ -24,7 +24,7 @@ FOOTPRINT = "Synthetic:Header"
     ("inventory", "board_net", "footprint", "expected"),
     (
         (("1",), "OTHER", FOOTPRINT, True),
-        (("1", "2"), "OTHER", FOOTPRINT, False),
+        (("1", "2"), "OTHER", FOOTPRINT, True),
         (None, "OTHER", FOOTPRINT, False),
         (("1",), None, FOOTPRINT, False),
         (("1",), "OTHER", "Synthetic:Other", False),
@@ -47,7 +47,12 @@ def test_board_pad_without_symbol_pin(
     mismatches = compare_schematic_pcb_pad_nets(observed, board)
     assert bool(mismatches) is expected
     if expected:
-        assert mismatches[0].mismatch == "board_pad_without_schematic_pin"
+        expected_kind = (
+            "board_pad_without_schematic_assignment"
+            if inventory and "2" in inventory
+            else "board_pad_without_schematic_pin"
+        )
+        assert mismatches[0].mismatch == expected_kind
         assert mismatches[0].pin == "2" and mismatches[0].board_net == "OTHER"
         coverage = evaluate_native_component_inventory_coverage(
             observed,
@@ -62,4 +67,23 @@ def test_board_pad_without_symbol_pin(
             probe_sha256=PROBE_SHA256,
         )
         (candidate,) = pcb_pad_net_candidates(coverage)
-        assert candidate.evidence["mismatch"] == ("board_pad_without_schematic_pin",)
+        assert candidate.evidence["mismatch"] == (expected_kind,)
+
+
+def test_known_symbol_pin_without_native_assignment_is_reviewable() -> None:
+    observed = netlist(
+        components={"J1": FOOTPRINT},
+        nets={"RAIL": ("J1.1",)},
+        component_pin_numbers={"J1": ("1", "2")},
+    )
+    board = snapshot(
+        "J1",
+        footprint_by_reference={"J1": FOOTPRINT},
+        pad_net_by_reference={"J1.1": "RAIL", "J1.2": "OTHER"},
+    )
+    (mismatch,) = compare_schematic_pcb_pad_nets(observed, board)
+    assert mismatch.mismatch == "board_pad_without_schematic_assignment"
+    assert mismatch.pin == "2" and mismatch.board_net == "OTHER"
+    explicit_open = observed.model_copy(update={"unconnected_nets": {"OPEN": ("J1.2",)}})
+    (open_mismatch,) = compare_schematic_pcb_pad_nets(explicit_open, board)
+    assert open_mismatch.mismatch == "schematic_unconnected_board_assigned"
