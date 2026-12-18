@@ -11,6 +11,7 @@ from .control_input_models import (
 )
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 from .resistor_array_paths import (
     ResistorArrayNetlistEvidence,
     resistor_array_channel_issue,
@@ -23,10 +24,7 @@ def control_input_checks(
     spec: ControlInputsAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Check exact control endpoints, declared drivers, and explicit local bias paths."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = connected_pin_net_index(observed)
 
     components = {
         reference.casefold(): (reference, component)
@@ -188,7 +186,10 @@ def control_input_checks(
         candidates = {
             pin.casefold()
             for pin in pin_nets
-            if signal.signal_net in pin_nets[pin] and pin_types.get(pin) in OUTPUT_CAPABLE_TYPES
+            if signal.signal_net in pin_nets[pin]
+            and pin_types.get(pin) in OUTPUT_CAPABLE_TYPES
+            and pin.rpartition(".")[0] not in dnp
+            and pin.rpartition(".")[0] in components
         }
         undisclosed = sorted(candidates - declared_pins)
         connected_drivers = [
@@ -196,6 +197,8 @@ def control_input_checks(
             for endpoint in declared_drivers
             if pin_nets.get(endpoint.pin.casefold()) == {signal.signal_net}
             and pin_types.get(endpoint.pin.casefold()) == endpoint.electrical_type
+            and endpoint.reference.casefold() in components
+            and endpoint.reference.casefold() not in dnp
         ]
         driver_failures: list[str] = []
         if undisclosed:

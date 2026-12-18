@@ -8,6 +8,7 @@ from types import MappingProxyType
 
 from .connector_identity import power_function_key
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import connected_pin_net_index
 from .resistor_paths import visible_resistor_paths
 from .return_nets import is_return_like_net_name
 
@@ -111,14 +112,15 @@ def control_input_family(function: str) -> str | None:
 
 def _bootstrap_power_pin_keys(observed: NetlistContract) -> frozenset[str]:
     """Recognize exact BOOT-to-switch bootstrap-capacitor topology."""
-    pin_nets: dict[str, set[str]] = {}
+    connected = connected_pin_net_index(observed)
+    pin_nets = {pin: {net.casefold() for net in nets} for pin, nets in connected.items()}
     pins_by_net: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         net_key = net.casefold()
         for pin in pins:
             pin_key = pin.casefold()
-            pin_nets.setdefault(pin_key, set()).add(net_key)
-            pins_by_net.setdefault(net_key, set()).add(pin)
+            if pin_key in connected:
+                pins_by_net.setdefault(net_key, set()).add(pin)
 
     dnp_components = {reference.casefold() for reference in observed.dnp_components}
     pin_functions = {
@@ -167,7 +169,7 @@ def _bootstrap_power_pin_keys(observed: NetlistContract) -> frozenset[str]:
 
 def unconnected_control_inputs(observed: NetlistContract) -> tuple[UnconnectedControlInput, ...]:
     """Find unassigned input pins with a bounded reset, enable, or boot alias."""
-    connected_pins = {pin.casefold() for pins in observed.nets.values() for pin in pins}
+    connected_pins = connected_pin_net_index(observed)
     dnp_components = {reference.casefold() for reference in observed.dnp_components}
     pin_types = {
         pin.casefold(): value.strip().casefold()
@@ -200,12 +202,12 @@ def connected_control_inputs_without_visible_rail_resistor(
     observed: NetlistContract,
 ) -> tuple[ControlInputBiasGap, ...]:
     """Find connected controls without a fitted resistor path to a named rail."""
-    pin_nets: dict[str, set[str]] = {}
+    pin_nets = connected_pin_net_index(observed)
     pins_by_net: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
-            pins_by_net.setdefault(net, set()).add(pin)
+            if net in pin_nets.get(pin.casefold(), ()):
+                pins_by_net.setdefault(net, set()).add(pin)
 
     dnp_components = {reference.casefold() for reference in observed.dnp_components}
     pin_types = {
@@ -267,6 +269,7 @@ def connected_control_inputs_without_visible_rail_resistor(
                     f"({pin_types.get(pin.casefold(), 'unknown type')})"
                     for pin in pins_by_net.get(net, set())
                     if pin.casefold() not in control_keys
+                    and pin.rpartition(".")[0].casefold() not in dnp_components
                     and pin_types.get(pin.casefold()) in OUTPUT_CAPABLE_TYPES
                 ),
                 key=str.casefold,
