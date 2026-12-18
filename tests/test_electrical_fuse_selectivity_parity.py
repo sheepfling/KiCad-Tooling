@@ -47,7 +47,7 @@ def test_selectivity_interval_parity(parity):
     async def run():
         parity.configured()
         for end, expected in ((300, "PASS"), (299, "FAIL")):
-            spec = _spec(((100, end, 8), (300, 500, 9)), ((100, 500, 10),))
+            spec = _spec(((100, end, 8), (300, 500, 9)), ((100, 500, 11),))
             rating = fuse_rating().model_copy(update={"selectivity": spec})
             parity.install_netlist_contract(
                 selectivity_netlist(), {"component_power_ratings": fuse_spec(rating)}
@@ -57,6 +57,27 @@ def test_selectivity_interval_parity(parity):
             assert (
                 next(
                     c for c in report.checks if c.id.endswith("/fuse-selectivity-curve-coverage")
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
+def test_selectivity_curve_consistency_parity(parity):
+    async def run():
+        parity.configured()
+        for bound, expected in ((10, "PASS"), (10.1, "FAIL")):
+            spec = _spec(((100, 500, bound),), ((100, 500, 11),))
+            rating = fuse_rating().model_copy(update={"selectivity": spec})
+            parity.install_netlist_contract(
+                selectivity_netlist(), {"component_power_ratings": fuse_spec(rating)}
+            )
+            report, _, code = await parity.analyze_electrical(f"selectivity-consistency-{bound}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(
+                    c for c in report.checks if c.id.endswith("/fuse-selectivity-curve-consistency")
                 ).status
                 == expected
             )

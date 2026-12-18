@@ -52,7 +52,7 @@ def _spec(downstream, upstream):
 )
 def test_interval_boundaries(downstream, upstream, statuses):
     spec = _spec(downstream, upstream)
-    assert tuple(c.status for c in selectivity_curve_checks(spec, "test", True)) == statuses
+    assert tuple(c.status for c in selectivity_curve_checks(spec, "test", True))[:2] == statuses
     assert all(c.status == "NOT_APPLICABLE" for c in selectivity_curve_checks(spec, "test", False))
 
 
@@ -65,6 +65,23 @@ def test_both_curves_and_ordered_intervals_are_required():
 
 def test_legacy_configuration_has_no_interval_checks():
     assert not selectivity_curve_checks(selectivity(), "test", True)
+
+
+@pytest.mark.parametrize(
+    ("downstream", "upstream", "expected"),
+    (
+        (((100, 500, 10),), ((100, 500, 11),), "PASS"),
+        (((100, 500, 10.1),), ((100, 500, 11),), "FAIL"),
+        (((100, 500, 10),), ((100, 500, 10.9),), "FAIL"),
+        (((100, 500, 9), (501, 600, 99)), ((100, 500, 12),), "PASS"),
+    ),
+)
+def test_interval_bounds_agree_with_aggregate(downstream, upstream, expected):
+    checks = selectivity_curve_checks(_spec(downstream, upstream), "test", True)
+    assert (
+        next(c for c in checks if c.id.endswith("/fuse-selectivity-curve-consistency")).status
+        == expected
+    )
 
 
 def test_configured_curves_reach_electrical_checks():

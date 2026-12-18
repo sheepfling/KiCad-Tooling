@@ -33695,3 +33695,9 @@ Synthetic controls distinguish a true zero from an unavailable observation.
 A reviewed minimum off-time can constrain periodic thermal impedance scope.
 The operating period minus the maximum thermal pulse duration must meet the
 bound. Synthetic and parity tests cover inclusive and insufficient recovery.
+
+## LINT-1166 — Reconcile fuse selectivity curve bounds
+
+Complete interval curves must agree with the declared aggregate downstream
+upper and upstream lower energy bounds. Synthetic, parity and replay tests
+cover the consistency check.

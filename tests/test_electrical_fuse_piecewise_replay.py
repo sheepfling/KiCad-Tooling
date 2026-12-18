@@ -35,9 +35,16 @@ def test_piecewise_checks_cannot_be_omitted(
         suffixes = ("fuse-clearing-time-curve-coverage", "fuse-clearing-time-curve-bound")
     else:
         spec = _spec(((100, 500, 8),), ((100, 500, 10),))
+        spec = spec.model_copy(
+            update={"minimum_upstream_pre_arcing_a2s": 10, "maximum_downstream_total_a2s": 8}
+        )
         rating = fuse_rating().model_copy(update={"selectivity": spec})
         observed = selectivity_netlist()
-        suffixes = ("fuse-selectivity-curve-coverage", "fuse-selectivity-curve-energy")
+        suffixes = (
+            "fuse-selectivity-curve-coverage",
+            "fuse-selectivity-curve-energy",
+            "fuse-selectivity-curve-consistency",
+        )
     workspace = electrical_evidence_workspace
     report = workspace.run_native_requirement(
         contract_field="component_power_ratings",

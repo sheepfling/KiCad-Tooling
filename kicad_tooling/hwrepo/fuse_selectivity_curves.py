@@ -11,7 +11,11 @@ def selectivity_curve_checks(
     """Require both curves to cover the fault range before comparing their bounds."""
     if not spec.downstream_intervals or not spec.upstream_intervals:
         return ()
-    ids = (f"{base}/fuse-selectivity-curve-coverage", f"{base}/fuse-selectivity-curve-energy")
+    ids = (
+        f"{base}/fuse-selectivity-curve-coverage",
+        f"{base}/fuse-selectivity-curve-energy",
+        f"{base}/fuse-selectivity-curve-consistency",
+    )
     if not applicable:
         return tuple(
             ElectricalCheck(id=id_, status="NOT_APPLICABLE", detail="Fuse path or scope differs.")
@@ -38,6 +42,26 @@ def selectivity_curve_checks(
         <= min(upper, d.maximum_current_a, u.maximum_current_a)
     ]
     violations = sum(d >= u for d, u in overlaps)
+    inconsistent = any(
+        item.maximum_total_clearing_a2s > spec.maximum_downstream_total_a2s
+        for item in downstream
+        if item.maximum_current_a >= lower and item.minimum_current_a <= upper
+    ) or any(
+        item.minimum_pre_arcing_a2s < spec.minimum_upstream_pre_arcing_a2s
+        for item in upstream
+        if item.maximum_current_a >= lower and item.minimum_current_a <= upper
+    )
+    consistency = ElectricalCheck(
+        id=ids[2],
+        status="NOT_APPLICABLE" if gaps else "FAIL" if inconsistent else "PASS",
+        detail=(
+            "Complete interval coverage is required."
+            if gaps
+            else "An interval contradicts the declared aggregate energy bounds."
+            if inconsistent
+            else "Applicable intervals agree with the declared aggregate energy bounds."
+        ),
+    )
     return (
         ElectricalCheck(
             id=ids[0],
@@ -57,4 +81,5 @@ def selectivity_curve_checks(
                 else f"{violations} overlapping interval pairs violate strict energy separation."
             ),
         ),
+        consistency,
     )

@@ -11653,3 +11653,10 @@ A periodic thermal impedance may specify `minimum_valid_off_time_s` and
 `off_time_basis` together. The minimum operating period minus the maximum
 thermal pulse duration must meet the reviewed recovery interval. An insufficient
 interval makes the impedance comparison inapplicable.
+
+### Reviewed fuse selectivity curve consistency
+
+When both interval curves are supplied, complete fault-range coverage is
+required. Applicable downstream upper bounds must fit the declared aggregate
+upper bound, and upstream lower bounds must meet the declared aggregate lower
+bound. The consistency screen compares the supplied bounds.
