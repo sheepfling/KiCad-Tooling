@@ -168,3 +168,22 @@ def test_unreliable_driver_pins_cannot_establish_direct_drive() -> None:
     assert findings(lint(observed))
     for incomplete in (no_connect, duplicate_inventory, duplicate_type):
         assert findings(lint(incomplete)) == ()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_unreliable_base_and_ambiguous_symbol_cannot_establish_drive() -> None:
+    observed = bjt_base_drive_netlist()
+    open_base = observed.model_copy(
+        update={"pin_electrical_types": {"Q1.1": "no_connect", "U1.1": "output"}}
+    )
+    duplicate_symbol = observed.model_copy(
+        update={
+            "component_symbols": {
+                **observed.component_symbols,
+                "q1": observed.component_symbols["Q1"],
+            }
+        }
+    )
+    assert findings(lint(observed))
+    for incomplete in (open_base, duplicate_symbol):
+        assert findings(lint(incomplete)) == ()

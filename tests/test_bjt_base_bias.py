@@ -181,3 +181,13 @@ def test_input_order_and_repair_preserve_stable_findings() -> None:
     assert first == second
     repaired = lint(bjt_base_bias_netlist(bias_value="100k"))
     assert not findings(repaired)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_unreliable_emitter_or_base_peer_cannot_establish_bias_review() -> None:
+    observed = bjt_base_bias_netlist()
+    for pin in ("Q1.3", "R1.2"):
+        incomplete = observed.model_copy(
+            update={"pin_electrical_types": {**observed.pin_electrical_types, pin: "no_connect"}}
+        )
+        assert findings(lint(incomplete)) == ()

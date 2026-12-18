@@ -35298,3 +35298,9 @@ selected by insertion order. Synthetic duplicate controls cover both.
 Shared BJT and MOSFET direct-drive reviews require reliable fitted output
 assignments and unique native electrical-type keys. No-connect, duplicate
 inventory and ambiguous type records cannot establish a driver.
+
+## LINT-1425 — Validate BJT base topology evidence
+
+BJT direct-drive and emitter-bias reviews require reliable native base,
+emitter and peer assignments. Ambiguous symbols and explicitly no-connect
+pins cannot establish the reviewed topology.

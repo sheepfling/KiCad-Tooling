@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_bjt_symbols import basic_bjt_role_numbers
 from .component_pin_types import fitted_output_pins_on_net
 from .design_lint_bjt_base_candidate_evidence import (
@@ -10,8 +11,8 @@ from .design_lint_bjt_base_candidate_evidence import (
     BjtBaseDirectDriveEvidence,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
 
 RULE_ID = BJT_BASE_DIRECT_DRIVE_RULE_ID
 
@@ -27,20 +28,14 @@ def bjts_with_direct_output_base_drive(
     """
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    open_pins = native_open_pins(observed)
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    assignments = reliable_native_pin_assignments(observed)
     functions = {
         pin.casefold(): function.strip().casefold()
         for pin, function in observed.pin_functions.items()
         if function.strip()
     }
-    nets_by_pin: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
 
     findings: list[Candidate] = []
     for reference, symbol in sorted(
@@ -48,17 +43,20 @@ def bjts_with_direct_output_base_drive(
     ):
         reference_key = reference.casefold()
         pin_numbers = inventories.get(reference_key, ())
-        if reference_key not in fitted or reference_key in dnp:
+        if (
+            reference_key not in fitted
+            or reference_key in dnp
+            or symbols.get(reference_key) != symbol
+        ):
             continue
         role_to_number = basic_bjt_role_numbers(reference, symbol, pin_numbers, functions)
         if role_to_number is None:
             continue
 
         base_pin = f"{reference}.{role_to_number.base}"
-        base_assignments = nets_by_pin.get(base_pin.casefold(), ())
-        if len(base_assignments) != 1 or base_pin.casefold() in open_pins:
+        base_net = assignments.get(base_pin.casefold())
+        if base_net is None:
             continue
-        base_net = base_assignments[0]
         output_peers = fitted_output_pins_on_net(
             observed, base_net, excluded_references=(reference,)
         )

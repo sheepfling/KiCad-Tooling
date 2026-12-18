@@ -10,23 +10,14 @@ from .component_bjt_symbols import basic_bjt_role_numbers
 from .component_pin_types import fitted_output_pins_on_net
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
 from .resistor_paths import direct_resistors
 
 BJT_BASE_DIRECT_DRIVE_RULE_ID: DesignLintRuleId = "component.bjt_base_direct_drive"
 BJT_BASE_WITHOUT_EMITTER_BIAS_RULE_ID: DesignLintRuleId = (
     "component.bjt_base_without_visible_emitter_bias"
 )
-
-
-def _pin_assignments(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        net
-        for net, pins in observed.nets.items()
-        for member in pins
-        if member.casefold() == pin.casefold()
-    )
 
 
 def _bjt_base_pin(
@@ -53,8 +44,8 @@ def _bjt_base_pin(
             "BJT base evidence requires exact native base, collector, and emitter roles"
         )
     base_pin = f"{reference}.{roles.base}"
-    if base_pin.casefold() in native_open_pins(observed):
-        raise ValueError("BJT base evidence must not use an explicitly open pin")
+    if base_pin.casefold() not in reliable_native_pin_assignments(observed):
+        raise ValueError("BJT base evidence requires a reliable native assignment")
     return base_pin
 
 
@@ -69,14 +60,14 @@ def _base_net_peers(
         raise ValueError("BJT base evidence requires a unique current base net")
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    open_pins = native_open_pins(observed)
+    assignments = reliable_native_pin_assignments(observed)
     return tuple(
         sorted(
             (
                 pin
                 for pin in pin_members
                 if pin.casefold() != base_pin.casefold()
-                and pin.casefold() not in open_pins
+                and assignments.get(pin.casefold()) == base_net
                 and "." in pin
                 and pin.rsplit(".", 1)[0].casefold() in fitted
                 and pin.rsplit(".", 1)[0].casefold() not in dnp
@@ -105,7 +96,10 @@ class BjtBaseDirectDriveEvidence:
         )
         if self.base_pin.casefold() != current_base_pin.casefold():
             raise ValueError("BJT base pin must match its current native role")
-        if _pin_assignments(self.observed, self.base_pin) != (self.base_net,):
+        if (
+            reliable_native_pin_assignments(self.observed).get(self.base_pin.casefold())
+            != self.base_net
+        ):
             raise ValueError("BJT base net must match its unique current native assignment")
         current_output_peers = fitted_output_pins_on_net(
             self.observed,
@@ -146,11 +140,15 @@ class BjtBaseBiasEvidence:
             raise ValueError("BJT base pin must match its current native role")
         if self.emitter_pin.casefold() != current_emitter_pin.casefold():
             raise ValueError("BJT emitter pin must match its current native role")
-        if self.emitter_pin.casefold() in native_open_pins(self.observed):
-            raise ValueError("BJT emitter pin must not be explicitly unconnected")
-        if _pin_assignments(self.observed, self.base_pin) != (self.base_net,):
+        if (
+            reliable_native_pin_assignments(self.observed).get(self.base_pin.casefold())
+            != self.base_net
+        ):
             raise ValueError("BJT base net must match its unique current native assignment")
-        if _pin_assignments(self.observed, self.emitter_pin) != (self.emitter_net,):
+        if (
+            reliable_native_pin_assignments(self.observed).get(self.emitter_pin.casefold())
+            != self.emitter_net
+        ):
             raise ValueError("BJT emitter net must match its unique current native assignment")
         if self.base_net.casefold() == self.emitter_net.casefold():
             raise ValueError("BJT base-bias evidence requires distinct base and emitter nets")
