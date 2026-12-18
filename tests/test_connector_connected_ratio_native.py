@@ -154,7 +154,7 @@ def test_native_connected_return_ratio(tmp_path: Path, version: str) -> None:
             inventory_review=ConnectorInventoryReview(basis="Synthetic complete inventory"),
         )
         signal_spec = requirements.requirements[0].model_copy(
-            update={"minimum_connected_signal_pins": 1}
+            update={"minimum_connected_signal_pins": 1, "required_signal_pin_nets": {"1": "GND"}}
         )
         signals = scan_connector_return_distribution_map(
             ConnectorReturnDistributionMap(requirements=(signal_spec,)),
@@ -166,3 +166,4 @@ def test_native_connected_return_ratio(tmp_path: Path, version: str) -> None:
             fault = case.endswith("fault") and entry.connector_reference == "J3"
             assert entry.status == ("OUT_OF_RANGE" if fault else "COMPLETE")
             assert entry.signal_observed_nets["1"] == (() if fault else ("GND",))
+            assert bool(entry.signal_pin_net_mismatches) == fault
