@@ -34686,3 +34686,9 @@ cover matching and conflicting fields.
 Project source validation checks proposed electrical and manifest metadata
 against the other authored contract. Conflicts are rejected before edits
 are accepted. Synthetic controls exercise matching and conflicting data.
+
+## LINT-1326 — Separate connector evidence replay
+
+The connector coverage evaluator delegates native evidence replay to a focused
+module while preserving its compatibility export. Architecture tests enforce
+the module size and ownership boundaries.
