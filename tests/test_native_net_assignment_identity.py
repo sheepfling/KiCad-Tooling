@@ -56,3 +56,23 @@ def test_native_node_can_supply_inventory_when_symbol_inventory_is_unavailable(
     path = tmp_path / "netlist.xml"
     _write_netlist(path, "")
     assert read_netlist(path).component_pin_numbers["U1"] == ("1",)
+
+
+@pytest.mark.parametrize("name", ("", "/", "   "))
+def test_native_net_name_cannot_be_empty_after_normalization(tmp_path: Path, name: str) -> None:
+    path = tmp_path / "netlist.xml"
+    _write_netlist(path, '<pin num="1" name="PG" type="output"/>')
+    source = path.read_text(encoding="utf-8").replace('name="SIGNAL"', f'name="{name}"')
+    path.write_text(source, encoding="utf-8")
+    with pytest.raises(ValueError, match="Native net name is empty"):
+        read_netlist(path)
+
+
+@pytest.mark.parametrize("number", ("", " 1", "1 "))
+def test_native_node_rejects_malformed_pin_numbers(tmp_path: Path, number: str) -> None:
+    path = tmp_path / "netlist.xml"
+    _write_netlist(path, "")
+    source = path.read_text(encoding="utf-8").replace('pin="1"', f'pin="{number}"')
+    path.write_text(source, encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid pin number"):
+        read_netlist(path)

@@ -200,6 +200,8 @@ def read_netlist(path: Path) -> NetlistContract:
     assigned_pin_nets: dict[str, str] = {}
     for net in tree.findall("./nets/net"):
         name = net.attrib["name"].lstrip("/")
+        if not name.strip():
+            raise ValueError("Native net name is empty")
         if name in nets:
             raise ValueError("Duplicate normalized net name")
         pins: list[str] = []
@@ -211,6 +213,8 @@ def read_netlist(path: Path) -> NetlistContract:
             if canonical != reference:
                 raise ValueError(f"Native node reference {reference} differs from {canonical}")
             number = node.attrib["pin"]
+            if not number or number != number.strip():
+                raise ValueError(f"Native node at {reference} has an invalid pin number")
             inventory = declared_pin_numbers.get(reference, ())
             if inventory and number not in inventory:
                 raise ValueError(
