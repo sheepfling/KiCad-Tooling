@@ -2,7 +2,10 @@
 
 import pytest
 
-from kicad_tooling.hwrepo.fuse_interrupting_models import FuseDcTimeConstantScope
+from kicad_tooling.hwrepo.fuse_interrupting_models import (
+    FuseDcFaultCurrentBasis,
+    FuseDcTimeConstantScope,
+)
 from kicad_tooling.hwrepo.fuse_startup_models import FuseStartupCurrentEnvelope
 from tests.electrical_evidence_support import (
     ElectricalEvidenceWorkspace,
@@ -37,6 +40,11 @@ def test_fuse_interrupting_is_replayed(electrical_evidence_workspace: Electrical
     )
     rating = rating.model_copy(
         update={
+            "dc_fault_current_basis": FuseDcFaultCurrentBasis(
+                maximum_source_voltage_v=24,
+                minimum_fault_loop_resistance_ohm=0.048,
+                basis="Synthetic resistive DC source",
+            ),
             "startup": startup().model_copy(
                 update={
                     "current_envelope": FuseStartupCurrentEnvelope(
@@ -45,7 +53,7 @@ def test_fuse_interrupting_is_replayed(electrical_evidence_workspace: Electrical
                         basis="Synthetic startup current",
                     )
                 }
-            )
+            ),
         }
     )
     report = workspace.run_native_requirement(
@@ -61,4 +69,6 @@ def test_fuse_interrupting_is_replayed(electrical_evidence_workspace: Electrical
     assert next(c for c in report.checks if c.id == time_id).status == "PASS"
     startup_id = "component-power-rating/input-fuse/fuse-startup-envelope"
     assert next(c for c in report.checks if c.id == startup_id).status == "PASS"
-    reject_omitted_electrical_checks(workspace, (check_id, time_id, startup_id))
+    fault_id = "component-power-rating/input-fuse/fuse-dc-fault-current-bound"
+    assert next(c for c in report.checks if c.id == fault_id).status == "PASS"
+    reject_omitted_electrical_checks(workspace, (check_id, time_id, startup_id, fault_id))
