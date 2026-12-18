@@ -13,9 +13,11 @@ def shared_power_good_issues(
         return ()
     signal = stage.power_good.net
     peers = tuple(
-        peer.power_good
-        for peer in sequence.stages
-        if peer.power_good is not None and peer.power_good.net == signal
+        {
+            peer.power_good.pin.casefold(): peer.power_good
+            for peer in sequence.stages
+            if peer.power_good is not None and peer.power_good.net == signal
+        }.values()
     )
     if len(peers) < 2:
         return ()

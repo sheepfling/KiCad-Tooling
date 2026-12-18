@@ -3,6 +3,7 @@
 import pytest
 
 from kicad_tooling.hwrepo.power_sequence_models import PowerSequenceMap
+from kicad_tooling.hwrepo.power_sequence_shared_outputs import shared_power_good_issues
 from kicad_tooling.hwrepo.power_sequences import power_sequence_mismatches
 from tests.power_sequence_support import power_sequence_pullup_netlist
 from tests.test_power_sequence_parallel_pullups import _sequence
@@ -40,3 +41,16 @@ def test_shared_power_good_requires_sinking_outputs(native_type):
             for item in issues
             for issue in item.issues
         )
+
+
+@pytest.mark.design_lint_rule(rule_id="power.mapped_sequence_dependency_mismatch")
+def test_repeated_mapping_of_one_physical_output_is_not_a_shared_driver():
+    data = _shared().model_dump()
+    first, second = data["stages"]
+    second["output"] = {**first["output"], "pin": "U1.4", "net": "RAIL_B"}
+    second["power_good"] = first["power_good"].copy()
+    second["enable"] = {**first["output"], "pin": "U1.5", "net": "GOOD_A"}
+    sequence = PowerSequenceMap.model_validate(data)
+    assert not shared_power_good_issues(
+        sequence, sequence.stages[0], power_sequence_pullup_netlist()
+    )
