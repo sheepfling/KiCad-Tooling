@@ -3,10 +3,12 @@
 import pytest
 
 from kicad_tooling.hwrepo.digital_peer_voltage_analysis import (
+    endpoint_matches_native,
     pin_assignment_index,
     unambiguous_voltage_named_supply,
 )
 from tests.design_lint_fixtures import spi_peer_voltage_netlist
+from tests.test_digital_peer_voltages import observed, requirement
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
 
@@ -36,3 +38,13 @@ def test_supply_requires_unique_complete_native_inventory(fault):
     else:
         source = source.model_copy(update={"unconnected_nets": {"open": ("U1.9",)}})
     assert unambiguous_voltage_named_supply("U1", source, pin_assignment_index(source)) is None
+
+
+@pytest.mark.parametrize("field", ("components", "component_symbols"))
+def test_ambiguous_reference_cannot_suppress_peer_review(field):
+    source = observed()
+    endpoint = requirement().links[0].driver
+    assert endpoint_matches_native(endpoint, source, pin_assignment_index(source))
+    mapping = getattr(source, field)
+    ambiguous = source.model_copy(update={field: {**mapping, "u1": mapping["U1"]}})
+    assert not endpoint_matches_native(endpoint, ambiguous, pin_assignment_index(ambiguous))

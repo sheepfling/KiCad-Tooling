@@ -6,7 +6,7 @@ import re
 from decimal import Decimal
 from typing import Literal
 
-from .casefold_mapping_lookup import lookup_unique_casefold
+from .casefold_mapping_lookup import casefolded_unique_index, lookup_unique_casefold
 from .digital_peer_voltage_models import DigitalPeerPinRequirement, DigitalPeerVoltageAnalysis
 from .digital_peer_voltage_types import (
     DigitalPeerLink,
@@ -79,10 +79,10 @@ def pin_assignment_index(
     observed: NetlistContract,
 ) -> DigitalPeerPinAssignmentIndex:
     pin_nets = connected_pin_net_index(observed)
-    references = {reference.casefold(): reference for reference in observed.components}
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
+    references = casefolded_unique_index(
+        {reference: reference for reference in observed.components}
+    )
+    symbols = casefolded_unique_index(observed.component_symbols)
     return DigitalPeerPinAssignmentIndex(
         net_names_by_pin_key={
             pin_key: frozenset(net_names) for pin_key, net_names in pin_nets.items()
@@ -153,14 +153,7 @@ def endpoint_matches_native(
         item.casefold() for item in observed.dnp_components
     }:
         return False
-    component = next(
-        (
-            item
-            for component_reference, item in observed.components.items()
-            if component_reference.casefold() == reference_key
-        ),
-        None,
-    )
+    component = lookup_unique_casefold(observed.components, reference)
     if (
         component is None
         or assignments.symbols_by_reference_key.get(reference_key) != endpoint.symbol
