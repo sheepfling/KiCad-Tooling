@@ -50,6 +50,15 @@ def test_join_deadline_cli_mcp(tmp_path: Path, field: str, deadline: float, fail
         output_valid_basis="Synthetic",
     )
     data["join_deadlines"][0][field] = deadline
+    if field == "output_valid_latest_ms":
+        data["join_deadlines"][0]["propagation"] = {
+            "minimum_ms": 0.1,
+            "maximum_ms": 0.2,
+            "basis": "Synthetic control",
+        }
+        data["join_deadlines"][0]["latest_enable_ms"] = 2.1
+        data["join_deadlines"][0]["output_valid_latest_ms"] = 2.4 if deadline == 2.2 else 2.39
+        data["join_deadlines"][0]["output_valid_earliest_ms"] = 1.0
     policy = parity_design_lint_policy(
         DesignLintPolicy(power_sequence_map=PowerSequenceMap.model_validate(data))
     )

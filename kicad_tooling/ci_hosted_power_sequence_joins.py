@@ -115,3 +115,30 @@ def verify_native_join_output(coach: ContractCoachReport, sequence: PowerSequenc
             "all-of output valid" in issue for issue in findings[0].evidence["issues"]
         ):
             raise ValueError("Native join output window lost timing evidence")
+
+
+def verify_native_join_delay(coach: ContractCoachReport, sequence: PowerSequenceMap) -> None:
+    """Check reviewed control propagation after the last input."""
+    for deadline, expected in ((2.1, "PASS"), (2.09, "REVIEW")):
+        data = sequence.model_dump()
+        data["join_deadlines"][0].update(
+            propagation={"minimum_ms": 0.1, "maximum_ms": 0.2, "basis": "Synthetic control"},
+            latest_enable_ms=deadline,
+            output_valid_latest_ms=2.4,
+        )
+        report = evaluate(
+            coach.project_id,
+            coach,
+            DesignLintPolicy(power_sequence_map=PowerSequenceMap.model_validate(data)),
+        )
+        findings = tuple(
+            item
+            for item in report.findings
+            if item.rule_id == "power.mapped_sequence_dependency_mismatch"
+        )
+        if report.status != expected or len(findings) != int(expected == "REVIEW"):
+            raise ValueError("Native join propagation produced unexpected results")
+        if findings and not any(
+            "all-of enable" in issue for issue in findings[0].evidence["issues"]
+        ):
+            raise ValueError("Native join propagation lost timing evidence")

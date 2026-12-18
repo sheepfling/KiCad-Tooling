@@ -33954,3 +33954,9 @@ early and late output, and incomplete or reversed bounds.
 Reviewed common-event offsets allow all-of joins across independently
 enabled roots. Every path needs an offset and shared roots must agree.
 Synthetic controls cover missing, reversed and contradictory origins.
+
+## LINT-1210 — Include all-of control propagation
+
+Reviewed minimum and maximum join propagation are added after the last
+arriving input. Synthetic and native controls cover timing boundaries and
+reversed bounds.

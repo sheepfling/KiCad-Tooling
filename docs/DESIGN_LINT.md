@@ -10424,6 +10424,11 @@ The bounds add final-stage settling to the corresponding all-of enable
 arrival. Equality passes. When both settling bounds are supplied they must
 be ordered.
 
+An optional `propagation` supplies `minimum_ms`, `maximum_ms` and a reviewed
+`basis` for control delay after the last ready input. These bounds are added
+before checking enable and output validity. Avoid counting the same delay in
+both the input paths and join propagation.
+
 For an open-drain power-good output requiring a direct pull-up, a stage may
 also declare `power_good_pullup`. Supply `reference`, `footprint`,
 `supply_net`, `minimum_ohms`, `maximum_ohms` and a reviewed `basis`.

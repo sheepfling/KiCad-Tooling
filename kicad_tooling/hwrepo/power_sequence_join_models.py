@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import Field, model_validator
 
 from .model_primitives import Identifier, NonEmptyText, StrictModel
+from .power_sequence_join_delay import PowerSequenceJoinDelay
 from .power_sequence_join_offsets import PowerSequenceJoinOrigins
 from .power_sequence_timing_models import Milliseconds
 
@@ -19,6 +20,8 @@ class PowerSequenceJoinDeadline(StrictModel):
     earliest_enable_ms: Milliseconds | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+
+    propagation: PowerSequenceJoinDelay | None = Field(default=None, exclude_if=lambda v: v is None)
 
     origins: PowerSequenceJoinOrigins | None = Field(default=None, exclude_if=lambda v: v is None)
 

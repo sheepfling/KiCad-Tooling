@@ -57,7 +57,12 @@ def power_sequence_join_bounds(
             "Join paths require a common root or reviewed origins, a common destination and distinct final edges"
         )
     assert destination is not None
-    return destination, max(earliest), max(latest)
+    minimum = max(earliest)
+    maximum = max(latest)
+    if join.propagation is not None:
+        minimum += Fraction(str(join.propagation.minimum_ms))
+        maximum += Fraction(str(join.propagation.maximum_ms))
+    return destination, minimum, maximum
 
 
 def power_sequence_join_issues(sequence: "PowerSequenceMap") -> dict[str, tuple[str, ...]]:
