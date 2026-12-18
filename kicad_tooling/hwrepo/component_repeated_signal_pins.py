@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from .connector_identity import (
     connector_candidate_references,
     is_named_supply_function,
@@ -129,16 +131,17 @@ def component_signal_pin_net_divergences(
     """Find fitted non-connectors with identical signal pins assigned to different nets.
 
     This exact-function prompt is deliberately conservative: only complete
-    pin inventories, explicit signal functions, recognized signal electrical
     types, and unique assignments participate. It does not infer that the
     pins should be tied.
     """
     candidates: list[Candidate] = []
     for group in _repeated_signal_pin_groups(observed, declared_connector_references):
-        if any(len(pin.assignments) != 1 for pin in group.pins):
+        assigned = tuple(pin for pin in group.pins if len(pin.assignments) == 1)
+        if len(assigned) < 2:
             continue
-        if len({pin.assignments[0] for pin in group.pins}) < 2:
+        if len({pin.assignments[0] for pin in assigned}) < 2:
             continue
+        group = replace(group, pins=assigned)
         candidates.append(
             RepeatedSignalPinCandidate.from_source_evidence(
                 RepeatedSignalPinFindingEvidence(

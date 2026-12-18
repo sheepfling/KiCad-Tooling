@@ -4146,16 +4146,18 @@
       ],
       "limitations": [
         "Repeated same-function signal pins may represent separate channels, alternate modes, or intentional isolation; the prompt does not assert that the pins should be tied.",
-        "Only complete non-connector fitted components, explicit non-generic signal functions, recognized signal electrical types, and unique net assignments are considered. Supply, return, shield, connector, DNP, open, ambiguous, and incomplete pin inventories remain outside this predicate.",
+        "Only complete non-connector fitted components, explicit non-generic signal functions, recognized signal electrical types, and unique net assignments are considered. Open and ambiguous pins are excluded individually. Supply, return, shield, connector, DNP, and incomplete pin inventories remain outside this predicate.",
         "This schematic netlist comparison does not establish PCB copper continuity, internal component behavior, external wiring, or whether any assignment is electrically correct."
       ],
       "fault_fixtures": [
         "tests.test_component_repeated_signal_pins.test_split_repeated_signal_pins_request_configurable_review_with_exact_evidence",
+        "tests.test_component_signal_partial_inventory.test_unassigned_or_ambiguous_peer_does_not_mask_split",
         "tests.test_component_repeated_signal_pins.test_rule_is_opt_in_by_default_and_project_policy_controls_it",
         "tests.test_component_repeated_signal_pins.test_native_repeated_signal_pin_fault_and_control_are_focused_and_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_component_repeated_signal_pins.test_common_and_unsupported_shapes_stay_quiet",
+        "tests.test_component_signal_partial_inventory.test_common_assigned_peers_with_open_member_do_not_report_divergence",
         "tests.test_component_repeated_signal_pins.test_native_repeated_signal_pin_fault_and_control_are_focused_and_repeatable"
       ],
       "metamorphic_fixtures": [
