@@ -172,6 +172,8 @@ def capture_native_pcb_connectivity_result(
         raise ValueError("Native touch-pad probe request changed while evidence was captured")
     raw = snapshot_path.read_text(encoding="utf-8")
     observed = json.loads(raw)
+    if observed.get("kicad_version") != config.kicad_version:
+        raise ValueError("Native PCB connectivity evidence reports a different KiCad version")
     if observed.get("board_sha256") != source_hash:
         raise ValueError("Native PCB connectivity evidence is bound to a different board source")
     observed["image"] = image

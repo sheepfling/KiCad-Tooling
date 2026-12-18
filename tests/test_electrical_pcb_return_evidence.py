@@ -180,6 +180,7 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
                         connected_zones=(zone,),
                         connected_islands=(island,),
                         connected_vias=(),
+                        positions_nm=((0, 0),),
                     ),
                     PcbPadConnectivityObservation(
                         pad="J2.1",
@@ -190,6 +191,7 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
                         connected_zones=(zone,),
                         connected_islands=(island,),
                         connected_vias=(),
+                        positions_nm=((2_000_000, 0),),
                     ),
                 ),
                 net_ties=(),
@@ -212,7 +214,9 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
         side_effect=capture,
     ):
         report = analyze(workspace.root, PROJECT, workspace.output, ngspice="missing-simulator")
-    assert report.status == "PASS", report.checks
+    assert report.status == "PASS", tuple(
+        row for row in report.checks if row.status in {"FAIL", "NOT_RUN"}
+    )
     assert (
         next(
             row.status

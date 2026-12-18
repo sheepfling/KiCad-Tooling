@@ -93,6 +93,26 @@ def test_geometry_probe_rejects_a_container_marker_for_another_image(
         capture_native_pcb_connectivity(root, config, root / "build/tests/wrong-image")
 
 
+def test_geometry_probe_rejects_different_reported_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, _ = synthetic_design_lint_project(tmp_path, DesignLintPolicy())
+    config = load_config(root, "projects/controller/project.json")
+    board = (root / config.project).with_suffix(".kicad_pcb")
+    output = root / "build/tests/wrong-version"
+    observed = snapshot("R1", schema_version="13").model_copy(
+        update={"board_sha256": digest(board), "kicad_version": "10.0.99"}
+    )
+
+    def run_probe(_root: Path, argv: tuple[str, ...], timeout: int) -> CommandEvidence:
+        (output / "snapshot.json").write_text(observed.model_dump_json(), encoding="utf-8")
+        return CommandEvidence(argv=argv, started_utc="synthetic fixture", returncode=0)
+
+    monkeypatch.setattr("kicad_tooling.hwrepo.pcb_return_path_capture.run_command", run_probe)
+    with pytest.raises(ValueError, match="reports a different KiCad version"):
+        capture_native_pcb_connectivity(root, config, output)
+
+
 def test_in_container_probe_binds_optional_access_and_touch_requests(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
