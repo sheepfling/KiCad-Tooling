@@ -33,9 +33,19 @@ class CapacitorRippleSpectrum(StrictModel):
     spectrum_basis: NonEmptyText
     allowable_total_current_a_rms: ElectricalPositive | None = None
     total_current_rating_basis: NonEmptyText | None = None
+    required_frequency_hz: tuple[ElectricalPositive, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
+    frequency_inventory_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def nonoverlapping_bands(self) -> "CapacitorRippleSpectrum":
+        if bool(self.required_frequency_hz) != (self.frequency_inventory_basis is not None):
+            raise ValueError("Required ripple frequencies need an inventory basis")
+        if len(set(self.required_frequency_hz)) != len(self.required_frequency_hz):
+            raise ValueError("Required ripple frequencies must be unique")
         if (self.allowable_loss_w is None) != (self.allowance_basis is None):
             raise ValueError("Ripple loss allowance requires its rating basis")
         if self.allowable_loss_w is None and self.allowable_total_current_a_rms is None:

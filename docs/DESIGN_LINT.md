@@ -9329,6 +9329,10 @@ of the loss or total-current allowances. To compare total RMS, supply
 `total_current_rating_basis` in the spectrum. The additional check compares
 the sum of squared band currents against the squared derated total-current
 allowance. This assumes mutually orthogonal bands and complete RMS coverage.
+Optionally supply `required_frequency_hz` and `frequency_inventory_basis` to
+check that every independently reviewed frequency falls within a modeled band.
+Band endpoints are inclusive. This inventory check does not establish that the
+frequency list or band RMS bounds cover the full waveform.
 
 The checker does not calculate the expected stress from rail names, infer the
 part's rating from its value, or validate the datasheet, operating conditions,

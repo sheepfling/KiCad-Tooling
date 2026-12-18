@@ -13,6 +13,7 @@ from .capacitor_rc_charge import rc_charge_checks
 from .capacitor_rc_charge_path import rc_charge_path_check
 from .capacitor_rc_charge_stress import rc_charge_stress_checks
 from .capacitor_rc_source_checks import charge_source_limit_checks
+from .capacitor_ripple_frequency_coverage import ripple_frequency_coverage_check
 from .capacitor_ripple_spectrum import ripple_spectrum_check, ripple_spectrum_current_check
 from .capacitor_series_sharing import series_sharing_checks
 from .capacitor_stored_charge import stored_charge_check
@@ -296,6 +297,11 @@ def component_voltage_rating_checks(
         ripple = ripple_current_check(requirement, base, identity_ok and pins_ok)
         if ripple is not None:
             checks.append(ripple)
+        frequency_coverage = ripple_frequency_coverage_check(
+            requirement, base, identity_ok and pins_ok
+        )
+        if frequency_coverage is not None:
+            checks.append(frequency_coverage)
         spectrum = ripple_spectrum_check(requirement, base, identity_ok and pins_ok)
         if spectrum is not None:
             checks.append(spectrum)
