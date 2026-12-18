@@ -33826,6 +33826,13 @@ forward and reverse voltage envelopes when both are supplied. This is a
 necessary consistency condition and does not establish ramp polarity or
 absolute endpoints. Synthetic and CLI/MCP controls cover the boundary.
 
+## LINT-1187 — Check parallel demand against the connector bank
+
+Reviewed parallel demand must fit the bank's allowable total current times
+its utilization limit, alongside the individual contact capacity screen.
+Invalid native contact assignments withhold both comparisons. Synthetic and
+CLI/MCP controls cover equality and an insufficient bank allowance.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress

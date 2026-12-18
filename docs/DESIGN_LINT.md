@@ -9580,6 +9580,10 @@ current and derated allowance times its utilization limit. The check provides
 a necessary envelope only. Unequal current sharing and simultaneous loading
 require independent review.
 
+The same parallel demand is also compared directly with the reviewed bank
+allowance times its utilization limit. A sufficient sum of individual contact
+bounds cannot override a lower bank rating.
+
 To check a reviewed simultaneous operating point, add `parallel_allocation`
 with a `basis` and a `contacts` array of `contact_id` and `current_a` entries.
 Every group contact must appear exactly once. The allocation must sum exactly

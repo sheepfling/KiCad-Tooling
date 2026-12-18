@@ -9,7 +9,10 @@ from .connector_multiple_open_capacity import multiple_open_capacity_check
 from .connector_multiple_open_checks import multiple_open_checks
 from .connector_multiple_open_coverage import multiple_open_coverage
 from .connector_open_contact_checks import open_contact_checks
-from .connector_parallel_current import parallel_contact_current_check
+from .connector_parallel_current import (
+    parallel_bank_current_check,
+    parallel_contact_current_check,
+)
 from .connector_single_open_capacity import single_open_capacity_check
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import fractional_rating_utilization, utilization_text
@@ -45,6 +48,13 @@ def contact_group_checks(
                         id=f"{base}/group-{group.id}/parallel-demand",
                         status="NOT_APPLICABLE",
                         detail="Parallel demand was not compared because a contact assignment differs.",
+                    )
+                )
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{base}/group-{group.id}/parallel-bank-demand",
+                        status="NOT_APPLICABLE",
+                        detail="Parallel bank demand requires valid contact assignments.",
                     )
                 )
             if group.parallel_allocation is not None:
@@ -105,6 +115,9 @@ def contact_group_checks(
                     tuple(contacts[ref.casefold()] for ref in group.contact_ids),
                     f"{base}/group-{group.id}/parallel-demand",
                 )
+            )
+            checks.append(
+                parallel_bank_current_check(group, f"{base}/group-{group.id}/parallel-bank-demand")
             )
         if group.parallel_allocation is not None:
             checks.append(

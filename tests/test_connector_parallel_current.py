@@ -30,9 +30,11 @@ def _requirement(demand: float):
 def test_parallel_demand_respects_sum_of_contact_bounds(demand, status):
     entry = _requirement(demand)
     checks = contact_group_checks(entry, {"a", "b"}, "synthetic")
-    assert checks[-1].id == "synthetic/group-bank/parallel-demand"
-    assert checks[-1].status == status
-    assert contact_group_checks(entry, {"a"}, "synthetic")[-1].status == "NOT_APPLICABLE"
+    assert (
+        next(c for c in checks if c.id == "synthetic/group-bank/parallel-demand").status == status
+    )
+    withheld = contact_group_checks(entry, {"a"}, "synthetic")
+    assert next(c for c in withheld if c.id.endswith("/parallel-demand")).status == "NOT_APPLICABLE"
 
 
 def test_parallel_demand_requires_basis_and_common_net():

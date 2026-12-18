@@ -8,7 +8,7 @@ from .connector_contact_rating_models import (
     ConnectorContactGroupCurrentLimit,
 )
 from .electrical_report_models import ElectricalCheck
-from .rating_utilization import exact_measure
+from .rating_utilization import exact_measure, rating_utilization, utilization_text
 
 
 def permitted_contact_capacity(
@@ -49,4 +49,29 @@ def parallel_contact_current_check(
             f"required load. Basis: {group.parallel_current_basis}. "
             "This necessary envelope does not establish current sharing."
         ),
+    )
+
+
+def parallel_bank_current_check(
+    group: ConnectorContactGroupCurrentLimit, check_id: str
+) -> ElectricalCheck:
+    """Compare simultaneous parallel demand with the reviewed bank limit."""
+    if group.required_parallel_current_a is None:
+        raise ValueError("A parallel bank check requires an authored current demand")
+    utilization, passed = rating_utilization(
+        group.required_parallel_current_a,
+        group.allowable_total_current_a,
+        group.maximum_utilization_fraction,
+    )
+    return ElectricalCheck(
+        id=check_id,
+        status="PASS" if passed else "FAIL",
+        detail=(
+            f"Parallel demand uses {utilization_text(utilization)} of the reviewed "
+            f"{group.allowable_total_current_a:g} A bank allowance; "
+            f"limit {group.maximum_utilization_fraction:g}. "
+            f"Demand basis: {group.parallel_current_basis}. Rating: {group.rating_source}."
+        ),
+        observed=utilization,
+        unit="fraction",
     )
