@@ -10204,13 +10204,22 @@ The check compares exact symbol/footprint identity, DNP state, and declared pin
 membership in the current source-bound KiCad 10 netlist. It names expected
 sources and loads from the reviewed contract; it does not infer their role
 from a symbol or a net name. It cannot prove that an external source or load
-exists, verify electrical pin types or physical current direction, identify
-omitted devices that were never declared, verify the voltage/current rating,
+exists, verify physical current direction, identify omitted devices that were
+never declared, verify the voltage/current rating,
 sequencing, protection, regulator behavior, or copper path, or decide whether
 ERC findings are acceptable. Continue to run ERC and review the complete supply
 tree. Keep the section `pending` until the source/load map is reviewed; use
 `not_applicable` when this map is not relevant. Older contracts without
 `power_connectivity` make no pin-level source/load membership claim.
+
+An endpoint can optionally declare `pin_signatures` for individual listed
+pins. Each entry names `pin` and at least one of `function` or
+`electrical_type`. For example, a synthetic endpoint with
+`pins: ["U1.1"]` may include
+`pin_signatures: [{"pin": "U1.1", "function": "VIN", "electrical_type": "power_in"}]`.
+The check compares supplied fields with native pin metadata, case insensitively.
+Missing or ambiguous metadata fails the comparison. Shared direct and series
+requirements must agree on any jointly specified signature.
 
 For a direct rail, set `power_connectivity.rails[].require_pcb_copper` to
 true in the electrical analysis. The native PCB check requires a single
@@ -10218,7 +10227,8 @@ copper component satisfying all required source groups and loads. An `any`
 source group may use one fitted alternative in that component. Each listed
 endpoint must have all its pins connected. Net ties and component conduction
 are not inferred. The check requires an authoritative PCB and source-bound
-native evidence.
+native evidence. Current probe schema 18 is required. Ambiguous stacked pads
+leave continuity unproven.
 
 ## Require a mapped series power path
 
