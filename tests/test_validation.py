@@ -62,6 +62,8 @@ class ValidationTests(unittest.TestCase):
             "docs",
         ):
             shutil.copytree(ROOT / directory, self.root / directory)
+        # The public discovery contract also declares an initially empty project root.
+        (self.root / "projects").mkdir()
         initialize_git(self.root)
 
     def test_erc_clean(self) -> None:
