@@ -8,6 +8,7 @@ from tests.electrical_parity_support import (
     ElectricalParityHarness,
     parity_harness,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
+from tests.test_component_derating_thermal_link import linked_spec
 from tests.test_component_power_derating import curve
 from tests.test_component_power_ratings import netlist, requirement
 
@@ -36,6 +37,17 @@ def test_power_derating_cli_mcp(parity: ElectricalParityHarness) -> None:
             assert code == (0 if expected == "PASS" else 1)
             assert (
                 next(c for c in cli.checks if c.id.endswith("/derating-power")).status == expected
+            )
+        for temperature, expected in ((60, "PASS"), (59.99, "FAIL")):
+            parity.install_netlist_contract(
+                netlist(), {"component_power_ratings": linked_spec(temperature, "component")}
+            )
+            cli, mcp, code = await parity.analyze_electrical(f"thermal-link-{temperature}")
+            assert cli.checks == mcp.checks
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in cli.checks if c.id.endswith("/derating-thermal-reference")).status
+                == expected
             )
 
     asyncio.run(run())

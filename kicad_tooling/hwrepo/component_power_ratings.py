@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .casefold_mapping_lookup import casefolded_unique_index
+from .component_derating_thermal_link import derating_thermal_link_check
 from .component_power_derating import component_power_derating_checks
 from .component_pulse_average import pulse_average_check
 from .component_pulse_budget import component_pulse_checks
@@ -169,6 +170,9 @@ def component_power_rating_checks(
             )
         checks.extend(fuse_interrupting_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(component_power_derating_checks(requirement, base, identity_ok and pins_ok))
+        thermal_link = derating_thermal_link_check(requirement, base, identity_ok and pins_ok)
+        if thermal_link is not None:
+            checks.append(thermal_link)
         checks.extend(resistor_voltage_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(transient_thermal_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(fuse_clearing_time_checks(requirement, base, identity_ok and pins_ok))

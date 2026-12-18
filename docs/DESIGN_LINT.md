@@ -11082,6 +11082,13 @@ the mapped result; it does not establish oscillator startup or layout.
 
 [rc-capacitor-functions-fixture]: ../tests/fixtures/design_lint/rc-capacitor-functions-native/README.md
 
+When `power_derating` and `thermal_budget` are both reviewed, set
+`power_derating.thermal_reference` to `ambient` or `component` to bind the
+curve evaluation temperature to the corresponding steady-state thermal node.
+The component estimate uses maximum ambient plus declared power times thermal
+resistance. The curve temperature must cover the selected bound and remain
+inside the reviewed curve. This option requires a steady-state thermal budget.
+
 ## Review connector contacts without a board-side endpoint
 
 `connector.board_side_endpoint_missing` reviews source-matched mapped supply
