@@ -57,3 +57,35 @@ def test_path_deadline_cli_mcp_parity(tmp_path: Path, deadline: float, fails: bo
     assert bool(findings) == fails
     if fails:
         assert any("path deadline" in issue for issue in findings[0].evidence["issues"])
+
+
+@pytest.mark.parametrize(("deadline", "fails"), ((1.99, True), (2.0, False)))
+def test_output_deadline_cli_mcp_parity(tmp_path: Path, deadline: float, fails: bool) -> None:
+    data = path_deadline_data()
+    data["path_deadlines"][0].update(
+        final_output_valid_max_after_enable_ms=0.3,
+        output_valid_deadline_ms=deadline,
+        output_valid_basis="Synthetic final-stage settling bound",
+    )
+    policy = parity_design_lint_policy(
+        DesignLintPolicy(power_sequence_map=PowerSequenceMap.model_validate(data))
+    )
+    root, native = synthetic_design_lint_project(tmp_path, policy)
+    install_synthetic_netlist(native, contract_netlist_xml(path_netlist()))
+    process = run_design_lint_cli(tmp_path, root, native)
+    cli = parse_model_text(process.stdout, DesignLintReport)
+
+    async def inspect() -> DesignLintReport:
+        async with Client(create_server(root), mode="legacy") as client:
+            result = await client.call_tool(
+                "inspect_design_lint",
+                {"project_id": "controller", "native_summary": native.relative_to(root).as_posix()},
+            )
+            assert not result.is_error, result.content
+            return DesignLintReport.model_validate_json(json.dumps(result.structured_content))
+
+    assert semantic_design_lint_report(cli) == semantic_design_lint_report(asyncio.run(inspect()))
+    findings = [item for item in cli.findings if item.rule_id == RULE_ID]
+    assert bool(findings) == fails
+    if fails:
+        assert any("output-valid deadline" in issue for issue in findings[0].evidence["issues"])
