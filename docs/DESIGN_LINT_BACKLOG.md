@@ -34603,3 +34603,9 @@ withholds their evidence during replay. Synthetic controls cover population.
 
 Treat an empty native footprint as unknown in connector coverage. A requested
 footprint still requires an exact match. Synthetic controls cover both policies.
+
+## LINT-1312 — Reject no-connect types for required contacts
+
+The mapped-contact policy rejects native no-connect electrical types on
+required contacts even if an export assigns a net. Reviewed open contacts
+remain permitted. Synthetic controls exercise evaluation and evidence replay.

@@ -17,6 +17,15 @@ def reviewed_contact_assignment_issues(
     occurrences = netlist_pin_net_assignments(observed)
     for pin in pins:
         native = occurrences.get(pin.component_pin.casefold(), ())
+        if (
+            pin.electrical_type is not None
+            and pin.electrical_type.casefold() == "no_connect"
+            and not pin.unconnected_reason
+        ):
+            issues.append(
+                f"{pin.component_pin} mapped contact has native no-connect electrical type"
+            )
+            continue
         if len(native) > 1:
             issues.append(f"{pin.component_pin} has multiple native net occurrences")
             continue
