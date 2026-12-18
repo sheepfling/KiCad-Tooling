@@ -32616,3 +32616,10 @@ the voltage check. Synthetic controls and CLI/MCP parity cover the binding.
 Contact voltage findings now identify missing or open reference pins, mismatched
 functions and nets, and failed contact identity evidence. A synthetic regression
 checks that the finding names the reference pin and expected function.
+
+### LINT-1008 — Include simultaneous power-off clamp sources
+
+An optional reviewed additional source current is added to worst-case pull-up
+injection into an unpowered input clamp. The bound must include simultaneous
+sources and requires a clamp limit. Synthetic equality and excess cases cover
+the comparison. The absolute voltage check remains independent.

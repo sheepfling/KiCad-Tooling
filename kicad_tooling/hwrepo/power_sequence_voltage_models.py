@@ -113,6 +113,14 @@ class PowerGoodClampCurrentLimit(StrictModel):
     conditions: NonEmptyText
 
 
+class PowerGoodOffSourceLoad(StrictModel):
+    """Maximum simultaneous additional current into the unpowered input clamp."""
+
+    maximum_source_ma: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    source: NonEmptyText
+    conditions: NonEmptyText
+
+
 class PowerGoodPowerOffLimits(StrictModel):
     """Reviewed simultaneous supply and receiver limits while the receiver is off."""
 
@@ -123,3 +131,12 @@ class PowerGoodPowerOffLimits(StrictModel):
     clamp_current: PowerGoodClampCurrentLimit | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    additional_source_load: PowerGoodOffSourceLoad | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+
+    @model_validator(mode="after")
+    def source_requires_clamp(self) -> "PowerGoodPowerOffLimits":
+        if self.additional_source_load is not None and self.clamp_current is None:
+            raise ValueError("Additional power-off source load requires a clamp current limit")
+        return self
