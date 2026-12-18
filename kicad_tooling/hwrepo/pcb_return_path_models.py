@@ -117,6 +117,14 @@ class PcbReturnPathsAnalysis(StrictModel):
             raise ValueError("PCB return domain IDs must be unique")
         pads = [item.pad.casefold() for domain in self.domains for item in domain.endpoints]
         bonds = [bond.reference.casefold() for domain in self.domains for bond in domain.bonds]
+        mapped_pins = [
+            item.schematic_pin.casefold()
+            for domain in self.domains
+            for item in domain.endpoints
+            if item.schematic_pin is not None
+        ]
+        if len(set(mapped_pins)) != len(mapped_pins):
+            raise ValueError("PCB return schematic pins must map to only one endpoint")
         if len(set(pads)) != len(pads):
             raise ValueError("PCB return endpoint pads must belong to one domain only")
         if len(set(bonds)) != len(bonds):

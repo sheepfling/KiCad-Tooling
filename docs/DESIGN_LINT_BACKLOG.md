@@ -34000,3 +34000,9 @@ Connected-node fallback inventory cannot establish a complete symbol pin
 inventory. A mapped return with otherwise matching assignment now yields
 NOT_RUN when native library inventory is incomplete. Native fault/control
 fixtures and a synthetic fallback case cover the boundary.
+
+## LINT-1217 — Prevent reused schematic return mappings
+
+Each mapped schematic pin may support only one PCB return endpoint across
+the contract. Reusing a pin for distinct pads is rejected before evaluation.
+A synthetic duplicate-map fault complements the distinct-pin controls.

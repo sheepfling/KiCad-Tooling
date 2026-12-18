@@ -1,6 +1,7 @@
 """Explicit return mappings must match fitted native schematic assignments."""
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
 from kicad_tooling.hwrepo.pcb_return_path_models import (
@@ -100,3 +101,26 @@ def test_fallback_inventory_cannot_prove_mapped_pin() -> None:
     }
     assert checks["pcb-return-paths/return/schematic/J1.7"] == "PASS"
     assert checks["pcb-return-paths/return/schematic/J2.7"] == "NOT_RUN"
+
+
+def test_reused_schematic_pin_cannot_prove_two_pads() -> None:
+    with pytest.raises(ValidationError, match="only one endpoint"):
+        PcbReturnPathsAnalysis(
+            basis="Synthetic return",
+            domains=(
+                PcbReturnDomainRequirement(
+                    id="return",
+                    basis="Synthetic pinout",
+                    topology="direct",
+                    endpoints=tuple(
+                        PcbReturnEndpointRequirement(
+                            pad=f"J1.{number}",
+                            schematic_pin="J1.7",
+                            net="RETURN",
+                            footprint="Synthetic:Port",
+                        )
+                        for number in (1, 2)
+                    ),
+                ),
+            ),
+        )
