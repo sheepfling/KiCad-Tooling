@@ -17,6 +17,7 @@ DIRECT_PATHS = (
     "tests/test_power_sequence_voltage.py",
     "tests/test_power_sequence_sink.py",
     "tests/test_power_sequence_rise.py",
+    "tests/test_power_sequence_fall.py",
     "tests/test_power_sequence_high_leakage.py",
     "tests/test_power_sequence_high_source_load.py",
     "tests/test_power_sequence_resistance_tolerance.py",
@@ -55,6 +56,7 @@ def test_selector_collects_project_gate_faults_controls_and_native_fixture() -> 
         "tests/test_power_sequence_timing.py::test_reviewed_timing_bounds_and_decimal_boundary[0.29-True]",
         "tests/test_power_sequence_off_source_load.py::test_power_off_clamp_includes_simultaneous_source[0.1-True]",
         "tests/test_power_sequence_high_source_load.py::test_high_source_load_includes_resistance_tolerance[10-True]",
+        "tests/test_power_sequence_fall.py::test_fall_time_limit[0.01-True]",
         "tests/test_power_sequence_resistor_voltage.py::test_working_voltage_inclusive_boundary[6.59-True]",
     ):
         assert expected_node in result.stdout

@@ -121,6 +121,25 @@ class PowerGoodRiseTime(StrictModel):
     conditions: NonEmptyText
 
 
+class PowerGoodFallTime(StrictModel):
+    """Reviewed resistive sink model for the asserted transition."""
+
+    maximum_capacitance_pf: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    maximum_sink_ohms: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    initial_maximum_v: FiniteMeasure
+    low_required_v: FiniteMeasure
+    maximum_source_ua: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    maximum_fall_us: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    source: NonEmptyText
+    conditions: NonEmptyText
+
+    @model_validator(mode="after")
+    def ordered(self) -> "PowerGoodFallTime":
+        if self.low_required_v <= 0 or self.initial_maximum_v <= self.low_required_v:
+            raise ValueError("Fall-time initial voltage must exceed the low threshold")
+        return self
+
+
 class PowerGoodClampCurrentLimit(StrictModel):
     """Reviewed minimum conducting clamp voltage and allowable injection current."""
 

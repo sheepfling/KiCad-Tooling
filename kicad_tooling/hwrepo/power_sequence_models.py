@@ -11,6 +11,7 @@ from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Referen
 from .power_sequence_bias_models import PowerGoodPullupRequirement
 from .power_sequence_timing_models import PowerDependencyTiming, PowerStageTiming
 from .power_sequence_voltage_models import (
+    PowerGoodFallTime,
     PowerGoodPowerOffLimits,
     PowerGoodReceiverLowLimits,
     PowerGoodReceiverVoltage,
@@ -111,6 +112,7 @@ class PowerSequenceDependencyRequirement(StrictModel):
     )
 
     rise_time: PowerGoodRiseTime | None = Field(default=None, exclude_if=lambda v: v is None)
+    fall_time: PowerGoodFallTime | None = Field(default=None, exclude_if=lambda v: v is None)
 
     power_off_limits: PowerGoodPowerOffLimits | None = Field(
         default=None, exclude_if=lambda v: v is None
@@ -214,6 +216,15 @@ class PowerSequenceMap(StrictModel):
                 or predecessor.power_good_pullup.supply_voltage is None
             ):
                 raise ValueError("Rise-time check requires pull-up supply and receiver high bounds")
+            if item.fall_time is not None and (
+                predecessor.power_good_pullup is None
+                or predecessor.power_good_pullup.supply_voltage is None
+            ):
+                raise ValueError("Fall-time check requires pull-up supply bounds")
+            if item.fall_time is not None and predecessor.power_good_pullup is not None:
+                supply = predecessor.power_good_pullup.supply_voltage
+                if supply is not None and supply.minimum_v < 0:
+                    raise ValueError("Fall-time check requires a nonnegative pull-up supply")
             if (
                 item.rise_time is not None
                 and item.receiver_voltage is not None

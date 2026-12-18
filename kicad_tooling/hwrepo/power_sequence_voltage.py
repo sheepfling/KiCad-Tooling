@@ -3,6 +3,7 @@
 from fractions import Fraction
 
 from .power_sequence_clamp import power_good_clamp_issues
+from .power_sequence_fall_time import power_good_fall_issues
 from .power_sequence_high_voltage import power_good_maximum_high_v, power_good_minimum_high_v
 from .power_sequence_models import PowerSequenceMap
 from .power_sequence_resistance import power_good_resistance_bounds
@@ -18,6 +19,9 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
         rise_issues = power_good_rise_issues(dependency, rise_stage)
         if rise_issues:
             issues.setdefault(dependency.successor_stage.casefold(), []).extend(rise_issues)
+        fall_issues = power_good_fall_issues(dependency, rise_stage)
+        if fall_issues:
+            issues.setdefault(dependency.successor_stage.casefold(), []).extend(fall_issues)
         off = dependency.power_off_limits
         if off is not None and off.pullup_maximum_v > off.receiver_absolute_maximum_v:
             issues.setdefault(dependency.successor_stage.casefold(), []).append(

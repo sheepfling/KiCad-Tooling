@@ -10228,6 +10228,14 @@ The check compares the largest absolute difference between their endpoints
 with the derated continuous working-voltage allowance. Transients and pulse
 ratings require separate review.
 
+For a falling power-good transition, add `fall_time` to the dependency with
+`maximum_capacitance_pf`, `maximum_sink_ohms`, `initial_maximum_v`,
+`low_required_v`, `maximum_source_ua`, `maximum_fall_us`, `source`, and
+`conditions`. This reviewed resistive sink model includes the pull-up and
+simultaneous source current. It checks the low threshold is reachable and
+conservatively bounds the transition using maximum capacitance. The model
+excludes propagation delay and nonlinear sink behavior.
+
 For a receiver that can be off while the pull-up is energized, add
 `power_off_limits` to the dependency with `pullup_maximum_v`,
 `receiver_absolute_maximum_v`, `source` and `conditions`. Use simultaneous
