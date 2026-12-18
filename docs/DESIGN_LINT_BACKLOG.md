@@ -34252,3 +34252,9 @@ Requirements for multiple supply pins on one IC must agree on component
 identity and any shared return pin's net. A mapped IC cannot also be declared
 as a decoupling capacitor. Synthetic controls cover conflicting identities
 and shared-return assignments.
+
+## LINT-1255 — Exclude explicitly open decoupling pins
+
+Mapped IC and capacitor pins reported open in native evidence cannot establish
+decoupling connectivity, even if also assigned to the expected net.
+Synthetic controls cover each endpoint and unrelated open pins.

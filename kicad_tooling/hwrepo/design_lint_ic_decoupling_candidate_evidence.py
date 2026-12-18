@@ -16,7 +16,7 @@ from .ic_capacitance_retention import capacitor_retention
 from .ic_capacitor_voltage_checks import capacitor_voltage_issue
 from .ic_decoupling_models import IcDecouplingMap, IcDecouplingRequirement
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +103,8 @@ def review_ic_decoupling_requirement(
 ) -> IcDecouplingRequirementReview:
     """Recheck authored IC/capacitor identity, fit, inventory, and assignments."""
     assignments = netlist_pin_net_index(observed) if pin_nets is None else pin_nets
+    open_pins = native_open_pins(observed)
+    assignments = {pin: nets for pin, nets in assignments.items() if pin not in open_pins}
     issues = _component_identity_issues(
         observed,
         requirement.ic_reference,
