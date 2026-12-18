@@ -3361,6 +3361,9 @@ matching circular via lands on shared native copper layers. It requires schema
 An optional `maximum_nearest_center_spacing_nm` requires every distinct via
 center to have another matching center within the reviewed distance. This
 screen does not establish a continuous stitching path.
+An optional `maximum_stitch_hop_nm` requires all matching distinct via centers
+to form one geometric graph with hops within the bound. This does not prove
+electrical connectivity between neighboring centers.
 An optional `aspect_limit` compares reviewed drill depth in micrometers against
 the native drill and a maximum ratio in thousandths. Supply the applicable
 depth for the selected via kind and span.

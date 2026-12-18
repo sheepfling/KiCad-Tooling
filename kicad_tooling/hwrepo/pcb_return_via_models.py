@@ -20,6 +20,9 @@ class PcbReturnViaLimits(StrictModel):
     maximum_nearest_center_spacing_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    maximum_stitch_hop_nm: PositiveCount | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     minimum_copper_gap_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -76,6 +79,7 @@ class PcbReturnViaLimits(StrictModel):
                 self.maximum_endpoint_distance_nm,
                 self.minimum_center_spacing_nm,
                 self.maximum_nearest_center_spacing_nm,
+                self.maximum_stitch_hop_nm,
                 self.minimum_copper_gap_nm,
                 self.minimum_count,
                 self.minimum_diameter_nm,

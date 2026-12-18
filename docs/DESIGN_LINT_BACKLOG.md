@@ -32702,3 +32702,10 @@ An optional maximum requires each distinct matching via center to have a
 neighbor within the reviewed distance. Coincident centers do not count as
 neighbors. Synthetic boundary and outlier tests cover the screen. This is a
 local spacing check and does not establish a connected stitching chain.
+
+### LINT-1016 — Screen geometric return-via stitch chains
+
+An optional maximum hop requires one connected graph of distinct matching
+centers. Exact squared distances establish graph edges. Synthetic controls
+cover separate nearby clusters and boundary equality. Graph connectivity is
+geometric and does not establish copper connectivity between neighboring vias.

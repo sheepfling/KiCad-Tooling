@@ -20,6 +20,16 @@ def verify_native_return_via_geometry(
     """Exercise native width, gap, spacing and drill boundaries independently."""
     cases = (
         (
+            PcbReturnViaLimits(basis="Synthetic chain", maximum_stitch_hop_nm=1_000_000),
+            "stitch-chain",
+            "PASS",
+        ),
+        (
+            PcbReturnViaLimits(basis="Synthetic chain", maximum_stitch_hop_nm=999_999),
+            "stitch-chain",
+            "FAIL",
+        ),
+        (
             PcbReturnViaLimits(basis="Synthetic gap", minimum_copper_gap_nm=200_000),
             "copper-gap",
             "PASS",
