@@ -35,6 +35,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .pin_complete_inventory import incomplete_symbol_pins
 from .pin_relationship_checks import pin_relationship_checks as _pin_relationship_checks
+from .power_path_electrical_consistency import validate_power_path_electrical_consistency
 from .power_rail_overload_duty import rail_overload_duty_check
 from .power_rail_overload_energy import rail_overload_energy_check
 from .power_rail_repeated_rms import rail_repeated_rms_check
@@ -123,6 +124,8 @@ def load_analysis(root: Path, config: ProjectConfig) -> ElectricalAnalysisContra
     if contract.project_id != config.project_id:
         raise ValueError("Electrical contract belongs to another project")
     validate_connector_electrical_metadata(contract, config.connector_reviews)
+    if config.design_lint is not None:
+        validate_power_path_electrical_consistency(config.design_lint.power_path_map, contract)
     return contract
 
 

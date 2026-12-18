@@ -98,6 +98,7 @@ def test_electrical_load_checks_project_connector_metadata(tmp_path: Path, confl
             kind="schematic",
             project_id="synthetic",
             connector_reviews=(review,),
+            design_lint=None,
         ),
     )
     if conflict:
@@ -137,7 +138,12 @@ def test_source_validation_checks_project_connector_metadata(
 
     with patch(
         "kicad_tooling.hwrepo.project_source_access.read_model",
-        return_value=SimpleNamespace(connector_reviews=(review,)),
+        side_effect=(
+            SimpleNamespace(
+                connector_reviews=(review,), checks="tests/contract.json", shared_inputs=()
+            ),
+            SimpleNamespace(design_lint=None),
+        ),
     ):
         if conflict:
             with pytest.raises(ValueError, match="Conflicting reviewed function"):

@@ -34764,3 +34764,10 @@ Power paths sharing a component must agree on its symbol, footprint and
 any jointly supplied part ID or value. Shared pins must have one exact net.
 Matching shared paths remain valid. Synthetic controls cover conflicting
 identities and assignments before native evaluation.
+
+## LINT-1337 — Reconcile power paths with electrical contracts
+
+Project electrical loading and source-edit validation compare mapped path
+assignments with independently authored grounding, power, rating and pin
+relationships. Synthetic controls cover agreement and contradictions. Native
+path verification remains separate.

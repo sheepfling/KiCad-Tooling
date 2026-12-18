@@ -19,6 +19,7 @@ from .discovery import manifest_paths, settings
 from .electrical import simulation_cases
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
 from .file_access_models import McpEditPreview, McpEditResult, McpFileContent
+from .power_path_electrical_consistency import validate_power_path_electrical_consistency
 from .project_models import (
     ProjectManifest,
     ProjectTestContract,
@@ -120,12 +121,21 @@ def _electrical_sidecar(island: Path, value: str) -> bool:
     return contract.electrical == value
 
 
-def _validate_electrical(root: Path, island: Path, project_id: str, text: str) -> None:
+def _validate_electrical(
+    root: Path,
+    island: Path,
+    project_id: str,
+    text: str,
+    checks: ProjectTestContract | None = None,
+) -> None:
     contract = parse_model_text(text, ElectricalAnalysisContract)
     if contract.project_id != project_id:
         raise ValueError("Electrical requirements must retain the selected project ID")
     manifest = read_model(repo_path(island, "project.json"), ProjectManifest)
     validate_connector_electrical_metadata(contract, manifest.connector_reviews)
+    checks = checks or read_model(repo_path(island, manifest.checks), ProjectTestContract)
+    if checks.design_lint is not None:
+        validate_power_path_electrical_consistency(checks.design_lint.power_path_map, contract)
     for case in simulation_cases(contract):
         for name in case.model_sha256:
             model = repo_path(root, name)
@@ -227,6 +237,10 @@ def _validate_edit(
             if electrical.project_id != project_id:
                 raise ValueError("Electrical requirements must retain the selected project ID")
             validate_connector_electrical_metadata(electrical, manifest.connector_reviews)
+            if contract.design_lint is not None:
+                validate_power_path_electrical_consistency(
+                    contract.design_lint.power_path_map, electrical
+                )
         return "JSON_MODEL"
     if _test_contract(island, relative):
         contract = parse_model_text(text, ProjectTestContract)
@@ -234,9 +248,8 @@ def _validate_edit(
         if contract.validation.kind is not manifest.kind:
             raise ValueError("Test contract kind must match the project")
         if contract.electrical is not None:
-            _validate_electrical(
-                root, island, project_id, _electrical_sidecar_text(island, contract.electrical)
-            )
+            electrical_text = _electrical_sidecar_text(island, contract.electrical)
+            _validate_electrical(root, island, project_id, electrical_text, contract)
         return "JSON_MODEL"
     if _electrical_sidecar(island, relative):
         _validate_electrical(root, island, project_id, text)
