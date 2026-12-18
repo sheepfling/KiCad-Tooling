@@ -105,6 +105,11 @@ def text_report(report: DesignLintReport) -> str:
             f"EXPIRED_IGNORE [{expired.rule_id}] {expired.fingerprint} "
             f"(valid through {expired.valid_through}): {expired.reason}"
         )
+    for expired_rule in report.expired_rule_overrides:
+        lines.append(
+            f"EXPIRED_OVERRIDE [{expired_rule.rule_id}] {expired_rule.mode} "
+            f"(valid through {expired_rule.valid_through}): {expired_rule.reason}"
+        )
     for issue in report.issues:
         lines.append(f"Issue: {issue}")
     for action in report.next_actions:

@@ -68,7 +68,7 @@ def mapped_topology_coverage_runs(
     netlist_sha256: str | None,
 ) -> tuple[DesignLintMappedCheckRun, ...]:
     """Summarize the evaluation state of exact USB, power-path, and sequence maps."""
-    overrides = {item.rule_id: item for item in policy.rules}
+    overrides = {item.rule_id: item for item in policy.effective_rules}
     usb_rule_id: MappedTopologyRuleId = "bus.usb_data_path_mismatch"
     power_path_rule_id: MappedTopologyRuleId = "power.mapped_series_path_mismatch"
     power_sequence_rule_id: MappedTopologyRuleId = "power.mapped_sequence_dependency_mismatch"

@@ -73,7 +73,8 @@ def normalize_thermal_via_coverage(
     """Keep only coverage bound to the active map, current board, and selected mode."""
     authored = policy.pcb_thermal_via_map
     override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.thermal_via_coverage"), None
+        (item for item in policy.effective_rules if item.rule_id == "pcb.thermal_via_coverage"),
+        None,
     )
     mode: Literal["review", "block", "off"] = "review" if override is None else override.mode
     map_digest = None if authored is None else authored_map_sha256(authored)

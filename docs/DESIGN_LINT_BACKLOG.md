@@ -33069,3 +33069,9 @@ in the native symbol inventory but has no exported electrical state. Explicit
 native unconnected states retain their separate mismatch classification.
 Synthetic controls and an incomplete-evidence mutation of a native export
 exercise the distinction. The mutation leaves the CAD sources unchanged.
+
+### LINT-1073 — Expire project rule overrides
+
+Optional override expiry restores catalog behavior before evidence capture and
+analysis. Expired decisions remain visible for review. Focused controls cover
+the inclusive date boundary and missing review dates.

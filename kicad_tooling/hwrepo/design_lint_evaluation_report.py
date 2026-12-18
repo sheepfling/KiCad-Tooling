@@ -8,7 +8,7 @@ from .control_input_models import ControlInputBiasHeuristicCoverage
 from .design_lint_evaluation_types import (
     DesignLintEvaluationReportInput,
 )
-from .design_lint_ignore_expiry import ignore_expired
+from .design_lint_ignore_expiry import decision_expired
 from .design_lint_report_models import DesignLintReport
 from .i2c_pullup_models import I2cPullupHeuristicCoverage
 from .pcb_keepout_models import (
@@ -71,7 +71,10 @@ def assemble_design_lint_report(
     i2c_pullup_heuristic_coverage = context.i2c_pullup_heuristic_coverage
 
     stale = tuple(item for item in policy.ignores if item.fingerprint not in seen)
-    expired = tuple(item for item in policy.ignores if ignore_expired(item, policy.review_date))
+    expired = tuple(item for item in policy.ignores if decision_expired(item, policy.review_date))
+    expired_rules = tuple(
+        item for item in policy.rules if decision_expired(item, policy.review_date)
+    )
     open_findings = tuple(item for item in findings if item.disposition == "OPEN")
     status: Literal["PASS", "REVIEW", "FAIL", "BLOCKED"] = (
         "BLOCKED"
@@ -105,6 +108,7 @@ def assemble_design_lint_report(
         else "REVIEW"
         if open_findings
         or expired
+        or expired_rules
         or stale
         or geometry_coverage.status in {"PARTIAL", "UNSUPPORTED"}
         or i2c_address_coverage.status == "INCOMPLETE"
@@ -407,6 +411,8 @@ def assemble_design_lint_report(
         actions += ("Remove or update stale ignores after reviewing the changed netlist evidence.",)
     if expired:
         actions += ("Review expired ignores and renew or remove them explicitly.",)
+    if expired_rules:
+        actions += ("Review expired rule overrides and renew or remove them explicitly.",)
     return DesignLintReport(
         status=status,
         project_id=project_id,
@@ -461,6 +467,7 @@ def assemble_design_lint_report(
         pcb_thermal_via_coverage=(pcb_thermal_via_coverage or PcbThermalViaCoverageReport()),
         stale_ignores=stale,
         expired_ignores=expired,
+        expired_rule_overrides=expired_rules,
         review_date=policy.review_date,
         rule_overrides=policy.rules,
         issues=issues,

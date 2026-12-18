@@ -11,7 +11,7 @@ from .design_lint_evaluation_types import (
     DesignLintFindingDisposition,
 )
 from .design_lint_finding_models import DesignLintFinding
-from .design_lint_ignore_expiry import ignore_expired
+from .design_lint_ignore_expiry import decision_expired
 
 
 def resolve_finding_dispositions(
@@ -31,6 +31,8 @@ def resolve_finding_dispositions(
             )
         seen.add(key)
         override = prepared.overrides.get(item.rule_id)
+        if override is not None and decision_expired(override, prepared.request.policy.review_date):
+            override = None
         mode: Literal["review", "block", "off"] = (
             prepared.default_modes[item.rule_id] if override is None else override.mode
         )
@@ -41,7 +43,7 @@ def resolve_finding_dispositions(
                 findings=tuple(findings),
                 issue=f"Ignore {key} names the wrong rule",
             )
-        if ignored is not None and ignore_expired(ignored, prepared.request.policy.review_date):
+        if ignored is not None and decision_expired(ignored, prepared.request.policy.review_date):
             ignored = None
         disposition: Literal["OPEN", "IGNORED", "RULE_OFF"] = (
             "RULE_OFF" if mode == "off" else "IGNORED" if ignored is not None else "OPEN"

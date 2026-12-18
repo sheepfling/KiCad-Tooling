@@ -69,3 +69,30 @@ def test_expiring_ignore_requires_explicit_review_date() -> None:
     )
     with pytest.raises(ValidationError, match="explicit review date"):
         DesignLintPolicy(ignores=(ignore,))
+
+
+@pytest.mark.parametrize(
+    "day,mode,expired", (("2026-12-18", "off", False), ("2026-12-19", "block", True))
+)
+def test_expired_override_restores_catalog_mode(day: str, mode: str, expired: bool) -> None:
+    netlist = i2c_netlist(pullups=())
+    candidate = next(
+        item for item in candidates(netlist) if item.rule_id == "bus.i2c_missing_pullup"
+    )
+    override = DesignLintRuleOverride(
+        rule_id=candidate.rule_id, mode="off", reason="Temporary", valid_through="2026-12-18"
+    )
+    policy = DesignLintPolicy(review_date=day, rules=(override,))
+    report = evaluate("synthetic-expiry", coach(netlist), policy)
+    finding = next(item for item in report.findings if item.rule_id == candidate.rule_id)
+    assert finding.mode == ("review" if expired else mode)
+    assert report.expired_rule_overrides == ((override,) if expired else ())
+    assert policy.effective_rules == (() if expired else (override,))
+
+
+def test_expiring_override_requires_date() -> None:
+    override = DesignLintRuleOverride(
+        rule_id="bus.i2c_missing_pullup", mode="off", reason="Temporary", valid_through="2026-12-18"
+    )
+    with pytest.raises(ValidationError, match="explicit review date"):
+        DesignLintPolicy(rules=(override,))

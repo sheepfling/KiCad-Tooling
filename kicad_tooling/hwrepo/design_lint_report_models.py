@@ -164,6 +164,7 @@ class DesignLintReport(StrictModel):
     )
     stale_ignores: tuple[DesignLintIgnore, ...] = ()
     expired_ignores: tuple[DesignLintIgnore, ...] = ()
+    expired_rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
     review_date: str | None = None
     rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()

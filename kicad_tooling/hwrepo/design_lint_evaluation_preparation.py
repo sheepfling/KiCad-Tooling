@@ -209,7 +209,7 @@ def prepare_evaluation(
     )
     geometry_coverage = request.geometry_coverage
     if geometry_coverage is None and request.schematic_geometry is not None:
-        overrides = {item.rule_id: item for item in policy.rules}
+        overrides = {item.rule_id: item for item in policy.effective_rules}
         rule_modes: dict[SchematicGeometryRuleId, Literal["review", "block", "off"]]
         rule_modes = {
             rule_id: overrides[rule_id].mode if rule_id in overrides else "off"
@@ -282,7 +282,7 @@ def prepare_evaluation(
                 issue="Source-bound native DRC rule evidence was not supplied for the configured pair map",
             )
 
-    overrides = {str(item.rule_id): item for item in policy.rules}
+    overrides = {str(item.rule_id): item for item in policy.effective_rules}
     default_modes: dict[DesignLintRuleId, Literal["review", "block", "off"]] = {
         item.rule_id: item.default_mode for item in catalog.rules
     }

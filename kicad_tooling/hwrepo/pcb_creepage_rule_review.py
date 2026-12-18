@@ -66,7 +66,7 @@ def creepage_rule_candidates(
         return ()
     if config.kicad_version not in {"10.0.0", "10.0.5"}:
         raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")
-    if any(item.rule_id == RULE_ID and item.mode == "off" for item in policy.rules):
+    if any(item.rule_id == RULE_ID and item.mode == "off" for item in policy.effective_rules):
         return ()
     source = source_bound_drc_evidence(root, config, source_hashes, native_summary)
     issue = creepage_coverage_issue(

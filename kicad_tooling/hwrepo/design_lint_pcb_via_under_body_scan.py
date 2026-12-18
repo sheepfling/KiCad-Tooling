@@ -15,7 +15,9 @@ def pcb_via_under_body_scan_disabled(config: ProjectConfig, policy: DesignLintPo
     """Keep this convex-hull heuristic opt-in for PCB projects."""
     if config.kind is not ProjectKind.PCB:
         return True
-    override = next((item for item in policy.rules if item.rule_id == "pcb.via_under_body"), None)
+    override = next(
+        (item for item in policy.effective_rules if item.rule_id == "pcb.via_under_body"), None
+    )
     return override is None or override.mode == "off"
 
 

@@ -11432,3 +11432,6 @@ policy's `review_date` explicitly when using expiry. An ignore applies through
 that day and reopens its finding afterward. Expired decisions remain visible
 in the report and require review. The project must advance `review_date` as
 part of its review or CI process. Undated ignores retain their existing behavior.
+Rule overrides also accept `valid_through`. After that date the catalog mode
+applies again, including during native evidence capture. Expired overrides
+remain visible in the report for renewal or removal.

@@ -129,7 +129,9 @@ def scan_schematic_geometry(
 ) -> tuple[SchematicGeometryScan | None, SchematicGeometryCoverage]:
     """Run geometry only for explicit project opt-in and bind it to native evidence."""
     geometry_rule_ids = SCHEMATIC_GEOMETRY_RULE_IDS
-    overrides = {item.rule_id: item for item in policy.rules if item.rule_id in geometry_rule_ids}
+    overrides = {
+        item.rule_id: item for item in policy.effective_rules if item.rule_id in geometry_rule_ids
+    }
     if not overrides:
         return None, SchematicGeometryCoverage()
     rule_modes: dict[SchematicGeometryRuleId, Literal["review", "block", "off"]] = {

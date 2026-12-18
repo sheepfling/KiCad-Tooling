@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
 from typing import Literal
 
 from pydantic import field_validator, model_validator
@@ -13,6 +12,7 @@ from .connector_return_distribution_models import ConnectorReturnDistributionMap
 from .connector_stateful_contact_models import ConnectorStatefulContactMap
 from .crystal_network_models import CrystalNetworkMap
 from .design_lint_finding_models import DesignLintIgnore, DesignLintRuleOverride
+from .design_lint_ignore_expiry import decision_expired, validate_review_day
 from .external_protection_models import ExternalProtectionMap
 from .i2c_address_models import I2cAddressMap
 from .ic_decoupling_map_consistency import validate_decoupling_map_consistency
@@ -168,9 +168,16 @@ class DesignLintPolicy(StrictModel):
     @field_validator("review_date")
     @classmethod
     def validate_review_date(cls, value: str | None) -> str | None:
-        if value is not None and date.fromisoformat(value).isoformat() != value:
-            raise ValueError("Review date must use YYYY-MM-DD")
-        return value
+        return validate_review_day(value)
+
+    @property
+    def effective_rules(self) -> tuple[DesignLintRuleOverride, ...]:
+        """Return active decisions for every analysis and native capture lane."""
+        return tuple(rule for rule in self.rules if not decision_expired(rule, self.review_date))
+
+    def effective_policy(self) -> DesignLintPolicy:
+        """Resolve overrides before any native capture or candidate analysis."""
+        return self.model_copy(update={"rules": self.effective_rules})
 
     @model_validator(mode="after")
     def unique_decisions(self) -> DesignLintPolicy:
@@ -182,8 +189,10 @@ class DesignLintPolicy(StrictModel):
             raise ValueError("design_lint rule overrides must be unique")
         if len({item.fingerprint for item in self.ignores}) != len(self.ignores):
             raise ValueError("design_lint ignores must have unique fingerprints")
-        if self.review_date is None and any(item.valid_through for item in self.ignores):
-            raise ValueError("Expiring design-lint ignores require an explicit review date")
+        if self.review_date is None and any(
+            item.valid_through for item in (*self.ignores, *self.rules)
+        ):
+            raise ValueError("Expiring design-lint decisions require an explicit review date")
         if len({item.id.casefold() for item in self.stm32_pin_maps}) != len(self.stm32_pin_maps):
             raise ValueError("STM32 CubeMX pin-map IDs must be unique")
         if len({item.reference.casefold() for item in self.stm32_pin_maps}) != len(

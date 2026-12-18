@@ -54,7 +54,7 @@ def resolve_pcb_component_inventory_modes(
     policy: DesignLintPolicy,
 ) -> PcbComponentInventoryRuleModes:
     """Resolve defaults and explicit overrides for PCB inventory subrules."""
-    overrides = {item.rule_id: item for item in policy.rules}
+    overrides = {item.rule_id: item for item in policy.effective_rules}
 
     def selected(rule_id: str, default: PcbRuleMode) -> PcbRuleMode:
         override = overrides.get(rule_id)

@@ -1,9 +1,22 @@
 """Evaluate project-owned ignore dates without consulting the system clock."""
 
-from .design_lint_finding_models import DesignLintIgnore
+from datetime import date
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .design_lint_finding_models import DesignLintIgnore, DesignLintRuleOverride
 
 
-def ignore_expired(ignore: DesignLintIgnore, review_date: str | None) -> bool:
+def validate_review_day(value: str | None) -> str | None:
+    """Accept only canonical ISO calendar dates."""
+    if value is not None and date.fromisoformat(value).isoformat() != value:
+        raise ValueError("Review dates must use YYYY-MM-DD")
+    return value
+
+
+def decision_expired(
+    ignore: "DesignLintIgnore | DesignLintRuleOverride", review_date: str | None
+) -> bool:
     """An ignore remains valid through its explicitly reviewed calendar day."""
     return (
         ignore.valid_through is not None

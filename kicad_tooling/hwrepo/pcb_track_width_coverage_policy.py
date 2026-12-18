@@ -16,7 +16,7 @@ def normalize_track_width_coverage(
     """Reject stale map or board evidence before evaluating width findings."""
     specification = policy.pcb_track_width_map
     override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.minimum_track_width"), None
+        (item for item in policy.effective_rules if item.rule_id == "pcb.minimum_track_width"), None
     )
     mode = "review" if override is None else override.mode
     fingerprint = None if specification is None else map_sha256(specification)

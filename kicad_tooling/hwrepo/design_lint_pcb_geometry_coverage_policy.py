@@ -52,7 +52,11 @@ def normalize_pcb_input_coverage_policy(
     signal_path_map = policy.pcb_signal_path_rule_map
 
     signal_path_override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.signal_path_rule_coverage"),
+        (
+            item
+            for item in policy.effective_rules
+            if item.rule_id == "pcb.signal_path_rule_coverage"
+        ),
         None,
     )
 
@@ -137,7 +141,7 @@ def normalize_pcb_input_coverage_policy(
     keepout_map = policy.pcb_keepout_map
 
     keepout_override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.keepout_intent_coverage"),
+        (item for item in policy.effective_rules if item.rule_id == "pcb.keepout_intent_coverage"),
         None,
     )
 
@@ -201,7 +205,11 @@ def normalize_pcb_input_coverage_policy(
     rf_antenna_map = policy.pcb_rf_module_antenna_map
 
     rf_antenna_override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.rf_module_antenna_keepout_coverage"),
+        (
+            item
+            for item in policy.effective_rules
+            if item.rule_id == "pcb.rf_module_antenna_keepout_coverage"
+        ),
         None,
     )
 
@@ -267,7 +275,11 @@ def normalize_pcb_input_coverage_policy(
         )
     touch_pad_clearance_map = policy.pcb_touch_pad_clearance_map
     touch_pad_clearance_override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.touch_pad_reference_clearance"),
+        (
+            item
+            for item in policy.effective_rules
+            if item.rule_id == "pcb.touch_pad_reference_clearance"
+        ),
         None,
     )
     touch_pad_clearance_mode: Literal["review", "block", "off"] = (

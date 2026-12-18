@@ -97,7 +97,7 @@ def scan_pcb_geometry(
     board_only_mode = inventory_modes.board_only
     required_fitted_reference_mode = inventory_modes.required_fitted_reference
     inventory_required = config.kind is ProjectKind.PCB and inventory_modes.required
-    overrides = {item.rule_id: item for item in policy.rules}
+    overrides = {item.rule_id: item for item in policy.effective_rules}
     via_under_body_disabled = pcb_via_under_body_scan_disabled(config, policy)
     if (
         decoupling_map is None

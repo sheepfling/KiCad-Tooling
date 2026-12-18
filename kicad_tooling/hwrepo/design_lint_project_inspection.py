@@ -150,7 +150,7 @@ def inspect_design_lint_request(
             coach.source_hashes,
             coach.netlist_sha256,
             config.kicad_version,
-            policy.rules,
+            policy.effective_rules,
             coach.observed,
         )
         erc_settings_candidates = (
@@ -175,7 +175,7 @@ def inspect_design_lint_request(
         pair_override = next(
             (
                 item
-                for item in policy.rules
+                for item in policy.effective_rules
                 if item.rule_id == "pcb.differential_pair_rule_coverage"
             ),
             None,

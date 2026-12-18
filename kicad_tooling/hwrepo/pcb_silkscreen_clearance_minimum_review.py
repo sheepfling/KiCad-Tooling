@@ -89,7 +89,7 @@ def silkscreen_clearance_minimum_candidates(
         return ()
     if config.kicad_version not in SUPPORTED_KICAD_VERSIONS:
         raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")
-    if any(item.rule_id == RULE_ID and item.mode == "off" for item in policy.rules):
+    if any(item.rule_id == RULE_ID and item.mode == "off" for item in policy.effective_rules):
         return ()
     source = source_bound_drc_evidence(root, config, source_hashes, native_summary)
     constraints = native_constraints(source.rules_source)

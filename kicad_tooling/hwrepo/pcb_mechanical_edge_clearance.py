@@ -139,7 +139,7 @@ def mechanical_edge_rule_coverage_candidates(
     if requirements is None or config.kind is not ProjectKind.PCB:
         return ()
     mode = next(
-        (item.mode for item in policy.rules if item.rule_id == RULE_ID),
+        (item.mode for item in policy.effective_rules if item.rule_id == RULE_ID),
         "review",
     )
     if mode == "off":

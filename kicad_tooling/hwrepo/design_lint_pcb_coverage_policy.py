@@ -70,7 +70,11 @@ def normalize_pcb_mapped_coverage_policy(
         coverage=inputs.thermal_via,
     )
     pair_override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.differential_pair_rule_coverage"),
+        (
+            item
+            for item in policy.effective_rules
+            if item.rule_id == "pcb.differential_pair_rule_coverage"
+        ),
         None,
     )
 
@@ -155,7 +159,7 @@ def normalize_pcb_mapped_coverage_policy(
             )
 
     loop_override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.switching_loop_geometry"),
+        (item for item in policy.effective_rules if item.rule_id == "pcb.switching_loop_geometry"),
         None,
     )
 
@@ -227,7 +231,7 @@ def normalize_pcb_mapped_coverage_policy(
     reference_plane_map: PcbReferencePlaneMap | None = policy.pcb_reference_plane_map
 
     reference_plane_override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.reference_plane_coverage"),
+        (item for item in policy.effective_rules if item.rule_id == "pcb.reference_plane_coverage"),
         None,
     )
 
@@ -235,7 +239,11 @@ def normalize_pcb_mapped_coverage_policy(
         "review" if reference_plane_override is None else reference_plane_override.mode
     )
     reference_plane_transition_override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.reference_plane_net_transition"),
+        (
+            item
+            for item in policy.effective_rules
+            if item.rule_id == "pcb.reference_plane_net_transition"
+        ),
         None,
     )
     reference_plane_transition_mode: Literal["review", "block", "off"] = (
@@ -307,7 +315,7 @@ def normalize_pcb_mapped_coverage_policy(
     protection_path_map: PcbProtectionPathMap | None = policy.pcb_protection_path_map
 
     protection_path_override = next(
-        (item for item in policy.rules if item.rule_id == "pcb.protection_entry_path"),
+        (item for item in policy.effective_rules if item.rule_id == "pcb.protection_entry_path"),
         None,
     )
 

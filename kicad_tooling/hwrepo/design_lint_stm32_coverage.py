@@ -33,7 +33,7 @@ def resolve_stm32_pin_map_coverage(
 ) -> tuple[Stm32PinMapCoverageReport, SourceHashInventory]:
     """Apply the authored STM32 lint mode and bind IOC source hashes."""
     override = next(
-        (item for item in policy.rules if item.rule_id == "mcu.stm32_cubemx_pin_map"),
+        (item for item in policy.effective_rules if item.rule_id == "mcu.stm32_cubemx_pin_map"),
         None,
     )
     mode = "review" if override is None else override.mode
@@ -84,7 +84,7 @@ def scan_stm32_pin_maps(
     """Read and hash project-local CubeMX files before comparing authored pin maps."""
     root = root.resolve()
     override = next(
-        (item for item in policy.rules if item.rule_id == "mcu.stm32_cubemx_pin_map"),
+        (item for item in policy.effective_rules if item.rule_id == "mcu.stm32_cubemx_pin_map"),
         None,
     )
     mode: Literal["review", "block", "off"] = "review" if override is None else override.mode
