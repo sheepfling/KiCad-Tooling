@@ -51,6 +51,8 @@ def test_native_common_power_group(tmp_path: Path, version: str) -> None:
     reviews = tuple(
         review.model_copy(
             update={
+                "expected_symbol": "Connector:USB_A",
+                "expected_footprint": "Synthetic:USB-A",
                 "require_group_common_power_domains": True,
                 "power_domain_comparison_group": "shared-return",
                 "power_domain_comparison_basis": "Synthetic reviewed common return",
@@ -96,6 +98,24 @@ def test_native_common_power_group(tmp_path: Path, version: str) -> None:
             inventory_review=document.inventory_review,
         )
         assert (report.status == "COMPLETE") == (name == "control.kicad_sch")
+        changed_reviews = tuple(
+            review.model_copy(update={"expected_footprint": "Synthetic:Other"})
+            if review.reference == "J1"
+            else review
+            for review in reviews
+        )
+        changed = evaluate(
+            observed,
+            tuple(item.id for item in catalog.interfaces),
+            changed_reviews,
+            {item.id: item for item in catalog.interfaces},
+            interface_catalog_sha256="a" * 64,
+            inventory_review=document.inventory_review,
+        )
+        assert changed.status == "INCOMPLETE"
+        assert any(
+            "native footprint" in issue for entry in changed.entries for issue in entry.issues
+        )
         if name == "fault.kicad_sch":
             assert any("spans native nets" in issue for e in report.entries for issue in e.issues)
             assert not source_matched_connector_pin_evidence(observed, report)
