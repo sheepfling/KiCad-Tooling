@@ -48,3 +48,29 @@ def test_shared_component_cannot_have_conflicting_identity(field: str) -> None:
                 ),
             }
         )
+
+
+@pytest.mark.parametrize(
+    ("first_field", "second_field", "label"),
+    (
+        ("side_a_function", "side_a_function", "function"),
+        ("side_a_electrical_type", "side_a_electrical_type", "electrical type"),
+    ),
+)
+def test_shared_pin_signatures_cannot_conflict(
+    first_field: str, second_field: str, label: str
+) -> None:
+    mapping = power_path_map()
+    path = mapping.paths[0]
+    first = path.elements[0].model_copy(update={first_field: "First"})
+    second = path.elements[0].model_copy(update={second_field: "Second"})
+    with pytest.raises(ValidationError, match=f"conflicts on FB1.1 {label}"):
+        PowerPathMap.model_validate(
+            {
+                **mapping.model_dump(),
+                "paths": (
+                    path.model_copy(update={"elements": (first,)}),
+                    path.model_copy(update={"id": "second", "elements": (second,)}),
+                ),
+            }
+        )

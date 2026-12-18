@@ -11,6 +11,7 @@ def validate_power_path_inventory(paths: Iterable["PowerPathRequirement"]) -> No
     """Reject incompatible declarations for the same physical component or pin."""
     identities: dict[str, dict[str, str]] = {}
     assignments: dict[str, tuple[str, str]] = {}
+    signatures: dict[str, dict[str, str]] = {}
     for path in paths:
         for endpoint in (path.start, path.end):
             fields = {
@@ -21,6 +22,15 @@ def validate_power_path_inventory(paths: Iterable["PowerPathRequirement"]) -> No
             }
             _identity(identities, endpoint.reference, fields, path.id)
             _assignment(assignments, endpoint.pin, endpoint.net, path.id)
+            _identity(
+                signatures,
+                endpoint.pin,
+                {
+                    "function": endpoint.pin_function,
+                    "electrical type": endpoint.pin_electrical_type,
+                },
+                path.id,
+            )
         for element in path.elements:
             fields = {
                 "symbol": element.symbol,
@@ -31,6 +41,16 @@ def validate_power_path_inventory(paths: Iterable["PowerPathRequirement"]) -> No
             _identity(identities, element.reference, fields, path.id)
             _assignment(assignments, element.side_a_pin, element.side_a_net, path.id)
             _assignment(assignments, element.side_b_pin, element.side_b_net, path.id)
+            for pin, function, electrical_type in (
+                (element.side_a_pin, element.side_a_function, element.side_a_electrical_type),
+                (element.side_b_pin, element.side_b_function, element.side_b_electrical_type),
+            ):
+                _identity(
+                    signatures,
+                    pin,
+                    {"function": function, "electrical type": electrical_type},
+                    path.id,
+                )
 
 
 def _identity(

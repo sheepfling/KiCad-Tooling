@@ -34824,3 +34824,9 @@ case ambiguity, metadata ambiguity and an unchanged valid assignment.
 Mapped power-path pins with native no-connect electrical types cannot satisfy
 the path even if a net assignment is present. Synthetic controls cover source,
 element and load contacts.
+
+## LINT-1346 — Reconcile shared path pin signatures
+
+Shared power-path pins must agree on any jointly authored native function
+and electrical type requirements. Synthetic controls cover conflicting
+signatures across paths.
