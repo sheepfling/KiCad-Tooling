@@ -68,6 +68,14 @@ def test_native_connected_return_ratio(tmp_path: Path, version: str) -> None:
             for number, role in ((1, "return"), (2, "signal"))
         ),
     )
+    signal_interface = interface.model_copy(
+        update={
+            "pins": tuple(
+                pin.model_copy(update={"role": "signal" if pin.number == "1" else "return"})
+                for pin in interface.pins
+            )
+        }
+    )
     reviews = tuple(
         ConnectorInterfaceReview(
             reference=f"J{number}",
@@ -136,3 +144,25 @@ def test_native_connected_return_ratio(tmp_path: Path, version: str) -> None:
             assert entry.status == ("OUT_OF_RANGE" if fault else "COMPLETE")
             assert entry.signal_to_return_ratio == (None if fault else 1)
             assert len(entry.connected_return_pins) == int(not fault)
+        signal_coverage = connector_coverage(
+            observed,
+            (interface.id,),
+            reviews,
+            interfaces={interface.id: signal_interface},
+            interface_catalog_path="catalog/synthetic.json",
+            interface_catalog_sha256="f" * 64,
+            inventory_review=ConnectorInventoryReview(basis="Synthetic complete inventory"),
+        )
+        signal_spec = requirements.requirements[0].model_copy(
+            update={"minimum_connected_signal_pins": 1}
+        )
+        signals = scan_connector_return_distribution_map(
+            ConnectorReturnDistributionMap(requirements=(signal_spec,)),
+            signal_coverage,
+            hashlib.sha256(output.read_bytes()).hexdigest(),
+            observed,
+        )
+        for entry in signals.entries:
+            fault = case.endswith("fault") and entry.connector_reference == "J3"
+            assert entry.status == ("OUT_OF_RANGE" if fault else "COMPLETE")
+            assert entry.signal_observed_nets["1"] == (() if fault else ("GND",))
