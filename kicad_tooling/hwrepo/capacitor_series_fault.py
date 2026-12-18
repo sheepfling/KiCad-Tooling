@@ -25,6 +25,13 @@ def single_short_voltage_checks(
                     id=check_id, status="NOT_APPLICABLE", detail="Native stack topology differs."
                 )
             )
+            checks.append(
+                ElectricalCheck(
+                    id=f"capacitor-series/{group.id}/{member.requirement_id}/single-short-declared-stress",
+                    status="NOT_APPLICABLE",
+                    detail="Native stack topology differs.",
+                )
+            )
             continue
         stress = exact_measure(group.maximum_stack_voltage_v)
         limit = exact_measure(
@@ -41,6 +48,20 @@ def single_short_voltage_checks(
                 detail=(
                     f"With the other capacitor shorted, {rating.reference} sees the full stack voltage. "
                     f"Fault basis: {group.single_short_fault_basis}. This excludes fault transients."
+                ),
+                observed=display if isfinite(display) else None,
+                unit="V",
+            )
+        )
+        checks.append(
+            ElectricalCheck(
+                id=f"capacitor-series/{group.id}/{member.requirement_id}/single-short-declared-stress",
+                status="PASS"
+                if stress <= exact_measure(rating.maximum_expected_voltage_v)
+                else "FAIL",
+                detail=(
+                    f"Full stack fault voltage {display:.6g} V must fit {rating.reference}'s declared "
+                    f"forward stress {rating.maximum_expected_voltage_v:g} V."
                 ),
                 observed=display if isfinite(display) else None,
                 unit="V",

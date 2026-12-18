@@ -61,7 +61,7 @@ def series_netlist():
     )
 
 
-def single_short_stack(rating):
+def single_short_stack(rating: float):
     spec = series_spec(19.2)
     group = spec.series_sharing[0].model_copy(
         update={"single_short_fault_basis": "Synthetic single short"}

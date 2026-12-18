@@ -278,7 +278,8 @@ def short_resistor_stack(allowance):
         }
     )
     requirements = tuple(
-        item.model_copy(update={"rated_working_voltage_v": 40}) for item in spec.requirements
+        item.model_copy(update={"rated_working_voltage_v": 40, "maximum_expected_voltage_v": 24})
+        for item in spec.requirements
     )
     return spec.model_copy(
         update={"series_sharing": (group,), "requirements": requirements}

@@ -33812,3 +33812,9 @@ The conservative positive bound after a stack increase must fit each
 capacitor's declared forward stress. This includes the reviewed initial
 voltage and requires matching native topology. Synthetic and CLI/MCP controls
 cover sufficient and insufficient envelopes.
+
+## LINT-1184 — Reconcile single-short capacitor stress
+
+For the authored two-member short fault, the surviving capacitor's full-stack
+voltage must fit its declared forward stress. Native topology must match.
+Synthetic and CLI/MCP controls cover equality and insufficient envelopes.
