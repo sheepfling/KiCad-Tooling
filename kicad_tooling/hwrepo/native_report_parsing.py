@@ -12,7 +12,11 @@ from pydantic import JsonValue
 
 from .connector_identity import similar_connector_pin_groups
 from .kicad_compatibility import require_cli_profile
-from .native_pin_metadata import native_library_pin_metadata, native_node_pin_functions
+from .native_pin_metadata import (
+    native_library_pin_metadata,
+    native_node_pin_functions,
+    native_node_pin_types,
+)
 from .netlist_contract_models import ComponentContract, NetlistContract
 from .project_models import (
     PcbValidationContract,
@@ -114,6 +118,7 @@ def read_netlist(path: Path) -> NetlistContract:
     tree = ET.parse(path).getroot()
     library_pins: dict[tuple[str, str], dict[str, str]] = {}
     library_pin_types: dict[tuple[str, str], dict[str, str]] = {}
+    conflicting_types: dict[str, frozenset[str]] = {}
     library_pin_numbers: dict[tuple[str, str], tuple[str, ...]] = {}
     conflicting_functions: dict[str, frozenset[str]] = {}
     for part in tree.findall("./libparts/libpart"):
@@ -129,9 +134,10 @@ def read_netlist(path: Path) -> NetlistContract:
             library_pin_numbers[identity] = tuple(
                 sorted({pin.attrib["num"] for pin in library_elements if pin.get("num")})
             )
-            library_pin_types[identity], _ = native_library_pin_metadata(
+            library_pin_types[identity], ambiguous_types = native_library_pin_metadata(
                 library_elements, "type", casefold=True
             )
+            conflicting_types[":".join(identity)] = ambiguous_types
     components: dict[str, ComponentContract] = {}
     dnp_components: list[str] = []
     component_symbols: dict[str, str] = {}
@@ -183,6 +189,9 @@ def read_netlist(path: Path) -> NetlistContract:
         ref: conflicting_functions.get(symbol, frozenset())
         for ref, symbol in component_symbols.items()
     }
+    ambiguous_types_by_reference = {
+        ref: conflicting_types.get(symbol, frozenset()) for ref, symbol in component_symbols.items()
+    }
     nets: dict[str, tuple[str, ...]] = {}
     canonical_references = {reference.casefold(): reference for reference in components}
     for net in tree.findall("./nets/net"):
@@ -205,7 +214,8 @@ def read_netlist(path: Path) -> NetlistContract:
                     sorted(set(component_pin_numbers.get(reference, ())) | {number})
                 )
         nets[name] = tuple(sorted(pins))
-    node_functions, conflicting_nodes = native_node_pin_functions(tree.findall("./nets/net/node"))
+    native_nodes = tree.findall("./nets/net/node")
+    node_functions, conflicting_nodes = native_node_pin_functions(native_nodes)
     for pin in conflicting_nodes:
         pin_functions.pop(pin, None)
     for pin, function in node_functions.items():
@@ -214,6 +224,15 @@ def read_netlist(path: Path) -> NetlistContract:
             pin_functions.pop(pin)
         elif number not in ambiguous_functions_by_reference.get(reference, ()):
             pin_functions.setdefault(pin, function)
+    node_types, conflicting_types = native_node_pin_types(native_nodes)
+    for pin in conflicting_types:
+        pin_electrical_types.pop(pin, None)
+    for pin, kind in node_types.items():
+        reference, number = pin.rsplit(".", 1)
+        if pin in pin_electrical_types and pin_electrical_types[pin] != kind:
+            pin_electrical_types.pop(pin)
+        elif number not in ambiguous_types_by_reference.get(reference, ()):
+            pin_electrical_types.setdefault(pin, kind)
     return NetlistContract(
         components=components,
         nets=nets,

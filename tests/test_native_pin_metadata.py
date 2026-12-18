@@ -106,3 +106,36 @@ def test_native_nodes_require_exact_component_reference(
     path.write_text(source, encoding="utf-8")
     with pytest.raises(ValueError, match=error):
         read_netlist(path)
+
+
+@pytest.mark.parametrize(
+    ("types", "expected"),
+    (
+        (("output",), "output"),
+        (("output+no_connect",), "output"),
+        (("input",), None),
+        (("output", "input"), None),
+        (("input", "output"), None),
+    ),
+)
+def test_native_node_types_must_agree_with_library(tmp_path: Path, types, expected) -> None:
+    path = tmp_path / "netlist.xml"
+    _write_netlist(path, '<pin num="1" name="PG" type="output"/>')
+    source = path.read_text(encoding="utf-8").replace(
+        '<node ref="U1" pin="1" pinfunction="PG"/>',
+        "".join(f'<node ref="U1" pin="1" pinfunction="PG" pintype="{kind}"/>' for kind in types),
+    )
+    path.write_text(source, encoding="utf-8")
+    assert read_netlist(path).pin_electrical_types.get("U1.1") == expected
+
+
+def test_node_type_cannot_resolve_conflicting_library_types(tmp_path: Path) -> None:
+    path = tmp_path / "netlist.xml"
+    _write_netlist(
+        path, '<pin num="1" name="PG" type="output"/><pin num="1" name="PG" type="input"/>'
+    )
+    source = path.read_text(encoding="utf-8").replace(
+        'pinfunction="PG"', 'pinfunction="PG" pintype="output"'
+    )
+    path.write_text(source, encoding="utf-8")
+    assert "U1.1" not in read_netlist(path).pin_electrical_types

@@ -33,3 +33,17 @@ def native_node_pin_functions(nodes: list[Element]) -> tuple[dict[str, str], fro
         {pin: next(iter(items)) for pin, items in values.items() if len(items) == 1},
         frozenset(pin for pin, items in values.items() if len(items) > 1),
     )
+
+
+def native_node_pin_types(nodes: list[Element]) -> tuple[dict[str, str], frozenset[str]]:
+    """Resolve base electrical types, preserving conflicts across native nodes."""
+    values: dict[str, set[str]] = {}
+    for node in nodes:
+        reference, number = node.get("ref", ""), node.get("pin", "")
+        kind = node.get("pintype", "").strip().casefold().removesuffix("+no_connect")
+        if reference and number and kind:
+            values.setdefault(f"{reference}.{number}", set()).add(kind)
+    return (
+        {pin: next(iter(items)) for pin, items in values.items() if len(items) == 1},
+        frozenset(pin for pin, items in values.items() if len(items) > 1),
+    )
