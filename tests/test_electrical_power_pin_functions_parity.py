@@ -43,3 +43,29 @@ def test_power_pin_function_parity(parity: ElectricalParityHarness) -> None:
             )
 
     asyncio.run(run())
+
+
+def test_power_pin_type_parity(parity: ElectricalParityHarness) -> None:
+    async def run() -> None:
+        parity.configured()
+        spec = requirement()
+        entry = spec.requirements[0].model_copy(
+            update={"expected_pin_electrical_types": ("passive", "passive")}
+        )
+        for kind, expected in (("passive", "PASS"), ("output", "FAIL")):
+            observed = netlist().model_copy(
+                update={"pin_electrical_types": {"R1.1": kind, "R1.2": "passive"}}
+            )
+            parity.install_netlist_contract(
+                observed,
+                {"component_power_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            cli, mcp, code = await parity.analyze_electrical(f"power-pin-type-{expected.lower()}")
+            assert cli.checks == mcp.checks
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in cli.checks if c.id.endswith("/pin-1-electrical-type")).status
+                == expected
+            )
+
+    asyncio.run(run())
