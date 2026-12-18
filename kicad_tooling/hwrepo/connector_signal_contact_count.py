@@ -66,6 +66,14 @@ def validate_required_signal_evidence(entry: "ConnectorReturnDistributionEntry")
         or not set(entry.required_signal_open_pins) <= required
     ):
         raise ValueError("Required signal evidence must cover exact mapped signal pins")
+    if entry.signal_observed_nets and (
+        any(
+            entry.required_signal_observed_nets[number] != entry.signal_observed_nets.get(number)
+            for number in required
+        )
+        or set(entry.required_signal_open_pins) != set(entry.signal_open_numbers) & required
+    ):
+        raise ValueError("Required signal evidence must match the signal contact inventory")
     expected = required_contact_net_mismatches(
         entry.required_signal_pin_nets,
         entry.signal_pin_map,

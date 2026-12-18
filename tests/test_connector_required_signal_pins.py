@@ -102,3 +102,31 @@ def test_unclassified_contact_retains_reviewed_policy() -> None:
     ):
         assert getattr(entry, field) == getattr(spec, field)
     assert type(entry).model_validate(entry.model_dump()) == entry
+
+
+def test_required_signal_evidence_cannot_disagree_with_count_inventory() -> None:
+    roles = ("signal", "signal", "return")
+    observed = observed_link(roles)
+    spec = (
+        distribution_map()
+        .requirements[0]
+        .model_copy(
+            update={
+                "required_signal_pin_nets": {"1": "NET_01"},
+                "minimum_connected_signal_pins": 2,
+            }
+        )
+    )
+    report = scan_connector_return_distribution_map(
+        ConnectorReturnDistributionMap(requirements=(spec,)),
+        connector_coverage(roles, observed=observed),
+        "e" * 64,
+        observed,
+    )
+    (entry,) = report.entries
+    assert entry.status == "BELOW_SCOPE"
+    data = entry.model_dump()
+    data["required_signal_observed_nets"] = {"1": ("OTHER",)}
+    data["signal_pin_net_mismatches"] = ("J1.1 (interface 1) is on OTHER; expected NET_01",)
+    with pytest.raises(ValidationError, match="match the signal contact inventory"):
+        type(entry).model_validate(data)
