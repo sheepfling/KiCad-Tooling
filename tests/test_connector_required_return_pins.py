@@ -77,3 +77,31 @@ def test_required_return_nets_must_match_allowed_nets():
             required_return_pin_nets={"2": "OTHER"},
             basis="Synthetic reviewed pinout",
         )
+
+
+def test_reloaded_required_return_evidence_cannot_hide_a_split():
+    from kicad_tooling.hwrepo.connector_return_distribution_models import (
+        ConnectorReturnDistributionEntry,
+    )
+
+    mapping = distribution_map(minimum_signal_pin_count=1)
+    requirement = mapping.requirements[0].model_copy(
+        update={"required_return_pin_nets": {"2": "COMMON", "3": "COMMON"}}
+    )
+    report = lint_report(
+        ("signal", "return", "return"),
+        policy=DesignLintPolicy(
+            connector_return_distribution_map=mapping.model_copy(
+                update={"requirements": (requirement,)}
+            )
+        ),
+    )
+    (entry,) = report.connector_return_distribution.entries
+    data = entry.model_dump()
+    assert ConnectorReturnDistributionEntry.model_validate(data) == entry
+    with pytest.raises(ValidationError, match="mismatches must match"):
+        ConnectorReturnDistributionEntry.model_validate({**data, "return_pin_net_mismatches": ()})
+    with pytest.raises(ValidationError, match="evidence must cover"):
+        ConnectorReturnDistributionEntry.model_validate(
+            {**data, "required_return_observed_nets": {}}
+        )

@@ -5,6 +5,7 @@ from __future__ import annotations
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageEntry, ConnectorCoverageReport
 from .connector_peer_pin_models import ConnectorPinRole
+from .connector_required_return_nets import required_return_net_mismatches
 from .connector_return_distribution_models import (
     ConnectorReturnDistributionCoverageReport,
     ConnectorReturnDistributionEntry,
@@ -116,22 +117,28 @@ def _entry(
         )
 
     by_number = {pin.interface_pin_number: pin for pin in connector.mapped_pins}
-    pin_mismatches: list[str] = []
+    observed_required: dict[str, tuple[str, ...]] = {}
+    open_required: set[str] = set()
     missing_roles: list[str] = []
-    for number, net in sorted(requirement.required_return_pin_nets.items()):
+    for number in sorted(requirement.required_return_pin_nets):
         pin = by_number.get(number)
         if pin is None or pin.role != "return":
             missing_roles.append(
                 f"Required return interface pin {number} is absent or not a return"
             )
-        elif pin.unconnected_reason is not None or pin.nets != (net,):
-            pin_mismatches.append(
-                f"{pin.component_pin} (interface {number}) is on "
-                f"{', '.join(pin.nets) or 'unconnected'}; expected {net}"
-            )
+        else:
+            observed_required[number] = pin.nets
+            if pin.unconnected_reason is not None:
+                open_required.add(number)
     if missing_roles:
         return _incomplete_entry(requirement, connector, tuple(missing_roles))
 
+    pin_mismatches = required_return_net_mismatches(
+        requirement.required_return_pin_nets,
+        role_maps["return"],
+        observed_required,
+        frozenset(open_required),
+    )
     signal_count = len(role_maps["signal"])
     return_count = len(role_maps["return"])
     required_count = (
@@ -174,7 +181,9 @@ def _entry(
         required_return_pin_count=required_count,
         connected_return_pins=tuple(sorted(connected_returns)),
         required_return_pin_nets=requirement.required_return_pin_nets,
-        return_pin_net_mismatches=tuple(pin_mismatches),
+        required_return_observed_nets=observed_required,
+        required_return_open_pins=tuple(sorted(open_required)),
+        return_pin_net_mismatches=pin_mismatches,
         require_common_return_net=requirement.require_common_return_net,
         require_shared_return_net=requirement.require_shared_return_net,
         shared_return_group=requirement.shared_return_group,
