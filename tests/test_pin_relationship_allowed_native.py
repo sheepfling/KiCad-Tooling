@@ -179,6 +179,19 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         assert pin_fanout_check.status == ("FAIL" if case.endswith("control") else "PASS"), (
             pin_fanout_check.detail
         )
+        allowlist = fanout.model_copy(
+            update={
+                "rules": (
+                    fanout.rules[0].model_copy(
+                        update={"maximum_external_references": None, "allowed_peer_pins": ("J2.1",)}
+                    ),
+                )
+            }
+        )
+        (allowlist_check,) = pin_relationship_checks(allowlist, exports[0])
+        assert allowlist_check.status == ("FAIL" if case.endswith("control") else "PASS"), (
+            allowlist_check.detail
+        )
         functions = PinConnectivityAnalysis(
             basis="Synthetic pin identity",
             rules=(

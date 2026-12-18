@@ -17,6 +17,7 @@ from .model_primitives import (
     Reference,
     StrictModel,
 )
+from .pin_allowed_peers import validate_allowed_peers
 from .pin_metadata_contracts import validate_pin_metadata_contracts
 from .pin_relationship_closure import validate_pin_relationship_closure
 
@@ -33,6 +34,7 @@ class PinRelationshipRule(StrictModel):
     peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     required_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     forbidden_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
+    allowed_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     expected_pin_functions: dict[Reference, NonEmptyText] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -60,6 +62,7 @@ class PinRelationshipRule(StrictModel):
 
     @model_validator(mode="after")
     def valid_relationship(self) -> PinRelationshipRule:
+        validate_allowed_peers(self)
         if any(pin.count(".") != 1 for pin in self.pins):
             raise ValueError("Pin relationships must use exact reference.pin identifiers")
         if len({pin.casefold() for pin in self.pins}) != len(self.pins):

@@ -32984,3 +32984,9 @@ exercise the inclusive ceiling and conflicting minimums.
 
 Reject authored fanout ceilings exceeded by guaranteed transitive common-net
 members. Synthetic controls cover both reference and pin limits.
+
+### LINT-1059 — Restrict external connections to approved pins
+
+Optional `allowed_peer_pins` rejects fitted external pins outside an exact
+allowlist. Synthetic and native controls distinguish approved and unexpected
+members. Required peers and minimum component counts must fit the allowlist.

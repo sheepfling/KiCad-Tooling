@@ -4,6 +4,7 @@ from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
+from .pin_allowed_peers import unexpected_allowed_peers
 from .pin_connectivity_models import PinConnectivityAnalysis
 from .pin_forbidden_peers import forbidden_peer_issues
 from .pin_peer_fanout import (
@@ -53,6 +54,7 @@ def pin_relationship_checks(
             or rule.required_peer_pins
             or rule.maximum_external_references is not None
             or rule.maximum_external_pins is not None
+            or rule.allowed_peer_pins
             for rule in spec.rules
         )
         else {}
@@ -113,6 +115,9 @@ def pin_relationship_checks(
         )
         missing_peers = missing_required_peer_pins(peer_index, single, rule.required_peer_pins)
         forbidden_peers = forbidden_peer_issues(observed, single, rule.forbidden_peer_pins)
+        unexpected_peers = unexpected_allowed_peers(
+            peer_index, single, rule.pins, rule.allowed_peer_pins
+        )
         function_issues = pin_function_issues(observed, rule.expected_pin_functions)
         type_issues = pin_electrical_type_issues(observed, rule.expected_pin_electrical_types)
         symbol_issues = component_symbol_issues(observed, rule.expected_component_symbols)
@@ -128,6 +133,7 @@ def pin_relationship_checks(
             uncertain_external_references(observed, single, rule.pins)
             if rule.maximum_external_references is not None
             or rule.maximum_external_pins is not None
+            or rule.allowed_peer_pins
             else ()
         )
         permitted = not any(
@@ -178,6 +184,7 @@ def pin_relationship_checks(
             and not footprint_issues
             and not part_id_issues
             and not excessive_pin_fanout
+            and not unexpected_peers
         )
         if rule.forbidden_nets:
             requirement += f" outside {sorted(rule.forbidden_nets)}"
@@ -193,6 +200,8 @@ def pin_relationship_checks(
             )
         if rule.maximum_external_pins is not None:
             requirement += f" with at most {rule.maximum_external_pins} external fitted pins"
+        if rule.allowed_peer_pins:
+            requirement += f" with external pins limited to {sorted(rule.allowed_peer_pins)}"
         if rule.required_peer_pins:
             requirement += f" reaching required pins {sorted(rule.required_peer_pins)}"
         if rule.forbidden_peer_pins:
@@ -212,6 +221,8 @@ def pin_relationship_checks(
             inventory_detail += f"; missing required peer pins={missing_peers}"
         if forbidden_peers:
             inventory_detail += f"; forbidden peer issues={forbidden_peers}"
+        if unexpected_peers:
+            inventory_detail += f"; unexpected external peers={unexpected_peers}"
         if excessive_fanout:
             inventory_detail += f"; excessive external fanout={excessive_fanout}"
         if excessive_pin_fanout:
