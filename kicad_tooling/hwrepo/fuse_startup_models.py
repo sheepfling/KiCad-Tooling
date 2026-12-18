@@ -13,6 +13,14 @@ class FuseStartupCurrentEnvelope(StrictModel):
     basis: NonEmptyText
 
 
+class FuseStartupRecoveryScope(StrictModel):
+    """Reviewed minimum operating period and the rating's required recovery period."""
+
+    minimum_operating_period_s: ElectricalPositive
+    rated_minimum_recovery_period_s: ElectricalPositive
+    basis: NonEmptyText
+
+
 class FuseStartupPulse(StrictModel):
     """A matched pulse-shape and temperature scope for minimum pre-arcing I²t."""
 
@@ -24,5 +32,8 @@ class FuseStartupPulse(StrictModel):
     rating_basis: NonEmptyText
     matching_conditions_basis: NonEmptyText
     current_envelope: FuseStartupCurrentEnvelope | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    recovery_scope: FuseStartupRecoveryScope | None = Field(
         default=None, exclude_if=lambda v: v is None
     )

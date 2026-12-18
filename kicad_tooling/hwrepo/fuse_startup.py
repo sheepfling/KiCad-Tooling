@@ -15,6 +15,8 @@ def fuse_startup_checks(
     names: tuple[str, ...] = ("fuse-startup-scope", "fuse-startup-pre-arcing")
     if pulse.current_envelope is not None:
         names += ("fuse-startup-envelope",)
+    if pulse.recovery_scope is not None:
+        names += ("fuse-startup-recovery",)
     if not evidence_matches:
         return tuple(
             ElectricalCheck(
@@ -52,4 +54,24 @@ def fuse_startup_checks(
         ),
     )
     envelope = startup_envelope_check(pulse, check_id=f"{base}/fuse-startup-envelope")
-    return checks + ((envelope,) if envelope is not None else ())
+    recovery = pulse.recovery_scope
+    recovery_checks: tuple[ElectricalCheck, ...] = ()
+    if recovery is not None:
+        recovery_checks = (
+            ElectricalCheck(
+                id=f"{base}/fuse-startup-recovery",
+                status=(
+                    "PASS"
+                    if recovery.minimum_operating_period_s
+                    >= recovery.rated_minimum_recovery_period_s
+                    and recovery.minimum_operating_period_s >= pulse.maximum_pulse_duration_s
+                    else "FAIL"
+                ),
+                detail=(
+                    f"Operating period {recovery.minimum_operating_period_s:g} s must cover "
+                    f"pulse duration {pulse.maximum_pulse_duration_s:g} s and reviewed recovery "
+                    f"period {recovery.rated_minimum_recovery_period_s:g} s. Basis: {recovery.basis}."
+                ),
+            ),
+        )
+    return checks + ((envelope,) if envelope is not None else ()) + recovery_checks
