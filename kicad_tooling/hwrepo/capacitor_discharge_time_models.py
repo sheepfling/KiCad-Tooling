@@ -3,6 +3,7 @@
 from pydantic import model_validator
 
 from .capacitor_discharge_path_models import CapacitorDischargeResistor
+from .capacitor_discharge_resistance_scope import validate_discharge_resistance_scope
 from .capacitor_discharge_stress_models import CapacitorDischargeStress
 from .capacitor_resistive_bypass_models import CapacitorResistiveBypass
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
@@ -46,4 +47,5 @@ class CapacitorDischargeTime(StrictModel):
                 raise ValueError("Nominal discharge resistance falls below the stress bound")
         if self.maximum_initial_voltage_v <= self.target_voltage_v:
             raise ValueError("Discharge initial voltage must exceed target voltage")
+        validate_discharge_resistance_scope(self)
         return self

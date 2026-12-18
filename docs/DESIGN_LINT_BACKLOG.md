@@ -33224,3 +33224,9 @@ Reject a reviewed charge envelope when no nominal resistance can satisfy both
 series bounds across the full declared tolerance. Optional nominal bounds
 further constrain the feasible interval. Synthetic controls cover feasible,
 infeasible and disjoint intervals.
+
+### LINT-1096 — Check discharge resistor tolerance feasibility
+
+Intersect the nominal range with the time upper bound and stress lower bound
+after applying tolerance. Reject empty intervals. Synthetic controls include
+the feasible and infeasible cases.
