@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_startup_envelope import startup_envelope_check
 
 
 def fuse_startup_checks(
@@ -11,7 +12,9 @@ def fuse_startup_checks(
     pulse = rating.startup if rating is not None else None
     if pulse is None:
         return ()
-    names = ("fuse-startup-scope", "fuse-startup-pre-arcing")
+    names: tuple[str, ...] = ("fuse-startup-scope", "fuse-startup-pre-arcing")
+    if pulse.current_envelope is not None:
+        names += ("fuse-startup-envelope",)
     if not evidence_matches:
         return tuple(
             ElectricalCheck(
@@ -22,7 +25,7 @@ def fuse_startup_checks(
             for name in names
         )
     scope = pulse.maximum_pulse_duration_s <= pulse.rated_pulse_duration_s
-    return (
+    checks = (
         ElectricalCheck(
             id=f"{base}/{names[0]}",
             status="PASS" if scope else "FAIL",
@@ -48,3 +51,5 @@ def fuse_startup_checks(
             unit="A²s" if scope else None,
         ),
     )
+    envelope = startup_envelope_check(pulse, check_id=f"{base}/fuse-startup-envelope")
+    return checks + ((envelope,) if envelope is not None else ())

@@ -1,6 +1,16 @@
 """Reviewed non-opening pulse envelope for a fuse."""
 
+from pydantic import Field
+
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
+
+
+class FuseStartupCurrentEnvelope(StrictModel):
+    """Conservative rectangular current envelope for one startup pulse."""
+
+    maximum_current_a: ElectricalPositive
+    maximum_duration_s: ElectricalPositive
+    basis: NonEmptyText
 
 
 class FuseStartupPulse(StrictModel):
@@ -13,3 +23,6 @@ class FuseStartupPulse(StrictModel):
     stress_basis: NonEmptyText
     rating_basis: NonEmptyText
     matching_conditions_basis: NonEmptyText
+    current_envelope: FuseStartupCurrentEnvelope | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )

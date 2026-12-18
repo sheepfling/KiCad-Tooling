@@ -33178,3 +33178,9 @@ An optional reviewed DC L/R bound must fit the fuse interrupting rating's
 tested time-constant scope. Voltage scope and native identity remain
 prerequisites. Synthetic controls cover the inclusive limit, excess,
 unsupported voltage and missing identity.
+
+### LINT-1089 — Bound fuse startup I²t from current and duration
+
+An optional reviewed rectangular startup current envelope must fit the
+declared pulse I²t and duration. Synthetic controls exercise the inclusive
+boundary, excess current and excess duration.
