@@ -15,6 +15,12 @@ def validate_shared_supply_evidence(entries: tuple[ConnectorReturnDistributionEn
     groups: dict[tuple[str, str], list[ConnectorReturnDistributionEntry]] = {}
     for entry in entries:
         if not entry.require_shared_supply_net:
+            if (
+                entry.shared_supply_nets
+                or entry.supply_peer_connectors
+                or entry.missing_supply_connectors
+            ):
+                raise ValueError("Shared supply evidence requires a reviewed shared-supply policy")
             continue
         key = (
             ("group", entry.shared_supply_group.casefold())

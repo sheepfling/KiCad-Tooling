@@ -13,6 +13,12 @@ def validate_shared_return_evidence(entries: tuple[ConnectorReturnDistributionEn
     groups: dict[tuple[str, str], list[ConnectorReturnDistributionEntry]] = {}
     for entry in entries:
         if not entry.require_shared_return_net:
+            if (
+                entry.shared_return_nets
+                or entry.return_peer_connectors
+                or entry.missing_shared_connectors
+            ):
+                raise ValueError("Shared return evidence requires a reviewed shared-return policy")
             continue
         key = (
             ("group", entry.shared_return_group.casefold())
