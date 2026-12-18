@@ -13,7 +13,7 @@ from .pcb_return_via_redundancy import pcb_return_via_redundancy
 from .pcb_return_via_spacing import pcb_return_via_spacing
 from .pcb_return_via_stitch_chain import pcb_return_via_stitch_chain
 from .pcb_via_aspect import via_aspect_satisfied
-from .pcb_via_bank_current import via_bank_current_check
+from .pcb_via_bank_current import via_bank_current_check, via_bank_surviving_current_check
 
 
 def pcb_return_via_checks(
@@ -95,18 +95,21 @@ def pcb_return_via_checks(
             )
         )
     if limits.bank_current is not None:
+        bank_centers = {
+            (via.x_nm, via.y_nm)
+            for via in vias
+            if limits.barrel_screen is None or limits.barrel_screen.bank_eligible(via.drill_nm)
+        }
         checks.append(
             via_bank_current_check(
                 prefix=prefix,
                 scope=limits.bank_current,
-                centers={
-                    (via.x_nm, via.y_nm)
-                    for via in vias
-                    if limits.barrel_screen is None
-                    or limits.barrel_screen.bank_eligible(via.drill_nm)
-                },
+                centers=bank_centers,
             )
         )
+        surviving = via_bank_surviving_current_check(limits.bank_current, prefix, bank_centers)
+        if surviving is not None:
+            checks.append(surviving)
     if limits.minimum_count is not None:
         centers = {(via.x_nm, via.y_nm) for via in vias}
         checks.append(

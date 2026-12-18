@@ -3361,6 +3361,10 @@ Use `endpoint_distance_overrides_nm` for pad-specific maximum radii.
 Both local proximity and distinct allocation use the corresponding radius.
 Set `require_same_net_endpoint_vias` to restrict local counts and allocation
 to vias on each endpoint pad’s own native net in a bonded domain.
+An optional `bank_current.unavailable_center_count` screens the remaining
+aggregate capacity after that many distinct eligible via centers are lost.
+The reviewed per-via allowance and allocation basis still apply. The screen
+does not establish actual current sharing or the likelihood of a failure.
 Set `require_distinct_endpoint_via_allocation` when each endpoint must have
 its own distinct via centers. The allocation checks geometric feasibility across
 all endpoints. It does not establish actual current sharing.
