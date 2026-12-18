@@ -7,7 +7,10 @@ from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.electrical import power_budget_checks
 from kicad_tooling.hwrepo.electrical_simulation_models import PowerLoad, PowerRail
-from kicad_tooling.hwrepo.power_startup_envelope import startup_excess_endpoints
+from kicad_tooling.hwrepo.power_startup_envelope import (
+    finite_power_measure,
+    startup_excess_endpoints,
+)
 from tests.test_power_budget_duration import _analysis
 from tests.test_power_rail_watt_limits import rail
 
@@ -68,6 +71,13 @@ def test_steady_current_overload_has_unbounded_duration() -> None:
     assert result.status == "FAIL"
     assert result.observed is None
     assert "unbounded" in result.detail
+
+
+def test_report_measure_distinguishes_zero_from_out_of_range() -> None:
+    assert finite_power_measure(Fraction(0)) == 0
+    assert finite_power_measure(Fraction(1, 10**400)) is None
+    assert finite_power_measure(Fraction(10**400)) is None
+    assert finite_power_measure(Fraction(1, 8)) == 0.125
 
 
 @pytest.mark.parametrize(

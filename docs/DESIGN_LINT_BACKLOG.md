@@ -33683,3 +33683,9 @@ Synthetic, parity and replay tests cover the comparison and configuration.
 A steady current above the continuous rating makes startup overload duration
 unbounded. The duration check fails without a finite observed time. Synthetic
 and parity controls cover the case.
+
+## LINT-1164 — Preserve out-of-range measurement uncertainty
+
+Rail reports omit a floating-point observation when an exact nonzero value
+underflows to zero or overflows. Limit comparisons retain exact arithmetic.
+Synthetic controls distinguish a true zero from an unavailable observation.

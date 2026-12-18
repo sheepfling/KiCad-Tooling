@@ -49,6 +49,7 @@ def startup_overload_duration(rail: PowerRail) -> Fraction | None:
 def finite_power_measure(value: Fraction) -> float | None:
     """Return a finite report value when the exact quantity fits a float."""
     try:
-        return float(value)
+        measured = float(value)
+        return None if measured == 0 and value != 0 else measured
     except OverflowError:
         return None
