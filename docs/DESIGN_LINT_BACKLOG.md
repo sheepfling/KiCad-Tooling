@@ -33712,3 +33712,9 @@ and energy bounds in deterministic order.
 Direct connector coverage evaluation marks repeated case-insensitive review
 references incomplete. Synthetic controls cover both declaration orders and
 prevent ambiguous reviews from providing source-matched evidence.
+
+## LINT-1169 — Reject duplicate connector coverage evidence
+
+The source-matched evidence consumer excludes every reference repeated in a
+supplied coverage report. Synthetic controls exercise both orders and a unique
+entry. A duplicate cannot provide a mapped pin to downstream checks.

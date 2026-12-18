@@ -43,3 +43,29 @@ def test_duplicate_review_is_incomplete_in_either_order(reference: str) -> None:
             if entry.reference.casefold() == "j1"
         )
         assert not source_matched_connector_pin_evidence(observed, report)
+
+
+def test_duplicate_coverage_entries_cannot_supply_evidence() -> None:
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic pinout",
+        interface_id="debug-port",
+        pin_map={"1": "1", "2": "2"},
+        unlisted_pin_reasons={"3": "Synthetic mechanical contact"},
+    )
+    observed = observed_connector()
+    report = evaluate(
+        observed,
+        ("debug-port",),
+        (review,),
+        interfaces={"debug-port": interface_record()},
+        interface_catalog_sha256="9" * 64,
+        inventory_review=inventory_review(),
+    )
+    assert source_matched_connector_pin_evidence(observed, report)
+    duplicate = report.entries[0].model_copy(update={"reference": "j1"})
+    for entries in ((report.entries[0], duplicate), (duplicate, report.entries[0])):
+        assert not source_matched_connector_pin_evidence(
+            observed, report.model_copy(update={"entries": entries})
+        )

@@ -24,6 +24,7 @@ from .connector_required_roles import unclassified_mapped_roles
 from .connector_review_identity import (
     duplicate_connector_review_entry,
     duplicate_connector_review_references,
+    unique_covered_connector_entries,
 )
 from .connector_unreviewed_pins import (
     unreviewed_component_pin_evidence as collect_unreviewed_connector_pins,
@@ -361,9 +362,7 @@ def source_matched_connector_pin_evidence(
     identity = connector_native_identity(observed)
 
     result: dict[Reference, ConnectorMappedPinEvidence] = {}
-    for entry in coverage.entries:
-        if entry.status != "COVERED" or entry.interface_id is None:
-            continue
+    for entry in unique_covered_connector_entries(coverage):
         if not identity.matches(observed, entry.reference, entry.native_symbol):
             continue
         component_pin_numbers = observed.component_pin_numbers.get(entry.reference)
