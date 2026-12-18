@@ -14,10 +14,12 @@ from .connector_identity import similar_connector_pin_groups
 from .kicad_compatibility import require_cli_profile
 from .native_pin_metadata import (
     native_library_pin_metadata,
+    native_no_connect_pins,
     native_node_pin_functions,
     native_node_pin_types,
 )
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pins import is_native_unconnected_net_name
 from .project_models import (
     PcbValidationContract,
     ProjectConfig,
@@ -215,6 +217,12 @@ def read_netlist(path: Path) -> NetlistContract:
                 )
         nets[name] = tuple(sorted(pins))
     native_nodes = tree.findall("./nets/net/node")
+    no_connect = native_no_connect_pins(native_nodes)
+    for name, assigned_pins in nets.items():
+        if not is_native_unconnected_net_name(name) and any(
+            pin in no_connect for pin in assigned_pins
+        ):
+            raise ValueError(f"Native no-connect pin is assigned to electrical net {name}")
     node_functions, conflicting_nodes = native_node_pin_functions(native_nodes)
     for pin in conflicting_nodes:
         pin_functions.pop(pin, None)

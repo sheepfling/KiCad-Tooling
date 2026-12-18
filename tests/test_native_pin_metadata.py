@@ -125,6 +125,8 @@ def test_native_node_types_must_agree_with_library(tmp_path: Path, types, expect
         '<node ref="U1" pin="1" pinfunction="PG"/>',
         "".join(f'<node ref="U1" pin="1" pinfunction="PG" pintype="{kind}"/>' for kind in types),
     )
+    if any(kind.endswith("+no_connect") for kind in types):
+        source = source.replace('name="SIGNAL"', 'name="unconnected-(U1-Pad1)"')
     path.write_text(source, encoding="utf-8")
     assert read_netlist(path).pin_electrical_types.get("U1.1") == expected
 

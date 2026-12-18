@@ -47,3 +47,17 @@ def native_node_pin_types(nodes: list[Element]) -> tuple[dict[str, str], frozens
         {pin: next(iter(items)) for pin, items in values.items() if len(items) == 1},
         frozenset(pin for pin, items in values.items() if len(items) > 1),
     )
+
+
+def native_no_connect_pins(nodes: list[Element]) -> frozenset[str]:
+    """Return pins explicitly marked no-connect in native node metadata."""
+    return frozenset(
+        f"{node.get('ref')}.{node.get('pin')}"
+        for node in nodes
+        if node.get("ref")
+        and node.get("pin")
+        and (
+            node.get("pintype", "").strip().casefold() == "no_connect"
+            or node.get("pintype", "").strip().casefold().endswith("+no_connect")
+        )
+    )
