@@ -4913,6 +4913,26 @@ must have a native pin on the same net. Other connectors alone cannot satisfy
 the requirement. This checks component membership and connectivity, and the
 project must review the component function and actual pin suitability.
 
+Use `required_power_peer_pins` for exact board-side contacts, such as
+`{"3": ["U1.8", "U2.4"]}`. One fitted, unambiguous listed pin must share the
+native net. Choose component or pin alternatives for each contact.
+Set `require_all_power_peer_pins` to require every listed exact pin instead
+of any one alternative. This applies to all exact-pin lists in that review.
+
+Set `require_separate_power_roles` to require mapped supply and return
+contacts to have distinct native schematic nets. Both roles must be present
+and assigned. This checks schematic net separation within the connector,
+without establishing physical isolation or behavior through components.
+
+Set `require_common_supply` or `require_common_return` to require all
+mapped contacts of that role on one native net within the connector. Each
+requested role must exist and every contact must be assigned.
+
+For multi-rail connectors, `require_common_power_domains` groups mapped
+contacts by role and the catalog's exact voltage-domain identifier. Each group
+must use one native net. Distinct domains may remain separate. Use explicit
+connectivity contracts for reviewed bonds and cross-connector requirements.
+
 ## Review an unassigned mapped shield contact
 
 Set `require_mapped_roles` on a connector interface review to require an

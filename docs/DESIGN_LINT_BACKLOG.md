@@ -34386,3 +34386,9 @@ Independent opt-ins require all mapped supply or return contacts within a
 connector to share one native schematic net. Missing roles and assignments
 leave coverage incomplete. Synthetic controls and pinned native exports cover
 split and common nets. Copper continuity remains a separate requirement.
+
+## LINT-1276 — Check common contacts per reviewed power domain
+
+An opt-in groups mapped contacts by role and exact voltage-domain identifier
+within a connector. Each group must share one native net. Synthetic controls
+cover distinct domains, split contacts, open contacts and common nets.

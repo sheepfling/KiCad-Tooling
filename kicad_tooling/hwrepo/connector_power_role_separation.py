@@ -52,3 +52,27 @@ def common_power_role_issues(
                 f"span native nets {', '.join(sorted(nets))}; one common net is required"
             )
     return tuple(issues)
+
+
+def common_power_domain_issues(pins: tuple[ConnectorMappedPinEvidence, ...]) -> tuple[str, ...]:
+    """Require each reviewed role/domain pair to share a net within the connector."""
+    groups: dict[tuple[str, str], list[ConnectorMappedPinEvidence]] = defaultdict(list)
+    issues: list[str] = []
+    if not any(pin.role in {"supply", "return"} for pin in pins):
+        issues.append("Common power domains require mapped supply or return roles")
+    for pin in pins:
+        if pin.role not in {"supply", "return"}:
+            continue
+        if not pin.voltage_domain or len(pin.nets) != 1:
+            issues.append(f"{pin.component_pin} requires a power domain and one native net")
+            continue
+        groups[pin.role, pin.voltage_domain].append(pin)
+    for (role, domain), members in sorted(groups.items()):
+        nets = {pin.nets[0] for pin in members}
+        if len(nets) > 1:
+            issues.append(
+                f"Mapped {role} domain {domain} contacts "
+                f"{', '.join(sorted(pin.component_pin for pin in members))} span native nets "
+                f"{', '.join(sorted(nets))}; one common net is required"
+            )
+    return tuple(issues)
