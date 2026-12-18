@@ -9397,6 +9397,13 @@ energy with the stated limits. Power and energy are left unassessed when the
 duration exceeds the rated duration. The project must establish applicability
 to the waveform, repetition rate, temperature and mounting conditions.
 
+An optional `transient_thermal` compares initial temperature plus pulse power
+times reviewed thermal impedance against the component temperature limit.
+For repeated pulses, add `periodic` with `minimum_valid_period_s`,
+`maximum_valid_duration_s`, `maximum_peak_impedance_c_per_w`, and `basis`.
+The bound must cover the pulse budget and repetition period. Its basis must
+establish peak impedance for the actual mounting and pulse train.
+
 For repetitive rectangular pulses, also supply `minimum_repetition_period_s`
 and `repetition_basis`. The additional check compares peak power times duration
 divided by minimum period with the declared average power envelope. Include
@@ -9548,6 +9555,17 @@ Only explicitly listed scenarios are checked. The result does not establish
 that the circuit maintains operation after a contact opens.
 Set `require_all_single_open_scenarios` to `true` to require a scenario for
 every group contact. Missing scenarios then fail the coverage check.
+
+Set `require_single_open_capacity` to screen unchanged demand after the
+worst single contact loss. Set `open_contact_capacity_loss_count` to an integer
+of at least two and less than the group size to screen multiple losses.
+Both require `required_parallel_current_a` and `parallel_current_basis`.
+These screens establish necessary capacity only.
+
+For reviewed simultaneous losses, add `multiple_open_scenarios` with
+`open_contact_ids`, `required_current_a`, `basis`, and an `allocation` covering
+every survivor. Reduced demand also requires `load_shedding_basis`. Each
+distinct loss set is checked independently.
 
 This contract does not calculate contact rating, derating, current sharing,
 wire or cable limits, PCB track/plane/via capacity, physical continuity, or
@@ -11139,6 +11157,16 @@ clearing and withstand bases. The comparison requires the interrupting scope
 and both current ranges to cover the declared fault conditions. The clearing
 bound must include arcing energy and applicable tolerances. This does not
 establish selectivity or protection outside the reviewed range.
+
+For a conductor-based bound, add `clearing.conductor_withstand` with
+`minimum_cross_section_mm2`, `minimum_k_a_sqrt_s_per_mm2`, and `basis`.
+The declared withstand must fit the adiabatic k²S² bound. Review the conductor
+material, initial and final temperatures, and adiabatic applicability.
+
+Optional `clearing.curve_intervals` contains closed intervals with
+`minimum_current_a`, `maximum_current_a`, `maximum_total_clearing_a2s`, and
+`basis`. Their union must cover the fault range without gaps. The largest
+applicable interval bound must fit the declared total-clearing bound.
 
 Optional `fuse_interrupting.startup` screens startup pulse I²t against a
 minimum pre-arcing bound. Supply the pulse and rating durations and bases,
