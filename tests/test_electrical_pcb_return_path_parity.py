@@ -49,6 +49,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                     basis="Synthetic native via limit with reviewed radial loss",
                     minimum_annular_width_nm=240_000,
                     maximum_annular_radial_loss_nm=10_000,
+                    maximum_drill_nm=300_000,
                 ),
                 endpoints=(
                     PcbReturnEndpointRequirement(

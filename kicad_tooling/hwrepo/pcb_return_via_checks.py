@@ -126,6 +126,8 @@ def pcb_return_via_checks(
             failures.append("diameter below minimum")
         if limits.minimum_drill_nm is not None and via.drill_nm < limits.minimum_drill_nm:
             failures.append("drill below minimum")
+        if limits.maximum_drill_nm is not None and via.drill_nm > limits.maximum_drill_nm:
+            failures.append("drill above reviewed maximum")
         radial_loss = limits.maximum_annular_radial_loss_nm or 0
         if limits.minimum_annular_width_nm is not None and (
             minimum_diameter - via.drill_nm - 2 * radial_loss < 2 * limits.minimum_annular_width_nm

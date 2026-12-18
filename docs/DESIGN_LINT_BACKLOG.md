@@ -32661,3 +32661,10 @@ native nominal annular width. Equality passes and a smaller remaining width
 fails. This is a project-supplied fabrication allowance, without inferred
 drill registration or plating tolerances. Synthetic controls and CLI/MCP parity
 cover the bound.
+
+### LINT-1010 — Screen reviewed return-via maximum drill
+
+An optional maximum drill diameter complements the existing minimum and
+annular-width checks. Equality passes and larger native drills fail. The
+contract rejects inverted bounds. Synthetic boundary cases and CLI/MCP parity
+cover the option. The project supplies its fabrication limit independently.
