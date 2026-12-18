@@ -3,7 +3,11 @@
 from collections.abc import Mapping
 
 from .casefold_mapping_lookup import casefolded_unique_index
-from .connector_coverage_models import ConnectorInterfaceReview, ConnectorMappedPinEvidence
+from .connector_coverage_models import (
+    ConnectorCoverageEntry,
+    ConnectorInterfaceReview,
+    ConnectorMappedPinEvidence,
+)
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, connected_pin_net_index
 
@@ -96,7 +100,7 @@ def connector_external_power_peer_issues(
 
 
 def reviewed_power_contact_issues(
-    review: ConnectorInterfaceReview,
+    review: ConnectorInterfaceReview | ConnectorCoverageEntry,
     pins: tuple[ConnectorMappedPinEvidence, ...],
     observed: NetlistContract,
 ) -> tuple[str, ...]:

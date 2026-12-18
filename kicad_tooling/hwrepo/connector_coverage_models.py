@@ -154,6 +154,14 @@ class ConnectorCoverageEntry(StrictModel):
     return_comparison_basis: NonEmptyText | None = None
     supply_comparison_group: Identifier | None = None
     supply_comparison_basis: NonEmptyText | None = None
+    require_connected_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_external_power_peer: bool = Field(default=False, exclude_if=lambda value: not value)
+    required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
+    required_power_peer_pins: Mapping[NonEmptyText, tuple[Reference, ...]] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
     interface_pin_map: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
     unlisted_pin_reasons: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
     mapped_pins: tuple[ConnectorMappedPinEvidence, ...] = ()

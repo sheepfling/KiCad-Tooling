@@ -294,6 +294,10 @@ def evaluate(
                 return_comparison_basis=review.return_comparison_basis,
                 supply_comparison_group=review.supply_comparison_group,
                 supply_comparison_basis=review.supply_comparison_basis,
+                require_connected_power_roles=review.require_connected_power_roles,
+                require_external_power_peer=review.require_external_power_peer,
+                required_power_peer_components=review.required_power_peer_components,
+                required_power_peer_pins=review.required_power_peer_pins,
                 interface_pin_map=dict(sorted(review.pin_map.items())),
                 unlisted_pin_reasons=dict(sorted(review.unlisted_pin_reasons.items())),
                 mapped_pins=mapped_pins,
@@ -403,7 +407,7 @@ def source_matched_connector_pin_evidence(
             ):
                 source_matches = False
                 break
-        if not source_matches:
+        if not source_matches or reviewed_power_contact_issues(entry, entry.mapped_pins, observed):
             continue
         result.update({item.component_pin: item for item in entry.mapped_pins})
     return MappingProxyType(result)

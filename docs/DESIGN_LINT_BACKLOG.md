@@ -34317,3 +34317,10 @@ Projects may constrain a mapped power contact to approved external
 component.pin alternatives. A different pin on the same component cannot
 satisfy the requirement. Synthetic controls cover open, ambiguous, wrong-pin
 and DNP evidence, with CLI/MCP parity. This remains schematic evidence.
+
+## LINT-1265 — Revalidate power peers during evidence replay
+
+Connector coverage retains the requested power-contact policies. Replaying
+mapped evidence checks those policies against the current native netlist,
+including external peer population and pin inventory. Synthetic controls
+cover removed, moved and DNP peers and missing inventories.
