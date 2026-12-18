@@ -80,3 +80,20 @@ def test_reviewed_open_cannot_replay_as_connected() -> None:
     )
     altered = report.model_copy(update={"entries": entries})
     assert "J1.1" not in source_matched_connector_pin_evidence(base, altered)
+
+
+def test_duplicate_same_net_is_not_one_assignment() -> None:
+    base = uart_peer_netlist()
+    observed = base.model_copy(update={"nets": {**base.nets, "UART1_TX": ("J1.1", "J1.1")}})
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic duplicate",
+        interface_id="uart",
+        pin_map={"1": "1", "2": "2", "3": "3"},
+        require_connected_mapped_contacts=True,
+    )
+    report = evaluate(observed, ("uart",), (review,), {"uart": uart_header_interface("uart")})
+    entry = next(item for item in report.entries if item.reference == "J1")
+    assert entry.status == "INCOMPLETE"
+    assert any("multiple native net occurrences" in issue for issue in entry.issues)

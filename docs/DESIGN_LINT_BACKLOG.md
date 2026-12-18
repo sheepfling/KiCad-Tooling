@@ -34587,3 +34587,9 @@ control and an open-return fault using injected synthetic native evidence.
 The mapped-contact policy rejects a retained open disposition with net
 assignments, including during replay. A synthetic control exercises the
 contradictory retained record.
+
+## LINT-1309 — Reject repeated mapped contact assignments
+
+The opt-in mapped-contact policy requires a single native occurrence,
+including when duplicate records name the same net. Synthetic controls
+cover duplicated contact evidence.

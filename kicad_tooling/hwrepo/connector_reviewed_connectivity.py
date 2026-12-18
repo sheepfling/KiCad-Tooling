@@ -1,14 +1,22 @@
 """Check opt-in assignment coverage for reviewed connector contacts."""
 
 from .connector_coverage_models import ConnectorMappedPinEvidence
+from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_assignments
 
 
 def reviewed_contact_assignment_issues(
     pins: tuple[ConnectorMappedPinEvidence, ...],
+    observed: NetlistContract,
 ) -> tuple[str, ...]:
     """Require one native net unless the project explicitly reviewed an open contact."""
     issues: list[str] = []
+    occurrences = netlist_pin_net_assignments(observed)
     for pin in pins:
+        native = occurrences.get(pin.component_pin.casefold(), ())
+        if len(native) > 1:
+            issues.append(f"{pin.component_pin} has multiple native net occurrences")
+            continue
         if pin.unconnected_reason:
             if pin.nets:
                 issues.append(
