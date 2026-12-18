@@ -70,6 +70,24 @@ def pcb_return_via_allocation(
 
     unmatched = [slot for slot in range(required) if not assign(slot)]
     matched = required - len(unmatched)
+    bottleneck = ""
+    if unmatched:
+        slots = set(unmatched)
+        reachable_centers: set[int] = set()
+        pending = deque(unmatched)
+        while pending:
+            slot = pending.popleft()
+            for center in neighbors[slot // minimum_count]:
+                reachable_centers.add(center)
+                owner = owners.get(center)
+                if owner is not None and owner not in slots:
+                    slots.add(owner)
+                    pending.append(owner)
+        bottleneck = (
+            f" Bottleneck: {len(slots)} slots across "
+            + ", ".join(sorted({endpoints[slot // minimum_count] for slot in slots}))
+            + f" can reach only {len(reachable_centers)} distinct centers."
+        )
     assignments = "; ".join(
         f"{endpoints[slot // minimum_count]} -> {centers[center]}"
         for center, slot in sorted(owners.items(), key=lambda item: item[1])
@@ -88,5 +106,6 @@ def pcb_return_via_allocation(
                 if unmatched
                 else ""
             )
+            + bottleneck
         ),
     )

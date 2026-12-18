@@ -33413,3 +33413,10 @@ probes use read-only, network-disabled containers.
 A small synthetic enumeration compares the geometric matcher with an independent
 search over disjoint center combinations. It covers overlapping neighborhoods,
 multiple endpoints, multiple radii and multiple required counts.
+
+## LINT-1124 — Identify local allocation bottlenecks
+
+When total via population is sufficient but a complete geometric matching
+fails, the report identifies the reachable center count and endpoint slots
+in the limiting neighborhood. Synthetic controls distinguish this from a
+board-wide population shortage.

@@ -47,6 +47,26 @@ def test_distinct_allocation_requires_local_count() -> None:
         PcbReturnViaLimits(basis="Synthetic", require_distinct_endpoint_via_allocation=True)
 
 
+def test_allocation_reports_local_bottleneck_with_sufficient_total() -> None:
+    via = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=0,
+        y_nm=0,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+    )
+    vias = [via, via.model_copy(update={"id": "e" * 64, "x_nm": 20})]
+    evidence = snapshot((pad("J1.7"), pad("J2.7")), vias=tuple(vias))
+    result = pcb_return_via_allocation("test", evidence, ("J1.7", "J2.7"), vias, 1, 1)
+    assert result.status == "FAIL"
+    assert "2 slots across J1.7, J2.7 can reach only 1 distinct centers" in result.detail
+
+
 def test_local_counts_cannot_reuse_one_connected_via_when_allocation_required() -> None:
     via = PcbViaObservation(
         id="d" * 64,
