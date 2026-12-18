@@ -1,5 +1,7 @@
 """Paired review timing metrics retain missing and zero-time boundaries."""
 
+import json
+
 import pytest
 
 from kicad_tooling.hwrepo.cohort_measurement_models import CohortUnit
@@ -50,3 +52,10 @@ def test_unresolved_prompts_are_counted_with_timing_coverage() -> None:
     result = paired_timing_changes((prompt,))
     assert result["unresolved_prompt_units"] == 1
     assert result["timed_supported_fraction"] == 0
+
+
+def test_extreme_timing_values_remain_valid_json() -> None:
+    result = paired_timing_changes((_unit("a", 1e-300, 1e300), _unit("b", 1e-300, 1e300)))
+    assert result["fraction_of_baseline_time_saved"] is None
+    assert result["slower_units"] == 2
+    json.dumps(result, allow_nan=False)

@@ -1,14 +1,23 @@
 """Paired review-time changes for supported cohort units."""
 
+from fractions import Fraction
 from statistics import median
 
 from .cohort_measurement_models import CohortUnit
 
 
+def _report_timing(value: Fraction) -> float | None:
+    try:
+        result = float(value)
+        return None if result == 0 and value else result
+    except OverflowError:
+        return None
+
+
 def paired_timing_changes(units: tuple[CohortUnit, ...]) -> dict[str, object]:
     """Report paired savings without treating missing times as zero."""
     pairs = tuple(
-        (unit.baseline_minutes, unit.assisted_minutes)
+        (Fraction(str(unit.baseline_minutes)), Fraction(str(unit.assisted_minutes)))
         for unit in units
         if unit.applicability == "supported"
         and unit.baseline_minutes is not None
@@ -29,8 +38,10 @@ def paired_timing_changes(units: tuple[CohortUnit, ...]) -> dict[str, object]:
         "faster_units": sum(value > 0 for value in savings),
         "unchanged_units": sum(value == 0 for value in savings),
         "slower_units": sum(value < 0 for value in savings),
-        "median_minutes_saved": median(savings) if savings else None,
-        "fraction_of_baseline_time_saved": sum(savings) / baseline_total
+        "median_minutes_saved": _report_timing(median(savings)) if savings else None,
+        "fraction_of_baseline_time_saved": _report_timing(
+            sum(savings, Fraction(0)) / baseline_total
+        )
         if baseline_total
         else None,
     }

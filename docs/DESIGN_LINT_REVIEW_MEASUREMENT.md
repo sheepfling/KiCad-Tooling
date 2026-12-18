@@ -179,3 +179,5 @@ remote Git commits or the truth of reviewer dispositions.
 The paired timing summary also reports the fraction of supported units timed
 and the count of unresolved prompts. An empty supported sample has no timing
 fraction.
+Out-of-range timing ratios are null. Timing comparisons retain exact decimal
+arithmetic before conversion to report values.
