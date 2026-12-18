@@ -33113,6 +33113,12 @@ Voltage and power requirements can specify native electrical types for both
 terminals. Missing or changed types prevent dependent stress comparisons.
 Synthetic controls exercise matching and changed types.
 
+### LINT-1080 — Reconcile rating and relationship terminal metadata
+
+Electrical contract validation rejects conflicting reviewed pin functions or
+electrical types across voltage, power and pin-relationship requirements.
+Matching and conflicting synthetic contracts exercise the shared pin identity.
+
 ### LINT-1076 — Check repeated pulse rating scope
 
 An optional rated minimum repetition period bounds repetitive pulse operation.

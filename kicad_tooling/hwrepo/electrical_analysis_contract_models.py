@@ -37,6 +37,7 @@ from .electrical_digital_peer_voltage_contract_assignments import (
 from .electrical_pcb_return_contract_assignments import (
     pcb_return_authored_pin_net_assignments,
 )
+from .electrical_rating_metadata_consistency import validate_rating_metadata_consistency
 from .electrical_rs485_contract_assignments import rs485_authored_pin_net_assignments
 from .electrical_serial_peer_contract_assignments import (
     serial_peer_authored_pin_net_assignments,
@@ -221,6 +222,17 @@ class ElectricalAnalysisContract(StrictModel):
         validate_grounding_pin_relationship_consistency(self.grounding, self.pin_connectivity)
         validate_grounding_power_consistency(self.grounding, self.power_connectivity)
         validate_power_pin_relationship_consistency(self.power_connectivity, self.pin_connectivity)
+        validate_rating_metadata_consistency(
+            self.component_voltage_ratings
+            if isinstance(self.component_voltage_ratings, ComponentVoltageRatingAnalysis)
+            else None,
+            self.component_power_ratings
+            if isinstance(self.component_power_ratings, ComponentPowerRatingAnalysis)
+            else None,
+            self.pin_connectivity
+            if isinstance(self.pin_connectivity, PinConnectivityAnalysis)
+            else None,
+        )
         validate_exact_assignment_consistency(
             self.grounding,
             self.power_connectivity,
