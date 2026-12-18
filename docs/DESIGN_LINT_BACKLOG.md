@@ -33433,3 +33433,9 @@ and an absent net.
 Endpoint count checks show up to ten sorted native center coordinates alongside
 the full distinct count. This aids review of local population failures without
 changing the comparison or claiming current sharing.
+
+## LINT-1127 — Report missing scoped via inventory
+
+An explicitly requested return-via net with no matching connected vias
+reports a failed inventory check. This prevents a net-scoped screen with
+otherwise optional per-via limits from silently producing no results.

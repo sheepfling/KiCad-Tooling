@@ -89,3 +89,7 @@ def test_via_net_scope_excludes_other_connected_net() -> None:
             checks_for(spec, evidence)["pcb-return-paths/pwm-return/vias/minimum-count"].status
             == expected
         )
+        inventory = checks_for(spec, evidence).get("pcb-return-paths/pwm-return/vias/net-inventory")
+        assert (inventory is not None) == (net == "MISSING")
+        if inventory is not None:
+            assert inventory.status == "FAIL"

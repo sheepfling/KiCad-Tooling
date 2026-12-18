@@ -85,6 +85,14 @@ def pcb_return_via_checks(
         key=lambda via: via.id,
     )
     checks: list[ElectricalCheck] = []
+    if limits.net is not None and not vias:
+        checks.append(
+            ElectricalCheck(
+                id=f"{prefix}/net-inventory",
+                status="FAIL",
+                detail=f"No matching connected native via was observed on reviewed net {limits.net}.",
+            )
+        )
     if limits.bank_current is not None:
         checks.append(
             via_bank_current_check(
