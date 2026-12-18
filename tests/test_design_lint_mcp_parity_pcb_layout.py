@@ -42,6 +42,7 @@ from kicad_tooling.hwrepo.models import (
     PcbSwitchingLoopRequirement,
     ProjectTestContract,
 )
+from kicad_tooling.hwrepo.pcb_switching_trace_loss import SwitchingTraceLossScope
 from kicad_tooling.hwrepo.pcb_track_width_models import (
     PcbTrackWidthMap,
     PcbTrackWidthRequirement,
@@ -194,6 +195,13 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
                                 kind="trace",
                                 net="VDD",
                                 layers=("F.Cu",),
+                                trace_loss_scope=SwitchingTraceLossScope(
+                                    maximum_current_a=1,
+                                    minimum_finished_thickness_um=35,
+                                    maximum_current_density_a_per_mm2=100,
+                                    current_density_basis="Synthetic density limit",
+                                    basis="Synthetic finished copper",
+                                ),
                             ),
                             PcbSwitchingLoopEdge(
                                 from_pad="C1.1",
@@ -321,6 +329,11 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
             item for item in mcp.findings if item.rule_id == "pcb.switching_loop_geometry"
         )
         self.assertIn("length 500000 nm", route_finding.evidence["trace_route_edges"][0])
+        trace_scope = loop.route_edges[0].trace_loss_scope
+        self.assertIsNotNone(trace_scope)
+        if trace_scope is not None:
+            self.assertIsNone(trace_scope.maximum_resistivity_nanoohm_m)
+        self.assertIn("A/mm²", route_finding.evidence["trace_route_edges"][0])
         finding = next(item for item in mcp.findings if item.rule_id == "pcb.minimum_track_width")
         self.assertEqual(finding.evidence["net"], ("*",))
         self.assertEqual(
