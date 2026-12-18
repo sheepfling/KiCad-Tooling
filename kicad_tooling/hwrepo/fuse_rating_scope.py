@@ -1,5 +1,6 @@
 """Shared fuse interrupting scope for dependent coordination checks."""
 
+from .fuse_dc_fault_current import dc_fault_current_bound_matches
 from .fuse_interrupting_models import FuseInterruptingRating
 from .rating_utilization import exact_measure
 
@@ -10,6 +11,8 @@ def fuse_interrupting_scope_matches(rating: FuseInterruptingRating) -> bool:
         rating.circuit_kind != rating.rated_circuit_kind
         or rating.maximum_circuit_voltage_v > rating.rated_interrupting_voltage_v
     ):
+        return False
+    if not dc_fault_current_bound_matches(rating):
         return False
     scope = rating.dc_time_constant
     if scope is None:

@@ -20,6 +20,14 @@ class FuseDcCircuitParameters(StrictModel):
     basis: NonEmptyText
 
 
+class FuseDcFaultCurrentBasis(StrictModel):
+    """Reviewed Thevenin source bounds for a resistive DC fault loop."""
+
+    maximum_source_voltage_v: ElectricalPositive
+    minimum_fault_loop_resistance_ohm: ElectricalPositive
+    basis: NonEmptyText
+
+
 class FuseDcTimeConstantScope(StrictModel):
     """Reviewed DC circuit L/R bound and the interrupting rating's tested scope."""
 
@@ -46,6 +54,9 @@ class FuseInterruptingRating(StrictModel):
     dc_time_constant: FuseDcTimeConstantScope | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    dc_fault_current_basis: FuseDcFaultCurrentBasis | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     clearing: FuseClearingCoordination | None = None
     startup: FuseStartupPulse | None = None
@@ -55,7 +66,7 @@ class FuseInterruptingRating(StrictModel):
 
     @model_validator(mode="after")
     def dc_scope_only(self) -> "FuseInterruptingRating":
-        if self.dc_time_constant is not None and (
+        if (self.dc_time_constant is not None or self.dc_fault_current_basis is not None) and (
             self.circuit_kind != "DC" or self.rated_circuit_kind != "DC"
         ):
             raise ValueError("DC time-constant scope requires a DC circuit and DC rating")

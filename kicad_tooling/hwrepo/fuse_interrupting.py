@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_dc_fault_current import dc_fault_current_check
 from .fuse_dc_time_constant import dc_time_constant_calculation
 from .fuse_rating_scope import fuse_interrupting_scope_matches
 
@@ -14,6 +15,8 @@ def fuse_interrupting_checks(
         return ()
     names: tuple[str, ...] = ("fuse-circuit-scope", "fuse-interrupting-current")
     if not evidence_matches:
+        if rating.dc_fault_current_basis is not None:
+            names += ("fuse-dc-fault-current-bound",)
         if rating.dc_time_constant is not None:
             names += ("fuse-dc-time-constant",)
             if rating.dc_time_constant.circuit_parameters is not None:
@@ -61,6 +64,9 @@ def fuse_interrupting_checks(
             unit="A" if current_scope else None,
         ),
     )
+    fault_bound = dc_fault_current_check(rating, check_id=f"{base}/fuse-dc-fault-current-bound")
+    if fault_bound is not None:
+        checks += (fault_bound,)
     time_constant = rating.dc_time_constant
     if time_constant is None:
         return checks

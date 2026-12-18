@@ -33190,3 +33190,10 @@ boundary, excess current and excess duration.
 An optional reviewed start-to-start period minus the startup duration must
 cover the rating's minimum recovery off-time. Synthetic controls cover
 inclusive, short-period and missing-native-identity cases.
+
+### LINT-1091 — Bound resistive DC fuse fault current
+
+An optional reviewed Thevenin source voltage and minimum fault-loop resistance
+bound prospective current using V/R. The declared voltage and current must
+cover the inputs before dependent interrupting and coordination checks run.
+This model requires a reviewed resistive DC source and loop basis.
