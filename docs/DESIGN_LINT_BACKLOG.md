@@ -32805,3 +32805,9 @@ on one connector. Synthetic controls cover satisfied and missing rail counts.
 
 The project-gate and exact native supply fixtures also exercise per-rail
 minima against common and split assignments.
+
+### LINT-1032 — Require per-domain return contact minima
+
+The optional `minimum_return_pins_by_net` counts connected return contacts
+separately for each exact net. Synthetic controls cover independent domains
+and missing contacts without assuming the domains should be joined.

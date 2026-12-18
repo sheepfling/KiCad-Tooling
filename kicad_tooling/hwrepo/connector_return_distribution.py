@@ -13,7 +13,11 @@ from .connector_return_distribution_models import (
     ConnectorReturnDistributionRequirement,
 )
 from .connector_return_ratio import required_return_contacts
-from .connector_supply_contact_count import qualifying_supply_count, supply_net_minimum_failures
+from .connector_supply_contact_count import (
+    qualifying_supply_count,
+    return_net_minimum_failures,
+    supply_net_minimum_failures,
+)
 from .netlist_contract_models import NetlistContract
 
 
@@ -38,6 +42,7 @@ def _incomplete_entry(
         allowed_supply_nets=requirement.allowed_supply_nets,
         require_common_supply_net=requirement.require_common_supply_net,
         minimum_supply_pins_by_net=requirement.minimum_supply_pins_by_net,
+        minimum_return_pins_by_net=requirement.minimum_return_pins_by_net,
         require_common_return_net=requirement.require_common_return_net,
         require_shared_return_net=requirement.require_shared_return_net,
         shared_return_group=requirement.shared_return_group,
@@ -186,6 +191,17 @@ def _entry(
     supply_issues += supply_net_minimum_failures(
         supply_nets, supply_open, requirement.minimum_supply_pins_by_net
     )
+    return_nets = {
+        pin.interface_pin_number: pin.nets for pin in connector.mapped_pins if pin.role == "return"
+    }
+    return_open = frozenset(
+        pin.interface_pin_number
+        for pin in connector.mapped_pins
+        if pin.role == "return" and pin.unconnected_reason is not None
+    )
+    return_issues = return_net_minimum_failures(
+        return_nets, return_open, requirement.minimum_return_pins_by_net
+    )
     return_count = len(role_maps["return"])
     required_count = (
         required_return_contacts(signal_count, requirement.maximum_signal_to_return_ratio)
@@ -193,7 +209,7 @@ def _entry(
         else 0
     )
     ratio = None if return_count == 0 else signal_count / return_count
-    if pin_mismatches or supply_mismatches or supply_issues:
+    if pin_mismatches or supply_mismatches or supply_issues or return_issues:
         status = "OUT_OF_RANGE"
     elif signal_count < requirement.minimum_signal_pin_count:
         status = "BELOW_SCOPE"
@@ -232,6 +248,11 @@ def _entry(
         allowed_supply_nets=requirement.allowed_supply_nets,
         require_common_supply_net=requirement.require_common_supply_net,
         minimum_supply_pins_by_net=requirement.minimum_supply_pins_by_net,
+        minimum_return_pins_by_net=requirement.minimum_return_pins_by_net,
+        return_observed_nets=return_nets if requirement.minimum_return_pins_by_net else {},
+        return_open_numbers=tuple(sorted(return_open))
+        if requirement.minimum_return_pins_by_net
+        else (),
         supply_observed_nets=supply_nets
         if requirement.minimum_connected_supply_pins is not None
         or requirement.minimum_supply_pins_by_net
@@ -264,7 +285,7 @@ def _entry(
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,
         maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
         basis=requirement.basis,
-        issues=supply_issues,
+        issues=supply_issues + return_issues,
     )
 
 

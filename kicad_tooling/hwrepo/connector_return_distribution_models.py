@@ -10,7 +10,11 @@ from pydantic import Field, field_serializer, field_validator, model_validator
 
 from .connector_required_contact_nets import required_contact_net_mismatches
 from .connector_return_ratio import qualifying_return_count, required_return_contacts
-from .connector_supply_contact_count import qualifying_supply_count, supply_net_minimum_failures
+from .connector_supply_contact_count import (
+    qualifying_supply_count,
+    return_net_minimum_failures,
+    supply_net_minimum_failures,
+)
 from .model_primitives import (
     Digest,
     ElectricalPositive,
@@ -46,23 +50,30 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     minimum_supply_pins_by_net: Mapping[NetName, Annotated[int, Field(ge=1)]] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
+    minimum_return_pins_by_net: Mapping[NetName, Annotated[int, Field(ge=1)]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
     shared_return_group: Identifier | None = None
     expected_shared_connectors: tuple[Identifier, ...] = ()
     basis: NonEmptyText
 
-    @field_validator("minimum_supply_pins_by_net")
+    @field_validator("minimum_supply_pins_by_net", "minimum_return_pins_by_net")
     @classmethod
     def freeze_supply_minimums(cls, minimums: Mapping[str, int]) -> Mapping[str, int]:
         return MappingProxyType(dict(minimums))
 
-    @field_serializer("minimum_supply_pins_by_net")
+    @field_serializer("minimum_supply_pins_by_net", "minimum_return_pins_by_net")
     def serialize_supply_minimums(self, minimums: Mapping[str, int]) -> dict[str, int]:
         return dict(minimums)
 
     @model_validator(mode="after")
     def valid_return_nets(self) -> ConnectorReturnDistributionRequirement:
+        if self.allowed_return_nets and not set(self.minimum_return_pins_by_net) <= set(
+            self.allowed_return_nets
+        ):
+            raise ValueError("Required return minima must use allowed return nets")
         if self.allowed_supply_nets and not set(self.minimum_supply_pins_by_net) <= set(
             self.allowed_supply_nets
         ):
@@ -165,6 +176,13 @@ class ConnectorReturnDistributionEntry(StrictModel):
     minimum_supply_pins_by_net: Mapping[NetName, Annotated[int, Field(ge=1)]] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
+    minimum_return_pins_by_net: Mapping[NetName, Annotated[int, Field(ge=1)]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
+    return_observed_nets: Mapping[NonEmptyText, tuple[NetName, ...]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
+    return_open_numbers: tuple[NonEmptyText, ...] = Field(default=(), exclude_if=lambda v: not v)
     supply_observed_nets: Mapping[NonEmptyText, tuple[NetName, ...]] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -199,6 +217,21 @@ class ConnectorReturnDistributionEntry(StrictModel):
 
     @model_validator(mode="after")
     def consistent_pin_inventory(self) -> ConnectorReturnDistributionEntry:
+        if self.status == "COMPLETE" and return_net_minimum_failures(
+            self.return_observed_nets,
+            frozenset(self.return_open_numbers),
+            self.minimum_return_pins_by_net,
+        ):
+            raise ValueError("Complete return coverage must meet each reviewed net minimum")
+        if (
+            self.status != "INCOMPLETE"
+            and self.minimum_return_pins_by_net
+            and (
+                set(self.return_observed_nets) != set(self.return_pin_map)
+                or not set(self.return_open_numbers) <= set(self.return_pin_map)
+            )
+        ):
+            raise ValueError("Return count evidence must cover the mapped return pins")
         if self.status == "COMPLETE" and supply_net_minimum_failures(
             self.supply_observed_nets,
             frozenset(self.supply_open_numbers),
@@ -315,6 +348,11 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 self.signal_pin_count < self.minimum_signal_pin_count
                 and not self.return_pin_net_mismatches
                 and not self.supply_pin_net_mismatches
+                and not return_net_minimum_failures(
+                    self.return_observed_nets,
+                    frozenset(self.return_open_numbers),
+                    self.minimum_return_pins_by_net,
+                )
                 and not supply_net_minimum_failures(
                     self.supply_observed_nets,
                     frozenset(self.supply_open_numbers),
@@ -368,7 +406,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
     ) -> dict[NetName, tuple[Reference, ...]]:
         return dict(memberships)
 
-    @field_validator("supply_observed_nets")
+    @field_validator("supply_observed_nets", "return_observed_nets")
     @classmethod
     def freeze_supply_observations(
         cls,
@@ -376,16 +414,16 @@ class ConnectorReturnDistributionEntry(StrictModel):
     ) -> Mapping[NonEmptyText, tuple[NetName, ...]]:
         return MappingProxyType(dict(observations))
 
-    @field_validator("minimum_supply_pins_by_net")
+    @field_validator("minimum_supply_pins_by_net", "minimum_return_pins_by_net")
     @classmethod
     def freeze_supply_minimums(cls, minimums: Mapping[str, int]) -> Mapping[str, int]:
         return MappingProxyType(dict(minimums))
 
-    @field_serializer("minimum_supply_pins_by_net")
+    @field_serializer("minimum_supply_pins_by_net", "minimum_return_pins_by_net")
     def serialize_supply_minimums(self, minimums: Mapping[str, int]) -> dict[str, int]:
         return dict(minimums)
 
-    @field_serializer("supply_observed_nets")
+    @field_serializer("supply_observed_nets", "return_observed_nets")
     def serialize_supply_observations(
         self,
         observations: Mapping[NonEmptyText, tuple[NetName, ...]],

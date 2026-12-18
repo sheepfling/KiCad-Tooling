@@ -4753,6 +4753,8 @@ establish continuity to a board reference. Without a configured threshold, cover
 Set `require_common_supply_net` to count only the largest group on one exact
 net. Set `minimum_supply_pins_by_net` to require a positive count for each
 named rail on the same interface. These minima also apply below signal scope.
+Set `minimum_return_pins_by_net` for independent return-domain contact minima.
+Each named return net is counted separately, including below signal scope.
 
 For example, the shared interface record can classify its contacts this way:
 

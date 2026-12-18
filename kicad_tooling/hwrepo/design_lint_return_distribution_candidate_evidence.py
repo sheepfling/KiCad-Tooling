@@ -96,6 +96,15 @@ def project_return_distribution_evidence(
             for number, nets in sorted(entry.supply_observed_nets.items())
         )
         evidence["supply_open_numbers"] = entry.supply_open_numbers
+    if entry.minimum_return_pins_by_net:
+        evidence["minimum_return_pins_by_net"] = tuple(
+            f"{net}: {count}" for net, count in sorted(entry.minimum_return_pins_by_net.items())
+        )
+        evidence["return_observed_nets"] = tuple(
+            f"{number}={','.join(nets) or 'unconnected'}"
+            for number, nets in sorted(entry.return_observed_nets.items())
+        )
+        evidence["return_open_numbers"] = entry.return_open_numbers
     if entry.required_return_pin_nets:
         evidence["required_return_pin_nets"] = tuple(
             f"interface {number}: {net}"

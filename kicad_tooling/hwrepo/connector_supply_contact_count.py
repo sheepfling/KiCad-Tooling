@@ -54,3 +54,15 @@ def supply_net_minimum_failures(
         for net, minimum in sorted(minimums.items())
         if counts.get(net, 0) < minimum
     )
+
+
+def return_net_minimum_failures(
+    assignments: Mapping[str, tuple[str, ...]],
+    open_numbers: frozenset[str],
+    minimums: Mapping[str, int],
+) -> tuple[str, ...]:
+    """Describe missing independently reviewed return contacts per exact net."""
+    return tuple(
+        message.replace("Supply net ", "Return net ", 1)
+        for message in supply_net_minimum_failures(assignments, open_numbers, minimums)
+    )
