@@ -112,6 +112,7 @@ def ambiguous_native_pin_spellings(observed: NetlistContract) -> frozenset[str]:
         observed.pin_functions,
         observed.pin_electrical_types,
         (pin for pins in observed.nets.values() for pin in pins),
+        (pin for pins in observed.unconnected_nets.values() for pin in pins),
     ):
         for pin in mapping:
             spellings.setdefault(pin.casefold(), set()).add(pin)
