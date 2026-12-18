@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.power_sequence_models import PowerSequenceMap
-from kicad_tooling.hwrepo.power_sequence_shutdown import PowerShutdownTiming, power_shutdown_issue
+from kicad_tooling.hwrepo.power_sequence_shutdown import PowerShutdownTiming, power_shutdown_issues
 from kicad_tooling.hwrepo.power_sequences import power_sequence_mismatches
 from tests.power_sequence_support import (
     RULE_ID,
@@ -53,4 +53,33 @@ def test_shutdown_rejects_inconsistent_and_nonfinite_bounds() -> None:
     ):
         with pytest.raises(ValidationError):
             PowerShutdownTiming.model_validate(values | changes)
-    assert power_shutdown_issue("dependency", PowerShutdownTiming.model_validate(values)) is None
+    assert power_shutdown_issues("dependency", PowerShutdownTiming.model_validate(values)) == ()
+
+
+@pytest.mark.parametrize(("deadline", "fails"), ((0.9, True), (1.0, False), (1.1, False)))
+def test_shutdown_deadline_reaches_lint(deadline: float, fails: bool) -> None:
+    data = power_sequence_map().model_dump()
+    data["dependencies"][0]["shutdown_timing"] = {
+        "predecessor_invalid_earliest_ms": 0.3,
+        "predecessor_invalid_latest_ms": 1.0,
+        "predecessor_invalid_deadline_ms": deadline,
+        "successor_safe_latest_ms": 0.2,
+        "required_separation_ms": 0.1,
+        "basis": "Synthetic common shutdown event",
+    }
+    sequence = PowerSequenceMap.model_validate(data)
+    mismatches = power_sequence_mismatches(sequence, power_sequence_netlist())
+    assert bool(mismatches) == fails
+    if fails:
+        assert "shutdown deadline" in mismatches[0].issues[0]
+
+
+def test_shutdown_deadline_requires_both_bounds() -> None:
+    with pytest.raises(ValidationError, match="deadline requires"):
+        PowerShutdownTiming(
+            predecessor_invalid_earliest_ms=0.3,
+            predecessor_invalid_deadline_ms=1,
+            successor_safe_latest_ms=0.2,
+            required_separation_ms=0.1,
+            basis="Synthetic",
+        )

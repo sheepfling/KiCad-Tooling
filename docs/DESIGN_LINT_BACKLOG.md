@@ -33611,3 +33611,9 @@ A mapped power dependency can compare the latest successor-safe time plus
 required separation against the earliest predecessor-invalid time. Bounds
 share a reviewed shutdown event. Synthetic fault, control and decimal-boundary
 tests cover the comparison. The screen does not derive discharge dynamics.
+
+## LINT-1153 — Bound maximum shutdown duration
+
+Reviewed shutdown dependencies may also declare a latest predecessor-invalid
+time and deadline. Missing paired bounds are rejected. Synthetic, parity and
+native fixture cases cover inclusive and exceeded deadlines.

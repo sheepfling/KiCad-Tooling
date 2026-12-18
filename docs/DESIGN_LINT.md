@@ -11592,3 +11592,7 @@ successor is safe plus the required separation. An optional
 `predecessor_invalid_latest_ms` must be at least the earliest bound.
 The comparison uses the supplied bounds and does not infer discharge behavior,
 shutdown causality, or sequencing from the schematic.
+
+Optional `predecessor_invalid_latest_ms` and
+`predecessor_invalid_deadline_ms` must be supplied together. The latest
+invalid time must meet the deadline and cannot precede the earliest bound.

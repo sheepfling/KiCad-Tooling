@@ -94,10 +94,16 @@ def verify_native_power_off_clamp(coach: ContractCoachReport, sequence: PowerSeq
 
 def verify_native_shutdown_order(coach: ContractCoachReport, sequence: PowerSequenceMap) -> None:
     """Compare reviewed shutdown bounds using the pinned native topology."""
-    for earliest, expected in ((0.3, "PASS"), (0.29, "REVIEW")):
+    for earliest, deadline, expected in (
+        (0.3, 1.0, "PASS"),
+        (0.29, 1.0, "REVIEW"),
+        (0.3, 0.9, "REVIEW"),
+    ):
         data = sequence.model_dump()
         data["dependencies"][0]["shutdown_timing"] = {
             "predecessor_invalid_earliest_ms": earliest,
+            "predecessor_invalid_latest_ms": 1.0,
+            "predecessor_invalid_deadline_ms": deadline,
             "successor_safe_latest_ms": 0.2,
             "required_separation_ms": 0.1,
             "basis": "Synthetic common shutdown event",
@@ -115,6 +121,7 @@ def verify_native_shutdown_order(coach: ContractCoachReport, sequence: PowerSequ
         if report.status != expected or len(findings) != int(expected == "REVIEW"):
             raise ValueError("Native shutdown ordering produced unexpected results")
         if findings and not any(
-            "successor-safe" in issue for issue in findings[0].evidence["issues"]
+            "successor-safe" in issue or "shutdown deadline" in issue
+            for issue in findings[0].evidence["issues"]
         ):
             raise ValueError("Native shutdown ordering lost timing evidence")

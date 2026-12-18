@@ -3,7 +3,7 @@
 from fractions import Fraction
 
 from .power_sequence_models import PowerSequenceMap
-from .power_sequence_shutdown import power_shutdown_issue
+from .power_sequence_shutdown import power_shutdown_issues
 
 
 def power_sequence_timing_issues(sequence_map: PowerSequenceMap) -> dict[str, tuple[str, ...]]:
@@ -16,9 +16,9 @@ def power_sequence_timing_issues(sequence_map: PowerSequenceMap) -> dict[str, tu
     issues: dict[str, list[str]] = {}
     for dependency in sequence_map.dependencies:
         if dependency.shutdown_timing is not None:
-            issue = power_shutdown_issue(dependency.id, dependency.shutdown_timing)
-            if issue is not None:
-                issues.setdefault(dependency.successor_stage.casefold(), []).append(issue)
+            shutdown_issues = power_shutdown_issues(dependency.id, dependency.shutdown_timing)
+            if shutdown_issues:
+                issues.setdefault(dependency.successor_stage.casefold(), []).extend(shutdown_issues)
         timing = dependency.timing
         predecessor = stages[dependency.predecessor_stage.casefold()]
         if timing is None or predecessor.timing is None:
