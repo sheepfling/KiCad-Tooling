@@ -105,3 +105,46 @@ def test_electrical_load_checks_project_connector_metadata(tmp_path: Path, confl
             load_analysis(tmp_path, config)
     else:
         assert load_analysis(tmp_path, config) == contract
+
+
+@pytest.mark.parametrize("conflict", (False, True))
+def test_source_validation_checks_project_connector_metadata(
+    tmp_path: Path, conflict: bool
+) -> None:
+    from unittest.mock import patch
+
+    from kicad_tooling.hwrepo import project_source_access
+    from tests.electrical_contract_consistency_support import (
+        electrical_analysis_contract,
+        grounding_requirement,
+    )
+
+    rule = pin_relationship_rule("terminal", "assigned", ("J1.1",)).model_copy(
+        update={"expected_pin_functions": {"J1.1": "TX"}}
+    )
+    contract = electrical_analysis_contract(
+        grounding_requirement(("GND", ("U1.1",))), pin_connectivity_requirement(rule)
+    ).model_copy(update={"project_id": "synthetic"})
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic pinout",
+        interface_id="uart",
+        pin_map={"1": "1"},
+        expected_pin_functions={"1": "RX" if conflict else "TX"},
+    )
+    from types import SimpleNamespace
+
+    with patch(
+        "kicad_tooling.hwrepo.project_source_access.read_model",
+        return_value=SimpleNamespace(connector_reviews=(review,)),
+    ):
+        if conflict:
+            with pytest.raises(ValueError, match="Conflicting reviewed function"):
+                project_source_access._validate_electrical(  # pyright: ignore[reportPrivateUsage]
+                    tmp_path, tmp_path, "synthetic", contract.model_dump_json()
+                )
+        else:
+            project_source_access._validate_electrical(  # pyright: ignore[reportPrivateUsage]
+                tmp_path, tmp_path, "synthetic", contract.model_dump_json()
+            )

@@ -34680,3 +34680,9 @@ Electrical analysis loading compares connector-review identity, pin functions
 and electrical types with independently authored electrical requirements.
 Conflicting expectations fail before native evaluation. Synthetic controls
 cover matching and conflicting fields.
+
+## LINT-1325 — Validate connector metadata during source edits
+
+Project source validation checks proposed electrical and manifest metadata
+against the other authored contract. Conflicts are rejected before edits
+are accepted. Synthetic controls exercise matching and conflicting data.

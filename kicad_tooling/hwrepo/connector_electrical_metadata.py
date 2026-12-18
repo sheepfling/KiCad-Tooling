@@ -1,0 +1,41 @@
+"""Reconcile project connector reviews with an electrical analysis contract."""
+
+from typing import TYPE_CHECKING
+
+from .connector_coverage_models import ConnectorInterfaceReview
+from .electrical_rating_metadata_consistency import validate_rating_metadata_consistency
+
+if TYPE_CHECKING:
+    from .electrical_analysis_contract_models import ElectricalAnalysisContract
+
+
+def validate_connector_electrical_metadata(
+    contract: "ElectricalAnalysisContract", reviews: tuple[ConnectorInterfaceReview, ...]
+) -> None:
+    """Check shared metadata without requiring unrelated analysis lanes to be active."""
+    from .component_rating_models import (
+        ComponentPowerRatingAnalysis,
+        ComponentVoltageRatingAnalysis,
+    )
+    from .connector_contact_rating_models import ConnectorContactRatingAnalysis
+    from .mosfet_stress_models import MosfetStressAnalysis
+    from .pin_connectivity_models import PinConnectivityAnalysis
+
+    validate_rating_metadata_consistency(
+        contract.component_voltage_ratings
+        if isinstance(contract.component_voltage_ratings, ComponentVoltageRatingAnalysis)
+        else None,
+        contract.component_power_ratings
+        if isinstance(contract.component_power_ratings, ComponentPowerRatingAnalysis)
+        else None,
+        contract.pin_connectivity
+        if isinstance(contract.pin_connectivity, PinConnectivityAnalysis)
+        else None,
+        contract.mosfet_stress
+        if isinstance(contract.mosfet_stress, MosfetStressAnalysis)
+        else None,
+        contract.connector_contact_ratings
+        if isinstance(contract.connector_contact_ratings, ConnectorContactRatingAnalysis)
+        else None,
+        reviews,
+    )

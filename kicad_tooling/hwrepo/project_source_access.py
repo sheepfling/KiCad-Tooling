@@ -13,6 +13,7 @@ from typing import Literal, NamedTuple
 
 from .artifact_access import file_fingerprint, read_regular_bytes
 from .bounded_file_content import MAX_CHUNK, read_file_content
+from .connector_electrical_metadata import validate_connector_electrical_metadata
 from .contracts import parse_model_text, read_model, repo_path, validate_json_object
 from .discovery import manifest_paths, settings
 from .electrical import simulation_cases
@@ -124,6 +125,7 @@ def _validate_electrical(root: Path, island: Path, project_id: str, text: str) -
     if contract.project_id != project_id:
         raise ValueError("Electrical requirements must retain the selected project ID")
     manifest = read_model(repo_path(island, "project.json"), ProjectManifest)
+    validate_connector_electrical_metadata(contract, manifest.connector_reviews)
     for case in simulation_cases(contract):
         for name in case.model_sha256:
             model = repo_path(root, name)
@@ -206,6 +208,13 @@ def _validate_edit(
         catalog = read_model(repo_path(root, policy.catalogs.toolchains), ToolchainsCatalog)
         if manifest.toolchain_id not in {item.id for item in catalog.toolchains}:
             raise ValueError("The proposed toolchain is not catalogued")
+        if contract.electrical is not None:
+            electrical = read_model(
+                repo_path(island, contract.electrical), ElectricalAnalysisContract
+            )
+            if electrical.project_id != project_id:
+                raise ValueError("Electrical requirements must retain the selected project ID")
+            validate_connector_electrical_metadata(electrical, manifest.connector_reviews)
         return "JSON_MODEL"
     if _test_contract(island, relative):
         contract = parse_model_text(text, ProjectTestContract)
