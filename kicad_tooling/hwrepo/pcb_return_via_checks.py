@@ -5,6 +5,7 @@ from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_return_path_models import PcbReturnDomainRequirement
 from .pcb_return_via_allocation import pcb_return_via_allocation
+from .pcb_return_via_allocation_survival import pcb_return_via_allocation_survival
 from .pcb_return_via_copper_gap import pcb_return_via_copper_gap
 from .pcb_return_via_layer_chain import pcb_return_via_layer_chain
 from .pcb_return_via_nearest_spacing import pcb_return_via_nearest_spacing
@@ -203,6 +204,20 @@ def pcb_return_via_checks(
                 limits.require_same_net_endpoint_vias,
             )
         )
+        if limits.require_single_loss_endpoint_via_allocation:
+            checks.append(
+                pcb_return_via_allocation_survival(
+                    prefix,
+                    snapshot,
+                    endpoints,
+                    allocation_vias,
+                    limits.maximum_endpoint_distance_nm,
+                    limits.minimum_endpoint_via_count,
+                    limits.endpoint_via_count_overrides,
+                    limits.endpoint_distance_overrides_nm,
+                    limits.require_same_net_endpoint_vias,
+                )
+            )
     if not vias:
         if checks:
             return tuple(checks)

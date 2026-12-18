@@ -23,6 +23,10 @@ def native_return_resilience_failures(
         maximum_stitch_hop_nm=1_000_000,
         require_redundant_stitch_hops=True,
         require_shared_layer_stitch_hops=True,
+        maximum_endpoint_distance_nm=10_000_000,
+        minimum_endpoint_via_count=1,
+        require_distinct_endpoint_via_allocation=True,
+        require_single_loss_endpoint_via_allocation=True,
     )
     bounded = domain.model_copy(update={"via_limits": limits})
     rows = pcb_return_path_checks(
@@ -39,6 +43,8 @@ def native_return_resilience_failures(
         "shared-layer-stitch-chain": "PASS",
         "redundant-stitch-hops": "FAIL",
         "shared-layer-redundant-stitch-hops": "FAIL",
+        "distinct-endpoint-via-allocation": "PASS",
+        "single-loss-endpoint-via-allocation": "FAIL",
     }
     return tuple(
         f"Native resilience {key}: expected {status}, observed {statuses.get(key)}"

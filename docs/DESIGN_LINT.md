@@ -3368,6 +3368,9 @@ does not establish actual current sharing or the likelihood of a failure.
 Set `require_distinct_endpoint_via_allocation` when each endpoint must have
 its own distinct via centers. The allocation checks geometric feasibility across
 all endpoints. It does not establish actual current sharing.
+Set `require_single_loss_endpoint_via_allocation` to repeat the distinct
+allocation after removing each physical center in turn. Every removal must
+leave a feasible allocation. This can be more expensive on large via banks.
 Set `require_redundant_stitch_hops` with `maximum_stitch_hop_nm` to require
 the geometric center graph to remain connected after removal of any one
 center. At least three distinct centers are required. This check does not
