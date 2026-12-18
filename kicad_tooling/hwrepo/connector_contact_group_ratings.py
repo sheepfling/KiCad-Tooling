@@ -7,6 +7,7 @@ from .connector_contact_rating_models import ConnectorContactRatingRequirement
 from .connector_current_allocations import contact_allocation_check
 from .connector_multiple_open_capacity import multiple_open_capacity_check
 from .connector_multiple_open_checks import multiple_open_checks
+from .connector_multiple_open_coverage import multiple_open_coverage
 from .connector_open_contact_checks import open_contact_checks
 from .connector_parallel_current import parallel_contact_current_check
 from .connector_single_open_capacity import single_open_capacity_check
@@ -22,6 +23,9 @@ def contact_group_checks(
     for group in requirement.current_groups:
         check_id = f"{base}/group-{group.id}/utilization"
         members = tuple(contacts[ref.casefold()] for ref in group.contact_ids)
+        coverage = multiple_open_coverage(group, f"{base}/group-{group.id}")
+        if coverage is not None:
+            checks.append(coverage)
         assignments_valid = all(ref.casefold() in valid_contacts for ref in group.contact_ids)
         checks.extend(
             open_contact_checks(group, members, assignments_valid, f"{base}/group-{group.id}")

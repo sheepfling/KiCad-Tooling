@@ -9566,6 +9566,8 @@ For reviewed simultaneous losses, add `multiple_open_scenarios` with
 `open_contact_ids`, `required_current_a`, `basis`, and an `allocation` covering
 every survivor. Reduced demand also requires `load_shedding_basis`. Each
 distinct loss set is checked independently.
+Set `required_multiple_open_scenario_size` to require every loss combination
+of that size. The size must leave at least one surviving contact.
 
 This contract does not calculate contact rating, derating, current sharing,
 wire or cable limits, PCB track/plane/via capacity, physical continuity, or

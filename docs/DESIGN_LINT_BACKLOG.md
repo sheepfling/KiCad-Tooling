@@ -33560,3 +33560,10 @@ Repeated pulses can use a separately reviewed periodic peak impedance bound
 with a minimum valid period and maximum valid duration. The scope must cover
 the authored pulse train. The calculation does not derive periodic impedance
 from the single-pulse curve or establish the mounting conditions.
+
+## LINT-1146 — Require complete multiple-open scenario coverage
+
+An optional loss-set size requires reviewed scenarios for every combination
+of that size. The coverage check reports the number missing and bounded
+examples. Allocation results remain separate. The project must establish
+which simultaneous losses are relevant.
