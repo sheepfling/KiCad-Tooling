@@ -33230,3 +33230,8 @@ infeasible and disjoint intervals.
 Intersect the nominal range with the time upper bound and stress lower bound
 after applying tolerance. Reject empty intervals. Synthetic controls include
 the feasible and infeasible cases.
+
+### LINT-1097 — Require complete charge tolerance metadata
+
+Require a reviewed basis and nominal bounds when charge resistor tolerance is
+specified. Synthetic controls reject incomplete metadata before path evaluation.

@@ -13,7 +13,13 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.p
 @pytest.mark.parametrize(("tolerance", "valid"), [(0, True), (0.2, True), (0.4, False)])
 def test_charge_tolerance_must_fit_series_bounds(tolerance: float, valid: bool) -> None:
     resistor = charge_resistor().model_copy(
-        update={"tolerance_fraction": tolerance, "tolerance_basis": "Synthetic tolerance"}
+        update={
+            "tolerance_fraction": tolerance,
+            "tolerance_basis": "Synthetic tolerance",
+            "minimum_nominal_ohm": 100,
+            "maximum_nominal_ohm": 200,
+            "value_basis": "Synthetic nominal range",
+        }
     )
     payload = {**charge_envelope().model_dump(), "resistor": resistor}
     if valid:

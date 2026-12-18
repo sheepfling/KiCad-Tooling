@@ -40,6 +40,10 @@ class CapacitorChargeResistor(StrictModel):
         ):
             raise ValueError("Charge nominal resistance bounds must be ordered")
         if (self.tolerance_fraction is None) != (self.tolerance_basis is None):
+            raise ValueError("Charge resistance tolerance requires its reviewed basis")
+        if self.tolerance_fraction is not None and self.minimum_nominal_ohm is None:
+            raise ValueError("Charge resistance tolerance requires nominal bounds")
+        if (self.tolerance_fraction is None) != (self.tolerance_basis is None):
             raise ValueError("Charge resistor tolerance requires a fraction and basis")
         if len(set(self.nets)) != 2 or len({pin.casefold() for pin in self.pins}) != 2:
             raise ValueError("Charge resistor requires distinct nets and pins")
