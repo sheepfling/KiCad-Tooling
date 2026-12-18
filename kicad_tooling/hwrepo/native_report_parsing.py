@@ -217,7 +217,9 @@ def read_netlist(path: Path) -> NetlistContract:
                 )
         nets[name] = tuple(sorted(pins))
     native_nodes = tree.findall("./nets/net/node")
-    no_connect = native_no_connect_pins(native_nodes)
+    no_connect = native_no_connect_pins(native_nodes) | frozenset(
+        pin for pin, kind in pin_electrical_types.items() if kind == "no_connect"
+    )
     for name, assigned_pins in nets.items():
         if not is_native_unconnected_net_name(name) and any(
             pin in no_connect for pin in assigned_pins
