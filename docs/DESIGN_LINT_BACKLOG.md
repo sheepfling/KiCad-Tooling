@@ -34830,3 +34830,9 @@ element and load contacts.
 Shared power-path pins must agree on any jointly authored native function
 and electrical type requirements. Synthetic controls cover conflicting
 signatures across paths.
+
+## LINT-1347 — Match pin signature comparison semantics
+
+Shared path function and electrical-type expectations compare case
+insensitively, matching native signature evaluation. Synthetic controls
+preserve equivalent spellings.

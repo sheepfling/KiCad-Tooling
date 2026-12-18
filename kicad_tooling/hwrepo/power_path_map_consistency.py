@@ -63,9 +63,10 @@ def _identity(
     for field, value in fields.items():
         if value is None:
             continue
-        if field in current and current[field] != value:
+        comparable = value.casefold() if field in {"function", "electrical type"} else value
+        if field in current and current[field] != comparable:
             raise ValueError(f"Power path {path!r} conflicts on {reference} {field}")
-        current[field] = value
+        current[field] = comparable
 
 
 def _assignment(assignments: dict[str, tuple[str, str]], pin: str, net: str, path: str) -> None:

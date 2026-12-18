@@ -74,3 +74,24 @@ def test_shared_pin_signatures_cannot_conflict(
                 ),
             }
         )
+
+
+def test_shared_pin_signature_case_matches_native_comparison() -> None:
+    mapping = power_path_map()
+    path = mapping.paths[0]
+    first = path.elements[0].model_copy(
+        update={"side_a_function": "VIN", "side_a_electrical_type": "power_in"}
+    )
+    second = path.elements[0].model_copy(
+        update={"side_a_function": "vin", "side_a_electrical_type": "POWER_IN"}
+    )
+    result = PowerPathMap.model_validate(
+        {
+            **mapping.model_dump(),
+            "paths": (
+                path.model_copy(update={"elements": (first,)}),
+                path.model_copy(update={"id": "second", "elements": (second,)}),
+            ),
+        }
+    )
+    assert len(result.paths) == 2
