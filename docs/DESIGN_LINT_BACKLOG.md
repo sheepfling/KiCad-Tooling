@@ -33475,3 +33475,44 @@ asymmetric via population.
 
 The pinned multilayer fixture checks same-net local via counts with per-pad
 radius and population boundaries on KiCad 10.0.0 and 10.0.5 snapshots.
+
+## LINT-1134 — Screen single-center stitch bottlenecks
+
+An optional reviewed return-via policy checks whether the geometric hop
+graph remains connected after removal of any one distinct center. It requires
+at least three centers. An independent removal oracle covers small synthetic
+geometries. The screen does not establish physical route redundancy.
+
+## LINT-1135 — Include shared-layer stitch redundancy
+
+When both shared-layer and redundant-hop policies are enabled, a second
+graph check restricts edges to shared native copper layers. Missing layer
+evidence or ambiguous coincident spans remain unverified. The existing
+native multilayer fixture exercises insufficient population on both pinned
+KiCad versions.
+
+## LINT-1136 — Require complete symbol inventories for pin rules
+
+Projects can require complete native symbol inventories for rule components,
+required peers and exact net members. A complete inventory does not establish
+physical part correctness. Synthetic controls and pinned native exports cover
+the evidence boundary.
+
+## LINT-1137 — Require fitted components for unused pins
+
+An optional population requirement prevents an intentionally unconnected
+pin on a DNP component from satisfying a rule that requires a fitted part.
+Native synthetic exports cover fitted and DNP variants on both supported versions.
+
+## LINT-1138 — Exercise allowed-net closure in both rule orders
+
+Regression controls verify that conflicting allowed-net sets fail across
+common-net relationships in either order and that overlapping sets pass.
+The existing implementation already enforced this intersection.
+
+## LINT-1139 — Require complete observed peer inventories
+
+An optional fanout policy requires complete native symbol inventories for
+observed external fitted net members. Power symbols and DNP parts are excluded.
+The screen cannot identify a missing peer that never appears on the net.
+Synthetic controls and pinned native exports exercise the evidence boundary.
