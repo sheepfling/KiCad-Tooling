@@ -33420,3 +33420,10 @@ When total via population is sufficient but a complete geometric matching
 fails, the report identifies the reachable center count and endpoint slots
 in the limiting neighborhood. Synthetic controls distinguish this from a
 board-wide population shortage.
+
+## LINT-1125 — Scope return-via checks to an exact net
+
+Bonded return domains may contain multiple native nets. An optional via net
+scope limits counts and geometry screens to the specified net within the
+reviewed connected component. Synthetic controls cover both sides of a bond
+and an absent net.

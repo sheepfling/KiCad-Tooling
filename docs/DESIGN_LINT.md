@@ -3350,6 +3350,8 @@ ties. Missing matching vias yields NOT_RUN for dimensions, or FAIL for an explic
 Spacing compares the closest distinct centers using exact squared distance and needs at least two
 centers. Optional endpoint proximity compares each reviewed pad center with its nearest matching via
 center. This straight-line measurement does not establish a routed path length.
+An optional `net` limits the via screen to one exact native net. This is
+useful for bonded return domains spanning multiple nets.
 An optional `minimum_endpoint_via_count` requires that many distinct matching
 via centers within the configured maximum distance of each reviewed pad.
 It does not establish current sharing or routed length.

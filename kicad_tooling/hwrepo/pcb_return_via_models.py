@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from .model_primitives import NonEmptyText, PositiveCount, StrictModel
+from .model_primitives import NetName, NonEmptyText, PositiveCount, StrictModel
 from .pcb_copper_stack_models import is_canonical_copper_layer
 from .pcb_via_aspect import PcbViaAspectLimit
 from .pcb_via_bank_current import ViaBankCurrentScope
@@ -16,6 +16,7 @@ class PcbReturnViaLimits(StrictModel):
 
     basis: NonEmptyText
     kind: Literal["through", "blind", "buried", "micro"] | None = None
+    net: NetName | None = Field(default=None, exclude_if=lambda value: value is None)
     layer_span: tuple[str, str] | None = None
     maximum_endpoint_distance_nm: PositiveCount | None = None
     minimum_endpoint_via_count: PositiveCount | None = Field(
