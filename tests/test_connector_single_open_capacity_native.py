@@ -11,6 +11,7 @@ from kicad_tooling.hwrepo.connector_contact_ratings import connector_contact_rat
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
+from tests.test_connector_loaded_contacts import population
 from tests.test_connector_parallel_current import _requirement
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.power_lint]
@@ -80,3 +81,20 @@ def test_native_parallel_capacity_requires_exact_assignments(tmp_path: Path, ver
         checks = connector_contact_rating_checks(spec, read_netlist(output))
         capacity = next(check for check in checks if check.id.endswith("/single-open-capacity"))
         assert capacity.status == expected
+        if name == "control":
+            for limit, thermal_status in ((0.8, "PASS"), (0.7, "FAIL")):
+                loaded = population(((0, 50, limit),)).model_copy(
+                    update={"contact_ids": tuple(c.id for c in entry.contacts)}
+                )
+                configured = spec.model_copy(
+                    update={
+                        "requirements": (
+                            entry.model_copy(update={"loaded_contact_populations": (loaded,)}),
+                        )
+                    }
+                )
+                checks = connector_contact_rating_checks(configured, read_netlist(output))
+                assert (
+                    next(c for c in checks if c.id.endswith("/loaded-operating/current")).status
+                    == thermal_status
+                )

@@ -9436,6 +9436,15 @@ net. The project records the source rating, conditions, reviewed derated
 allowable current, maximum expected current on that individual contact, the
 load and derating bases, and an accepted utilization fraction.
 
+Each requirement may include `loaded_contact_populations` with an `id`,
+`contact_ids`, `minimum_ambient_c`, `maximum_ambient_c`, `population_basis`,
+and `limits`. Each limit records `minimum_loaded_contacts`,
+`maximum_loaded_contacts`, ambient bounds, `allowable_current_per_contact_a`,
+and `basis`. The selected count must have continuous ambient coverage.
+Every applicable limit bounds each selected contact's reviewed maximum load.
+The population and thermal table must reflect the actual installation and wire
+conditions. This check does not derive temperature rise or infer loaded pins.
+
 ```json
 {
   "connector_contact_ratings": {

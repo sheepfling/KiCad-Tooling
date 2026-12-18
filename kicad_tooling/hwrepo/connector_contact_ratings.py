@@ -6,6 +6,7 @@ from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_contact_group_ratings import contact_group_checks
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .connector_contact_voltage import connector_contact_voltage_check
+from .connector_loaded_contact_checks import loaded_contact_checks
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
@@ -210,4 +211,5 @@ def connector_contact_rating_checks(
                     )
                 )
         checks.extend(contact_group_checks(requirement, valid_contacts, base))
+        checks.extend(loaded_contact_checks(requirement, valid_contacts, base))
     return tuple(checks)

@@ -12,6 +12,7 @@ from .connector_current_allocation_models import (
     ConnectorMultipleOpenScenario,
     ConnectorOpenContactScenario,
 )
+from .connector_loaded_contact_models import ConnectorLoadedContactPopulation
 from .control_input_models import ControlElectricalType
 from .model_primitives import (
     ElectricalPositive,
@@ -162,6 +163,9 @@ class ConnectorContactRatingRequirement(StrictModel):
     native_pin_numbers: Annotated[tuple[NonEmptyText, ...], Field(min_length=1)]
     contacts: Annotated[tuple[ConnectorContactCurrentRequirement, ...], Field(min_length=1)]
     current_groups: tuple[ConnectorContactGroupCurrentLimit, ...] = ()
+    loaded_contact_populations: tuple[ConnectorLoadedContactPopulation, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
 
     @model_validator(mode="after")
     def exact_connector_pin_inventory(self) -> ConnectorContactRatingRequirement:
@@ -188,6 +192,17 @@ class ConnectorContactRatingRequirement(StrictModel):
         if len(set(group_ids)) != len(group_ids):
             raise ValueError("Connector current group IDs must be unique")
         contacts = {contact.id.casefold() for contact in self.contacts}
+        populations = self.loaded_contact_populations
+        if len({p.id.casefold() for p in populations}) != len(populations):
+            raise ValueError("Loaded-contact population IDs must be unique")
+        if any(id_.casefold() not in contacts for p in populations for id_ in p.contact_ids):
+            raise ValueError("Loaded-contact populations must reference declared contact IDs")
+        if any(
+            limit.maximum_loaded_contacts > len(self.native_pin_numbers)
+            for p in populations
+            for limit in p.limits
+        ):
+            raise ValueError("Loaded-contact limits cannot exceed the native pin inventory")
         if any(
             contact.casefold() not in contacts
             for group in self.current_groups
