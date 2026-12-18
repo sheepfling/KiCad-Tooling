@@ -34575,7 +34575,8 @@ policy modes and source-matched replay.
 
 A pinned synthetic USB return no-connect fault and common-return control
 exercise the mapped-contact policy on both supported KiCad versions.
-The failed connector is withheld from source-matched evidence.
+The failed connector is withheld from source-matched evidence. See the
+[mapped-contact fixture record](../tests/fixtures/design_lint/connector-mapped-contact-assignment/README.md).
 
 ## LINT-1307 — Carry mapped assignment through project gates
 
