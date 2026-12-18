@@ -34501,3 +34501,9 @@ Conflicting native input blocks the report before connector coverage is produced
 Both verify and check-all retain reviewed common-return group results.
 Synthetic project controls cover common and split returns and a removed
 participant declaration. These gates use injected native evidence.
+
+## LINT-1294 — Carry exact power peers through project gates
+
+Verify and check-all retain reviewed board-side pin requirements for common,
+split and wrong-peer synthetic netlists. Injected native evidence exercises
+the project gates without asserting physical continuity.
