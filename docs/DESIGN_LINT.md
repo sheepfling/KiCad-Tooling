@@ -3336,30 +3336,24 @@ Return connectivity touching either case remains NOT_RUN until individual
 physical pad connectivity can be established.
 The same limitation applies to isolation and bond inventory.
 
-Each return domain can optionally declare `via_limits` with a reviewed
-`basis` and one or more `minimum_count`, `minimum_center_spacing_nm`,
-`maximum_endpoint_distance_nm`, `minimum_diameter_nm`,
-`minimum_drill_nm` or `minimum_annular_width_nm` values. An optional `kind` selects through,
-blind, buried or micro vias. An optional `layer_span` names two distinct
-canonical copper layers and selects vias with those exact endpoints in either
-order. The native stack must include both layers. The screen checks native via membership in
-the domain's copper component, including declared fitted ties. Missing
-matching vias yields NOT_RUN for dimensions, or FAIL for an explicit minimum
-count. Spacing compares the closest distinct centers using exact squared
-distance and needs at least two centers. Optional endpoint proximity compares
-each reviewed pad center with its nearest matching via center. This straight-line
-measurement does not establish a routed path length. Count uses distinct physical centers, with no credit for coincident
-vias. Incomplete source evidence or disconnected endpoints yields NOT_RUN.
-Annular width
-uses the smallest native nominal diameter across the via span and the drill
-half-difference. Schema 18 records each layer's nominal diameter. Older
-snapshots without layer widths cannot establish diameter or annular limits.
-An optional `maximum_annular_radial_loss_nm` subtracts a reviewed per-side
-loss from nominal annular width before comparison. It requires
-`minimum_annular_width_nm`. The project must account for applicable fabrication
-tolerances in its stated bound; the tool does not infer them from drill size.
-The screen does not establish finished plating, current capacity or thermal
-performance.
+Each return domain can optionally declare `via_limits` with a reviewed `basis` and one or more
+`minimum_count`, `minimum_center_spacing_nm`, `maximum_endpoint_distance_nm`, `minimum_diameter_nm`,
+`minimum_drill_nm` or `minimum_annular_width_nm` values. An optional `kind` selects through, blind,
+buried or micro vias. An optional `layer_span` names two distinct canonical copper layers and
+selects vias with those exact endpoints in either order. The native stack must include both layers.
+The screen checks native via membership in the domain's copper component, including declared fitted
+ties. Missing matching vias yields NOT_RUN for dimensions, or FAIL for an explicit minimum count.
+Spacing compares the closest distinct centers using exact squared distance and needs at least two
+centers. Optional endpoint proximity compares each reviewed pad center with its nearest matching via
+center. This straight-line measurement does not establish a routed path length. Count uses distinct
+physical centers, with no credit for coincident vias. Incomplete source evidence or disconnected
+endpoints yields NOT_RUN. Annular width uses the smallest native nominal diameter across the via
+span and the drill half-difference. Schema 18 records each layer's nominal diameter. Older snapshots
+without layer widths cannot establish diameter or annular limits. An optional
+`maximum_annular_radial_loss_nm` subtracts a reviewed per-side loss from nominal annular width
+before comparison. It requires `minimum_annular_width_nm`. The project must account for applicable
+fabrication tolerances in its stated bound; the tool does not infer them from drill size. The screen
+does not establish finished plating, current capacity or thermal performance.
 
 This check proves connectivity only in KiCad's current board model. It does
 not prove manufactured continuity, electrical capacity, bond impedance,
@@ -4708,36 +4702,29 @@ component tolerances are required.
 
 ## Review connector return-contact distribution
 
-`connector.return_distribution` runs only for an interface that has an
-explicit project threshold in `design_lint.connector_return_distribution_map`.
-The interface catalog may assign each pin a role: `signal`, `return`,
-`supply`, `shield`, or `other`. This is an authored classification; the rule
-does not infer roles from pin names, symbol functions, net names, or connector
-type. When a threshold is configured, every mapped interface pin needs a
-role. Supply, shield, and other contacts are reported but excluded from the
-ratio. An optional `minimum_connected_return_pins` also requires that many
-return contacts have exactly one assigned schematic net. Intentionally open
-contacts do not count. Set `allowed_return_nets` alongside a positive minimum
-to count only contacts on one of the exact named nets. Set
-`require_common_return_net` to require the minimum on one single net.
-Set `require_shared_return_net` as well to require a qualifying net common to
-all in-scope connector instances of that interface. At least two complete
-in-scope instances are required; a single instance leaves review incomplete.
-Set the same `shared_return_group` on requirements for different interfaces to
-compare their qualifying return nets together.
-Set `expected_shared_connectors` to the required connector references to detect
-missing members of the group.
-Optionally set `required_return_pin_nets` to a mapping from interface pin
-numbers to exact required net names. Each named contact must have the return
-role and be assigned to that net. Missing or misclassified pins leave coverage
-incomplete. Wrong or open assignments produce REVIEW even below the ratio
-scope. If `allowed_return_nets` is configured, every required net must be in it.
-Use this for reviewed pin-specific bonds, including intentionally separate
-return domains. `required_supply_pin_nets` applies the same exact assignment
-check to supply-role contacts. Supply and return pin requirements must be
-disjoint. Both checks run even when the signal-count ratio is below scope. This does not establish continuity to a board reference.
-Without a configured threshold, coverage
-is `NOT_REQUESTED`.
+`connector.return_distribution` runs only for an interface that has an explicit project threshold in
+`design_lint.connector_return_distribution_map`. The interface catalog may assign each pin a role:
+`signal`, `return`, `supply`, `shield`, or `other`. This is an authored classification; the rule
+does not infer roles from pin names, symbol functions, net names, or connector type. When a
+threshold is configured, every mapped interface pin needs a role. Supply, shield, and other contacts
+are reported but excluded from the ratio. An optional `minimum_connected_return_pins` also requires
+that many return contacts have exactly one assigned schematic net. Intentionally open contacts do
+not count. Set `allowed_return_nets` alongside a positive minimum to count only contacts on one of
+the exact named nets. Set `require_common_return_net` to require the minimum on one single net. Set
+`require_shared_return_net` as well to require a qualifying net common to all in-scope connector
+instances of that interface. At least two complete in-scope instances are required; a single
+instance leaves review incomplete. Set the same `shared_return_group` on requirements for different
+interfaces to compare their qualifying return nets together. Set `expected_shared_connectors` to the
+required connector references to detect missing members of the group. Optionally set
+`required_return_pin_nets` to a mapping from interface pin numbers to exact required net names. Each
+named contact must have the return role and be assigned to that net. Missing or misclassified pins
+leave coverage incomplete. Wrong or open assignments produce REVIEW even below the ratio scope. If
+`allowed_return_nets` is configured, every required net must be in it. Use this for reviewed
+pin-specific bonds, including intentionally separate return domains. `required_supply_pin_nets`
+applies the same exact assignment check to supply-role contacts. Supply and return pin requirements
+must be disjoint. Both checks run even when the signal-count ratio is below scope. This does not
+establish continuity to a board reference. Without a configured threshold, coverage is
+`NOT_REQUESTED`.
 
 For example, the shared interface record can classify its contacts this way:
 
@@ -11297,38 +11284,62 @@ time or accessible charge at a connector.
 
 ## Review board solder-mask expansion
 
-Set `design_lint.pcb_mask_expansion_map` to a reviewed signed range, for example `{"basis":"Synthetic fabrication review","minimum_expansion_nm":0,"maximum_expansion_nm":50000}`. The check reads the source-bound board setup and uses the audited zero default when absent. Negative values shrink apertures. The range applies to the board default and effective pad overrides. Explicit pad margins take precedence over footprint margins, including zero.
+Set `design_lint.pcb_mask_expansion_map` to a reviewed signed range, for example
+`{"basis":"Synthetic fabrication review","minimum_expansion_nm":0,"maximum_expansion_nm":50000}`.
+The check reads the source-bound board setup and uses the audited zero default when absent. Negative
+values shrink apertures. The range applies to the board default and effective pad overrides.
+Explicit pad margins take precedence over footprint margins, including zero.
 
 ## Review solder-paste ratios
 
-Set `design_lint.pcb_paste_ratio_map` to a reviewed range in parts per million, for example `{"basis":"Synthetic stencil review","minimum_ratio_ppm":-50000,"maximum_ratio_ppm":0}`. Board and effective pad overrides are checked. A ratio of -50000 means -0.05 in KiCad. Absolute margins and aperture geometry also affect the final opening.
+Set `design_lint.pcb_paste_ratio_map` to a reviewed range in parts per million, for example
+`{"basis":"Synthetic stencil review","minimum_ratio_ppm":-50000,"maximum_ratio_ppm":0}`. Board and
+effective pad overrides are checked. A ratio of -50000 means -0.05 in KiCad. Absolute margins and
+aperture geometry also affect the final opening.
 
 ## Review absolute solder-paste margins
 
-Set `design_lint.pcb_paste_margin_map` to a reviewed signed range, for example `{"basis":"Synthetic stencil review","minimum_margin_nm":-50000,"maximum_margin_nm":0}`. The check covers board and effective local absolute margins. Paste ratio and pad shape also affect aperture dimensions.
+Set `design_lint.pcb_paste_margin_map` to a reviewed signed range, for example
+`{"basis":"Synthetic stencil review","minimum_margin_nm":-50000,"maximum_margin_nm":0}`. The check
+covers board and effective local absolute margins. Paste ratio and pad shape also affect aperture
+dimensions.
 
 ## Review rectangular solder-paste apertures
 
-Set `design_lint.pcb_paste_aperture_map` to a basis and exact pad requirements with footprint identity and inclusive `minimum_x_nm`, `maximum_x_nm`, `minimum_y_nm`, and `maximum_y_nm`. Dimensions use the pad’s local axes and effective paste margin and ratio. The check supports rectangular SMD pads on explicit paste layers. Stencil thickness and paste transfer remain outside the model.
+Set `design_lint.pcb_paste_aperture_map` to a basis and exact pad requirements with footprint
+identity and inclusive `minimum_x_nm`, `maximum_x_nm`, `minimum_y_nm`, and `maximum_y_nm`.
+Dimensions use the pad’s local axes and effective paste margin and ratio. The check supports
+rectangular SMD pads on explicit paste layers. Stencil thickness and paste transfer remain outside
+the model.
 
-An optional stencil area-ratio screen on each mapped rectangular pad requires `stencil_thickness_nm`, `minimum_area_ratio_ppm`, and `stencil_basis` together. It compares opening area to wall area, using the nominal rectangular aperture. A ratio of 500000 represents 0.5. It does not predict paste transfer.
+An optional stencil area-ratio screen on each mapped rectangular pad requires
+`stencil_thickness_nm`, `minimum_area_ratio_ppm`, and `stencil_basis` together. It compares opening
+area to wall area, using the nominal rectangular aperture. A ratio of 500000 represents 0.5. It does
+not predict paste transfer.
 
 ## Review native creepage coverage
 
-Set `design_lint.pcb_creepage_rule_map` with a `basis`, `rule_name`, and `minimum_creepage_nm`. The named native rule must be unconditional, enabled at error severity, and cover the minimum without a later creepage override. Conditional rules and safety-standard selection require separate review.
+Set `design_lint.pcb_creepage_rule_map` with a `basis`, `rule_name`, and `minimum_creepage_nm`. The
+named native rule must be unconditional, enabled at error severity, and cover the minimum without a
+later creepage override. Conditional rules and safety-standard selection require separate review.
 
 ## Review physical hole clearance coverage
 
-Set `design_lint.pcb_physical_hole_clearance_rule_map` with a `basis`, `rule_name`, and `minimum_clearance_nm`. The named rule must be unconditional, enabled at error severity, and cover the minimum without a later override. The native physical search radius must cover the minimum. This checks rule configuration; native DRC measures geometry.
+Set `design_lint.pcb_physical_hole_clearance_rule_map` with a `basis`, `rule_name`, and
+`minimum_clearance_nm`. The named rule must be unconditional, enabled at error severity, and cover
+the minimum without a later override. The native physical search radius must cover the minimum. This
+checks rule configuration; native DRC measures geometry.
 
 ## Review physical clearance coverage
 
-Set `design_lint.pcb_physical_clearance_rule_map` with a `basis`, `rule_name`, and `minimum_clearance_nm`. The named rule must be unconditional, enabled at error severity, and cover the minimum without a later override. Native physical clearance includes same-net objects and applicable physical layers. The native search radius must cover the minimum.
+Set `design_lint.pcb_physical_clearance_rule_map` with a `basis`, `rule_name`, and
+`minimum_clearance_nm`. The named rule must be unconditional, enabled at error severity, and cover
+the minimum without a later override. Native physical clearance includes same-net objects and
+applicable physical layers. The native search radius must cover the minimum.
 
 ### Native clearance finding identity
 
-For creepage, courtyard-edge, silkscreen, physical clearance, and physical hole clearance rule coverage,
-exact ignores retain their identity across equivalent native runs. Native
-summary and DRC receipt hashes remain visible in the finding evidence.
-Changes to the board, project, custom rules, or authored requirement invalidate
-the decision. Recheck the finding after any such change.
+For creepage, courtyard-edge, silkscreen, physical clearance, and physical hole clearance rule
+coverage, exact ignores retain their identity across equivalent native runs. Native summary and DRC
+receipt hashes remain visible in the finding evidence. Changes to the board, project, custom rules,
+or authored requirement invalidate the decision. Recheck the finding after any such change.

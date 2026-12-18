@@ -32343,35 +32343,49 @@ project responsibility.
 
 ### LINT-969 — Review board solder-mask expansion
 
-Compare signed board-wide mask expansion with a project-authored range. Native KiCad readers confirm the saved and default values on both supported versions. Effective pad and footprint overrides are also checked, with pad precedence.
+Compare signed board-wide mask expansion with a project-authored range. Native KiCad readers confirm
+the saved and default values on both supported versions. Effective pad and footprint overrides are
+also checked, with pad precedence.
 
 ### LINT-970 — Review solder-paste aperture ratios
 
-Compare reviewed signed ratio bounds with the board and effective pad/footprint overrides. Native controls verify inheritance and explicit zero. Absolute paste margins and aperture geometry remain separate.
+Compare reviewed signed ratio bounds with the board and effective pad/footprint overrides. Native
+controls verify inheritance and explicit zero. Absolute paste margins and aperture geometry remain
+separate.
 
 ### LINT-971 — Review absolute solder-paste margins
 
-Compare signed board and effective local absolute margins with an authored range. Native controls verify precedence and zero overrides. Ratio and aperture geometry remain separate.
+Compare signed board and effective local absolute margins with an authored range. Native controls
+verify precedence and zero overrides. Ratio and aperture geometry remain separate.
 
 ### LINT-972 — Review rectangular solder-paste apertures
 
-Compare exact mapped rectangular SMD pad aperture dimensions using independently inherited absolute and ratio settings. Native controls verify both pinned KiCad versions. Unsupported geometry remains unassessed.
+Compare exact mapped rectangular SMD pad aperture dimensions using independently inherited absolute
+and ratio settings. Native controls verify both pinned KiCad versions. Unsupported geometry remains
+unassessed.
 
 ### LINT-973 — Screen reviewed stencil area ratio
 
-An optional per-pad stencil thickness and minimum area ratio compare rectangular opening area with wall area using exact integer arithmetic. Dimension and area limits remain independently configurable.
+An optional per-pad stencil thickness and minimum area ratio compare rectangular opening area with
+wall area using exact integer arithmetic. Dimension and area limits remain independently
+configurable.
 
 ### LINT-974 — Review native creepage rule coverage
 
-Compare a project-authored board-wide minimum with a named unconditional native creepage rule. Require error severity and reject ambiguous overrides. Native fixtures cover the gap and boundary on both pinned versions.
+Compare a project-authored board-wide minimum with a named unconditional native creepage rule.
+Require error severity and reject ambiguous overrides. Native fixtures cover the gap and boundary on
+both pinned versions.
 
 ### LINT-975 — Review physical hole clearance rule coverage
 
-Require a project-authored board-wide native rule with blocking severity, an adequate minimum and unconditional search radius. Same-net drilled-hole fixtures verify native behavior on both pinned versions.
+Require a project-authored board-wide native rule with blocking severity, an adequate minimum and
+unconditional search radius. Same-net drilled-hole fixtures verify native behavior on both pinned
+versions.
 
 ### LINT-976 — Review physical clearance rule coverage
 
-Require an authored board-wide native rule with blocking severity, an adequate minimum and unconditional search radius. Same-net pad fixtures verify native behavior on both pinned versions.
+Require an authored board-wide native rule with blocking severity, an adequate minimum and
+unconditional search radius. Same-net pad fixtures verify native behavior on both pinned versions.
 
 ### LINT-977 — Preserve clearance review decisions across native runs
 

@@ -1,12 +1,10 @@
 # Alphus quality checks
 
-Alphus is an optional development tool. The `dev` extra in `pyproject.toml`
-pins tag `v0.0.2` at commit
-`3435f81aff7abac7716a5780d26319e8f314d61d`; it is not a runtime dependency. The dev extra uses the GitHub repository ID
-and exact commit archive endpoint to keep personal account names out of the
-checkout. Pip downloads the public archive during installation.
-Consumer feedback, complaint IDs, and raw trial reports are maintained outside
-this repository.
+Alphus is an optional development tool. The `dev` extra in `pyproject.toml` pins tag `v0.0.2` at
+commit `3435f81aff7abac7716a5780d26319e8f314d61d`; it is not a runtime dependency. The dev extra
+uses the GitHub repository ID and exact commit archive endpoint to keep personal account names out
+of the checkout. Pip downloads the public archive during installation. Consumer feedback, complaint
+IDs, and raw trial reports are maintained outside this repository.
 
 ## Run configured profiles
 
