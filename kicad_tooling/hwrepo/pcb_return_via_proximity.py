@@ -11,6 +11,7 @@ def pcb_return_via_proximity(
     endpoints: tuple[str, ...],
     vias: list[PcbViaObservation],
     maximum_nm: int,
+    minimum_count: int | None = None,
 ) -> tuple[ElectricalCheck, ...]:
     """Compare straight-line center distances without inferring routed path length."""
     pads = {pad.pad.casefold(): pad for pad in snapshot.pads}
@@ -18,6 +19,7 @@ def pcb_return_via_proximity(
     for endpoint in endpoints:
         pad = pads.get(endpoint.casefold())
         check_id = f"{prefix}/endpoint-distance/{endpoint}"
+        count_id = f"{prefix}/endpoint-via-count/{endpoint}"
         if pad is None or len(pad.positions_nm) != 1 or not vias:
             checks.append(
                 ElectricalCheck(
@@ -26,8 +28,32 @@ def pcb_return_via_proximity(
                     detail="Via proximity requires one physical pad center and matching native vias.",
                 )
             )
+            if minimum_count is not None:
+                checks.append(
+                    ElectricalCheck(
+                        id=count_id,
+                        status="NOT_RUN" if pad is None or len(pad.positions_nm) != 1 else "FAIL",
+                        detail="Endpoint via count requires one native pad center and matching vias.",
+                    )
+                )
             continue
         x, y = pad.positions_nm[0]
+        if minimum_count is not None:
+            centers = {
+                (via.x_nm, via.y_nm)
+                for via in vias
+                if (via.x_nm - x) ** 2 + (via.y_nm - y) ** 2 <= maximum_nm**2
+            }
+            checks.append(
+                ElectricalCheck(
+                    id=count_id,
+                    status="PASS" if len(centers) >= minimum_count else "FAIL",
+                    detail=(
+                        f"{endpoint} has {len(centers)} distinct matching via centers within "
+                        f"{maximum_nm} nm; reviewed minimum is {minimum_count}."
+                    ),
+                )
+            )
         distance_squared, via_id = min(
             ((via.x_nm - x) ** 2 + (via.y_nm - y) ** 2, via.id) for via in vias
         )

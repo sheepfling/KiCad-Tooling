@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.models import PcbViaObservation
 from kicad_tooling.hwrepo.pcb_return_path_models import PcbReturnPathsAnalysis
@@ -55,3 +56,61 @@ def test_no_matching_via_cannot_pass_proximity() -> None:
     evidence = snapshot(tuple(pad(item, connected=group) for item in group))
     checks = checks_for(requirement, evidence)
     assert checks["pcb-return-paths/pwm-return/vias/endpoint-distance/J1.7"].status == "NOT_RUN"
+
+
+def test_endpoint_count_requires_distinct_centers_within_radius() -> None:
+    from kicad_tooling.hwrepo.pcb_return_via_proximity import pcb_return_via_proximity
+
+    base = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=0,
+        y_nm=0,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+    )
+    vias = [
+        base,
+        base.model_copy(update={"id": "e" * 64}),
+        base.model_copy(update={"id": "f" * 64, "x_nm": 3, "y_nm": 4}),
+    ]
+    evidence = snapshot((pad("J1.7", positions_nm=((0, 0),)),))
+    for radius, expected in ((4, "FAIL"), (5, "PASS")):
+        checks = pcb_return_via_proximity("test", evidence, ("J1.7",), vias, radius, 2)
+        assert (
+            next(check for check in checks if "endpoint-via-count" in check.id).status == expected
+        )
+    with pytest.raises(ValidationError, match="requires a reviewed maximum"):
+        PcbReturnViaLimits(basis="Synthetic", minimum_endpoint_via_count=2)
+
+
+def test_endpoint_count_uses_connected_matching_vias() -> None:
+    via = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=0,
+        y_nm=0,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+    )
+    group = ("J1.7", "J2.7")
+    evidence = snapshot(
+        tuple(pad(item, connected=group, connected_vias=(via.id,)) for item in group), vias=(via,)
+    )
+    limits = PcbReturnViaLimits(
+        basis="Synthetic", maximum_endpoint_distance_nm=100, minimum_endpoint_via_count=2
+    )
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic return", domains=(domain().model_copy(update={"via_limits": limits}),)
+    )
+    checks = checks_for(requirement, evidence)
+    assert checks["pcb-return-paths/pwm-return/vias/endpoint-distance/J1.7"].status == "PASS"
+    assert checks["pcb-return-paths/pwm-return/vias/endpoint-via-count/J1.7"].status == "FAIL"

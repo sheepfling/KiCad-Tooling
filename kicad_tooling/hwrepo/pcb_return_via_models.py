@@ -18,6 +18,9 @@ class PcbReturnViaLimits(StrictModel):
     kind: Literal["through", "blind", "buried", "micro"] | None = None
     layer_span: tuple[str, str] | None = None
     maximum_endpoint_distance_nm: PositiveCount | None = None
+    minimum_endpoint_via_count: PositiveCount | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     minimum_center_spacing_nm: PositiveCount | None = None
     maximum_nearest_center_spacing_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
@@ -52,6 +55,11 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if (
+            self.minimum_endpoint_via_count is not None
+            and self.maximum_endpoint_distance_nm is None
+        ):
+            raise ValueError("Endpoint via count requires a reviewed maximum endpoint distance")
         if (
             self.bank_current is not None
             and self.barrel_screen is not None

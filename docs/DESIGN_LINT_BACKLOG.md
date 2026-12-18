@@ -33376,3 +33376,9 @@ The calculation excludes contact and spreading resistance and thermal feedback.
 Via barrel current review includes the conservative uniform density calculated
 from the reviewed current and minimum plated area. Invalid bores remain
 unavailable. The displayed value is rounded for review only.
+
+## LINT-1118 — Require local return-via populations
+
+An optional minimum endpoint via count checks distinct matching connected via
+centers within the reviewed endpoint distance. Coincident centers receive one
+credit. A nearby single via can pass proximity while failing the count.

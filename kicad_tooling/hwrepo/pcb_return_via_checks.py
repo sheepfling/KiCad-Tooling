@@ -133,7 +133,12 @@ def pcb_return_via_checks(
     if limits.maximum_endpoint_distance_nm is not None:
         checks.extend(
             pcb_return_via_proximity(
-                prefix, snapshot, endpoints, vias, limits.maximum_endpoint_distance_nm
+                prefix,
+                snapshot,
+                endpoints,
+                vias,
+                limits.maximum_endpoint_distance_nm,
+                limits.minimum_endpoint_via_count,
             )
         )
     if not vias:
