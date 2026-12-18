@@ -44,13 +44,24 @@ def supply_net_minimum_failures(
     minimums: Mapping[str, int],
 ) -> tuple[str, ...]:
     """Describe missing independently reviewed supply contacts per exact net."""
+    return contact_net_minimum_failures(assignments, open_numbers, minimums, role="Supply")
+
+
+def contact_net_minimum_failures(
+    assignments: Mapping[str, tuple[str, ...]],
+    open_numbers: frozenset[str],
+    minimums: Mapping[str, int],
+    *,
+    role: str,
+) -> tuple[str, ...]:
+    """Describe per-net contact minima using the supplied electrical role."""
     eligible = qualifying_supply_contacts(assignments, open_numbers, ())
     counts: dict[str, int] = {}
     for number in eligible:
         net = assignments[number][0]
         counts[net] = counts.get(net, 0) + 1
     return tuple(
-        f"Supply net {net} has {counts.get(net, 0)} connected contacts; requires {minimum}"
+        f"{role} net {net} has {counts.get(net, 0)} connected contacts; requires {minimum}"
         for net, minimum in sorted(minimums.items())
         if counts.get(net, 0) < minimum
     )
@@ -62,7 +73,4 @@ def return_net_minimum_failures(
     minimums: Mapping[str, int],
 ) -> tuple[str, ...]:
     """Describe missing independently reviewed return contacts per exact net."""
-    return tuple(
-        message.replace("Supply net ", "Return net ", 1)
-        for message in supply_net_minimum_failures(assignments, open_numbers, minimums)
-    )
+    return contact_net_minimum_failures(assignments, open_numbers, minimums, role="Return")
