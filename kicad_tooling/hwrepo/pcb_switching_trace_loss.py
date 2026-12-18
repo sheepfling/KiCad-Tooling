@@ -19,7 +19,9 @@ class SwitchingTraceLossScope(StrictModel):
 
     maximum_current_a: ElectricalPositive
     minimum_finished_thickness_um: PositiveCount
-    maximum_resistivity_nanoohm_m: ElectricalPositive
+    maximum_resistivity_nanoohm_m: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     maximum_drop_v: ElectricalPositive | None = None
     maximum_loss_w: ElectricalPositive | None = None
     maximum_current_density_a_per_mm2: ElectricalPositive | None = Field(
@@ -44,19 +46,29 @@ class SwitchingTraceLossScope(StrictModel):
             raise ValueError("Trace width loss requires a positive bound and reviewed basis")
         if (self.maximum_current_density_a_per_mm2 is None) != (self.current_density_basis is None):
             raise ValueError("Trace current density requires a reviewed basis")
+        if (self.maximum_drop_v is not None or self.maximum_loss_w is not None) and (
+            self.maximum_resistivity_nanoohm_m is None
+        ):
+            raise ValueError("Trace drop or power screening requires maximum resistivity")
         return self
+
+    def geometry_valid(self, lengths_nm: tuple[int, ...], widths_nm: tuple[int, ...]) -> bool:
+        """Require measured segments with positive finished conducting dimensions."""
+        return bool(
+            lengths_nm
+            and len(lengths_nm) == len(widths_nm)
+            and min(lengths_nm) > 0
+            and min(widths_nm) > self.maximum_width_loss_nm
+        )
 
     def resistance_bound(
         self, lengths_nm: tuple[int, ...], widths_nm: tuple[int, ...]
     ) -> Fraction | None:
         """Bound series resistance using native widths and conservative lengths."""
         if (
-            not lengths_nm
-            or len(lengths_nm) != len(widths_nm)
-            or min(widths_nm) <= self.maximum_width_loss_nm
+            not self.geometry_valid(lengths_nm, widths_nm)
+            or self.maximum_resistivity_nanoohm_m is None
         ):
-            return None
-        if min(lengths_nm) <= 0:
             return None
         return sum(
             (
@@ -70,8 +82,7 @@ class SwitchingTraceLossScope(StrictModel):
 
     def satisfied(self, lengths_nm: tuple[int, ...], widths_nm: tuple[int, ...]) -> bool:
         """Compare the uniform DC resistance bound with reviewed limits."""
-        resistance = self.resistance_bound(lengths_nm, widths_nm)
-        if resistance is None:
+        if not self.geometry_valid(lengths_nm, widths_nm):
             return False
         current = exact_measure(self.maximum_current_a)
         if self.maximum_current_density_a_per_mm2 is not None and any(
@@ -82,6 +93,9 @@ class SwitchingTraceLossScope(StrictModel):
             for width in widths_nm
         ):
             return False
+        resistance = self.resistance_bound(lengths_nm, widths_nm)
+        if resistance is None:
+            return self.maximum_drop_v is None and self.maximum_loss_w is None
         return (
             self.maximum_drop_v is None
             or current * resistance <= exact_measure(self.maximum_drop_v)
@@ -92,9 +106,20 @@ class SwitchingTraceLossScope(StrictModel):
 
     def measurement_text(self, lengths_nm: tuple[int, ...], widths_nm: tuple[int, ...]) -> str:
         """Render bounded resistance, voltage drop and power for review."""
+        if not self.geometry_valid(lengths_nm, widths_nm):
+            return "unavailable"
         resistance = self.resistance_bound(lengths_nm, widths_nm)
         if resistance is None:
-            return "unavailable"
+            density = (
+                exact_measure(self.maximum_current_a)
+                * 1_000_000_000
+                / (
+                    (min(widths_nm) - self.maximum_width_loss_nm)
+                    * self.minimum_finished_thickness_um
+                )
+            )
+            display = finite_fraction_display(density)
+            return f"{display:.6g} A/mm²" if display is not None else "outside report range A/mm²"
         current = exact_measure(self.maximum_current_a)
         values = (("ohm", resistance), ("V", current * resistance), ("W", current**2 * resistance))
         return ", ".join(

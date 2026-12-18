@@ -33339,3 +33339,9 @@ A reviewed current-density limit can be requested without a drop or power
 limit. The current, minimum finished thickness and density basis remain
 required. The screen uses the same resolved native widths and fabrication
 allowance as the combined screen. It does not establish temperature rise.
+
+## LINT-1112 — Require resistivity only for trace loss limits
+
+Density-only switching trace screens can use the reviewed current and finished
+cross-section without a resistivity assumption. Drop and dissipation limits
+still require maximum resistivity. Synthetic controls cover both configurations.

@@ -112,7 +112,6 @@ def test_density_only_scope_reaches_switching_loop_review(current: float, failed
     scope = SwitchingTraceLossScope(
         maximum_current_a=current,
         minimum_finished_thickness_um=35,
-        maximum_resistivity_nanoohm_m=20,
         maximum_current_density_a_per_mm2=100,
         current_density_basis="Synthetic reviewed density limit",
         basis="Synthetic uniform copper and current",
@@ -124,3 +123,21 @@ def test_density_only_scope_reaches_switching_loop_review(current: float, failed
     spec = spec.model_copy(update={"requirements": (requirement,)})
     entry = pcb_switching_loop_entries(spec, routed_snapshot())[0]
     assert any("exceeds the reviewed uniform DC loss" in issue for issue in entry.issues) == failed
+
+
+def test_density_only_needs_no_resistivity_but_loss_limits_do() -> None:
+    data = {
+        "maximum_current_a": 3.5,
+        "minimum_finished_thickness_um": 35,
+        "maximum_current_density_a_per_mm2": 100,
+        "current_density_basis": "Synthetic reviewed density limit",
+        "basis": "Synthetic finished copper",
+    }
+    scope = SwitchingTraceLossScope.model_validate(data)
+    assert scope.satisfied((1,), (1_000_000,))
+    assert not scope.satisfied((1,), (999_999,))
+    assert scope.measurement_text((1,), (1_000_000,)) == "100 A/mm²"
+    assert scope.measurement_text((), ()) == "unavailable"
+    for limit in ("maximum_drop_v", "maximum_loss_w"):
+        with pytest.raises(ValidationError, match="requires maximum resistivity"):
+            SwitchingTraceLossScope.model_validate({**data, limit: 1})
