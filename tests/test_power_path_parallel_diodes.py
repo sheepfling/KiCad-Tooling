@@ -69,3 +69,38 @@ def test_parallel_review_changes_digest() -> None:
     assert power_path_map_sha256(mapping) != power_path_map_sha256(
         mapping.model_copy(update={"paths": (path,)})
     )
+
+
+@pytest.mark.parametrize(
+    ("reverse", "dnp", "enabled", "finding"),
+    (
+        (True, False, True, True),
+        (False, False, True, False),
+        (True, True, True, False),
+        (True, False, False, False),
+    ),
+)
+def test_reverse_diode_bypass_policy(
+    reverse: bool, dnp: bool, enabled: bool, finding: bool
+) -> None:
+    mapping, observed = diode_case()
+    path = mapping.paths[0].model_copy(update={"review_reverse_diode_bypass": enabled})
+    mapping = mapping.model_copy(update={"paths": (path,)})
+    observed = observed.model_copy(
+        update={
+            "components": {**observed.components, "D2": observed.components["FB1"]},
+            "component_symbols": {**observed.component_symbols, "D2": "Device:D"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "D2": ("1", "2")},
+            "pin_functions": {**observed.pin_functions, "D2.1": "K", "D2.2": "A"},
+            "nets": {
+                **observed.nets,
+                "VIN": (*observed.nets["VIN"], "D2.1" if reverse else "D2.2"),
+                "VLOAD": (*observed.nets["VLOAD"], "D2.2" if reverse else "D2.1"),
+            },
+            "dnp_components": ("D2",) if dnp else (),
+        }
+    )
+    mismatches = power_path_mismatches(mapping, observed)
+    assert bool(mismatches) is finding
+    if finding:
+        assert "reverse-blocking bypass" in mismatches[0].issues[0]

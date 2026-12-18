@@ -1,4 +1,4 @@
-"""Review same-direction diode branches across mapped series diodes."""
+"""Review parallel diode branches across mapped series diodes."""
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_diode_symbols import diode_terminal_numbers
@@ -13,8 +13,8 @@ from .power_path_models import PowerPathRequirement
 
 
 def parallel_diode_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple[str, ...]:
-    """Find fitted, same-direction supported diodes directly across a mapped diode."""
-    if not path.review_parallel_diodes:
+    """Find fitted supported diode branches in the requested direction."""
+    if not (path.review_parallel_diodes or path.review_reverse_diode_bypass):
         return ()
     excluded = {
         ref.casefold()
@@ -58,7 +58,12 @@ def parallel_diode_issues(path: PowerPathRequirement, observed: NetlistContract)
             if any(pin.casefold() in unusable for pin in pins):
                 continue
             nets = tuple(assignments.get(pin.casefold(), ()) for pin in pins)
-            if nets == ((expected[0],), (expected[1],)):
+            if path.review_reverse_diode_bypass and nets == ((expected[1],), (expected[0],)):
+                issues.append(
+                    f"{ref} opposes {element.reference} across {expected[0]} and {expected[1]}; "
+                    "review possible reverse-blocking bypass"
+                )
+            if path.review_parallel_diodes and nets == ((expected[0],), (expected[1],)):
                 issues.append(
                     f"{ref} parallels {element.reference} in the authored forward direction "
                     f"across {expected[0]} and {expected[1]}; review current sharing and intent"

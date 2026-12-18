@@ -106,6 +106,7 @@ class PowerPathRequirement(StrictModel):
     start: PowerPathEndpointRequirement
     end: PowerPathEndpointRequirement
     elements: Annotated[tuple[PowerPathElementRequirement, ...], Field(min_length=1)]
+    review_reverse_diode_bypass: bool = Field(default=False, exclude_if=lambda value: not value)
     review_parallel_diodes: bool = Field(default=False, exclude_if=lambda value: not value)
     forbidden_bypass_references: tuple[Identifier, ...] = ()
     review_low_resistance_bypass: bool = False
@@ -176,7 +177,7 @@ class PowerPathRequirement(StrictModel):
             raise ValueError(
                 "Individual tolerances require parallel chains without uniform tolerance"
             )
-        if self.review_parallel_diodes and not any(
+        if (self.review_parallel_diodes or self.review_reverse_diode_bypass) and not any(
             element.entry_diode_role is not None for element in self.elements
         ):
             raise ValueError("Parallel diode review requires a mapped diode direction")

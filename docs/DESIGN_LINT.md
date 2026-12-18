@@ -10264,6 +10264,11 @@ power:
 }
 ```
 
+Set `review_reverse_diode_bypass` to review an additional fitted supported
+diode facing opposite a mapped series diode. The screen identifies a possible
+reverse-blocking bypass across that element. It requires an authored diode
+direction and does not establish actual reverse leakage or blocking voltage.
+
 Set path-level `review_parallel_diodes` to review additional fitted supported
 diodes directly across a mapped diode in the same authored forward direction.
 At least one element must declare `entry_diode_role`. Opposite-direction and

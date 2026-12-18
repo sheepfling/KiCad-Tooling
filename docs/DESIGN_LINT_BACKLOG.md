@@ -34785,3 +34785,10 @@ The pinned KiCad power-path lane exercises the parallel-diode screen against
 a native-export control and a synthetic additional branch derived from it.
 Both 10.0.0 and 10.0.5 passed locally. The additional branch is an in-memory
 mutation, so this does not establish native export behavior for a second diode.
+
+## LINT-1340 — Review reverse diode bypasses
+
+An opt-in screen reports a fitted supported diode opposing a mapped series
+diode across the same nets. Synthetic controls cover direction, population
+and disabled policy. This is a topology review of a possible reverse-blocking
+bypass, including intentional clamp arrangements.
