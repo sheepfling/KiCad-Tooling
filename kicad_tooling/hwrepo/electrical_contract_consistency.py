@@ -298,11 +298,12 @@ def _validate_combined_relationships(
                 for pin, assignment in _grounding_net_assignments(grounding).items()
             }
         )
+    optional = ()
     if power is not None:
-        mandatory, _ = power_connectivity_endpoint_assignments(power)
+        mandatory, optional = power_connectivity_endpoint_assignments(power)
         sources.append({pin: assignment.net for pin, assignment in mandatory.items()})
     try:
-        validate_combined_pin_closure(relationships, tuple(sources))
+        validate_combined_pin_closure(relationships, tuple(sources), optional)
     except ValueError as exc:
         raise ValueError(
             f"Combined exact pin/net and pin-connectivity requirements conflict: {exc}"

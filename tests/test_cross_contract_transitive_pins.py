@@ -15,6 +15,7 @@ from tests.electrical_contract_consistency_support import (
     pin_connectivity_requirement,
     pin_relationship_rule,
 )
+from tests.electrical_power_connectivity_support import power_connectivity_requirement
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.return_path_lint]
 
@@ -58,4 +59,19 @@ def test_ground_and_rating_assignments_conflict_through_intermediate() -> None:
             component_voltage_ratings=component_voltage_ratings(
                 component_voltage_requirement("U50", ("SUPPLY", "OTHER"))
             ),
+        )
+
+
+def test_optional_power_sources_must_have_one_compatible_alternative() -> None:
+    relationships = pin_connectivity_requirement(
+        pin_relationship_rule("first", "common_net", ("J40.1", "U50.1")),
+        pin_relationship_rule("second", "common_net", ("J41.1", "U50.2")),
+    )
+    ratings = component_voltage_ratings(component_voltage_requirement("U50", ("SUPPLY", "OTHER")))
+    with pytest.raises(ValidationError, match="no compatible endpoint combination"):
+        electrical_analysis_contract(
+            grounding_requirement(("RETURN", ("J99.1",))),
+            relationships,
+            power_connectivity_requirement(source_selection="any"),
+            component_voltage_ratings=ratings,
         )
