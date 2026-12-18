@@ -32563,3 +32563,11 @@ or hardware startup behavior.
 
 The power-good checks require independently reviewed inputs. They do not
 establish physical continuity, silicon behavior, or manufacturing approval.
+
+### LINT-1000 — Include reviewed power-good high-state leakage
+
+An optional total sink-current bound reduces the guaranteed released voltage
+by maximum resistance times current. Static high and lumped-RC rise checks use
+that bound. Synthetic controls cover a passing load, excessive rise time, and
+an unreachable high threshold. The model assumes constant bounded sink current
+and does not establish actual device leakage or waveform behavior.

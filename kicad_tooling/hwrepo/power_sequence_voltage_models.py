@@ -54,6 +54,14 @@ class PowerGoodSinkLimits(StrictModel):
         return self
 
 
+class PowerGoodHighLeakage(StrictModel):
+    """Maximum total current drawn from the released power-good net."""
+
+    maximum_sink_ua: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    source: NonEmptyText
+    conditions: NonEmptyText
+
+
 class PowerGoodReceiverLowLimits(StrictModel):
     """Reviewed receiver low threshold and absolute lower limit."""
 

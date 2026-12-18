@@ -18163,7 +18163,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each project-authored stage and power-good-to-enable dependency, report a missing or ambiguous component, mismatched symbol, footprint or optional PART_ID, DNP stage, missing mapped native pin, or changed output/control pin net. Report cycles in the explicitly authored dependency graph and cycles in output-to-enable net assignments only when every participating exact mapped stage matches the native netlist. For explicitly timed dependencies compare earliest PG-to-EN propagation against latest upstream output validity plus required separation. For an explicitly mapped power-good pull-up require the fitted native Device:R, footprint, optional part identity, direct signal-to-supply connectivity and reviewed resistance bounds. Optional reviewed static supply and receiver limits compare minimum high after worst-case drop and maximum supply against input absolute maximum. Optional sink limits compare worst-case pull-up resistor current and output low bounds with receiver low limits. Optional lumped RC timing compares time to the reviewed high threshold against a maximum rise time. Optional power-off bounds compare the energized pull-up with the unpowered receiver absolute limit.",
+      "predicate": "For each project-authored stage and power-good-to-enable dependency, report a missing or ambiguous component, mismatched symbol, footprint or optional PART_ID, DNP stage, missing mapped native pin, or changed output/control pin net. Report cycles in the explicitly authored dependency graph and cycles in output-to-enable net assignments only when every participating exact mapped stage matches the native netlist. For explicitly timed dependencies compare earliest PG-to-EN propagation against latest upstream output validity plus required separation. For an explicitly mapped power-good pull-up require the fitted native Device:R, footprint, optional part identity, direct signal-to-supply connectivity and reviewed resistance bounds. Optional reviewed static supply and receiver limits compare minimum high after worst-case drop and maximum supply against input absolute maximum. Optional sink limits compare worst-case pull-up resistor current and output low bounds with receiver low limits. Optional reviewed released-state sink current reduces minimum high voltage and the RC final voltage. Optional lumped RC timing compares time to the reviewed high threshold against a maximum rise time. Optional power-off bounds compare the energized pull-up with the unpowered receiver absolute limit.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -18173,6 +18173,7 @@
         "Firmware, external, always-on, or unmodeled enable control is owner-declared context and is not behaviorally checked. Optional timing comparisons use project-authored bounds and do not establish actual startup behavior. Pull-up checks do not infer output topology or establish electrical suitability beyond the supplied bounds."
       ],
       "fault_fixtures": [
+        "tests.test_power_sequence_high_leakage.test_high_leakage_changes_static_and_dynamic_bounds",
         "tests.test_power_sequence_power_off.test_power_off_limit",
         "tests.test_power_sequence_rise.test_rise_time_bound",
         "tests.test_power_sequence_sink.test_sink_limits",
@@ -18195,6 +18196,7 @@
         "tests.test_verify_mapped_power_sequence.test_project_policy_controls_mapped_sequence_finding"
       ],
       "valid_control_fixtures": [
+        "tests.test_power_sequence_high_leakage.test_high_leakage_changes_static_and_dynamic_bounds",
         "tests.test_power_sequence_power_off.test_power_off_limit",
         "tests.test_power_sequence_rise.test_rise_time_bound",
         "tests.test_power_sequence_sink.test_sink_limits",
@@ -18222,6 +18224,7 @@
         "KICAD_RUN_NATIVE_POWER_SEQUENCE_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/power_sequence_high_voltage.py#power_good_minimum_high_v",
         "kicad_tooling/hwrepo/power_sequence_rise_time.py#power_good_rise_issues",
         "kicad_tooling/hwrepo/power_sequence_voltage.py#power_sequence_voltage_issues",
         "kicad_tooling/hwrepo/power_sequence_bias.py#power_good_pullup_issues",

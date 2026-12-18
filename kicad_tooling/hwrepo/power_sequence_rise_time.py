@@ -3,6 +3,7 @@
 import math
 from fractions import Fraction
 
+from .power_sequence_high_voltage import power_good_minimum_high_v
 from .power_sequence_models import PowerSequenceDependencyRequirement, PowerSequenceStageRequirement
 
 
@@ -15,11 +16,13 @@ def power_good_rise_issues(
     pullup = stage.power_good_pullup
     if timing is None or receiver is None or pullup is None or pullup.supply_voltage is None:
         return ()
-    supply = pullup.supply_voltage
-    final_v = Fraction(str(supply.minimum_v)) - Fraction(str(supply.maximum_drop_v))
+    final_v = power_good_minimum_high_v(pullup)
     initial_v = Fraction(str(timing.initial_minimum_v))
     threshold_v = Fraction(str(receiver.high_required_v))
     basis = f"{timing.source} ({timing.conditions})"
+    if pullup.high_leakage is not None:
+        leakage = pullup.high_leakage
+        basis += f"; high leakage source={leakage.source} ({leakage.conditions})"
     if final_v <= threshold_v:
         return (
             f"{dependency.id}: static supply cannot reach input high for finite RC rise; {basis}",

@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 
+from .power_sequence_high_voltage import power_good_minimum_high_v
 from .power_sequence_models import PowerSequenceMap
 from .power_sequence_rise_time import power_good_rise_issues
 
@@ -30,7 +31,7 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
         supply = pullup.supply_voltage
         problems: list[str] = []
         if receiver is not None:
-            minimum_high = Fraction(str(supply.minimum_v)) - Fraction(str(supply.maximum_drop_v))
+            minimum_high = power_good_minimum_high_v(pullup)
             if minimum_high < Fraction(str(receiver.high_required_v)):
                 problems.append(
                     f"minimum static input high {minimum_high} V is below required input high "
@@ -66,6 +67,9 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
                 )
         if problems:
             sources = [f"supply source={supply.source} ({supply.conditions})"]
+            if pullup.high_leakage is not None:
+                leakage = pullup.high_leakage
+                sources.append(f"high leakage source={leakage.source} ({leakage.conditions})")
             if receiver is not None:
                 sources.append(f"receiver source={receiver.source} ({receiver.conditions})")
             if low is not None and sink is not None:

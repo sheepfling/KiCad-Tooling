@@ -10186,6 +10186,13 @@ A threshold at or above the effective supply is unreachable in this model.
 The model assumes a single passive RC and does not establish actual waveforms,
 leakage, hysteresis, or propagation delay.
 
+To include a reviewed DC load, add `high_leakage` to the pull-up with
+`maximum_sink_ua`, `source`, and `conditions`. The bound represents total
+current drawn from the released net. The static high and RC calculations use
+minimum supply less the declared drop and maximum resistor drop from this
+load. The RC estimate assumes a constant worst-case sink and lumped
+capacitance. Review other load behavior and operating conditions separately.
+
 For a receiver that can be off while the pull-up is energized, add
 `power_off_limits` to the dependency with `pullup_maximum_v`,
 `receiver_absolute_maximum_v`, `source` and `conditions`. Use simultaneous
