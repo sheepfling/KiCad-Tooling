@@ -350,3 +350,34 @@ def test_exact_peer_pin_reaches_project_verification(authored_return_project: Pa
         c for c in shared.electrical.checks if c.id == "pin-connectivity/reviewed-peer-pin"
     )
     assert check.status == "PASS"
+
+
+def test_required_peer_pins_reach_project_verification(authored_return_project: Path) -> None:
+    from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
+
+    _write_electrical_requirement(authored_return_project, topology="common_net")
+    path = authored_return_project / ELECTRICAL_PATH
+    contract = read_model(path, ElectricalAnalysisContract)
+    rule = PinRelationshipRule(
+        id="required-peer",
+        basis="Synthetic required shared return",
+        topology="common_net",
+        pins=("J1.7", "J2.7"),
+        required_peer_pins=("J3.7", "J4.7"),
+    )
+    write_model(
+        path,
+        contract.model_copy(
+            update={"pin_connectivity": PinConnectivityAnalysis(basis="Synthetic", rules=(rule,))}
+        ),
+    )
+    for scenario, expected in (
+        ("four-port-db9-pwm-fault", "FAIL"),
+        ("four-port-db9-pwm-control", "PASS"),
+    ):
+        report = _verify_return_project(authored_return_project, scenario)
+        assert report.electrical is not None, report.error
+        check = next(
+            c for c in report.electrical.checks if c.id == "pin-connectivity/required-peer"
+        )
+        assert check.status == expected
