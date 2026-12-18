@@ -1,5 +1,6 @@
 """Electrical analysis and release replay retain mapped copper evidence."""
 
+import json
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -181,3 +182,30 @@ def test_power_copper_receipt_replays_native_spans(
     from tests.electrical_evidence_support import reject_omitted_electrical_checks
 
     reject_omitted_electrical_checks(workspace, ("power-path-copper/input-to-controller/span/0",))
+
+    snapshot_path = workspace.output / "pcb-connectivity/snapshot.json"
+    report_path = workspace.path
+    saved_snapshot = snapshot_path.read_bytes()
+    saved_report = report_path.read_bytes()
+    for mutation in ("open", "version", "probe"):
+        changed = json.loads(saved_snapshot)
+        if mutation == "open":
+            for item in changed["pads"]:
+                item["connected_pads"] = [item["pad"]]
+        elif mutation == "version":
+            changed["kicad_version"] = "10.0.99"
+        else:
+            changed["probe_sha256"] = "d" * 64
+        snapshot_path.write_text(json.dumps(changed), encoding="utf-8")
+        changed_report = json.loads(saved_report)
+        changed_report["artifacts_sha256"]["pcb-connectivity/snapshot.json"] = digest(snapshot_path)
+        report_path.write_text(json.dumps(changed_report), encoding="utf-8")
+        try:
+            with pytest.raises(
+                ValueError, match="Retained electrical checks fail or omit|version or probe source"
+            ):
+                workspace.verify()
+        finally:
+            snapshot_path.write_bytes(saved_snapshot)
+            report_path.write_bytes(saved_report)
+    workspace.verify()

@@ -34843,3 +34843,9 @@ An opt-in path requirement checks native copper between adjacent mapped pins
 without joining across component terminals. Electrical analysis and retained
 evidence replay bind the board, probe, image and exact KiCad version. Synthetic
 and native control/open cases cover missing copper despite equal net names.
+
+## LINT-1349 — Reject changed power copper receipts
+
+Replay tests now alter native copper membership, KiCad version and probe
+identity while updating the artifact digest. Each altered receipt must fail
+verification, and the restored receipt must pass.
