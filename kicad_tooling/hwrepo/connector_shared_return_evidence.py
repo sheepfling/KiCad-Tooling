@@ -38,6 +38,9 @@ def validate_shared_return_evidence(entries: tuple[ConnectorReturnDistributionEn
         )
         if len(peers) < 2 or len(peers) != len(participants):
             raise ValueError("Shared return evidence requires distinct connector peers")
+        expected = {ref.casefold() for entry in group for ref in entry.expected_shared_connectors}
+        if not expected <= {ref.casefold() for ref in peers}:
+            raise ValueError("Shared return evidence must include every expected connector")
         qualifying: list[set[str]] = []
         for entry in participants:
             minimum = entry.minimum_connected_return_pins

@@ -30,6 +30,9 @@ def validate_shared_supply_evidence(entries: tuple[ConnectorReturnDistributionEn
         )
         if len(peers) < 2 or len(peers) != len(group):
             raise ValueError("Shared supply evidence requires distinct connector peers")
+        expected = {ref.casefold() for entry in group for ref in entry.expected_supply_connectors}
+        if not expected <= {ref.casefold() for ref in peers}:
+            raise ValueError("Shared supply evidence must include every expected connector")
         qualifying: list[set[str]] = []
         for entry in group:
             minimum = entry.minimum_connected_supply_pins
