@@ -61,6 +61,7 @@ def pad(
     footprint: str = FOOTPRINT,
     dnp: bool = False,
     positions_nm: tuple[tuple[int, int], ...] = ((0, 0),),
+    physical_count: int | None = None,
 ) -> PcbPadConnectivityObservation:
     return PcbPadConnectivityObservation(
         pad=reference,
@@ -72,6 +73,7 @@ def pad(
         connected_islands=connected_islands,
         connected_vias=connected_vias,
         positions_nm=positions_nm,
+        physical_count=physical_count if physical_count is not None else max(1, len(positions_nm)),
     )
 
 

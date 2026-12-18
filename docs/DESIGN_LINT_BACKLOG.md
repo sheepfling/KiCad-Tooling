@@ -34024,3 +34024,10 @@ switch so the native tests execute in the hosted gate.
 Endpoint and bond identity results now remain NOT_RUN when native PCB
 provenance fails. The provenance result itself fails. Synthetic controls
 cover matching and stale evidence.
+
+## LINT-1221 — Count coincident physical pads
+
+The native PCB probe retains the number of physical pads behind each logical
+reference, including coincident centers. Return connectivity and isolation
+remain NOT_RUN for multiple or unknown physical pads. Partial count inventories
+are rejected. Pinned native fault/control boards cover coincident pads.

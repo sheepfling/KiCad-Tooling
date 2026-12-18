@@ -11790,3 +11790,8 @@ prevents one verified pin from standing in for multiple reviewed pads.
 
 Incomplete library inventory leaves an unproven pin NOT_RUN. Explicitly open,
 wrong-net or ambiguous assignments and DNP components still fail.
+
+Return connectivity requires one known physical pad per logical reference.
+Coincident physical pads can share a center, so the native probe also records
+their count. Legacy snapshots without that count remain NOT_RUN for physical
+return connectivity and isolation.

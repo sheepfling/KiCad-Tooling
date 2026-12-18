@@ -232,6 +232,7 @@ class PcbPadConnectivityObservation(StrictModel):
     connected_islands: tuple[PcbZoneIslandIdentity, ...]
     connected_vias: tuple[Digest, ...] = ()
     positions_nm: tuple[tuple[int, int], ...] = ()
+    physical_count: PositiveCount | None = None
 
     @model_validator(mode="after")
     def complete_pad_reference(self) -> PcbPadConnectivityObservation:
@@ -245,6 +246,10 @@ class PcbPadConnectivityObservation(StrictModel):
             raise ValueError("Native PCB connected pad references must be unique")
         if len(set(self.connected_vias)) != len(self.connected_vias):
             raise ValueError("Native PCB connected via identities must be unique")
+        if self.physical_count is not None and self.physical_count < len(self.positions_nm):
+            raise ValueError(
+                "Native PCB physical pad count cannot be smaller than its center count"
+            )
         if len(set(self.positions_nm)) != len(self.positions_nm):
             raise ValueError("Native PCB physical pad centers must be unique")
         zone_keys = {(item.uuid.casefold(), item.layer.casefold()) for item in self.connected_zones}

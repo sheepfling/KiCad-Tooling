@@ -233,6 +233,7 @@ def make_pcb_return_capture(
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    physical_count=1,
                     positions_nm=((0, 0),),
                 ),
                 PcbPadConnectivityObservation(
@@ -244,6 +245,7 @@ def make_pcb_return_capture(
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    physical_count=1,
                     positions_nm=((0, 0),),
                 ),
             )
@@ -257,6 +259,7 @@ def make_pcb_return_capture(
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    physical_count=1,
                     positions_nm=((0, 0),),
                 ),
                 PcbPadConnectivityObservation(
@@ -268,6 +271,7 @@ def make_pcb_return_capture(
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    physical_count=1,
                     positions_nm=((0, 0),),
                 ),
             )
@@ -286,6 +290,7 @@ def make_pcb_return_capture(
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    physical_count=1,
                     positions_nm=((0, 0),),
                 )
                 for members, references in (
@@ -305,6 +310,7 @@ def make_pcb_return_capture(
                         connected_zones=(),
                         connected_islands=(),
                         connected_vias=(),
+                        physical_count=1,
                         positions_nm=((0, 0),),
                     ),
                     PcbPadConnectivityObservation(
@@ -316,6 +322,7 @@ def make_pcb_return_capture(
                         connected_zones=(),
                         connected_islands=(),
                         connected_vias=(),
+                        physical_count=1,
                         positions_nm=((0, 0),),
                     ),
                 )
@@ -349,6 +356,7 @@ def make_pcb_return_capture(
                     connected_zones=(),
                     connected_islands=(),
                     connected_vias=(),
+                    physical_count=1,
                     positions_nm=((0, 0),),
                 )
                 for pad in multiport_pads
@@ -365,6 +373,7 @@ def make_pcb_return_capture(
                     connected_zones=(zone_identity,) if is_zone_fixture else (),
                     connected_islands=(first_island,) if is_zone_fixture else (),
                     connected_vias=first_connected_vias,
+                    physical_count=1,
                     positions_nm=((5_000_000, 5_000_000),),
                 ),
                 PcbPadConnectivityObservation(
@@ -376,6 +385,7 @@ def make_pcb_return_capture(
                     connected_zones=(second_zone_identity,) if is_zone_fixture else (),
                     connected_islands=(second_island,) if is_zone_fixture else (),
                     connected_vias=second_connected_vias,
+                    physical_count=1,
                     positions_nm=((15_000_000, 5_000_000),),
                 ),
             )

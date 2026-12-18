@@ -401,6 +401,7 @@ class PadObservation(TypedDict):
     footprint: str
     dnp: bool
     positions_nm: list[list[int]]
+    physical_count: int
     connected_pads: list[str]
     connected_vias: list[str]
     connected_zones: list[ConnectedZoneIdentity]

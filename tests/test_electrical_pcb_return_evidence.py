@@ -229,6 +229,7 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
                         connected_zones=(zone,),
                         connected_islands=(island,),
                         connected_vias=(),
+                        physical_count=1,
                         positions_nm=((0, 0),),
                     ),
                     PcbPadConnectivityObservation(
@@ -240,6 +241,7 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
                         connected_zones=(zone,),
                         connected_islands=(island,),
                         connected_vias=(),
+                        physical_count=1,
                         positions_nm=((2_000_000, 0),),
                     ),
                 ),

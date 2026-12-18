@@ -105,7 +105,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
         "for name in ('J1.7', 'J2.7'):\n"
         "    rows.append({'pad': name, 'net': '0V_PWM', 'footprint': 'Synthetic:DB9', "
         "'dnp': False, 'connected_pads': group or [name], 'connected_zones': [], "
-        "'connected_islands': [], 'positions_nm': [[0, 0]], 'connected_vias': (['d' * 64, 'e' * 64] if os.environ.get('FAKE_EXTRA_VIA') else ['d' * 64]) if connected else []})\n"
+        "'connected_islands': [], 'physical_count': 1, 'positions_nm': [[0, 0]], 'connected_vias': (['d' * 64, 'e' * 64] if os.environ.get('FAKE_EXTRA_VIA') else ['d' * 64]) if connected else []})\n"
         "data = {'schema_version': '3', 'board_sha256': hashlib.sha256(board.read_bytes()).hexdigest(), "
         f"'kicad_version': {config.kicad_version!r}, "
         "'zones_refilled': True, 'pads': rows, 'net_ties': [], 'zones': [], 'vias': "

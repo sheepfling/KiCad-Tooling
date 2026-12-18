@@ -65,7 +65,7 @@ def test_mapped_return_schematic_cli_mcp(parity: ElectricalParityHarness) -> Non
         "board = work / args[-2].removeprefix('/work/')\n"
         "pads = [dict(pad=f'J{n}.1', net='RETURN', footprint='Synthetic:Port', dnp=False, "
         "connected_pads=['J1.1','J2.1'], connected_zones=[], connected_islands=[], "
-        "connected_vias=[], positions_nm=[[n,0]]) for n in (1,2)]\n"
+        "connected_vias=[], physical_count=1, positions_nm=[[n,0]]) for n in (1,2)]\n"
         f"data = dict(schema_version='3', board_sha256=hashlib.sha256(board.read_bytes()).hexdigest(), "
         f"kicad_version={config.kicad_version!r}, zones_refilled=True, pads=pads, net_ties=[], zones=[], vias=[])\n"
         "(out / args[-1].removeprefix('/output/')).write_text(json.dumps(data))\n",

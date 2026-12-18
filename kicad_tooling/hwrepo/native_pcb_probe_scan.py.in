@@ -188,6 +188,7 @@ def main(
                 "footprint": footprint_id,
                 "dnp": dnp,
                 "positions_nm": [[int(pad.GetPosition().x), int(pad.GetPosition().y)]],
+                "physical_count": 1,
                 "connected_pads": sorted(connected, key=str.casefold),
                 "connected_vias": sorted(connected_vias),
                 "connected_zones": [
@@ -210,6 +211,7 @@ def main(
             if existing is not None:
                 if any(existing[name] != row[name] for name in ("net", "footprint", "dnp")):
                     raise ValueError(f"Stacked pad {reference} has conflicting native identities")
+                existing["physical_count"] += 1
                 existing["connected_pads"] = sorted(
                     set(existing["connected_pads"]) | set(row["connected_pads"]),
                     key=str.casefold,

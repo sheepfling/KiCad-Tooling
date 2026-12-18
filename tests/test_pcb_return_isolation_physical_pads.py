@@ -101,3 +101,30 @@ def test_ambiguous_bond_inventory_is_not_certified() -> None:
     )
     result = checks_for(requirement, evidence)["pcb-return-paths/pwm-return/bond-inventory"]
     assert result.status == "NOT_RUN"
+
+
+def test_coincident_physical_pads_do_not_prove_return_connectivity() -> None:
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic coincident physical pads",
+        domains=(domain(),),
+        require_declared_bonds=True,
+    )
+    group = ("J1.7", "J2.7")
+    evidence = snapshot(
+        (
+            pad("J1.7", connected=group, physical_count=2),
+            pad("J2.7", connected=group, physical_count=1),
+        )
+    )
+    checks = checks_for(requirement, evidence)
+    assert checks["pcb-return-paths/pwm-return/connectivity"].status == "NOT_RUN"
+    assert checks["pcb-return-paths/pwm-return/bond-inventory"].status == "NOT_RUN"
+    control = evidence.model_copy(
+        update={
+            "pads": (evidence.pads[0].model_copy(update={"physical_count": 1}), evidence.pads[1])
+        }
+    )
+    assert (
+        checks_for(requirement, control)["pcb-return-paths/pwm-return/connectivity"].status
+        == "PASS"
+    )

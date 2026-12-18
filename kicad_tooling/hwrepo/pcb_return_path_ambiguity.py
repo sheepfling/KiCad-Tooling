@@ -23,7 +23,8 @@ def ambiguous_return_components(
             (
                 pad.pad
                 for pad in snapshot.pads
-                if len(pad.positions_nm) != 1 and copper.find(pad.pad) in roots
+                if (len(pad.positions_nm) != 1 or pad.physical_count != 1)
+                and copper.find(pad.pad) in roots
             ),
             key=str.casefold,
         )

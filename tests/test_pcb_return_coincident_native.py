@@ -1,0 +1,73 @@
+"""Native KiCad distinguishes coincident physical pads from one pad."""
+
+import hashlib
+import os
+from pathlib import Path
+
+import pytest
+
+from kicad_tooling.hwrepo.pcb_return_path_capture import capture_native_pcb_connectivity
+from kicad_tooling.hwrepo.project_models import (
+    ComponentIdentity,
+    IgnoredChecks,
+    PcbValidationContract,
+    ProjectConfig,
+    ProjectKind,
+)
+from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.pcb_lint,
+    pytest.mark.return_path_lint,
+    pytest.mark.native_kicad,
+    pytest.mark.slow,
+    pytest.mark.skipif(
+        os.environ.get("KICAD_RUN_NATIVE_PCB_FIXTURES") != "1",
+        reason="Uses the pinned synthetic PCB fixture lane",
+    ),
+]
+
+FIXTURES = Path(__file__).parent / "fixtures/design_lint/pcb-return-coincident"
+HASHES = {
+    "control": "0a625534d91ad4393938fbaf6ccffdb36e33819fe6721c757b8d05d27e70584b",
+    "fault": "d4f62d85f33cec9fbe577fccd2c1f15d22e3f7aa8b560420b068cc9345b3dffb",
+}
+
+
+@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
+@pytest.mark.parametrize("case", ("control", "fault"))
+def test_native_coincident_pad_count(tmp_path: Path, version: str, case: str) -> None:
+    board = tmp_path / "kicad/board.kicad_pcb"
+    board.parent.mkdir()
+    source = (FIXTURES / f"{case}.kicad_pcb").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == HASHES[case]
+    board.write_bytes(source)
+    board.with_suffix(".kicad_pro").write_text("{}\n", encoding="utf-8")
+    config = ProjectConfig(
+        schema_version="1",
+        kind=ProjectKind.PCB,
+        assurance_profile="training",
+        not_for_manufacture=True,
+        project_id="synthetic",
+        component_identity=ComponentIdentity(required=False, part_ids=()),
+        toolchain_id=f"kicad-{version}",
+        kicad_version=version,
+        image=PINNED_NATIVE_KICAD_IMAGES[version],
+        project="kicad/board.kicad_pro",
+        source_roots=("kicad",),
+        required_inputs=("kicad/board.kicad_pcb",),
+        validation=PcbValidationContract(
+            kind=ProjectKind.PCB,
+            components={},
+            nets={},
+            expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
+        ),
+    )
+    command, snapshot = capture_native_pcb_connectivity(tmp_path, config, tmp_path / "build/probe")
+    assert command.returncode == 0, command.stderr or command.error
+    assert snapshot is not None
+    pads = {pad.pad: pad for pad in snapshot.pads}
+    assert pads["J1.1"].physical_count == (2 if case == "fault" else 1)
+    assert len(pads["J1.1"].positions_nm) == 1
+    assert pads["J2.1"].physical_count == 1

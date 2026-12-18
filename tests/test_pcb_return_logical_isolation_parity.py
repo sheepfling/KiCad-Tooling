@@ -78,7 +78,7 @@ def test_logical_return_isolation_cli_mcp(parity: ElectricalParityHarness) -> No
         "for group in (('J1.1','J2.1'), ('J3.1','J4.1')):\n"
         "    for pin in group:\n"
         "        pads.append(dict(pad=pin, net='RETURN', footprint='Synthetic:TestPad', dnp=False, "
-        "connected_pads=group, connected_zones=[], connected_islands=[], connected_vias=[], positions_nm=[[0,0]]))\n"
+        "connected_pads=group, connected_zones=[], connected_islands=[], connected_vias=[], physical_count=1, positions_nm=[[0,0]]))\n"
         "data = dict(schema_version='3', board_sha256=hashlib.sha256(board.read_bytes()).hexdigest(), "
         f"kicad_version={config.kicad_version!r}, zones_refilled=True, pads=pads, net_ties=[], zones=[], vias=[])\n"
         "(out / args[-1].removeprefix('/output/')).write_text(json.dumps(data))\n",

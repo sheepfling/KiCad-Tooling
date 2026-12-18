@@ -278,6 +278,10 @@ def _validate_snapshot_inventory_contract(
             snapshot.access_probe_requests_sha256 is not None
         ):
             raise ValueError("Native PCB probe observations need matching request evidence")
+    if any(item.physical_count is None for item in snapshot.pads) and any(
+        item.physical_count is not None for item in snapshot.pads
+    ):
+        raise ValueError("Native PCB physical pad counts must cover the entire inventory")
     if schema_version >= 5 and any(
         "positions_nm" not in item.model_fields_set or not item.positions_nm
         for item in snapshot.pads
