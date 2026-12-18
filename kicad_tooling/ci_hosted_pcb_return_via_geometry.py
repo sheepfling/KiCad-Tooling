@@ -6,6 +6,7 @@ from .hwrepo.pcb_return_path_checks import pcb_return_path_checks
 from .hwrepo.pcb_return_path_models import PcbReturnDomainRequirement, PcbReturnPathsAnalysis
 from .hwrepo.pcb_return_via_models import PcbReturnViaLimits
 from .hwrepo.pcb_via_aspect import PcbViaAspectLimit
+from .hwrepo.pcb_via_barrel_screen import PcbViaBarrelScreen
 
 
 def verify_native_return_via_geometry(
@@ -91,3 +92,46 @@ def verify_native_return_via_geometry(
             ]
         if not via_rows or any(row.status != expected for row in via_rows):
             failures.append(f"Native return via {suffix} did not establish {expected}.")
+    verify_native_barrel_screen(domain, snapshot, board_sha256, kicad_version, image, failures)
+
+
+def verify_native_barrel_screen(
+    domain: PcbReturnDomainRequirement,
+    snapshot: PcbConnectivitySnapshot,
+    board_sha256: str,
+    kicad_version: str,
+    image: str,
+    failures: list[str],
+) -> None:
+    """Check the reviewed current boundary against native-observed drills."""
+    for current, expected in ((2.15, "PASS"), (2.16, "FAIL")):
+        screen = PcbViaBarrelScreen(
+            basis="Synthetic native barrel",
+            conditions="Uniform DC at reviewed temperature",
+            maximum_current_per_via_a=current,
+            minimum_radial_plating_nm=25_000,
+            maximum_bore_reduction_nm=50_000,
+            maximum_current_density_a_per_mm2=100,
+        )
+        bounded = domain.model_copy(
+            update={
+                "via_limits": PcbReturnViaLimits(basis="Synthetic barrel", barrel_screen=screen)
+            }
+        )
+        rows = pcb_return_path_checks(
+            PcbReturnPathsAnalysis(basis="Synthetic native barrel", domains=(bounded,)),
+            snapshot,
+            board_sha256=board_sha256,
+            kicad_version=kicad_version,
+            image=image,
+            probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
+        )
+        barrel_rows = [row for row in rows if "/vias/barrel-current/" in row.id]
+        if (
+            len(barrel_rows) != len(snapshot.vias)
+            or not barrel_rows
+            or any(row.status != expected for row in barrel_rows)
+        ):
+            failures.append(
+                f"Native return via barrel at {current} A did not establish {expected}."
+            )
