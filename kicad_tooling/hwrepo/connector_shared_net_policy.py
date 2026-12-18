@@ -33,6 +33,10 @@ def validate_shared_net_policies(
         ):
             if not enabled:
                 continue
+            # Return groups may exclude below-scope interfaces at scan time.
+            # Their constraints cannot make the whole authored group impossible.
+            if role == "return" and not requirement.include_below_scope_in_shared_return:
+                continue
             key = (
                 role,
                 "group" if group else "interface",

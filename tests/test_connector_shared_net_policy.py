@@ -24,6 +24,7 @@ def _requirement(
             f"minimum_connected_{role}_pins": 1,
             f"require_common_{role}_net": True,
             f"require_shared_{role}_net": True,
+            **({"include_below_scope_in_shared_return": True} if role == "return" else {}),
             f"shared_{role}_group": group,
             f"allowed_{role}_nets": allowed,
         }
@@ -65,3 +66,11 @@ def test_exact_assignments_constrain_shared_group(role: str) -> None:
     )
     with pytest.raises(ValidationError, match="incompatible reviewed nets"):
         ConnectorReturnDistributionMap(requirements=requirements)
+
+
+def test_optional_below_scope_return_does_not_constrain_group() -> None:
+    first = _requirement("first", "return", "shared", ("A",))
+    second = _requirement("second", "return", "shared", ("B",)).model_copy(
+        update={"include_below_scope_in_shared_return": False}
+    )
+    assert ConnectorReturnDistributionMap(requirements=(first, second))
