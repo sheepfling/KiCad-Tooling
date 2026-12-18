@@ -4,6 +4,7 @@ import asyncio
 
 import pytest
 
+from kicad_tooling.hwrepo.fuse_interrupting_models import FuseDcTimeConstantScope
 from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.test_fuse_interrupting import fuse_netlist, fuse_rating, fuse_spec
 
@@ -31,6 +32,25 @@ def test_fuse_interrupting_parity(parity):
             assert code == (0 if expected == "PASS" else 1)
             assert (
                 next(c for c in report.checks if c.id.endswith("/fuse-interrupting-current")).status
+                == expected
+            )
+        for constant, expected in ((0.005, "PASS"), (0.006, "FAIL")):
+            rating = fuse_rating().model_copy(
+                update={
+                    "dc_time_constant": FuseDcTimeConstantScope(
+                        maximum_circuit_time_constant_s=constant,
+                        rated_maximum_time_constant_s=0.005,
+                        basis="Synthetic reviewed DC time constant",
+                    )
+                }
+            )
+            parity.install_netlist_contract(
+                fuse_netlist(), {"component_power_ratings": fuse_spec(rating)}
+            )
+            report, _, code = await parity.analyze_electrical(f"fuse-time-constant-{constant}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/fuse-dc-time-constant")).status
                 == expected
             )
 
