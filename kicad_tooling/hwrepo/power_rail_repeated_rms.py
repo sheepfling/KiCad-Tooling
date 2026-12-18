@@ -4,7 +4,11 @@ from fractions import Fraction
 
 from .electrical_report_models import ElectricalCheck
 from .electrical_simulation_models import PowerRail
-from .power_startup_envelope import finite_power_measure, power_current_totals
+from .power_startup_envelope import (
+    finite_power_measure,
+    power_current_totals,
+    startup_excess_endpoints,
+)
 
 
 def rail_repeated_rms_check(rail: PowerRail) -> ElectricalCheck | None:
@@ -13,12 +17,7 @@ def rail_repeated_rms_check(rail: PowerRail) -> ElectricalCheck | None:
     period = Fraction(str(rail.repeated_start_period_s))
     limit = Fraction(str(rail.repeated_start_rms_limit_a))
     steady, _ = power_current_totals(rail)
-    ending: dict[Fraction, Fraction] = {}
-    for load in rail.loads:
-        excess = Fraction(str(load.startup_a)) - Fraction(str(load.steady_a))
-        if excess > 0 and load.startup_s > 0:
-            end = Fraction(str(load.startup_s))
-            ending[end] = ending.get(end, Fraction(0)) + excess
+    ending = startup_excess_endpoints(rail)
     current = steady + sum(ending.values(), Fraction(0))
     previous = Fraction(0)
     integral = Fraction(0)

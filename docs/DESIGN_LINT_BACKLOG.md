@@ -33666,3 +33666,9 @@ times duration. Synthetic, parity and replay tests cover the screen.
 
 A periodic RMS review no longer requires an average-power limit or voltage.
 Each configured limit still requires its own reviewed basis and period.
+
+## LINT-1161 — Share startup interval grouping
+
+Current-duration, watt-duration, excess-energy and RMS screens use the same
+positive startup-excess endpoints. Synthetic controls cover coincident endpoints
+and steady-only loads. The affected Docker regression slice passes.

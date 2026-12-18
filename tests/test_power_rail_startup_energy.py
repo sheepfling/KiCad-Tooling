@@ -1,10 +1,13 @@
 """Reviewed rail excess-energy budgets integrate simultaneous startup loads."""
 
+from fractions import Fraction
+
 import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.electrical import power_budget_checks
 from kicad_tooling.hwrepo.electrical_simulation_models import PowerLoad, PowerRail
+from kicad_tooling.hwrepo.power_startup_envelope import startup_excess_endpoints
 from tests.test_power_budget_duration import _analysis
 from tests.test_power_rail_watt_limits import rail
 
@@ -42,6 +45,19 @@ def test_continuous_overload_is_unbounded() -> None:
         if item.id.endswith("/startup-excess-energy")
     )
     assert result.status == "FAIL" and result.observed is None
+
+
+def test_equal_endpoints_are_grouped_without_counting_steady_loads() -> None:
+    rail = _rail(1).model_copy(
+        update={
+            "loads": (
+                PowerLoad(id="a", basis="Synthetic", steady_a=1, startup_a=2, startup_s=0.1),
+                PowerLoad(id="b", basis="Synthetic", steady_a=1, startup_a=3, startup_s=0.1),
+                PowerLoad(id="c", basis="Synthetic", steady_a=1, startup_a=1, startup_s=0.2),
+            )
+        }
+    )
+    assert startup_excess_endpoints(rail) == {Fraction("0.1"): Fraction(3)}
 
 
 @pytest.mark.parametrize(

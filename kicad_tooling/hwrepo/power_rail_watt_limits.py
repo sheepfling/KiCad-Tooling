@@ -4,7 +4,11 @@ from fractions import Fraction
 
 from .electrical_report_models import ElectricalCheck
 from .electrical_simulation_models import PowerRail
-from .power_startup_envelope import finite_power_measure, power_current_totals
+from .power_startup_envelope import (
+    finite_power_measure,
+    power_current_totals,
+    startup_excess_endpoints,
+)
 
 
 def power_overload_duration(rail: PowerRail) -> Fraction:
@@ -14,12 +18,7 @@ def power_overload_duration(rail: PowerRail) -> Fraction:
     voltage = Fraction(str(rail.maximum_power_voltage_v))
     limit = Fraction(str(rail.continuous_limit_w))
     steady, _ = power_current_totals(rail)
-    excess: dict[Fraction, Fraction] = {}
-    for load in rail.loads:
-        delta = Fraction(str(load.startup_a)) - Fraction(str(load.steady_a))
-        if delta > 0 and load.startup_s > 0:
-            duration = Fraction(str(load.startup_s))
-            excess[duration] = excess.get(duration, Fraction(0)) + delta
+    excess = startup_excess_endpoints(rail)
     active = steady
     for duration in sorted(excess, reverse=True):
         active += excess[duration]

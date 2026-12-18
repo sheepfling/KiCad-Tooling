@@ -15,6 +15,17 @@ def power_current_totals(rail: PowerRail) -> tuple[Fraction, Fraction]:
     return steady, peak
 
 
+def startup_excess_endpoints(rail: PowerRail) -> dict[Fraction, Fraction]:
+    """Group positive simultaneous startup excess by its ending time."""
+    ending: dict[Fraction, Fraction] = {}
+    for load in rail.loads:
+        excess = Fraction(str(load.startup_a)) - Fraction(str(load.steady_a))
+        if excess > 0 and load.startup_s > 0:
+            end = Fraction(str(load.startup_s))
+            ending[end] = ending.get(end, Fraction(0)) + excess
+    return ending
+
+
 def startup_overload_duration(rail: PowerRail) -> float:
     """Return the time until simultaneous startup demand falls to the limit.
 
@@ -24,18 +35,13 @@ def startup_overload_duration(rail: PowerRail) -> float:
     """
     steady, _ = power_current_totals(rail)
     limit = Fraction(str(rail.continuous_limit_a))
-    excess_by_duration: dict[float, list[Fraction]] = {}
-    for load in rail.loads:
-        excess = Fraction(str(load.startup_a)) - Fraction(str(load.steady_a))
-        if excess > 0 and load.startup_s > 0:
-            excess_by_duration.setdefault(load.startup_s, []).append(excess)
-    active: list[Fraction] = []
-    duration = 0.0
+    excess_by_duration = startup_excess_endpoints(rail)
+    active = steady
     for endpoint in sorted(excess_by_duration, reverse=True):
-        active.extend(excess_by_duration[endpoint])
-        if steady + sum(active, Fraction(0)) > limit:
-            duration = max(duration, endpoint)
-    return duration
+        active += excess_by_duration[endpoint]
+        if active > limit:
+            return float(endpoint)
+    return 0.0
 
 
 def finite_power_measure(value: Fraction) -> float | None:
