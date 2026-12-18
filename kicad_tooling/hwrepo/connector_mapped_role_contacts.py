@@ -24,6 +24,7 @@ def source_matched_role_contacts(
         and item.role == role
         and item.voltage_domain
         and item.unconnected_reason is None
+        and (item.electrical_type or "").casefold() != "no_connect"
         and len(item.nets) == 1
     )
 

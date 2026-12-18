@@ -55,6 +55,7 @@ def _validate_board_side_findings(
             or contact.role not in roles
             or not contact.voltage_domain
             or contact.unconnected_reason is not None
+            or (contact.electrical_type or "").casefold() == "no_connect"
             or len(contact.nets) != 1
         ):
             raise ValueError("Connector endpoint finding must match a mapped contact role")

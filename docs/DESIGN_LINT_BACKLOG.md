@@ -34615,3 +34615,9 @@ remain permitted. Synthetic controls exercise evaluation and evidence replay.
 Pinned synthetic KiCad exports exercise the required-contact no-connect
 metadata check on both supported versions. The mutation changes the symbol
 pin type in a temporary copy of a hash-pinned public synthetic control.
+
+## LINT-1314 — Exclude no-connect types from role topology
+
+Mapped role topology and board-endpoint prompts exclude native no-connect
+contacts even when an assignment is present. Retained endpoint findings
+reject the same contradiction. Synthetic controls cover case variations.
