@@ -281,22 +281,28 @@ def pcb_return_path_checks(
                 ),
                 None,
             )
+            isolation_complete = (
+                evidence_valid
+                and left_complete
+                and right_complete
+                and not ambiguous_return_components(snapshot, active_ties, left_pads + right_pads)
+            )
             checks.append(
                 ElectricalCheck(
                     id=f"pcb-return-paths/isolation/{left_id}/{right_id}",
                     status=(
                         "FAIL"
-                        if shared_pair is not None and evidence_valid
+                        if shared_pair is not None and isolation_complete
                         else "PASS"
-                        if left_complete and right_complete and evidence_valid
+                        if isolation_complete
                         else "NOT_RUN"
                     ),
                     detail=(
                         f"Separately declared return domains share a physical copper or fitted net-tie path: "
                         f"{shared_pair[0]} and {shared_pair[1]} are connected."
-                        if shared_pair is not None and evidence_valid
-                        else "Return-domain isolation requires complete verified endpoints, bonds and native evidence."
-                        if not (left_complete and right_complete and evidence_valid)
+                        if shared_pair is not None and isolation_complete
+                        else "Return-domain isolation requires complete verified endpoints, bonds and unambiguous physical copper evidence."
+                        if not isolation_complete
                         else "Separately declared return domains remain physically disconnected in the board evidence."
                     ),
                 )

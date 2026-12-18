@@ -33966,3 +33966,10 @@ reversed bounds.
 A source-hashed synthetic KiCad schematic exercises independent startup
 roots and reviewed offsets on both pinned versions. Repeated exports and
 pass/fail timing controls establish the tested native boundary.
+
+## LINT-1212 — Withhold ambiguous return isolation
+
+Isolation checks now require unambiguous physical pad centers throughout
+the participating copper and fitted tie components. Missing or stacked
+centers yield NOT_RUN. Synthetic controls cover shared and separate groups
+and an ambiguous intermediate tie.
