@@ -20,6 +20,12 @@ def rc_voltage_envelope_checks(
     discharge = requirement.discharge_time
     if discharge is not None:
         bounds.append(("discharge-voltage-envelope", discharge.maximum_initial_voltage_v))
+    hold_up = requirement.hold_up_envelope
+    if hold_up is not None:
+        bounds.append(("hold-up-voltage-envelope", hold_up.minimum_initial_voltage_v))
+    constant_power = requirement.constant_power_hold_up
+    if constant_power is not None:
+        bounds.append(("constant-power-voltage-envelope", constant_power.minimum_initial_voltage_v))
     return tuple(
         ElectricalCheck(
             id=f"{base}/{name}",

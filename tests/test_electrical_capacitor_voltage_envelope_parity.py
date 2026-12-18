@@ -50,3 +50,31 @@ def test_rc_voltage_envelope_matches_cli_and_mcp(
             )
 
     asyncio.run(run())
+
+
+def test_hold_up_voltage_envelopes_match_cli_and_mcp(parity: ElectricalParityHarness) -> None:
+    from tests.test_component_constant_power_hold_up import constant_power
+    from tests.test_component_hold_up import hold_up
+
+    async def run() -> None:
+        parity.configured()
+        for voltage, expected in ((10, "PASS"), (9, "FAIL")):
+            spec = requirement(maximum_expected_voltage_v=voltage)
+            entry = spec.requirements[0].model_copy(
+                update={
+                    "hold_up_envelope": hold_up(0.02),
+                    "constant_power_hold_up": constant_power(0.0072),
+                }
+            )
+            parity.install_netlist_contract(
+                netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"hold-up-voltage-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            for name in ("hold-up-voltage-envelope", "constant-power-voltage-envelope"):
+                assert (
+                    next(c for c in report.checks if c.id.endswith("/" + name)).status == expected
+                )
+
+    asyncio.run(run())

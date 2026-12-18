@@ -33778,3 +33778,10 @@ Charge source and initial voltage bounds, and discharge initial voltage bounds,
 must fit the declared forward capacitor stress. Separate source-bound checks
 report inconsistencies for matching native capacitor identity. Synthetic and
 CLI/MCP controls cover passing, failing, and unmatched cases.
+
+## LINT-1179 — Reconcile hold-up initial voltage with stress
+
+Constant-current and constant-power hold-up initial voltage requirements must
+fit the declared maximum forward capacitor stress. These minimum initial values
+provide a consistency lower bound for maximum stress, not a peak prediction.
+Synthetic and CLI/MCP controls cover both sides of the boundary.

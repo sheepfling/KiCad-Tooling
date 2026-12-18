@@ -5,6 +5,8 @@ import pytest
 from kicad_tooling.hwrepo.component_voltage_ratings import component_voltage_rating_checks
 from tests.test_capacitor_discharge_time import discharge_envelope
 from tests.test_capacitor_rc_charge import charge_envelope
+from tests.test_component_constant_power_hold_up import constant_power
+from tests.test_component_hold_up import hold_up
 from tests.test_component_voltage_ratings import netlist, requirement
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
@@ -50,3 +52,19 @@ def test_source_voltage_is_checked_without_precharge() -> None:
     )
     check = next(c for c in checks if c.id.endswith("/rc-charge-voltage-envelope"))
     assert check.status == "FAIL" and check.observed == 12
+
+
+@pytest.mark.parametrize(("stress", "expected"), ((10, "PASS"), (9, "FAIL")))
+def test_hold_up_initial_voltage_cannot_exceed_declared_stress(
+    stress: float, expected: str
+) -> None:
+    spec = requirement(maximum_expected_voltage_v=stress)
+    entry = spec.requirements[0].model_copy(
+        update={"hold_up_envelope": hold_up(0.02), "constant_power_hold_up": constant_power(0.0072)}
+    )
+    spec = spec.model_copy(update={"requirements": (entry,)})
+    checks = component_voltage_rating_checks(spec, netlist())
+    for name in ("hold-up-voltage-envelope", "constant-power-voltage-envelope"):
+        assert next(c for c in checks if c.id.endswith("/" + name)).status == expected
+    missing = component_voltage_rating_checks(spec, netlist(fault="wrong-part-id"))
+    assert all(c.status == "NOT_APPLICABLE" for c in missing if c.id.endswith("-voltage-envelope"))

@@ -9130,6 +9130,8 @@ time. Supply the reviewed bounds and bases. The model excludes source limiting,
 leakage and concurrent loads.
 The maximum source and reviewed initial voltage must fit the declared forward
 capacitor stress. The discharge initial voltage must also fit that stress.
+Hold-up minimum initial voltages must likewise fit the declared maximum
+forward stress. This consistency check does not establish the actual peak.
 Optional `source_limits` compares full forward delivered charge `CΔV`, source
 energy `Vsource CΔV`, and peak source power `Vsource ΔV/Rmin` with reviewed
 limits. Supply each selected `maximum_delivered_charge_c`,
