@@ -25,7 +25,7 @@ def named_return_all_open_candidates(scan: ConnectorFootprintPeerPinScan) -> tup
             ConnectorFootprintAllOpenEvidence(
                 scan=scan,
                 item=item,
-                kind="return" if item.common_anchor_pin_numbers else "return_unanchored",
+                kind="return",
             ),
             subject=f"{item.value} [{item.footprint}] pin {item.pin_number} ({item.pin_function})",
             message=(
