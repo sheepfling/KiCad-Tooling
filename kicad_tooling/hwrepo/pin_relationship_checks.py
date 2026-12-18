@@ -60,7 +60,9 @@ def pin_relationship_checks(
             and not dnp_pins
             and not conflicting_open
         )
-        peer_issues = insufficient_pin_peers(observed, single, rule.minimum_peer_components)
+        peer_issues = insufficient_pin_peers(
+            observed, single, rule.pins, rule.minimum_peer_components
+        )
         permitted = not any(
             net in rule.forbidden_nets or (bool(rule.allowed_nets) and net not in rule.allowed_nets)
             for net in single.values()

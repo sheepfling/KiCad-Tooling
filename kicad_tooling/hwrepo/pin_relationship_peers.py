@@ -11,7 +11,10 @@ from .netlist_pin_assignments import (
 
 
 def insufficient_pin_peers(
-    observed: NetlistContract, assignments: Mapping[str, str], minimum: int | None
+    observed: NetlistContract,
+    assignments: Mapping[str, str],
+    rule_pins: tuple[str, ...],
+    minimum: int | None,
 ) -> tuple[str, ...]:
     """Report pins lacking distinct fitted peer components on their assigned net.
 
@@ -20,7 +23,7 @@ def insufficient_pin_peers(
     """
     if minimum is None:
         return ()
-    own = {pin.rpartition(".")[0].casefold() for pin in assignments}
+    own = {pin.rpartition(".")[0].casefold() for pin in rule_pins}
     identities: dict[str, int] = {}
     for ref in observed.components:
         key = ref.casefold()

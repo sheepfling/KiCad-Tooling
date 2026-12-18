@@ -98,3 +98,16 @@ def test_peer_identity_must_match_available_native_inventory(case: str) -> None:
         PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
     )
     assert check.status == ("PASS" if case == "known" else "FAIL")
+
+
+def test_unassigned_rule_component_never_counts_as_external() -> None:
+    from kicad_tooling.hwrepo.pin_relationship_peers import insufficient_pin_peers
+
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "J2")
+        },
+        nets={"RAIL": ("J1.1", "J2.2")},
+    )
+    issues = insufficient_pin_peers(observed, {"J1.1": "RAIL"}, ("J1.1", "J2.1"), 1)
+    assert len(issues) == 1 and "0 external fitted" in issues[0]
