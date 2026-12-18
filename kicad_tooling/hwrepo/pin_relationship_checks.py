@@ -4,6 +4,7 @@ from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .pin_connectivity_models import PinConnectivityAnalysis
+from .pin_relationship_peers import insufficient_pin_peers
 
 
 def pin_relationship_checks(
@@ -59,6 +60,7 @@ def pin_relationship_checks(
             and not dnp_pins
             and not conflicting_open
         )
+        peer_issues = insufficient_pin_peers(observed, single, rule.minimum_peer_components)
         permitted = not any(
             net in rule.forbidden_nets or (bool(rule.allowed_nets) and net not in rule.allowed_nets)
             for net in single.values()
@@ -67,6 +69,7 @@ def pin_relationship_checks(
             passed = (
                 connected
                 and permitted
+                and not peer_issues
                 and len(set(single.values())) == 1
                 and (rule.net is None or next(iter(single.values())) == rule.net)
             )
@@ -75,7 +78,7 @@ def pin_relationship_checks(
             passed = connected and len(set(single.values())) == len(rule.pins)
             requirement = "a distinct net for each pin"
         elif rule.topology == "assigned":
-            passed = connected and not missing_pin_inventory and permitted
+            passed = connected and not missing_pin_inventory and permitted and not peer_issues
             requirement = "exactly one assigned net for each pin"
         else:
             passed = (
@@ -89,11 +92,17 @@ def pin_relationship_checks(
             requirement += f" outside {sorted(rule.forbidden_nets)}"
         if rule.allowed_nets:
             requirement += f" within {sorted(rule.allowed_nets)}"
+        if rule.minimum_peer_components is not None:
+            requirement += (
+                f" with at least {rule.minimum_peer_components} external fitted components"
+            )
         inventory_detail = (
             f"; missing symbol pin inventory={missing_pin_inventory}"
             if missing_pin_inventory
             else ""
         )
+        if peer_issues:
+            inventory_detail += f"; insufficient peers={peer_issues}"
         excluded = sorted(pin for pin, net in single.items() if net in rule.forbidden_nets)
         if excluded:
             inventory_detail += f"; forbidden net assignments={excluded}"

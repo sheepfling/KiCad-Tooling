@@ -7,7 +7,14 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
-from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .model_primitives import (
+    Identifier,
+    NetName,
+    NonEmptyText,
+    PositiveCount,
+    Reference,
+    StrictModel,
+)
 from .pin_relationship_closure import validate_pin_relationship_closure
 
 
@@ -19,6 +26,9 @@ class PinRelationshipRule(StrictModel):
     net: NetName | None = None
     forbidden_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
     allowed_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
+    minimum_peer_components: PositiveCount | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def valid_relationship(self) -> PinRelationshipRule:
@@ -30,6 +40,13 @@ class PinRelationshipRule(StrictModel):
             raise ValueError("Connected pin relationships need at least two pins")
         if self.topology != "common_net" and self.net is not None:
             raise ValueError("Only common-net relationships can name one net")
+        if self.minimum_peer_components is not None and self.topology not in {
+            "assigned",
+            "common_net",
+        }:
+            raise ValueError(
+                "Only assigned or common-net relationships can require peer components"
+            )
         if self.allowed_nets and self.topology not in {"assigned", "common_net"}:
             raise ValueError(
                 "Only assigned or common-net relationships can restrict allowed net names"

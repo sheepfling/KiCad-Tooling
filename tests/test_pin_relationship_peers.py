@@ -1,0 +1,76 @@
+"""Check required external fitted peers for authored pin relationships."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.electrical import pin_relationship_checks
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
+from kicad_tooling.hwrepo.pin_connectivity_models import (
+    PinConnectivityAnalysis,
+    PinRelationshipRule,
+)
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.return_path_lint]
+
+
+@pytest.mark.parametrize("case", ("connected", "singleton", "dnp", "ambiguous", "same-component"))
+def test_external_fitted_component_minimum(case: str) -> None:
+    rule = PinRelationshipRule(
+        id="source",
+        basis="Synthetic external source",
+        topology="assigned",
+        pins=("J1.1",),
+        minimum_peer_components=1,
+    )
+    components = {
+        ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1", "U2")
+    }
+    nets: dict[str, tuple[str, ...]] = {"RAIL": ("J1.1", "U1.1")}
+    if case == "singleton":
+        nets = {"RAIL": ("J1.1",)}
+    elif case == "ambiguous":
+        nets["OTHER"] = ("U1.1",)
+    elif case == "same-component":
+        nets = {"RAIL": ("J1.1", "J1.2")}
+    observed = NetlistContract(
+        components=components,
+        nets=nets,
+        dnp_components=("U1",) if case == "dnp" else (),
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == ("PASS" if case == "connected" else "FAIL")
+    if case != "connected":
+        assert "insufficient peers" in check.detail
+
+
+def test_multiple_pins_on_one_peer_count_once() -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
+        },
+        nets={"RAIL": ("J1.1", "J1.2", "U1.1", "U1.2")},
+    )
+    rule = PinRelationshipRule(
+        id="source",
+        basis="Synthetic",
+        topology="common_net",
+        pins=("J1.1", "J1.2"),
+        minimum_peer_components=2,
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == "FAIL" and "1 external fitted" in check.detail
+
+
+def test_peer_requirement_only_for_assigned_or_common_rules() -> None:
+    with pytest.raises(ValidationError, match="Only assigned or common-net"):
+        PinRelationshipRule(
+            id="unused",
+            basis="Synthetic",
+            topology="unconnected",
+            pins=("J1.1",),
+            minimum_peer_components=1,
+        )
