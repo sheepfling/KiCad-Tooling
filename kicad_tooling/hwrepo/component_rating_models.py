@@ -18,6 +18,7 @@ from .component_charging_models import (
     CapacitorConstantPowerHoldUp,
     CapacitorHoldUpEnvelope,
 )
+from .component_power_derating_models import ComponentPowerDerating
 from .component_pulse_models import ComponentPulseBudget
 from .component_resistive_stress_models import ComponentResistiveStress
 from .component_thermal_models import ComponentThermalBudget
@@ -204,11 +205,16 @@ class ComponentPowerRatingRequirement(StrictModel):
     stress_basis: NonEmptyText
     fuse_interrupting: FuseInterruptingRating | None = None
     thermal_budget: ComponentThermalBudget | None = None
+    power_derating: ComponentPowerDerating | None = None
     resistive_stress: ComponentResistiveStress | None = None
     pulse_budget: ComponentPulseBudget | None = None
 
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentPowerRatingRequirement:
+        if self.power_derating is not None and any(
+            point.allowable_power_w > self.rated_power_w for point in self.power_derating.points
+        ):
+            raise ValueError("Derating curve cannot exceed the source-rated power")
         if any(
             "." not in pin or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
             for pin in self.pins

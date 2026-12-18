@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .casefold_mapping_lookup import casefolded_unique_index
+from .component_power_derating import component_power_derating_checks
 from .component_pulse_average import pulse_average_check
 from .component_pulse_budget import component_pulse_checks
 from .component_rating_models import ComponentPowerRatingAnalysis
@@ -158,6 +159,7 @@ def component_power_rating_checks(
                 )
             )
         checks.extend(fuse_interrupting_checks(requirement, base, identity_ok and pins_ok))
+        checks.extend(component_power_derating_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(fuse_clearing_time_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(fuse_clearing_checks(requirement, base, identity_ok and pins_ok))
         checks.extend(fuse_startup_checks(requirement, base, identity_ok and pins_ok))

@@ -33075,3 +33075,13 @@ exercise the distinction. The mutation leaves the CAD sources unchanged.
 Optional override expiry restores catalog behavior before evidence capture and
 analysis. Expired decisions remain visible for review. Focused controls cover
 the inclusive date boundary and missing review dates.
+
+### LINT-1074 — Check temperature-dependent power derating
+
+An optional component power requirement accepts a reviewed, non-increasing
+piecewise-linear derating curve and the maximum operating temperature at its
+stated measurement point. Compare dissipation with the interpolated limit,
+the authored allowable cap and utilization fraction. Temperatures outside the
+curve fail scope validation. Synthetic controls cover endpoints, interpolation,
+excess power and mismatched native identity. Curve applicability remains a
+project review responsibility.
