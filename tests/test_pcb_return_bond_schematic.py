@@ -151,3 +151,52 @@ def test_direct_bond_pad_contact(
     checks = checks_for(spec, evidence)
     assert checks["pcb-return-paths/pwm-return/bond-contact/NT1"].status == expected
     assert checks["pcb-return-paths/pwm-return/connectivity"].status == expected
+
+
+@pytest.mark.parametrize(
+    ("contacts", "expected"),
+    ((None, "NOT_RUN"), ((), "NOT_RUN"), ((("NT1.1", "NT1.2"),), "FAIL")),
+)
+def test_isolation_respects_required_bond_contact(
+    contacts: tuple[tuple[str, str], ...] | None, expected: str
+) -> None:
+    bond = _bond({"NT1.1": "A", "NT1.2": "B"}).model_copy(
+        update={"require_direct_pad_contact": True}
+    )
+    spec = PcbReturnPathsAnalysis(
+        basis="Synthetic independent domains",
+        domains=(
+            domain(
+                "bonded",
+                topology="bonded",
+                endpoints=(endpoint("J1.7", "A"), endpoint("J2.7", "B")),
+                bonds=(bond,),
+            ),
+            domain("other", endpoints=(endpoint("J3.7", "C"), endpoint("J4.7", "C"))),
+        ),
+    )
+    evidence = snapshot(
+        (
+            pad("J1.7", "A", connected=("J1.7", "NT1.1")),
+            pad("NT1.1", "A", footprint=NET_TIE, connected=("J1.7", "NT1.1")),
+            pad("J2.7", "B", connected=("J2.7", "NT1.2", "J3.7", "J4.7")),
+            pad("NT1.2", "B", footprint=NET_TIE, connected=("J2.7", "NT1.2", "J3.7", "J4.7")),
+            pad("J3.7", "B", connected=("J2.7", "NT1.2", "J3.7", "J4.7")),
+            pad("J4.7", "B", connected=("J2.7", "NT1.2", "J3.7", "J4.7")),
+        ),
+        ties=(
+            PcbNetTieObservation(
+                reference="NT1",
+                footprint=NET_TIE,
+                dnp=False,
+                pad_groups=bond.pad_groups,
+                direct_pad_contacts=contacts,
+            ),
+        ),
+    )
+    # The second domain deliberately uses the same B copper. Its logical assignment
+    # must match the native pad evidence to establish physical isolation.
+    other = domain("other", endpoints=(endpoint("J3.7", "B"), endpoint("J4.7", "B")))
+    spec = spec.model_copy(update={"domains": (spec.domains[0], other)})
+    checks = checks_for(spec, evidence)
+    assert checks["pcb-return-paths/isolation/bonded/other"].status == expected

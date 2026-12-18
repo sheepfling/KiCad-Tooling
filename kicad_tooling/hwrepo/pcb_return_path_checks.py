@@ -72,12 +72,28 @@ def pcb_return_path_checks(
     zones = {(item.uuid.casefold(), item.layer.casefold()): item for item in snapshot.zones}
     vias = {item.id: item for item in snapshot.vias}
     active_ties = PcbPadUnionFind(snapshot.pads)
+    possible_ties = PcbPadUnionFind(snapshot.pads)
+    contact_requirements = {
+        bond.reference.casefold(): bond
+        for domain in spec.domains
+        for bond in domain.bonds
+        if bond.require_direct_pad_contact
+    }
     for tie in snapshot.net_ties:
-        if not tie.dnp:
-            for group in tie.pad_groups:
-                if group:
-                    for pad in group[1:]:
-                        active_ties.join(group[0], pad)
+        if tie.dnp:
+            continue
+        requirement = contact_requirements.get(tie.reference.casefold())
+        contact_status = (
+            return_bond_contact_check("isolation", requirement, tie, evidence_valid).status
+            if requirement is not None
+            else "PASS"
+        )
+        for group in tie.pad_groups:
+            for pad in group[1:]:
+                if contact_status == "PASS":
+                    active_ties.join(group[0], pad)
+                if contact_status != "FAIL":
+                    possible_ties.join(group[0], pad)
 
     valid_bonds: dict[str, bool] = {}
     unverified_bonds: set[str] = set()
@@ -324,8 +340,15 @@ def pcb_return_path_checks(
                 ),
                 None,
             )
+            possible_shared = any(
+                possible_ties.find(left) and possible_ties.find(left) == possible_ties.find(right)
+                for left in left_pads
+                for right in right_pads
+            )
+            uncertain_bridge = possible_shared and shared_pair is None
             isolation_complete = (
-                evidence_valid
+                not uncertain_bridge
+                and evidence_valid
                 and left_complete
                 and right_complete
                 and not ambiguous_return_components(snapshot, active_ties, left_pads + right_pads)

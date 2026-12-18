@@ -34058,3 +34058,9 @@ Pinned native fault/control boards cover separated and overlapping pad shapes.
 
 A required direct-contact screen without native geometry now leaves return
 connectivity NOT_RUN. A measured open contact still fails connectivity.
+
+## LINT-1226 — Preserve contact uncertainty across return isolation
+
+Physical isolation distinguishes verified and possible net-tie paths when
+direct contact is required. An unverified bridge cannot establish isolation.
+Synthetic controls cover missing, open and contacting pad evidence.
