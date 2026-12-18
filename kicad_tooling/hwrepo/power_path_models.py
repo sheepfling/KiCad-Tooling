@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 
 from .component_diode_symbols import SUPPORTED_TWO_TERMINAL_DIODE_SYMBOLS
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .power_path_map_consistency import validate_power_path_inventory
 from .resistor_tolerance_models import ResistorTolerance, validate_resistor_tolerances
 
 
@@ -226,6 +227,7 @@ class PowerPathMap(StrictModel):
     def unique_path_ids(self) -> PowerPathMap:
         if len({item.id.casefold() for item in self.paths}) != len(self.paths):
             raise ValueError("Power-path IDs must be unique")
+        validate_power_path_inventory(self.paths)
         return self
 
 

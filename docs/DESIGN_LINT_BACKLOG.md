@@ -34757,3 +34757,10 @@ The pinned KiCad 10.0.0 and 10.0.5 power-path fixture lane now exercises the
 authored diode direction check on native diode and Schottky controls and a
 reversed diode fault. Both native lanes passed locally. This confirms the
 supported export mapping for these synthetic cases.
+
+## LINT-1336 — Reconcile shared power-path inventory
+
+Power paths sharing a component must agree on its symbol, footprint and
+any jointly supplied part ID or value. Shared pins must have one exact net.
+Matching shared paths remain valid. Synthetic controls cover conflicting
+identities and assignments before native evaluation.
