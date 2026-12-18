@@ -8,7 +8,7 @@ from typing import Literal, TypeAlias
 from pydantic import Field, model_validator
 
 from .connector_peer_pin_models import ConnectorPinRole
-from .connector_power_peer_policy import validate_power_peer_options
+from .connector_power_peer_policy import validate_connector_pin_map, validate_power_peer_options
 from .model_primitives import (
     Digest,
     Identifier,
@@ -73,6 +73,7 @@ class ConnectorInterfaceReview(StrictModel):
 
     @model_validator(mode="after")
     def complete_disposition(self) -> ConnectorInterfaceReview:
+        validate_connector_pin_map(self.pin_map)
         validate_power_peer_options(
             self.reference,
             self.pin_map,
@@ -169,6 +170,7 @@ class ConnectorCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def complete_comparison_groups(self) -> ConnectorCoverageEntry:
+        validate_connector_pin_map(self.interface_pin_map)
         validate_power_peer_options(
             self.reference,
             self.interface_pin_map,

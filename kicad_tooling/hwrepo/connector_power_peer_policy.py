@@ -75,3 +75,11 @@ def validate_power_peer_options(
         raise ValueError("All-pin power peer policy requires exact peer pins")
     if {pin.casefold() for pin in pins} & {pin.casefold() for pin in components}:
         raise ValueError("Choose component or exact-pin peers for each contact")
+
+
+def validate_connector_pin_map(pin_map: Mapping[str, str]) -> None:
+    """Reject case-ambiguous interface or component contact identities."""
+    for label, pins in (("interface", pin_map.keys()), ("component", pin_map.values())):
+        folded = {pin.casefold() for pin in pins}
+        if len(folded) != len(pin_map):
+            raise ValueError(f"Connector {label} pin numbers must be unique ignoring case")

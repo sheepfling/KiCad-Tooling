@@ -34343,3 +34343,9 @@ Coverage entries apply the same power-policy validation as project reviews.
 Invalid pin alternatives and not-applicable entries with power checks are
 rejected at the report boundary. Synthetic controls exercise malformed
 serialized policy records.
+
+## LINT-1269 — Require unique connector pin identities
+
+Connector review and coverage records reject duplicate or case-ambiguous
+interface and component pin mappings. Synthetic controls retain distinct
+alphanumeric contacts.
