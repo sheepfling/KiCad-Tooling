@@ -52,6 +52,7 @@ def connector_external_power_peer_issues(
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     components = casefolded_unique_index(observed.components)
+    symbols = casefolded_unique_index(observed.component_symbols)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     fitted_peers: dict[str, set[str]] = {}
     fitted_pins: dict[str, set[str]] = {}
@@ -64,6 +65,7 @@ def connector_external_power_peer_issues(
             and other not in ambiguous
             and other not in no_connect
             and reference in components
+            and not symbols.get(reference, "").casefold().startswith("power:")
             and len(numbers) == len(inventory)
             and number in numbers
             and reference not in dnp

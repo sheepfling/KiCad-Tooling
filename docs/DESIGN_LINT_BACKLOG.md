@@ -34466,3 +34466,9 @@ cover a custom connector and a fitted board endpoint.
 
 Board-side contact reviews exclude native no-connect pins as physical
 endpoints. Synthetic signal and power controls distinguish passive pins.
+
+## LINT-1288 — Exclude virtual power symbols as peers
+
+A native power-library symbol cannot satisfy a fitted board-side power
+peer requirement, even if a component record is present. Synthetic controls
+compare a virtual power symbol with a physical load.
