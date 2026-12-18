@@ -207,6 +207,11 @@ def _validate_pad_relationships(
                 not in index.connected_pad_references[connected_pad.pad.casefold()]
             ):
                 raise ValueError("Native PCB connected pad membership must be symmetric")
+            if (
+                index.connected_pad_references[pad.pad.casefold()]
+                != index.connected_pad_references[connected_pad.pad.casefold()]
+            ):
+                raise ValueError("Native PCB connected pad groups must be transitive")
 
 
 def _validate_via_relationships(

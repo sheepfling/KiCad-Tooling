@@ -34031,3 +34031,9 @@ The native PCB probe retains the number of physical pads behind each logical
 reference, including coincident centers. Return connectivity and isolation
 remain NOT_RUN for multiple or unknown physical pads. Partial count inventories
 are rejected. Pinned native fault/control boards cover coincident pads.
+
+## LINT-1222 — Reject contradictory native pad groups
+
+Native PCB pad connectivity must be symmetric and transitive. A partial group
+cannot be unioned into a claimed continuous path. Synthetic contradictory and
+complete groups are covered alongside the pinned native return fixtures.
