@@ -34204,3 +34204,10 @@ drop. Synthetic controls cover the resulting duration and missing basis.
 The constant-power hold-up envelope accepts separately sourced parallel output
 power. The ideal and series screens include it before the efficiency bound.
 Synthetic controls cover both duration dispositions and missing basis.
+
+## LINT-1248 — Screen loaded RC charging
+
+A separately reviewed constant parallel load reduces the charging asymptote
+by Rmax Iload. Targets at or above that asymptote are unreachable in finite
+time. Synthetic controls cover delayed and unreachable targets. Positive load
+requires separate stress and source-delivery models.

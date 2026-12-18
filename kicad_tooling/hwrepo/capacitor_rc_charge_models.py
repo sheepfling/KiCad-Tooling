@@ -40,6 +40,10 @@ class CapacitorRcCharge(StrictModel):
     initial_voltage_basis: NonEmptyText | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    maximum_parallel_load_a: NonNegativeMeasure | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    parallel_load_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
     allowable_reverse_current_a: ElectricalPositive | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -49,6 +53,12 @@ class CapacitorRcCharge(StrictModel):
 
     @model_validator(mode="after")
     def ordered_bounds(self) -> "CapacitorRcCharge":
+        if (self.maximum_parallel_load_a is None) != (self.parallel_load_basis is None):
+            raise ValueError("Charge parallel load requires a value and basis")
+        if self.maximum_parallel_load_a and (
+            self.stress is not None or self.source_limits is not None
+        ):
+            raise ValueError("Loaded charging requires separate source and resistor stress models")
         if (self.maximum_initial_voltage_v is None) != (self.initial_voltage_basis is None):
             raise ValueError("Maximum initial voltage requires its reviewed basis")
         if (self.allowable_reverse_current_a is None) != (self.reverse_current_basis is None):

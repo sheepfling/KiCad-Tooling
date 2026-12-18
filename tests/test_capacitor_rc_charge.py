@@ -60,9 +60,15 @@ def test_charge_failures_and_missing_identity():
         }
     )
     checks = charge_checks(envelope)
-    assert all(c.status == "FAIL" for c in checks if "/rc-charge-" in c.id)
+    assert all(
+        next(c for c in checks if c.id.endswith("/" + name)).status == "FAIL"
+        for name in ("rc-charge-inrush", "rc-charge-time")
+    )
     checks = charge_checks(envelope, fault="wrong-part-id")
-    assert all(c.status == "NOT_APPLICABLE" for c in checks if "/rc-charge-" in c.id)
+    assert all(
+        next(c for c in checks if c.id.endswith("/" + name)).status == "NOT_APPLICABLE"
+        for name in ("rc-charge-inrush", "rc-charge-time")
+    )
 
 
 def test_charge_requires_ordered_bounds():

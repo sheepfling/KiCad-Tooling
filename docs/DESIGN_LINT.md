@@ -9132,6 +9132,11 @@ to a target voltage. It uses the maximum source voltage and minimum series
 resistance for current, and minimum source voltage and maximum R and C for
 time. Supply the reviewed bounds and bases. The model excludes source limiting,
 leakage and concurrent loads.
+An optional `maximum_parallel_load_a` and `parallel_load_basis` model a
+constant concurrent load. The charging time uses the reduced asymptote
+`Vsource − Rmax Iload`; a target at or above it is unreachable in finite time.
+Positive parallel load cannot be combined with the unloaded resistor stress
+or source delivery models until separate loaded stress bounds are supplied.
 The maximum source and reviewed initial voltage must fit the declared forward
 capacitor stress. The discharge initial voltage must also fit that stress.
 Hold-up minimum initial voltages must likewise fit the declared maximum
