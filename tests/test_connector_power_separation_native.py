@@ -306,3 +306,55 @@ def test_native_cross_connector_power_domains(tmp_path: Path, project: str, vers
                     assert (entry.status == "COVERED") == same_domain
                     if not same_domain:
                         assert any("joins reviewed domains" in issue for issue in entry.issues)
+
+    for role in ("return", "supply"):
+        interfaces = {}
+        reviews = []
+        for reference, numbers, target in (
+            ("J1", ("1", "4"), "4" if role == "return" else "1"),
+            ("J2", ("7", "9"), "7" if role == "return" else "9"),
+        ):
+            interface = InterfaceRecord(
+                id=reference,
+                revision="synthetic",
+                pins=tuple(
+                    InterfacePin(
+                        number=number,
+                        signal=f"contact-{number}",
+                        role=role if number == target else "other",
+                        direction="passive",
+                        voltage_domain="shared-domain",
+                        mating="synthetic",
+                        orientation="straight",
+                        mechanical_clearance="synthetic",
+                    )
+                    for number in numbers
+                ),
+            )
+            interfaces[reference] = interface
+            reviews.append(
+                ConnectorInterfaceReview(
+                    reference=reference,
+                    disposition="interface",
+                    basis="Synthetic common domain",
+                    interface_id=reference,
+                    pin_map={number: number for number in numbers},
+                    require_group_common_power_domains=True,
+                    power_domain_comparison_group="group",
+                    power_domain_comparison_basis="Synthetic shared scope",
+                )
+            )
+        reviews.append(
+            ConnectorInterfaceReview(
+                reference="J3", disposition="not_applicable", basis="Synthetic shield excluded"
+            )
+        )
+        for run in ("first", "repeat"):
+            observed = context.observed_contracts["mapped-cross-return", run]
+            assert observed.nets["COMMON_RETURN"] == ("J1.4", "J2.7")
+            report = evaluate(observed, tuple(interfaces), tuple(reviews), interfaces)
+            for entry in report.entries:
+                if entry.reference in {"J1", "J2"}:
+                    assert (entry.status == "COVERED") == (role == "return")
+                    if role == "supply":
+                        assert any("spans native nets" in issue for issue in entry.issues)

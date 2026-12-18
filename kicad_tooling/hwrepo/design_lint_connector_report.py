@@ -33,6 +33,13 @@ def connector_peer_report_lines(report: DesignLintReport) -> list[str]:
             if entry.peer_assignment_group is not None:
                 lines.append(f"    Peer-assignment group: {entry.peer_assignment_group}")
                 lines.append(f"    Peer-assignment basis: {entry.peer_assignment_basis}")
+            if entry.power_domain_comparison_group is not None:
+                lines.append(f"    Power-domain group: {entry.power_domain_comparison_group}")
+                lines.append(f"    Power-domain basis: {entry.power_domain_comparison_basis}")
+                lines.append(
+                    f"    Common domains: {entry.require_group_common_power_domains}; "
+                    f"separate domains: {entry.require_separate_power_domains}"
+                )
             if entry.return_comparison_group is not None:
                 lines.append(f"    Return-comparison group: {entry.return_comparison_group}")
                 lines.append(f"    Return-comparison basis: {entry.return_comparison_basis}")

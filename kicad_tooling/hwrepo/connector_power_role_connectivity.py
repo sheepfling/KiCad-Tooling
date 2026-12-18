@@ -168,6 +168,7 @@ class PowerDomainPolicyFields(TypedDict):
     require_common_return: bool
     require_common_power_domains: bool
     require_separate_power_domains: bool
+    require_group_common_power_domains: bool
     power_domain_comparison_group: str | None
     power_domain_comparison_basis: str | None
 
@@ -182,6 +183,7 @@ def common_power_policy(review: ConnectorInterfaceReview) -> PowerDomainPolicyFi
         "require_common_return": review.require_common_return,
         "require_common_power_domains": review.require_common_power_domains,
         "require_separate_power_domains": review.require_separate_power_domains,
+        "require_group_common_power_domains": review.require_group_common_power_domains,
         "power_domain_comparison_group": review.power_domain_comparison_group,
         "power_domain_comparison_basis": review.power_domain_comparison_basis,
     }

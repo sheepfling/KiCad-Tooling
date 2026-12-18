@@ -34410,3 +34410,11 @@ controls cover grouped and independent connectors and changed peer evidence.
 A power comparison group requires at least two distinct connector references.
 A singleton group leaves coverage incomplete and cannot establish comparison
 scope during replay.
+
+## LINT-1279 — Require common domains across reviewed connectors
+
+The opt-in group policy requires contacts with the same reviewed role and
+domain to share a native schematic net across connectors. Groups require
+consistent policies and at least one role/domain shared across references.
+Synthetic controls cover split returns, intentional isolation, invalid scope
+and evidence replay. Copper continuity remains a separate check.

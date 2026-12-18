@@ -62,6 +62,9 @@ class ConnectorInterfaceReview(StrictModel):
     require_common_return: bool = Field(default=False, exclude_if=lambda value: not value)
     require_common_power_domains: bool = Field(default=False, exclude_if=lambda value: not value)
     require_separate_power_domains: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_group_common_power_domains: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     power_domain_comparison_group: Identifier | None = None
     power_domain_comparison_basis: NonEmptyText | None = None
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
@@ -85,8 +88,12 @@ class ConnectorInterfaceReview(StrictModel):
             self.power_domain_comparison_basis is None
         ):
             raise ValueError("Power domain comparison requires a group and review basis")
-        if self.power_domain_comparison_group and not self.require_separate_power_domains:
-            raise ValueError("Power domain comparison requires separation policy")
+        if self.power_domain_comparison_group and not (
+            self.require_separate_power_domains or self.require_group_common_power_domains
+        ):
+            raise ValueError("Power domain comparison requires a group policy")
+        if self.require_group_common_power_domains and not self.power_domain_comparison_group:
+            raise ValueError("Common group power domains require a comparison group")
         validate_power_peer_options(
             self.reference,
             self.pin_map,
@@ -118,6 +125,7 @@ class ConnectorInterfaceReview(StrictModel):
             or self.require_common_return
             or self.require_common_power_domains
             or self.require_separate_power_domains
+            or self.require_group_common_power_domains
             or self.power_domain_comparison_group
             or self.power_domain_comparison_basis
             or self.required_power_peer_components
@@ -176,6 +184,9 @@ class ConnectorCoverageEntry(StrictModel):
     require_common_return: bool = Field(default=False, exclude_if=lambda value: not value)
     require_common_power_domains: bool = Field(default=False, exclude_if=lambda value: not value)
     require_separate_power_domains: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_group_common_power_domains: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     power_domain_comparison_group: Identifier | None = None
     power_domain_comparison_basis: NonEmptyText | None = None
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
@@ -201,8 +212,12 @@ class ConnectorCoverageEntry(StrictModel):
             self.power_domain_comparison_basis is None
         ):
             raise ValueError("Power domain comparison requires a group and review basis")
-        if self.power_domain_comparison_group and not self.require_separate_power_domains:
-            raise ValueError("Power domain comparison requires separation policy")
+        if self.power_domain_comparison_group and not (
+            self.require_separate_power_domains or self.require_group_common_power_domains
+        ):
+            raise ValueError("Power domain comparison requires a group policy")
+        if self.require_group_common_power_domains and not self.power_domain_comparison_group:
+            raise ValueError("Common group power domains require a comparison group")
         validate_connector_pin_map(self.interface_pin_map)
         validate_power_peer_options(
             self.reference,
@@ -220,6 +235,7 @@ class ConnectorCoverageEntry(StrictModel):
             or self.require_common_return
             or self.require_common_power_domains
             or self.require_separate_power_domains
+            or self.require_group_common_power_domains
             or self.power_domain_comparison_group
             or self.power_domain_comparison_basis
         ):

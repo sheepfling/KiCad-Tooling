@@ -4940,10 +4940,15 @@ domains and native nets. This checks schematic membership only. Use
 even if their domain identifiers are the same.
 
 To compare across connectors, set the same `power_domain_comparison_group`
-and provide a `power_domain_comparison_basis` on each participating review,
-with `require_separate_power_domains` enabled. A shared native net across
-distinct domain identifiers makes the affected coverage incomplete.
-Use separate groups for intentionally shared domains or unrelated interfaces.
+and provide a `power_domain_comparison_basis` on each participating review.
+Enable `require_separate_power_domains` to reject shared native nets across
+distinct domain identifiers. Enable `require_group_common_power_domains` to
+require contacts with the same role and domain to share a native net across
+the group. The common policy requires at least one role/domain pair spanning
+two connectors. Both policies may be enabled together. All group members must
+use the same policies and have mapped power roles. A group needs at least two
+distinct connectors. Use separate groups for unrelated interfaces or intentional
+isolation. These checks establish schematic net membership only.
 
 ## Review an unassigned mapped shield contact
 

@@ -9,6 +9,7 @@ from .connector_coverage_models import (
     ConnectorInterfaceReview,
     ConnectorMappedPinEvidenceByComponentPin,
 )
+from .connector_power_group_common import common_group_power_issues
 
 
 def check_power_domain_groups(
@@ -30,6 +31,27 @@ def check_power_domain_groups(
                 issues[member.reference].append(
                     f"Power comparison group {group} requires at least two distinct connectors"
                 )
+            continue
+        policies = {
+            (member.require_group_common_power_domains, member.require_separate_power_domains)
+            for member in members
+        }
+        if len(policies) != 1:
+            for member in members:
+                issues[member.reference].append(
+                    f"Power comparison group {group} requires consistent group policies"
+                )
+            continue
+        for member in members:
+            if not any(pin.role in {"supply", "return"} for pin in member.mapped_pins):
+                issues[member.reference].append(
+                    f"Power comparison group {group} requires mapped power roles on each connector"
+                )
+        pins = tuple(pin for member in members for pin in member.mapped_pins)
+        if any(member.require_group_common_power_domains for member in members):
+            for reference, message in common_group_power_issues(group, pins):
+                issues[reference].append(message)
+        if not any(member.require_separate_power_domains for member in members):
             continue
         nets: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
         for member in members:
@@ -69,7 +91,7 @@ def current_power_group_evidence(
         if entry.power_domain_comparison_group:
             groups[entry.power_domain_comparison_group].append(entry)
     rejected: set[str] = set()
-    for members in groups.values():
+    for group, members in groups.items():
         pins = tuple(pin for member in members for pin in member.mapped_pins)
         stale = len({member.reference.casefold() for member in members}) < 2 or any(
             member.status != "COVERED"
@@ -81,6 +103,24 @@ def current_power_group_evidence(
         for pin in pins:
             if pin.role in {"supply", "return"} and pin.voltage_domain and len(pin.nets) == 1:
                 domains[pin.nets[0]].add(pin.voltage_domain)
-        if stale or any(len(values) > 1 for values in domains.values()):
+        policy_mismatch = (
+            len(
+                {
+                    (m.require_group_common_power_domains, m.require_separate_power_domains)
+                    for m in members
+                }
+            )
+            != 1
+        )
+        missing_roles = any(
+            not any(p.role in {"supply", "return"} for p in m.mapped_pins) for m in members
+        )
+        separation_conflict = any(m.require_separate_power_domains for m in members) and any(
+            len(values) > 1 for values in domains.values()
+        )
+        common_conflict = any(m.require_group_common_power_domains for m in members) and bool(
+            common_group_power_issues(group, pins)
+        )
+        if stale or policy_mismatch or missing_roles or separation_conflict or common_conflict:
             rejected.update(pin.component_pin for pin in pins)
     return MappingProxyType({pin: item for pin, item in evidence.items() if pin not in rejected})
