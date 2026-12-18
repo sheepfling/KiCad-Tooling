@@ -32775,3 +32775,9 @@ native thermal-via lane cover the option. This remains a nominal geometry screen
 
 An optional maximum drill bounds native thermal vias inclusively. Inverted
 drill limits are rejected. Synthetic controls cover equality and excess.
+
+### LINT-1027 — Require a minimum of connected supply contacts
+
+Connector distribution review can require a minimum connected supply count,
+optionally restricted to exact allowed nets. Open and ambiguous assignments
+are excluded. Synthetic controls cover the boundary and invalid policy.

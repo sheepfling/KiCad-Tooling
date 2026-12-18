@@ -34,7 +34,7 @@ def return_distribution_candidates(
                     ),
                     message=(
                         "The explicitly role-classified interface is outside its project-authored "
-                        "signal-to-return contact threshold or lacks complete role evidence. "
+                        "signal/return or connected-supply contact threshold, or lacks complete role evidence. "
                         "Review the pin allocation and any configured connected-return minimum; "
                         + (
                             "review the required shared return across connector instances."
