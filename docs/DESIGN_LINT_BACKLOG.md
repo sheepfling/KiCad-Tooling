@@ -34148,3 +34148,9 @@ Power-good rise and fall screens use a deterministic decimal logarithm with
 precision based on the ratio's distance from one. This preserves small
 voltage changes before applying large RC scales. Synthetic tests cover tiny
 increments, caller decimal settings and invalid ratios.
+
+## LINT-1239 — Align falling timing with the receiver threshold
+
+When receiver low limits are reviewed, the falling timing threshold must
+reach the receiver's maximum valid low voltage. A synthetic control covers
+the boundary and rejects a timing threshold above it.

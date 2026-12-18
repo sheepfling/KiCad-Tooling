@@ -63,3 +63,25 @@ def test_fall_requires_supply_and_valid_threshold():
     del data["stages"][0]["power_good_pullup"]["supply_voltage"]
     with pytest.raises(ValidationError, match="Fall-time check requires"):
         PowerSequenceMap.model_validate(data)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_fall_threshold_must_reach_receiver_low():
+    data = _fall_data()
+    data["stages"][0]["power_good_pullup"]["sink_limits"] = {
+        "low_minimum_v": 0,
+        "low_maximum_v": 0.4,
+        "sink_capacity_ma": 1,
+        "source": "Synthetic sink",
+        "conditions": "Enabled",
+    }
+    data["dependencies"][0]["receiver_low_limits"] = {
+        "absolute_minimum_v": -0.3,
+        "low_maximum_v": 0.7,
+        "source": "Synthetic receiver",
+        "conditions": "Enabled",
+    }
+    with pytest.raises(ValidationError, match="receiver low threshold"):
+        PowerSequenceMap.model_validate(data)
+    data["dependencies"][0]["fall_time"]["low_required_v"] = 0.7
+    assert PowerSequenceMap.model_validate(data)

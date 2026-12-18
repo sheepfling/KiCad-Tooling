@@ -240,6 +240,12 @@ class PowerSequenceMap(StrictModel):
                 if supply is not None and supply.minimum_v < 0:
                     raise ValueError("Fall-time check requires a nonnegative pull-up supply")
             if (
+                item.fall_time is not None
+                and item.receiver_low_limits is not None
+                and item.fall_time.low_required_v > item.receiver_low_limits.low_maximum_v
+            ):
+                raise ValueError("Fall-time threshold must reach the reviewed receiver low threshold")
+            if (
                 item.rise_time is not None
                 and item.receiver_voltage is not None
                 and item.rise_time.initial_minimum_v >= item.receiver_voltage.high_required_v
