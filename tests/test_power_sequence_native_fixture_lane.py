@@ -30,6 +30,7 @@ _NATIVE_FIXTURE_SOURCES = MappingProxyType(
         "output-enable-cycle": "da22daa43ad104bdce3e499d651c36b5a0ed6556cd75347a07eed5a21ea22c6d",
         "ordered-path": "a08d05cb0353a1f4c534848e2fab5133a7d16d94686dfc1a0e21dbfbcf505e25",
         "all-of-join": "e7f424c4dcf0d3bf7cc974f445ab4b59a6461988f041308b6849403ae72e24f8",
+        "independent-roots": "11c663c425ffac55ca0a31beefc3c8fa7eeb8ce209a55c7ee86a983a2b5e6de1",
     }
 )
 
@@ -99,6 +100,7 @@ def test_control_fault_and_cycle_repeat_on_pinned_kicad_versions(
         "power-sequence-fixture/output-enable-cycle",
         "power-sequence-fixture/ordered-path",
         "power-sequence-fixture/all-of-join",
+        "power-sequence-fixture/independent-roots",
     }
     native = results["power-sequence-fixture/native-export"]
     assert native["status"] == "PASS"
@@ -116,6 +118,7 @@ def test_control_fault_and_cycle_repeat_on_pinned_kicad_versions(
     cycle = results["power-sequence-fixture/output-enable-cycle"]
     assert results["power-sequence-fixture/ordered-path"]["lint_status"] == "PASS"
     assert results["power-sequence-fixture/all-of-join"]["lint_status"] == "PASS"
+    assert results["power-sequence-fixture/independent-roots"]["lint_status"] == "PASS"
     assert cycle["lint_status"] == "REVIEW"
     assert cycle["observed_enable_cycle_stages"] == "rail-a,rail-b"
     for case, digest in _NATIVE_FIXTURE_SOURCES.items():

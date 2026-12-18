@@ -20,6 +20,10 @@ from .ci_hosted_power_sequence_limits import (
     verify_native_power_off_clamp,
     verify_native_shutdown_order,
 )
+from .ci_hosted_power_sequence_origins import (
+    native_sequence_origins_map,
+    verify_native_sequence_origins,
+)
 from .ci_hosted_power_sequence_paths import native_sequence_path_map, verify_native_sequence_path
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
@@ -65,6 +69,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         "output-enable-cycle": "output-enable-cycle.kicad_sch",
         "ordered-path": "ordered-path.kicad_sch",
         "all-of-join": "all-of-join.kicad_sch",
+        "independent-roots": "independent-roots.kicad_sch",
     }
     fixtures = {case: fixture_root / filename for case, filename in cases.items()}
     source_hashes = {case: digest(path) for case, path in fixtures.items()}
@@ -276,6 +281,9 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         "output-enable-cycle": cycle_sequence_map,
         "ordered-path": native_sequence_path_map(cycle_sequence_map),
         "all-of-join": native_sequence_join_map(native_sequence_path_map(cycle_sequence_map)),
+        "independent-roots": native_sequence_origins_map(
+            native_sequence_join_map(native_sequence_path_map(cycle_sequence_map))
+        ),
     }
 
     parsed: dict[tuple[str, str], NetlistContract] = {}
@@ -348,6 +356,13 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         "U4.2": "RAIL_D",
         "U4.3": "GOOD_B",
     }
+    expected_nets["independent-roots"] = {
+        **expected_nets["all-of-join"],
+        "U4.1": "GOOD_E",
+        "U5.1": "CONTROL_E",
+        "U5.2": "RAIL_E",
+        "U5.3": "GOOD_E",
+    }
     for case, supply in (("pullup-control", "VIO"), ("pullup-wrong-rail", "VDD_WRONG")):
         expected_nets[case] = {**expected_nets["control"], "R1.1": "GOOD_A", "R1.2": supply}
     expected_components = {
@@ -358,6 +373,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
         "output-enable-cycle": ("U1", "U2", "U3"),
         "ordered-path": ("U1", "U2", "U3"),
         "all-of-join": ("U1", "U2", "U3", "U4"),
+        "independent-roots": ("U1", "U2", "U3", "U4", "U5"),
     }
     reports: dict[str, DesignLintReport] = {}
     for case in cases:
@@ -370,7 +386,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
                 raise ValueError(
                     f"Native {case} export lost {reference} synthetic regulator symbol identity"
                 )
-        for reference, suffix in zip(references, ("A", "B", "C", "D"), strict=False):
+        for reference, suffix in zip(references, ("A", "B", "C", "D", "E"), strict=False):
             component = observed.components.get(reference)
             if (
                 component is None
@@ -399,6 +415,10 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             verify_native_power_good_limits(coach, case_sequence_map)
             verify_native_power_off_clamp(coach, case_sequence_map)
             verify_native_shutdown_order(coach, case_sequence_map)
+        if case == "independent-roots":
+            verify_native_sequence_origins(coach, case_sequence_map)
+            if issues:
+                raise ValueError("Native independent roots failed endpoint comparison")
         if case == "all-of-join":
             verify_native_sequence_join(coach, case_sequence_map)
             verify_native_join_output(coach, case_sequence_map)

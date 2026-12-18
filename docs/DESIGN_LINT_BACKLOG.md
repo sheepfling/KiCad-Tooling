@@ -33960,3 +33960,9 @@ Synthetic controls cover missing, reversed and contradictory origins.
 Reviewed minimum and maximum join propagation are added after the last
 arriving input. Synthetic and native controls cover timing boundaries and
 reversed bounds.
+
+## LINT-1211 — Validate independent roots with native exports
+
+A source-hashed synthetic KiCad schematic exercises independent startup
+roots and reviewed offsets on both pinned versions. Repeated exports and
+pass/fail timing controls establish the tested native boundary.
