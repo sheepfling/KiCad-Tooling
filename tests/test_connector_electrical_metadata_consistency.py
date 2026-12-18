@@ -140,7 +140,10 @@ def test_source_validation_checks_project_connector_metadata(
         "kicad_tooling.hwrepo.project_source_access.read_model",
         side_effect=(
             SimpleNamespace(
-                connector_reviews=(review,), checks="tests/contract.json", shared_inputs=()
+                connector_reviews=(review,),
+                checks="tests/contract.json",
+                shared_inputs=(),
+                kind="pcb",
             ),
             SimpleNamespace(design_lint=None),
         ),

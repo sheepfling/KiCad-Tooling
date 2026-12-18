@@ -34964,3 +34964,9 @@ pin signatures. Both versions passed the local Docker lane.
 Mapped series power paths now reconcile native pin signatures with connector
 reviews during project admission. Matching and conflicting controls cover the
 no-sidecar path.
+
+## LINT-1370 — Reconcile power and rating signatures
+
+Direct power endpoint identities and pin signatures are reconciled with
+component-rating contracts during electrical and connector admission. Synthetic
+controls cover matching and conflicting functions.

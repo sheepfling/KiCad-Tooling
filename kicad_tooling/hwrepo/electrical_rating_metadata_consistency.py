@@ -5,6 +5,7 @@ from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .connector_coverage_models import ConnectorInterfaceReview
 from .mosfet_stress_models import MosfetStressAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis
+from .power_connectivity_models import PowerConnectivityAnalysis
 
 
 def validate_rating_metadata_consistency(
@@ -14,6 +15,7 @@ def validate_rating_metadata_consistency(
     mosfet: MosfetStressAnalysis | None = None,
     connectors: ConnectorContactRatingAnalysis | None = None,
     connector_reviews: tuple[ConnectorInterfaceReview, ...] = (),
+    power_connectivity: PowerConnectivityAnalysis | None = None,
 ) -> None:
     """Reject conflicting terminal and component identity expectations."""
     functions: dict[str, str] = {}
@@ -27,6 +29,20 @@ def validate_rating_metadata_consistency(
         if key in index and index[key] != normalized:
             raise ValueError(f"Conflicting reviewed {label} for {pin!r}")
         index[key] = normalized
+
+    if power_connectivity is not None:
+        for rail in power_connectivity.rails:
+            for endpoint in (
+                *(item for group in rail.source_groups for item in group.endpoints),
+                *(item for load in rail.loads for item in load.endpoints),
+            ):
+                record(endpoint.reference, endpoint.symbol, symbols, "symbol")
+                record(endpoint.reference, endpoint.footprint, footprints, "footprint")
+                for signature in endpoint.pin_signatures:
+                    if signature.function is not None:
+                        record(signature.pin, signature.function, functions, "function")
+                    if signature.electrical_type is not None:
+                        record(signature.pin, signature.electrical_type, types, "electrical type")
 
     for review in connector_reviews:
         for value, index, label in (

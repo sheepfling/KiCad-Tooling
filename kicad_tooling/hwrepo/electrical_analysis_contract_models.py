@@ -252,6 +252,9 @@ class ElectricalAnalysisContract(StrictModel):
             self.connector_contact_ratings
             if isinstance(self.connector_contact_ratings, ConnectorContactRatingAnalysis)
             else None,
+            power_connectivity=self.power_connectivity
+            if isinstance(self.power_connectivity, PowerConnectivityAnalysis)
+            else None,
         )
         validate_exact_assignment_consistency(
             self.grounding,

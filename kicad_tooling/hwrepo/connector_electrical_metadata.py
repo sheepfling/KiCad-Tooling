@@ -48,4 +48,7 @@ def validate_connector_electrical_metadata(
         if isinstance(contract.connector_contact_ratings, ConnectorContactRatingAnalysis)
         else None,
         reviews,
+        contract.power_connectivity
+        if isinstance(contract.power_connectivity, PowerConnectivityAnalysis)
+        else None,
     )
