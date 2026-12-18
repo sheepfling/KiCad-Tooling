@@ -34232,3 +34232,10 @@ The single pull-up model rejects conflicting declarations and reports additional
 fitted native resistors directly across the reviewed signal and supply. Zero-ohm
 and unknown-value resistors also invalidate the model. DNP parts do not.
 Synthetic controls cover parallel paths and unpopulated alternatives.
+
+## LINT-1252 — Identify additional power-good resistor branches
+
+The single pull-up screen also reports fitted direct resistor branches to
+other nets. Such branches can change the static and timing bounds. Synthetic
+controls distinguish fitted and unpopulated alternatives. Complex paths and
+non-resistive loads remain separately reviewed.

@@ -62,3 +62,26 @@ def test_distinct_declared_pullups_for_one_signal_are_rejected():
     second["power_good_pullup"] = {**first["power_good_pullup"], "reference": "R2"}
     with pytest.raises(ValidationError, match="Parallel power-good pull-ups"):
         PowerSequenceMap.model_validate(data)
+
+
+@pytest.mark.design_lint_rule(rule_id="power.mapped_sequence_dependency_mismatch")
+@pytest.mark.parametrize("fitted", (False, True))
+def test_other_rail_branch_requires_review(fitted):
+    observed = power_sequence_pullup_netlist()
+    observed = observed.model_copy(
+        update={
+            "components": {**observed.components, "R2": observed.components["R1"]},
+            "component_symbols": {**observed.component_symbols, "R2": "Device:R"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "R2": ("1", "2")},
+            "nets": {
+                **observed.nets,
+                "GOOD_A": (*observed.nets["GOOD_A"], "R2.1"),
+                "OTHER_RAIL": ("R2.2",),
+            },
+            "dnp_components": () if fitted else ("R2",),
+        }
+    )
+    issues = power_sequence_mismatches(_sequence(), observed)
+    assert bool(issues) == fitted
+    if fitted:
+        assert "R2 connects power-good to OTHER_RAIL" in " ".join(issues[0].issues)

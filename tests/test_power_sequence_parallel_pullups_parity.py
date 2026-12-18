@@ -28,7 +28,7 @@ pytestmark = [
 ]
 
 
-@pytest.mark.parametrize("parallel", (False, True))
+@pytest.mark.parametrize("parallel", (False, True, "other-rail"))
 def test_parallel_pullup_cli_mcp_parity(tmp_path, parallel):
     policy = parity_design_lint_policy(DesignLintPolicy(power_sequence_map=_sequence()))
     root, native = synthetic_design_lint_project(tmp_path, policy)
@@ -42,7 +42,11 @@ def test_parallel_pullup_cli_mcp_parity(tmp_path, parallel):
                 "nets": {
                     **observed.nets,
                     "GOOD_A": (*observed.nets["GOOD_A"], "R2.1"),
-                    "VIO": (*observed.nets["VIO"], "R2.2"),
+                    **(
+                        {"OTHER_RAIL": ("R2.2",)}
+                        if parallel == "other-rail"
+                        else {"VIO": (*observed.nets["VIO"], "R2.2")}
+                    ),
                 },
             }
         )
@@ -62,6 +66,7 @@ def test_parallel_pullup_cli_mcp_parity(tmp_path, parallel):
     mcp = asyncio.run(inspect())
     assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
     findings = [item for item in cli.findings if item.rule_id == RULE_ID]
-    assert bool(findings) == parallel
+    assert bool(findings) == bool(parallel)
     if parallel:
-        assert any("parallel path" in issue for issue in findings[0].evidence["issues"])
+        expected = "OTHER_RAIL" if parallel == "other-rail" else "parallel path"
+        assert any(expected in issue for issue in findings[0].evidence["issues"])
