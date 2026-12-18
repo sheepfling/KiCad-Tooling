@@ -62,7 +62,7 @@ def test_chain_and_cycle_are_distinguished() -> None:
 
 def test_distinct_centers_and_disconnected_components() -> None:
     vias = _vias(((0, 0), (0, 0), (5, 0)))
-    assert pcb_return_via_redundancy("vias", vias, 5).status == "NOT_RUN"
+    assert pcb_return_via_redundancy("vias", vias, 5).status == "FAIL"
     separate = _vias(((0, 0), (1, 0), (20, 0), (21, 0)))
     assert pcb_return_via_redundancy("vias", separate, 5).status == "FAIL"
 

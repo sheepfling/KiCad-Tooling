@@ -57,7 +57,7 @@ def pcb_return_via_redundancy(
     if len(centers) < 3:
         return ElectricalCheck(
             id=check_id,
-            status="NOT_RUN",
+            status="FAIL",
             detail="Redundant stitch hops require at least three distinct via centers.",
         )
     neighbors: list[list[int]] = [[] for _ in centers]
