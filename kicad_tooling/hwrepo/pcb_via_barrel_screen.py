@@ -2,7 +2,7 @@
 
 from fractions import Fraction
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .model_primitives import (
     ElectricalPositive,
@@ -26,8 +26,16 @@ class PcbViaBarrelScreen(StrictModel):
     maximum_current_per_via_a: ElectricalPositive
     minimum_radial_plating_nm: PositiveCount
     maximum_bore_reduction_nm: NonNegativeCount
-    maximum_current_density_a_per_mm2: ElectricalPositive
+    maximum_current_density_a_per_mm2: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     dc_loss_limit: PcbViaDcLossLimit | None = Field(default=None, exclude_if=lambda v: v is None)
+
+    @model_validator(mode="after")
+    def require_limit(self) -> "PcbViaBarrelScreen":
+        if self.maximum_current_density_a_per_mm2 is None and self.dc_loss_limit is None:
+            raise ValueError("A via barrel screen requires a density or DC loss limit")
+        return self
 
     def area_nm2(self, drill_nm: int) -> Fraction | None:
         """Bound the annular barrel area using the reviewed minimum dimensions."""
@@ -37,10 +45,10 @@ class PcbViaBarrelScreen(StrictModel):
         plating = self.minimum_radial_plating_nm
         return _PI_LOWER * (bore * plating + plating * plating)
 
-    def satisfied(self, drill_nm: int) -> bool:
+    def density_satisfied(self, drill_nm: int) -> bool:
         """Compare uniform DC current density with the authored inclusive limit."""
         area = self.area_nm2(drill_nm)
-        if area is None:
+        if area is None or self.maximum_current_density_a_per_mm2 is None:
             return False
         required = exact_measure(self.maximum_current_per_via_a) * 1_000_000_000_000
         limit = exact_measure(self.maximum_current_density_a_per_mm2)
@@ -51,4 +59,10 @@ class PcbViaBarrelScreen(StrictModel):
         return self.satisfied(drill_nm) and (
             self.dc_loss_limit is None
             or self.dc_loss_limit.satisfied(self.area_nm2(drill_nm), self.maximum_current_per_via_a)
+        )
+
+    def satisfied(self, drill_nm: int) -> bool:
+        """Check geometry and any requested density limit."""
+        return self.area_nm2(drill_nm) is not None and (
+            self.maximum_current_density_a_per_mm2 is None or self.density_satisfied(drill_nm)
         )

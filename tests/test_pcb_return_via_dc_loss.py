@@ -40,8 +40,32 @@ def test_dc_loss_requires_a_limit() -> None:
         )
 
 
+def test_loss_only_barrel_requires_a_limit_and_controls_bank_credit() -> None:
+    data = {
+        "basis": "Synthetic barrel",
+        "conditions": "Uniform DC",
+        "maximum_current_per_via_a": 2,
+        "minimum_radial_plating_nm": 25_000,
+        "maximum_bore_reduction_nm": 50_000,
+    }
+    with pytest.raises(ValidationError, match="requires a density or DC loss limit"):
+        PcbViaBarrelScreen.model_validate(data)
+    loss = PcbViaDcLossLimit(
+        basis="Synthetic material",
+        maximum_resistivity_nanoohm_m=20,
+        maximum_barrel_length_um=1000,
+        maximum_drop_v=0.0015,
+    )
+    screen = PcbViaBarrelScreen.model_validate({**data, "dc_loss_limit": loss})
+    assert screen.satisfied(500_000)
+    assert not screen.bank_eligible(300_000)
+    assert not screen.satisfied(50_000)
+    assert not screen.density_satisfied(500_000)
+
+
 @pytest.mark.parametrize(("drop", "status"), ((0.002, "PASS"), (0.001, "FAIL")))
-def test_return_via_dc_loss_uses_observed_drill(drop: float, status: str) -> None:
+@pytest.mark.parametrize("density", (True, False))
+def test_return_via_dc_loss_uses_observed_drill(drop: float, status: str, density: bool) -> None:
     via = PcbViaObservation(
         id="d" * 64,
         net="0V_PWM",
@@ -66,7 +90,7 @@ def test_return_via_dc_loss_uses_observed_drill(drop: float, status: str) -> Non
         maximum_current_per_via_a=2.15,
         minimum_radial_plating_nm=25_000,
         maximum_bore_reduction_nm=50_000,
-        maximum_current_density_a_per_mm2=100,
+        maximum_current_density_a_per_mm2=100 if density else None,
         dc_loss_limit=loss,
     )
     limits = PcbReturnViaLimits(basis="Synthetic", barrel_screen=screen)
@@ -77,9 +101,6 @@ def test_return_via_dc_loss_uses_observed_drill(drop: float, status: str) -> Non
     evidence = snapshot(
         tuple(pad(p, connected=group, connected_vias=(via.id,)) for p in group), vias=(via,)
     )
-    assert (
-        checks_for(requirement, evidence)[
-            f"pcb-return-paths/pwm-return/vias/barrel-dc-loss/{via.id}"
-        ].status
-        == status
-    )
+    checks = checks_for(requirement, evidence)
+    assert (f"pcb-return-paths/pwm-return/vias/barrel-current/{via.id}" in checks) == density
+    assert checks[f"pcb-return-paths/pwm-return/vias/barrel-dc-loss/{via.id}"].status == status

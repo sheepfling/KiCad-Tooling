@@ -3383,6 +3383,8 @@ An optional `dc_loss_limit` within `barrel_screen` accepts a reviewed `basis`,
 of `maximum_drop_v` or `maximum_loss_w`. It uses the same conservative barrel
 area and the authored per-via current to compare uniform DC voltage drop and
 Joule dissipation. The resistivity must cover the operating temperature.
+For a loss-only screen, omit `maximum_current_density_a_per_mm2` and supply
+`dc_loss_limit`. At least one density or loss limit is required.
 Contact resistance, spreading resistance and thermal feedback remain outside
 this calculation.
 

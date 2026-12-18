@@ -33345,3 +33345,9 @@ allowance as the combined screen. It does not establish temperature rise.
 Density-only switching trace screens can use the reviewed current and finished
 cross-section without a resistivity assumption. Drop and dissipation limits
 still require maximum resistivity. Synthetic controls cover both configurations.
+
+## LINT-1113 — Allow loss-only via barrel screens
+
+A reviewed via barrel screen may use DC drop or dissipation limits without a
+separate density limit. At least one limit remains required. Loss-only screens
+still exclude vias from bank capacity when their loss bound fails.
