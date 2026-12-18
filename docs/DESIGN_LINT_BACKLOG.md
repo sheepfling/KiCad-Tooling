@@ -34372,3 +34372,9 @@ cover shorts, missing contacts, missing roles and valid separate nets.
 The connector power parity matrix exercises shorted and separate schematic
 nets alongside open contacts and peer policies. A fitted synthetic supply peer
 keeps the valid control independent of a singleton contact.
+
+## LINT-1274 — Verify power separation against native exports
+
+Synthetic source-pinned KiCad fault/control schematics exercise mapped supply
+and return separation on both supported native versions. Repeated exports
+must retain the expected pin functions and net membership.

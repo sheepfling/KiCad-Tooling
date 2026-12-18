@@ -1,0 +1,85 @@
+"""Native KiCad evidence for reviewed connector power separation."""
+
+import os
+from pathlib import Path
+
+import pytest
+
+from kicad_tooling.ci_hosted_connector_return_context import (
+    prepare_connector_return_fixture_context,
+)
+from kicad_tooling.ci_hosted_support import HostedLog
+from kicad_tooling.hwrepo.connector_coverage import evaluate
+from kicad_tooling.hwrepo.connector_peer_pin_models import ConnectorPinRole
+from kicad_tooling.hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
+from kicad_tooling.hwrepo.models import ConnectorInterfaceReview, DesignLintPolicy
+from tests.synthetic_design_lint_project import (
+    PINNED_NATIVE_KICAD_IMAGES,
+    synthetic_design_lint_project,
+)
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.power_lint,
+    pytest.mark.native_kicad,
+    pytest.mark.slow,
+    pytest.mark.skipif(
+        os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
+        reason="native connector fixtures run in the pinned acceptance lane",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "project,version", (("controller", "10.0.0"), ("raspberry-pi-status-led", "10.0.5"))
+)
+def test_native_power_separation(tmp_path: Path, project: str, version: str) -> None:
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    root, _ = synthetic_design_lint_project(
+        tmp_path, DesignLintPolicy(), project_id=project, kicad_version=version, image=image
+    )
+    context = prepare_connector_return_fixture_context(
+        root,
+        project,
+        image,
+        HostedLog(root, f"native-power-separation-{project}"),
+        case_names=("power-separation-fault", "power-separation-control"),
+        stage_prefix="native-power-separation",
+    )
+    roles: tuple[tuple[int, ConnectorPinRole], ...] = ((1, "supply"), (2, "return"))
+    interface = InterfaceRecord(
+        id="power",
+        revision="synthetic",
+        pins=tuple(
+            InterfacePin(
+                number=str(number),
+                signal=role,
+                role=role,
+                direction="passive",
+                voltage_domain="synthetic",
+                mating="synthetic",
+                orientation="straight",
+                mechanical_clearance="synthetic",
+            )
+            for number, role in roles
+        ),
+    )
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic power pinout",
+        interface_id="power",
+        pin_map={"1": "1", "2": "2"},
+        require_separate_power_roles=True,
+    )
+    for case in ("fault", "control"):
+        for run in ("first", "repeat"):
+            observed = context.observed_contracts[f"power-separation-{case}", run]
+            assert observed.pin_functions["J1.1"] == "VCC"
+            assert observed.pin_functions["J1.2"] == "GND"
+            report = evaluate(observed, ("power",), (review,), {"power": interface})
+            entry = next(item for item in report.entries if item.reference == "J1")
+            assert (entry.status == "COVERED") == (case == "control")
+            if case == "fault":
+                assert any("share native net VCC" in issue for issue in entry.issues)
