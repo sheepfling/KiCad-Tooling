@@ -7,6 +7,7 @@ from .connector_contact_group_ratings import contact_group_checks
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .connector_contact_voltage import connector_contact_voltage_check
 from .connector_loaded_contact_checks import loaded_contact_checks
+from .connector_rating_inventory import rating_inventory_issues
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
@@ -74,6 +75,9 @@ def connector_contact_rating_checks(
                     f"native pin inventory is {', '.join(sorted(actual_numbers or ())) or 'unknown'}; "
                     f"expected {', '.join(sorted(expected_numbers))}"
                 )
+            identity_issues.extend(
+                rating_inventory_issues(observed, requirement.reference, expected_numbers)
+            )
 
         identity_ok = not identity_issues
         checks.append(

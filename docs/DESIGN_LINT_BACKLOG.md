@@ -33833,6 +33833,14 @@ its utilization limit, alongside the individual contact capacity screen.
 Invalid native contact assignments withhold both comparisons. Synthetic and
 CLI/MCP controls cover equality and an insufficient bank allowance.
 
+## LINT-1188 — Reject inconsistent rated-connector inventory
+
+Contact rating identity rejects native assignments or metadata outside the
+declared pin inventory and conflicting native pin spellings. Dependent
+capacity comparisons are withheld. Synthetic controls cover each evidence
+source and unrelated connectors. Native parsing may reject malformed exports
+before the electrical comparison.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress
