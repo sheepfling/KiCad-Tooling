@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from .model_primitives import NetName, NonEmptyText, PositiveCount, StrictModel
+from .model_primitives import NetName, NonEmptyText, PositiveCount, Reference, StrictModel
 from .pcb_copper_stack_models import is_canonical_copper_layer
 from .pcb_via_aspect import PcbViaAspectLimit
 from .pcb_via_bank_current import ViaBankCurrentScope
@@ -21,6 +21,9 @@ class PcbReturnViaLimits(StrictModel):
     maximum_endpoint_distance_nm: PositiveCount | None = None
     minimum_endpoint_via_count: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
+    )
+    endpoint_via_count_overrides: dict[Reference, PositiveCount] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
     )
     require_endpoint_via_barrel_eligibility: bool = Field(
         default=False, exclude_if=lambda value: not value
@@ -62,6 +65,14 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if self.endpoint_via_count_overrides and self.minimum_endpoint_via_count is None:
+            raise ValueError(
+                "Endpoint count overrides require a default minimum endpoint via count"
+            )
+        if len({pad.casefold() for pad in self.endpoint_via_count_overrides}) != len(
+            self.endpoint_via_count_overrides
+        ):
+            raise ValueError("Endpoint via count overrides must use distinct pads")
         if (
             self.require_distinct_endpoint_via_allocation
             and self.minimum_endpoint_via_count is None

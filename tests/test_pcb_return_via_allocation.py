@@ -47,6 +47,51 @@ def test_distinct_allocation_requires_local_count() -> None:
         PcbReturnViaLimits(basis="Synthetic", require_distinct_endpoint_via_allocation=True)
 
 
+def test_per_endpoint_count_overrides_apply_to_matching() -> None:
+    via = PcbViaObservation(
+        id="d" * 64,
+        net="0V_PWM",
+        x_nm=0,
+        y_nm=0,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+    )
+    vias = [via.model_copy(update={"id": f"{i + 1:064x}", "x_nm": i}) for i in range(3)]
+    group = ("J1.7", "J2.7")
+    evidence = snapshot(
+        tuple(pad(p, connected=group, connected_vias=tuple(v.id for v in vias)) for p in group),
+        vias=tuple(vias),
+    )
+    limits = PcbReturnViaLimits(
+        basis="Synthetic",
+        maximum_endpoint_distance_nm=5,
+        minimum_endpoint_via_count=1,
+        endpoint_via_count_overrides={"j1.7": 3},
+        require_distinct_endpoint_via_allocation=True,
+    )
+    spec = PcbReturnPathsAnalysis(
+        basis="Synthetic", domains=(domain().model_copy(update={"via_limits": limits}),)
+    )
+    checks = checks_for(spec, evidence)
+    prefix = "pcb-return-paths/pwm-return/vias"
+    assert checks[f"{prefix}/endpoint-via-count/J1.7"].status == "PASS"
+    assert checks[f"{prefix}/endpoint-via-count/J2.7"].status == "PASS"
+    assert checks[f"{prefix}/distinct-endpoint-via-allocation"].status == "FAIL"
+    result = pcb_return_via_allocation("test", evidence, group, vias, 5, 1, {"j1.7": 2})
+    assert result.status == "PASS"
+    with pytest.raises(ValidationError, match="must name reviewed domain pads"):
+        domain().model_validate(
+            {
+                **domain().model_dump(),
+                "via_limits": {**limits.model_dump(), "endpoint_via_count_overrides": {"J9.1": 2}},
+            }
+        )
+
+
 def test_allocation_reports_local_bottleneck_with_sufficient_total() -> None:
     via = PcbViaObservation(
         id="d" * 64,

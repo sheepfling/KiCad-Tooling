@@ -33439,3 +33439,9 @@ changing the comparison or claiming current sharing.
 An explicitly requested return-via net with no matching connected vias
 reports a failed inventory check. This prevents a net-scoped screen with
 otherwise optional per-via limits from silently producing no results.
+
+## LINT-1128 — Set per-endpoint via counts
+
+Reviewed pad-specific count overrides apply to proximity and distinct allocation.
+Unknown pads and duplicate case-insensitive references are rejected. Synthetic
+controls exercise unequal endpoint demands and invalid mappings.

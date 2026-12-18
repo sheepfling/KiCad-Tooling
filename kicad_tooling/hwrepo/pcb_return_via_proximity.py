@@ -13,11 +13,14 @@ def pcb_return_via_proximity(
     maximum_nm: int,
     minimum_count: int | None = None,
     eligible_vias: list[PcbViaObservation] | None = None,
+    count_overrides: dict[str, int] | None = None,
 ) -> tuple[ElectricalCheck, ...]:
     """Compare straight-line center distances without inferring routed path length."""
     pads = {pad.pad.casefold(): pad for pad in snapshot.pads}
     checks: list[ElectricalCheck] = []
+    overrides = {key.casefold(): value for key, value in (count_overrides or {}).items()}
     for endpoint in endpoints:
+        required_count = overrides.get(endpoint.casefold(), minimum_count)
         pad = pads.get(endpoint.casefold())
         check_id = f"{prefix}/endpoint-distance/{endpoint}"
         count_id = f"{prefix}/endpoint-via-count/{endpoint}"
@@ -29,7 +32,7 @@ def pcb_return_via_proximity(
                     detail="Via proximity requires one physical pad center and matching native vias.",
                 )
             )
-            if minimum_count is not None:
+            if required_count is not None:
                 checks.append(
                     ElectricalCheck(
                         id=count_id,
@@ -39,7 +42,7 @@ def pcb_return_via_proximity(
                 )
             continue
         x, y = pad.positions_nm[0]
-        if minimum_count is not None:
+        if required_count is not None:
             centers = sorted(
                 {
                     (via.x_nm, via.y_nm)
@@ -50,10 +53,10 @@ def pcb_return_via_proximity(
             checks.append(
                 ElectricalCheck(
                     id=count_id,
-                    status="PASS" if len(centers) >= minimum_count else "FAIL",
+                    status="PASS" if len(centers) >= required_count else "FAIL",
                     detail=(
                         f"{endpoint} has {len(centers)} distinct matching via centers within "
-                        f"{maximum_nm} nm; reviewed minimum is {minimum_count}."
+                        f"{maximum_nm} nm; reviewed minimum is {required_count}."
                         + (" Only barrel-eligible vias count." if eligible_vias is not None else "")
                         + (
                             f" First centers (nm): {centers[:10]}."

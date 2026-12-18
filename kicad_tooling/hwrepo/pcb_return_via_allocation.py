@@ -14,6 +14,7 @@ def pcb_return_via_allocation(
     vias: list[PcbViaObservation],
     maximum_nm: int,
     minimum_count: int,
+    count_overrides: dict[str, int] | None = None,
 ) -> ElectricalCheck:
     """Find a disjoint geometric allocation using augmenting paths."""
     check_id = f"{prefix}/distinct-endpoint-via-allocation"
@@ -36,13 +37,19 @@ def pcb_return_via_allocation(
                 if (cx - x) ** 2 + (cy - y) ** 2 <= maximum_nm**2
             ]
         )
-    required = len(endpoints) * minimum_count
+    overrides = {key.casefold(): value for key, value in (count_overrides or {}).items()}
+    required = sum(overrides.get(endpoint.casefold(), minimum_count) for endpoint in endpoints)
     if required > len(centers):
         return ElectricalCheck(
             id=check_id,
             status="FAIL",
             detail=f"{required} distinct via centers required; only {len(centers)} available.",
         )
+    slot_endpoints = [
+        index
+        for index, endpoint in enumerate(endpoints)
+        for _ in range(overrides.get(endpoint.casefold(), minimum_count))
+    ]
     owners: dict[int, int] = {}
 
     def assign(slot: int) -> bool:
@@ -51,7 +58,7 @@ def pcb_return_via_allocation(
         visited: set[int] = set()
         while pending:
             current = pending.popleft()
-            for center in neighbors[current // minimum_count]:
+            for center in neighbors[slot_endpoints[current]]:
                 if center in visited:
                     continue
                 visited.add(center)
@@ -77,7 +84,7 @@ def pcb_return_via_allocation(
         pending = deque(unmatched)
         while pending:
             slot = pending.popleft()
-            for center in neighbors[slot // minimum_count]:
+            for center in neighbors[slot_endpoints[slot]]:
                 reachable_centers.add(center)
                 owner = owners.get(center)
                 if owner is not None and owner not in slots:
@@ -85,11 +92,11 @@ def pcb_return_via_allocation(
                     pending.append(owner)
         bottleneck = (
             f" Bottleneck: {len(slots)} slots across "
-            + ", ".join(sorted({endpoints[slot // minimum_count] for slot in slots}))
+            + ", ".join(sorted({endpoints[slot_endpoints[slot]] for slot in slots}))
             + f" can reach only {len(reachable_centers)} distinct centers."
         )
     assignments = "; ".join(
-        f"{endpoints[slot // minimum_count]} -> {centers[center]}"
+        f"{endpoints[slot_endpoints[slot]]} -> {centers[center]}"
         for center, slot in sorted(owners.items(), key=lambda item: item[1])
     )
     return ElectricalCheck(
@@ -101,7 +108,7 @@ def pcb_return_via_allocation(
             + (f"Assigned centers: {assignments}." if assignments else "No centers assigned.")
             + (
                 " Unfilled endpoints: "
-                + ", ".join(sorted({endpoints[slot // minimum_count] for slot in unmatched}))
+                + ", ".join(sorted({endpoints[slot_endpoints[slot]] for slot in unmatched}))
                 + "."
                 if unmatched
                 else ""

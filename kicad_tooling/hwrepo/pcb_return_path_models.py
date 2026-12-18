@@ -72,6 +72,10 @@ class PcbReturnDomainRequirement(StrictModel):
     @model_validator(mode="after")
     def valid_return_topology(self) -> PcbReturnDomainRequirement:
         pads = [item.pad.casefold() for item in self.endpoints]
+        if self.via_limits is not None and not {
+            pad.casefold() for pad in self.via_limits.endpoint_via_count_overrides
+        } <= set(pads):
+            raise ValueError("Endpoint via count overrides must name reviewed domain pads")
         if len(set(pads)) != len(pads):
             raise ValueError("PCB return domain endpoints must be unique")
         schematic_mappings = [item.schematic_pin is not None for item in self.endpoints]

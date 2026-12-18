@@ -3355,6 +3355,8 @@ useful for bonded return domains spanning multiple nets.
 An optional `minimum_endpoint_via_count` requires that many distinct matching
 via centers within the configured maximum distance of each reviewed pad.
 It does not establish current sharing or routed length.
+Use `endpoint_via_count_overrides` to set a different positive count for
+particular reviewed pad references. Overrides also apply to distinct allocation.
 Set `require_distinct_endpoint_via_allocation` when each endpoint must have
 its own distinct via centers. The allocation checks geometric feasibility across
 all endpoints. It does not establish actual current sharing.
