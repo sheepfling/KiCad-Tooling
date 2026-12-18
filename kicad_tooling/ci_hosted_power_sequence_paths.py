@@ -52,6 +52,7 @@ def native_sequence_path_map(template: PowerSequenceMap) -> PowerSequenceMap:
             "id": "startup",
             "dependency_ids": ("a-before-b", "b-before-c"),
             "latest_enable_ms": 1.7,
+            "earliest_enable_ms": 0.6,
             "basis": "Synthetic enable budget",
             "final_output_valid_max_after_enable_ms": 0.3,
             "output_valid_deadline_ms": 2,
@@ -63,9 +64,16 @@ def native_sequence_path_map(template: PowerSequenceMap) -> PowerSequenceMap:
 
 def verify_native_sequence_path(coach: ContractCoachReport, sequence: PowerSequenceMap) -> None:
     """Exercise both deadline boundaries on the same native topology."""
-    for enable, output, expected in ((1.7, 2, "PASS"), (1.69, 2, "REVIEW"), (1.7, 1.99, "REVIEW")):
+    for enable, output, earliest, expected in (
+        (1.7, 2, 0.6, "PASS"),
+        (1.69, 2, 0.6, "REVIEW"),
+        (1.7, 1.99, 0.6, "REVIEW"),
+        (1.7, 2, 0.61, "REVIEW"),
+    ):
         data = sequence.model_dump()
-        data["path_deadlines"][0].update(latest_enable_ms=enable, output_valid_deadline_ms=output)
+        data["path_deadlines"][0].update(
+            latest_enable_ms=enable, output_valid_deadline_ms=output, earliest_enable_ms=earliest
+        )
         report = evaluate(
             coach.project_id,
             coach,
@@ -78,5 +86,8 @@ def verify_native_sequence_path(coach: ContractCoachReport, sequence: PowerSeque
         )
         if report.status != expected or len(findings) != int(expected == "REVIEW"):
             raise ValueError("Native sequence path deadline produced unexpected results")
-        if findings and not any("deadline" in issue for issue in findings[0].evidence["issues"]):
+        if findings and not any(
+            "deadline" in issue or "earliest final enable" in issue
+            for issue in findings[0].evidence["issues"]
+        ):
             raise ValueError("Native sequence path deadline lost timing evidence")

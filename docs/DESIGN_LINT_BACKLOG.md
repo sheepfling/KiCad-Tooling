@@ -33919,3 +33919,9 @@ evidence. This remains a conservative serial timing model.
 The conservative discharge reverse bound must fit the declared reverse stress
 when a reverse rating is supplied. Native topology and the reverse rating
 scope are required. Synthetic and CLI/MCP controls cover the boundary.
+
+## LINT-1205 — Bound earliest final enable
+
+An optional minimum final-enable time checks the sum of reviewed earliest
+power-good and minimum propagation delays on an ordered path. Synthetic and
+native controls cover equality and premature enable.

@@ -10363,6 +10363,11 @@ first stage's enable assertion. Each predecessor must supply
 power-good and propagation times along the named path. Repeated stages and
 disconnected paths are rejected. Parallel branches require separate paths.
 
+An optional `earliest_enable_ms` checks the sum of each predecessor’s earliest
+power-good time and each dependency’s minimum propagation time. The bound
+uses the same time origin and must not exceed `latest_enable_ms`. Equality
+passes. This can flag a final stage enabled before a required startup holdoff.
+
 An optional `output_valid_deadline_ms` also includes the final stage's
 `final_output_valid_max_after_enable_ms`. Supply both fields and an
 `output_valid_basis` together. These bounds describe the reviewed serial
@@ -10375,6 +10380,7 @@ model, including control delays, and do not establish measured startup timing.
       "id": "startup",
       "dependency_ids": ["a-before-b", "b-before-c"],
       "latest_enable_ms": 1.7,
+      "earliest_enable_ms": 0.7,
       "basis": "Synthetic startup budget",
       "final_output_valid_max_after_enable_ms": 0.3,
       "output_valid_deadline_ms": 2.0,

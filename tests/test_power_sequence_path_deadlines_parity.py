@@ -30,10 +30,20 @@ pytestmark = [
 ]
 
 
-@pytest.mark.parametrize(("deadline", "fails"), ((1.69, True), (1.7, False)))
-def test_path_deadline_cli_mcp_parity(tmp_path: Path, deadline: float, fails: bool) -> None:
+@pytest.mark.parametrize(
+    ("field", "deadline", "fails", "issue"),
+    (
+        ("latest_enable_ms", 1.69, True, "path deadline"),
+        ("latest_enable_ms", 1.7, False, ""),
+        ("earliest_enable_ms", 0.71, True, "earliest final enable"),
+        ("earliest_enable_ms", 0.7, False, ""),
+    ),
+)
+def test_path_deadline_cli_mcp_parity(
+    tmp_path: Path, field: str, deadline: float, fails: bool, issue: str
+) -> None:
     data = path_deadline_data()
-    data["path_deadlines"][0]["latest_enable_ms"] = deadline
+    data["path_deadlines"][0][field] = deadline
     policy = parity_design_lint_policy(
         DesignLintPolicy(power_sequence_map=PowerSequenceMap.model_validate(data))
     )
@@ -56,7 +66,7 @@ def test_path_deadline_cli_mcp_parity(tmp_path: Path, deadline: float, fails: bo
     findings = [item for item in cli.findings if item.rule_id == RULE_ID]
     assert bool(findings) == fails
     if fails:
-        assert any("path deadline" in issue for issue in findings[0].evidence["issues"])
+        assert any(issue in message for message in findings[0].evidence["issues"])
 
 
 @pytest.mark.parametrize(("deadline", "fails"), ((1.99, True), (2.0, False)))

@@ -57,6 +57,23 @@ def power_sequence_path_issues(sequence_map: "PowerSequenceMap") -> dict[str, tu
     issues: dict[str, list[str]] = {}
     for path in sequence_map.path_deadlines:
         stage, latest = power_sequence_path_bounds(sequence_map, path)
+        if path.earliest_enable_ms is not None:
+            stages = {stage.id.casefold(): stage for stage in sequence_map.stages}
+            dependencies = {item.id.casefold(): item for item in sequence_map.dependencies}
+            earliest = Fraction(0)
+            for identifier in path.dependency_ids:
+                dependency = dependencies[identifier.casefold()]
+                timing = stages[dependency.predecessor_stage.casefold()].timing
+                assert timing is not None and dependency.timing is not None
+                earliest += Fraction(str(timing.power_good_earliest_ms)) + Fraction(
+                    str(dependency.timing.propagation_minimum_ms)
+                )
+            minimum = Fraction(str(path.earliest_enable_ms))
+            if earliest < minimum:
+                issues.setdefault(stage.casefold(), []).append(
+                    f"{path.id}: earliest final enable ({earliest} ms) precedes minimum "
+                    f"({minimum} ms); basis: {path.basis}"
+                )
         deadline = Fraction(str(path.latest_enable_ms))
         if latest > deadline:
             issues.setdefault(stage.casefold(), []).append(

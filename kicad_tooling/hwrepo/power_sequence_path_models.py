@@ -15,6 +15,9 @@ class PowerSequencePathDeadline(StrictModel):
     dependency_ids: Annotated[tuple[Identifier, ...], Field(min_length=2)]
     latest_enable_ms: Milliseconds
     basis: NonEmptyText
+    earliest_enable_ms: Milliseconds | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     final_output_valid_max_after_enable_ms: Milliseconds | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -27,6 +30,8 @@ class PowerSequencePathDeadline(StrictModel):
 
     @model_validator(mode="after")
     def complete_output_deadline(self) -> "PowerSequencePathDeadline":
+        if self.earliest_enable_ms is not None and self.earliest_enable_ms > self.latest_enable_ms:
+            raise ValueError("Earliest path enable cannot exceed the latest deadline")
         fields = (
             self.final_output_valid_max_after_enable_ms,
             self.output_valid_deadline_ms,
