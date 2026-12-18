@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .power_connectivity_identity import validate_direct_power_identities
 
 
 class PowerPinEndpointRequirement(StrictModel):
@@ -96,6 +97,7 @@ class PowerConnectivityAnalysis(StrictModel):
 
     @model_validator(mode="after")
     def unique_rails_and_endpoint_pins(self) -> PowerConnectivityAnalysis:
+        validate_direct_power_identities(self.rails)
         if len({item.id.casefold() for item in self.rails}) != len(self.rails):
             raise ValueError("Power connectivity rail IDs must be unique")
         if len({item.net for item in self.rails}) != len(self.rails):

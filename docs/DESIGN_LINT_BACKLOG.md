@@ -34862,3 +34862,9 @@ KiCad versions, with synthetic tests for DNP, stacked pads and split islands.
 Direct power membership and copper checks reject repeated assignments,
 conflicting native pin spellings, explicit opens and no-connect electrical
 types. Synthetic controls cover each condition and an unchanged valid rail.
+
+## LINT-1352 — Reconcile direct-rail component identities
+
+Authored direct power rails must agree on the symbol and footprint of any
+shared component. Synthetic controls cover compatible and conflicting
+identities across distinct rails.
