@@ -61,6 +61,16 @@ def connector_footprint_peer_open_outlier(
     )
 
 
+def is_named_passive_return(function: str, pin_type: str) -> bool:
+    """Recognize a specific passive return without inferring a bond."""
+    return (
+        pin_type == "passive"
+        and not pin_function_is_generic(function)
+        and is_return_function(function)
+        and not is_named_supply_function(function)
+    )
+
+
 def is_passive_return_open(
     function: str, pin_type: str, assigned_signatures: tuple[tuple[str, ...], ...]
 ) -> bool:

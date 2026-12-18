@@ -2877,6 +2877,47 @@
       "metamorphic_not_applicable_basis": null
     },
     {
+      "rule_id": "connector.footprint_named_return_all_open",
+      "title": "Named passive return open across comparable connector peers",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Review explicit passive return contacts unassigned on every fitted footprint-alias peer with matching value, inventory and native metadata, when a separate pin has one common assigned net.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "A common anchor and matching metadata do not establish a required bond. Verify the approved pinout and isolation boundaries.",
+        "Exclude generic, supply, shield, incomplete, DNP and PART_ID-bearing contacts. Schematic assignments do not prove copper continuity."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_footprint_named_return_all_open.test_named_return_all_open_is_reviewed"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_footprint_named_return_all_open.test_named_return_all_open_controls"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_footprint_named_return_all_open.test_named_return_all_open_is_stable_under_reordering"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_footprint_peer_pins.py#scan_connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinNamedAllOpen",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_all_open_candidate_evidence.py#ConnectorFootprintAllOpenCandidate",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_all_open_candidate_evidence.py#ConnectorFootprintAllOpenEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_all_open_candidate_evidence.py#project_connector_footprint_all_open_evidence",
+        "kicad_tooling/hwrepo/connector_footprint_named_return_all_open.py#named_return_all_open_candidates",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
+        "kicad_tooling/hwrepo/connector_peer_pin_coverage.py#connector_peer_pin_heuristic_coverage",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_footprint_named_return_all_open.py#named_return_all_open_candidates",
+      "required_native_fixtures": [],
+      "metamorphic_not_applicable_basis": null
+    },
+    {
       "rule_id": "connector.footprint_named_signal_all_open_unanchored",
       "title": "Named signal contact is open across every unanchored footprint-similar connector peer",
       "status": "active",

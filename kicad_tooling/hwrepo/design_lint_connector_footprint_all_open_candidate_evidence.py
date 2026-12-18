@@ -19,7 +19,7 @@ from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 
 ConnectorFootprintAllOpenKind: TypeAlias = Literal[
-    "power_input", "power_output", "signal", "signal_unanchored"
+    "power_input", "power_output", "signal", "signal_unanchored", "return"
 ]
 
 _RULE_IDS: dict[ConnectorFootprintAllOpenKind, DesignLintRuleId] = {
@@ -27,6 +27,7 @@ _RULE_IDS: dict[ConnectorFootprintAllOpenKind, DesignLintRuleId] = {
     "power_output": "connector.footprint_named_power_output_all_open",
     "signal": "connector.footprint_named_signal_all_open",
     "signal_unanchored": "connector.footprint_named_signal_all_open_unanchored",
+    "return": "connector.footprint_named_return_all_open",
 }
 
 
@@ -52,9 +53,11 @@ class ConnectorFootprintAllOpenEvidence:
             raise ValueError("Named all-open evidence requires a specific native function")
         if is_named_supply_function(self.item.pin_function) or is_return_function(
             self.item.pin_function
-        ):
-            raise ValueError("Named all-open evidence cannot classify supply or return pins")
+        ) != (self.kind == "return"):
+            raise ValueError("Named all-open evidence must match its pin role")
         electrical_type = self.item.pin_electrical_type.strip().casefold()
+        if self.kind == "return" and electrical_type != "passive":
+            raise ValueError("Return evidence requires a passive pin")
         if self.kind == "power_input" and electrical_type != "power_in":
             raise ValueError("Power-input evidence requires a native power_in pin")
         if self.kind == "power_output" and electrical_type != "power_out":

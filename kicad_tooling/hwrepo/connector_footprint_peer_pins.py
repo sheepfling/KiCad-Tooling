@@ -14,6 +14,7 @@ from .connector_footprint_peer_open_outliers import (
 from .connector_footprint_peer_open_outliers import (
     connector_footprint_peer_open_outlier,
     is_eligible_unanchored_open_record,
+    is_named_passive_return,
     is_passive_return_open,
 )
 from .connector_footprint_peer_pin_types import (
@@ -125,8 +126,7 @@ def scan_connector_footprint_peer_pin_assignments(
             continue
 
         eligible_group_count += 1
-        footprint_display = group.footprint
-        value_display = group.value
+        footprint_display, value_display = group.footprint, group.value
         # Scope the peer set once. Assignment groups constrain comparison; they
         # do not establish that any two connector nets are required to match.
         representative_pin = pin_numbers[0]
@@ -197,10 +197,14 @@ def scan_connector_footprint_peer_pin_assignments(
                         generic_all_open_assignments.append((pin_number, assignments))
                     elif (
                         not assigned_signatures
-                        and pin_type in {"power_in", "power_out"} | SIGNAL_ELECTRICAL_TYPES
-                        and not pin_function_is_generic(function)
-                        and not is_named_supply_function(function)
-                        and not is_return_function(function)
+                        and is_named_passive_return(function, pin_type)
+                        or (
+                            not assigned_signatures
+                            and pin_type in {"power_in", "power_out"} | SIGNAL_ELECTRICAL_TYPES
+                            and not pin_function_is_generic(function)
+                            and not is_named_supply_function(function)
+                            and not is_return_function(function)
+                        )
                     ):
                         named_all_open_assignments.append((pin_number, assignments))
                     elif assigned_signatures:

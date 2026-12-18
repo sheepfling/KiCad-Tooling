@@ -1041,7 +1041,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 387 active rules.
+The catalog currently contains 388 active rules.
 
 ### Review separate return domains across different connector interfaces
 

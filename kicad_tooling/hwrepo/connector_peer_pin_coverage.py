@@ -369,6 +369,7 @@ def connector_peer_pin_heuristic_coverage(
             finding_counts.footprint_named_passive_unanchored_divergence_finding_count
         ),
         named_return_divergence=named_return_divergence,
+        named_return_all_open_finding_count=finding_counts.footprint_named_return_all_open_finding_count,
         named_return_divergence_finding_count=(
             finding_counts.footprint_named_return_divergence_finding_count
         ),
