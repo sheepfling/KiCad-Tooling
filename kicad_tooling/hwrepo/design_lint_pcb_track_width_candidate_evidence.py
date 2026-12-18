@@ -117,6 +117,28 @@ def project_pcb_track_width_evidence(
                 else {}
             ),
             **({"width_gain_basis": (entry.width_gain_basis,)} if entry.width_gain_basis else {}),
+            **(
+                {
+                    "dc_loss_basis": (entry.cross_section_screen.dc_loss.basis,),
+                    "dc_loss_maximum_path_length_mm": (
+                        str(entry.cross_section_screen.dc_loss.maximum_path_length_mm),
+                    ),
+                    "dc_loss_maximum_resistivity_nanoohm_m": (
+                        str(entry.cross_section_screen.dc_loss.maximum_resistivity_nanoohm_m),
+                    ),
+                    "dc_loss_required_width_um": (
+                        str(
+                            entry.cross_section_screen.dc_loss.required_width_um(
+                                entry.cross_section_screen.maximum_expected_current_a,
+                                entry.cross_section_screen.minimum_finished_copper_thickness_um,
+                            )
+                        ),
+                    ),
+                }
+                if entry.cross_section_screen is not None
+                and entry.cross_section_screen.dc_loss is not None
+                else {}
+            ),
             "coverage_status": (entry.status,),
             "basis": (entry.basis,),
             "issues": entry.issues,

@@ -3,7 +3,10 @@
 from fractions import Fraction
 from math import ceil
 
+from pydantic import Field
+
 from .model_primitives import ElectricalPositive, NonEmptyText, PositiveCount, StrictModel
+from .pcb_track_dc_loss import PcbTrackDcLossScope
 from .rating_utilization import exact_measure
 
 
@@ -15,6 +18,9 @@ class PcbTrackCrossSectionScreen(StrictModel):
     maximum_expected_current_a: ElectricalPositive
     minimum_finished_copper_thickness_um: PositiveCount
     maximum_current_density_a_per_mm2: ElectricalPositive
+    dc_loss: PcbTrackDcLossScope | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @property
     def required_finished_width_um(self) -> int:
@@ -25,4 +31,11 @@ class PcbTrackCrossSectionScreen(StrictModel):
             / exact_measure(self.maximum_current_density_a_per_mm2)
         )
         width = area_um2 / self.minimum_finished_copper_thickness_um
-        return ceil(Fraction(width))
+        loss_width = (
+            self.dc_loss.required_width_um(
+                self.maximum_expected_current_a, self.minimum_finished_copper_thickness_um
+            )
+            if self.dc_loss is not None
+            else 0
+        )
+        return max(ceil(Fraction(width)), loss_width)

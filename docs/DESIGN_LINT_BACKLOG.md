@@ -33275,3 +33275,11 @@ sufficient distinct connected via centers. Where a barrel screen is configured,
 only vias meeting that screen contribute. The allocation basis requires
 independent review of current sharing. Synthetic controls cover the inclusive
 capacity boundary and conflicting barrel allowances.
+
+### LINT-1104 — Add a reviewed DC trace-loss width floor
+
+An optional uniform copper model derives a width floor from reviewed hot
+resistivity, maximum path length, finished thickness and voltage-drop or
+power-loss limits. The larger of density and loss floors applies to measured
+finished widths. Length and material bounds are authored inputs; this screen
+does not establish actual routed path length or thermal performance.
