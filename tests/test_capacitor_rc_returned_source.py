@@ -51,3 +51,28 @@ def test_returned_source_limits_require_precharge_and_bases() -> None:
         CapacitorRcCharge.model_validate(
             {**charge_envelope().model_dump(), "source_limits": limits}
         )
+
+
+@pytest.mark.parametrize(
+    ("initial", "expected_energy", "expected_charge"),
+    ((8, 0, 0), (21, 0.11025, 0.011), (30, 0.216, 0.020)),
+)
+def test_returned_source_extrema_at_interval_endpoints(
+    initial: float, expected_energy: float, expected_charge: float
+) -> None:
+    charge = CapacitorRcCharge.model_validate(
+        {
+            **charge_envelope().model_dump(),
+            "maximum_initial_voltage_v": initial,
+            "initial_voltage_basis": "Synthetic precharge",
+            "source_limits": {
+                "maximum_returned_energy_j": 1,
+                "returned_energy_basis": "Synthetic energy",
+                "maximum_returned_charge_c": 1,
+                "returned_charge_basis": "Synthetic charge",
+            },
+        }
+    )
+    rows = {row.id.rsplit("/", 1)[-1]: row for row in charge_checks(charge)}
+    assert rows["rc-source-returned-energy"].observed == pytest.approx(expected_energy)
+    assert rows["rc-source-returned-charge"].observed == pytest.approx(expected_charge)
