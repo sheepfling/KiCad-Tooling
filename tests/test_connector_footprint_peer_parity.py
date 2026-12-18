@@ -19,17 +19,16 @@ from kicad_tooling.hwrepo.design_lint_rule_types import DesignLintRuleId
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
-    ComponentContract,
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
     DesignLintPolicy,
     DesignLintRuleOverride,
-    NetlistContract,
     ProjectManifest,
     ValidationSummary,
 )
 from kicad_tooling.validate import read_netlist
 from tests.component_peer_power_assignment_support import peer_pin_netlist_xml
+from tests.connector_footprint_parity_support import footprint_peer_parity_netlist
 from tests.mcp_parity_support import parity_design_lint_policy, semantic_design_lint_report
 from tests.synthetic_design_lint_project import (
     run_design_lint_cli,
@@ -65,59 +64,6 @@ NAMED_PASSIVE_OPEN_RULE_ID = "connector.footprint_named_passive_open_outlier"
 NAMED_POWER_OUTPUT_DIVERGENCE_RULE_ID = (
     "connector.footprint_named_power_output_assignment_divergence"
 )
-
-
-def _observed(
-    *,
-    fault: bool,
-    open_peer: bool = False,
-    all_open: bool = False,
-    functions: tuple[str, str] = ("Pin_1", "Pin_2"),
-) -> NetlistContract:
-    components = {
-        reference: ComponentContract(
-            value="Synthetic two-contact connector",
-            footprint="Synthetic:Connector_2x1",
-        )
-        for reference in ("J1", "J2")
-    }
-    return NetlistContract(
-        components=components,
-        nets={
-            "SYNTHETIC_GROUND": ("J1.1", "J2.1"),
-            **({"SYNTHETIC_SIGNAL_A": ("J1.2",)} if not all_open else {}),
-            **({"SYNTHETIC_SIGNAL_B": ("J2.2",)} if fault and not open_peer else {}),
-            **(
-                {"SYNTHETIC_SIGNAL_A": ("J1.2", "J2.2")}
-                if not fault and not open_peer and not all_open
-                else {}
-            ),
-        },
-        component_symbols={
-            "J1": "Synthetic:GenericPort",
-            "J2": "Synthetic:GenericPortAlias",
-        },
-        component_pin_numbers={"J1": ("1", "2"), "J2": ("1", "2")},
-        pin_functions={
-            "J1.1": functions[0],
-            "J1.2": functions[1],
-            "J2.1": functions[0],
-            "J2.2": functions[1],
-        },
-        pin_electrical_types={
-            f"{reference}.{number}": (
-                {
-                    "BIAS_IN": "power_in",
-                    "UART_RX": "input",
-                    "BIAS_OUT": "power_out",
-                    "UART_TX": "output",
-                    "DATA_IO": "bidirectional",
-                }.get(functions[int(number) - 1], "passive")
-            )
-            for reference in ("J1", "J2")
-            for number in ("1", "2")
-        },
-    )
 
 
 def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
@@ -375,7 +321,7 @@ def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
             0,
         ),
     ):
-        observed = _observed(
+        observed = footprint_peer_parity_netlist(
             fault=fault,
             open_peer=open_peer,
             all_open=all_open,
