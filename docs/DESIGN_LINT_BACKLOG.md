@@ -32890,3 +32890,9 @@ counts distinct fitted components outside the rule's own component set on
 each assigned net. Synthetic controls cover singleton nets, DNP peers,
 ambiguous assignments and multiple pins on one peer. This establishes
 schematic membership only, not source suitability or PCB continuity.
+
+### LINT-1044 — Restrict external peers to reviewed references
+
+Optional `peer_references` limits the fitted external component count to
+reviewed references. Synthetic controls cover permitted and excluded peers,
+duplicate references, self references and impossible minima.

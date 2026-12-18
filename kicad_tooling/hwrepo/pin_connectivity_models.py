@@ -26,6 +26,7 @@ class PinRelationshipRule(StrictModel):
     net: NetName | None = None
     forbidden_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
     allowed_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
+    peer_references: tuple[Identifier, ...] = Field(default=(), exclude_if=lambda v: not v)
     minimum_peer_components: PositiveCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -40,6 +41,16 @@ class PinRelationshipRule(StrictModel):
             raise ValueError("Connected pin relationships need at least two pins")
         if self.topology != "common_net" and self.net is not None:
             raise ValueError("Only common-net relationships can name one net")
+        if self.peer_references:
+            if self.minimum_peer_components is None:
+                raise ValueError("Peer references require a positive peer-component minimum")
+            if len({ref.casefold() for ref in self.peer_references}) != len(self.peer_references):
+                raise ValueError("Peer references must be unique")
+            own = {pin.rpartition(".")[0].casefold() for pin in self.pins}
+            if own & {ref.casefold() for ref in self.peer_references}:
+                raise ValueError("Peer references must be outside the rule components")
+            if self.minimum_peer_components > len(self.peer_references):
+                raise ValueError("Peer minimum exceeds the reviewed peer inventory")
         if self.minimum_peer_components is not None and self.topology not in {
             "assigned",
             "common_net",

@@ -297,7 +297,9 @@ require each assigned net to reach that many distinct fitted components
 outside the rule's own components. Multiple pins on one external component
 count once. Explicitly open, ambiguous and DNP connections do not count.
 This checks schematic membership and population evidence, without establishing
-source suitability or routed copper continuity.
+source suitability or routed copper continuity. Optionally restrict counted components with
+`peer_references`. The list must contain distinct references outside the
+rule and enough entries to meet the minimum.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a

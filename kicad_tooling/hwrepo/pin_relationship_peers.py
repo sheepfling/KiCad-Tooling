@@ -15,6 +15,7 @@ def insufficient_pin_peers(
     assignments: Mapping[str, str],
     rule_pins: tuple[str, ...],
     minimum: int | None,
+    peer_references: tuple[str, ...] = (),
 ) -> tuple[str, ...]:
     """Report pins lacking distinct fitted peer components on their assigned net.
 
@@ -31,6 +32,8 @@ def insufficient_pin_peers(
     fitted = {ref for ref, count in identities.items() if count == 1} - {
         ref.casefold() for ref in observed.dnp_components
     }
+    if peer_references:
+        fitted &= {ref.casefold() for ref in peer_references}
     ambiguous = ambiguous_native_pin_spellings(observed)
     peers: dict[str, set[str]] = {}
     for pin, nets in connected_pin_net_index(observed).items():

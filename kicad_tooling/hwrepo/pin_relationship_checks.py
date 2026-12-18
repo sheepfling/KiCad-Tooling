@@ -61,7 +61,7 @@ def pin_relationship_checks(
             and not conflicting_open
         )
         peer_issues = insufficient_pin_peers(
-            observed, single, rule.pins, rule.minimum_peer_components
+            observed, single, rule.pins, rule.minimum_peer_components, rule.peer_references
         )
         permitted = not any(
             net in rule.forbidden_nets or (bool(rule.allowed_nets) and net not in rule.allowed_nets)
@@ -98,6 +98,8 @@ def pin_relationship_checks(
             requirement += (
                 f" with at least {rule.minimum_peer_components} external fitted components"
             )
+        if rule.peer_references:
+            requirement += f" among {sorted(rule.peer_references)}"
         inventory_detail = (
             f"; missing symbol pin inventory={missing_pin_inventory}"
             if missing_pin_inventory

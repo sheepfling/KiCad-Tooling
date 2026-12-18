@@ -111,3 +111,47 @@ def test_unassigned_rule_component_never_counts_as_external() -> None:
     )
     issues = insufficient_pin_peers(observed, {"J1.1": "RAIL"}, ("J1.1", "J2.1"), 1)
     assert len(issues) == 1 and "0 external fitted" in issues[0]
+
+
+@pytest.mark.parametrize("expected", ("U1", "U2"))
+def test_peer_reference_scope(expected: str) -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1", "U2")
+        },
+        nets={"RAIL": ("J1.1", "U1.1")},
+    )
+    rule = PinRelationshipRule(
+        id="source",
+        basis="Synthetic reviewed peer",
+        topology="assigned",
+        pins=("J1.1",),
+        minimum_peer_components=1,
+        peer_references=(expected,),
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == ("PASS" if expected == "U1" else "FAIL")
+
+
+@pytest.mark.parametrize(
+    "updates",
+    (
+        {"peer_references": ("U1",)},
+        {"minimum_peer_components": 2, "peer_references": ("U1",)},
+        {"minimum_peer_components": 1, "peer_references": ("J1",)},
+        {"minimum_peer_components": 1, "peer_references": ("U1", "u1")},
+    ),
+)
+def test_peer_inventory_policy_validation(updates: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        PinRelationshipRule.model_validate(
+            {
+                "id": "source",
+                "basis": "Synthetic",
+                "topology": "assigned",
+                "pins": ("J1.1",),
+                **updates,
+            }
+        )
