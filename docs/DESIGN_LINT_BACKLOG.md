@@ -33427,3 +33427,9 @@ Bonded return domains may contain multiple native nets. An optional via net
 scope limits counts and geometry screens to the specified net within the
 reviewed connected component. Synthetic controls cover both sides of a bond
 and an absent net.
+
+## LINT-1126 — Localize counted return vias
+
+Endpoint count checks show up to ten sorted native center coordinates alongside
+the full distinct count. This aids review of local population failures without
+changing the comparison or claiming current sharing.

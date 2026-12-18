@@ -40,11 +40,13 @@ def pcb_return_via_proximity(
             continue
         x, y = pad.positions_nm[0]
         if minimum_count is not None:
-            centers = {
-                (via.x_nm, via.y_nm)
-                for via in (vias if eligible_vias is None else eligible_vias)
-                if (via.x_nm - x) ** 2 + (via.y_nm - y) ** 2 <= maximum_nm**2
-            }
+            centers = sorted(
+                {
+                    (via.x_nm, via.y_nm)
+                    for via in (vias if eligible_vias is None else eligible_vias)
+                    if (via.x_nm - x) ** 2 + (via.y_nm - y) ** 2 <= maximum_nm**2
+                }
+            )
             checks.append(
                 ElectricalCheck(
                     id=count_id,
@@ -53,6 +55,11 @@ def pcb_return_via_proximity(
                         f"{endpoint} has {len(centers)} distinct matching via centers within "
                         f"{maximum_nm} nm; reviewed minimum is {minimum_count}."
                         + (" Only barrel-eligible vias count." if eligible_vias is not None else "")
+                        + (
+                            f" First centers (nm): {centers[:10]}."
+                            if centers
+                            else " No centers in range."
+                        )
                     ),
                 )
             )

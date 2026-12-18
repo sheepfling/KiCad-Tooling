@@ -114,7 +114,9 @@ def test_endpoint_count_uses_connected_matching_vias() -> None:
     )
     checks = checks_for(requirement, evidence)
     assert checks["pcb-return-paths/pwm-return/vias/endpoint-distance/J1.7"].status == "PASS"
-    assert checks["pcb-return-paths/pwm-return/vias/endpoint-via-count/J1.7"].status == "FAIL"
+    count = checks["pcb-return-paths/pwm-return/vias/endpoint-via-count/J1.7"]
+    assert count.status == "FAIL"
+    assert "First centers (nm): [(0, 0)]" in count.detail
 
 
 def test_endpoint_count_can_exclude_barrel_ineligible_vias() -> None:
