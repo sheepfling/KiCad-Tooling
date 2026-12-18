@@ -250,6 +250,12 @@ class ConnectorCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def complete_comparison_groups(self) -> ConnectorCoverageEntry:
+        if (
+            self.status == "COVERED"
+            and self.expected_symbol is not None
+            and self.native_symbol != self.expected_symbol
+        ):
+            raise ValueError("Covered connector symbol must match the reviewed identity")
         if (self.power_domain_comparison_group is None) != (
             self.power_domain_comparison_basis is None
         ):

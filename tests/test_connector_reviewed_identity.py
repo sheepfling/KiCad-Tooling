@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.connector_coverage import evaluate, source_matched_connector_pin_evidence
+from kicad_tooling.hwrepo.connector_coverage_models import ConnectorCoverageEntry
 from kicad_tooling.hwrepo.models import ComponentContract, ConnectorInterfaceReview
 from tests.design_lint_fixtures.connector_coverage import uart_header_interface, uart_peer_netlist
 
@@ -77,4 +78,14 @@ def test_excluded_connector_cannot_declare_identity_requirements() -> None:
             disposition="not_applicable",
             basis="Synthetic exclusion",
             expected_part_id="PART1",
+        )
+
+
+def test_covered_report_rejects_conflicting_symbol_identity() -> None:
+    with pytest.raises(ValidationError, match="symbol must match"):
+        ConnectorCoverageEntry(
+            reference="J1",
+            status="COVERED",
+            native_symbol="Synthetic:Port",
+            expected_symbol="Synthetic:Other",
         )

@@ -34552,3 +34552,9 @@ identity changes and excluded connectors.
 
 Verify and check-all retain exact connector footprint requirements and
 reject substituted synthetic identities in the project evidence lane.
+
+## LINT-1303 — Validate retained connector symbol identity
+
+A serialized covered entry cannot declare a native symbol that conflicts
+with its reviewed expected symbol. Synthetic report validation covers the
+contradictory identity.
