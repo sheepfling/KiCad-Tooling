@@ -135,11 +135,25 @@ class PowerSequenceMap(StrictModel):
         pin_nets: dict[str, str] = {}
         pin_metadata: dict[tuple[str, str], str] = {}
         outputs: set[str] = set()
+        pullups: dict[str, tuple[str, str, str, float, float, str | None]] = {}
         for stage in self.stages:
             output_pin = stage.output.pin.casefold()
             if output_pin in outputs:
                 raise ValueError("Power-sequence stage output pins must be unique")
             outputs.add(output_pin)
+            pullup = stage.power_good_pullup
+            if pullup is not None and stage.power_good is not None:
+                reference = pullup.reference.casefold()
+                identity = (
+                    stage.power_good.net,
+                    pullup.supply_net,
+                    pullup.footprint,
+                    pullup.minimum_ohms,
+                    pullup.maximum_ohms,
+                    pullup.part_id,
+                )
+                if pullups.setdefault(reference, identity) != identity:
+                    raise ValueError("Shared power-good pull-up declarations must agree")
             for endpoint in (stage.output, stage.power_good, stage.enable):
                 if endpoint is None:
                     continue
@@ -156,6 +170,8 @@ class PowerSequenceMap(StrictModel):
                 ):
                     if value is not None and pin_metadata.setdefault((pin, field), value) != value:
                         raise ValueError("Power-sequence pin metadata must agree across stages")
+        if pullups.keys() & identities.keys():
+            raise ValueError("Power-good pull-ups cannot also be mapped regulator stages")
         dependency_ids = [item.id.casefold() for item in self.dependencies]
         if len(set(dependency_ids)) != len(dependency_ids):
             raise ValueError("Power-sequence dependency IDs must be unique")

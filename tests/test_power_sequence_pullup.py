@@ -141,3 +141,31 @@ def test_invalid_pullup_requirements_rejected(fault):
         pullup["minimum_ohms"] = float("nan")
     with pytest.raises(ValidationError):
         PowerSequenceMap.model_validate(data)
+
+
+def test_shared_pullup_must_have_consistent_signal_and_identity():
+    data = _mapped().model_dump()
+    first = data["stages"][0]
+    second = data["stages"][1]
+    second["power_good"] = {
+        **first["power_good"],
+        "reference": "U2",
+        "pin": "U2.3",
+        "part_id": "SYNTH-REG-B",
+        "net": "OTHER_GOOD",
+    }
+    second["power_good_pullup"] = first["power_good_pullup"].copy()
+    with pytest.raises(ValidationError, match="Shared power-good pull-up"):
+        PowerSequenceMap.model_validate(data)
+    second["power_good"]["net"] = "GOOD_A"
+    assert PowerSequenceMap.model_validate(data)
+    second["power_good_pullup"]["maximum_ohms"] = 9000
+    with pytest.raises(ValidationError, match="Shared power-good pull-up"):
+        PowerSequenceMap.model_validate(data)
+
+
+def test_pullup_cannot_be_a_different_mapped_regulator():
+    data = _mapped().model_dump()
+    data["stages"][0]["power_good_pullup"]["reference"] = "U2"
+    with pytest.raises(ValidationError, match="cannot also be mapped regulator"):
+        PowerSequenceMap.model_validate(data)
