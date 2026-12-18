@@ -10,8 +10,10 @@ def fuse_interrupting_checks(
     rating = requirement.fuse_interrupting
     if rating is None:
         return ()
-    names = ("fuse-circuit-scope", "fuse-interrupting-current")
+    names: tuple[str, ...] = ("fuse-circuit-scope", "fuse-interrupting-current")
     if not evidence_matches:
+        if rating.dc_time_constant is not None:
+            names += ("fuse-dc-time-constant",)
         return tuple(
             ElectricalCheck(
                 id=f"{base}/{name}",
@@ -24,7 +26,7 @@ def fuse_interrupting_checks(
         rating.circuit_kind == rating.rated_circuit_kind
         and rating.maximum_circuit_voltage_v <= rating.rated_interrupting_voltage_v
     )
-    return (
+    checks = (
         ElectricalCheck(
             id=f"{base}/{names[0]}",
             status="PASS" if scope else "FAIL",
@@ -52,5 +54,30 @@ def fuse_interrupting_checks(
             else "Interrupting rating does not cover the declared circuit scope.",
             observed=rating.prospective_fault_current_a if scope else None,
             unit="A" if scope else None,
+        ),
+    )
+    time_constant = rating.dc_time_constant
+    if time_constant is None:
+        return checks
+    return checks + (
+        ElectricalCheck(
+            id=f"{base}/fuse-dc-time-constant",
+            status=(
+                "PASS"
+                if time_constant.maximum_circuit_time_constant_s
+                <= time_constant.rated_maximum_time_constant_s
+                else "FAIL"
+            )
+            if scope
+            else "NOT_APPLICABLE",
+            detail=(
+                f"DC circuit time constant {time_constant.maximum_circuit_time_constant_s:g} s "
+                f"against reviewed rating scope {time_constant.rated_maximum_time_constant_s:g} s. "
+                f"Basis: {time_constant.basis}."
+                if scope
+                else "DC interrupting voltage scope is not satisfied."
+            ),
+            observed=time_constant.maximum_circuit_time_constant_s if scope else None,
+            unit="s" if scope else None,
         ),
     )

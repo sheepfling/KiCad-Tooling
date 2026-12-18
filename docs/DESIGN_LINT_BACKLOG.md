@@ -33171,3 +33171,10 @@ reference-type changes.
 An optional rated minimum repetition period bounds repetitive pulse operation.
 Missing rating-period evidence or an operating period below the rating fails
 the scope check. Existing average-power screening remains independent.
+
+### LINT-1088 — Check DC fuse circuit time-constant scope
+
+An optional reviewed DC L/R bound must fit the fuse interrupting rating's
+tested time-constant scope. Voltage scope and native identity remain
+prerequisites. Synthetic controls cover the inclusive limit, excess,
+unsupported voltage and missing identity.
