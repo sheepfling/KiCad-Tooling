@@ -90,3 +90,103 @@ def test_shared_supply_requires_common_net_policy() -> None:
             require_shared_supply_net=True,
             basis="Synthetic invalid policy",
         )
+
+
+@pytest.mark.parametrize("expected", (("J1", "J2"), ("J1", "J2", "J3")))
+def test_expected_supply_peers_cannot_disappear(expected: tuple[str, ...]) -> None:
+    coverage = connector_coverage(("signal", "return"))
+    (first,) = coverage.entries
+    first = first.model_copy(
+        update={
+            "mapped_pins": tuple(
+                pin.model_copy(update={"role": "supply" if pin.role == "return" else "other"})
+                for pin in first.mapped_pins
+            )
+        }
+    )
+    second = first.model_copy(
+        update={
+            "reference": "J2",
+            "mapped_pins": tuple(
+                pin.model_copy(update={"component_pin": pin.component_pin.replace("J1.", "J2.")})
+                for pin in first.mapped_pins
+            ),
+        }
+    )
+    spec = ConnectorReturnDistributionRequirement(
+        id="supply",
+        interface_id="synthetic-link",
+        minimum_signal_pin_count=1,
+        maximum_signal_to_return_ratio=1,
+        minimum_connected_supply_pins=1,
+        require_common_supply_net=True,
+        require_shared_supply_net=True,
+        expected_supply_connectors=expected,
+        basis="Synthetic expected rail inventory",
+    )
+    report = scan_connector_return_distribution_map(
+        ConnectorReturnDistributionMap(requirements=(spec,)),
+        coverage.model_copy(update={"entries": (first, second)}),
+        "e" * 64,
+        _two_connector_source("NET_02"),
+    )
+    missing = ("J3",) if "J3" in expected else ()
+    for entry in report.entries:
+        assert entry.missing_supply_connectors == missing
+        assert entry.status == ("INCOMPLETE" if missing else "BELOW_SCOPE")
+        assert entry.shared_supply_nets == (() if missing else ("NET_02",))
+    assert type(report).model_validate(report.model_dump()) == report
+
+
+@pytest.mark.parametrize("grouped", (False, True))
+def test_supply_groups_across_interfaces_are_explicit(grouped: bool) -> None:
+    coverage = connector_coverage(("signal", "return"))
+    (first,) = coverage.entries
+    first = first.model_copy(
+        update={
+            "mapped_pins": tuple(
+                pin.model_copy(update={"role": "supply" if pin.role == "return" else "other"})
+                for pin in first.mapped_pins
+            )
+        }
+    )
+    second = first.model_copy(
+        update={
+            "reference": "J2",
+            "interface_id": "serial-link",
+            "mapped_pins": tuple(
+                pin.model_copy(
+                    update={
+                        "component_pin": pin.component_pin.replace("J1.", "J2."),
+                        "nets": ("OTHER",) if pin.role == "supply" else pin.nets,
+                    }
+                )
+                for pin in first.mapped_pins
+            ),
+        }
+    )
+    specs = ConnectorReturnDistributionMap(
+        requirements=tuple(
+            ConnectorReturnDistributionRequirement(
+                id=name,
+                interface_id=name,
+                minimum_signal_pin_count=1,
+                maximum_signal_to_return_ratio=1,
+                minimum_connected_supply_pins=1,
+                require_common_supply_net=True,
+                require_shared_supply_net=True,
+                shared_supply_group="rail" if grouped else None,
+                basis="Synthetic rail scope",
+            )
+            for name in ("synthetic-link", "serial-link")
+        )
+    )
+    report = scan_connector_return_distribution_map(
+        specs,
+        coverage.model_copy(update={"entries": (first, second)}),
+        "e" * 64,
+        _two_connector_source("OTHER"),
+    )
+    assert all(
+        entry.status == ("OUT_OF_RANGE" if grouped else "INCOMPLETE") for entry in report.entries
+    )
