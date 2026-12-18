@@ -39,7 +39,7 @@ def net_pin_membership(
         found = tuple(sorted(locations.get(pin_key, ())))
         status: PinStatus = (
             "AMBIGUOUS"
-            if len(found) > 1
+            if len(found) > 1 or (found and pin_key in unconnected)
             else "UNCONNECTED"
             if pin_key in unconnected
             else "MISSING"

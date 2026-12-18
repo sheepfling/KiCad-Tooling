@@ -44,7 +44,7 @@ def test_pin_view_keeps_distinct_nets_and_uncertainty() -> None:
     rows = _pins("GND", ("J1.1", "J1.2", "J1.4"), observed)
     assert [(row.pin, row.status) for row in rows] == [
         ("J1.1", "AMBIGUOUS"),
-        ("J1.2", "UNCONNECTED"),
+        ("J1.2", "AMBIGUOUS"),
         ("J1.4", "MISSING"),
         ("J1.3", "UNDECLARED"),
     ]
@@ -68,7 +68,7 @@ def test_retained_observation_and_missing_evidence(repository: Path) -> None:
     assert view.source_status == "CURRENT"
     assert [(row.pin, row.status) for row in view.pins] == [
         ("R1.2", "AMBIGUOUS"),
-        ("R2.2", "UNCONNECTED"),
+        ("R2.2", "AMBIGUOUS"),
         ("R3.1", "UNDECLARED"),
     ]
     assert (
