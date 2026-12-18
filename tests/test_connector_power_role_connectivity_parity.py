@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from pathlib import Path
 
 import pytest
 from mcp import Client
@@ -35,8 +36,10 @@ pytestmark = [
 
 
 @pytest.mark.parametrize("connected", (False, True))
-@pytest.mark.parametrize("external_peer", (False, True))
-def test_power_role_coverage_cli_mcp_parity(tmp_path, connected, external_peer):
+@pytest.mark.parametrize("external_peer,named_peer", ((False, False), (True, False), (True, True)))
+def test_power_role_coverage_cli_mcp_parity(
+    tmp_path: Path, connected: bool, external_peer: bool, named_peer: bool
+) -> None:
     root, native = synthetic_design_lint_project(
         tmp_path, parity_design_lint_policy(DesignLintPolicy())
     )
@@ -55,6 +58,7 @@ def test_power_role_coverage_cli_mcp_parity(tmp_path, connected, external_peer):
         pin_map={"1": "1", "2": "2", "3": "3"},
         require_connected_power_roles=True,
         require_external_power_peer=external_peer,
+        required_power_peer_components={"3": ("U1",)} if named_peer else {},
     )
     write_model(
         manifest_path,
@@ -97,4 +101,4 @@ def test_power_role_coverage_cli_mcp_parity(tmp_path, connected, external_peer):
     assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
     assert cli.connector_coverage is not None
     entry = next(item for item in cli.connector_coverage.entries if item.reference == "J1")
-    assert (entry.status == "COVERED") == connected
+    assert (entry.status == "COVERED") == (connected and not named_peer)

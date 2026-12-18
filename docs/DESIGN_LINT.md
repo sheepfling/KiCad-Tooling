@@ -4906,6 +4906,13 @@ on the same connector, or a DNP peer cannot satisfy this option. It remains
 off by default and does not establish the peer's electrical function or a
 common ground requirement.
 
+With that option enabled, `required_power_peer_components` can map a mapped
+component pin number to a nonempty list of acceptable board-side references,
+for example `{"3": ["U1", "U2"]}`. At least one listed fitted component
+must have a native pin on the same net. Other connectors alone cannot satisfy
+the requirement. This checks component membership and connectivity, and the
+project must review the component function and actual pin suitability.
+
 ## Review an unassigned mapped shield contact
 
 Set `require_mapped_roles` on a connector interface review to require an

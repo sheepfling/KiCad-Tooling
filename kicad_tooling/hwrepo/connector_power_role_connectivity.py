@@ -1,7 +1,9 @@
 """Check opt-in connector supply and return assignments against native evidence."""
 
+from collections.abc import Mapping
+
 from .casefold_mapping_lookup import casefolded_unique_index
-from .connector_coverage_models import ConnectorMappedPinEvidence
+from .connector_coverage_models import ConnectorInterfaceReview, ConnectorMappedPinEvidence
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, connected_pin_net_index
 
@@ -17,7 +19,9 @@ def connector_power_role_issues(pins: tuple[ConnectorMappedPinEvidence, ...]) ->
 
 
 def connector_external_power_peer_issues(
-    pins: tuple[ConnectorMappedPinEvidence, ...], observed: NetlistContract
+    pins: tuple[ConnectorMappedPinEvidence, ...],
+    observed: NetlistContract,
+    required_components: Mapping[str, tuple[str, ...]],
 ) -> tuple[str, ...]:
     """Require a fitted non-connector-component peer on each mapped power net."""
     assignments = connected_pin_net_index(observed)
@@ -40,9 +44,18 @@ def connector_external_power_peer_issues(
             and not reference.startswith("#")
         ):
             fitted_peers.setdefault(next(iter(nets)), set()).add(reference)
+    required = {
+        number.casefold(): {ref.casefold() for ref in refs}
+        for number, refs in required_components.items()
+    }
     issues: list[str] = []
     for pin in pins:
+        number = pin.component_pin.rpartition(".")[2].casefold()
         if pin.role not in {"supply", "return"}:
+            if number in required:
+                issues.append(
+                    f"{pin.component_pin} requires a mapped supply or return role for its power peer"
+                )
             continue
         reference = pin.component_pin.rpartition(".")[0].casefold()
         nets = assignments.get(pin.component_pin.casefold(), frozenset())
@@ -51,9 +64,32 @@ def connector_external_power_peer_issues(
             if len(nets) == 1 and pin.component_pin.casefold() not in ambiguous
             else set()
         )
-        if not peers - {reference}:
+        if number in required and not (peers - {reference}) & required[number]:
+            issues.append(
+                f"{pin.component_pin} mapped {pin.role} has no fitted external component peer "
+                f"from the reviewed set {', '.join(sorted(required[number]))}"
+            )
+        elif not peers - {reference}:
             issues.append(
                 f"{pin.component_pin} mapped {pin.role} has no unique fitted external "
                 "component peer on its native net"
             )
     return tuple(issues)
+
+
+def reviewed_power_contact_issues(
+    review: ConnectorInterfaceReview,
+    pins: tuple[ConnectorMappedPinEvidence, ...],
+    observed: NetlistContract,
+) -> tuple[str, ...]:
+    """Apply only the power checks requested by the project."""
+    return (
+        *(connector_power_role_issues(pins) if review.require_connected_power_roles else ()),
+        *(
+            connector_external_power_peer_issues(
+                pins, observed, review.required_power_peer_components
+            )
+            if review.require_external_power_peer
+            else ()
+        ),
+    )

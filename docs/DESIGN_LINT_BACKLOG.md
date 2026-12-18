@@ -34302,3 +34302,11 @@ The pinned DB9 fault and control exports also exercise both connector power
 options. Singleton returns must report missing external peers; shared returns
 must retain complete coverage. Repeated exports are checked on both supported
 native KiCad versions.
+
+## LINT-1263 — Require named board-side power peers
+
+Projects can specify acceptable fitted component references per mapped supply
+or return contact. Another connector on the same net cannot satisfy a named
+board-side requirement. Synthetic controls cover missing, wrong-net and DNP
+peers, invalid policies, and CLI/MCP agreement. The project still reviews the
+peer's electrical function.

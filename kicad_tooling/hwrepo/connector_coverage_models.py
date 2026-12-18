@@ -8,6 +8,7 @@ from typing import Literal, TypeAlias
 from pydantic import Field, model_validator
 
 from .connector_peer_pin_models import ConnectorPinRole
+from .connector_power_peer_policy import validate_power_peer_policy
 from .model_primitives import (
     Digest,
     Identifier,
@@ -56,6 +57,9 @@ class ConnectorInterfaceReview(StrictModel):
     require_mapped_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_connected_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_external_power_peer: bool = Field(default=False, exclude_if=lambda value: not value)
+    required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
     peer_assignment_group: Identifier | None = None
     peer_assignment_basis: NonEmptyText | None = None
     return_comparison_group: Identifier | None = None
@@ -65,6 +69,12 @@ class ConnectorInterfaceReview(StrictModel):
 
     @model_validator(mode="after")
     def complete_disposition(self) -> ConnectorInterfaceReview:
+        validate_power_peer_policy(
+            self.reference,
+            self.pin_map,
+            self.required_power_peer_components,
+            enabled=self.require_external_power_peer,
+        )
         if self.disposition == "interface":
             if self.interface_id is None or not self.pin_map:
                 raise ValueError("Interface review needs an interface ID and a pin map")
@@ -83,6 +93,7 @@ class ConnectorInterfaceReview(StrictModel):
             or self.require_mapped_roles
             or self.require_connected_power_roles
             or self.require_external_power_peer
+            or self.required_power_peer_components
             or self.peer_assignment_group is not None
             or self.peer_assignment_basis is not None
             or self.return_comparison_group is not None
