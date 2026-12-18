@@ -3378,6 +3378,13 @@ with a uniform DC current-density limit. Supply `basis`, `conditions`,
 The conservative annular area uses the native drill less the reviewed bore
 reduction and the minimum radial plating. A nonpositive finished bore fails.
 The screen does not estimate temperature rise, current sharing, or via life.
+An optional `dc_loss_limit` within `barrel_screen` accepts a reviewed `basis`,
+`maximum_resistivity_nanoohm_m`, `maximum_barrel_length_um`, and at least one
+of `maximum_drop_v` or `maximum_loss_w`. It uses the same conservative barrel
+area and the authored per-via current to compare uniform DC voltage drop and
+Joule dissipation. The resistivity must cover the operating temperature.
+Contact resistance, spreading resistance and thermal feedback remain outside
+this calculation.
 
 An optional `aspect_limit` compares reviewed drill depth in micrometers against
 the native drill and a maximum ratio in thousandths. Supply the applicable

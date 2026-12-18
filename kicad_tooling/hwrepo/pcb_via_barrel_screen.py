@@ -2,6 +2,8 @@
 
 from fractions import Fraction
 
+from pydantic import Field
+
 from .model_primitives import (
     ElectricalPositive,
     NonEmptyText,
@@ -9,6 +11,7 @@ from .model_primitives import (
     PositiveCount,
     StrictModel,
 )
+from .pcb_via_dc_loss import PcbViaDcLossLimit
 from .rating_utilization import exact_measure
 
 # A lower bound on pi keeps the estimated area conservative.
@@ -24,6 +27,7 @@ class PcbViaBarrelScreen(StrictModel):
     minimum_radial_plating_nm: PositiveCount
     maximum_bore_reduction_nm: NonNegativeCount
     maximum_current_density_a_per_mm2: ElectricalPositive
+    dc_loss_limit: PcbViaDcLossLimit | None = Field(default=None, exclude_if=lambda v: v is None)
 
     def area_nm2(self, drill_nm: int) -> Fraction | None:
         """Bound the annular barrel area using the reviewed minimum dimensions."""

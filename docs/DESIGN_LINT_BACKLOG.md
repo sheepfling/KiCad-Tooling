@@ -32916,3 +32916,10 @@ The optional return-via `barrel_screen` compares authored per-via DC current
 against a conservative plated barrel area and reviewed current-density limit.
 Synthetic controls cover the boundary and invalid finished bore. The screen
 does not establish current sharing, thermal performance or manufacturing quality.
+
+### LINT-1048 — Screen reviewed via DC loss
+
+The optional barrel `dc_loss_limit` compares conservative uniform DC voltage
+drop and dissipation with reviewed limits using bounded resistivity and barrel
+length. Synthetic and native controls cover passing and failing limits.
+The calculation excludes spreading resistance and thermal feedback.

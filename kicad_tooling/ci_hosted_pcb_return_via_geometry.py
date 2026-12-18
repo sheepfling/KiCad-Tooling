@@ -7,6 +7,7 @@ from .hwrepo.pcb_return_path_models import PcbReturnDomainRequirement, PcbReturn
 from .hwrepo.pcb_return_via_models import PcbReturnViaLimits
 from .hwrepo.pcb_via_aspect import PcbViaAspectLimit
 from .hwrepo.pcb_via_barrel_screen import PcbViaBarrelScreen
+from .hwrepo.pcb_via_dc_loss import PcbViaDcLossLimit
 
 
 def verify_native_return_via_geometry(
@@ -135,3 +136,32 @@ def verify_native_barrel_screen(
             failures.append(
                 f"Native return via barrel at {current} A did not establish {expected}."
             )
+        loss = PcbViaDcLossLimit(
+            basis="Synthetic native material",
+            maximum_resistivity_nanoohm_m=20,
+            maximum_barrel_length_um=1000,
+            maximum_drop_v=0.0021 if expected == "PASS" else 0.0019,
+        )
+        bounded = domain.model_copy(
+            update={
+                "via_limits": PcbReturnViaLimits(
+                    basis="Synthetic loss",
+                    barrel_screen=screen.model_copy(update={"dc_loss_limit": loss}),
+                )
+            }
+        )
+        rows = pcb_return_path_checks(
+            PcbReturnPathsAnalysis(basis="Synthetic native loss", domains=(bounded,)),
+            snapshot,
+            board_sha256=board_sha256,
+            kicad_version=kicad_version,
+            image=image,
+            probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
+        )
+        loss_rows = [row for row in rows if "/vias/barrel-dc-loss/" in row.id]
+        if (
+            len(loss_rows) != len(snapshot.vias)
+            or not loss_rows
+            or any(row.status != expected for row in loss_rows)
+        ):
+            failures.append(f"Native return via DC loss did not establish {expected}.")

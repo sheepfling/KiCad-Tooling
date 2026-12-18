@@ -135,6 +135,25 @@ def pcb_return_via_checks(
     for via in vias:
         if limits.barrel_screen is not None:
             screen = limits.barrel_screen
+            if screen.dc_loss_limit is not None:
+                loss = screen.dc_loss_limit
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{prefix}/barrel-dc-loss/{via.id}",
+                        status="PASS"
+                        if loss.satisfied(
+                            screen.area_nm2(via.drill_nm), screen.maximum_current_per_via_a
+                        )
+                        else "FAIL",
+                        detail=(
+                            f"Via {via.id}: uniform DC drop and loss at reviewed maximum "
+                            f"{screen.maximum_current_per_via_a} A, resistivity "
+                            f"{loss.maximum_resistivity_nanoohm_m} nΩ m and barrel length "
+                            f"{loss.maximum_barrel_length_um} µm. Limits: "
+                            f"{loss.maximum_drop_v} V, {loss.maximum_loss_w} W. Basis: {loss.basis}."
+                        ),
+                    )
+                )
             checks.append(
                 ElectricalCheck(
                     id=f"{prefix}/barrel-current/{via.id}",
