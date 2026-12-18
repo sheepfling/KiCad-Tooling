@@ -22,7 +22,7 @@ def loaded_contact_checks(
                     status="NOT_APPLICABLE",
                     detail="Loaded-contact comparison requires valid native contacts.",
                 )
-                for name in ("coverage", "current")
+                for name in ("coverage", "current", "rating-ceiling")
             )
             continue
         limits = tuple(
@@ -45,6 +45,32 @@ def loaded_contact_checks(
                     f"No reviewed {count}-contact limit over {gap[0]:g}–{gap[1]:g} °C."
                     if gap is not None
                     else f"Reviewed limits cover {count} loaded contacts and the ambient range."
+                ),
+            )
+        )
+        excessive_limits = sorted(
+            id_
+            for id_ in population.contact_ids
+            if any(
+                exact_measure(limit.allowable_current_per_contact_a)
+                > exact_measure(contacts[id_.casefold()].rated_current_a)
+                for limit in limits
+            )
+        )
+        checks.append(
+            ElectricalCheck(
+                id=f"{prefix}/rating-ceiling",
+                status="NOT_APPLICABLE"
+                if gap is not None
+                else "FAIL"
+                if excessive_limits
+                else "PASS",
+                detail=(
+                    "Complete ambient coverage is required."
+                    if gap is not None
+                    else f"Thermal allowances exceed source-rated contact current for: {', '.join(excessive_limits)}."
+                    if excessive_limits
+                    else "Applicable thermal allowances fit the source-rated contact current ceilings."
                 ),
             )
         )

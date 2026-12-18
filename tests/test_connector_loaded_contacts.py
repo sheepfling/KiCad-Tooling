@@ -13,7 +13,11 @@ from tests.test_connector_contact_ratings import contact, netlist, requirement
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.power_lint]
 
 
-def population(bounds=((0, 25, 1.1), (25, 50, 1.0)), *, count=2):
+def population(
+    bounds: tuple[tuple[float, float, float], ...] = ((0, 25, 1.1), (25, 50, 1.0)),
+    *,
+    count: int = 2,
+):
     return ConnectorLoadedContactPopulation(
         id="operating",
         contact_ids=("vbus", "return")[:count],
@@ -34,7 +38,7 @@ def population(bounds=((0, 25, 1.1), (25, 50, 1.0)), *, count=2):
     )
 
 
-def configured(pop):
+def configured(pop: ConnectorLoadedContactPopulation):
     spec = requirement(
         contacts=(
             contact(id="vbus"),
@@ -55,7 +59,14 @@ def configured(pop):
 )
 def test_loaded_contact_limits(bounds, expected):
     checks = connector_contact_rating_checks(configured(population(bounds)), netlist())
-    assert tuple(c.status for c in checks if "/loaded-operating/" in c.id) == expected
+    assert (
+        tuple(
+            c.status
+            for c in checks
+            if c.id.endswith(("/loaded-operating/coverage", "/loaded-operating/current"))
+        )
+        == expected
+    )
 
 
 def test_population_count_and_native_identity_are_required():
