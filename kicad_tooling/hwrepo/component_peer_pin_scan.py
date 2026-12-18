@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import (
     connector_candidate_references,
     is_named_supply_function,
@@ -219,8 +220,8 @@ def scan_component_peer_pin_assignments(
         peer_groups.append(("part_id", part_ids_by_key[part_key], peers))
 
     inventories = {
-        reference.casefold(): tuple(sorted(numbers, key=str.casefold))
-        for reference, numbers in observed.component_pin_numbers.items()
+        reference: tuple(sorted(numbers, key=str.casefold))
+        for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
     }
     pin_electrical_types = {
         pin.casefold(): electrical_type.strip().casefold()
@@ -267,8 +268,10 @@ def scan_component_peer_pin_assignments(
                 != {number.casefold() for number in peer_inventories[0]}
                 for numbers in peer_inventories[1:]
             )
-            or len({number.casefold() for number in peer_inventories[0]})
-            != len(peer_inventories[0])
+            or any(
+                len({number.casefold() for number in numbers}) != len(numbers)
+                for numbers in peer_inventories
+            )
         ):
             incomplete_pin_inventory_group_count += 1
             incomplete_pin_inventory_references.update(peers)
