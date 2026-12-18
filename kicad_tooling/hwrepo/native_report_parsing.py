@@ -231,7 +231,9 @@ def read_netlist(path: Path) -> NetlistContract:
                 component_pin_numbers[reference] = tuple(
                     sorted(set(component_pin_numbers.get(reference, ())) | {number})
                 )
-        nets[name] = tuple(sorted(pins))
+        # Stacked native nodes may repeat a physical pin on the same net.
+        # Retain all XML nodes for metadata conflict detection below.
+        nets[name] = tuple(sorted(set(pins)))
     native_nodes = tree.findall("./nets/net/node")
     no_connect = native_no_connect_pins(native_nodes) | frozenset(
         pin for pin, kind in pin_electrical_types.items() if kind == "no_connect"

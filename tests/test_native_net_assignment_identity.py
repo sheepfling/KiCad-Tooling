@@ -39,6 +39,7 @@ def test_duplicate_native_node_preserves_metadata_conflict_detection(tmp_path: P
     path.write_text(source, encoding="utf-8")
     observed = read_netlist(path)
     assert "U1.1" not in observed.pin_functions
+    assert observed.nets["SIGNAL"] == ("U1.1",)
 
 
 def test_native_node_cannot_extend_known_symbol_inventory(tmp_path: Path) -> None:
