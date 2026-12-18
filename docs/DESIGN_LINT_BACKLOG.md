@@ -33302,11 +33302,11 @@ Unresolved routes remain incomplete. This model excludes vias, component
 internals, AC effects and temperature rise. Synthetic controls exercise width,
 length, scope and loss boundaries.
 
-## LINT-522 and LINT-523 — Review open passive returns across connector aliases
+## LINT-1107 and LINT-1108 — Review open passive returns across connector aliases
 
-LINT-522 reviews an explicit passive return assigned to one net on some
+LINT-1107 reviews an explicit passive return assigned to one net on some
 comparable peers and open on others when another contact provides a common
-anchor. LINT-523 covers the same pattern without a separate common anchor.
+anchor. LINT-1108 covers the same pattern without a separate common anchor.
 Both default to REVIEW and honor project policy and exact ignores.
 
 Matching metadata is a clue. Confirm the approved pinout and isolation
@@ -33315,4 +33315,6 @@ Synthetic fault/control fixtures exercise KiCad 10.0.0 and 10.0.5.
 
 The synthetic source pairs are documented in the
 [anchored fixture README](../tests/fixtures/design_lint/connector-footprint-named-return-open-native/README.md)
-and [unanchored fixture README](../tests/fixtures/design_lint/connector-footprint-named-return-unanchored-open-native/README.md).
+and the [unanchored fixture README][return-unanchored-fixture].
+
+[return-unanchored-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-return-unanchored-open-native/README.md

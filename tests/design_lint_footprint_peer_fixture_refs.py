@@ -251,12 +251,15 @@ FOOTPRINT_PEER_PARITY_FIXTURES = MappingProxyType(
             {
                 "fault_fixtures": (
                     "tests.test_connector_footprint_named_return_open.test_named_return_contact_open_on_one_alias_is_reviewed",
+                    "tests.test_verify_connector_named_return_open.test_named_return_open_is_visible_through_both_project_gates",
+                    "tests.test_verify_connector_named_return_open.test_return_peer_policy_is_respected_at_both_project_gates",
                     "tests.test_connector_footprint_peer_parity.test_footprint_alias_review_matches_cli_and_mcp",
                     "tests.test_connector_footprint_named_return_open_native_fixture_lane.test_named_return_validator_checks_fault_and_control",
                     "tests.test_connector_footprint_named_return_open_native_fixture_lane.test_native_named_return_open_fault_control_repeatable",
                 ),
                 "valid_control_fixtures": (
                     "tests.test_connector_footprint_named_return_open.test_unanchored_and_ineligible_return_contacts_are_not_findings",
+                    "tests.test_verify_connector_named_return_open.test_connected_return_control_is_quiet_while_coverage_stays_open",
                     "tests.test_connector_footprint_peer_parity.test_footprint_alias_review_matches_cli_and_mcp",
                     "tests.test_connector_footprint_named_return_open_native_fixture_lane.test_named_return_validator_checks_fault_and_control",
                     "tests.test_connector_footprint_named_return_open_native_fixture_lane.test_native_named_return_open_fault_control_repeatable",
@@ -270,11 +273,13 @@ FOOTPRINT_PEER_PARITY_FIXTURES = MappingProxyType(
             {
                 "fault_fixtures": (
                     "tests.test_connector_footprint_named_return_unanchored_open.test_unanchored_return_contact_open_on_one_alias_is_reviewed",
+                    "tests.test_verify_connector_named_return_unanchored_open.test_named_return_open_is_visible_through_both_project_gates",
                     "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_named_return_unanchored_validator_checks_fault_and_control",
                     "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_native_named_return_unanchored_open_fault_control_repeatable",
                 ),
                 "valid_control_fixtures": (
                     "tests.test_connector_footprint_named_return_unanchored_open.test_unanchored_and_ineligible_return_contacts_are_not_findings",
+                    "tests.test_verify_connector_named_return_unanchored_open.test_connected_return_control_is_quiet_while_coverage_stays_open",
                     "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_named_return_unanchored_validator_checks_fault_and_control",
                     "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_native_named_return_unanchored_open_fault_control_repeatable",
                 ),
