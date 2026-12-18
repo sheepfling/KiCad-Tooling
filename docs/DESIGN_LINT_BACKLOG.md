@@ -32623,3 +32623,11 @@ An optional reviewed additional source current is added to worst-case pull-up
 injection into an unpowered input clamp. The bound must include simultaneous
 sources and requires a clamp limit. Synthetic equality and excess cases cover
 the comparison. The absolute voltage check remains independent.
+
+### LINT-1009 — Screen return-via annular width after radial loss
+
+An optional reviewed per-side radial loss is subtracted from the narrowest
+native nominal annular width. Equality passes and a smaller remaining width
+fails. This is a project-supplied fabrication allowance, without inferred
+drill registration or plating tolerances. Synthetic controls and CLI/MCP parity
+cover the bound.

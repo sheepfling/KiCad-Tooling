@@ -46,7 +46,9 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                 basis="Synthetic DB9 common-return requirement",
                 topology="direct",
                 via_limits=PcbReturnViaLimits(
-                    basis="Synthetic native via limit", minimum_annular_width_nm=250_000
+                    basis="Synthetic native via limit with reviewed radial loss",
+                    minimum_annular_width_nm=240_000,
+                    maximum_annular_radial_loss_nm=10_000,
                 ),
                 endpoints=(
                     PcbReturnEndpointRequirement(
@@ -156,6 +158,8 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
             assert inventory.status == "PASS"
             via_check = next(row for row in report.checks if "/vias" in row.id)
             assert via_check.status == ("PASS" if connected else "NOT_RUN")
+            if connected:
+                assert "radial loss 10000 nm" in via_check.detail
             assert "pcb-connectivity" in report.commands
 
     await analyze_pair("pcb-return-pass", True)

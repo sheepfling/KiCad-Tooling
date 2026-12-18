@@ -126,17 +126,24 @@ def pcb_return_via_checks(
             failures.append("diameter below minimum")
         if limits.minimum_drill_nm is not None and via.drill_nm < limits.minimum_drill_nm:
             failures.append("drill below minimum")
+        radial_loss = limits.maximum_annular_radial_loss_nm or 0
         if limits.minimum_annular_width_nm is not None and (
-            minimum_diameter - via.drill_nm < 2 * limits.minimum_annular_width_nm
+            minimum_diameter - via.drill_nm - 2 * radial_loss
+            < 2 * limits.minimum_annular_width_nm
         ):
-            failures.append("nominal annular width below minimum")
+            failures.append(
+                "annular width after reviewed radial loss below minimum"
+                if radial_loss
+                else "nominal annular width below minimum"
+            )
         checks.append(
             ElectricalCheck(
                 id=f"{prefix}/{via.id}",
                 status="FAIL" if failures else "PASS",
                 detail=(
                     f"Via {via.id} ({via.kind}, {via.start_layer} to {via.end_layer}): "
-                    f"minimum layer diameter {minimum_diameter} nm, drill {via.drill_nm} nm; "
+                    f"minimum layer diameter {minimum_diameter} nm, drill {via.drill_nm} nm, "
+                    f"reviewed radial loss {radial_loss} nm; "
                     + (", ".join(failures) if failures else "within reviewed nominal limits")
                     + "."
                 ),

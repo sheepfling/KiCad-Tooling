@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from .model_primitives import NonEmptyText, PositiveCount, StrictModel
 from .pcb_copper_stack_models import is_canonical_copper_layer
@@ -20,9 +20,14 @@ class PcbReturnViaLimits(StrictModel):
     minimum_diameter_nm: PositiveCount | None = None
     minimum_drill_nm: PositiveCount | None = None
     minimum_annular_width_nm: PositiveCount | None = None
+    maximum_annular_radial_loss_nm: PositiveCount | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if self.maximum_annular_radial_loss_nm is not None and self.minimum_annular_width_nm is None:
+            raise ValueError("Annular radial loss requires a reviewed minimum annular width")
         if self.layer_span is not None and (
             self.layer_span[0] == self.layer_span[1]
             or not all(is_canonical_copper_layer(layer) for layer in self.layer_span)

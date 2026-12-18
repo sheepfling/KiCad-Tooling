@@ -3354,6 +3354,10 @@ Annular width
 uses the smallest native nominal diameter across the via span and the drill
 half-difference. Schema 18 records each layer's nominal diameter. Older
 snapshots without layer widths cannot establish diameter or annular limits.
+An optional `maximum_annular_radial_loss_nm` subtracts a reviewed per-side
+loss from nominal annular width before comparison. It requires
+`minimum_annular_width_nm`. The project must account for applicable fabrication
+tolerances in its stated bound; the tool does not infer them from drill size.
 The screen does not establish finished plating, current capacity or thermal
 performance.
 
