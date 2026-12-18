@@ -146,3 +146,18 @@ def test_unreliable_native_pin_cannot_satisfy_signature(evidence: str) -> None:
         "spelling": "conflicting pin spellings",
     }[evidence]
     assert reason in power_pin_signature_issues(observed, "U40.1", "VIN", None)[0]
+
+
+def test_reused_signature_index_matches_single_check() -> None:
+    from kicad_tooling.hwrepo.power_pin_signatures import (
+        PowerPinSignatureIndex,
+        power_pin_signature_issues,
+    )
+
+    observed = power_connectivity_netlist()
+    index = PowerPinSignatureIndex(observed)
+    for pin in ("U40.1", "J40.1", "X1.1"):
+        for function in ("1", "missing", None):
+            assert index.issues(pin, function, "POWER_IN") == power_pin_signature_issues(
+                observed, pin, function, "POWER_IN"
+            )

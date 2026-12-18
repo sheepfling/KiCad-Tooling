@@ -34995,3 +34995,10 @@ conflicting spellings.
 Power signature failures identify conflicting pin spellings, explicit opens,
 or repeated assignments before comparing metadata. Synthetic controls assert
 the diagnostic reason.
+
+## LINT-1375 — Reuse power signature evidence indexes
+
+Direct and mapped power analysis reuse native signature indexes across
+endpoints. Synthetic controls compare indexed and single-check results for
+present and missing pins. This reduces repeated evidence scans without
+changing the comparison policy.

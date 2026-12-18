@@ -18,7 +18,7 @@ from .power_connectivity_models import (
     PowerPinEndpointRequirement,
     PowerSourceGroupRequirement,
 )
-from .power_pin_signatures import power_pin_signature_issues
+from .power_pin_signatures import PowerPinSignatureIndex
 
 
 def power_connectivity_checks(
@@ -90,6 +90,7 @@ def power_endpoint_issue_checker(
     observed: NetlistContract,
 ) -> Callable[[PowerPinEndpointRequirement, str], list[str]]:
     """Build a shared native identity and pin assignment checker."""
+    signatures = PowerPinSignatureIndex(observed)
     pin_nets = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
     ambiguous = ambiguous_native_pin_spellings(observed)
@@ -121,8 +122,7 @@ def power_endpoint_issue_checker(
             )
         for signature in endpoint.pin_signatures:
             issues.extend(
-                power_pin_signature_issues(
-                    observed,
+                signatures.issues(
                     signature.pin,
                     signature.function,
                     signature.electrical_type,

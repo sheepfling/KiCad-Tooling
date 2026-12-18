@@ -18,7 +18,7 @@ from .power_path_models import PowerPathEndpointRequirement, PowerPathMap, Power
 from .power_path_parallel_diodes import parallel_diode_issues
 from .power_path_resistive_bypass import low_resistance_bypass_issues
 from .power_path_topology import mapped_power_spans
-from .power_pin_signatures import power_pin_signature_issues
+from .power_pin_signatures import PowerPinSignatureIndex
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +43,7 @@ def _component_issues(
     expected_symbol: str,
     expected_footprint: str,
     pins: tuple[tuple[str, str], ...],
+    signatures: PowerPinSignatureIndex,
     expected_pin_count: int | None = None,
     expected_part_id: str | None = None,
     expected_pin_function: str | None = None,
@@ -112,8 +113,7 @@ def _component_issues(
                 assigned = ", ".join(actual_nets) if actual_nets else "unconnected"
                 issues.append(f"{pin} is assigned to {assigned}; expected {expected_net}")
     issues.extend(
-        power_pin_signature_issues(
-            observed,
+        signatures.issues(
             pins[0][0],
             expected_pin_function,
             expected_pin_electrical_type,
@@ -158,7 +158,9 @@ def _forbidden_bypass_issues(path: PowerPathRequirement, observed: NetlistContra
 
 
 def power_path_endpoint_issues(
-    endpoint: PowerPathEndpointRequirement, observed: NetlistContract
+    endpoint: PowerPathEndpointRequirement,
+    observed: NetlistContract,
+    signatures: PowerPinSignatureIndex | None = None,
 ) -> tuple[str, ...]:
     """Check a reviewed endpoint against native component and pin evidence."""
     return tuple(
@@ -168,6 +170,7 @@ def power_path_endpoint_issues(
             endpoint.symbol,
             endpoint.footprint,
             ((endpoint.pin, endpoint.net),),
+            signatures or PowerPinSignatureIndex(observed),
             expected_part_id=endpoint.part_id,
             expected_pin_function=endpoint.pin_function,
             expected_pin_electrical_type=endpoint.pin_electrical_type,
@@ -176,10 +179,12 @@ def power_path_endpoint_issues(
     )
 
 
-def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple[str, ...]:
+def _path_issues(
+    path: PowerPathRequirement, observed: NetlistContract, signatures: PowerPinSignatureIndex
+) -> tuple[str, ...]:
     issues: list[str] = []
     for endpoint in (path.start, path.end):
-        issues.extend(power_path_endpoint_issues(endpoint, observed))
+        issues.extend(power_path_endpoint_issues(endpoint, observed, signatures))
     for element in path.elements:
         issues.extend(diode_direction_issues(element, observed))
         issues.extend(
@@ -192,22 +197,21 @@ def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple
                     (element.side_a_pin, element.side_a_net),
                     (element.side_b_pin, element.side_b_net),
                 ),
+                signatures,
                 expected_pin_count=2,
                 expected_part_id=element.part_id,
                 expected_value=element.value,
             )
         )
         issues.extend(
-            power_pin_signature_issues(
-                observed,
+            signatures.issues(
                 element.side_a_pin,
                 element.side_a_function,
                 element.side_a_electrical_type,
             )
         )
         issues.extend(
-            power_pin_signature_issues(
-                observed,
+            signatures.issues(
                 element.side_b_pin,
                 element.side_b_function,
                 element.side_b_electrical_type,
@@ -223,9 +227,10 @@ def power_path_mismatches(
     path_map: PowerPathMap, observed: NetlistContract
 ) -> tuple[PowerPathMismatch, ...]:
     """Compare exact authored path identities and pin/net assignments with a netlist."""
+    signatures = PowerPinSignatureIndex(observed)
     mismatches: list[PowerPathMismatch] = []
     for path in path_map.paths:
-        issues = _path_issues(path, observed)
+        issues = _path_issues(path, observed, signatures)
         if not issues:
             continue
         mismatches.append(
