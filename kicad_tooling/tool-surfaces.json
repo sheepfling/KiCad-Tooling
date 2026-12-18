@@ -325,7 +325,8 @@
       "module": "kicad_tooling.hwrepo.cohort_measurement",
       "commands": [],
       "options": [
-        "--evidence"
+        "--evidence",
+        "--structured-evidence"
       ]
     },
     {
