@@ -35052,3 +35052,9 @@ Source-path return classification uses a single precomputed inventory. Named
 return labels remain clues. A peer function counts only with unique native
 assignment and inventory on a fitted component. Synthetic controls exclude DNP,
 missing inventory and repeated assignments.
+
+## LINT-1384 — Reject no-connect return-role peers
+
+Return-role peers must belong to a known component and cannot have a native
+no-connect type. Synthetic controls cover missing components and no-connect
+pins alongside the existing inventory controls.

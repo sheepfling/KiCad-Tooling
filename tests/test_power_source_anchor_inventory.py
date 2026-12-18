@@ -104,7 +104,9 @@ def test_no_connect_series_pin_cannot_bridge_source_path() -> None:
     assert [gap.net for gap in power_inputs_without_supported_source_paths(observed)] == ["VLOAD"]
 
 
-@pytest.mark.parametrize("kind", ["dnp", "missing_inventory", "repeated"])
+@pytest.mark.parametrize(
+    "kind", ["dnp", "missing_inventory", "missing_component", "no_connect", "repeated"]
+)
 def test_unreliable_return_function_cannot_classify_net(kind: str) -> None:
     from kicad_tooling.hwrepo.power_pin_paths import power_path_return_net_names
 
@@ -120,6 +122,10 @@ def test_unreliable_return_function_cannot_classify_net(kind: str) -> None:
         source = source.model_copy(update={"dnp_components": ("J1",)})
     elif kind == "missing_inventory":
         source = source.model_copy(update={"component_pin_numbers": {}})
+    elif kind == "missing_component":
+        source = source.model_copy(update={"components": {}})
+    elif kind == "no_connect":
+        source = source.model_copy(update={"pin_electrical_types": {"J1.1": "no_connect"}})
     else:
         source = source.model_copy(update={"nets": {"LOCAL": ("J1.1", "J1.1")}})
     assert not "LOCAL" in power_path_return_net_names(source, frozenset())

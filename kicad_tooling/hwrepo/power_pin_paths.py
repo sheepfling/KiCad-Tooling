@@ -74,7 +74,16 @@ def power_path_return_net_names(
     observed: NetlistContract, open_pins: frozenset[str]
 ) -> frozenset[str]:
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    unreliable = open_pins | ambiguous_native_pin_spellings(observed)
+    unreliable = (
+        open_pins
+        | ambiguous_native_pin_spellings(observed)
+        | {
+            pin.casefold()
+            for pin, kind in observed.pin_electrical_types.items()
+            if kind.casefold() == "no_connect"
+        }
+    )
+    components = {reference.casefold() for reference in observed.components}
     assignments = netlist_pin_net_assignments(observed)
     return frozenset(
         net
@@ -84,6 +93,7 @@ def power_path_return_net_names(
             is_return_like_net_name(observed.pin_functions.get(pin, ""))
             and pin.casefold() not in unreliable
             and pin.rpartition(".")[0].casefold() not in dnp
+            and pin.rpartition(".")[0].casefold() in components
             and netlist_pin_inventory_contains(observed, pin) is True
             and assignments.get(pin.casefold(), ()) == (net,)
             for pin in pins
