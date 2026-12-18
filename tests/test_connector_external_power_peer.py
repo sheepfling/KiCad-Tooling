@@ -10,7 +10,8 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.r
 
 
 @pytest.mark.parametrize(
-    "peer", ("fitted", "dnp", "same-component", "absent", "virtual", "ambiguous", "open")
+    "peer",
+    ("fitted", "dnp", "same-component", "absent", "virtual", "ambiguous", "open", "missing-pin"),
 )
 def test_external_power_peer_is_opt_in(peer):
     observed = uart_peer_netlist()
@@ -21,7 +22,7 @@ def test_external_power_peer_is_opt_in(peer):
         nets["GND"] += ("J1.4",)
     elif peer == "virtual":
         nets["GND"] += ("#PWR01.1",)
-    elif peer in {"ambiguous", "open"}:
+    elif peer in {"ambiguous", "open", "missing-pin"}:
         nets["GND"] += ("U1.1",)
         if peer == "ambiguous":
             nets["OTHER"] = ("U1.1",)
@@ -31,6 +32,11 @@ def test_external_power_peer_is_opt_in(peer):
             "components": {
                 "U1": ComponentContract(value="Synthetic", footprint="Synthetic:IC"),
                 "#PWR01": ComponentContract(value="Synthetic", footprint="Synthetic:Virtual"),
+            },
+            "component_pin_numbers": {
+                **observed.component_pin_numbers,
+                "U1": ("2",) if peer == "missing-pin" else ("1",),
+                "#PWR01": ("1",),
             },
             "dnp_components": ("U1",) if peer == "dnp" else (),
             "unconnected_nets": {"open": ("U1.1",)} if peer == "open" else {},

@@ -23,12 +23,17 @@ def connector_external_power_peer_issues(
     assignments = connected_pin_net_index(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     components = casefolded_unique_index(observed.components)
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
     fitted_peers: dict[str, set[str]] = {}
     for other, nets in assignments.items():
-        reference = other.rpartition(".")[0]
+        reference, _, number = other.rpartition(".")
+        inventory = inventories.get(reference, ())
+        numbers = {pin.casefold() for pin in inventory}
         if (
             len(nets) == 1
             and reference in components
+            and len(numbers) == len(inventory)
+            and number in numbers
             and reference not in dnp
             and not reference.startswith("#")
         ):
