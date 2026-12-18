@@ -20,6 +20,7 @@ from .layout import (
     source_directory,
 )
 from .model_primitives import Digest, RepositoryPath
+from .power_path_connector_consistency import validate_power_path_connector_consistency
 from .project_models import (
     ProjectConfig,
     ProjectDiscovery,
@@ -388,6 +389,10 @@ def _build_project_config(
     if len(matching) != 1:
         raise ValueError(f"Need one declared toolchain: {manifest.toolchain_id}")
     toolchain = matching[0]
+    if contract.design_lint is not None:
+        validate_power_path_connector_consistency(
+            contract.design_lint.power_path_map, manifest.connector_reviews
+        )
     return ProjectConfig(
         schema_version="1",
         project_id=manifest.id,

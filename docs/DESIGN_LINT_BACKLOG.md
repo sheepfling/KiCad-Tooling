@@ -34805,3 +34805,10 @@ Mapped power-path assignments now participate in the connector contact and
 named-peer relationship closure during project loading and source edits.
 Synthetic controls cover a path using a reviewed open contact and a matching
 connected contact.
+
+## LINT-1343 — Validate path and connector policies without a sidecar
+
+Project configuration and proposed manifest/test-contract edits reconcile
+mapped power paths with connector open and named-peer policies even when no
+electrical sidecar is selected. Synthetic controls cover matching and
+contradictory path assignments.

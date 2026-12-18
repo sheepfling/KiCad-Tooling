@@ -19,6 +19,7 @@ from .discovery import manifest_paths, settings
 from .electrical import simulation_cases
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
 from .file_access_models import McpEditPreview, McpEditResult, McpFileContent
+from .power_path_connector_consistency import validate_power_path_connector_consistency
 from .power_path_electrical_consistency import validate_power_path_electrical_consistency
 from .project_models import (
     ProjectManifest,
@@ -232,6 +233,10 @@ def _validate_edit(
         catalog = read_model(repo_path(root, policy.catalogs.toolchains), ToolchainsCatalog)
         if manifest.toolchain_id not in {item.id for item in catalog.toolchains}:
             raise ValueError("The proposed toolchain is not catalogued")
+        if contract.design_lint is not None:
+            validate_power_path_connector_consistency(
+                contract.design_lint.power_path_map, manifest.connector_reviews
+            )
         if contract.electrical is not None:
             electrical = parse_model_text(
                 _electrical_sidecar_text(island, contract.electrical), ElectricalAnalysisContract
@@ -249,6 +254,10 @@ def _validate_edit(
         manifest = read_model(repo_path(island, "project.json"), ProjectManifest)
         if contract.validation.kind is not manifest.kind:
             raise ValueError("Test contract kind must match the project")
+        if contract.design_lint is not None:
+            validate_power_path_connector_consistency(
+                contract.design_lint.power_path_map, manifest.connector_reviews
+            )
         if contract.electrical is not None:
             electrical_text = _electrical_sidecar_text(island, contract.electrical)
             _validate_electrical(root, island, project_id, electrical_text, contract)
