@@ -35274,3 +35274,9 @@ cross-side overlap. Focused controls and pinned native cases pass.
 Transformer map projections re-evaluate retained native netlists and authored
 maps. A stale shared-net result is rejected. Focused controls and pinned
 native cases pass.
+
+## LINT-1421 — Validate legacy transformer winding evidence
+
+The supported TRANSF1 heuristic now requires reliable native pin assignments
+and unique component identities. Repeated occurrences cannot establish a
+winding finding. Focused controls and pinned native cases pass.

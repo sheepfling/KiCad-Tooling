@@ -362,3 +362,12 @@ def test_cross_winding_review_skips_dnp_incomplete_ambiguous_open_extra_and_unkn
     for observed in cases:
         assert transformer_winding_groups_share_net_candidates(observed) == ()
         assert GROUP_BRIDGE_RULE_ID not in {item.rule_id for item in lint_report(observed).findings}
+
+
+@pytest.mark.design_lint_rule(rule_id="component.transformer_winding_same_net")
+def test_repeated_native_pin_cannot_establish_winding_review() -> None:
+    source = transformer_netlist()
+    assert transformer_winding_same_net_candidates(source)
+    net = next(net for net, pins in source.nets.items() if "T1.1" in pins)
+    changed = source.model_copy(update={"nets": {**source.nets, net: (*source.nets[net], "T1.1")}})
+    assert not transformer_winding_same_net_candidates(changed)

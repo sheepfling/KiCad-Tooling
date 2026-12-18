@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .design_lint_component_transformer_candidate_evidence import (
     TransformerCandidate,
     TransformerWindingGroupsShareNetEvidence,
@@ -15,6 +16,7 @@ from .design_lint_component_transformer_models import (
     TransformerWindingPinGroup,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 
 _SUPPORTED_WINDINGS = MappingProxyType(
@@ -32,17 +34,10 @@ def _supported_transformers(
 ) -> tuple[SupportedTransformerObservation, ...]:
     """Return exact, fitted TRANSF1 records with complete unambiguous pin nets."""
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    component_by_reference = {
-        reference.casefold(): component for reference, component in observed.components.items()
-    }
-    pins_by_reference = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    component_by_reference = casefolded_unique_index(observed.components)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    pins_by_reference = casefolded_unique_index(observed.component_pin_numbers)
+    nets_by_pin = reliable_native_pin_assignments(observed)
 
     transformers: list[SupportedTransformerObservation] = []
     for reference, symbol in observed.component_symbols.items():
@@ -51,7 +46,8 @@ def _supported_transformers(
         component = component_by_reference.get(reference_key)
         pin_numbers = pins_by_reference.get(reference_key)
         if (
-            winding_groups is None
+            symbols.get(reference_key) != symbol
+            or winding_groups is None
             or reference_key in dnp
             or component is None
             or pin_numbers is None
@@ -61,10 +57,10 @@ def _supported_transformers(
             continue
 
         assigned_nets = {
-            number: nets_by_pin.get(f"{reference}.{number}".casefold(), set())
+            number: nets_by_pin.get(f"{reference}.{number}".casefold())
             for number in ("1", "2", "3", "4")
         }
-        if any(len(nets) != 1 for nets in assigned_nets.values()):
+        if any(net is None for net in assigned_nets.values()):
             continue
         transformers.append(
             SupportedTransformerObservation(
@@ -76,7 +72,7 @@ def _supported_transformers(
                 pin_assignments=tuple(
                     TransformerPinNetAssignment(
                         pin_number=number,
-                        net=next(iter(assigned_nets[number])),
+                        net=assigned_nets[number] or "",
                     )
                     for number in ("1", "2", "3", "4")
                 ),
