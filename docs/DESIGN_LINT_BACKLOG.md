@@ -33792,3 +33792,10 @@ Each verified series capacitor's calculated ideal transient voltage must fit
 its independently declared forward stress envelope. The rating-utilization
 comparison remains separate. Unmatched native topology withholds the comparison.
 Synthetic and CLI/MCP controls cover equality and an insufficient envelope.
+
+## LINT-1181 — Reconcile DC balancing with declared stress
+
+The ideal DC divider bound from reviewed resistor tolerances must fit each
+capacitor's declared forward stress. Matching native balancing evidence is
+required. Leakage-adjusted and transient bounds retain their separate scopes.
+Synthetic and CLI/MCP controls cover equality and insufficient stress.

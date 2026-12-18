@@ -9354,6 +9354,9 @@ reviewed effective bounds separately.
 The calculated ideal series-sharing voltage must also fit each member's
 `maximum_expected_voltage_v`. This consistency check is separate from the
 working-rating utilization check and requires matching native stack evidence.
+For a reviewed DC balancing network, the ideal resistor-divider voltage bound
+must also fit the member's declared forward stress. Leakage-adjusted bounds
+require their own reviewed leakage scope.
 
 The checker does not calculate the expected stress from rail names, infer the
 part's rating from its value, or validate the datasheet, operating conditions,

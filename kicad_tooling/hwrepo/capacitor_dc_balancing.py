@@ -74,6 +74,13 @@ def dc_balancing_checks(
                     detail="Native balancing evidence differs.",
                 )
             )
+            checks.append(
+                ElectricalCheck(
+                    id=f"capacitor-series/{group.id}/{resistor.requirement_id}/dc-declared-stress",
+                    status="NOT_APPLICABLE",
+                    detail="Native balancing evidence differs.",
+                )
+            )
             continue
         stress = balance_voltage_bound(group, resistor)
         rating = requirements[resistor.requirement_id.casefold()]
@@ -91,6 +98,20 @@ def dc_balancing_checks(
                 detail=(
                     f"Ideal DC sharing bounds {rating.reference} at {display:.6g} V. "
                     f"Resistance: {resistor.basis}. Negligible leakage: {resistor.negligible_leakage_basis}."
+                ),
+                observed=display if isfinite(display) else None,
+                unit="V",
+            )
+        )
+        checks.append(
+            ElectricalCheck(
+                id=f"capacitor-series/{group.id}/{resistor.requirement_id}/dc-declared-stress",
+                status="PASS"
+                if stress <= exact_measure(rating.maximum_expected_voltage_v)
+                else "FAIL",
+                detail=(
+                    f"Ideal DC sharing bound {display:.6g} V must fit {rating.reference}'s declared "
+                    f"forward stress {rating.maximum_expected_voltage_v:g} V."
                 ),
                 observed=display if isfinite(display) else None,
                 unit="V",

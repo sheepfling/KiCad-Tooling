@@ -15,6 +15,14 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.p
 
 def balanced_stack(voltage=24.0):
     spec = series_spec(voltage)
+    spec = spec.model_copy(
+        update={
+            "requirements": tuple(
+                item.model_copy(update={"maximum_expected_voltage_v": round(voltage * 2 / 3, 10)})
+                for item in spec.requirements
+            )
+        }
+    )
     resistors = tuple(
         SeriesCapacitorBalanceResistor(
             requirement_id=member,
