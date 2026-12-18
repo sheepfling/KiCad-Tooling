@@ -33093,3 +33093,9 @@ allowable peak working voltage and bounds dissipation using RMS voltage and
 minimum resistance. Checks require matching native part and pin evidence.
 Synthetic controls cover inclusive limits and exceeded bounds. Pulse stress
 requires a separate reviewed pulse envelope.
+
+### LINT-1076 — Check repeated pulse rating scope
+
+An optional rated minimum repetition period bounds repetitive pulse operation.
+Missing rating-period evidence or an operating period below the rating fails
+the scope check. Existing average-power screening remains independent.
