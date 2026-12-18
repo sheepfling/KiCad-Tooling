@@ -126,6 +126,7 @@ def test_open_stateful_contact_cannot_establish_distinct_nets(pin: str) -> None:
     contradictory = source.model_copy(update={"unconnected_nets": {"open": (pin.lower(),)}})
     (finding,) = stateful_connector_contact_findings(contradictory, _map())
     assert isinstance(finding, StatefulConnectorContactCandidate)
+    assert isinstance(finding.source_evidence, StatefulContactTopologyEvidence)
     assert finding.source_evidence.topology_state == "unassigned"
     assert not stateful_connector_contact_findings(source, _map())
 
@@ -378,3 +379,27 @@ def test_native_stateful_contact_fault_and_control_are_repeatable(
             context.normalized_netlist_hashes[case, "first"]
             == context.normalized_netlist_hashes[case, "repeat"]
         )
+
+
+@pytest.mark.parametrize(
+    "field", ("components", "component_symbols", "component_pin_numbers", "duplicate-pin")
+)
+def test_ambiguous_native_identity_cannot_validate_stateful_contacts(field: str) -> None:
+    observed = _observed()
+    if field == "components":
+        observed = observed.model_copy(
+            update={"components": {**observed.components, "j1": observed.components["J1"]}}
+        )
+    elif field == "component_symbols":
+        observed = observed.model_copy(
+            update={"component_symbols": {**observed.component_symbols, "j1": "Synthetic:Other"}}
+        )
+    elif field == "component_pin_numbers":
+        observed = observed.model_copy(
+            update={"component_pin_numbers": {**observed.component_pin_numbers, "j1": ("1", "2")}}
+        )
+    else:
+        observed = observed.model_copy(update={"component_pin_numbers": {"J1": ("1", "2", "2")}})
+    findings = stateful_connector_contact_findings(observed, _map())
+    assert findings
+    assert "identity" in findings[0].message

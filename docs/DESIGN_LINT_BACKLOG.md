@@ -35196,3 +35196,9 @@ The shared two-terminal helper requires reliable native assignments and reuses
 an indexed validity map in analysis loops. Duplicate, no-connect, missing
 component and open controls pass. Cross-domain focused tests and pinned CAN,
 RS-485 and power-path native lanes pass.
+
+## LINT-1408 — Reject ambiguous stateful connector identities
+
+Stateful contact maps require unique native component, symbol and inventory
+identities. Duplicate inventory numbers cannot establish a matching part.
+Focused controls and both pinned native connector versions pass.

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_stateful_contact_models import (
     ConnectorStatefulContactMap,
     ConnectorStatefulContactPair,
@@ -30,11 +31,12 @@ def stateful_contact_identity_issues(
 ) -> tuple[str, ...]:
     """Compare an authored contact requirement with current native identity."""
     reference_key = requirement.reference.casefold()
-    components = {key.casefold(): value for key, value in observed.components.items()}
-    symbols = {key.casefold(): value for key, value in observed.component_symbols.items()}
+    components = casefolded_unique_index(observed.components)
+    symbols = casefolded_unique_index(observed.component_symbols)
     inventories = {
-        key.casefold(): {pin.casefold() for pin in values}
-        for key, values in observed.component_pin_numbers.items()
+        key: {pin.casefold() for pin in values}
+        for key, values in casefolded_unique_index(observed.component_pin_numbers).items()
+        if len({pin.casefold() for pin in values}) == len(values)
     }
     component = components.get(reference_key)
     issues: list[str] = []
