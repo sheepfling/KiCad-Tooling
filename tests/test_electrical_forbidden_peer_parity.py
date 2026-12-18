@@ -36,6 +36,13 @@ async def run_forbidden_peer_parity(parity: ElectricalParityHarness) -> None:
                 pins=("J1.1",),
                 forbidden_peer_pins=("U1.2",),
             ),
+            PinRelationshipRule(
+                id="fanout",
+                basis="Reviewed point-to-point connection",
+                topology="assigned",
+                pins=("J1.1",),
+                maximum_external_references=0,
+            ),
         ),
     )
     observed = NetlistContract(
@@ -52,6 +59,8 @@ async def run_forbidden_peer_parity(parity: ElectricalParityHarness) -> None:
     for report in (cli, mcp):
         check = next(item for item in report.checks if item.id == "pin-connectivity/isolated")
         assert check.status == "FAIL" and "U1.2 shares forbidden net" in check.detail
+        fanout = next(item for item in report.checks if item.id == "pin-connectivity/fanout")
+        assert fanout.status == "FAIL" and "excessive external fanout" in fanout.detail
 
 
 def test_forbidden_peer_matches_cli_and_mcp(parity: ElectricalParityHarness) -> None:

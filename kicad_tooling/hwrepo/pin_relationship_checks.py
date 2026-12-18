@@ -6,6 +6,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .pin_connectivity_models import PinConnectivityAnalysis
 from .pin_forbidden_peers import forbidden_peer_issues
+from .pin_peer_fanout import excessive_external_references, uncertain_external_references
 from .pin_relationship_peers import (
     fitted_peer_net_index,
     insufficient_pin_peers,
@@ -37,7 +38,9 @@ def pin_relationship_checks(
     peer_index = (
         fitted_peer_net_index(observed)
         if any(
-            rule.minimum_peer_components is not None or rule.required_peer_pins
+            rule.minimum_peer_components is not None
+            or rule.required_peer_pins
+            or rule.maximum_external_references is not None
             for rule in spec.rules
         )
         else {}
@@ -98,6 +101,14 @@ def pin_relationship_checks(
         )
         missing_peers = missing_required_peer_pins(peer_index, single, rule.required_peer_pins)
         forbidden_peers = forbidden_peer_issues(observed, single, rule.forbidden_peer_pins)
+        excessive_fanout = excessive_external_references(
+            peer_index, single, rule.pins, rule.maximum_external_references
+        )
+        uncertain_fanout = (
+            uncertain_external_references(observed, single, rule.pins)
+            if rule.maximum_external_references is not None
+            else ()
+        )
         permitted = not any(
             net in rule.forbidden_nets or (bool(rule.allowed_nets) and net not in rule.allowed_nets)
             for net in single.values()
@@ -109,6 +120,8 @@ def pin_relationship_checks(
                 and not peer_issues
                 and not missing_peers
                 and not forbidden_peers
+                and not excessive_fanout
+                and not uncertain_fanout
                 and len(set(single.values())) == 1
                 and (rule.net is None or next(iter(single.values())) == rule.net)
             )
@@ -123,6 +136,8 @@ def pin_relationship_checks(
                 and permitted
                 and not peer_issues
                 and not forbidden_peers
+                and not excessive_fanout
+                and not uncertain_fanout
             )
             requirement = "exactly one assigned net for each pin"
         else:
@@ -141,6 +156,10 @@ def pin_relationship_checks(
         if rule.minimum_peer_components is not None:
             requirement += (
                 f" with at least {rule.minimum_peer_components} external fitted components"
+            )
+        if rule.maximum_external_references is not None:
+            requirement += (
+                f" with at most {rule.maximum_external_references} external fitted references"
             )
         if rule.required_peer_pins:
             requirement += f" reaching required pins {sorted(rule.required_peer_pins)}"
@@ -161,6 +180,10 @@ def pin_relationship_checks(
             inventory_detail += f"; missing required peer pins={missing_peers}"
         if forbidden_peers:
             inventory_detail += f"; forbidden peer issues={forbidden_peers}"
+        if excessive_fanout:
+            inventory_detail += f"; excessive external fanout={excessive_fanout}"
+        if uncertain_fanout:
+            inventory_detail += f"; uncertain external identities={uncertain_fanout}"
         if peer_issues:
             inventory_detail += f"; insufficient peers={peer_issues}"
         excluded = sorted(pin for pin, net in single.items() if net in rule.forbidden_nets)

@@ -150,6 +150,22 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
             short_check.detail
         )
         (peer_check,) = pin_relationship_checks(peer_spec, exports[0])
+        fanout = PinConnectivityAnalysis(
+            basis="Synthetic reviewed fanout",
+            rules=(
+                PinRelationshipRule(
+                    id="fanout",
+                    basis="Synthetic maximum external references",
+                    topology="assigned",
+                    pins=("J1.1",),
+                    maximum_external_references=1,
+                ),
+            ),
+        )
+        (fanout_check,) = pin_relationship_checks(fanout, exports[0])
+        assert fanout_check.status == ("FAIL" if case.endswith("control") else "PASS"), (
+            fanout_check.detail
+        )
         assert peer_check.status == ("PASS" if case.endswith("control") else "FAIL")
         (check,) = pin_relationship_checks(spec, exports[0])
         assert check.status == ("PASS" if case.endswith("control") else "FAIL")

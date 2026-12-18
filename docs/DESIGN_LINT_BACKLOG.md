@@ -32930,3 +32930,10 @@ Optional `forbidden_peer_pins` checks reviewed pin isolation for assigned and
 common-net relationships. Native identity must be established even for open
 pins. Synthetic and pinned native controls cover shorts, isolation and ambiguous
 identities. Transitive conflicts are rejected at contract validation.
+
+### LINT-1050 — Bound external fitted-reference fanout
+
+The optional `maximum_external_references` limits distinct fitted components
+outside the rule on each assigned net. Synthetic controls cover additional
+references, repeated pins, DNP parts and unknown identities. Native controls
+exercise the inclusive boundary against shared and divergent connections.

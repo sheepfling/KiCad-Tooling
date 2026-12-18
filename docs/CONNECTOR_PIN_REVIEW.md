@@ -313,6 +313,10 @@ symbol inventory. A known open pin is permitted, while an ambiguous identity
 leaves the requirement unsatisfied. This can catch an unintended short even
 when all required connections are present. Contradictory common-net rules are
 rejected during contract validation.
+An optional `maximum_external_references` limits distinct fitted components
+outside the rule on each assigned net. Multiple pins on one component count
+once. Unknown or contradictory native identities leave the check unsatisfied.
+This ceiling can detect unintended fanout on a point-to-point connection.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a
