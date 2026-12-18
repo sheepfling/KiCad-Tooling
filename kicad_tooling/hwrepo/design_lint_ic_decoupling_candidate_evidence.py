@@ -79,8 +79,10 @@ def _component_pin_inventory_issues(
 
 
 def _pin_assignment_issue(
-    pin_nets: Mapping[str, AbstractSet[str]], pin: str, expected_net: str
+    pin_nets: Mapping[str, AbstractSet[str]], pin: str, expected_net: str, open_pins: frozenset[str]
 ) -> str | None:
+    if pin.casefold() in open_pins:
+        return f"{pin} is explicitly unconnected in native evidence"
     actual = tuple(sorted(pin_nets.get(pin.casefold(), ()), key=str.casefold))
     if actual != (expected_net,):
         rendered = ", ".join(actual) if actual else "unassigned"
@@ -104,7 +106,6 @@ def review_ic_decoupling_requirement(
     """Recheck authored IC/capacitor identity, fit, inventory, and assignments."""
     assignments = netlist_pin_net_index(observed) if pin_nets is None else pin_nets
     open_pins = native_open_pins(observed)
-    assignments = {pin: nets for pin, nets in assignments.items() if pin not in open_pins}
     issues = _component_identity_issues(
         observed,
         requirement.ic_reference,
@@ -144,6 +145,7 @@ def review_ic_decoupling_requirement(
         assignments,
         requirement.power_pin,
         requirement.power_net,
+        open_pins,
     )
     if power_net_issue is not None:
         issues.append(power_net_issue)
@@ -154,7 +156,7 @@ def review_ic_decoupling_requirement(
             )
         )
         return_issue = _pin_assignment_issue(
-            assignments, requirement.return_pin, requirement.return_net
+            assignments, requirement.return_pin, requirement.return_net, open_pins
         )
         if return_issue is not None:
             issues.append(return_issue)
@@ -243,7 +245,7 @@ def review_ic_decoupling_requirement(
             (capacitor.power_pin, requirement.power_net),
             (capacitor.return_pin, requirement.return_net),
         ):
-            assignment_issue = _pin_assignment_issue(assignments, pin, expected_net)
+            assignment_issue = _pin_assignment_issue(assignments, pin, expected_net, open_pins)
             if assignment_issue is not None:
                 capacitor_issues.append(assignment_issue)
         issues.extend(capacitor_issues)
