@@ -34192,3 +34192,9 @@ An opt-in reviewed current bound accounts for backfeed during passive RC
 discharge. A target at or below the equilibrium voltage fails the time screen.
 Synthetic controls cover finite duration, unreachable targets and missing
 native identity. Positive injection cannot use the unloaded stress model.
+
+## LINT-1246 — Include parallel current in hold-up
+
+The constant-current hold-up envelope accepts a separately sourced parallel
+current bound. It contributes to both capacitor depletion and series voltage
+drop. Synthetic controls cover the resulting duration and missing basis.

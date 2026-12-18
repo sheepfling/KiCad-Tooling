@@ -24,14 +24,13 @@ def hold_up_duration_check(
     voltage_window = exact_measure(envelope.minimum_initial_voltage_v) - exact_measure(
         envelope.minimum_final_voltage_v
     )
+    current = exact_measure(envelope.maximum_load_current_a) + exact_measure(
+        envelope.maximum_parallel_current_a or 0
+    )
     if envelope.maximum_series_resistance_ohm is not None:
-        voltage_window -= exact_measure(envelope.maximum_load_current_a) * exact_measure(
-            envelope.maximum_series_resistance_ohm
-        )
+        voltage_window -= current * exact_measure(envelope.maximum_series_resistance_ohm)
     duration = (
-        exact_measure(envelope.minimum_effective_capacitance_f)
-        * max(voltage_window, 0)
-        / exact_measure(envelope.maximum_load_current_a)
+        exact_measure(envelope.minimum_effective_capacitance_f) * max(voltage_window, 0) / current
     )
     try:
         display = float(duration)
@@ -50,6 +49,12 @@ def hold_up_duration_check(
                 f" Series resistance: {envelope.maximum_series_resistance_ohm:g} ohm. "
                 f"Basis: {envelope.series_resistance_basis}."
                 if envelope.maximum_series_resistance_ohm is not None
+                else ""
+            )
+            + (
+                f" Parallel current: {envelope.maximum_parallel_current_a:g} A. "
+                f"Basis: {envelope.parallel_current_basis}."
+                if envelope.maximum_parallel_current_a is not None
                 else ""
             )
         ),

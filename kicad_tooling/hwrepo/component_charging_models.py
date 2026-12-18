@@ -33,9 +33,17 @@ class CapacitorHoldUpEnvelope(StrictModel):
     voltage_basis: NonEmptyText
     maximum_series_resistance_ohm: NonNegativeMeasure | None = None
     series_resistance_basis: NonEmptyText | None = None
+    maximum_parallel_current_a: NonNegativeMeasure | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    parallel_current_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorHoldUpEnvelope":
+        if (self.maximum_parallel_current_a is None) != (self.parallel_current_basis is None):
+            raise ValueError("Hold-up parallel current requires a value and basis")
         if (self.maximum_series_resistance_ohm is None) != (self.series_resistance_basis is None):
             raise ValueError("Hold-up series resistance requires a value and basis")
         if self.minimum_initial_voltage_v <= self.minimum_final_voltage_v:

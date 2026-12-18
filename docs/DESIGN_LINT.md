@@ -9184,6 +9184,11 @@ mapped discharge resistor. It checks the capacitor's two declared nets and
 prevents discharge time and stress comparisons from passing when a bridge
 is found or its resistance is unknown.
 
+The constant-current `hold_up_envelope` can include a separate
+`maximum_parallel_current_a` and `parallel_current_basis`. The bound adds this
+current to the main load for both charge depletion and series voltage drop.
+Avoid counting the same load twice.
+
 The optional `discharge_time` compares the ideal passive RC duration
 Cmax Rmax ln(Vinitial / Vtarget) with an authored maximum time. Both voltage
 thresholds must be positive and descending. Provide the effective capacitance,
