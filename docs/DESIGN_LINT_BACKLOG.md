@@ -32787,3 +32787,8 @@ are excluded. Synthetic controls cover the boundary and invalid policy.
 Both project gates exercise the connected-supply minimum with passing and
 failing controls. The exact native connector lane also verifies retained
 supply assignments on both supported KiCad versions.
+
+### LINT-1029 — Apply supply minimum to power-only connectors
+
+An explicitly requested supply minimum is evaluated even when an interface
+falls below the signal-count scope. Synthetic controls cover both outcomes.

@@ -4746,8 +4746,8 @@ pin-specific bonds, including intentionally separate return domains. `required_s
 applies the same exact assignment check to supply-role contacts. Supply and return pin requirements
 must be disjoint. Optionally set `minimum_connected_supply_pins` to require a count of connected
 supply contacts. `allowed_supply_nets` restricts that count to exact named nets and requires a
-positive minimum. Open and ambiguous assignments do not count. The count runs within the
-signal-count scope. Pin-specific checks also run below scope. This does not
+positive minimum. Open and ambiguous assignments do not count. Supply minimum and pin-specific
+checks also run below the signal-count scope. This does not
 establish continuity to a board reference. Without a configured threshold, coverage is
 `NOT_REQUESTED`.
 

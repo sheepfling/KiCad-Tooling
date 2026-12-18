@@ -279,6 +279,17 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 self.signal_pin_count < self.minimum_signal_pin_count
                 and not self.return_pin_net_mismatches
                 and not self.supply_pin_net_mismatches
+                and not (
+                    self.minimum_connected_supply_pins is not None
+                    and len(
+                        qualifying_supply_contacts(
+                            self.supply_observed_nets,
+                            frozenset(self.supply_open_numbers),
+                            self.allowed_supply_nets,
+                        )
+                    )
+                    < self.minimum_connected_supply_pins
+                )
             ):
                 raise ValueError("Return-distribution scope must match retained signal count")
             if self.status == "COMPLETE":

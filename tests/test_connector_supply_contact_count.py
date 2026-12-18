@@ -52,3 +52,18 @@ def test_supply_net_scope_requires_positive_minimum() -> None:
     base = distribution_map().requirements[0]
     with pytest.raises(ValidationError, match="positive connected-supply minimum"):
         type(base).model_validate({**base.model_dump(), "allowed_supply_nets": ("VCC",)})
+
+
+@pytest.mark.parametrize(("minimum", "status"), ((1, "BELOW_SCOPE"), (2, "OUT_OF_RANGE")))
+def test_power_only_connector_obeys_supply_minimum(minimum: int, status: str) -> None:
+    roles = ("supply", "return")
+    observed = observed_link(roles)
+    base = distribution_map(minimum_signal_pin_count=1).requirements[0]
+    spec = base.model_copy(update={"minimum_connected_supply_pins": minimum})
+    scan = scan_connector_return_distribution_map(
+        ConnectorReturnDistributionMap(requirements=(spec,)),
+        connector_coverage(roles, observed=observed),
+        "e" * 64,
+        observed,
+    )
+    assert scan.entries[0].status == status

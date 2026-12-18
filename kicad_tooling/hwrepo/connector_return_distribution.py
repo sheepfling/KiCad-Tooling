@@ -185,28 +185,21 @@ def _entry(
         else 0
     )
     ratio = None if return_count == 0 else signal_count / return_count
-    if pin_mismatches or supply_mismatches:
+    if pin_mismatches or supply_mismatches or supply_issues:
         status = "OUT_OF_RANGE"
     elif signal_count < requirement.minimum_signal_pin_count:
         status = "BELOW_SCOPE"
-    elif (
-        (
-            requirement.minimum_connected_supply_pins is not None
-            and supply_count < requirement.minimum_connected_supply_pins
-        )
-        or return_count < required_count
-        or (
-            requirement.minimum_connected_return_pins is not None
-            and (
-                max(
-                    (len(set(pins) & set(matching_returns)) for pins in returns_by_net.values()),
-                    default=0,
-                )
-                if requirement.require_common_return_net
-                else len(matching_returns)
+    elif return_count < required_count or (
+        requirement.minimum_connected_return_pins is not None
+        and (
+            max(
+                (len(set(pins) & set(matching_returns)) for pins in returns_by_net.values()),
+                default=0,
             )
-            < requirement.minimum_connected_return_pins
+            if requirement.require_common_return_net
+            else len(matching_returns)
         )
+        < requirement.minimum_connected_return_pins
     ):
         status = "OUT_OF_RANGE"
     else:
