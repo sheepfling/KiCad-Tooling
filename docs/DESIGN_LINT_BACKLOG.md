@@ -34512,3 +34512,9 @@ the project gates without asserting physical continuity.
 
 Both project gates exercise separate and joined reviewed supply/return
 roles across connectors using injected synthetic netlist evidence.
+
+## LINT-1296 — Carry power-domain separation through project gates
+
+Verify and check-all preserve reviewed cross-connector domain separation.
+Synthetic controls distinguish shared domain identifiers from distinct
+identifiers on the same native net.
