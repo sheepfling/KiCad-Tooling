@@ -6,6 +6,7 @@ import pytest
 
 from kicad_tooling.hwrepo.fuse_interrupting_models import (
     FuseDcCircuitParameters,
+    FuseDcFaultCurrentBasis,
     FuseDcTimeConstantScope,
 )
 from kicad_tooling.hwrepo.fuse_startup_models import (
@@ -108,6 +109,27 @@ def test_fuse_interrupting_parity(parity):
             assert code == (0 if expected == "PASS" else 1)
             assert (
                 next(c for c in report.checks if c.id.endswith("/fuse-startup-recovery")).status
+                == expected
+            )
+        for resistance, expected in ((0.048, "PASS"), (0.04, "FAIL")):
+            rating = fuse_rating().model_copy(
+                update={
+                    "dc_fault_current_basis": FuseDcFaultCurrentBasis(
+                        maximum_source_voltage_v=24,
+                        minimum_fault_loop_resistance_ohm=resistance,
+                        basis="Synthetic resistive DC source",
+                    )
+                }
+            )
+            parity.install_netlist_contract(
+                fuse_netlist(), {"component_power_ratings": fuse_spec(rating)}
+            )
+            report, _, code = await parity.analyze_electrical(f"fuse-fault-bound-{resistance}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(
+                    c for c in report.checks if c.id.endswith("/fuse-dc-fault-current-bound")
+                ).status
                 == expected
             )
 
