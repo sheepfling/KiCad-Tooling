@@ -50,7 +50,7 @@ def usb_endpoint_reference_pins(
     assignments = pin_net_index(observed)
     pin_inventories = casefolded_unique_index(observed.component_pin_numbers)
     numbers = pin_inventories.get(reference.casefold())
-    if not numbers:
+    if not numbers or len({number.casefold() for number in numbers}) != len(numbers):
         return None
     evidence = peer_reference_assignments(
         reference,
@@ -95,7 +95,12 @@ def usb_endpoint(
     symbol = symbols.get(reference_key)
     component = components.get(reference_key)
     numbers = pin_inventories.get(reference_key)
-    if symbol is None or component is None or not numbers:
+    if (
+        symbol is None
+        or component is None
+        or not numbers
+        or len({number.casefold() for number in numbers}) != len(numbers)
+    ):
         return ()
 
     roles: dict[str | None, dict[str, list[tuple[str, str]]]] = {}
