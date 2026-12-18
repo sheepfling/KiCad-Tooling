@@ -22,6 +22,10 @@ from kicad_tooling.hwrepo.models import (
     ProjectTestContract,
 )
 from kicad_tooling.hwrepo.native_project_check_models import NativeProjectCheckRequest
+from kicad_tooling.hwrepo.pin_connectivity_models import (
+    PinConnectivityAnalysis,
+    PinRelationshipRule,
+)
 from kicad_tooling.verify import verify
 from tests.electrical_contract_consistency_support import (
     electrical_analysis_contract,
@@ -243,3 +247,39 @@ def test_isolated_return_contract_accepts_split_db9_returns_and_rejects_shared_c
         if check.id == "pin-connectivity/ports-remain-isolated"
     )
     assert isolation.status == "FAIL"
+
+
+def test_allowed_rails_are_enforced_by_project_verification(authored_return_project: Path) -> None:
+    # Reuse the synthetic four-port return assignments as distinct reviewed rails.
+    rule = PinRelationshipRule(
+        id="reviewed-rails",
+        basis="Synthetic allowed return domains",
+        topology="assigned",
+        pins=("J1.7", "J2.7", "J3.7", "J4.7"),
+        allowed_nets=("0V PWM 1", "0V PWM 2", "0V PWM 3", "0V PWM 4"),
+        forbidden_nets=("0V PWM",),
+    )
+    from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
+
+    _write_electrical_requirement(authored_return_project, topology="common_net")
+    path = authored_return_project / ELECTRICAL_PATH
+    contract = read_model(path, ElectricalAnalysisContract)
+    write_model(
+        path,
+        contract.model_copy(
+            update={
+                "pin_connectivity": PinConnectivityAnalysis(
+                    basis="Synthetic rail review", rules=(rule,)
+                )
+            }
+        ),
+    )
+    split = _verify_return_project(authored_return_project, "four-port-db9-pwm-fault")
+    assert split.electrical is not None, split.error
+    check = next(c for c in split.electrical.checks if c.id == "pin-connectivity/reviewed-rails")
+    assert check.status == "PASS"
+    shared = _verify_return_project(authored_return_project, "four-port-db9-pwm-control")
+    assert shared.electrical is not None, shared.error
+    check = next(c for c in shared.electrical.checks if c.id == "pin-connectivity/reviewed-rails")
+    assert check.status == "FAIL"
+    assert "forbidden net" in check.detail
