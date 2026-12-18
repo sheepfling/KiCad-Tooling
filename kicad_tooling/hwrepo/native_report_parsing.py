@@ -196,6 +196,7 @@ def read_netlist(path: Path) -> NetlistContract:
     }
     nets: dict[str, tuple[str, ...]] = {}
     canonical_references = {reference.casefold(): reference for reference in components}
+    assigned_pin_nets: dict[str, str] = {}
     for net in tree.findall("./nets/net"):
         name = net.attrib["name"].lstrip("/")
         if name in nets:
@@ -209,6 +210,10 @@ def read_netlist(path: Path) -> NetlistContract:
             if canonical != reference:
                 raise ValueError(f"Native node reference {reference} differs from {canonical}")
             pin = f"{node.attrib['ref']}.{node.attrib['pin']}"
+            previous_net = assigned_pin_nets.get(pin.casefold())
+            if previous_net is not None and previous_net != name:
+                raise ValueError(f"Native pin {pin} is assigned to both {previous_net} and {name}")
+            assigned_pin_nets[pin.casefold()] = name
             pins.append(pin)
             reference, number = pin.rsplit(".", 1)
             if reference in components:
