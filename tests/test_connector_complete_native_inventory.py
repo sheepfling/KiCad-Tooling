@@ -1,0 +1,65 @@
+"""Strict connector coverage requires explicitly complete native symbols."""
+
+import pytest
+
+from kicad_tooling.hwrepo.connector_coverage import evaluate, source_matched_connector_pin_evidence
+from kicad_tooling.hwrepo.connector_coverage_models import (
+    ConnectorInterfaceReview,
+    ConnectorInventoryReview,
+)
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract
+from tests.design_lint_fixtures.connector_coverage import interface_record, observed_connector
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.evidence_lint]
+
+
+def _coverage(observed, strict):
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic pinout",
+        interface_id="debug-port",
+        pin_map={"1": "1", "2": "2"},
+        unlisted_pin_reasons={"3": "Synthetic mechanical contact"},
+    )
+    return evaluate(
+        observed,
+        ("debug-port",),
+        (review,),
+        interfaces={"debug-port": interface_record()},
+        interface_catalog_sha256="9" * 64,
+        inventory_review=ConnectorInventoryReview(
+            basis="Synthetic inventory", require_complete_native_symbols=strict
+        ),
+    )
+
+
+def test_strict_native_inventory_and_legacy_control() -> None:
+    observed = observed_connector().model_copy(
+        update={
+            "components": {"J1": ComponentContract(value="Synthetic connector", footprint="")},
+        }
+    )
+    strict = _coverage(observed, True)
+    assert strict.status == "INCOMPLETE"
+    assert not source_matched_connector_pin_evidence(observed, strict)
+    assert _coverage(observed, False).status == "COMPLETE"
+    complete = observed.model_copy(update={"complete_symbol_inventories": ("J1",)})
+    report = _coverage(complete, True)
+    assert report.status == "COMPLETE"
+    assert source_matched_connector_pin_evidence(complete, report)
+    assert not source_matched_connector_pin_evidence(observed, report)
+
+
+def test_strict_inventory_requirement_survives_report_serialization() -> None:
+    observed = observed_connector().model_copy(
+        update={
+            "components": {"J1": ComponentContract(value="Synthetic connector", footprint="")},
+            "complete_symbol_inventories": ("J1",),
+        }
+    )
+    report = _coverage(observed, True)
+    restored = type(report).model_validate_json(report.model_dump_json())
+    assert restored.require_complete_native_symbols
+    incomplete = observed.model_copy(update={"complete_symbol_inventories": ()})
+    assert not source_matched_connector_pin_evidence(incomplete, restored)

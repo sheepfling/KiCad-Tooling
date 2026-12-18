@@ -33718,3 +33718,9 @@ prevent ambiguous reviews from providing source-matched evidence.
 The source-matched evidence consumer excludes every reference repeated in a
 supplied coverage report. Synthetic controls exercise both orders and a unique
 entry. A duplicate cannot provide a mapped pin to downstream checks.
+
+## LINT-1170 — Require complete connector symbol inventories
+
+Projects may opt into strict native symbol inventory coverage. Missing explicit
+completeness blocks mapped evidence and marks the connector incomplete. Synthetic
+fault and control tests cover legacy and strict behavior.

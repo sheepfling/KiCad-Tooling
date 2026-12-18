@@ -102,6 +102,7 @@ class ConnectorInventoryReview(StrictModel):
     """Project-owned basis for a complete connector-reference inventory review."""
 
     basis: NonEmptyText
+    require_complete_native_symbols: bool = False
 
 
 class ConnectorReviewsDocument(StrictModel):
@@ -171,6 +172,7 @@ class ConnectorCoverageReport(StrictModel):
     project_interfaces: tuple[Identifier, ...] = ()
     unbound_interface_ids: tuple[Identifier, ...] = ()
     inventory_review_basis: NonEmptyText | None = None
+    require_complete_native_symbols: bool = False
     interface_catalog_path: RepositoryPath | None = None
     interface_catalog_sha256: Digest | None = None
     entries: tuple[ConnectorCoverageEntry, ...] = ()

@@ -63,7 +63,8 @@ class _DesignLintMcpParityConnectorCoverageCases(DesignLintMcpParityReportHarnes
                             )
                         ),
                         "connector_inventory_review": ConnectorInventoryReview(
-                            basis="Synthetic review covered all connector candidates in the schematic"
+                            basis="Synthetic review covered all connector candidates in the schematic",
+                            require_complete_native_symbols=True,
                         ),
                     }
                 ),
@@ -71,6 +72,7 @@ class _DesignLintMcpParityConnectorCoverageCases(DesignLintMcpParityReportHarnes
             open_report = await self.compare_lint_report(client, native, "REVIEW", 1)
             assert open_report.connector_coverage is not None
             self.assertEqual(open_report.connector_coverage.status, "COMPLETE")
+            self.assertTrue(open_report.connector_coverage.require_complete_native_symbols)
             self.assertEqual(
                 open_report.connector_coverage.inventory_review_basis,
                 "Synthetic review covered all connector candidates in the schematic",

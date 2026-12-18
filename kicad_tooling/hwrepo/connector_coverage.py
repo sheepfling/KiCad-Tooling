@@ -22,10 +22,12 @@ from .connector_identity import connector_candidate_references
 from .connector_native_identity import connector_native_identity
 from .connector_required_roles import unclassified_mapped_roles
 from .connector_review_identity import (
+    connector_inventory_issue,
     duplicate_connector_review_entry,
     duplicate_connector_review_references,
     unique_covered_connector_entries,
 )
+from .connector_undeclared_entry import undeclared_connector_entry
 from .connector_unreviewed_pins import (
     unreviewed_component_pin_evidence as collect_unreviewed_connector_pins,
 )
@@ -142,24 +144,7 @@ def evaluate(
             )
             continue
         if review is None:
-            native_pins = observed.component_pin_numbers.get(reference)
-            unaccounted_pins = () if native_pins is None else tuple(sorted(native_pins))
-            issues = ["No project-owned interface or not-applicable review is declared"]
-            if native_pins is None:
-                issues.append(
-                    "Native netlist has no complete pin-number inventory for this reference"
-                )
-            entries.append(
-                ConnectorCoverageEntry(
-                    reference=reference,
-                    status="UNDECLARED",
-                    component_pins_unaccounted=unaccounted_pins,
-                    unreviewed_component_pin_evidence=collect_unreviewed_connector_pins(
-                        observed, reference, unaccounted_pins, nets_by_pin
-                    ),
-                    issues=tuple(issues),
-                )
-            )
+            entries.append(undeclared_connector_entry(observed, reference, nets_by_pin))
             continue
         if review.disposition == "not_applicable":
             entries.append(
@@ -175,6 +160,13 @@ def evaluate(
         assert interface_id is not None
         bound_interfaces.add(interface_id)
         issues: list[str] = []
+        issues.extend(
+            connector_inventory_issue(
+                observed,
+                reference,
+                inventory_review is not None and inventory_review.require_complete_native_symbols,
+            )
+        )
         issues.extend(
             native_identity.issues(
                 observed, reference, set(review.pin_map.values()) | set(review.unlisted_pin_reasons)
@@ -337,6 +329,9 @@ def evaluate(
         project_interfaces=tuple(sorted(project_interfaces)),
         unbound_interface_ids=unbound_interfaces,
         inventory_review_basis=None if inventory_review is None else inventory_review.basis,
+        require_complete_native_symbols=(
+            inventory_review is not None and inventory_review.require_complete_native_symbols
+        ),
         interface_catalog_path=interface_catalog_path,
         interface_catalog_sha256=interface_catalog_sha256,
         entries=tuple(entries),
@@ -363,6 +358,10 @@ def source_matched_connector_pin_evidence(
 
     result: dict[Reference, ConnectorMappedPinEvidence] = {}
     for entry in unique_covered_connector_entries(coverage):
+        if connector_inventory_issue(
+            observed, entry.reference, coverage.require_complete_native_symbols
+        ):
+            continue
         if not identity.matches(observed, entry.reference, entry.native_symbol):
             continue
         component_pin_numbers = observed.component_pin_numbers.get(entry.reference)

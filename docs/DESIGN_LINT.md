@@ -11660,3 +11660,11 @@ When both interval curves are supplied, complete fault-range coverage is
 required. Applicable downstream upper bounds must fit the declared aggregate
 upper bound, and upstream lower bounds must meet the declared aggregate lower
 bound. The consistency screen compares the supplied bounds.
+
+### Strict connector symbol inventory
+
+Set `connector_inventory_review.require_complete_native_symbols` to true
+to require explicitly complete native symbol inventories for mapped connector
+reviews. An incomplete inventory prevents source-matched pin evidence from
+being used. The default preserves existing coverage behavior. A not-applicable
+review remains a project disposition.
