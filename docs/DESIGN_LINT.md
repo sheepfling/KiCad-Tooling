@@ -4919,6 +4919,11 @@ Use `required_power_peer_pins` for exact board-side contacts, such as
 `{"3": ["U1.8", "U2.4"]}`. One fitted, unambiguous listed pin must share the
 native net. Native no-connect pins cannot satisfy a power peer requirement.
 Choose component or pin alternatives for each contact.
+Set `require_named_power_peer_roles` to require a named component or exact-pin
+peer for every mapped supply and return contact. This requires external peer
+checking and at least one named requirement. Without it, unnamed contacts
+retain the generic fitted-peer check.
+
 Set `require_all_power_peer_pins` to require every listed exact pin instead
 of any one alternative. This applies to all exact-pin lists in that review.
 

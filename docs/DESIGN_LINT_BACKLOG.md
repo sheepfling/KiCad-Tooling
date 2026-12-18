@@ -34524,3 +34524,9 @@ identifiers on the same native net.
 Pinned synthetic USB fault/control exports exercise cross-connector common
 return requirements and source-matched evidence replay on both supported
 KiCad versions. A split return prevents complete coverage.
+
+## LINT-1298 — Require named peers for every mapped power contact
+
+An optional policy prevents unnamed supply or return contacts from falling
+back to generic board peers. Project and report validation retain the policy,
+and source-matched replay rechecks it. Synthetic controls cover both modes.

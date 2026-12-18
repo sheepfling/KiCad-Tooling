@@ -57,6 +57,7 @@ class ConnectorInterfaceReview(StrictModel):
     require_mapped_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_connected_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_external_power_peer: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_named_power_peer_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_separate_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_common_supply: bool = Field(default=False, exclude_if=lambda value: not value)
     require_common_return: bool = Field(default=False, exclude_if=lambda value: not value)
@@ -122,6 +123,7 @@ class ConnectorInterfaceReview(StrictModel):
             self.required_power_peer_pins,
             enabled=self.require_external_power_peer,
             all_pins=self.require_all_power_peer_pins,
+            require_named=self.require_named_power_peer_roles,
         )
         if self.disposition == "interface":
             if self.interface_id is None or not self.pin_map:
@@ -141,6 +143,7 @@ class ConnectorInterfaceReview(StrictModel):
             or self.require_mapped_roles
             or self.require_connected_power_roles
             or self.require_external_power_peer
+            or self.require_named_power_peer_roles
             or self.require_separate_power_roles
             or self.require_common_supply
             or self.require_common_return
@@ -202,6 +205,7 @@ class ConnectorCoverageEntry(StrictModel):
     supply_comparison_basis: NonEmptyText | None = None
     require_connected_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_external_power_peer: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_named_power_peer_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_separate_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_common_supply: bool = Field(default=False, exclude_if=lambda value: not value)
     require_common_return: bool = Field(default=False, exclude_if=lambda value: not value)
@@ -270,10 +274,12 @@ class ConnectorCoverageEntry(StrictModel):
             self.required_power_peer_pins,
             enabled=self.require_external_power_peer,
             all_pins=self.require_all_power_peer_pins,
+            require_named=self.require_named_power_peer_roles,
         )
         if self.status == "NOT_APPLICABLE" and (
             self.require_connected_power_roles
             or self.require_external_power_peer
+            or self.require_named_power_peer_roles
             or self.require_separate_power_roles
             or self.require_common_supply
             or self.require_common_return

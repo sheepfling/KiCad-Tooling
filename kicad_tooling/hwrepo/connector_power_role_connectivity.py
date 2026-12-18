@@ -41,6 +41,7 @@ def connector_external_power_peer_issues(
     required_pins: Mapping[str, tuple[str, ...]],
     *,
     require_all_pins: bool = False,
+    require_named_roles: bool = False,
     connector_references: tuple[str, ...] = (),
 ) -> tuple[str, ...]:
     """Require a fitted non-connector-component peer on each mapped power net."""
@@ -106,6 +107,9 @@ def connector_external_power_peer_issues(
                 issues.append(
                     f"{pin.component_pin} requires a mapped supply or return role for its power peer"
                 )
+            continue
+        if require_named_roles and number not in required and number not in exact:
+            issues.append(f"{pin.component_pin} mapped {pin.role} requires a named power peer")
             continue
         reference = pin.component_pin.rpartition(".")[0].casefold()
         nets = assignments.get(pin.component_pin.casefold(), frozenset())
@@ -194,6 +198,7 @@ def reviewed_power_contact_issues(
                 review.required_power_peer_components,
                 review.required_power_peer_pins,
                 require_all_pins=review.require_all_power_peer_pins,
+                require_named_roles=review.require_named_power_peer_roles,
                 connector_references=connector_references,
             )
             if review.require_external_power_peer

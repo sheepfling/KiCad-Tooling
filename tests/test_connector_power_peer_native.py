@@ -52,6 +52,7 @@ def test_native_power_peer_fault_and_control(tmp_path: Path, version: str) -> No
         review.model_copy(
             update={
                 "require_external_power_peer": True,
+                "require_named_power_peer_roles": True,
                 "required_power_peer_pins": {"4": ("U1.3",)},
             }
         )

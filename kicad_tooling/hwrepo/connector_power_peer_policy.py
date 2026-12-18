@@ -67,10 +67,13 @@ def validate_power_peer_options(
     *,
     enabled: bool,
     all_pins: bool,
+    require_named: bool = False,
 ) -> None:
     """Validate the same power policy at project and report boundaries."""
     validate_power_peer_policy(reference, pin_map, components, enabled=enabled)
     validate_power_peer_pin_policy(reference, pin_map, pins, enabled=enabled)
+    if require_named and (not enabled or not (components or pins)):
+        raise ValueError("Named power role coverage requires enabled and named power peers")
     if all_pins and not pins:
         raise ValueError("All-pin power peer policy requires exact peer pins")
     if {pin.casefold() for pin in pins} & {pin.casefold() for pin in components}:
