@@ -17,6 +17,24 @@ def dc_fault_current_bound_matches(rating: FuseInterruptingRating) -> bool:
     )
 
 
+def dc_fault_range_covers_source(
+    rating: FuseInterruptingRating, minimum: float, maximum: float
+) -> bool:
+    """Check a coordination range against optional reviewed DC source extrema."""
+    basis = rating.dc_fault_current_basis
+    if (
+        basis is None
+        or basis.minimum_source_voltage_v is None
+        or basis.maximum_fault_loop_resistance_ohm is None
+    ):
+        return True
+    return exact_measure(minimum) * exact_measure(
+        basis.maximum_fault_loop_resistance_ohm
+    ) <= exact_measure(basis.minimum_source_voltage_v) and exact_measure(
+        basis.maximum_source_voltage_v
+    ) <= exact_measure(maximum) * exact_measure(basis.minimum_fault_loop_resistance_ohm)
+
+
 def dc_fault_current_check(
     rating: FuseInterruptingRating, *, check_id: str
 ) -> ElectricalCheck | None:

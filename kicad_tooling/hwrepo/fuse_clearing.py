@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_dc_fault_current import dc_fault_range_covers_source
 from .fuse_rating_scope import fuse_interrupting_scope_matches
 
 
@@ -24,6 +25,9 @@ def fuse_clearing_checks(
         )
     scope = (
         fuse_interrupting_scope_matches(rating)
+        and dc_fault_range_covers_source(
+            rating, coordination.minimum_fault_current_a, coordination.maximum_fault_current_a
+        )
         and coordination.clearing_bound_minimum_current_a <= coordination.minimum_fault_current_a
         and coordination.maximum_fault_current_a <= coordination.clearing_bound_maximum_current_a
         and coordination.maximum_fault_current_a <= rating.rated_interrupting_current_a

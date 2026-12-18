@@ -33260,3 +33260,10 @@ feasible intersections.
 
 Reject a monotonic discharge target above the maximum possible authored
 initial stack voltage. Synthetic controls cover zero, equality and excess.
+
+### LINT-1102 — Reconcile DC fuse coordination current ranges
+
+Optional minimum source voltage and maximum loop resistance establish a
+resistive DC lower fault-current bound. Clearing, clearing-time and selectivity
+comparisons require their declared ranges to cover both source extrema.
+Synthetic controls cover incomplete bounds and out-of-range coordination.

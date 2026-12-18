@@ -26,6 +26,32 @@ class FuseDcFaultCurrentBasis(StrictModel):
     maximum_source_voltage_v: ElectricalPositive
     minimum_fault_loop_resistance_ohm: ElectricalPositive
     basis: NonEmptyText
+    minimum_source_voltage_v: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    maximum_fault_loop_resistance_ohm: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    minimum_current_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
+
+    @model_validator(mode="after")
+    def ordered_source_bounds(self) -> "FuseDcFaultCurrentBasis":
+        bounds = (
+            self.minimum_source_voltage_v,
+            self.maximum_fault_loop_resistance_ohm,
+            self.minimum_current_basis,
+        )
+        if any(v is not None for v in bounds) and any(v is None for v in bounds):
+            raise ValueError("Minimum fault current requires both bounds and a basis")
+        if (
+            self.minimum_source_voltage_v is not None
+            and self.minimum_source_voltage_v > self.maximum_source_voltage_v
+        ) or (
+            self.maximum_fault_loop_resistance_ohm is not None
+            and self.maximum_fault_loop_resistance_ohm < self.minimum_fault_loop_resistance_ohm
+        ):
+            raise ValueError("DC fault source bounds must be ordered")
+        return self
 
 
 class FuseDcTimeConstantScope(StrictModel):
