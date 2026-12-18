@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 
 from .electrical_power_assignment_inventory import OptionalSourceGroupNetAssignment
-from .pin_connectivity_models import PinConnectivityAnalysis
+from .pin_connectivity_models import PinConnectivityAnalysis, PinRelationshipRule
 from .pin_relationship_closure import validate_pin_relationship_closure
 
 
@@ -11,6 +11,7 @@ def validate_combined_pin_closure(
     relationships: PinConnectivityAnalysis | None,
     sources: tuple[Mapping[str, str], ...],
     optional_groups: tuple[OptionalSourceGroupNetAssignment, ...] = (),
+    extra_rules: tuple[PinRelationshipRule, ...] = (),
 ) -> None:
     """Check all mandatory assignments together, preserving exact net names."""
     combined: dict[str, str] = {}
@@ -20,7 +21,7 @@ def validate_combined_pin_closure(
             if key in combined and combined[key] != net:
                 raise ValueError(f"Combined pin assignments conflict for {pin!r}")
             combined[key] = net
-    rules = () if relationships is None else relationships.rules
+    rules = (() if relationships is None else relationships.rules) + extra_rules
     validate_pin_relationship_closure(rules, combined)
 
     def compatible_groups(index: int, current: dict[str, str]) -> bool:

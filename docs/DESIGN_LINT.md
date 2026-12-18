@@ -4900,6 +4900,12 @@ an explicit `unconnected_pin_reasons` entry. This checks schematic assignment
 only. A connected net can still lead nowhere useful, so use peer or connectivity
 requirements where the project knows the intended endpoint.
 
+When an electrical contract is present, reviewed open contacts must also agree
+with its authored pin, ground, and exact-net requirements. Enabling mapped
+contact assignment likewise conflicts with an electrical rule that requires
+the same contact open. These checks validate the authored requirements before
+native source checks run.
+
 ## Bind connector reviews to part identity
 
 An interface review may set `expected_symbol`, `expected_footprint`, and

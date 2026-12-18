@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.electrical_simulation_models import (
 )
 from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
 
+from .authored_pin_net_assignment import AuthoredPinNetAssignment
 from .can_termination_models import CanTerminationAnalysis
 from .component_rating_models import (
     ComponentPowerRatingAnalysis,
@@ -188,6 +189,19 @@ class ElectricalAnalysisContract(StrictModel):
         HighFrequencyAnalysis | AnalysisNotApplicable | AnalysisPending, Field(discriminator="mode")
     ]
 
+    def additional_pin_assignments(self) -> tuple[AuthoredPinNetAssignment, ...]:
+        """Collect exact assignments authored by the other analysis lanes."""
+        return (
+            can_termination_authored_pin_net_assignments(self.can_termination)
+            + rs485_authored_pin_net_assignments(self.rs485)
+            + serial_peer_authored_pin_net_assignments(self.serial_peers)
+            + digital_peer_voltage_authored_pin_net_assignments(self.digital_peer_voltages)
+            + spi_authored_pin_net_assignments(self.spi)
+            + usb_c_authored_pin_net_assignments(self.usb_c)
+            + test_access_authored_pin_net_assignments(self.test_access)
+            + pcb_return_authored_pin_net_assignments(self.pcb_return_paths)
+        )
+
     @model_validator(mode="after")
     def unique_cases(self) -> ElectricalAnalysisContract:
         cases: list[SimulationModel] = []
@@ -246,16 +260,7 @@ class ElectricalAnalysisContract(StrictModel):
             self.mosfet_stress,
             self.i2c_pullups,
             self.control_inputs,
-            (
-                can_termination_authored_pin_net_assignments(self.can_termination)
-                + rs485_authored_pin_net_assignments(self.rs485)
-                + serial_peer_authored_pin_net_assignments(self.serial_peers)
-                + digital_peer_voltage_authored_pin_net_assignments(self.digital_peer_voltages)
-                + spi_authored_pin_net_assignments(self.spi)
-                + usb_c_authored_pin_net_assignments(self.usb_c)
-                + test_access_authored_pin_net_assignments(self.test_access)
-                + pcb_return_authored_pin_net_assignments(self.pcb_return_paths)
-            ),
+            self.additional_pin_assignments(),
             pin_connectivity=self.pin_connectivity,
         )
         return self
