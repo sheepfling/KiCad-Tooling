@@ -36,3 +36,21 @@ def test_continuous_range_requires_full_band_coverage(low: int, high: int, expec
 def test_reversed_frequency_range_is_rejected() -> None:
     with pytest.raises(ValidationError, match="ordered"):
         CapacitorRippleFrequencyRange(minimum_hz=200, maximum_hz=100, basis="Synthetic")
+
+
+def test_range_order_does_not_change_report() -> None:
+    spec = range_spec(1, 99)
+    entry = spec.requirements[0].model_dump()
+    ranges = entry["ripple_spectrum"]["required_frequency_ranges"]
+    entry["ripple_spectrum"]["required_frequency_ranges"] = (
+        *ranges,
+        {"minimum_hz": 201, "maximum_hz": 999, "basis": "Synthetic gap"},
+    )
+    first = type(spec).model_validate({**spec.model_dump(), "requirements": (entry,)})
+    entry["ripple_spectrum"]["required_frequency_ranges"] = tuple(
+        reversed(entry["ripple_spectrum"]["required_frequency_ranges"])
+    )
+    second = type(spec).model_validate({**spec.model_dump(), "requirements": (entry,)})
+    assert component_voltage_rating_checks(first, netlist()) == component_voltage_rating_checks(
+        second, netlist()
+    )

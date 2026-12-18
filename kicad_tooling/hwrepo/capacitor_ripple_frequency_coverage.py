@@ -25,7 +25,10 @@ def ripple_frequency_coverage_check(
     )
     missing_ranges = tuple(
         item
-        for item in spectrum.required_frequency_ranges
+        for item in sorted(
+            spectrum.required_frequency_ranges,
+            key=lambda item: (item.minimum_hz, item.maximum_hz, item.basis),
+        )
         if not any(
             band.minimum_hz <= item.minimum_hz and item.maximum_hz <= band.maximum_hz
             for band in spectrum.bands
