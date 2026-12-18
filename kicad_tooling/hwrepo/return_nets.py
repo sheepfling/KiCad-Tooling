@@ -8,9 +8,9 @@ from .netlist_contract_models import NetlistContract
 from .return_net_models import ReturnNetGroup
 
 _RETURN_WORDS = r"0V|GND[A-Z]?|AGND|DGND|PGND|AVSS|DVSS|VSS[A-Z]?|RTN|RETURN|GROUND|RET"
-_INDEXED_NET = re.compile(r"^(?P<stem>.*?\D)[\s_./-]*(?P<index>\d+)$")
+_INDEXED_NET = re.compile(r"^(?P<stem>.*?\D)[\s_./-]*(?P<index>[0-9]+)$")
 _INDEX_BEFORE_RETURN = re.compile(
-    rf"^(?P<stem>.+?)(?P<separator>[\s_./-]*)(?P<index>\d+)"
+    rf"^(?P<stem>.+?)(?P<separator>[\s_./-]*)(?P<index>[0-9]+)"
     rf"[\s_./-]+(?P<return>{_RETURN_WORDS})$",
     re.IGNORECASE,
 )
@@ -22,7 +22,7 @@ def is_return_like_net_name(name: str) -> bool:
     return _RETURN_TOKEN.search(name) is not None
 
 
-def _indexed_return(name: str) -> tuple[str, int] | None:
+def _indexed_return(name: str) -> tuple[str, str] | None:
     # These digits identify the protocol, not a numbered return domain.
     if re.fullmatch(rf"RS[\s_-]?(?:232|422|485)[\s_./-]+(?:{_RETURN_WORDS})", name, re.IGNORECASE):
         return None
@@ -30,7 +30,7 @@ def _indexed_return(name: str) -> tuple[str, int] | None:
     if match is not None:
         stem = match.group("stem").rstrip(" _./-")
         if stem and _RETURN_TOKEN.search(stem) is not None:
-            return stem, int(match.group("index"))
+            return stem, match.group("index").lstrip("0") or "0"
     match = _INDEX_BEFORE_RETURN.fullmatch(name)
     if match is None:
         return None
@@ -40,12 +40,12 @@ def _indexed_return(name: str) -> tuple[str, int] | None:
         or _RETURN_TOKEN.fullmatch(stem) is not None
     ):
         return None
-    return f"{stem}_{match.group('return')}", int(match.group("index"))
+    return f"{stem}_{match.group('return')}", match.group("index").lstrip("0") or "0"
 
 
 def return_net_groups(observed: NetlistContract) -> tuple[ReturnNetGroup, ...]:
     """Find numbered sibling returns for review, without inferring electrical intent."""
-    grouped: dict[str, list[tuple[str, int, str]]] = {}
+    grouped: dict[str, list[tuple[str, str, str]]] = {}
     for name in sorted(observed.nets):
         indexed = _indexed_return(name)
         if indexed is None:
