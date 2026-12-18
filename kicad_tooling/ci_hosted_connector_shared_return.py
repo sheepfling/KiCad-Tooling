@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .hwrepo.connector_coverage_models import ConnectorCoverageReport
+from .hwrepo.connector_return_distribution import scan_connector_return_distribution_map
 from .hwrepo.connector_return_distribution_models import (
     ConnectorReturnDistributionMap,
     ConnectorReturnDistributionRequirement,
@@ -78,3 +79,33 @@ def verify_required_return_export(
             raise ValueError("Native exact return assignments lost pin evidence")
         if len(entry.return_pin_net_mismatches) != (2 if split else 0):
             raise ValueError("Native exact return assignments lost mismatch evidence")
+
+
+def verify_return_minimum_export(
+    coach: ContractCoachReport, coverage: ConnectorCoverageReport, *, split: bool
+) -> None:
+    """Verify independently reviewed per-net return minima on native exports."""
+    requirements = ConnectorReturnDistributionMap(
+        requirements=(
+            ConnectorReturnDistributionRequirement(
+                id="synthetic-return-minimum",
+                interface_id="synthetic-db9",
+                minimum_signal_pin_count=1,
+                maximum_signal_to_return_ratio=4,
+                minimum_return_pins_by_net={"NET_COMMON": 2},
+                basis="Synthetic reviewed return domain requires two contacts",
+            ),
+        )
+    )
+    report = scan_connector_return_distribution_map(
+        requirements, coverage, coach.netlist_sha256, coach.observed
+    )
+    if len(report.entries) != 4:
+        raise ValueError("Native return minima lost connector coverage")
+    for entry in report.entries:
+        if entry.status != ("OUT_OF_RANGE" if split else "COMPLETE"):
+            raise ValueError(
+                f"Native return minima produced {entry.status}: {entry.return_observed_nets}"
+            )
+        if set(entry.return_observed_nets) != {"7", "9"}:
+            raise ValueError("Native return minima lost contact evidence")

@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.ci_hosted_connector_shared_return import verify_required_return_export
+from kicad_tooling.ci_hosted_connector_shared_return import (
+    verify_required_return_export,
+    verify_return_minimum_export,
+)
 from kicad_tooling.hwrepo.connector_coverage import evaluate as evaluate_coverage
 from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorInterfaceReview,
@@ -114,3 +117,4 @@ def test_native_exact_db9_return_contacts(tmp_path: Path, version: str):
             netlist_sha256=hashlib.sha256(output.read_bytes()).hexdigest(),
         )
         verify_required_return_export(coach, coverage, split=split)
+        verify_return_minimum_export(coach, coverage, split=split)
