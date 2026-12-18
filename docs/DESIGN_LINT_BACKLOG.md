@@ -33457,3 +33457,9 @@ Synthetic controls cover the radius boundary and invalid configuration.
 The pinned multilayer fixture verifies per-pad radius and count boundaries
 against native KiCad 10.0.0 and 10.0.5 snapshots. The probe runs in read-only,
 network-disabled containers. Full hosted acceptance remains a separate check.
+
+## LINT-1131 — Bound allocation report size
+
+Distinct allocation reports show the first ten assigned centers and the
+remaining count for larger populations. The complete matching still determines
+the outcome. A synthetic control exercises the display boundary.

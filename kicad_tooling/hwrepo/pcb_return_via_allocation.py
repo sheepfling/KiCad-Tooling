@@ -98,10 +98,13 @@ def pcb_return_via_allocation(
             + ", ".join(sorted({endpoints[slot_endpoints[slot]] for slot in slots}))
             + f" can reach only {len(reachable_centers)} distinct centers."
         )
+    ordered_owners = sorted(owners.items(), key=lambda item: item[1])
     assignments = "; ".join(
         f"{endpoints[slot_endpoints[slot]]} -> {centers[center]}"
-        for center, slot in sorted(owners.items(), key=lambda item: item[1])
+        for center, slot in ordered_owners[:10]
     )
+    if len(ordered_owners) > 10:
+        assignments += f"; {len(ordered_owners) - 10} more"
     return ElectricalCheck(
         id=check_id,
         status="PASS" if matched == required else "FAIL",
