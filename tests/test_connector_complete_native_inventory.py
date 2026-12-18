@@ -4,16 +4,17 @@ import pytest
 
 from kicad_tooling.hwrepo.connector_coverage import evaluate, source_matched_connector_pin_evidence
 from kicad_tooling.hwrepo.connector_coverage_models import (
+    ConnectorCoverageReport,
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
 )
-from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
 from tests.design_lint_fixtures.connector_coverage import interface_record, observed_connector
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.evidence_lint]
 
 
-def _coverage(observed, strict):
+def _coverage(observed: NetlistContract, strict: bool) -> ConnectorCoverageReport:
     review = ConnectorInterfaceReview(
         reference="J1",
         disposition="interface",
@@ -91,4 +92,28 @@ def test_strict_inventory_rejects_outside_native_pin_states(extra_open: bool) ->
     result = _coverage(faulty, True)
     assert result.status == "INCOMPLETE"
     assert any("exceed the symbol inventory" in issue for issue in result.entries[0].issues)
+    assert not source_matched_connector_pin_evidence(faulty, report)
+
+
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+def test_strict_inventory_rejects_metadata_for_absent_pins(field: str) -> None:
+    observed = observed_connector().model_copy(
+        update={
+            "components": {"J1": ComponentContract(value="Synthetic connector", footprint="")},
+            "complete_symbol_inventories": ("J1",),
+            "unconnected_nets": {"open": ("J1.2", "J1.3")},
+        }
+    )
+    report = _coverage(observed, True)
+    assert report.status == "COMPLETE"
+    metadata = dict(
+        observed.pin_functions if field == "pin_functions" else observed.pin_electrical_types
+    )
+    metadata["J1.4"] = "input"
+    faulty = observed.model_copy(update={field: metadata})
+    result = _coverage(faulty, True)
+    assert result.status == "INCOMPLETE"
+    assert any(
+        "evidence exceeds the symbol inventory" in issue for issue in result.entries[0].issues
+    )
     assert not source_matched_connector_pin_evidence(faulty, report)

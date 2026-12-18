@@ -1,5 +1,6 @@
 """Verify observed native states for strict connector inventories."""
 
+from .connector_footprint_peer_groups import observed_connector_pin_numbers
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 from .pin_complete_inventory import incomplete_symbol_references
@@ -30,5 +31,11 @@ def connector_inventory_state_issues(observed: NetlistContract, reference: str) 
     if observed_extra:
         issues.append(
             f"Native connector pin states exceed the symbol inventory: {tuple(observed_extra)}"
+        )
+    metadata_numbers = observed_connector_pin_numbers(observed).get(reference.casefold(), set())
+    extra_metadata = sorted(metadata_numbers - {number.casefold() for number in numbers})
+    if extra_metadata:
+        issues.append(
+            f"Native connector evidence exceeds the symbol inventory: {tuple(extra_metadata)}"
         )
     return tuple(issues)

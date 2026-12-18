@@ -33737,3 +33737,9 @@ native controls cover the distinction.
 Strict connector coverage rejects native assigned or open pins absent from
 the complete symbol inventory. Synthetic controls cover both kinds of excess
 state and invalidate stale source-matched evidence.
+
+## LINT-1173 — Reject out-of-inventory connector metadata
+
+Strict inventory coverage rejects pin functions or electrical types for
+contacts absent from the symbol inventory. Synthetic controls invalidate
+previously matched evidence when either metadata map gains an extra pin.
