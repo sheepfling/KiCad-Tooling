@@ -3,6 +3,7 @@
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .fuse_dc_time_constant import dc_time_constant_calculation
+from .fuse_rating_scope import fuse_interrupting_scope_matches
 
 
 def fuse_interrupting_checks(
@@ -29,6 +30,7 @@ def fuse_interrupting_checks(
         rating.circuit_kind == rating.rated_circuit_kind
         and rating.maximum_circuit_voltage_v <= rating.rated_interrupting_voltage_v
     )
+    current_scope = fuse_interrupting_scope_matches(rating)
     checks = (
         ElectricalCheck(
             id=f"{base}/{names[0]}",
@@ -46,17 +48,17 @@ def fuse_interrupting_checks(
                 if rating.prospective_fault_current_a <= rating.rated_interrupting_current_a
                 else "FAIL"
             )
-            if scope
+            if current_scope
             else "NOT_APPLICABLE",
             detail=(
                 f"Prospective fault {rating.prospective_fault_current_a:g} A versus "
                 f"interrupting rating {rating.rated_interrupting_current_a:g} A. "
                 f"Fault basis: {rating.fault_basis}. Rating: {rating.rating_basis}."
             )
-            if scope
+            if current_scope
             else "Interrupting rating does not cover the declared circuit scope.",
-            observed=rating.prospective_fault_current_a if scope else None,
-            unit="A" if scope else None,
+            observed=rating.prospective_fault_current_a if current_scope else None,
+            unit="A" if current_scope else None,
         ),
     )
     time_constant = rating.dc_time_constant

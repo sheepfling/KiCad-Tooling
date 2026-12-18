@@ -3,6 +3,7 @@
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_rating_scope import fuse_interrupting_scope_matches
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathEndpointRequirement
 from .power_paths import power_path_endpoint_issues
@@ -53,10 +54,10 @@ def fuse_selectivity_checks(
     if inventory is None or len(inventory) != 2:
         issues.append("upstream fuse must have exactly two native pins")
     scope = (
-        rating.circuit_kind == rating.rated_circuit_kind == selectivity.upstream_rated_circuit_kind
+        fuse_interrupting_scope_matches(rating)
+        and rating.circuit_kind == selectivity.upstream_rated_circuit_kind
         and rating.maximum_circuit_voltage_v <= selectivity.upstream_rated_voltage_v
         and selectivity.maximum_fault_current_a <= selectivity.upstream_interrupting_current_a
-        and rating.maximum_circuit_voltage_v <= rating.rated_interrupting_voltage_v
         and selectivity.curve_minimum_current_a <= selectivity.minimum_fault_current_a
         and selectivity.maximum_fault_current_a <= selectivity.curve_maximum_current_a
         and selectivity.maximum_fault_current_a <= rating.rated_interrupting_current_a

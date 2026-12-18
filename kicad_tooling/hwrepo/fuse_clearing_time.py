@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_rating_scope import fuse_interrupting_scope_matches
 
 
 def fuse_clearing_time_checks(
@@ -22,8 +23,7 @@ def fuse_clearing_time_checks(
             for name in names
         )
     scope = (
-        rating.circuit_kind == rating.rated_circuit_kind
-        and rating.maximum_circuit_voltage_v <= rating.rated_interrupting_voltage_v
+        fuse_interrupting_scope_matches(rating)
         and timing.curve_minimum_current_a <= timing.minimum_fault_current_a
         and timing.maximum_fault_current_a <= timing.curve_maximum_current_a
         and timing.maximum_fault_current_a <= rating.rated_interrupting_current_a
