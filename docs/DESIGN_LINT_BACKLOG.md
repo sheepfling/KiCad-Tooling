@@ -34455,3 +34455,9 @@ policies and source-matched evidence replay.
 Recognized connectors cannot satisfy board-side power peer requirements,
 even when explicitly listed as alternatives. Synthetic controls cover generic,
 component and exact-pin policies with and without a fitted board endpoint.
+
+## LINT-1286 — Exclude project-classified connector power peers
+
+Power peer checks and evidence replay exclude project-classified custom
+connectors alongside automatically recognized connectors. Synthetic controls
+cover a custom connector and a fitted board endpoint.

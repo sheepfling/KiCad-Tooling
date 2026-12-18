@@ -4909,7 +4909,9 @@ common ground requirement.
 With that option enabled, `required_power_peer_components` can map a mapped
 component pin number to a nonempty list of acceptable board-side references,
 for example `{"3": ["U1", "U2"]}`. At least one listed fitted component
-must have a native pin on the same net. Recognized connectors cannot satisfy
+must have a native pin on the same net. Recognized connectors, including
+project-reviewed custom connectors, cannot
+satisfy
 the requirement. This checks component membership and connectivity, and the
 project must review the component function and actual pin suitability.
 

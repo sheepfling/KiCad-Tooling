@@ -173,7 +173,11 @@ def evaluate(
             for interface_pin_number, component_pin_number in sorted(review.pin_map.items())
             if interface_pin_number in interface_pins
         )
-        issues.extend(reviewed_power_contact_issues(review, mapped_pins, observed))
+        issues.extend(
+            reviewed_power_contact_issues(
+                review, mapped_pins, observed, connector_references=tuple(review_references)
+            )
+        )
         known_component_pins = observed.component_pin_numbers.get(reference)
         if known_component_pins is None:
             component_pins: set[str] = set()
@@ -372,7 +376,12 @@ def source_matched_connector_pin_evidence(
             ):
                 source_matches = False
                 break
-        if not source_matches or reviewed_power_contact_issues(entry, entry.mapped_pins, observed):
+        if not source_matches or reviewed_power_contact_issues(
+            entry,
+            entry.mapped_pins,
+            observed,
+            connector_references=tuple(member.reference for member in coverage.entries),
+        ):
             continue
         result.update({item.component_pin: item for item in entry.mapped_pins})
     return current_power_group_evidence(coverage, result)

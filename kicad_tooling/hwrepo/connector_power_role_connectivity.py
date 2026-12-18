@@ -37,6 +37,7 @@ def connector_external_power_peer_issues(
     required_pins: Mapping[str, tuple[str, ...]],
     *,
     require_all_pins: bool = False,
+    connector_references: tuple[str, ...] = (),
 ) -> tuple[str, ...]:
     """Require a fitted non-connector-component peer on each mapped power net."""
     assignments = connected_pin_net_index(observed)
@@ -46,7 +47,9 @@ def connector_external_power_peer_issues(
         for pin, electrical_type in observed.pin_electrical_types.items()
         if electrical_type.casefold() == "no_connect"
     }
-    connectors = {ref.casefold() for ref in connector_candidate_references(observed)}
+    connectors = {
+        ref.casefold() for ref in connector_candidate_references(observed, connector_references)
+    }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     components = casefolded_unique_index(observed.components)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
@@ -124,6 +127,8 @@ def reviewed_power_contact_issues(
     review: ConnectorInterfaceReview | ConnectorCoverageEntry,
     pins: tuple[ConnectorMappedPinEvidence, ...],
     observed: NetlistContract,
+    *,
+    connector_references: tuple[str, ...] = (),
 ) -> tuple[str, ...]:
     """Apply only the power checks requested by the project."""
     power_checks = (
@@ -172,6 +177,7 @@ def reviewed_power_contact_issues(
                 review.required_power_peer_components,
                 review.required_power_peer_pins,
                 require_all_pins=review.require_all_power_peer_pins,
+                connector_references=connector_references,
             )
             if review.require_external_power_peer
             else ()
