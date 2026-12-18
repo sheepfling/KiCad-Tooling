@@ -21,6 +21,10 @@ from .connector_coverage_models import (
 from .connector_identity import connector_candidate_references
 from .connector_native_identity import connector_native_identity
 from .connector_required_roles import unclassified_mapped_roles
+from .connector_review_identity import (
+    duplicate_connector_review_entry,
+    duplicate_connector_review_references,
+)
 from .connector_unreviewed_pins import (
     unreviewed_component_pin_evidence as collect_unreviewed_connector_pins,
 )
@@ -60,6 +64,7 @@ def evaluate(
     ambiguous = ambiguous_native_pins(observed)
     native_identity = connector_native_identity(observed)
     review_by_reference = {item.reference: item for item in reviews}
+    duplicate_reviews = duplicate_connector_review_references(reviews)
     review_references = set(review_by_reference)
     candidates = set(
         connector_candidate_references(
@@ -74,6 +79,9 @@ def evaluate(
 
     for reference in sorted(all_references):
         review = review_by_reference.get(reference)
+        if reference.casefold() in duplicate_reviews:
+            entries.append(duplicate_connector_review_entry(reference))
+            continue
         if reference not in observed.component_symbols and reference not in observed.components:
             entries.append(
                 ConnectorCoverageEntry(

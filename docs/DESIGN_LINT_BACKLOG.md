@@ -33706,3 +33706,9 @@ cover the consistency check.
 
 Selectivity consistency reports identify the conflicting side, current interval
 and energy bounds in deterministic order.
+
+## LINT-1168 — Reject ambiguous connector review declarations
+
+Direct connector coverage evaluation marks repeated case-insensitive review
+references incomplete. Synthetic controls cover both declaration orders and
+prevent ambiguous reviews from providing source-matched evidence.
