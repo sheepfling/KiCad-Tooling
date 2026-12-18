@@ -35076,3 +35076,9 @@ stale netlists and changed coverage scope.
 IC rail decoupling findings retain the native netlist and selected connector
 and capacitor scope. Evidence validation recomputes the gap and rejects
 stale findings. Synthetic controls cover a corrected capacitor connection.
+
+## LINT-1388 — Require reliable decoupling connectivity
+
+IC decoupling review excludes repeated, conflicting-spelling, open,
+no-connect and uninventoried native pin assignments. Synthetic controls cover
+invalid capacitor terminals and retain the inventoried custom-return control.

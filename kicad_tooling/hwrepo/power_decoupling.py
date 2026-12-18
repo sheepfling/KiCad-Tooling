@@ -9,10 +9,13 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .connector_identity import connector_candidate_references, power_function_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
     assigned_pin_numbers_by_reference,
     connected_pin_net_index,
     native_open_pins,
     native_two_pin_nets,
+    netlist_pin_inventory_contains,
+    netlist_pin_net_assignments,
 )
 from .return_nets import is_return_like_net_name
 
@@ -43,11 +46,29 @@ def ic_power_rails_without_fitted_capacitors(
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
     open_pins = native_open_pins(observed)
-    pin_nets = connected_pin_net_index(observed)
+    unusable = (
+        open_pins
+        | ambiguous_native_pin_spellings(observed)
+        | {pin for pin, nets in netlist_pin_net_assignments(observed).items() if len(nets) != 1}
+        | {
+            pin.casefold()
+            for pin, kind in observed.pin_electrical_types.items()
+            if kind.casefold() == "no_connect"
+        }
+    )
+    pin_nets = {
+        pin: nets for pin, nets in connected_pin_net_index(observed).items() if pin not in unusable
+    }
     assigned_numbers = assigned_pin_numbers_by_reference(pin_nets)
+    components = {reference.casefold() for reference in observed.components}
 
     def connected(pin: str) -> bool:
-        return pin.casefold() not in open_pins and len(pin_nets.get(pin.casefold(), ())) == 1
+        return (
+            pin.casefold() not in unusable
+            and pin.rpartition(".")[0].casefold() in components
+            and netlist_pin_inventory_contains(observed, pin) is True
+            and len(pin_nets.get(pin.casefold(), ())) == 1
+        )
 
     capacitor_references = {
         reference.casefold()

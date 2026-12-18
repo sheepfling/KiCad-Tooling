@@ -254,6 +254,7 @@ def _ic_power_decoupling_scope_cases() -> tuple[tuple[str, NetlistContract, bool
             },
             "nets": {**custom_return.nets, "CAP_REF": ("C1.2", "U2.2")},
             "pin_functions": {**custom_return.pin_functions, "U2.2": "GND"},
+            "component_pin_numbers": {**custom_return.component_pin_numbers, "U2": ("2",)},
         }
     )
     return (
@@ -407,3 +408,24 @@ def test_ic_power_decoupling_review_supports_rule_policy_and_exact_ignore() -> N
         ).disposition
         == "IGNORED"
     )
+
+
+@pytest.mark.parametrize("kind", ["repeated", "spelling", "no_connect", "missing_inventory"])
+def test_unreliable_capacitor_cannot_clear_review(kind: str) -> None:
+    source = ic_power_decoupling_fixture(capacitor_net="+3V3")
+    if kind == "repeated":
+        source = source.model_copy(
+            update={"nets": {**source.nets, "+3V3": ("U1.1", "C1.1", "C1.1")}}
+        )
+    elif kind == "spelling":
+        source = source.model_copy(update={"pin_functions": {**source.pin_functions, "c1.1": "~"}})
+    elif kind == "no_connect":
+        source = source.model_copy(
+            update={"pin_electrical_types": {**source.pin_electrical_types, "C1.1": "no_connect"}}
+        )
+    else:
+        source = source.model_copy(
+            update={"component_pin_numbers": {**source.component_pin_numbers, "C1": ("2",)}}
+        )
+    report = evaluate("synthetic-unreliable-capacitor", coach(source), DesignLintPolicy())
+    assert "power.ic_rail_without_fitted_capacitor" in {item.rule_id for item in report.findings}
