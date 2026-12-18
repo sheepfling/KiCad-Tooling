@@ -34892,3 +34892,7 @@ conflicting and unspecified connector identities.
 Direct rail endpoints now require one component reference and one pin number.
 Synthetic controls reject bare references, nested references and foreign pins,
 while retaining numeric and alphanumeric pin numbers.
+
+## LINT-1357 — Exercise power copper across interfaces
+
+Synthetic CLI and MCP controls agree on direct and series power copper, including an open-copper fault. Native execution remains covered by the pinned-image lane.
