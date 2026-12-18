@@ -32533,3 +32533,33 @@ review and do not establish measured startup behavior.
 The active-rule reachability sweep also covers native clearance rule and
 paste/mask fault sources, with complete native resistor inventories in the
 CAN excess-termination fixture.
+
+### LINT-997 — Verify reviewed power-good pull-ups
+
+The mapped sequence contract optionally requires a fitted native Device:R
+between the power-good signal and the reviewed supply. The check compares
+footprint, optional part identity and inclusive resistance bounds. Conflicting
+shared pull-up declarations are rejected at contract load. Synthetic faults
+cover missing, DNP, wrong-rail, wrong-value, wrong-symbol and open evidence.
+Pinned KiCad 10.0.0 and 10.0.5 exports exercise the control and wrong-rail case.
+
+### LINT-998 — Compare reviewed power-good voltage and sink limits
+
+Optional supply bounds and worst-case drop are compared with the downstream
+high threshold and absolute maximum. Optional sink limits compare worst-case
+resistor current with the guaranteed sink capacity and output low bounds with
+receiver limits. The project supplies source references and operating
+conditions. Exact rational arithmetic preserves threshold boundaries.
+Synthetic controls and faults and CLI/MCP parity cover the comparisons.
+
+### LINT-999 — Bound power-good rise time
+
+An optional lumped-RC model estimates time to the reviewed high threshold
+using maximum resistance and capacitance, minimum effective supply and the
+reviewed initial voltage. Unreachable thresholds and excessive rise time
+produce REVIEW findings. Synthetic tests cover numerical boundaries and
+extreme products. The model does not establish actual waveforms, leakage,
+or hardware startup behavior.
+
+The power-good checks require independently reviewed inputs. They do not
+establish physical continuity, silicon behavior, or manufacturing approval.
