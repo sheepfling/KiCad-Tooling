@@ -63,4 +63,15 @@ def power_sequence_path_issues(sequence_map: "PowerSequenceMap") -> dict[str, tu
                 f"{path.id}: latest final enable ({latest} ms) exceeds path deadline "
                 f"({deadline} ms); basis: {path.basis}"
             )
+        if (
+            path.final_output_valid_max_after_enable_ms is not None
+            and path.output_valid_deadline_ms is not None
+        ):
+            valid = latest + Fraction(str(path.final_output_valid_max_after_enable_ms))
+            valid_deadline = Fraction(str(path.output_valid_deadline_ms))
+            if valid > valid_deadline:
+                issues.setdefault(stage.casefold(), []).append(
+                    f"{path.id}: latest final output valid ({valid} ms) exceeds output-valid "
+                    f"deadline ({valid_deadline} ms); basis: {path.output_valid_basis}"
+                )
     return {stage: tuple(messages) for stage, messages in issues.items()}

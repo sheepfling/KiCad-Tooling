@@ -33907,6 +33907,13 @@ This conservative serial model excludes final output settling and parallel
 branches. Synthetic controls cover equality, failure, invalid paths and digest
 binding. Native endpoint checks remain separately required.
 
+## LINT-1199 — Include final output settling in path deadlines
+
+An optional output-valid deadline adds the reviewed maximum final-stage
+settling time to the latest enable bound. All three output-valid fields must
+be supplied together. Synthetic controls cover equality, failure and missing
+evidence. This remains a conservative serial timing model.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress
