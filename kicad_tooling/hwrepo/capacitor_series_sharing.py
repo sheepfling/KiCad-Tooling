@@ -20,6 +20,7 @@ from .capacitor_series_fault import single_short_resistor_checks, single_short_v
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .rating_utilization import exact_measure
 
 
@@ -28,13 +29,16 @@ def series_sharing_checks(
 ) -> tuple[ElectricalCheck, ...]:
     """Use worst-case inverse capacitance ratios for each series member."""
     by_id = {item.id.casefold(): item for item in spec.requirements}
+    pin_assignments = netlist_pin_net_assignments(observed)
+    open_pins = native_open_pins(observed)
     checks: list[ElectricalCheck] = []
     for group in spec.series_sharing:
         unbranched = True
         for left, right in zip(group.members, group.members[1:], strict=False):
             first = by_id[left.requirement_id.casefold()]
             second = by_id[right.requirement_id.casefold()]
-            actual = {pin.casefold() for pin in observed.nets.get(first.nets[1], ())}
+            midpoint_pins = observed.nets.get(first.nets[1], ())
+            actual = {pin.casefold() for pin in midpoint_pins}
             expected = {first.pins[1].casefold(), second.pins[0].casefold()}
             if group.dc_balancing:
                 for member in group.dc_balancing:
@@ -43,7 +47,15 @@ def series_sharing_checks(
                         for pin, net in zip(member.pins, member.nets, strict=True)
                         if net == first.nets[1]
                     )
-            unbranched = unbranched and actual == expected
+            unbranched = (
+                unbranched
+                and actual == expected
+                and len(midpoint_pins) == len(actual)
+                and all(
+                    pin not in open_pins and pin_assignments.get(pin) == (first.nets[1],)
+                    for pin in actual
+                )
+            )
         members_verified = all(item.requirement_id.casefold() in verified for item in group.members)
         if group.dc_balancing:
             members_verified = members_verified and balancing_evidence_matches(group, observed)

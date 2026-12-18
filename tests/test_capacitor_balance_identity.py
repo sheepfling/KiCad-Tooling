@@ -25,3 +25,12 @@ def test_balance_reference_casefold_requires_unique_evidence(ambiguous):
     assert checks["capacitor-series/stack/upper/dc-voltage"].status == (
         "NOT_APPLICABLE" if ambiguous else "FAIL"
     )
+
+
+def test_balance_inventory_rejects_casefold_duplicate_numbers():
+    spec, observed = balanced_stack()
+    observed = observed.model_copy(
+        update={"component_pin_numbers": {**observed.component_pin_numbers, "R1": ("1", "2", "2")}}
+    )
+    checks = {check.id: check for check in component_voltage_rating_checks(spec, observed)}
+    assert checks["capacitor-series/stack/topology"].status == "FAIL"

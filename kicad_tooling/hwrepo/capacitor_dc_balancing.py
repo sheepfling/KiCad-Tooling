@@ -35,14 +35,16 @@ def balancing_evidence_matches(group: SeriesCapacitorSharing, observed: NetlistC
     for resistor in group.dc_balancing:
         ref = resistor.reference.casefold()
         part = components.get(ref)
+        inventory = pin_numbers.get(ref, ())
+        folded_inventory = {number.casefold() for number in inventory}
         if (
             part is None
             or ref.casefold() in dnp
             or part.footprint != resistor.expected_footprint
             or part.part_id != resistor.expected_part_id
             or symbols.get(ref) != resistor.expected_symbol
-            or set(pin_numbers.get(ref, ()))
-            != {pin.rsplit(".", 1)[1] for pin in resistor.pins}
+            or len(inventory) != len(folded_inventory)
+            or folded_inventory != {pin.rsplit(".", 1)[1].casefold() for pin in resistor.pins}
         ):
             return False
         if any(
