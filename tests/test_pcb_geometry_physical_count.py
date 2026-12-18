@@ -4,7 +4,9 @@ import pytest
 
 from kicad_tooling.hwrepo.pcb_decoupling import pcb_decoupling_entries
 from kicad_tooling.hwrepo.pcb_switching_loop_geometry import loop_area_twice_nm2
+from kicad_tooling.hwrepo.pcb_switching_loop_route_topology import mapped_endpoint_issue
 from tests.design_lint_fixtures.pcb_switching_loop import requirement as loop_requirement
+from tests.design_lint_fixtures.pcb_switching_loop import routed_mapping, routed_snapshot
 from tests.design_lint_fixtures.pcb_switching_loop import snapshot as loop_snapshot
 from tests.pcb_decoupling_support import mapping, requirement, snapshot
 
@@ -38,3 +40,15 @@ def test_loop_area_requires_one_physical_pad(count: int | None) -> None:
     area, issues = loop_area_twice_nm2(loop_requirement(), pads)
     assert area is None
     assert any("physical count" in issue for issue in issues)
+
+
+@pytest.mark.parametrize("count", (None, 2))
+def test_loop_route_requires_one_physical_pad(count: int | None) -> None:
+    observed = routed_snapshot()
+    spec = routed_mapping().requirements[0]
+    pads = {
+        p.pad.casefold(): p.model_copy(update={"physical_count": count}) if p.pad == "U1.1" else p
+        for p in observed.pads
+    }
+    issue = mapped_endpoint_issue(spec.route_edges[0], spec, pads)
+    assert issue is not None and "physical" in issue

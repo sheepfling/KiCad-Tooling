@@ -34099,3 +34099,9 @@ Switching-loop polygons, single-center decoupling and thermal-via placement
 require one physical pad as well as one center. Coincident pads and unknown
 counts cannot establish the single-pad geometry. Nearest and farthest
 decoupling modes retain their existing multi-center behavior.
+
+## LINT-1232 — Require unique physical pads for loop route edges
+
+Route-edge resolution also requires one physical pad per mapped endpoint.
+Coincident pads cannot establish an unambiguous track endpoint. Synthetic
+controls cover unknown and multiple physical counts.

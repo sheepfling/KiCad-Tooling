@@ -114,8 +114,8 @@ def mapped_endpoint_issue(
             return f"Mapped edge pad {reference} uses net {item.net!r}; expected {mapped.net!r}"
         if item.dnp:
             return f"Mapped edge pad {reference} is marked do-not-populate"
-        if len(item.positions_nm) != 1:
-            return f"Mapped edge pad {reference} needs exactly one native center"
+        if len(item.positions_nm) != 1 or item.physical_count != 1:
+            return f"Mapped edge pad {reference} needs exactly one physical native pad center"
     return None
 
 
