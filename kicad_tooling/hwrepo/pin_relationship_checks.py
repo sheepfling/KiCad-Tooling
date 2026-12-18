@@ -8,6 +8,7 @@ from .pin_connectivity_models import PinConnectivityAnalysis
 from .pin_forbidden_peers import forbidden_peer_issues
 from .pin_peer_fanout import excessive_external_references, uncertain_external_references
 from .pin_relationship_functions import (
+    component_footprint_issues,
     component_symbol_issues,
     pin_electrical_type_issues,
     pin_function_issues,
@@ -109,6 +110,7 @@ def pin_relationship_checks(
         function_issues = pin_function_issues(observed, rule.expected_pin_functions)
         type_issues = pin_electrical_type_issues(observed, rule.expected_pin_electrical_types)
         symbol_issues = component_symbol_issues(observed, rule.expected_component_symbols)
+        footprint_issues = component_footprint_issues(observed, rule.expected_component_footprints)
         excessive_fanout = excessive_external_references(
             peer_index, single, rule.pins, rule.maximum_external_references
         )
@@ -157,7 +159,13 @@ def pin_relationship_checks(
                 and all(not nets for nets in actual.values())
             )
             requirement = "no net assignment (intentionally unused)"
-        passed = passed and not function_issues and not type_issues and not symbol_issues
+        passed = (
+            passed
+            and not function_issues
+            and not type_issues
+            and not symbol_issues
+            and not footprint_issues
+        )
         if rule.forbidden_nets:
             requirement += f" outside {sorted(rule.forbidden_nets)}"
         if rule.allowed_nets:
@@ -197,6 +205,8 @@ def pin_relationship_checks(
             inventory_detail += f"; pin function mismatches={function_issues}"
         if type_issues:
             inventory_detail += f"; pin electrical type mismatches={type_issues}"
+        if footprint_issues:
+            inventory_detail += f"; component footprint mismatches={footprint_issues}"
         if symbol_issues:
             inventory_detail += f"; component symbol mismatches={symbol_issues}"
         if peer_issues:

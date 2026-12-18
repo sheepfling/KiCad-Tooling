@@ -48,3 +48,18 @@ def component_symbol_issues(
         for ref, symbol in sorted(expected.items())
         if symbols.get(ref.casefold()) != symbol
     )
+
+
+def component_footprint_issues(
+    observed: NetlistContract, expected: Mapping[str, str]
+) -> tuple[str, ...]:
+    """Compare exact native footprint IDs for reviewed components."""
+    if not expected:
+        return ()
+    components = casefolded_unique_index(observed.components)
+    return tuple(
+        f"{ref} expected footprint {footprint!r}, observed "
+        f"{component.footprint if component else None!r}"
+        for ref, footprint in sorted(expected.items())
+        if (component := components.get(ref.casefold())) is None or component.footprint != footprint
+    )

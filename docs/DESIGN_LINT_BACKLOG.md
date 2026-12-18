@@ -32961,3 +32961,9 @@ Optional `expected_component_symbols` checks exact library symbol IDs for
 components in a rule. Synthetic controls cover replacement and missing IDs,
 and conflicting expectations are rejected. A pinned native fixture verifies
 the matching symbol identity.
+
+### LINT-1055 — Bind pin rules to schematic footprint identity
+
+Optional `expected_component_footprints` checks exact schematic footprint IDs
+and rejects conflicting expectations. Synthetic and native controls cover
+identity matching. Board assignment and pad geometry require separate checks.

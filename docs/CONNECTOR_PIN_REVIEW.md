@@ -330,6 +330,9 @@ An optional `expected_component_symbols` maps rule references to exact native
 library symbol IDs. This detects replacement symbols even when pin numbers
 and net assignments remain unchanged. Conflicting symbol expectations are
 rejected at contract load.
+The corresponding `expected_component_footprints` map checks exact schematic
+footprint IDs for rule components. It does not validate pad geometry or the
+board's assigned footprint.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a

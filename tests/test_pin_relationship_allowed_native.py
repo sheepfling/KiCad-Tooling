@@ -177,6 +177,7 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
                     expected_pin_functions={"J1.1": "GND", "J1.2": "AUX_REF"},
                     expected_pin_electrical_types={"J1.1": "passive", "J1.2": "passive"},
                     expected_component_symbols={"J1": "Lint:NamedPeerPowerInputA"},
+                    expected_component_footprints={"J1": "Synthetic:Package"},
                 ),
             ),
         )

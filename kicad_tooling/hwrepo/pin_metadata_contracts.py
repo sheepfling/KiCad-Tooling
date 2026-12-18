@@ -12,10 +12,12 @@ def validate_pin_metadata_contracts(rules: Iterable["PinRelationshipRule"]) -> N
     functions: dict[str, str] = {}
     types: dict[str, str] = {}
     symbols: dict[str, str] = {}
+    footprints: dict[str, str] = {}
     for rule in rules:
         _merge_metadata(functions, rule.expected_pin_functions, "function", casefold=False)
         _merge_metadata(types, rule.expected_pin_electrical_types, "electrical type", casefold=True)
         _merge_metadata(symbols, rule.expected_component_symbols, "symbol", casefold=False)
+        _merge_metadata(footprints, rule.expected_component_footprints, "footprint", casefold=False)
 
 
 def _merge_metadata(

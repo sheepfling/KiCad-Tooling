@@ -139,3 +139,26 @@ def test_symbol_expectations_cannot_conflict_or_reference_unrelated_parts() -> N
         PinRelationshipRule.model_validate(
             {**first.model_dump(), "expected_component_symbols": {"J2": "Synthetic:Port"}}
         )
+
+
+@pytest.mark.parametrize(
+    ("footprint", "status"), (("Synthetic:Header", "PASS"), ("Other:Header", "FAIL"), ("", "FAIL"))
+)
+def test_reviewed_footprint_identity(footprint: str, status: str) -> None:
+    observed = NetlistContract(
+        components={"J1": ComponentContract(value="Synthetic", footprint=footprint)},
+        nets={"RETURN": ("J1.1",)},
+    )
+    rule = PinRelationshipRule(
+        id="return",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        expected_component_footprints={"J1": "Synthetic:Header"},
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == status
+    if status == "FAIL":
+        assert "component footprint mismatches" in check.detail
