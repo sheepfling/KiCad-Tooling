@@ -58,3 +58,23 @@ def test_invalid_allowed_peer_contract(updates: dict[str, object]) -> None:
                 **updates,
             }
         )
+
+
+def test_allowlist_rejects_transitively_required_external_pin() -> None:
+    rules = (
+        PinRelationshipRule(
+            id="allow",
+            basis="Synthetic",
+            topology="assigned",
+            pins=("J1.1",),
+            allowed_peer_pins=("J2.1",),
+        ),
+        PinRelationshipRule(
+            id="common", basis="Synthetic", topology="common_net", pins=("J1.1", "J2.1")
+        ),
+        PinRelationshipRule(
+            id="bridge", basis="Synthetic", topology="common_net", pins=("J2.1", "U1.1")
+        ),
+    )
+    with pytest.raises(ValidationError, match="excludes guaranteed common-net peers"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=rules)

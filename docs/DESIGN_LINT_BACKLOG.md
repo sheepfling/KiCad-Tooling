@@ -32990,3 +32990,8 @@ members. Synthetic controls cover both reference and pin limits.
 Optional `allowed_peer_pins` rejects fitted external pins outside an exact
 allowlist. Synthetic and native controls distinguish approved and unexpected
 members. Required peers and minimum component counts must fit the allowlist.
+
+### LINT-1060 — Reconcile allowlists with common-net closure
+
+Reject an external pin allowlist that excludes a guaranteed transitive
+common-net member. Synthetic controls cover the conflicting relationship.

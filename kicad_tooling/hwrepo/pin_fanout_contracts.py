@@ -16,9 +16,14 @@ def validate_fanout_contracts(
         if kind == "pin":
             members.setdefault(root, set()).add(pin)
     for rule in rules:
-        if rule.maximum_external_pins is None and rule.maximum_external_references is None:
+        if (
+            rule.maximum_external_pins is None
+            and rule.maximum_external_references is None
+            and not rule.allowed_peer_pins
+        ):
             continue
         own = {pin.rpartition(".")[0].casefold() for pin in rule.pins}
+        allowed = {pin.casefold() for pin in rule.allowed_peer_pins}
         for pin in rule.pins:
             node = ("pin", pin.casefold())
             peers = {
@@ -27,6 +32,11 @@ def validate_fanout_contracts(
                 if member.rpartition(".")[0] not in own
             }
             references = {peer.rpartition(".")[0] for peer in peers}
+            if allowed and not peers <= allowed:
+                raise ValueError(
+                    f"Pin relationship {rule.id!r} excludes guaranteed common-net peers "
+                    f"{sorted(peers - allowed)}"
+                )
             if (
                 rule.maximum_external_pins is not None and len(peers) > rule.maximum_external_pins
             ) or (
