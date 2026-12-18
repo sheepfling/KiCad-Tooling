@@ -292,6 +292,13 @@ an assigned pin to reviewed native net names. Allowed and forbidden lists must
 be disjoint. Both lists also apply to `common_net` relationships, which must
 have at least one compatible net shared by all pins.
 
+For `assigned` and `common_net` rules, set `minimum_peer_components` to
+require each assigned net to reach that many distinct fitted components
+outside the rule's own components. Multiple pins on one external component
+count once. Explicitly open, ambiguous and DNP connections do not count.
+This checks schematic membership and population evidence, without establishing
+source suitability or routed copper continuity.
+
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a
 specific rail. It accepts either shared or different nets and fails for an open

@@ -32882,3 +32882,11 @@ controls cover both permitted rails, an outside rail and conflicting policies.
 Common-net rules can also specify allowed and forbidden native nets.
 Synthetic controls cover either approved shared rail, a forbidden rail,
 split assignments and an incompatible named common net.
+
+### LINT-1043 — Require external fitted component peers
+
+An optional `minimum_peer_components` on assigned or common-net pin rules
+counts distinct fitted components outside the rule's own component set on
+each assigned net. Synthetic controls cover singleton nets, DNP peers,
+ambiguous assignments and multiple pins on one peer. This establishes
+schematic membership only, not source suitability or PCB continuity.
