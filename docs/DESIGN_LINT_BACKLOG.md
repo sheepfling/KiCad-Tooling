@@ -34736,3 +34736,10 @@ The native check still establishes fitted membership and actual connectivity.
 Synthetic controls cover multiple one-of policies sharing candidate peers
 and separation requirements excluding one or all alternatives. The checks
 exercise joint compatibility through the existing relationship solver.
+
+## LINT-1333 — Validate board-side peer scope
+
+Named power peers must include an eligible non-connector component under the
+native checker’s scope. Project validation rejects connector-only alternatives
+and any mandatory connector peer. Mixed alternatives remain available for
+native fitted-component and net checks.

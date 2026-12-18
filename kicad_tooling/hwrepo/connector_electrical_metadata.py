@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from .connector_coverage_models import ConnectorInterfaceReview
 from .connector_electrical_connectivity import validate_connector_electrical_connectivity
 from .connector_power_peer_dispositions import validate_power_peer_dispositions
+from .connector_power_peer_scope import validate_power_peer_scope
 from .electrical_rating_metadata_consistency import validate_rating_metadata_consistency
 
 if TYPE_CHECKING:
@@ -23,6 +24,7 @@ def validate_connector_electrical_metadata(
     from .mosfet_stress_models import MosfetStressAnalysis
     from .pin_connectivity_models import PinConnectivityAnalysis
 
+    validate_power_peer_scope(reviews)
     validate_power_peer_dispositions(reviews)
     validate_connector_electrical_connectivity(contract, reviews)
     validate_rating_metadata_consistency(
