@@ -95,6 +95,42 @@ def verify_native_return_via_geometry(
             failures.append(f"Native return via {suffix} did not establish {expected}.")
     verify_native_barrel_screen(domain, snapshot, board_sha256, kicad_version, image, failures)
     verify_native_via_allocation(domain, snapshot, board_sha256, kicad_version, image, failures)
+    verify_native_endpoint_overrides(domain, snapshot, board_sha256, kicad_version, image, failures)
+
+
+def verify_native_endpoint_overrides(
+    domain: PcbReturnDomainRequirement,
+    snapshot: PcbConnectivitySnapshot,
+    board_sha256: str,
+    kicad_version: str,
+    image: str,
+    failures: list[str],
+) -> None:
+    """Check per-pad radius and population boundaries on the multilayer fixture."""
+    for radius, minimum, expected in (
+        (5_000_000, 1, "PASS"),
+        (4_999_999, 1, "FAIL"),
+        (5_000_000, 2, "FAIL"),
+    ):
+        limits = PcbReturnViaLimits(
+            basis="Synthetic native per-pad limits",
+            maximum_endpoint_distance_nm=10_000_000,
+            minimum_endpoint_via_count=1,
+            endpoint_distance_overrides_nm={"J2.1": radius},
+            endpoint_via_count_overrides={"J2.1": minimum},
+        )
+        bounded = domain.model_copy(update={"via_limits": limits})
+        rows = pcb_return_path_checks(
+            PcbReturnPathsAnalysis(basis="Synthetic native per-pad limits", domains=(bounded,)),
+            snapshot,
+            board_sha256=board_sha256,
+            kicad_version=kicad_version,
+            image=image,
+            probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
+        )
+        count = next((row for row in rows if row.id.endswith("/endpoint-via-count/J2.1")), None)
+        if count is None or count.status != expected:
+            failures.append(f"Native J2.1 via count did not establish {expected} at {radius} nm.")
 
 
 def verify_native_via_allocation(

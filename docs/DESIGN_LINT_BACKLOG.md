@@ -33451,3 +33451,9 @@ controls exercise unequal endpoint demands and invalid mappings.
 Reviewed pad-specific radius overrides apply to local proximity, population and
 distinct allocation. Overrides require a default radius and known domain pads.
 Synthetic controls cover the radius boundary and invalid configuration.
+
+## LINT-1130 — Check per-pad limits on native snapshots
+
+The pinned multilayer fixture verifies per-pad radius and count boundaries
+against native KiCad 10.0.0 and 10.0.5 snapshots. The probe runs in read-only,
+network-disabled containers. Full hosted acceptance remains a separate check.
