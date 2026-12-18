@@ -49,7 +49,11 @@ def verify_native_power_good_limits(coach: ContractCoachReport, sequence: PowerS
 
 def verify_native_power_off_clamp(coach: ContractCoachReport, sequence: PowerSequenceMap) -> None:
     """Check injection limits using the native pull-up and reviewed off-state bounds."""
-    for allowable, expected in ((1.0, "PASS"), (0.5, "REVIEW")):
+    for allowable, additional_ma, expected in (
+        (1.0, 0, "PASS"),
+        (0.5, 0, "REVIEW"),
+        (1.0, 0.5, "REVIEW"),
+    ):
         data = sequence.model_dump()
         data["dependencies"][0]["power_off_limits"] = {
             "pullup_maximum_v": 3.3,
@@ -61,6 +65,11 @@ def verify_native_power_off_clamp(coach: ContractCoachReport, sequence: PowerSeq
                 "allowable_injection_ma": allowable,
                 "source": "Synthetic clamp",
                 "conditions": "Receiver off",
+            },
+            "additional_source_load": {
+                "maximum_source_ma": additional_ma,
+                "source": "Synthetic auxiliary driver",
+                "conditions": "Driver active while receiver is off",
             },
         }
         report = evaluate(
@@ -77,3 +86,7 @@ def verify_native_power_off_clamp(coach: ContractCoachReport, sequence: PowerSeq
             "clamp injection" in issue for issue in findings[0].evidence["issues"]
         ):
             raise ValueError("Native power-off clamp finding lost injection evidence")
+        if additional_ma and not any(
+            "Synthetic auxiliary driver" in issue for issue in findings[0].evidence["issues"]
+        ):
+            raise ValueError("Native power-off clamp finding lost additional source evidence")
