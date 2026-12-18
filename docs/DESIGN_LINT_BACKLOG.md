@@ -32584,3 +32584,10 @@ An optional derated power allowance checks worst-case asserted-state
 dissipation using reviewed supply, sink voltage and minimum resistance.
 Synthetic fault and control cases cover tolerance and CLI/MCP parity.
 Pulse energy and thermal rise remain outside the model.
+
+### LINT-1003 — Check sink capacity without receiver low limits
+
+The pull-up sink-current comparison now runs independently of receiver low
+limits. A project can check the output current rating even when receiver
+thresholds have not yet been reviewed. Synthetic boundary cases cover both
+outcomes. Receiver voltage compatibility still requires its own bounds.

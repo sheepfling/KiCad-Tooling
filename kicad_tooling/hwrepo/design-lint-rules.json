@@ -18173,6 +18173,7 @@
         "Firmware, external, always-on, or unmodeled enable control is owner-declared context and is not behaviorally checked. Optional timing comparisons use project-authored bounds and do not establish actual startup behavior. Pull-up checks do not infer output topology or establish electrical suitability beyond the supplied bounds."
       ],
       "fault_fixtures": [
+        "tests.test_power_sequence_sink.test_sink_capacity_is_checked_without_receiver_low_limits",
         "tests.test_power_sequence_resistor_power.test_asserted_power_uses_minimum_resistance",
         "tests.test_power_sequence_resistance_tolerance.test_tolerance_changes_high_sink_and_rise_bounds",
         "tests.test_power_sequence_high_leakage.test_high_leakage_changes_static_and_dynamic_bounds",
@@ -18198,6 +18199,7 @@
         "tests.test_verify_mapped_power_sequence.test_project_policy_controls_mapped_sequence_finding"
       ],
       "valid_control_fixtures": [
+        "tests.test_power_sequence_sink.test_sink_capacity_is_checked_without_receiver_low_limits",
         "tests.test_power_sequence_resistor_power.test_asserted_power_uses_minimum_resistance",
         "tests.test_power_sequence_resistance_tolerance.test_tolerance_changes_high_sink_and_rise_bounds",
         "tests.test_power_sequence_high_leakage.test_high_leakage_changes_static_and_dynamic_bounds",

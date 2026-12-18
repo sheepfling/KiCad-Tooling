@@ -45,7 +45,7 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
                 )
         low = dependency.receiver_low_limits
         sink = pullup.sink_limits
-        if low is not None and sink is not None:
+        if sink is not None:
             current_ma = (
                 (Fraction(str(supply.maximum_v)) - Fraction(str(sink.low_minimum_v)))
                 * 1000
@@ -56,6 +56,7 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
                     f"worst-case pull-up current {current_ma} mA exceeds sink capacity "
                     f"{sink.sink_capacity_ma:g} mA"
                 )
+        if low is not None and sink is not None:
             if sink.low_maximum_v > low.low_maximum_v:
                 problems.append(
                     f"output low {sink.low_maximum_v:g} V exceeds receiver low threshold "
@@ -73,13 +74,10 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
                 sources.append(f"high leakage source={leakage.source} ({leakage.conditions})")
             if receiver is not None:
                 sources.append(f"receiver source={receiver.source} ({receiver.conditions})")
-            if low is not None and sink is not None:
-                sources.extend(
-                    (
-                        f"sink source={sink.source} ({sink.conditions})",
-                        f"receiver low source={low.source} ({low.conditions})",
-                    )
-                )
+            if sink is not None:
+                sources.append(f"sink source={sink.source} ({sink.conditions})")
+            if low is not None:
+                sources.append(f"receiver low source={low.source} ({low.conditions})")
             issues.setdefault(dependency.successor_stage.casefold(), []).append(
                 f"{dependency.id}: {'; '.join(problems)}; {'; '.join(sources)}"
             )

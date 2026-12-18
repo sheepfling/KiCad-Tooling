@@ -10182,6 +10182,8 @@ Add `receiver_low_limits` to the dependency with `absolute_minimum_v`,
 minimum output low and minimum pull-up resistance to bound resistor current.
 Review other loads separately and ensure the sink guarantee applies under the
 stated operating conditions. This calculation does not model transients.
+Sink capacity is checked whenever `sink_limits` is configured, including
+when no receiver low limits are supplied.
 
 For a lumped RC estimate, add `rise_time` to the dependency with
 `maximum_capacitance_pf`, `initial_minimum_v`, `maximum_rise_us`, `source`

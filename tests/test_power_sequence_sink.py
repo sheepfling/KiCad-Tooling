@@ -74,3 +74,15 @@ def test_sink_check_requires_reviewed_supply_and_sink():
     del data["stages"][0]["power_good_pullup"]["supply_voltage"]
     with pytest.raises(ValidationError):
         PowerSequenceMap.model_validate(data)
+
+
+@pytest.mark.design_lint_rule(rule_id="power.mapped_sequence_dependency_mismatch")
+@pytest.mark.parametrize(("capacity", "fails"), ((0.825, False), (0.8, True)))
+def test_sink_capacity_is_checked_without_receiver_low_limits(capacity, fails):
+    data = _data()
+    del data["dependencies"][0]["receiver_low_limits"]
+    data["stages"][0]["power_good_pullup"]["sink_limits"]["sink_capacity_ma"] = capacity
+    issues = power_sequence_voltage_issues(PowerSequenceMap.model_validate(data)).get("rail-b", ())
+    assert any("sink capacity" in issue for issue in issues) == fails
+    if fails:
+        assert "Synthetic PG sink guarantee" in issues[0]
