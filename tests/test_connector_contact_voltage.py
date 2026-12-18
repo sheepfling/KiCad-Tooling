@@ -84,3 +84,13 @@ def test_voltage_reference_function_must_match_when_reviewed(function, status):
 
 def test_unconfigured_reference_function_preserves_serialization():
     assert "expected_reference_function" not in _limit().model_dump()
+
+
+def test_reference_function_failure_explains_native_mismatch():
+    limit = _limit().model_copy(update={"expected_reference_function": "Wrong_Return"})
+    item = contact().model_copy(update={"voltage_limit": limit})
+    checks = connector_contact_rating_checks(requirement(contacts=(item,)), netlist())
+    voltage = next(check for check in checks if check.id.endswith("/voltage"))
+    assert voltage.status == "FAIL"
+    assert "J1.2 function" in voltage.detail
+    assert "Wrong_Return" in voltage.detail

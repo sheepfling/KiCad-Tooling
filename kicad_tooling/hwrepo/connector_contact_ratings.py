@@ -131,25 +131,31 @@ def connector_contact_rating_checks(
                 )
                 reference_nets = pin_nets.get(reference_pin.casefold(), ())
                 reference_function = contact.voltage_limit.expected_reference_function
-                voltage_valid = (
-                    identity_ok
-                    and assignment_ok
-                    and reference_pin.casefold() in known_pins
-                    and reference_pin.casefold() not in open_pins
-                    and (
-                        reference_function is None
-                        or pin_functions.get(reference_pin.casefold())
-                        == reference_function.casefold()
+                reference_issues: list[str] = []
+                reference_pin_key = reference_pin.casefold()
+                if not identity_ok or not assignment_ok:
+                    reference_issues.append("contact identity or assignment failed")
+                if reference_pin_key not in known_pins or reference_pin_key in open_pins:
+                    reference_issues.append(f"{reference_pin} is missing or explicitly open")
+                actual_function = pin_functions.get(reference_pin_key)
+                if reference_function is not None and actual_function != reference_function.casefold():
+                    reference_issues.append(
+                        f"{reference_pin} function is {actual_function or 'unknown'}; "
+                        f"expected {reference_function}"
                     )
-                    and reference_nets == (contact.voltage_limit.expected_reference_net,)
-                    and reference_nets[0] != contact.expected_net
-                )
+                if reference_nets != (contact.voltage_limit.expected_reference_net,):
+                    reference_issues.append(
+                        f"{reference_pin} net is {', '.join(reference_nets) or 'unconnected'}; "
+                        f"expected {contact.voltage_limit.expected_reference_net}"
+                    )
+                if contact.expected_net in reference_nets:
+                    reference_issues.append("contact and reference share the same net")
                 checks.append(
                     connector_contact_voltage_check(
                         contact.voltage_limit,
                         f"{base}/contact-{contact.id}/voltage",
                         pin + " to " + reference_pin,
-                        assignment_valid=voltage_valid,
+                        assignment_issues=tuple(reference_issues),
                     )
                 )
 

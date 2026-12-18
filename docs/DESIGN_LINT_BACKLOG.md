@@ -32610,3 +32610,9 @@ applies. The model does not establish clamp behavior or back-powering safety.
 An optional reviewed reference function supplements the exact reference
 pin and net for contact voltage checks. A mismatched native function fails
 the voltage check. Synthetic controls and CLI/MCP parity cover the binding.
+
+### LINT-1007 — Explain connector voltage reference failures
+
+Contact voltage findings now identify missing or open reference pins, mismatched
+functions and nets, and failed contact identity evidence. A synthetic regression
+checks that the finding names the reference pin and expected function.

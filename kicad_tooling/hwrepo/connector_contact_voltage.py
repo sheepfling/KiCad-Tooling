@@ -39,14 +39,18 @@ class ConnectorContactVoltageLimit(StrictModel):
 
 
 def connector_contact_voltage_check(
-    limit: ConnectorContactVoltageLimit, check_id: str, pin: str, *, assignment_valid: bool
+    limit: ConnectorContactVoltageLimit,
+    check_id: str,
+    pin: str,
+    *,
+    assignment_issues: tuple[str, ...],
 ) -> ElectricalCheck:
     """Compare exact decimal bounds only when the contact identity is established."""
-    if not assignment_valid:
+    if assignment_issues:
         return ElectricalCheck(
             id=check_id,
             status="FAIL",
-            detail=f"{pin} voltage limit lacks matching native contact evidence.",
+            detail=f"{pin} voltage reference: {'; '.join(assignment_issues)}.",
         )
     utilization, passed = rating_utilization(
         limit.maximum_expected_voltage_v,
