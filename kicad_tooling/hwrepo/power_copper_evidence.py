@@ -19,6 +19,7 @@ def power_copper_evidence_matches(
         return False
     return (
         snapshot is not None
+        and snapshot.schema_version == "18"
         and snapshot.board_sha256 == board_sha256
         and snapshot.kicad_version == kicad_version
         and kicad_version.startswith("10.")

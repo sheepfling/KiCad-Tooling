@@ -34924,3 +34924,9 @@ result. Synthetic controls combine a stacked source with an invalid source.
 
 Series endpoints and element sides reject nested pin references. Synthetic
 controls cover bare, foreign, nested and valid alphanumeric pins.
+
+## LINT-1363 — Require current native copper schema
+
+Power copper evidence now requires the current native probe schema. Retained
+electrical snapshots preserve required null fields for valid replay. Synthetic
+controls reject older schemas and exercise current-schema CLI and MCP output.

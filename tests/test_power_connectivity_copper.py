@@ -8,11 +8,12 @@ from kicad_tooling.hwrepo.power_connectivity_copper import (
     direct_power_copper_checks,
     direct_power_copper_requested,
 )
-from tests.design_lint_fixtures.pcb_return_paths import pad, snapshot
+from tests.design_lint_fixtures.pcb_return_paths import pad
 from tests.electrical_power_connectivity_support import (
     power_connectivity_netlist,
     power_connectivity_requirement,
 )
+from tests.power_copper_snapshot_support import power_copper_snapshot as snapshot
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint, pytest.mark.pcb_lint]
 
@@ -155,3 +156,17 @@ def test_invalid_alternative_cannot_make_open_loads_uncertain() -> None:
         _spec("any"), power_connectivity_netlist(), snapshot(tuple(pads)), evidence_valid=True
     )
     assert rows[0].status == "FAIL"
+
+
+@pytest.mark.parametrize("version", ["2", "3", "17"])
+def test_older_snapshot_schemas_cannot_prove_direct_copper(version: str) -> None:
+    evidence = snapshot(_pads()).model_copy(update={"schema_version": version})
+    from kicad_tooling.hwrepo.power_copper_evidence import power_copper_evidence_matches
+
+    assert not power_copper_evidence_matches(
+        evidence,
+        board_sha256=evidence.board_sha256,
+        kicad_version=evidence.kicad_version,
+        image=evidence.image,
+        probe_sha256=evidence.probe_sha256,
+    )

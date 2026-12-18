@@ -6,8 +6,9 @@ from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from kicad_tooling.hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from kicad_tooling.hwrepo.power_path_copper import power_copper_requested, power_path_copper_checks
 from kicad_tooling.hwrepo.power_path_models import PowerPathMap, power_path_map_sha256
-from tests.design_lint_fixtures.pcb_return_paths import BOARD, IMAGE, PROBE, VERSION, pad, snapshot
+from tests.design_lint_fixtures.pcb_return_paths import BOARD, IMAGE, PROBE, VERSION, pad
 from tests.design_lint_fixtures.power_paths import power_path_map, power_path_netlist
+from tests.power_copper_snapshot_support import power_copper_snapshot as snapshot
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint, pytest.mark.pcb_lint]
 
@@ -140,3 +141,10 @@ def test_copper_policy_requires_electrical_analysis(has_electrical: bool) -> Non
     else:
         with pytest.raises(ValidationError, match="need a PCB project and electrical analysis"):
             ProjectTestContract.model_validate(data)
+
+
+@pytest.mark.parametrize("version", ["2", "3", "17"])
+def test_older_snapshot_schemas_cannot_prove_power_copper(version: str) -> None:
+    evidence = snapshot(_pads()).model_copy(update={"schema_version": version})
+    rows = _checks(_mapping(), power_path_netlist(), evidence)
+    assert [row.status for row in rows] == ["NOT_RUN"]

@@ -68,6 +68,7 @@ from .electrical_simulation_evidence import SimulationVersionObserved
 from .evidence import digest, source_state
 from .mosfet_stress import mosfet_stress_checks
 from .netlist_contract_models import NetlistContract
+from .pcb_geometry_receipts import write_pcb_geometry_snapshot
 from .pcb_return_path_capture import (
     capture_native_pcb_connectivity_result,
     expected_probe_sha256,
@@ -326,7 +327,9 @@ def _analyze(
                         pcb_snapshot = pcb_capture.snapshot
                         commands["pcb-connectivity"] = command
                         if pcb_snapshot is not None:
-                            write_model(output / "pcb-connectivity/snapshot.json", pcb_snapshot)
+                            write_pcb_geometry_snapshot(
+                                output / "pcb-connectivity/snapshot.json", pcb_snapshot
+                            )
                         pcb_evidence = admit_pcb_connectivity_capture(
                             project_id,
                             pcb_capture,

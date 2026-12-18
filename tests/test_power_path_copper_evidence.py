@@ -30,13 +30,14 @@ from kicad_tooling.hwrepo.power_connectivity_models import (
 from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectTestContract
 from kicad_tooling.hwrepo.project_source_hashes import hash_project_sources
 from kicad_tooling.hwrepo.releasing import reference
-from tests.design_lint_fixtures.pcb_return_paths import pad, snapshot
+from tests.design_lint_fixtures.pcb_return_paths import pad
 from tests.design_lint_fixtures.power_paths import power_path_map
 from tests.electrical_evidence_support import ElectricalEvidenceWorkspace
 from tests.electrical_evidence_support import (
     electrical_evidence_workspace as _electrical_evidence_workspace_fixture,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from tests.electrical_simulation_support import ISLAND, NA, PROJECT
+from tests.power_copper_snapshot_support import power_copper_snapshot as snapshot
 
 pytestmark = [
     pytest.mark.design_lint,

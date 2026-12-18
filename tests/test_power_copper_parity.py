@@ -162,9 +162,14 @@ async def _run(parity: ElectricalParityHarness) -> None:
         "    if i >= 2 and os.environ.get('POWER_OPEN'): group = [pin]\n"
         "    pads.append(dict(pad=pin, net=net, footprint=fp, dnp=False, connected_pads=group, "
         "connected_zones=[], connected_islands=[], connected_vias=[], physical_count=1, positions_nm=[[i,0]]))\n"
-        f"data = dict(schema_version='3', kicad_version={config.kicad_version!r}, "
+        f"data = dict(schema_version='18', kicad_version={config.kicad_version!r}, "
         "board_sha256=hashlib.sha256(board.read_bytes()).hexdigest(), zones_refilled=True, "
-        "pads=pads, net_ties=[], zones=[], vias=[])\n"
+        "pads=pads, net_ties=[], zones=[], vias=[], access_probe_observations=[], "
+        "access_probe_requests_sha256=None, tracks=[], copper_layers=['F.Cu','B.Cu'], "
+        "rule_areas=[], footprint_outlines=[], touch_pad_clearance_observations=[], "
+        "touch_pad_clearance_requests_sha256=None, footprints=[dict(reference=p.split('.')[0], "
+        "footprint=fp,dnp=False,value='Synthetic',position_nm=[0,0],orientation_microdegrees=0,"
+        "side='F.Cu') for p,n,fp in {p.split('.')[0]:(p,n,fp) for p,n,fp in pins}.values()])\n"
         "(out / 'snapshot.json').write_text(json.dumps(data))\n",
     )
     before = source_bytes(parity.root)
