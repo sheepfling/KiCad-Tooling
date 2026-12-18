@@ -32,6 +32,7 @@ from .connector_review_identity import (
     duplicate_connector_review_references,
     unique_covered_connector_entries,
 )
+from .connector_unavailable_entry import unavailable_connector_entry
 from .connector_undeclared_entry import undeclared_connector_entry
 from .connector_unreviewed_pins import (
     unreviewed_component_pin_evidence as collect_unreviewed_connector_pins,
@@ -92,59 +93,21 @@ def evaluate(
             continue
         if reference not in observed.component_symbols and reference not in observed.components:
             entries.append(
-                ConnectorCoverageEntry(
-                    reference=reference,
-                    status="STALE",
-                    interface_id=None if review is None else review.interface_id,
-                    basis=None if review is None else review.basis,
-                    peer_assignment_group=(
-                        None if review is None else review.peer_assignment_group
-                    ),
-                    peer_assignment_basis=(
-                        None if review is None else review.peer_assignment_basis
-                    ),
-                    return_comparison_group=(
-                        None if review is None else review.return_comparison_group
-                    ),
-                    return_comparison_basis=(
-                        None if review is None else review.return_comparison_basis
-                    ),
-                    supply_comparison_group=(
-                        None if review is None else review.supply_comparison_group
-                    ),
-                    supply_comparison_basis=(
-                        None if review is None else review.supply_comparison_basis
-                    ),
-                    issues=("Reviewed reference is not present in the exported symbol inventory",),
+                unavailable_connector_entry(
+                    reference,
+                    review,
+                    "STALE",
+                    "Reviewed reference is not present in the exported symbol inventory",
                 )
             )
             continue
         if reference not in observed.component_symbols:
             entries.append(
-                ConnectorCoverageEntry(
-                    reference=reference,
-                    status="INCOMPLETE",
-                    interface_id=None if review is None else review.interface_id,
-                    basis=None if review is None else review.basis,
-                    peer_assignment_group=(
-                        None if review is None else review.peer_assignment_group
-                    ),
-                    peer_assignment_basis=(
-                        None if review is None else review.peer_assignment_basis
-                    ),
-                    return_comparison_group=(
-                        None if review is None else review.return_comparison_group
-                    ),
-                    return_comparison_basis=(
-                        None if review is None else review.return_comparison_basis
-                    ),
-                    supply_comparison_group=(
-                        None if review is None else review.supply_comparison_group
-                    ),
-                    supply_comparison_basis=(
-                        None if review is None else review.supply_comparison_basis
-                    ),
-                    issues=("Exported component has no symbol definition for pin inventory",),
+                unavailable_connector_entry(
+                    reference,
+                    review,
+                    "INCOMPLETE",
+                    "Exported component has no symbol definition for pin inventory",
                 )
             )
             continue
