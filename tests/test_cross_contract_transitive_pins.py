@@ -8,6 +8,8 @@ from kicad_tooling.hwrepo.pin_connectivity_models import (
     PinRelationshipRule,
 )
 from tests.electrical_contract_consistency_support import (
+    component_voltage_ratings,
+    component_voltage_requirement,
     electrical_analysis_contract,
     grounding_requirement,
     pin_connectivity_requirement,
@@ -43,3 +45,17 @@ def test_transitive_common_net_matches_exact_grounding_control() -> None:
         ),
     )
     assert electrical_analysis_contract(grounding_requirement(("RETURN", ("J1.1", "J3.1"))), rules)
+
+
+def test_ground_and_rating_assignments_conflict_through_intermediate() -> None:
+    with pytest.raises(ValidationError, match="Combined exact pin/net"):
+        electrical_analysis_contract(
+            grounding_requirement(("RETURN", ("J1.1",))),
+            pin_connectivity_requirement(
+                pin_relationship_rule("first", "common_net", ("J1.1", "J2.1")),
+                pin_relationship_rule("second", "common_net", ("J2.1", "U50.1")),
+            ),
+            component_voltage_ratings=component_voltage_ratings(
+                component_voltage_requirement("U50", ("SUPPLY", "OTHER"))
+            ),
+        )

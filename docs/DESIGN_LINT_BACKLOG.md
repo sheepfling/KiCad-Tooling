@@ -32723,3 +32723,10 @@ Exact grounding and mandatory power assignments constrain the transitive
 closure of common-net pin relationships. A conflict through an unassigned
 intermediate pin is rejected at contract load. Synthetic controls cover rule
 order and compatible assignments.
+
+### LINT-1019 — Combine exact assignment sources before closure
+
+Grounding, mandatory power and component or interface assignments are checked
+together against common-net relationships. This detects conflicts between
+different contract sections through intermediate pins. Synthetic controls
+exercise the cross-section case.

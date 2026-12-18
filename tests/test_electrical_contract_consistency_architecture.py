@@ -13,12 +13,17 @@ _SOURCE = (
     Path(__file__).parents[1] / "kicad_tooling" / "hwrepo" / "electrical_contract_consistency.py"
 )
 _TREE = ast.parse(_SOURCE.read_text(encoding="utf-8"))
+_INVENTORY = ast.parse(
+    _SOURCE.with_name("electrical_power_assignment_inventory.py").read_text(encoding="utf-8")
+)
 _FUNCTIONS = {
     node.name: node
-    for node in _TREE.body
+    for node in (*_TREE.body, *_INVENTORY.body)
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
 }
-_CLASSES = {node.name: node for node in _TREE.body if isinstance(node, ast.ClassDef)}
+_CLASSES = {
+    node.name: node for node in (*_TREE.body, *_INVENTORY.body) if isinstance(node, ast.ClassDef)
+}
 
 
 def _parameter_annotation(function_name: str, parameter_name: str) -> str:
@@ -49,7 +54,7 @@ def _calls(function: ast.FunctionDef, name: str) -> bool:
         ("_validate_rules_against_exact_nets", "assignments"),
         ("_first_rule_conflict", "assignments"),
         ("_rule_conflict", "assignments"),
-        ("_with_endpoint_assignments", "assignments"),
+        ("with_endpoint_assignments", "assignments"),
     ),
 )
 def test_assignment_readers_accept_read_only_mapping_contracts(
@@ -89,7 +94,7 @@ def test_assignment_records_are_named_frozen_dataclasses(record_name: str) -> No
     ("function_name", "value_type"),
     (
         ("_grounding_net_assignments", "ExactPinNetAssignment"),
-        ("_power_connectivity_endpoint_assignments", "ExactPinNetAssignment"),
+        ("power_connectivity_endpoint_assignments", "ExactPinNetAssignment"),
         ("_unique_authored_assignments", "AuthoredPinNetAssignment"),
     ),
 )
@@ -135,7 +140,7 @@ def test_assignment_routes_do_not_use_positional_tuple_shapes() -> None:
         isinstance(node, ast.Subscript)
         and isinstance(node.slice, ast.Constant)
         and isinstance(node.slice.value, int)
-        for node in ast.walk(_TREE)
+        for node in (*ast.walk(_TREE), *ast.walk(_INVENTORY))
     )
     assert not any(
         "dict[str, tuple[" in ast.unparse(node.annotation)

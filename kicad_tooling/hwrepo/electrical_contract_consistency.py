@@ -14,6 +14,12 @@ from .component_rating_models import (
 )
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .control_input_models import ControlInputsAnalysis
+from .electrical_combined_pin_closure import validate_combined_pin_closure
+from .electrical_power_assignment_inventory import (
+    ExactPinNetAssignment,
+    power_connectivity_endpoint_assignments,
+    with_endpoint_assignments,
+)
 from .fuse_selectivity_assignments import upstream_fuse_assignments
 from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
@@ -23,16 +29,7 @@ from .pin_relationship_closure import validate_pin_relationship_closure
 from .power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerPinEndpointRequirement,
-    PowerSourceGroupRequirement,
 )
-
-
-@dataclass(frozen=True, slots=True)
-class ExactPinNetAssignment:
-    """One authored exact pin/net relationship, keyed by normalized pin."""
-
-    pin: str
-    net: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,14 +39,6 @@ class AuthoredPinNetAssignment:
     pin: str
     net: str
     source: str
-
-
-@dataclass(frozen=True, slots=True)
-class OptionalSourceGroupNetAssignment:
-    """One alternative power-source group and its required net."""
-
-    group: PowerSourceGroupRequirement
-    net: str
 
 
 def validate_grounding_pin_relationship_consistency(
@@ -81,7 +70,7 @@ def validate_grounding_power_consistency(
         return
 
     grounding_nets = _grounding_net_assignments(grounding)
-    mandatory_nets, optional_groups = _power_connectivity_endpoint_assignments(power)
+    mandatory_nets, optional_groups = power_connectivity_endpoint_assignments(power)
     for pin_key, power_assignment in mandatory_nets.items():
         grounding_assignment = grounding_nets.get(pin_key)
         if grounding_assignment is not None and grounding_assignment.net != power_assignment.net:
@@ -225,6 +214,12 @@ def validate_exact_assignment_consistency(
 
     assignments = _unique_authored_assignments(tuple(assignment_rows))
     if not assignments:
+        _validate_combined_relationships(
+            pin_connectivity,
+            assignments,
+            grounding,
+            power if isinstance(power, PowerConnectivityAnalysis) else None,
+        )
         return
 
     if isinstance(pin_connectivity, PinConnectivityAnalysis):
@@ -251,9 +246,10 @@ def validate_exact_assignment_consistency(
                 )
 
     if not isinstance(power, PowerConnectivityAnalysis):
+        _validate_combined_relationships(pin_connectivity, assignments, grounding, None)
         return
 
-    mandatory_nets, optional_groups = _power_connectivity_endpoint_assignments(power)
+    mandatory_nets, optional_groups = power_connectivity_endpoint_assignments(power)
     for pin_key, power_assignment in mandatory_nets.items():
         rating_assignment = assignments.get(pin_key)
         if rating_assignment is not None and rating_assignment.net != power_assignment.net:
@@ -283,6 +279,34 @@ def validate_exact_assignment_consistency(
                 f"group {optional_assignment.group.id!r}: every alternative endpoint conflicts; "
                 f"{'; '.join(blocked_alternatives)}."
             )
+    _validate_combined_relationships(pin_connectivity, assignments, grounding, power)
+
+
+def _validate_combined_relationships(
+    relationships: PinConnectivityAnalysis | AnalysisNotApplicable | AnalysisPending | None,
+    assignments: Mapping[str, AuthoredPinNetAssignment],
+    grounding: GroundingAnalysis | AnalysisNotApplicable | AnalysisPending,
+    power: PowerConnectivityAnalysis | None,
+) -> None:
+    if not isinstance(relationships, PinConnectivityAnalysis):
+        return
+    sources = [{pin: assignment.net for pin, assignment in assignments.items()}]
+    if isinstance(grounding, GroundingAnalysis):
+        sources.append(
+            {
+                pin: assignment.net
+                for pin, assignment in _grounding_net_assignments(grounding).items()
+            }
+        )
+    if power is not None:
+        mandatory, _ = power_connectivity_endpoint_assignments(power)
+        sources.append({pin: assignment.net for pin, assignment in mandatory.items()})
+    try:
+        validate_combined_pin_closure(relationships, tuple(sources))
+    except ValueError as exc:
+        raise ValueError(
+            f"Combined exact pin/net and pin-connectivity requirements conflict: {exc}"
+        ) from exc
 
 
 def _unique_authored_assignments(
@@ -313,14 +337,14 @@ def validate_power_pin_relationship_consistency(
     ):
         return
 
-    mandatory_nets, optional_groups = _power_connectivity_endpoint_assignments(power)
+    mandatory_nets, optional_groups = power_connectivity_endpoint_assignments(power)
 
     label = "Power-connectivity and pin-connectivity requirements"
     _validate_rules_against_exact_nets(pin_connectivity, mandatory_nets, label)
     for optional_assignment in optional_groups:
         blocked_alternatives: list[str] = []
         for endpoint in optional_assignment.group.endpoints:
-            assignments = _with_endpoint_assignments(
+            assignments = with_endpoint_assignments(
                 mandatory_nets, endpoint, optional_assignment.net
             )
             conflict = _first_rule_conflict(
@@ -362,45 +386,6 @@ def _grounding_net_assignments(
             for pin in domain.pins
         }
     )
-
-
-def _power_connectivity_endpoint_assignments(
-    power: PowerConnectivityAnalysis,
-) -> tuple[
-    Mapping[str, ExactPinNetAssignment],
-    tuple[OptionalSourceGroupNetAssignment, ...],
-]:
-    mandatory_rows: list[ExactPinNetAssignment] = []
-    optional_groups: list[OptionalSourceGroupNetAssignment] = []
-    for rail in power.rails:
-        for group in rail.source_groups:
-            if group.selection == "all":
-                for endpoint in group.endpoints:
-                    mandatory_rows.extend(
-                        ExactPinNetAssignment(pin=pin, net=rail.net) for pin in endpoint.pins
-                    )
-            else:
-                optional_groups.append(OptionalSourceGroupNetAssignment(group=group, net=rail.net))
-        for load in rail.loads:
-            for endpoint in load.endpoints:
-                mandatory_rows.extend(
-                    ExactPinNetAssignment(pin=pin, net=rail.net) for pin in endpoint.pins
-                )
-    mandatory_nets = {assignment.pin.casefold(): assignment for assignment in mandatory_rows}
-    return MappingProxyType(mandatory_nets), tuple(optional_groups)
-
-
-def _with_endpoint_assignments(
-    assignments: Mapping[str, ExactPinNetAssignment],
-    endpoint: PowerPinEndpointRequirement,
-    net: str,
-) -> Mapping[str, ExactPinNetAssignment]:
-    """Return immutable exact assignments for one any-source alternative."""
-    combined = dict(assignments)
-    combined.update(
-        {pin.casefold(): ExactPinNetAssignment(pin=pin, net=net) for pin in endpoint.pins}
-    )
-    return MappingProxyType(combined)
 
 
 def _endpoint_grounding_conflicts(
