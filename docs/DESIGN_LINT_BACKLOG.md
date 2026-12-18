@@ -33370,3 +33370,9 @@ unavailable geometry reports.
 Via DC loss review now reports the resistance, voltage drop and dissipation
 used by the exact comparison. Invalid barrel geometry remains unavailable.
 The calculation excludes contact and spreading resistance and thermal feedback.
+
+## LINT-1117 — Report bounded via current density
+
+Via barrel current review includes the conservative uniform density calculated
+from the reviewed current and minimum plated area. Invalid bores remain
+unavailable. The displayed value is rounded for review only.

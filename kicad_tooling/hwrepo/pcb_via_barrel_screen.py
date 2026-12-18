@@ -12,7 +12,7 @@ from .model_primitives import (
     StrictModel,
 )
 from .pcb_via_dc_loss import PcbViaDcLossLimit
-from .rating_utilization import exact_measure
+from .rating_utilization import exact_measure, finite_fraction_display
 
 # A lower bound on pi keeps the estimated area conservative.
 _PI_LOWER = Fraction(3141592653589793, 1_000_000_000_000_000)
@@ -53,6 +53,15 @@ class PcbViaBarrelScreen(StrictModel):
         required = exact_measure(self.maximum_current_per_via_a) * 1_000_000_000_000
         limit = exact_measure(self.maximum_current_density_a_per_mm2)
         return required <= area * limit
+
+    def density_text(self, drill_nm: int) -> str:
+        """Render the conservative uniform density for the observed bore."""
+        area = self.area_nm2(drill_nm)
+        if area is None:
+            return "unavailable"
+        density = exact_measure(self.maximum_current_per_via_a) * 1_000_000_000_000 / area
+        display = finite_fraction_display(density)
+        return f"{display:.6g} A/mm²" if display is not None else "outside report range A/mm²"
 
     def bank_eligible(self, drill_nm: int) -> bool:
         """Require both barrel density and any reviewed DC loss limits."""

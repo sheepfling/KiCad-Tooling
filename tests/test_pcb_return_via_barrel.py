@@ -59,5 +59,7 @@ def test_barrel_area_and_invalid_bore() -> None:
     assert area is not None and Fraction(21_598_000_000) < area < Fraction(21_599_000_000)
     assert spec.area_nm2(50_000) is None
     assert not spec.satisfied(50_000)
+    assert spec.density_text(300_000) == "46.2996 A/mm²"
+    assert spec.density_text(50_000) == "unavailable"
     with pytest.raises(ValidationError):
         spec.model_validate({**spec.model_dump(), "minimum_radial_plating_nm": 0})

@@ -181,6 +181,7 @@ def pcb_return_via_checks(
                             f"{screen.minimum_radial_plating_nm} nm, maximum bore reduction "
                             f"{screen.maximum_bore_reduction_nm} nm and uniform DC density limit "
                             f"{screen.maximum_current_density_a_per_mm2} A/mm². "
+                            f"Bound: {screen.density_text(via.drill_nm)}. "
                             f"Basis: {screen.basis}; conditions: {screen.conditions}."
                         ),
                     )
