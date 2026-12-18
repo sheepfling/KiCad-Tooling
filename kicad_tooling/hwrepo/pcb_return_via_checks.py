@@ -164,7 +164,9 @@ def pcb_return_via_checks(
                             f"{screen.maximum_current_per_via_a} A, resistivity "
                             f"{loss.maximum_resistivity_nanoohm_m} nΩ m and barrel length "
                             f"{loss.maximum_barrel_length_um} µm. Limits: "
-                            f"{loss.maximum_drop_v} V, {loss.maximum_loss_w} W. Basis: {loss.basis}."
+                            f"{loss.maximum_drop_v} V, {loss.maximum_loss_w} W. "
+                            f"Bound: {loss.measurement_text(screen.area_nm2(via.drill_nm), screen.maximum_current_per_via_a)}. "
+                            f"Basis: {loss.basis}."
                         ),
                     )
                 )

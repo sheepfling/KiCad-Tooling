@@ -40,6 +40,20 @@ def test_dc_loss_requires_a_limit() -> None:
         )
 
 
+def test_loss_measurement_uses_the_same_bound_as_the_limit() -> None:
+    loss = PcbViaDcLossLimit(
+        basis="Synthetic material",
+        maximum_resistivity_nanoohm_m=20,
+        maximum_barrel_length_um=1000,
+        maximum_drop_v=0.002,
+    )
+    area = Fraction(20_000_000_000)
+    assert loss.resistance_bound(area) == Fraction(1, 1000)
+    assert loss.measurement_text(area, 2) == "0.001 ohm, 0.002 V, 0.004 W"
+    assert loss.measurement_text(None, 2) == "unavailable"
+    assert loss.measurement_text(Fraction(0), 2) == "unavailable"
+
+
 def test_loss_only_barrel_requires_a_limit_and_controls_bank_credit() -> None:
     data = {
         "basis": "Synthetic barrel",

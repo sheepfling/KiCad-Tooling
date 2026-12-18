@@ -33364,3 +33364,9 @@ When both limits are configured, the switching trace review displays the
 maximum uniform current density at the narrowest finished segment alongside
 resistance, drop and dissipation. Synthetic controls cover combined and
 unavailable geometry reports.
+
+## LINT-1116 — Report bounded via barrel loss
+
+Via DC loss review now reports the resistance, voltage drop and dissipation
+used by the exact comparison. Invalid barrel geometry remains unavailable.
+The calculation excludes contact and spreading resistance and thermal feedback.
