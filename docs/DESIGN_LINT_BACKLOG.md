@@ -34349,3 +34349,9 @@ serialized policy records.
 Connector review and coverage records reject duplicate or case-ambiguous
 interface and component pin mappings. Synthetic controls retain distinct
 alphanumeric contacts.
+
+## LINT-1270 — Require fitted connectors for power checks
+
+An explicitly requested connector power check cannot be satisfied by a DNP
+connector. Synthetic controls cover fitted and unpopulated connectors with
+the policy enabled and disabled.
