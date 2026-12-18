@@ -4723,7 +4723,13 @@ Set the same `shared_return_group` on requirements for different interfaces to
 compare their qualifying return nets together.
 Set `expected_shared_connectors` to the required connector references to detect
 missing members of the group.
-This does not establish continuity to a board reference.
+Optionally set `required_return_pin_nets` to a mapping from interface pin
+numbers to exact required net names. Each named contact must have the return
+role and be assigned to that net. Missing or misclassified pins leave coverage
+incomplete. Wrong or open assignments produce REVIEW even below the ratio
+scope. If `allowed_return_nets` is configured, every required net must be in it.
+Use this for reviewed pin-specific bonds, including intentionally separate
+return domains. This does not establish continuity to a board reference.
 Without a configured threshold, coverage
 is `NOT_REQUESTED`.
 

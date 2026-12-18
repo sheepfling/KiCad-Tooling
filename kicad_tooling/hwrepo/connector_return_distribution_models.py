@@ -30,6 +30,9 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     maximum_signal_to_return_ratio: ElectricalPositive
     minimum_connected_return_pins: NonNegativeCount | None = None
     allowed_return_nets: tuple[NetName, ...] = ()
+    required_return_pin_nets: Mapping[NonEmptyText, NetName] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
     shared_return_group: Identifier | None = None
@@ -38,6 +41,14 @@ class ConnectorReturnDistributionRequirement(StrictModel):
 
     @model_validator(mode="after")
     def valid_return_nets(self) -> ConnectorReturnDistributionRequirement:
+        if len({pin.casefold() for pin in self.required_return_pin_nets}) != len(
+            self.required_return_pin_nets
+        ):
+            raise ValueError("Required return interface pins must be unique")
+        if self.allowed_return_nets and any(
+            net not in self.allowed_return_nets for net in self.required_return_pin_nets.values()
+        ):
+            raise ValueError("Required return pin nets must be allowed return nets")
         if len(set(self.allowed_return_nets)) != len(self.allowed_return_nets):
             raise ValueError("Allowed return nets must be unique")
         if self.require_common_return_net and not self.minimum_connected_return_pins:
@@ -94,6 +105,10 @@ class ConnectorReturnDistributionEntry(StrictModel):
     allowed_return_nets: tuple[NetName, ...] = ()
     matching_return_pins: tuple[Reference, ...] = ()
     return_net_memberships: Mapping[NetName, tuple[Reference, ...]] = Field(default_factory=dict)
+    required_return_pin_nets: Mapping[NonEmptyText, NetName] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
+    return_pin_net_mismatches: tuple[str, ...] = Field(default=(), exclude_if=lambda v: not v)
     require_common_return_net: bool = False
     require_shared_return_net: bool = False
     shared_return_group: Identifier | None = None
@@ -157,9 +172,14 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 raise ValueError("Return-distribution ratio must match retained contact counts")
             if (self.status == "BELOW_SCOPE") != (
                 self.signal_pin_count < self.minimum_signal_pin_count
+                and not self.return_pin_net_mismatches
             ):
                 raise ValueError("Return-distribution scope must match retained signal count")
             if self.status == "COMPLETE":
+                if self.return_pin_net_mismatches:
+                    raise ValueError(
+                        "Complete return distribution cannot contain pin-net mismatches"
+                    )
                 if self.return_pin_count < expected:
                     raise ValueError("Complete return distribution must meet the contact ratio")
                 if self.minimum_connected_return_pins is not None:
