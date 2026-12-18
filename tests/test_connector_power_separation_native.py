@@ -137,3 +137,53 @@ def test_native_common_power_contacts(tmp_path: Path, project: str, version: str
                 assert (entry.status == "COVERED") == (case == "fault")
                 if case == "control":
                     assert any("one common net is required" in issue for issue in entry.issues)
+
+
+@pytest.mark.parametrize(
+    "project,version", (("controller", "10.0.0"), ("raspberry-pi-status-led", "10.0.5"))
+)
+def test_native_common_power_domains(tmp_path: Path, project: str, version: str) -> None:
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    root, _ = synthetic_design_lint_project(
+        tmp_path, DesignLintPolicy(), project_id=project, kicad_version=version, image=image
+    )
+    context = prepare_connector_return_fixture_context(
+        root,
+        project,
+        image,
+        HostedLog(root, f"native-power-domains-{project}"),
+        case_names=("power-separation-fault", "power-separation-control"),
+        stage_prefix="native-power-domains",
+    )
+    for distinct in (False, True):
+        interface = InterfaceRecord(
+            id="power",
+            revision="synthetic",
+            pins=tuple(
+                InterfacePin(
+                    number=str(number),
+                    signal=f"contact-{number}",
+                    role="supply",
+                    direction="passive",
+                    voltage_domain=f"rail-{number}" if distinct else "rail",
+                    mating="synthetic",
+                    orientation="straight",
+                    mechanical_clearance="synthetic",
+                )
+                for number in (1, 2)
+            ),
+        )
+        review = ConnectorInterfaceReview(
+            reference="J1",
+            disposition="interface",
+            basis="Synthetic rail domains",
+            interface_id="power",
+            pin_map={"1": "1", "2": "2"},
+            require_common_power_domains=True,
+        )
+        for case in ("fault", "control"):
+            for run in ("first", "repeat"):
+                observed = context.observed_contracts[f"power-separation-{case}", run]
+                report = evaluate(observed, ("power",), (review,), {"power": interface})
+                entry = next(item for item in report.entries if item.reference == "J1")
+                assert (entry.status == "COVERED") == (distinct or case == "fault")
