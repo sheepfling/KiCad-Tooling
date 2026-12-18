@@ -94,3 +94,19 @@ def test_reference_function_failure_explains_native_mismatch():
     assert voltage.status == "FAIL"
     assert "J1.2 function" in voltage.detail
     assert "Wrong_Return" in voltage.detail
+
+
+@pytest.mark.parametrize("fault", ("no-connect", "repeated"))
+def test_voltage_reference_requires_reliable_native_assignment(fault: str) -> None:
+    observed = netlist()
+    if fault == "no-connect":
+        observed = observed.model_copy(
+            update={"pin_electrical_types": {**observed.pin_electrical_types, "J1.2": "no_connect"}}
+        )
+    else:
+        observed = observed.model_copy(
+            update={"nets": {**observed.nets, "GND": (*observed.nets["GND"], "J1.2")}}
+        )
+    item = contact().model_copy(update={"voltage_limit": _limit()})
+    checks = connector_contact_rating_checks(requirement(contacts=(item,)), observed)
+    assert next(check for check in checks if check.id.endswith("/voltage")).status == "FAIL"

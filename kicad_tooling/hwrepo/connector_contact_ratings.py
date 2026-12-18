@@ -9,6 +9,7 @@ from .connector_contact_voltage import connector_contact_voltage_check
 from .connector_loaded_contact_checks import loaded_contact_checks
 from .connector_rating_inventory import rating_inventory_issues
 from .electrical_report_models import ElectricalCheck
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .pin_relationship_functions import pin_electrical_type_issues
@@ -20,6 +21,7 @@ def connector_contact_rating_checks(
 ) -> tuple[ElectricalCheck, ...]:
     """Check contact current only when native identity and pin mapping match."""
     pin_nets = netlist_pin_net_assignments(observed)
+    reliable = reliable_native_pin_assignments(observed)
     open_pins = native_open_pins(observed)
 
     pin_functions = {
@@ -111,6 +113,10 @@ def connector_contact_rating_checks(
                     pin_electrical_type_issues(observed, {pin: contact.expected_electrical_type})
                 )
             actual_nets = pin_nets.get(pin_key, ())
+            if reliable.get(pin_key) != contact.expected_net:
+                assignment_issues.append(
+                    f"{pin} native connectivity evidence is incomplete or inconsistent"
+                )
             if pin_key in open_pins:
                 assignment_issues.append(f"{pin} is explicitly unconnected in native evidence")
             if actual_nets != (contact.expected_net,):
@@ -143,6 +149,10 @@ def connector_contact_rating_checks(
                 reference_function = contact.voltage_limit.expected_reference_function
                 reference_issues: list[str] = []
                 reference_pin_key = reference_pin.casefold()
+                if reliable.get(reference_pin_key) != contact.voltage_limit.expected_reference_net:
+                    reference_issues.append(
+                        f"{reference_pin} native connectivity evidence is incomplete or inconsistent"
+                    )
                 if not identity_ok or not assignment_ok:
                     reference_issues.append("contact identity or assignment failed")
                 if reference_pin_key not in known_pins or reference_pin_key in open_pins:

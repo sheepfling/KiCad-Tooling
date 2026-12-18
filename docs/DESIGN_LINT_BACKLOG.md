@@ -35183,3 +35183,9 @@ connector versions pass.
 The shared connector identity index marks repeated same-net occurrences
 ambiguous during initial coverage and replay. Synthetic controls and both
 pinned native connector versions pass.
+
+## LINT-1406 — Validate connector rating contact assignments
+
+Current and voltage comparisons require reliable native contact assignments,
+including the voltage reference. No-connect and repeated evidence cannot
+support a rating. Focused tests and both pinned native versions pass.

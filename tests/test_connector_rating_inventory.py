@@ -29,3 +29,20 @@ def test_unrelated_inventory_does_not_invalidate_connector() -> None:
     observed = source.model_copy(update={"pin_electrical_types": {"J2.3": "input"}})
     checks = connector_contact_rating_checks(requirement(), observed)
     assert checks[0].status == checks[-1].status == "PASS"
+
+
+@pytest.mark.parametrize("fault", ("no-connect", "repeated", "extra-contact"))
+def test_unreliable_native_contact_cannot_support_rating(fault: str) -> None:
+    source = netlist()
+    if fault == "no-connect":
+        observed = source.model_copy(
+            update={"pin_electrical_types": {**source.pin_electrical_types, "J1.1": "no_connect"}}
+        )
+    elif fault == "repeated":
+        observed = source.model_copy(
+            update={"nets": {**source.nets, "VBUS": (*source.nets["VBUS"], "J1.1")}}
+        )
+    else:
+        observed = source.model_copy(update={"nets": {**source.nets, "EXTRA": ("J1.3",)}})
+    checks = connector_contact_rating_checks(requirement(), observed)
+    assert checks[-1].status == "NOT_APPLICABLE"
