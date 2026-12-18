@@ -34535,3 +34535,9 @@ and source-matched replay rechecks it. Synthetic controls cover both modes.
 
 Verify and check-all exercise complete, split, wrong-peer and unnamed
 contact requirements using the synthetic project evidence adapter.
+
+## LINT-1300 — Reject ambiguous connector catalog identities
+
+Connector coverage excludes all records with case-ambiguous interface IDs
+using the shared governance index. Project controls cover exact duplicates
+and case variants and withhold source-matched connector evidence.

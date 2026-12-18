@@ -18,6 +18,7 @@ from .external_protection_models import (
     ExistingUsbCProtectionScope,
     ExternalProtectionCoverageReport,
 )
+from .governance_records import index_governance_records
 from .interface_catalog_models import InterfaceRecord, InterfacesCatalog
 from .model_primitives import NetName, Reference
 from .netlist_contract_models import NetlistContract
@@ -57,11 +58,9 @@ def connector_coverage_from_project(
 
     interfaces: dict[str, InterfaceRecord] = {}
     if catalog is not None:
-        for record in catalog.interfaces:
-            if record.id in interfaces:
-                issues.append(f"Interface catalog repeats ID {record.id}")
-            else:
-                interfaces[record.id] = record
+        index = index_governance_records(catalog.interfaces, "interface catalog")
+        interfaces.update(index.by_id)
+        issues.extend(index.issues)
         missing = sorted(set(config.interfaces) - interfaces.keys())
         issues.extend(
             f"Project interface ID is absent from the catalog: {identifier}"
