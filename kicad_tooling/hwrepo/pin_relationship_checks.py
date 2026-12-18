@@ -6,6 +6,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .pin_allowed_peers import unexpected_allowed_peers
 from .pin_connectivity_models import PinConnectivityAnalysis
+from .pin_exact_net_members import exact_net_member_issues
 from .pin_forbidden_peers import forbidden_peer_issues
 from .pin_net_cardinality import pin_net_cardinality_issues
 from .pin_peer_fanout import (
@@ -121,6 +122,7 @@ def pin_relationship_checks(
         )
         missing_peers = missing_required_peer_pins(peer_index, single, rule.required_peer_pins)
         forbidden_peers = forbidden_peer_issues(observed, single, rule.forbidden_peer_pins)
+        exact_members = exact_net_member_issues(observed, single, rule.exact_net_members)
         unexpected_peers = unexpected_allowed_peers(
             peer_index, single, rule.pins, rule.allowed_peer_pins
         )
@@ -199,6 +201,7 @@ def pin_relationship_checks(
             and not unexpected_peers
             and not insufficient_pins
             and not cardinality_issues
+            and not exact_members
         )
         if rule.forbidden_nets:
             requirement += f" outside {sorted(rule.forbidden_nets)}"
@@ -257,6 +260,8 @@ def pin_relationship_checks(
             inventory_detail += f"; component part ID mismatches={part_id_issues}"
         if cardinality_issues:
             inventory_detail += f"; distinct net count mismatch={cardinality_issues}"
+        if exact_members:
+            inventory_detail += f"; exact net membership mismatch={exact_members}"
         if symbol_issues:
             inventory_detail += f"; component symbol mismatches={symbol_issues}"
         if peer_issues:

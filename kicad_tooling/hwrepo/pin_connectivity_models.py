@@ -18,6 +18,7 @@ from .model_primitives import (
     StrictModel,
 )
 from .pin_allowed_peers import validate_allowed_peers
+from .pin_exact_net_members import validate_exact_net_members
 from .pin_metadata_contracts import validate_pin_metadata_contracts
 from .pin_relationship_closure import validate_pin_relationship_closure
 from .pin_review_inventory import validate_reviewed_pin_inventories
@@ -36,6 +37,7 @@ class PinRelationshipRule(StrictModel):
     required_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     forbidden_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     allowed_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
+    exact_net_members: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     expected_pin_functions: dict[Reference, NonEmptyText] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -73,6 +75,7 @@ class PinRelationshipRule(StrictModel):
     @model_validator(mode="after")
     def valid_relationship(self) -> PinRelationshipRule:
         validate_allowed_peers(self)
+        validate_exact_net_members(self)
         if self.minimum_distinct_nets is not None or self.maximum_distinct_nets is not None:
             if self.topology != "assigned":
                 raise ValueError("Net cardinality bounds require an assigned relationship")

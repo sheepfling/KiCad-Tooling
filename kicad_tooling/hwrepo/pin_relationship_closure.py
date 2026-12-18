@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from .pin_cardinality_contracts import validate_cardinality_contracts
+from .pin_exact_net_members import validate_exact_members_closure
 from .pin_fanout_contracts import validate_fanout_contracts
 
 if TYPE_CHECKING:
@@ -36,7 +37,10 @@ def validate_pin_relationship_closure(
                 )
         if rule.topology != "common_net":
             continue
-        pins = tuple(("pin", pin.casefold()) for pin in (*rule.pins, *rule.required_peer_pins))
+        pins = tuple(
+            ("pin", pin.casefold())
+            for pin in (*rule.pins, *rule.required_peer_pins, *rule.exact_net_members)
+        )
         for pin in pins[1:]:
             connect(pins[0], pin)
         if rule.net is not None:
@@ -56,6 +60,7 @@ def validate_pin_relationship_closure(
 
     named: dict[tuple[str, str], list[str]] = defaultdict(list)
     validate_fanout_contracts(rules, roots)
+    validate_exact_members_closure(rules, roots)
     for (kind, name), root in roots.items():
         if kind == "net":
             named[root].append(name)

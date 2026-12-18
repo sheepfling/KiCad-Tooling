@@ -1,0 +1,65 @@
+"""Exact common-net membership including additional same-component pins."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
+from kicad_tooling.hwrepo.pin_connectivity_models import (
+    PinConnectivityAnalysis,
+    PinRelationshipRule,
+)
+from kicad_tooling.hwrepo.pin_relationship_checks import pin_relationship_checks
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.return_path_lint]
+
+
+@pytest.mark.parametrize(
+    ("extra", "status"), (((), "PASS"), (("J1.2",), "FAIL"), (("U1.2",), "FAIL"))
+)
+def test_exact_common_net_members(extra: tuple[str, ...], status: str) -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
+        },
+        nets={"RAIL": ("J1.1", "U1.1", *extra)},
+    )
+    rule = PinRelationshipRule(
+        id="rail",
+        basis="Synthetic",
+        topology="common_net",
+        pins=("J1.1", "U1.1"),
+        exact_net_members=("J1.1", "U1.1"),
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == status
+
+
+@pytest.mark.parametrize("members", (("J1.1",), ("J1.1", "U1.1", "u1.1"), ("J1.1", "U1")))
+def test_exact_members_require_unique_complete_rule_pins(members: tuple[str, ...]) -> None:
+    with pytest.raises(ValidationError):
+        PinRelationshipRule(
+            id="rail",
+            basis="Synthetic",
+            topology="common_net",
+            pins=("J1.1", "U1.1"),
+            exact_net_members=members,
+        )
+
+
+def test_exact_members_reject_transitive_extra_pin() -> None:
+    rules = (
+        PinRelationshipRule(
+            id="exact",
+            basis="Synthetic",
+            topology="common_net",
+            pins=("J1.1", "J2.1"),
+            exact_net_members=("J1.1", "J2.1"),
+        ),
+        PinRelationshipRule(
+            id="bridge", basis="Synthetic", topology="common_net", pins=("J2.1", "U1.1")
+        ),
+    )
+    with pytest.raises(ValidationError, match="exclude required pins"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=rules)

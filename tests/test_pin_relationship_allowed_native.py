@@ -206,6 +206,22 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         assert minimum_check.status == ("PASS" if case.endswith("control") else "FAIL"), (
             minimum_check.detail
         )
+        exact = PinConnectivityAnalysis(
+            basis="Synthetic exact membership",
+            rules=(
+                PinRelationshipRule(
+                    id="exact",
+                    basis="Reviewed net members",
+                    topology="common_net",
+                    pins=("J1.1", "J2.1"),
+                    exact_net_members=("J1.1", "J2.1", "J3.1"),
+                ),
+            ),
+        )
+        (exact_check,) = pin_relationship_checks(exact, exports[0])
+        assert exact_check.status == ("PASS" if case.endswith("control") else "FAIL"), (
+            exact_check.detail
+        )
         diversity = fanout.model_copy(
             update={
                 "rules": (

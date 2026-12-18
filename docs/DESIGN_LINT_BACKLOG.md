@@ -33030,6 +33030,12 @@ records. Complete pin reviews and unexpected-pad checks require this evidence.
 Connected-node fallback inventories cannot establish symbol completeness.
 Synthetic parsing and pinned native controls cover the distinction.
 
+### LINT-1069 — Require exact common-net membership
+
+Optional `exact_net_members` compares every native schematic net node with
+the reviewed set, including extra pins on the same component. Synthetic and
+native controls cover matching, split and unexpected membership.
+
 ### LINT-1066 — Review assigned pads without schematic pins
 
 The existing schematic-to-PCB pad-net rule now reports an assigned board pad

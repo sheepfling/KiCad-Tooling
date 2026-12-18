@@ -43,6 +43,7 @@ def validate_reviewed_pin_inventories(
                     *rule.allowed_peer_pins,
                     *rule.forbidden_peer_pins,
                     *rule.peer_pins,
+                    *rule.exact_net_members,
                 )
                 if pin.rpartition(".")[0].casefold() == ref.casefold()
                 and pin.casefold() not in declared

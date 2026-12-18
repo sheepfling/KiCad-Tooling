@@ -337,6 +337,9 @@ or an explicit unconnected rule. The native symbol inventory must match the
 reviewed list exactly. This can expose newly added or omitted symbol pins.
 Complete inventory review requires native library pin inventory evidence.
 Connected-node fallback records alone cannot establish completeness.
+For a `common_net` rule, `exact_net_members` lists every schematic pin on
+the net. The list must include the rule pins and any required peers. Extra
+members on the same component also fail the comparison.
 Rules referring to an inventoried component must use pins in its list.
 An optional `expected_pin_functions` map compares exact native symbol function
 strings for pins in the rule, such as `{"J1.1": "GND"}`. Missing or changed
