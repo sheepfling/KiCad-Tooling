@@ -33539,3 +33539,10 @@ Projects can declare specific simultaneous contact losses and the reviewed
 current on each survivor. The checks compare allocation totals, individual
 limits and group utilization. Duplicate loss sets and unexplained load shedding
 are rejected. Unmatched native assignments leave the comparison unavailable.
+
+## LINT-1143 — Bound conductor withstand for fuse clearing
+
+An optional reviewed conductor cross-section and material coefficient bound
+the declared withstand using the adiabatic k²S² relationship. Native fuse
+identity must match. The coefficient must account for the applicable material
+and temperature limits. This check does not establish adiabatic applicability.

@@ -5,6 +5,14 @@ from pydantic import model_validator
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
 
 
+class FuseConductorWithstand(StrictModel):
+    """Reviewed adiabatic conductor inputs in compatible SI-derived units."""
+
+    minimum_cross_section_mm2: ElectricalPositive
+    minimum_k_a_sqrt_s_per_mm2: ElectricalPositive
+    basis: NonEmptyText
+
+
 class FuseClearingCoordination(StrictModel):
     """A total-clearing I²t upper bound valid across a declared fault range."""
 
@@ -17,6 +25,7 @@ class FuseClearingCoordination(StrictModel):
     fault_basis: NonEmptyText
     clearing_basis: NonEmptyText
     withstand_basis: NonEmptyText
+    conductor_withstand: FuseConductorWithstand | None = None
 
     @model_validator(mode="after")
     def ordered_ranges(self) -> "FuseClearingCoordination":
