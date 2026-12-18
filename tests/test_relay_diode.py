@@ -102,3 +102,8 @@ def test_no_connect_terminal_cannot_establish_suppression_orientation(pin: str) 
     observed = relay_diode_netlist()
     observed = observed.model_copy(update={"pin_electrical_types": {pin: "no_connect"}})
     assert not reversed_relay_diodes(observed)
+
+
+def test_case_variant_dnp_relay_cannot_establish_orientation() -> None:
+    observed = relay_diode_netlist().model_copy(update={"dnp_components": ("k1",)})
+    assert not reversed_relay_diodes(observed)

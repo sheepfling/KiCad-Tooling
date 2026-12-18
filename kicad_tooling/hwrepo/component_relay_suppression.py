@@ -22,11 +22,13 @@ class RelayCoilObservation:
 
 def relay_coils_without_direct_diode(observed: NetlistContract) -> tuple[RelayCoilObservation, ...]:
     """Find complete generic SPDT coils lacking a fitted direct A/K diode path."""
-    fitted = set(observed.components) - set(observed.dnp_components)
+    fitted = {ref.casefold() for ref in observed.components} - {
+        ref.casefold() for ref in observed.dnp_components
+    }
     assignments = reliable_native_pin_assignments(observed)
     diode_pairs: set[frozenset[str]] = set()
     for ref, symbol in observed.component_symbols.items():
-        if ref not in fitted:
+        if ref.casefold() not in fitted:
             continue
         roles = diode_terminal_numbers(
             ref, symbol, observed.component_pin_numbers.get(ref, ()), observed.pin_functions
@@ -40,7 +42,7 @@ def relay_coils_without_direct_diode(observed: NetlistContract) -> tuple[RelayCo
 
     findings: list[RelayCoilObservation] = []
     for ref, symbol in sorted(observed.component_symbols.items()):
-        if ref not in fitted or symbol.casefold() != "relay:relay_spdt":
+        if ref.casefold() not in fitted or symbol.casefold() != "relay:relay_spdt":
             continue
         numbers = observed.component_pin_numbers.get(ref, ())
         if len(numbers) != 5 or set(numbers) != {"A1", "A2", "11", "12", "14"}:

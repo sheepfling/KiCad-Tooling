@@ -22,11 +22,13 @@ class RelayContactJoin:
 
 def relay_contact_joins(observed: NetlistContract) -> tuple[RelayContactJoin, ...]:
     """Find direct native joins from common 11 to throw 12 or 14."""
-    fitted = set(observed.components) - set(observed.dnp_components)
+    fitted = {ref.casefold() for ref in observed.components} - {
+        ref.casefold() for ref in observed.dnp_components
+    }
     assignments = reliable_native_pin_assignments(observed)
     joins: list[RelayContactJoin] = []
     for ref, symbol in sorted(observed.component_symbols.items()):
-        if ref not in fitted or symbol.casefold() != "relay:relay_spdt":
+        if ref.casefold() not in fitted or symbol.casefold() != "relay:relay_spdt":
             continue
         numbers = observed.component_pin_numbers.get(ref, ())
         if len(numbers) != 5 or set(numbers) != {"A1", "A2", "11", "12", "14"}:

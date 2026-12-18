@@ -35250,3 +35250,9 @@ path. Synthetic controls and both pinned native versions pass.
 Relay contact bypass and direct suppression checks require reliable native
 terminal assignments. No-connect and repeated occurrences cannot establish
 a path. Focused controls and six pinned native cases pass.
+
+## LINT-1417 — Respect native relay population references
+
+Relay coil, contact and diode checks compare fitted and DNP references
+case-insensitively. Synthetic population controls and nine pinned native
+cases pass.
