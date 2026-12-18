@@ -149,6 +149,7 @@ def _supported_path_edges(
                 not isinstance(pin_numbers, tuple)
                 or len(pin_numbers) != len(expected_roles)
                 or {number.casefold() for number in pin_numbers} != set(expected_roles)
+                or assigned_numbers.get(reference.casefold(), frozenset()) != set(expected_roles)
             ):
                 continue
             nets_by_pin_number: dict[str, str] = {}
@@ -181,6 +182,8 @@ def _supported_path_edges(
                 not isinstance(pin_numbers, tuple)
                 or len(pin_numbers) != 2
                 or len({number.casefold() for number in pin_numbers}) != 2
+                or assigned_numbers.get(reference.casefold(), frozenset())
+                != {number.casefold() for number in pin_numbers}
             ):
                 continue
             nets_by_role: dict[str, set[str]] = {"a": set(), "k": set()}

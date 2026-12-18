@@ -35058,3 +35058,9 @@ missing inventory and repeated assignments.
 Return-role peers must belong to a known component and cannot have a native
 no-connect type. Synthetic controls cover missing components and no-connect
 pins alongside the existing inventory controls.
+
+## LINT-1385 — Check complete directional path inventories
+
+Diodes and bridged jumpers require the assigned native contact inventory to
+match the supported symbol topology. Synthetic controls reject extra assigned
+contacts while retaining valid directional and bridged paths.

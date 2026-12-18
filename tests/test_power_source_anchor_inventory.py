@@ -129,3 +129,17 @@ def test_unreliable_return_function_cannot_classify_net(kind: str) -> None:
     else:
         source = source.model_copy(update={"nets": {"LOCAL": ("J1.1", "J1.1")}})
     assert not "LOCAL" in power_path_return_net_names(source, frozenset())
+
+
+@pytest.mark.parametrize("kind", ["diode", "jumper"])
+def test_extra_native_contact_invalidates_path_component(kind: str) -> None:
+    from tests.design_lint_fixtures.power_input_paths import (
+        series_diode_netlist,
+        series_jumper_netlist,
+    )
+
+    source = series_diode_netlist() if kind == "diode" else series_jumper_netlist()
+    assert not power_inputs_without_supported_source_paths(source)
+    reference = next(ref for ref in source.component_pin_numbers if ref in ("D1", "JP1"))
+    observed = source.model_copy(update={"nets": {**source.nets, "OTHER": (f"{reference}.9",)}})
+    assert power_inputs_without_supported_source_paths(observed)
