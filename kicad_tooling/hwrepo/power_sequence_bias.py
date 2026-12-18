@@ -5,6 +5,7 @@ from decimal import Decimal
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .netlist_contract_models import NetlistContract
 from .power_sequence_models import PowerSequenceStageRequirement
+from .power_sequence_resistor_power import power_good_resistor_power_issues
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
 
 
@@ -19,7 +20,7 @@ def power_good_pullup_issues(
     component = lookup_unique_casefold(observed.components, reference)
     if component is None:
         return (f"Required power-good pull-up {reference} is absent or ambiguous",)
-    issues: list[str] = []
+    issues: list[str] = list(power_good_resistor_power_issues(requirement))
     if component.footprint != requirement.footprint:
         issues.append(
             f"{reference} footprint is {component.footprint or '<empty>'}; "

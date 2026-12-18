@@ -265,3 +265,43 @@ def lint_report(
             ignores=() if ignore is None else (ignore,),
         ),
     )
+
+
+def power_sequence_pullup_netlist(fault=None):
+    original = power_sequence_netlist()
+    components = {
+        **original.components,
+        "R1": ComponentContract(value="4k7", footprint="Synthetic:R0603", part_id="SYNTH-R"),
+    }
+    symbols = {**original.component_symbols, "R1": "Device:R"}
+    pins = {**original.component_pin_numbers, "R1": ("1", "2")}
+    nets = {**original.nets, "GOOD_A": (*original.nets["GOOD_A"], "R1.1"), "VIO": ("R1.2",)}
+    changes = {}
+    if fault == "missing":
+        components.pop("R1")
+    elif fault == "dnp":
+        changes["dnp_components"] = ("R1",)
+    elif fault == "wrong-symbol":
+        symbols["R1"] = "Synthetic:Capacitor"
+    elif fault == "wrong-rail":
+        nets["VDD"] = nets.pop("VIO")
+    elif fault == "open":
+        changes["unconnected_nets"] = {"open": ("R1.2",)}
+    elif fault == "wrong-value":
+        components["R1"] = components["R1"].model_copy(update={"value": "4k69"})
+        components["R1"] = components["R1"].model_copy(update={"value": "4k6"})
+    elif fault == "wrong-footprint":
+        components["R1"] = components["R1"].model_copy(update={"footprint": "Synthetic:Other"})
+    elif fault == "wrong-part":
+        components["R1"] = components["R1"].model_copy(update={"part_id": "OTHER"})
+    elif fault == "missing-pin":
+        pins["R1"] = ("1",)
+    return original.model_copy(
+        update={
+            "components": components,
+            "component_symbols": symbols,
+            "component_pin_numbers": pins,
+            "nets": nets,
+            **changes,
+        }
+    )

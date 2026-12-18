@@ -325,6 +325,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 (False, "leakage-fault"),
                 (False, "tolerance-pass"),
                 (False, "tolerance-fault"),
+                (False, "power-pass"),
+                (False, "power-fault"),
                 (False, "off-pass"),
                 (False, "off-fault"),
             ):
@@ -343,6 +345,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "leakage-fault",
                         "tolerance-pass",
                         "tolerance-fault",
+                        "power-pass",
+                        "power-fault",
                         "off-pass",
                         "off-fault",
                     ):
@@ -445,6 +449,28 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                 "source": "Synthetic receiver",
                                 "conditions": "Enabled",
                             }
+                        if timing_fault in ("power-pass", "power-fault"):
+                            pullup = timing_data["stages"][0]["power_good_pullup"]
+                            pullup["supply_voltage"] = {
+                                "minimum_v": 3,
+                                "maximum_v": 3.3,
+                                "maximum_drop_v": 0,
+                                "source": "Synthetic supply",
+                                "conditions": "Static",
+                            }
+                            pullup["sink_limits"] = {
+                                "low_minimum_v": 0,
+                                "low_maximum_v": 0.4,
+                                "sink_capacity_ma": 1,
+                                "source": "Synthetic sink",
+                                "conditions": "Asserted",
+                            }
+                            pullup["resistor_power_limit"] = {
+                                "allowable_w": 0.001 if timing_fault == "power-fault" else 0.01,
+                                "maximum_utilization_fraction": 1,
+                                "source": "Synthetic derating",
+                                "conditions": "Continuous",
+                            }
                         if timing_fault in ("off-pass", "off-fault"):
                             timing_data["dependencies"][0]["power_off_limits"] = {
                                 "pullup_maximum_v": 3.3 if timing_fault == "off-fault" else 0.2,
@@ -511,6 +537,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "leakage-fault",
                             "tolerance-pass",
                             "tolerance-fault",
+                            "power-pass",
+                            "power-fault",
                             "off-pass",
                             "off-fault",
                         ),
@@ -535,6 +563,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                     "rise-pass",
                                     "leakage-pass",
                                     "tolerance-pass",
+                                    "power-pass",
                                     "off-pass",
                                 )
                             )
@@ -567,6 +596,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                     "rise-pass",
                                     "leakage-pass",
                                     "tolerance-pass",
+                                    "power-pass",
                                     "off-pass",
                                 )
                             )
@@ -585,6 +615,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "rise-pass",
                             "leakage-pass",
                             "tolerance-pass",
+                            "power-pass",
                             "off-pass",
                         )
                         else "PASS",
@@ -615,6 +646,10 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         self.assertTrue(
                             any("input high" in issue for issue in findings[0].evidence["issues"])
                         )
+                    elif timing_fault == "power-fault":
+                        self.assertTrue(
+                            any("dissipation" in issue for issue in findings[0].evidence["issues"])
+                        )
                     elif timing_fault == "sink-fault":
                         self.assertTrue(
                             any(
@@ -632,6 +667,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "rise-pass",
                         "leakage-pass",
                         "tolerance-pass",
+                        "power-pass",
                         "off-pass",
                     ):
                         expected = (

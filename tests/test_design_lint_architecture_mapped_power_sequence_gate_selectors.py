@@ -19,6 +19,7 @@ DIRECT_PATHS = (
     "tests/test_power_sequence_rise.py",
     "tests/test_power_sequence_high_leakage.py",
     "tests/test_power_sequence_resistance_tolerance.py",
+    "tests/test_power_sequence_resistor_power.py",
     "tests/test_power_sequence_power_off.py",
     "tests/test_power_sequence_map_consistency.py",
 )

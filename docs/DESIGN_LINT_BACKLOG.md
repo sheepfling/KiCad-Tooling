@@ -32577,3 +32577,10 @@ and does not establish actual device leakage or waveform behavior.
 An optional resistor tolerance expands nominal bounds for high-state leakage,
 sink current and rise time. Synthetic controls exercise all three comparisons
 and reject invalid percentages. The native nominal value check remains separate.
+
+### LINT-1002 — Check continuous power-good resistor dissipation
+
+An optional derated power allowance checks worst-case asserted-state
+dissipation using reviewed supply, sink voltage and minimum resistance.
+Synthetic fault and control cases cover tolerance and CLI/MCP parity.
+Pulse energy and thermal rise remain outside the model.

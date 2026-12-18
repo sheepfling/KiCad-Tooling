@@ -62,6 +62,15 @@ class PowerGoodHighLeakage(StrictModel):
     conditions: NonEmptyText
 
 
+class PowerGoodResistorPowerLimit(StrictModel):
+    """Reviewed derated continuous allowance for the asserted pull-up."""
+
+    allowable_w: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    maximum_utilization_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
+    source: NonEmptyText
+    conditions: NonEmptyText
+
+
 class PowerGoodReceiverLowLimits(StrictModel):
     """Reviewed receiver low threshold and absolute lower limit."""
 
