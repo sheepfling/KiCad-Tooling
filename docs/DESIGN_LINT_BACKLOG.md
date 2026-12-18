@@ -32521,6 +32521,9 @@ for the supplied synthetic topologies and native versions. They do not
 establish electrical suitability, physical placement or field detection
 rates.
 
+See the
+[synthetic RS-485 split termination fixture](../tests/fixtures/design_lint/rs485-split-midpoint-native/README.md).
+
 ### LINT-994 — Require unambiguous native connector and bus evidence
 
 Connector coverage and source-matched pin evidence reject conflicting native
