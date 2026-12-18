@@ -33036,6 +33036,12 @@ Optional `exact_net_members` compares every native schematic net node with
 the reviewed set, including extra pins on the same component. Synthetic and
 native controls cover matching, split and unexpected membership.
 
+### LINT-1070 — Count exact members as reviewed pins
+
+Complete pin-inventory validation recognizes pins explicitly included in an
+exact common-net membership list as reviewed. A synthetic control covers
+same-component members outside the primary relationship pin list.
+
 ### LINT-1066 — Review assigned pads without schematic pins
 
 The existing schematic-to-PCB pad-net rule now reports an assigned board pad

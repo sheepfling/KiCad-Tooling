@@ -17,7 +17,11 @@ def validate_reviewed_pin_inventories(
     """Require unique pin numbers and an authored rule for every listed pin."""
     if len({ref.casefold() for ref in inventories}) != len(inventories):
         raise ValueError("Reviewed inventory component references must be unique")
-    reviewed = {pin.casefold() for rule in rules for pin in (*rule.pins, *rule.required_peer_pins)}
+    reviewed = {
+        pin.casefold()
+        for rule in rules
+        for pin in (*rule.pins, *rule.required_peer_pins, *rule.exact_net_members)
+    }
     for ref, numbers in inventories.items():
         if (
             not numbers

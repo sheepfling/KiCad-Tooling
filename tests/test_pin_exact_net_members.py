@@ -63,3 +63,17 @@ def test_exact_members_reject_transitive_extra_pin() -> None:
     )
     with pytest.raises(ValidationError, match="exclude required pins"):
         PinConnectivityAnalysis(basis="Synthetic", rules=rules)
+
+
+def test_exact_members_satisfy_reviewed_inventory_coverage() -> None:
+    rule = PinRelationshipRule(
+        id="rail",
+        basis="Synthetic",
+        topology="common_net",
+        pins=("J1.1", "U1.1"),
+        exact_net_members=("J1.1", "U1.1", "U1.2"),
+    )
+    analysis = PinConnectivityAnalysis(
+        basis="Synthetic", rules=(rule,), reviewed_pin_inventories={"U1": ("1", "2")}
+    )
+    assert analysis.reviewed_pin_inventories["U1"] == ("1", "2")
