@@ -34472,3 +34472,9 @@ endpoints. Synthetic signal and power controls distinguish passive pins.
 A native power-library symbol cannot satisfy a fitted board-side power
 peer requirement, even if a component record is present. Synthetic controls
 compare a virtual power symbol with a physical load.
+
+## LINT-1289 — Exercise board-side power peers on native exports
+
+Pinned synthetic three-port fault/control sources verify exact board-side
+return peer requirements on repeated KiCad 10.0.0 and 10.0.5 exports. The split
+return fails the reviewed requirement while the common return passes.
