@@ -122,3 +122,22 @@ def test_group_replay_rejects_changed_peer() -> None:
         }
     )
     assert not source_matched_connector_pin_evidence(changed, report)
+
+
+def test_single_connector_group_is_incomplete() -> None:
+    interface = uart_header_interface("uart")
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic review",
+        interface_id="uart",
+        pin_map={"1": "1", "2": "2", "3": "3"},
+        require_separate_power_domains=True,
+        power_domain_comparison_group="group",
+        power_domain_comparison_basis="Synthetic scope",
+    )
+    other = ConnectorInterfaceReview(reference="J2", disposition="not_applicable", basis="Excluded")
+    report = evaluate(uart_peer_netlist(), ("uart",), (review, other), {"uart": interface})
+    entry = next(item for item in report.entries if item.reference == "J1")
+    assert entry.status == "INCOMPLETE"
+    assert any("at least two distinct connectors" in issue for issue in entry.issues)

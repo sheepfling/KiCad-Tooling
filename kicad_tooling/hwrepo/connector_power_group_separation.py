@@ -25,6 +25,12 @@ def check_power_domain_groups(
     for group, members in sorted(groups.items()):
         if any(member.status != "COVERED" for member in members):
             continue
+        if len({member.reference.casefold() for member in members}) < 2:
+            for member in members:
+                issues[member.reference].append(
+                    f"Power comparison group {group} requires at least two distinct connectors"
+                )
+            continue
         nets: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
         for member in members:
             for pin in member.mapped_pins:
@@ -65,7 +71,7 @@ def current_power_group_evidence(
     rejected: set[str] = set()
     for members in groups.values():
         pins = tuple(pin for member in members for pin in member.mapped_pins)
-        stale = any(
+        stale = len({member.reference.casefold() for member in members}) < 2 or any(
             member.status != "COVERED"
             or not member.mapped_pins
             or any(evidence.get(pin.component_pin) != pin for pin in member.mapped_pins)

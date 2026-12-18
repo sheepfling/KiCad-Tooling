@@ -34406,3 +34406,7 @@ Explicit comparison groups extend mapped power-domain separation across
 connector references. A shared native net between distinct domains leaves
 affected coverage incomplete. Replay discards stale group evidence. Synthetic
 controls cover grouped and independent connectors and changed peer evidence.
+
+A power comparison group requires at least two distinct connector references.
+A singleton group leaves coverage incomplete and cannot establish comparison
+scope during replay.
