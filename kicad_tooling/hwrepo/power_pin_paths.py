@@ -244,7 +244,15 @@ def power_inputs_without_supported_source_paths(
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
     open_pins = native_open_pins(observed)
-    unreliable = open_pins | ambiguous_native_pin_spellings(observed)
+    unreliable = (
+        open_pins
+        | ambiguous_native_pin_spellings(observed)
+        | {
+            pin.casefold()
+            for pin, kind in observed.pin_electrical_types.items()
+            if kind.casefold() == "no_connect"
+        }
+    )
     nets_by_pin = {
         pin: set(nets)
         for pin, nets in netlist_pin_net_assignments(observed).items()

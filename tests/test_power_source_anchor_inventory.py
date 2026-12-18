@@ -91,3 +91,14 @@ def test_uninventoried_input_cannot_establish_gap(kind: str) -> None:
             update={"component_pin_numbers": {**source.component_pin_numbers, "U2": inventory}}
         )
     assert not power_inputs_without_supported_source_paths(source)
+
+
+def test_no_connect_series_pin_cannot_bridge_source_path() -> None:
+    from tests.design_lint_fixtures.power_input_paths import source_path_netlist
+
+    source = source_path_netlist()
+    assert not power_inputs_without_supported_source_paths(source)
+    observed = source.model_copy(
+        update={"pin_electrical_types": {**source.pin_electrical_types, "FB1.1": "no_connect"}}
+    )
+    assert [gap.net for gap in power_inputs_without_supported_source_paths(observed)] == ["VLOAD"]

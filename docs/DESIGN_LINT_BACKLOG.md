@@ -35039,3 +35039,9 @@ conflicting spellings, open pins and duplicate component inventories.
 Source-path review requires a fitted component and unique native pin inventory
 for each input under review. Missing or duplicate inventory cannot establish
 a source-path gap. Synthetic controls retain the valid-input comparison.
+
+## LINT-1382 — Exclude no-connect path pins
+
+Native no-connect electrical types cannot provide a source-path edge.
+A synthetic ferrite-bead control verifies that the path is no longer accepted
+when one terminal is marked no-connect.
