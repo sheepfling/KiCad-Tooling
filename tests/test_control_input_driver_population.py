@@ -53,3 +53,13 @@ def test_native_open_control_is_reported_as_unconnected():
         for gap in connected_control_inputs_without_visible_rail_resistor(opened)
         for control in gap.controls
     }
+
+
+@pytest.mark.parametrize("field", ("components", "component_symbols", "pin_electrical_types"))
+def test_ambiguous_approved_driver_identity_cannot_pass(field):
+    source = control_netlist()
+    assert _checks(source)["endpoints"].status == "PASS"
+    mapping = getattr(source, field)
+    key = "U3.1" if field == "pin_electrical_types" else "U3"
+    changed = source.model_copy(update={field: {**mapping, key.lower(): mapping[key]}})
+    assert _checks(changed)["endpoints"].status == "FAIL"

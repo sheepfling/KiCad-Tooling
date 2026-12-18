@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .control_input_inventory import OUTPUT_CAPABLE_TYPES
 from .control_input_models import (
     ControlBiasResistorArrayRequirement,
@@ -26,17 +27,16 @@ def control_input_checks(
     """Check exact control endpoints, declared drivers, and explicit local bias paths."""
     pin_nets = connected_pin_net_index(observed)
 
-    components = {
-        reference.casefold(): (reference, component)
-        for reference, component in observed.components.items()
-    }
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
+    components = casefolded_unique_index(
+        {reference: (reference, component) for reference, component in observed.components.items()}
+    )
+    symbols = casefolded_unique_index(observed.component_symbols)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     pin_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
+        pin: value.casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
+    typed_pins = {pin.casefold() for pin in observed.pin_electrical_types}
     resistors = {item.reference.casefold(): item for item in direct_resistors(observed)}
     array_evidence = ResistorArrayNetlistEvidence.from_netlist(observed)
     known_pins = {
@@ -201,6 +201,16 @@ def control_input_checks(
             and endpoint.reference.casefold() not in dnp
         ]
         driver_failures: list[str] = []
+        ambiguous_types = sorted(
+            pin
+            for pin in pin_nets
+            if signal.signal_net in pin_nets[pin]
+            and pin in typed_pins
+            and pin not in pin_types
+            and pin.rpartition(".")[0] not in dnp
+        )
+        if ambiguous_types:
+            driver_failures.append("ambiguous native pin types: " + ", ".join(ambiguous_types))
         if undisclosed:
             driver_failures.append(
                 "undeclared output-capable pins on control net: " + ", ".join(undisclosed)
