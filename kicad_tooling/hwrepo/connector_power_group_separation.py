@@ -12,6 +12,7 @@ from .connector_coverage_models import (
 from .connector_power_group_common import common_group_power_issues
 from .connector_power_group_members import power_group_membership_issue
 from .connector_power_role_separation import separate_power_role_issues
+from .connector_review_identity import duplicate_connector_review_references
 
 
 def check_power_domain_groups(
@@ -25,7 +26,19 @@ def check_power_domain_groups(
         if review and review.power_domain_comparison_group:
             groups[review.power_domain_comparison_group].append(entry)
     issues: dict[str, list[str]] = defaultdict(list)
+    duplicates = duplicate_connector_review_references(reviews)
+    ambiguous_groups = {
+        review.power_domain_comparison_group
+        for review in reviews
+        if review.reference.casefold() in duplicates and review.power_domain_comparison_group
+    }
     for group, members in sorted(groups.items()):
+        if group in ambiguous_groups:
+            for member in members:
+                issues[member.reference].append(
+                    f"Power comparison group {group} contains a duplicate connector review"
+                )
+            continue
         membership_issue = power_group_membership_issue(members)
         if membership_issue:
             for member in members:
