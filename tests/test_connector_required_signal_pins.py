@@ -59,3 +59,46 @@ def test_signal_pin_policy_must_be_disjoint() -> None:
                 "required_supply_pin_nets": {"1": "B"},
             }
         )
+
+
+def test_unclassified_contact_retains_reviewed_policy() -> None:
+    roles = ("signal", "return", None)
+    observed = observed_link(roles)
+    spec = (
+        distribution_map()
+        .requirements[0]
+        .model_copy(
+            update={
+                "required_signal_pin_nets": {"1": "NET_01"},
+                "required_supply_pin_nets": {"3": "VCC"},
+                "required_return_pin_nets": {"2": "GND"},
+                "minimum_connected_supply_pins": 1,
+                "allowed_supply_nets": ("VCC",),
+                "require_common_supply_net": True,
+                "minimum_supply_pins_by_net": {"VCC": 1},
+                "minimum_return_pins_by_net": {"GND": 1},
+                "minimum_signal_pins_by_net": {"NET_01": 1},
+            }
+        )
+    )
+    report = scan_connector_return_distribution_map(
+        ConnectorReturnDistributionMap(requirements=(spec,)),
+        connector_coverage(roles, observed=observed),
+        "e" * 64,
+        observed,
+    )
+    (entry,) = report.entries
+    assert entry.status == "INCOMPLETE"
+    for field in (
+        "required_signal_pin_nets",
+        "required_supply_pin_nets",
+        "required_return_pin_nets",
+        "minimum_connected_supply_pins",
+        "allowed_supply_nets",
+        "require_common_supply_net",
+        "minimum_supply_pins_by_net",
+        "minimum_return_pins_by_net",
+        "minimum_signal_pins_by_net",
+    ):
+        assert getattr(entry, field) == getattr(spec, field)
+    assert type(entry).model_validate(entry.model_dump()) == entry
