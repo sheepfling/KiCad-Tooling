@@ -33590,3 +33590,10 @@ The bounded exhaustive screen returns NOT_RUN when the scenario limit is
 exceeded. Synthetic controls compare against explicit removal and cover
 insufficient populations and the work limit. Actual current sharing remains
 outside the screen.
+
+## LINT-1150 — Distinguish partial inventory gaps during reconciliation
+
+A partial native pin inventory can omit peers or assignments. Reconciliation
+compares observed relationships on both sides and leaves unknown relationships
+unclassified. Known net changes remain visible. Synthetic controls cover both
+comparison directions and known rewiring.

@@ -1,0 +1,84 @@
+"""Partial inventories must not turn absent peers into confirmed rewiring."""
+
+import pytest
+
+from kicad_tooling.hwrepo.design_lint_connectivity_snapshot import compare_connectivity_snapshots
+from kicad_tooling.hwrepo.design_lint_connectivity_snapshot_models import (
+    DesignLintConnectivitySnapshot,
+    NetlistPinConnectivityState,
+)
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
+
+
+def _snapshot(states: dict[str, NetlistPinConnectivityState], *, partial: bool = False):
+    return DesignLintConnectivitySnapshot(
+        project_id="synthetic",
+        source_hashes={"board.kicad_sch": "a" * 64},
+        netlist_sha256="b" * 64,
+        kicad_version="10.0.5",
+        toolchain_image="synthetic",
+        coverage="PARTIAL" if partial else "COMPLETE",
+        pin_states=states,
+        issue="Incomplete inventory" if partial else None,
+    )
+
+
+def _state(net: str, *peers: str) -> NetlistPinConnectivityState:
+    return NetlistPinConnectivityState(net=net, peers=peers)
+
+
+def test_missing_peer_in_partial_inventory_is_not_a_rewire() -> None:
+    complete = _snapshot(
+        {
+            "J1.1": _state("GND", "J2.1", "J3.1"),
+            "J2.1": _state("GND", "J1.1", "J3.1"),
+            "J3.1": _state("GND", "J1.1", "J2.1"),
+        }
+    )
+    partial = _snapshot(
+        {
+            "J1.1": _state("GND", "J2.1"),
+            "J2.1": _state("GND", "J1.1"),
+        },
+        partial=True,
+    )
+    assert compare_connectivity_snapshots(complete, partial) == ()
+    assert compare_connectivity_snapshots(partial, complete) == ()
+
+
+def test_known_net_change_remains_visible_with_partial_inventory() -> None:
+    complete = _snapshot(
+        {
+            "J1.1": _state("GND", "J2.1"),
+            "J2.1": _state("GND", "J1.1"),
+        }
+    )
+    partial = _snapshot({"J1.1": _state("RETURN"), "J2.1": _state("GND")}, partial=True)
+    changes = compare_connectivity_snapshots(complete, partial)
+    assert tuple(item.pin for item in changes) == ("J1.1", "J2.1")
+
+
+def test_partial_unassigned_pin_does_not_prove_disconnect() -> None:
+    complete = _snapshot({"J1.1": _state("GND")})
+    partial = _snapshot({"J1.1": NetlistPinConnectivityState()}, partial=True)
+    assert compare_connectivity_snapshots(complete, partial) == ()
+    assert compare_connectivity_snapshots(partial, complete) == ()
+
+
+def test_unknown_partial_peer_does_not_rewire_its_known_neighbor() -> None:
+    complete = _snapshot(
+        {
+            "J1.1": _state("GND", "J2.1"),
+            "J2.1": _state("GND", "J1.1"),
+        }
+    )
+    partial = _snapshot(
+        {
+            "J1.1": _state("GND"),
+            "J2.1": NetlistPinConnectivityState(),
+        },
+        partial=True,
+    )
+    assert compare_connectivity_snapshots(complete, partial) == ()
+    assert compare_connectivity_snapshots(partial, complete) == ()

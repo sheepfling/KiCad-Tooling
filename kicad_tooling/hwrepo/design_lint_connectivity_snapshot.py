@@ -108,6 +108,12 @@ def compare_connectivity_snapshots(
 ) -> tuple[DesignLintConnectivityChange, ...]:
     """Return stable pin-level differences; a shared net rename remains visible."""
     changes: list[DesignLintConnectivityChange] = []
+    shared = {
+        key
+        for key in baseline.pin_states.keys() & current.pin_states.keys()
+        if not (baseline.coverage == "PARTIAL" and baseline.pin_states[key].net is None)
+        and not (current.coverage == "PARTIAL" and current.pin_states[key].net is None)
+    }
     for pin in sorted(baseline.pin_states.keys() | current.pin_states.keys()):
         before = baseline.pin_states.get(pin)
         after = current.pin_states.get(pin)
@@ -120,6 +126,15 @@ def compare_connectivity_snapshots(
                 continue
             kind = "PIN_REMOVED"
         elif before != after:
+            if baseline.coverage == "PARTIAL" or current.coverage == "PARTIAL":
+                # A missing pin can remove a peer from a partial inventory.
+                # Compare only peers observed on both sides.
+                net_changed = before.net != after.net and pin in shared
+                peers_changed = pin in shared and (set(before.peers) & shared) != (
+                    set(after.peers) & shared
+                )
+                if not net_changed and not peers_changed:
+                    continue
             kind = "ASSIGNMENT_CHANGED"
         else:
             continue
