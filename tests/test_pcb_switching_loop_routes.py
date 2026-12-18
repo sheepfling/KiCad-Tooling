@@ -29,6 +29,15 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.return_
 RULE = "pcb.switching_loop_geometry"
 
 
+def test_route_union_handles_deep_reverse_order_joins() -> None:
+    from kicad_tooling.hwrepo.pcb_switching_loop_route_topology import _RouteUnion
+
+    union = _RouteUnion()
+    for index in range(1500, 0, -1):
+        union.join(f"track:{index:04}", f"track:{index - 1:04}")
+    assert union.find("track:1500") == union.find("track:0000")
+
+
 def test_detour_changes_trace_measurement_while_pad_center_proxy_stays_fixed() -> None:
     straight = pcb_switching_loop_entries(routed_mapping(), routed_snapshot())[0]
     detoured = pcb_switching_loop_entries(routed_mapping(), routed_snapshot(detour=True))[0]

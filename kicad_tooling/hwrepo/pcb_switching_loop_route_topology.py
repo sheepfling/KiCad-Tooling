@@ -29,9 +29,14 @@ class _RouteUnion:
 
     def find(self, node: str) -> str:
         self.add(node)
-        if self.parent[node] != node:
-            self.parent[node] = self.find(self.parent[node])
-        return self.parent[node]
+        root = node
+        while self.parent[root] != root:
+            root = self.parent[root]
+        while self.parent[node] != node:
+            parent = self.parent[node]
+            self.parent[node] = root
+            node = parent
+        return root
 
     def join(self, first: str, second: str) -> None:
         left = self.find(first)
