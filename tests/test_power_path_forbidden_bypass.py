@@ -53,7 +53,9 @@ def bypass_netlist(*, bypass: bool = True, dnp: bool = False, missing: bool = Fa
         pytest.param(True, False, True, "assignments are incomplete", id="missing-pin"),
     ),
 )
-def test_only_authored_forbidden_bridges_are_reported(bypass, dnp, missing, issue):
+def test_only_authored_forbidden_bridges_are_reported(
+    bypass: bool, dnp: bool, missing: bool, issue: str | None
+) -> None:
     observed = bypass_netlist(bypass=bypass, dnp=dnp, missing=missing)
     assert not power_path_mismatches(power_path_map(), observed)
     mismatches = power_path_mismatches(bypass_map(), observed)
@@ -90,7 +92,7 @@ def test_ambiguous_reference_is_reported():
     ("first", "second"),
     (("VIN", "VPROTECTED"), ("VPROTECTED", "VLOAD"), ("VIN", "VLOAD")),
 )
-def test_forbidden_reference_covers_each_mapped_stage(first, second):
+def test_forbidden_reference_covers_each_mapped_stage(first: str, second: str) -> None:
     path_map = power_path_map(two_elements=True)
     path = path_map.paths[0].model_copy(update={"forbidden_bypass_references": ("R9",)})
     path_map = path_map.model_copy(update={"paths": (path,)})
@@ -130,3 +132,21 @@ def test_named_bridge_across_nonadjacent_partial_span():
     assert ("VIN", "VSWITCH") in mapped_power_spans(path)
     assert ("VPROTECTED", "VLOAD") in mapped_power_spans(path)
     assert len(mapped_power_spans(path)) == 6
+
+
+@pytest.mark.parametrize("fault", ("no-connect", "open", "duplicate-inventory"))
+def test_inconsistent_forbidden_bridge_requires_review(fault: str) -> None:
+    observed = bypass_netlist()
+    if fault == "no-connect":
+        observed = observed.model_copy(update={"pin_electrical_types": {"R9.1": "no_connect"}})
+    elif fault == "open":
+        observed = observed.model_copy(update={"unconnected_nets": {"open": ("R9.1",)}})
+    else:
+        observed = observed.model_copy(
+            update={
+                "component_pin_numbers": {**observed.component_pin_numbers, "R9": ("1", "2", "2")}
+            }
+        )
+    (mismatch,) = power_path_mismatches(bypass_map(), observed)
+    assert any("R9 bypass" in issue for issue in mismatch.issues)
+    assert not any("R9 bridges" in issue for issue in mismatch.issues)

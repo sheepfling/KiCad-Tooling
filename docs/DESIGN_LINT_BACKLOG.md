@@ -35159,3 +35159,9 @@ Focused tests and both pinned native power-path lanes pass.
 Parallel pull-up discovery requires reliable native assignments for both
 terminals. Duplicate assignments cannot establish a resistor branch.
 Focused tests and both pinned native sequence lanes pass.
+
+## LINT-1402 — Validate forbidden bypass terminal evidence
+
+Authored forbidden bridges require reliable native terminal assignments.
+No-connect, explicit opens and duplicate inventories require review.
+Focused tests and both pinned native power-path lanes pass.
