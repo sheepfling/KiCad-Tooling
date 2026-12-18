@@ -51,6 +51,29 @@ def test_pin_ceiling_cannot_violate_peer_minimum() -> None:
         )
 
 
+@pytest.mark.parametrize(("minimum", "status"), ((1, "PASS"), (2, "PASS"), (3, "FAIL")))
+def test_minimum_counts_multiple_pins_on_one_component(minimum: int, status: str) -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
+        },
+        component_symbols={ref: "Synthetic:Part" for ref in ("J1", "U1")},
+        component_pin_numbers={"J1": ("1",), "U1": ("1", "2")},
+        nets={"RAIL": ("J1.1", "U1.1", "U1.2")},
+    )
+    rule = PinRelationshipRule(
+        id="minimum",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        minimum_external_pins=minimum,
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == status
+
+
 @pytest.mark.parametrize("ceiling", ("maximum_external_pins", "maximum_external_references"))
 def test_fanout_rejects_transitive_required_members(ceiling: str) -> None:
     rules = (

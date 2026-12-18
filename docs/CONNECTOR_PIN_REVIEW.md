@@ -325,6 +325,8 @@ An optional `allowed_peer_pins` restricts fitted external connections to exact
 listed pins. It permits a subset of the list. Use `required_peer_pins` on a
 common-net rule to require specific members as well.
 Transitive common-net requirements must also fit the allowlist.
+Use `minimum_external_pins` for a lower bound on fitted external contacts,
+including multiple contacts on one component.
 An optional `expected_pin_functions` map compares exact native symbol function
 strings for pins in the rule, such as `{"J1.1": "GND"}`. Missing or changed
 metadata fails the check. The symbol metadata still requires independent

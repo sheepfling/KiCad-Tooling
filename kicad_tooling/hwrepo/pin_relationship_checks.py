@@ -10,6 +10,7 @@ from .pin_forbidden_peers import forbidden_peer_issues
 from .pin_peer_fanout import (
     excessive_external_pins,
     excessive_external_references,
+    insufficient_external_pins,
     uncertain_external_references,
 )
 from .pin_relationship_functions import (
@@ -55,6 +56,7 @@ def pin_relationship_checks(
             or rule.maximum_external_references is not None
             or rule.maximum_external_pins is not None
             or rule.allowed_peer_pins
+            or rule.minimum_external_pins is not None
             for rule in spec.rules
         )
         else {}
@@ -129,6 +131,9 @@ def pin_relationship_checks(
         excessive_pin_fanout = excessive_external_pins(
             peer_index, single, rule.pins, rule.maximum_external_pins
         )
+        insufficient_pins = insufficient_external_pins(
+            peer_index, single, rule.pins, rule.minimum_external_pins
+        )
         uncertain_fanout = (
             uncertain_external_references(observed, single, rule.pins)
             if rule.maximum_external_references is not None
@@ -185,6 +190,7 @@ def pin_relationship_checks(
             and not part_id_issues
             and not excessive_pin_fanout
             and not unexpected_peers
+            and not insufficient_pins
         )
         if rule.forbidden_nets:
             requirement += f" outside {sorted(rule.forbidden_nets)}"
@@ -200,6 +206,8 @@ def pin_relationship_checks(
             )
         if rule.maximum_external_pins is not None:
             requirement += f" with at most {rule.maximum_external_pins} external fitted pins"
+        if rule.minimum_external_pins is not None:
+            requirement += f" with at least {rule.minimum_external_pins} external fitted pins"
         if rule.allowed_peer_pins:
             requirement += f" with external pins limited to {sorted(rule.allowed_peer_pins)}"
         if rule.required_peer_pins:
@@ -227,6 +235,8 @@ def pin_relationship_checks(
             inventory_detail += f"; excessive external fanout={excessive_fanout}"
         if excessive_pin_fanout:
             inventory_detail += f"; excessive external pin fanout={excessive_pin_fanout}"
+        if insufficient_pins:
+            inventory_detail += f"; insufficient external pins={insufficient_pins}"
         if uncertain_fanout:
             inventory_detail += f"; uncertain external identities={uncertain_fanout}"
         if function_issues:

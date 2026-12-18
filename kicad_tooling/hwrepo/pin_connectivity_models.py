@@ -53,6 +53,9 @@ class PinRelationshipRule(StrictModel):
     minimum_peer_components: PositiveCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    minimum_external_pins: PositiveCount | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     maximum_external_references: NonNegativeCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -103,6 +106,16 @@ class PinRelationshipRule(StrictModel):
                 )
             ):
                 raise ValueError("External fanout ceiling is below the fitted peer minimum")
+        if self.minimum_external_pins is not None:
+            if self.topology not in {"assigned", "common_net"}:
+                raise ValueError("External pin minima require assigned or common-net rules")
+            if (
+                self.maximum_external_pins is not None
+                and self.minimum_external_pins > self.maximum_external_pins
+            ):
+                raise ValueError("External pin minimum exceeds the ceiling")
+            if self.allowed_peer_pins and self.minimum_external_pins > len(self.allowed_peer_pins):
+                raise ValueError("External pin minimum exceeds the allowed peer inventory")
         if self.forbidden_peer_pins:
             if self.topology not in {"assigned", "common_net"}:
                 raise ValueError(

@@ -45,6 +45,23 @@ def excessive_external_pins(
     )
 
 
+def insufficient_external_pins(
+    index: Mapping[str, set[tuple[str, str]]],
+    assignments: Mapping[str, str],
+    rule_pins: tuple[str, ...],
+    minimum: int | None,
+) -> tuple[str, ...]:
+    """Require distinct fitted external pins on each assigned net."""
+    if minimum is None:
+        return ()
+    own = {pin.rpartition(".")[0].casefold() for pin in rule_pins}
+    return tuple(
+        f"{pin} on {net} reaches {len(peers)} external pins; minimum {minimum}"
+        for pin, net in sorted(assignments.items())
+        if len(peers := {peer for ref, peer in index.get(net, ()) if ref not in own}) < minimum
+    )
+
+
 def uncertain_external_references(
     observed: NetlistContract, assignments: Mapping[str, str], rule_pins: tuple[str, ...]
 ) -> tuple[str, ...]:

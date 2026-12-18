@@ -32995,3 +32995,9 @@ members. Required peers and minimum component counts must fit the allowlist.
 
 Reject an external pin allowlist that excludes a guaranteed transitive
 common-net member. Synthetic controls cover the conflicting relationship.
+
+### LINT-1061 — Require a minimum external pin count
+
+The optional `minimum_external_pins` counts fitted external pins on each
+assigned net. Synthetic and native controls distinguish one contact from
+multiple contacts. This count does not establish current capacity.

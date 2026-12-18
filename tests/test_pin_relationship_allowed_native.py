@@ -192,6 +192,19 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         assert allowlist_check.status == ("FAIL" if case.endswith("control") else "PASS"), (
             allowlist_check.detail
         )
+        minimum = fanout.model_copy(
+            update={
+                "rules": (
+                    fanout.rules[0].model_copy(
+                        update={"maximum_external_references": None, "minimum_external_pins": 2}
+                    ),
+                )
+            }
+        )
+        (minimum_check,) = pin_relationship_checks(minimum, exports[0])
+        assert minimum_check.status == ("PASS" if case.endswith("control") else "FAIL"), (
+            minimum_check.detail
+        )
         functions = PinConnectivityAnalysis(
             basis="Synthetic pin identity",
             rules=(
