@@ -21,6 +21,7 @@ from .component_charging_models import (
 from .component_power_derating_models import ComponentPowerDerating
 from .component_pulse_models import ComponentPulseBudget
 from .component_resistive_stress_models import ComponentResistiveStress
+from .component_resistor_voltage_models import ComponentResistorVoltage
 from .component_thermal_models import ComponentThermalBudget
 from .component_voltage_transient_models import ComponentVoltageTransient
 from .fuse_interrupting_models import FuseInterruptingRating
@@ -207,10 +208,15 @@ class ComponentPowerRatingRequirement(StrictModel):
     thermal_budget: ComponentThermalBudget | None = None
     power_derating: ComponentPowerDerating | None = None
     resistive_stress: ComponentResistiveStress | None = None
+    resistor_voltage: ComponentResistorVoltage | None = None
     pulse_budget: ComponentPulseBudget | None = None
 
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentPowerRatingRequirement:
+        if self.resistor_voltage is not None and (
+            self.expected_symbol != "Device:R" or self.nets[0] == self.nets[1]
+        ):
+            raise ValueError("Resistor voltage requires a resistor across distinct nets")
         if self.power_derating is not None and any(
             point.allowable_power_w > self.rated_power_w for point in self.power_derating.points
         ):

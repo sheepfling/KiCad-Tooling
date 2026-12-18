@@ -33085,3 +33085,11 @@ the authored allowable cap and utilization fraction. Temperatures outside the
 curve fail scope validation. Synthetic controls cover endpoints, interpolation,
 excess power and mismatched native identity. Curve applicability remains a
 project review responsibility.
+
+### LINT-1075 — Check resistor working voltage and dissipation
+
+An optional resistor contract compares reviewed peak voltage with the
+allowable peak working voltage and bounds dissipation using RMS voltage and
+minimum resistance. Checks require matching native part and pin evidence.
+Synthetic controls cover inclusive limits and exceeded bounds. Pulse stress
+requires a separate reviewed pulse envelope.
