@@ -44,3 +44,19 @@ class ConnectorOpenContactScenario(StrictModel):
     basis: NonEmptyText
     allocation: ConnectorCurrentAllocation
     load_shedding_basis: NonEmptyText | None = None
+
+
+class ConnectorMultipleOpenScenario(StrictModel):
+    """Reviewed allocation after a specified set of contacts opens."""
+
+    open_contact_ids: Annotated[tuple[Identifier, ...], Field(min_length=2)]
+    required_current_a: ElectricalPositive
+    basis: NonEmptyText
+    allocation: ConnectorCurrentAllocation
+    load_shedding_basis: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def unique_open_contacts(self) -> ConnectorMultipleOpenScenario:
+        if len({item.casefold() for item in self.open_contact_ids}) != len(self.open_contact_ids):
+            raise ValueError("Multiple-open contact IDs must be unique")
+        return self

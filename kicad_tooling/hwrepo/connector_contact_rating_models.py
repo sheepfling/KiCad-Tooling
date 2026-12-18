@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 from .connector_contact_voltage import ConnectorContactVoltageLimit
 from .connector_current_allocation_models import (
     ConnectorCurrentAllocation,
+    ConnectorMultipleOpenScenario,
     ConnectorOpenContactScenario,
 )
 from .control_input_models import ControlElectricalType
@@ -79,6 +80,7 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
     require_all_single_open_scenarios: bool = False
     require_single_open_capacity: bool = False
     open_contact_capacity_loss_count: Annotated[int, Field(ge=2)] | None = None
+    multiple_open_scenarios: tuple[ConnectorMultipleOpenScenario, ...] = ()
 
     @model_validator(mode="after")
     def unique_contacts(self) -> ConnectorContactGroupCurrentLimit:
@@ -90,6 +92,7 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
             or self.require_all_single_open_scenarios
             or self.require_single_open_capacity
             or self.open_contact_capacity_loss_count is not None
+            or self.multiple_open_scenarios
         ) and self.required_parallel_current_a is None:
             raise ValueError("Parallel allocation requires an authored parallel demand")
         if (
@@ -102,6 +105,21 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
             if allocated != {item.casefold() for item in self.contact_ids}:
                 raise ValueError("Parallel allocation must cover exactly the group contacts")
         members = {item.casefold() for item in self.contact_ids}
+        open_sets: set[frozenset[str]] = set()
+        for multiple in self.multiple_open_scenarios:
+            lost = frozenset(item.casefold() for item in multiple.open_contact_ids)
+            survivors = {item.contact_id.casefold() for item in multiple.allocation.contacts}
+            if not lost < members or lost in open_sets or survivors != members - lost:
+                raise ValueError(
+                    "Multiple-open scenarios require distinct loss sets and exact surviving contacts"
+                )
+            if (
+                self.required_parallel_current_a is not None
+                and multiple.required_current_a < self.required_parallel_current_a
+                and multiple.load_shedding_basis is None
+            ):
+                raise ValueError("Reduced multiple-open demand requires a load-shedding basis")
+            open_sets.add(lost)
         opened: set[str] = set()
         for scenario in self.open_contact_scenarios:
             if (

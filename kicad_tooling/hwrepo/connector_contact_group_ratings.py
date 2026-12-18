@@ -6,6 +6,7 @@ from fractions import Fraction
 from .connector_contact_rating_models import ConnectorContactRatingRequirement
 from .connector_current_allocations import contact_allocation_check
 from .connector_multiple_open_capacity import multiple_open_capacity_check
+from .connector_multiple_open_checks import multiple_open_checks
 from .connector_open_contact_checks import open_contact_checks
 from .connector_parallel_current import parallel_contact_current_check
 from .connector_single_open_capacity import single_open_capacity_check
@@ -26,6 +27,7 @@ def contact_group_checks(
             open_contact_checks(group, members, assignments_valid, f"{base}/group-{group.id}")
         )
         if not assignments_valid:
+            checks.extend(multiple_open_checks(group, members, False, f"{base}/group-{group.id}"))
             checks.append(
                 ElectricalCheck(
                     id=check_id,
@@ -122,4 +124,5 @@ def contact_group_checks(
                     group, members, f"{base}/group-{group.id}/multiple-open-capacity"
                 )
             )
+        checks.extend(multiple_open_checks(group, members, True, f"{base}/group-{group.id}"))
     return tuple(checks)

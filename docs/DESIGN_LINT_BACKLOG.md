@@ -33532,3 +33532,10 @@ Projects may specify a loss count of two or more, leaving at least one contact.
 The screen removes the largest permitted bounds and compares the surviving sum
 with unchanged demand. An exhaustive synthetic oracle checks small populations.
 Passing does not establish sharing or fault-state behavior.
+
+## LINT-1142 — Verify reviewed multiple-open allocations
+
+Projects can declare specific simultaneous contact losses and the reviewed
+current on each survivor. The checks compare allocation totals, individual
+limits and group utilization. Duplicate loss sets and unexplained load shedding
+are rejected. Unmatched native assignments leave the comparison unavailable.
