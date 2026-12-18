@@ -13,7 +13,9 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
 @pytest.mark.parametrize("conflict", (False, True))
 def test_native_pin_cannot_belong_to_two_nets(tmp_path: Path, conflict: bool) -> None:
     path = tmp_path / "netlist.xml"
-    _write_netlist(path, '<pin num="1" name="PG" type="output"/>')
+    _write_netlist(
+        path, '<pin num="1" name="PG" type="output"/><pin num="2" name="EN" type="input"/>'
+    )
     source = path.read_text(encoding="utf-8")
     node = '<node ref="U1" pin="1" pinfunction="PG"/>'
     if conflict:
@@ -37,3 +39,20 @@ def test_duplicate_native_node_preserves_metadata_conflict_detection(tmp_path: P
     path.write_text(source, encoding="utf-8")
     observed = read_netlist(path)
     assert "U1.1" not in observed.pin_functions
+
+
+def test_native_node_cannot_extend_known_symbol_inventory(tmp_path: Path) -> None:
+    path = tmp_path / "netlist.xml"
+    _write_netlist(path, '<pin num="1" name="PG" type="output"/>')
+    source = path.read_text(encoding="utf-8").replace("</net>", '<node ref="U1" pin="99"/></net>')
+    path.write_text(source, encoding="utf-8")
+    with pytest.raises(ValueError, match="U1.99 is absent from its symbol pin inventory"):
+        read_netlist(path)
+
+
+def test_native_node_can_supply_inventory_when_symbol_inventory_is_unavailable(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "netlist.xml"
+    _write_netlist(path, "")
+    assert read_netlist(path).component_pin_numbers["U1"] == ("1",)
