@@ -30,3 +30,18 @@ def test_exact_assignments_must_match_common_net_policy(role: str, shared: bool)
     else:
         with pytest.raises(ValidationError, match=f"Required {role} pins must share one net"):
             ConnectorReturnDistributionRequirement.model_validate(base)
+
+
+@pytest.mark.parametrize("role", ["supply", "return"])
+def test_per_net_minima_must_agree_with_common_net(role: str) -> None:
+    base = distribution_map().requirements[0].model_dump()
+    base.update(
+        {
+            f"minimum_connected_{role}_pins": 1,
+            f"require_common_{role}_net": True,
+            f"required_{role}_pin_nets": {"2": "NET_A"},
+            f"minimum_{role}_pins_by_net": {"NET_B": 1},
+        }
+    )
+    with pytest.raises(ValidationError, match=f"Required {role} net minima conflict"):
+        ConnectorReturnDistributionRequirement.model_validate(base)
