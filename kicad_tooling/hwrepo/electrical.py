@@ -10,13 +10,22 @@ from pathlib import Path
 from typing import Protocol
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
+from kicad_tooling.hwrepo.component_rating_models import (
+    ComponentPowerRatingAnalysis,
+    ComponentVoltageRatingAnalysis,
+)
+from kicad_tooling.hwrepo.connector_contact_rating_models import ConnectorContactRatingAnalysis
 from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
+from kicad_tooling.hwrepo.electrical_rating_metadata_consistency import (
+    validate_rating_metadata_consistency,
+)
 from kicad_tooling.hwrepo.electrical_simulation_models import (
     HighFrequencyAnalysis,
     PowerAnalysis,
     SimulationCase,
 )
 from kicad_tooling.hwrepo.grounding_models import GroundingAnalysis
+from kicad_tooling.hwrepo.mosfet_stress_models import MosfetStressAnalysis
 from kicad_tooling.hwrepo.pcb_test_access_models import PcbAccessAnalysis, TestAccessAnalysis
 
 from .contracts import parse_model_text, read_model, repo_path
@@ -31,6 +40,7 @@ from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .pin_complete_inventory import incomplete_symbol_pins
+from .pin_connectivity_models import PinConnectivityAnalysis
 from .pin_relationship_checks import pin_relationship_checks as _pin_relationship_checks
 from .power_rail_overload_duty import rail_overload_duty_check
 from .power_rail_overload_energy import rail_overload_energy_check
@@ -119,6 +129,24 @@ def load_analysis(root: Path, config: ProjectConfig) -> ElectricalAnalysisContra
     )
     if contract.project_id != config.project_id:
         raise ValueError("Electrical contract belongs to another project")
+    validate_rating_metadata_consistency(
+        contract.component_voltage_ratings
+        if isinstance(contract.component_voltage_ratings, ComponentVoltageRatingAnalysis)
+        else None,
+        contract.component_power_ratings
+        if isinstance(contract.component_power_ratings, ComponentPowerRatingAnalysis)
+        else None,
+        contract.pin_connectivity
+        if isinstance(contract.pin_connectivity, PinConnectivityAnalysis)
+        else None,
+        contract.mosfet_stress
+        if isinstance(contract.mosfet_stress, MosfetStressAnalysis)
+        else None,
+        contract.connector_contact_ratings
+        if isinstance(contract.connector_contact_ratings, ConnectorContactRatingAnalysis)
+        else None,
+        config.connector_reviews,
+    )
     return contract
 
 

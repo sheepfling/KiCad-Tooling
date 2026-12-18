@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingAnalysis, ComponentVoltageRatingAnalysis
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
+from .connector_coverage_models import ConnectorInterfaceReview
 from .mosfet_stress_models import MosfetStressAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis
 
@@ -12,6 +13,7 @@ def validate_rating_metadata_consistency(
     relationships: PinConnectivityAnalysis | None,
     mosfet: MosfetStressAnalysis | None = None,
     connectors: ConnectorContactRatingAnalysis | None = None,
+    connector_reviews: tuple[ConnectorInterfaceReview, ...] = (),
 ) -> None:
     """Reject conflicting terminal and component identity expectations."""
     functions: dict[str, str] = {}
@@ -25,6 +27,19 @@ def validate_rating_metadata_consistency(
         if key in index and index[key] != normalized:
             raise ValueError(f"Conflicting reviewed {label} for {pin!r}")
         index[key] = normalized
+
+    for review in connector_reviews:
+        for value, index, label in (
+            (review.expected_symbol, symbols, "symbol"),
+            (review.expected_footprint, footprints, "footprint"),
+            (review.expected_part_id, part_ids, "part ID"),
+        ):
+            if value is not None:
+                record(review.reference, value, index, label)
+        for number, value in review.expected_pin_functions.items():
+            record(f"{review.reference}.{number}", value, functions, "function")
+        for number, value in review.expected_pin_electrical_types.items():
+            record(f"{review.reference}.{number}", value, types, "electrical type")
 
     if relationships is not None:
         for rule in relationships.rules:

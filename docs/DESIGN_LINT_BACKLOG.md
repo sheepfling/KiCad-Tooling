@@ -34672,3 +34672,10 @@ vocabulary. Unknown type names fail project validation before native checks.
 A required connected contact cannot be authored as no-connect unless it has
 an explicit reviewed-open disposition. The same validation applies to retained
 coverage records. Synthetic controls exercise both cases.
+
+## LINT-1324 — Reconcile connector and electrical metadata
+
+Electrical analysis loading compares connector-review identity, pin functions
+and electrical types with independently authored electrical requirements.
+Conflicting expectations fail before native evaluation. Synthetic controls
+cover matching and conflicting fields.
