@@ -34880,3 +34880,9 @@ identities. The replay routing split also restores the module-size limit.
 Direct copper failures identify the affected endpoint or source group and
 distinguish missing or DNP pads, ambiguous physical pads and split copper.
 Synthetic controls check the diagnostic location.
+
+## LINT-1355 — Reconcile direct power and connector identities
+
+Direct power endpoint symbols and footprints must agree with independently
+reviewed connector metadata when supplied. Synthetic controls cover matching,
+conflicting and unspecified connector identities.

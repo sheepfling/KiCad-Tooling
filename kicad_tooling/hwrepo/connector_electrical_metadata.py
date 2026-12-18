@@ -7,6 +7,8 @@ from .connector_electrical_connectivity import validate_connector_electrical_con
 from .connector_power_peer_dispositions import validate_power_peer_dispositions
 from .connector_power_peer_scope import validate_power_peer_scope
 from .electrical_rating_metadata_consistency import validate_rating_metadata_consistency
+from .power_connectivity_models import PowerConnectivityAnalysis
+from .power_connector_identity import validate_power_connector_identities
 
 if TYPE_CHECKING:
     from .electrical_analysis_contract_models import ElectricalAnalysisContract
@@ -24,6 +26,8 @@ def validate_connector_electrical_metadata(
     from .mosfet_stress_models import MosfetStressAnalysis
     from .pin_connectivity_models import PinConnectivityAnalysis
 
+    if isinstance(contract.power_connectivity, PowerConnectivityAnalysis):
+        validate_power_connector_identities(contract.power_connectivity, reviews)
     validate_power_peer_scope(reviews)
     validate_power_peer_dispositions(reviews)
     validate_connector_electrical_connectivity(contract, reviews)
