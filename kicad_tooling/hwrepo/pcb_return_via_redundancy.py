@@ -49,11 +49,33 @@ def _cut_centers(neighbors: list[list[int]]) -> tuple[int, set[int]]:
 
 
 def pcb_return_via_redundancy(
-    prefix: str, vias: list[PcbViaObservation], maximum_nm: int
+    prefix: str,
+    vias: list[PcbViaObservation],
+    maximum_nm: int,
+    *,
+    shared_layers: bool = False,
+    schema_version: int = 0,
 ) -> ElectricalCheck:
     """Require the center graph to survive removal of any one center."""
-    centers = sorted({(via.x_nm, via.y_nm) for via in vias})
-    check_id = f"{prefix}/redundant-stitch-hops"
+    check_id = f"{prefix}/{'shared-layer-' if shared_layers else ''}redundant-stitch-hops"
+    if shared_layers and (schema_version < 18 or any(not via.layer_widths for via in vias)):
+        return ElectricalCheck(
+            id=check_id,
+            status="NOT_RUN",
+            detail="Shared-layer redundancy requires schema 18 native layer widths.",
+        )
+    by_center: dict[tuple[int, int], set[str]] = {}
+    for via in vias:
+        center = (via.x_nm, via.y_nm)
+        layers = {width.layer for width in via.layer_widths}
+        if shared_layers and center in by_center and by_center[center] != layers:
+            return ElectricalCheck(
+                id=check_id,
+                status="NOT_RUN",
+                detail="Coincident vias with different layer spans require individual continuity evidence.",
+            )
+        by_center.setdefault(center, layers)
+    centers = sorted(by_center)
     if len(centers) < 3:
         return ElectricalCheck(
             id=check_id,
@@ -64,7 +86,9 @@ def pcb_return_via_redundancy(
     for index, (x, y) in enumerate(centers):
         for other in range(index):
             ox, oy = centers[other]
-            if (x - ox) ** 2 + (y - oy) ** 2 <= maximum_nm**2:
+            if (x - ox) ** 2 + (y - oy) ** 2 <= maximum_nm**2 and (
+                not shared_layers or by_center[(x, y)] & by_center[(ox, oy)]
+            ):
                 neighbors[index].append(other)
                 neighbors[other].append(index)
     components, cuts = _cut_centers(neighbors)

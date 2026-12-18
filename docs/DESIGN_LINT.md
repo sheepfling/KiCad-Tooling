@@ -3368,7 +3368,10 @@ Set `require_redundant_stitch_hops` with `maximum_stitch_hop_nm` to require
 the geometric center graph to remain connected after removal of any one
 center. At least three distinct centers are required. This check does not
 establish shared-layer continuity, routed redundancy or current sharing.
-The separate shared-layer hop check can be enabled alongside it.
+When the shared-layer hop option is also enabled, a second redundancy check
+requires the surviving graph to use hops between vias sharing a copper layer.
+It requires schema 18 layer evidence and leaves ambiguous coincident spans
+unverified. Shared layers alone do not establish copper connectivity.
 Set `require_endpoint_via_barrel_eligibility` to count only vias passing
 the configured barrel screen. This requires both the count and barrel screen. Count uses distinct
 physical centers, with no credit for coincident vias. Incomplete source evidence or disconnected

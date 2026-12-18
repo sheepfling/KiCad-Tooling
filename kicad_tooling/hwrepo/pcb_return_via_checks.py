@@ -138,6 +138,16 @@ def pcb_return_via_checks(
             )
         if limits.require_redundant_stitch_hops:
             checks.append(pcb_return_via_redundancy(prefix, vias, limits.maximum_stitch_hop_nm))
+            if limits.require_shared_layer_stitch_hops:
+                checks.append(
+                    pcb_return_via_redundancy(
+                        prefix,
+                        vias,
+                        limits.maximum_stitch_hop_nm,
+                        shared_layers=True,
+                        schema_version=int(snapshot.schema_version),
+                    )
+                )
     if limits.minimum_copper_gap_nm is not None:
         checks.append(
             pcb_return_via_copper_gap(

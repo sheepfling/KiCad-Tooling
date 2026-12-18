@@ -5,7 +5,7 @@ from itertools import combinations
 import pytest
 from pydantic import ValidationError
 
-from kicad_tooling.hwrepo.pcb_connectivity_observations import PcbViaObservation
+from kicad_tooling.hwrepo.pcb_connectivity_observations import PcbViaLayerWidth, PcbViaObservation
 from kicad_tooling.hwrepo.pcb_return_path_models import PcbReturnPathsAnalysis
 from kicad_tooling.hwrepo.pcb_return_via_models import PcbReturnViaLimits
 from kicad_tooling.hwrepo.pcb_return_via_redundancy import pcb_return_via_redundancy
@@ -96,3 +96,40 @@ def test_reviewed_option_requires_hop_and_runs_in_contract() -> None:
     rows = checks_for(requirement, evidence)
     assert rows["pcb-return-paths/pwm-return/vias/stitch-chain"].status == "PASS"
     assert rows["pcb-return-paths/pwm-return/vias/redundant-stitch-hops"].status == "FAIL"
+
+
+def test_shared_layer_redundancy_requires_layer_evidence() -> None:
+    vias = _vias(((0, 0), (5, 0), (0, 5), (5, 5)))
+    assert (
+        pcb_return_via_redundancy("vias", vias, 5, shared_layers=True, schema_version=17).status
+        == "NOT_RUN"
+    )
+    for index, via in enumerate(vias):
+        layer = "F.Cu" if index < 2 else "B.Cu"
+        vias[index] = via.model_copy(
+            update={"layer_widths": (PcbViaLayerWidth(layer=layer, diameter_nm=800_000),)}
+        )
+    assert pcb_return_via_redundancy("vias", vias, 5).status == "PASS"
+    assert (
+        pcb_return_via_redundancy("vias", vias, 5, shared_layers=True, schema_version=18).status
+        == "FAIL"
+    )
+    vias = [
+        via.model_copy(
+            update={"layer_widths": (PcbViaLayerWidth(layer="F.Cu", diameter_nm=800_000),)}
+        )
+        for via in vias
+    ]
+    assert (
+        pcb_return_via_redundancy("vias", vias, 5, shared_layers=True, schema_version=18).status
+        == "PASS"
+    )
+    duplicate = vias[0].model_copy(
+        update={"layer_widths": (PcbViaLayerWidth(layer="B.Cu", diameter_nm=800_000),)}
+    )
+    assert (
+        pcb_return_via_redundancy(
+            "vias", [*vias, duplicate], 5, shared_layers=True, schema_version=18
+        ).status
+        == "NOT_RUN"
+    )
