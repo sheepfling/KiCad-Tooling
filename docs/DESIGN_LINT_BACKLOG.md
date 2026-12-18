@@ -33872,6 +33872,13 @@ The generic power-input divergence scan withholds conflicting native pin
 assignments, spellings, and component inventories. Explicit native opens
 cannot count as assigned rails. Synthetic controls retain valid divergence.
 
+## LINT-1194 — Reject contradictory connector peer evidence
+
+Part-ID connector peer groups with conflicting native open/assigned records or
+pin spellings withhold comparison as incomplete metadata. Multiple assigned
+nets retain their existing downstream ambiguity coverage. Synthetic controls
+and the connector peer regression suite cover these boundaries.
+
 ## LINT-1185 — Reconcile series discharge reverse stress
 
 The conservative discharge reverse bound must fit the declared reverse stress

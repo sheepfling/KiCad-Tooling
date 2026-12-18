@@ -15,7 +15,11 @@ from .connector_identity import (
     partition_peer_assignments,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    connected_pin_net_index,
+    contradictory_native_pins,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,6 +155,7 @@ def scan_connector_part_id_peer_pins(
         for pin, electrical_type in casefolded_unique_index(observed.pin_electrical_types).items()
     }
     pin_nets = connected_pin_net_index(observed)
+    unreliable_pins = contradictory_native_pins(observed) | ambiguous_native_pin_spellings(observed)
 
     observed_pin_numbers: dict[str, set[str]] = {}
     for pin in observed.pin_functions:
@@ -223,6 +228,9 @@ def scan_connector_part_id_peer_pins(
             electrical_types: list[str] = []
             for reference in peers:
                 pin = f"{reference}.{displayed_numbers[reference.casefold()][pin_number]}"
+                if pin.casefold() in unreliable_pins:
+                    metadata_missing = True
+                    continue
                 function = pin_functions.get(pin.casefold())
                 electrical_type = pin_types.get(pin.casefold())
                 if (
