@@ -24,6 +24,7 @@ from .connector_shared_return_evidence import validate_shared_return_evidence
 from .connector_shared_supply_evidence import validate_shared_supply_evidence
 from .connector_signal_contact_count import (
     signal_minimum_failed,
+    signal_net_minimum_failures,
     validate_required_signal_evidence,
     validate_signal_count_evidence,
 )
@@ -47,6 +48,9 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     minimum_signal_pin_count: Annotated[int, Field(ge=1)]
     minimum_connected_signal_pins: NonNegativeCount | None = Field(
         default=None, exclude_if=lambda v: v is None
+    )
+    minimum_signal_pins_by_net: Mapping[NetName, Annotated[int, Field(ge=1)]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
     )
     maximum_signal_to_return_ratio: ElectricalPositive
     count_connected_returns_for_ratio: bool = Field(default=False, exclude_if=lambda v: not v)
@@ -135,6 +139,9 @@ class ConnectorReturnDistributionEntry(StrictModel):
         default_factory=dict, exclude_if=lambda v: not v
     )
     signal_open_numbers: tuple[NonEmptyText, ...] = Field(default=(), exclude_if=lambda v: not v)
+    minimum_signal_pins_by_net: Mapping[NetName, Annotated[int, Field(ge=1)]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     required_signal_pin_nets: Mapping[NonEmptyText, NetName] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -320,6 +327,11 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 and not self.signal_pin_net_mismatches
                 and not distribution_net_minimum_failed(self)
                 and not signal_minimum_failed(self)
+                and not signal_net_minimum_failures(
+                    self.signal_observed_nets,
+                    frozenset(self.signal_open_numbers),
+                    self.minimum_signal_pins_by_net,
+                )
                 and not (
                     self.include_below_scope_in_shared_return
                     and self.require_shared_return_net
@@ -382,12 +394,16 @@ class ConnectorReturnDistributionEntry(StrictModel):
     ) -> Mapping[NonEmptyText, tuple[NetName, ...]]:
         return MappingProxyType(dict(observations))
 
-    @field_validator("minimum_supply_pins_by_net", "minimum_return_pins_by_net")
+    @field_validator(
+        "minimum_supply_pins_by_net", "minimum_return_pins_by_net", "minimum_signal_pins_by_net"
+    )
     @classmethod
     def freeze_supply_minimums(cls, minimums: Mapping[str, int]) -> Mapping[str, int]:
         return MappingProxyType(dict(minimums))
 
-    @field_serializer("minimum_supply_pins_by_net", "minimum_return_pins_by_net")
+    @field_serializer(
+        "minimum_supply_pins_by_net", "minimum_return_pins_by_net", "minimum_signal_pins_by_net"
+    )
     def serialize_supply_minimums(self, minimums: Mapping[str, int]) -> dict[str, int]:
         return dict(minimums)
 

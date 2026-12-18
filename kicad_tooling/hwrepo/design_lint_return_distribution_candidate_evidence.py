@@ -79,8 +79,13 @@ def project_return_distribution_evidence(
             for number, nets in sorted(entry.return_observed_nets.items())
         )
         evidence["return_open_numbers"] = entry.return_open_numbers
-    if entry.minimum_connected_signal_pins is not None:
-        evidence["minimum_connected_signal_pins"] = (str(entry.minimum_connected_signal_pins),)
+    if entry.minimum_connected_signal_pins is not None or entry.minimum_signal_pins_by_net:
+        if entry.minimum_connected_signal_pins is not None:
+            evidence["minimum_connected_signal_pins"] = (str(entry.minimum_connected_signal_pins),)
+        if entry.minimum_signal_pins_by_net:
+            evidence["minimum_signal_pins_by_net"] = tuple(
+                f"{net}: {count}" for net, count in sorted(entry.minimum_signal_pins_by_net.items())
+            )
         evidence["signal_observed_nets"] = tuple(
             f"{number}={','.join(nets) or 'unconnected'}"
             for number, nets in sorted(entry.signal_observed_nets.items())

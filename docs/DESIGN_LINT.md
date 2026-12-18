@@ -4775,6 +4775,8 @@ signal must reach a particular net.
 Set `required_signal_pin_nets` to map exact interface signal pin numbers to
 required native nets. Wrong or open assignments are reported even below the
 ratio scope. Signal, supply and return pin requirements must be disjoint.
+Set `minimum_signal_pins_by_net` to require independent connected-contact
+counts on each named signal net, including below ratio scope.
 
 For example, the shared interface record can classify its contacts this way:
 

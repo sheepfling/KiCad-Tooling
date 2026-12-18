@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from .connector_required_contact_nets import required_contact_net_mismatches
-from .connector_supply_contact_count import qualifying_supply_contacts
+from .connector_supply_contact_count import contact_net_minimum_failures, qualifying_supply_contacts
 
 if TYPE_CHECKING:
     from .connector_return_distribution_models import ConnectorReturnDistributionEntry
@@ -26,9 +26,20 @@ def signal_minimum_failed(entry: "ConnectorReturnDistributionEntry") -> bool:
     )
 
 
+def signal_net_minimum_failures(
+    assignments: Mapping[str, tuple[str, ...]],
+    open_numbers: frozenset[str],
+    minimums: Mapping[str, int],
+) -> tuple[str, ...]:
+    """Describe missing contacts for each independently reviewed signal net."""
+    return contact_net_minimum_failures(assignments, open_numbers, minimums, role="Signal")
+
+
 def validate_signal_count_evidence(entry: "ConnectorReturnDistributionEntry") -> None:
     """Require complete signal assignment evidence when the minimum is requested."""
-    if entry.minimum_connected_signal_pins is None or entry.status == "INCOMPLETE":
+    if (
+        entry.minimum_connected_signal_pins is None and not entry.minimum_signal_pins_by_net
+    ) or entry.status == "INCOMPLETE":
         return
     if set(entry.signal_observed_nets) != set(entry.signal_pin_map) or not set(
         entry.signal_open_numbers
@@ -36,6 +47,12 @@ def validate_signal_count_evidence(entry: "ConnectorReturnDistributionEntry") ->
         raise ValueError("Signal count evidence must cover the mapped signal pins")
     if entry.status in {"COMPLETE", "BELOW_SCOPE"} and signal_minimum_failed(entry):
         raise ValueError("Connected signal count must meet the reviewed minimum")
+    if entry.status in {"COMPLETE", "BELOW_SCOPE"} and signal_net_minimum_failures(
+        entry.signal_observed_nets,
+        frozenset(entry.signal_open_numbers),
+        entry.minimum_signal_pins_by_net,
+    ):
+        raise ValueError("Signal contacts must meet each reviewed net minimum")
 
 
 def validate_required_signal_evidence(entry: "ConnectorReturnDistributionEntry") -> None:

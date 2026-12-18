@@ -32848,3 +32848,9 @@ The optional `required_signal_pin_nets` maps reviewed interface signal pins
 to exact native nets. Missing roles leave coverage incomplete. Wrong or open
 assignments produce review below the ratio scope. Synthetic controls cover
 assignment and policy conflicts.
+
+### LINT-1038 — Require per-net signal contact minima
+
+The optional `minimum_signal_pins_by_net` checks each named signal net
+independently. Synthetic controls cover satisfied and missing counts below
+ratio scope, including validation of retained evidence.

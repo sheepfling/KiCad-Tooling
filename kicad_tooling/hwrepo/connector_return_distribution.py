@@ -20,7 +20,7 @@ from .connector_return_ratio import (
 )
 from .connector_shared_returns import shared_returns
 from .connector_shared_supplies import shared_supplies
-from .connector_signal_contact_count import connected_signal_count
+from .connector_signal_contact_count import connected_signal_count, signal_net_minimum_failures
 from .connector_supply_contact_count import (
     qualifying_supply_count,
     return_net_minimum_failures,
@@ -62,6 +62,7 @@ def _incomplete_entry(
         expected_shared_connectors=requirement.expected_shared_connectors,
         minimum_signal_pin_count=requirement.minimum_signal_pin_count,
         minimum_connected_signal_pins=requirement.minimum_connected_signal_pins,
+        minimum_signal_pins_by_net=requirement.minimum_signal_pins_by_net,
         maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
         count_connected_returns_for_ratio=requirement.count_connected_returns_for_ratio,
         basis=requirement.basis,
@@ -137,6 +138,7 @@ def _entry(
             expected_shared_connectors=requirement.expected_shared_connectors,
             minimum_signal_pin_count=requirement.minimum_signal_pin_count,
             minimum_connected_signal_pins=requirement.minimum_connected_signal_pins,
+            minimum_signal_pins_by_net=requirement.minimum_signal_pins_by_net,
             maximum_signal_to_return_ratio=requirement.maximum_signal_to_return_ratio,
             count_connected_returns_for_ratio=requirement.count_connected_returns_for_ratio,
             basis=requirement.basis,
@@ -209,6 +211,9 @@ def _entry(
         if signal_minimum is not None
         and connected_signal_count(signal_nets, signal_open) < signal_minimum
         else ()
+    )
+    signal_issues += signal_net_minimum_failures(
+        signal_nets, signal_open, requirement.minimum_signal_pins_by_net
     )
     supply_nets = {
         pin.interface_pin_number: pin.nets for pin in connector.mapped_pins if pin.role == "supply"
@@ -292,8 +297,13 @@ def _entry(
         other_pin_map=dict(sorted(role_maps["other"].items())),
         signal_pin_count=signal_count,
         minimum_connected_signal_pins=signal_minimum,
-        signal_observed_nets=signal_nets if signal_minimum is not None else {},
-        signal_open_numbers=tuple(sorted(signal_open)) if signal_minimum is not None else (),
+        minimum_signal_pins_by_net=requirement.minimum_signal_pins_by_net,
+        signal_observed_nets=signal_nets
+        if signal_minimum is not None or requirement.minimum_signal_pins_by_net
+        else {},
+        signal_open_numbers=tuple(sorted(signal_open))
+        if signal_minimum is not None or requirement.minimum_signal_pins_by_net
+        else (),
         return_pin_count=return_count,
         count_connected_returns_for_ratio=requirement.count_connected_returns_for_ratio,
         required_return_pin_count=required_count,

@@ -53,3 +53,29 @@ def test_connected_signal_minimum(open_signal: bool, below_scope: bool) -> None:
     if open_signal:
         with pytest.raises(ValidationError, match="Connected signal count"):
             type(entry).model_validate({**entry.model_dump(), "status": "COMPLETE"})
+
+
+@pytest.mark.parametrize("missing", (False, True))
+def test_independent_signal_net_minima(missing: bool) -> None:
+    roles = ("signal", "signal", "return")
+    observed = observed_link(roles)
+    spec = (
+        distribution_map(minimum_signal_pin_count=3)
+        .requirements[0]
+        .model_copy(
+            update={"minimum_signal_pins_by_net": {"NET_01": 1, "NET_02": 2 if missing else 1}}
+        )
+    )
+    report = scan_connector_return_distribution_map(
+        ConnectorReturnDistributionMap(requirements=(spec,)),
+        connector_coverage(roles, observed=observed),
+        "e" * 64,
+        observed,
+    )
+    (entry,) = report.entries
+    assert entry.status == ("OUT_OF_RANGE" if missing else "BELOW_SCOPE")
+    assert bool(entry.issues) == missing
+    assert type(entry).model_validate(entry.model_dump()) == entry
+    if missing:
+        with pytest.raises(ValidationError, match="each reviewed net minimum"):
+            type(entry).model_validate({**entry.model_dump(), "status": "COMPLETE"})
