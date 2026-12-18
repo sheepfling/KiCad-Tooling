@@ -35095,3 +35095,9 @@ validator. Conflicting component spellings, duplicate or missing inventories,
 extra contacts, no-connect pins and repeated assignments cannot establish
 connectivity. Synthetic controls retain valid cases and exercise these
 boundaries.
+
+## LINT-1391 — Apply native validity to output anchors
+
+Fitted power-output inventory uses the shared native pin validator.
+Extra contacts and conflicting component identities cannot establish a
+source anchor or return-label finding. Synthetic controls cover the boundary.

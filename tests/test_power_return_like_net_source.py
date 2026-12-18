@@ -215,3 +215,10 @@ def test_unreliable_power_output_is_excluded(kind: str) -> None:
     assert RULE_ID not in {item.rule_id for item in _report(observed).findings}
     with pytest.raises(ValueError, match="current native netlist"):
         ReturnLikeNetPowerOutputEvidence(observed, "VSS", ("U1.1",))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_extra_contact_cannot_establish_fitted_output() -> None:
+    observed = return_like_power_output_netlist()
+    invalid = observed.model_copy(update={"nets": {**observed.nets, "OTHER": ("U1.9",)}})
+    assert RULE_ID not in {item.rule_id for item in _report(invalid).findings}
