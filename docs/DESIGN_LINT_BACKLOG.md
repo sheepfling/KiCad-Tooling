@@ -34547,3 +34547,8 @@ and case variants and withhold source-matched connector evidence.
 Optional exact symbol, footprint and PART_ID requirements detect connector
 substitution and are rechecked on evidence replay. Synthetic controls cover
 identity changes and excluded connectors.
+
+## LINT-1302 — Carry reviewed connector identity through project gates
+
+Verify and check-all retain exact connector footprint requirements and
+reject substituted synthetic identities in the project evidence lane.
