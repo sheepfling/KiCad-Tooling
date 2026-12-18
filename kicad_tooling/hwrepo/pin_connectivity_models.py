@@ -17,6 +17,7 @@ class PinRelationshipRule(StrictModel):
     topology: Literal["common_net", "separate_nets", "assigned", "unconnected"]
     pins: Annotated[tuple[Reference, ...], Field(min_length=1)]
     net: NetName | None = None
+    forbidden_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
 
     @model_validator(mode="after")
     def valid_relationship(self) -> PinRelationshipRule:
@@ -28,6 +29,14 @@ class PinRelationshipRule(StrictModel):
             raise ValueError("Connected pin relationships need at least two pins")
         if self.topology != "common_net" and self.net is not None:
             raise ValueError("Only common-net relationships can name one net")
+        if self.forbidden_nets and self.topology != "assigned":
+            raise ValueError("Only assigned relationships can exclude net names")
+        if len(set(self.forbidden_nets)) != len(self.forbidden_nets) or any(
+            PurePosixPath(net).is_absolute() for net in self.forbidden_nets
+        ):
+            raise ValueError(
+                "Forbidden nets must be unique native net names without a leading slash"
+            )
         if self.net is not None and PurePosixPath(self.net).is_absolute():
             raise ValueError("Use the native net name without a leading slash")
         return self

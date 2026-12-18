@@ -74,3 +74,16 @@ def validate_pin_relationship_closure(
                     f"{seen[root]} and {pin} must share a net."
                 )
             seen[root] = pin
+
+    for rule in rules:
+        if not rule.forbidden_nets:
+            continue
+        for pin in rule.pins:
+            root = roots.get(("pin", pin.casefold()))
+            if root is not None:
+                excluded = set(named.get(root, ())) & set(rule.forbidden_nets)
+                if excluded:
+                    raise ValueError(
+                        f"Assigned pin {pin!r} in {rule.id!r} is required on forbidden nets "
+                        f"{sorted(excluded)}"
+                    )

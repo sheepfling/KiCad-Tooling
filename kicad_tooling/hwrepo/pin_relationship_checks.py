@@ -70,8 +70,14 @@ def pin_relationship_checks(
             passed = connected and len(set(single.values())) == len(rule.pins)
             requirement = "a distinct net for each pin"
         elif rule.topology == "assigned":
-            passed = connected and not missing_pin_inventory
+            passed = (
+                connected
+                and not missing_pin_inventory
+                and not any(net in rule.forbidden_nets for net in single.values())
+            )
             requirement = "exactly one assigned net for each pin"
+            if rule.forbidden_nets:
+                requirement += f" outside {sorted(rule.forbidden_nets)}"
         else:
             passed = (
                 not unknown
@@ -85,6 +91,9 @@ def pin_relationship_checks(
             if missing_pin_inventory
             else ""
         )
+        excluded = sorted(pin for pin, net in single.items() if net in rule.forbidden_nets)
+        if excluded:
+            inventory_detail += f"; forbidden net assignments={excluded}"
         results.append(
             ElectricalCheck(
                 id=f"pin-connectivity/{rule.id}",

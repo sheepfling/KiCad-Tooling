@@ -32861,3 +32861,11 @@ The optional `minimum_distinct_signal_nets` counts unique unambiguous,
 non-open signal assignments. Synthetic controls distinguish two independent
 nets from two contacts on one net, including below ratio scope. This does
 not establish signal identity or electrical independence beyond net names.
+
+### LINT-1040 — Exclude forbidden nets from required assignments
+
+An authored `assigned` pin relationship may exclude exact native net names.
+The check rejects open, ambiguous, and forbidden assignments. Contract
+validation detects conflicts through transitive common-net relationships and
+mandatory exact assignments. Synthetic controls cover allowed and forbidden
+rails and invalid policy.

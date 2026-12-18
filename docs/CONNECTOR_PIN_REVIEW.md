@@ -284,6 +284,11 @@ power, returns, and other reviewed connector functions. The separate
 `grounding` section still covers declared ground domains and component
 ground-pin review.
 
+An assigned rule may optionally list `forbidden_nets` to exclude exact native
+net names without choosing the final rail. For example, a reviewed supply
+contact can prohibit the return net. These exclusions also apply through
+common-net relationships and mandatory exact assignments.
+
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a
 specific rail. It accepts either shared or different nets and fails for an open
