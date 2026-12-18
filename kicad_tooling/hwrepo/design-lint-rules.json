@@ -13882,6 +13882,7 @@
       ],
       "fault_fixtures": [
         "tests.test_connector_shared_return_groups.test_below_scope_exact_pin_fault_cannot_establish_shared_return",
+        "tests.test_connector_required_supply_native.test_native_exact_supply_contacts",
         "tests.test_connector_required_return_native.test_native_exact_db9_return_contacts",
         "tests.test_connector_required_supply_pins.test_required_supply_pin_assignments",
         "tests.test_connector_required_return_pins.test_exact_required_return_contact_nets",
@@ -13910,6 +13911,7 @@
         "tests.test_connector_return_distribution_population.test_stale_connector_map_cannot_satisfy_return_requirement"
       ],
       "valid_control_fixtures": [
+        "tests.test_connector_required_supply_native.test_native_exact_supply_contacts",
         "tests.test_connector_required_return_native.test_native_exact_db9_return_contacts",
         "tests.test_connector_required_supply_pins.test_required_supply_pin_assignments",
         "tests.test_connector_required_return_pins.test_exact_required_return_contact_nets",
