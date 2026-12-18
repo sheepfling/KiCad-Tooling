@@ -87,3 +87,23 @@ def validate_pin_relationship_closure(
                         f"Assigned pin {pin!r} in {rule.id!r} is required on forbidden nets "
                         f"{sorted(excluded)}"
                     )
+
+    allowed_by_root: dict[tuple[str, str], set[str]] = {}
+    excluded_by_root: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for rule in rules:
+        if not rule.allowed_nets and not rule.forbidden_nets:
+            continue
+        for pin in rule.pins:
+            node = ("pin", pin.casefold())
+            root = roots.get(node, node)
+            if rule.allowed_nets:
+                allowed = set(rule.allowed_nets)
+                if root in allowed_by_root:
+                    allowed &= allowed_by_root[root]
+                allowed_by_root[root] = allowed
+            excluded_by_root[root].update(rule.forbidden_nets)
+    for root, allowed in allowed_by_root.items():
+        candidates = allowed - excluded_by_root[root]
+        named_nets = set(named.get(root, ()))
+        if not candidates or (named_nets and not named_nets <= candidates):
+            raise ValueError("Assigned pin relationships have conflicting allowed nets")

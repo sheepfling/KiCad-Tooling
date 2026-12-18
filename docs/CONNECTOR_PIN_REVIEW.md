@@ -287,7 +287,9 @@ ground-pin review.
 An assigned rule may optionally list `forbidden_nets` to exclude exact native
 net names without choosing the final rail. For example, a reviewed supply
 contact can prohibit the return net. These exclusions also apply through
-common-net relationships and mandatory exact assignments.
+common-net relationships and mandatory exact assignments. An optional `allowed_nets` list restricts
+an assigned pin to reviewed native net names. Allowed and forbidden lists must
+be disjoint. Common-net relationships must have at least one compatible net.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a

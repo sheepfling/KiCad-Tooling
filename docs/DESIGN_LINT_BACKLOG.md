@@ -32869,3 +32869,10 @@ The check rejects open, ambiguous, and forbidden assignments. Contract
 validation detects conflicts through transitive common-net relationships and
 mandatory exact assignments. Synthetic controls cover allowed and forbidden
 rails and invalid policy.
+
+### LINT-1041 — Restrict assignments to reviewed allowed nets
+
+The optional `allowed_nets` field restricts an assigned pin to an exact set
+of native nets. Contract validation intersects allowed sets across common-net
+relationships and checks mandatory assignments and exclusions. Synthetic
+controls cover both permitted rails, an outside rail and conflicting policies.

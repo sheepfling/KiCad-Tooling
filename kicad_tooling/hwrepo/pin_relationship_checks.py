@@ -73,11 +73,17 @@ def pin_relationship_checks(
             passed = (
                 connected
                 and not missing_pin_inventory
-                and not any(net in rule.forbidden_nets for net in single.values())
+                and not any(
+                    net in rule.forbidden_nets
+                    or (bool(rule.allowed_nets) and net not in rule.allowed_nets)
+                    for net in single.values()
+                )
             )
             requirement = "exactly one assigned net for each pin"
             if rule.forbidden_nets:
                 requirement += f" outside {sorted(rule.forbidden_nets)}"
+            if rule.allowed_nets:
+                requirement += f" within {sorted(rule.allowed_nets)}"
         else:
             passed = (
                 not unknown
@@ -94,6 +100,11 @@ def pin_relationship_checks(
         excluded = sorted(pin for pin, net in single.items() if net in rule.forbidden_nets)
         if excluded:
             inventory_detail += f"; forbidden net assignments={excluded}"
+        outside = sorted(
+            pin for pin, net in single.items() if rule.allowed_nets and net not in rule.allowed_nets
+        )
+        if outside:
+            inventory_detail += f"; assignments outside allowed nets={outside}"
         results.append(
             ElectricalCheck(
                 id=f"pin-connectivity/{rule.id}",
