@@ -35256,3 +35256,9 @@ a path. Focused controls and six pinned native cases pass.
 Relay coil, contact and diode checks compare fitted and DNP references
 case-insensitively. Synthetic population controls and nine pinned native
 cases pass.
+
+## LINT-1418 — Require unique relay symbol identity
+
+Relay coil, contact and suppression orientation checks reject conflicting
+native symbol identities. Synthetic duplicate controls and nine pinned native
+cases pass.

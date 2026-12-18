@@ -104,3 +104,11 @@ def test_no_connect_diode_cannot_clear_suppression_review(pin: str) -> None:
 def test_case_variant_dnp_relay_cannot_establish_coil_review() -> None:
     observed = relay_coil_netlist().model_copy(update={"dnp_components": ("k1",)})
     assert not relay_coils_without_direct_diode(observed)
+
+
+def test_ambiguous_relay_symbol_cannot_establish_coil_review() -> None:
+    observed = relay_coil_netlist()
+    observed = observed.model_copy(
+        update={"component_symbols": {**observed.component_symbols, "k1": "Relay:Other"}}
+    )
+    assert not relay_coils_without_direct_diode(observed)

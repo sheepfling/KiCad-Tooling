@@ -97,3 +97,11 @@ def test_unreliable_native_contact_cannot_establish_bypass(pin: str, fault: str)
 def test_case_variant_dnp_relay_cannot_establish_bypass() -> None:
     observed = relay_contact_netlist().model_copy(update={"dnp_components": ("k1",)})
     assert not relay_contact_joins(observed)
+
+
+def test_ambiguous_relay_symbol_cannot_establish_bypass() -> None:
+    observed = relay_contact_netlist()
+    observed = observed.model_copy(
+        update={"component_symbols": {**observed.component_symbols, "k1": "Relay:Other"}}
+    )
+    assert not relay_contact_joins(observed)

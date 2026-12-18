@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
@@ -22,13 +23,18 @@ class RelayContactJoin:
 
 def relay_contact_joins(observed: NetlistContract) -> tuple[RelayContactJoin, ...]:
     """Find direct native joins from common 11 to throw 12 or 14."""
+    symbols = casefolded_unique_index(observed.component_symbols)
     fitted = {ref.casefold() for ref in observed.components} - {
         ref.casefold() for ref in observed.dnp_components
     }
     assignments = reliable_native_pin_assignments(observed)
     joins: list[RelayContactJoin] = []
     for ref, symbol in sorted(observed.component_symbols.items()):
-        if ref.casefold() not in fitted or symbol.casefold() != "relay:relay_spdt":
+        if (
+            symbols.get(ref.casefold()) != symbol
+            or ref.casefold() not in fitted
+            or symbol.casefold() != "relay:relay_spdt"
+        ):
             continue
         numbers = observed.component_pin_numbers.get(ref, ())
         if len(numbers) != 5 or set(numbers) != {"A1", "A2", "11", "12", "14"}:

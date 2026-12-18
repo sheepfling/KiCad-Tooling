@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_diode_symbols import diode_terminal_numbers
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .native_pin_evidence import reliable_native_pin_assignments
@@ -22,13 +23,14 @@ class RelayCoilObservation:
 
 def relay_coils_without_direct_diode(observed: NetlistContract) -> tuple[RelayCoilObservation, ...]:
     """Find complete generic SPDT coils lacking a fitted direct A/K diode path."""
+    symbols = casefolded_unique_index(observed.component_symbols)
     fitted = {ref.casefold() for ref in observed.components} - {
         ref.casefold() for ref in observed.dnp_components
     }
     assignments = reliable_native_pin_assignments(observed)
     diode_pairs: set[frozenset[str]] = set()
     for ref, symbol in observed.component_symbols.items():
-        if ref.casefold() not in fitted:
+        if symbols.get(ref.casefold()) != symbol or ref.casefold() not in fitted:
             continue
         roles = diode_terminal_numbers(
             ref, symbol, observed.component_pin_numbers.get(ref, ()), observed.pin_functions
@@ -42,7 +44,11 @@ def relay_coils_without_direct_diode(observed: NetlistContract) -> tuple[RelayCo
 
     findings: list[RelayCoilObservation] = []
     for ref, symbol in sorted(observed.component_symbols.items()):
-        if ref.casefold() not in fitted or symbol.casefold() != "relay:relay_spdt":
+        if (
+            symbols.get(ref.casefold()) != symbol
+            or ref.casefold() not in fitted
+            or symbol.casefold() != "relay:relay_spdt"
+        ):
             continue
         numbers = observed.component_pin_numbers.get(ref, ())
         if len(numbers) != 5 or set(numbers) != {"A1", "A2", "11", "12", "14"}:
