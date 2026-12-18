@@ -9,6 +9,7 @@ from .pcb_return_via_copper_gap import pcb_return_via_copper_gap
 from .pcb_return_via_layer_chain import pcb_return_via_layer_chain
 from .pcb_return_via_nearest_spacing import pcb_return_via_nearest_spacing
 from .pcb_return_via_proximity import pcb_return_via_proximity
+from .pcb_return_via_redundancy import pcb_return_via_redundancy
 from .pcb_return_via_spacing import pcb_return_via_spacing
 from .pcb_return_via_stitch_chain import pcb_return_via_stitch_chain
 from .pcb_via_aspect import via_aspect_satisfied
@@ -135,6 +136,8 @@ def pcb_return_via_checks(
                     schema_version=int(snapshot.schema_version),
                 )
             )
+        if limits.require_redundant_stitch_hops:
+            checks.append(pcb_return_via_redundancy(prefix, vias, limits.maximum_stitch_hop_nm))
     if limits.minimum_copper_gap_nm is not None:
         checks.append(
             pcb_return_via_copper_gap(

@@ -3364,6 +3364,11 @@ to vias on each endpoint pad’s own native net in a bonded domain.
 Set `require_distinct_endpoint_via_allocation` when each endpoint must have
 its own distinct via centers. The allocation checks geometric feasibility across
 all endpoints. It does not establish actual current sharing.
+Set `require_redundant_stitch_hops` with `maximum_stitch_hop_nm` to require
+the geometric center graph to remain connected after removal of any one
+center. At least three distinct centers are required. This check does not
+establish shared-layer continuity, routed redundancy or current sharing.
+The separate shared-layer hop check can be enabled alongside it.
 Set `require_endpoint_via_barrel_eligibility` to count only vias passing
 the configured barrel screen. This requires both the count and barrel screen. Count uses distinct
 physical centers, with no credit for coincident vias. Incomplete source evidence or disconnected
