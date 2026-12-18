@@ -11596,6 +11596,7 @@ shutdown causality, or sequencing from the schematic.
 Optional `predecessor_invalid_latest_ms` and
 `predecessor_invalid_deadline_ms` must be supplied together. The latest
 invalid time must meet the deadline and cannot precede the earliest bound.
+
 ### Reviewed startup excess energy
 
 A power rail can specify `startup_excess_energy_limit_j` and
@@ -11604,6 +11605,7 @@ and maximum operating voltage. The check integrates demand above the
 continuous limit over the simultaneous rectangular startup intervals. A steady
 overload is unbounded and fails. This envelope does not model thermal dynamics,
 waveform shape, or converter protection behavior.
+
 ### Reviewed repeated-start average power
 
 Set `repeated_start_period_s`, `repeated_start_average_limit_w` and
