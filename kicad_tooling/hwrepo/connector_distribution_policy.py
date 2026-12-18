@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .connector_distribution_net_policy import validate_distribution_common_nets
 from .connector_shared_supply_policy import validate_shared_supply_policy
 
 if TYPE_CHECKING:
@@ -14,6 +15,7 @@ def validate_connector_distribution_policy(
     requirement: ConnectorReturnDistributionRequirement,
 ) -> None:
     """Reject conflicting or incomplete contact requirements."""
+    validate_distribution_common_nets(requirement)
     signal = {pin.casefold() for pin in requirement.required_signal_pin_nets}
     other = {
         pin.casefold()
