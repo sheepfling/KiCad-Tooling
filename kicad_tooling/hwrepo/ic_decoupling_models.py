@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 
 from .ic_capacitance_bounds import IcCapacitanceBounds
 from .ic_capacitor_voltage_envelope import IcCapacitorVoltageEnvelope
+from .ic_decoupling_identity import validate_ic_decoupling_identities
 from .model_primitives import (
     CapacitancePf,
     Identifier,
@@ -135,6 +136,7 @@ class IcDecouplingMap(StrictModel):
 
     @model_validator(mode="after")
     def unique_requirements_and_components(self) -> IcDecouplingMap:
+        validate_ic_decoupling_identities(self.requirements)
         if len({item.id.casefold() for item in self.requirements}) != len(self.requirements):
             raise ValueError("IC decoupling requirement IDs must be unique")
         pins = tuple(
