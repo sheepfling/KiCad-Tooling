@@ -18,6 +18,7 @@ from .ci_hosted_pcb_return_evidence import (
     verify_pcb_return_via_evidence,
     verify_pcb_return_zone_island_evidence,
 )
+from .ci_hosted_pcb_return_via_geometry import verify_native_return_via_geometry
 from .hwrepo import pcb_return_path_capture
 from .hwrepo.evidence import digest
 from .hwrepo.pcb_return_path_checks import (
@@ -229,6 +230,14 @@ def verify_pcb_return_fixture_case(
             expected_connectivity_status = "PASS" if expected_connected else "FAIL"
             expected_statuses[connectivity_id] = expected_connectivity_status
         if fixture_id == "via-layer-widths":
+            verify_native_return_via_geometry(
+                domains[0],
+                snapshot,
+                board_sha256=digest(board),
+                kicad_version=ctx.config.kicad_version,
+                image=ctx.config.image,
+                failures=failures,
+            )
             narrow = next((via for via in snapshot.vias if via.x_nm == 10_000_000), None)
             if narrow is None or tuple(
                 (item.layer, item.diameter_nm) for item in narrow.layer_widths
@@ -430,9 +439,10 @@ def verify_pcb_return_fixture_case(
                 ("In2.Cu", 800_000),
                 ("B.Cu", 800_000),
             )
+            narrow = next((via for via in snapshot.vias if via.x_nm == 10_000_000), None)
             if (
-                len(snapshot.vias) != 1
-                or tuple((item.layer, item.diameter_nm) for item in snapshot.vias[0].layer_widths)
+                narrow is None
+                or tuple((item.layer, item.diameter_nm) for item in narrow.layer_widths)
                 != expected_widths
             ):
                 failures.append("Multilayer native via widths differ from the synthetic board")

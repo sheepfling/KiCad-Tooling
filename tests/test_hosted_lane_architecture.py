@@ -210,7 +210,13 @@ def test_pcb_return_fixture_lane_separates_native_evidence_themes() -> None:
     }
 
     assert lane_lines < 50, f"Keep the PCB return lane as a coordinator: {lane_lines} lines"
-    assert len(modules) == 4, "Separate PCB return setup, case evaluation, and evidence themes"
+    assert {path.name for path in modules} == {
+        "ci_hosted_pcb_return_case.py",
+        "ci_hosted_pcb_return_context.py",
+        "ci_hosted_pcb_return_evidence.py",
+        "ci_hosted_pcb_return_lane.py",
+        "ci_hosted_pcb_return_via_geometry.py",
+    }, "Separate PCB return setup, case evaluation, and evidence themes"
     assert not oversized_modules, f"Keep PCB return modules reviewable: {oversized_modules}"
     compatibility_entry = _lane_lengths()["pcb_return_fixture_lane"]
     assert compatibility_entry < 100, "Keep the ci_hosted compatibility entry point small"

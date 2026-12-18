@@ -1,0 +1,83 @@
+"""Validate reviewed via geometry against the pinned multilayer native fixture."""
+
+from .hwrepo import pcb_return_path_capture
+from .hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .hwrepo.pcb_return_path_checks import pcb_return_path_checks
+from .hwrepo.pcb_return_path_models import PcbReturnDomainRequirement, PcbReturnPathsAnalysis
+from .hwrepo.pcb_return_via_models import PcbReturnViaLimits
+from .hwrepo.pcb_via_aspect import PcbViaAspectLimit
+
+
+def verify_native_return_via_geometry(
+    domain: PcbReturnDomainRequirement,
+    snapshot: PcbConnectivitySnapshot,
+    *,
+    board_sha256: str,
+    kicad_version: str,
+    image: str,
+    failures: list[str],
+) -> None:
+    """Exercise native width, gap, spacing and drill boundaries independently."""
+    cases = (
+        (
+            PcbReturnViaLimits(basis="Synthetic gap", minimum_copper_gap_nm=200_000),
+            "copper-gap",
+            "PASS",
+        ),
+        (
+            PcbReturnViaLimits(basis="Synthetic gap", minimum_copper_gap_nm=200_001),
+            "copper-gap",
+            "FAIL",
+        ),
+        (
+            PcbReturnViaLimits(
+                basis="Synthetic spacing", maximum_nearest_center_spacing_nm=1_000_000
+            ),
+            "nearest-center-spacing",
+            "PASS",
+        ),
+        (
+            PcbReturnViaLimits(
+                basis="Synthetic spacing", maximum_nearest_center_spacing_nm=999_999
+            ),
+            "nearest-center-spacing",
+            "FAIL",
+        ),
+        (
+            PcbReturnViaLimits(
+                basis="Synthetic aspect",
+                aspect_limit=PcbViaAspectLimit(drill_depth_um=1500, maximum_ratio_milli=5000),
+            ),
+            "aspect-pass",
+            "PASS",
+        ),
+        (
+            PcbReturnViaLimits(
+                basis="Synthetic aspect",
+                aspect_limit=PcbViaAspectLimit(drill_depth_um=1501, maximum_ratio_milli=5000),
+            ),
+            "aspect-pass",
+            "FAIL",
+        ),
+    )
+    for limits, suffix, expected in cases:
+        bounded = domain.model_copy(update={"via_limits": limits})
+        rows = pcb_return_path_checks(
+            PcbReturnPathsAnalysis(basis="Synthetic native geometry", domains=(bounded,)),
+            snapshot,
+            board_sha256=board_sha256,
+            kicad_version=kicad_version,
+            image=image,
+            probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
+        )
+        via_rows = [row for row in rows if "/vias/" in row.id]
+        if suffix != "aspect-pass":
+            via_rows = [row for row in via_rows if row.id.endswith("/" + suffix)]
+        else:
+            via_rows = [
+                row
+                for row in via_rows
+                if row.id.rsplit("/", 1)[-1] in {via.id for via in snapshot.vias}
+            ]
+        if not via_rows or any(row.status != expected for row in via_rows):
+            failures.append(f"Native return via {suffix} did not establish {expected}.")

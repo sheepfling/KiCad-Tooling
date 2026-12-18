@@ -433,6 +433,9 @@ def make_pcb_return_capture(
             vias=via_inventory,
             tracks=track_inventory,
         )
+        if fixture_id == "via-layer-widths":
+            # The orchestration double supplies the native width fields used by this case.
+            snapshot = snapshot.model_copy(update={"schema_version": "18"})
         board_argument = "/work/" + Path(selected.project).with_suffix(".kicad_pcb").as_posix()
         return (
             CommandEvidence(
