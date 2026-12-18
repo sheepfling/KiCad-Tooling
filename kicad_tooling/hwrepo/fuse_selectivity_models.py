@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .fuse_clearing_models import FuseClearingCurveInterval
 from .model_primitives import (
     ElectricalPositive,
     Identifier,
@@ -12,6 +13,21 @@ from .model_primitives import (
     Reference,
     StrictModel,
 )
+
+
+class FusePreArcingInterval(StrictModel):
+    """Reviewed lower pre-arcing energy over a closed current interval."""
+
+    minimum_current_a: ElectricalPositive
+    maximum_current_a: ElectricalPositive
+    minimum_pre_arcing_a2s: ElectricalPositive
+    basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def ordered_interval(self) -> "FusePreArcingInterval":
+        if self.minimum_current_a > self.maximum_current_a:
+            raise ValueError("Pre-arcing interval bounds must be ordered")
+        return self
 
 
 class FuseSelectivity(StrictModel):
@@ -36,9 +52,17 @@ class FuseSelectivity(StrictModel):
     downstream_curve_basis: NonEmptyText
     upstream_curve_basis: NonEmptyText
     matching_conditions_basis: NonEmptyText
+    downstream_intervals: tuple[FuseClearingCurveInterval, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
+    upstream_intervals: tuple[FusePreArcingInterval, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
 
     @model_validator(mode="after")
     def valid_upstream_and_ranges(self) -> "FuseSelectivity":
+        if bool(self.downstream_intervals) != bool(self.upstream_intervals):
+            raise ValueError("Selectivity intervals require both downstream and upstream curves")
         if len({p.casefold() for p in self.upstream_pins}) != 2 or any(
             "." not in p or p.rpartition(".")[0].casefold() != self.upstream_reference.casefold()
             for p in self.upstream_pins

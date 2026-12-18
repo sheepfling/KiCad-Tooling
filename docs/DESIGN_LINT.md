@@ -11193,6 +11193,15 @@ total-clearing I²t must be strictly below upstream minimum pre-arcing I²t.
 This energy screen requires independently reviewed curves and does not
 establish selectivity outside their common range.
 
+To compare piecewise bounds, provide both `selectivity.downstream_intervals`
+and `selectivity.upstream_intervals`. Each interval has `minimum_current_a`,
+`maximum_current_a` and `basis`. Downstream intervals also have
+`maximum_total_clearing_a2s` and upstream intervals have
+`minimum_pre_arcing_a2s`. Both lists must cover the entire declared fault range.
+Every overlapping pair, including a shared boundary, must satisfy strict energy
+separation. Overlapping bounds are treated conservatively. These checks require
+the mapped path and interrupting scope to match.
+
 Optional `fuse_interrupting.bypass` screens fitted Device:R chains across
 the mapped fuse using a reviewed maximum resistance and up to three parts.
 A finding requires review of the parallel path. Other component types,

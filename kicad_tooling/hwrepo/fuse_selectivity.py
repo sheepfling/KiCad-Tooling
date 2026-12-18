@@ -5,6 +5,7 @@ from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .fuse_dc_fault_current import dc_fault_range_covers_source
 from .fuse_rating_scope import fuse_interrupting_scope_matches
+from .fuse_selectivity_curves import selectivity_curve_checks
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathEndpointRequirement
 from .power_paths import power_path_endpoint_issues
@@ -29,7 +30,7 @@ def fuse_selectivity_checks(
                 detail="Selectivity was not compared because downstream identity or pins differ.",
             )
             for name in names
-        )
+        ) + selectivity_curve_checks(selectivity, base, False)
     issues: list[str] = []
     if selectivity.upstream_reference.casefold() == requirement.reference.casefold():
         issues.append("upstream and downstream fuse references must differ")
@@ -108,4 +109,4 @@ def fuse_selectivity_checks(
             if not issues and scope
             else "Path or rating scope does not match.",
         ),
-    )
+    ) + selectivity_curve_checks(selectivity, base, not issues and scope)

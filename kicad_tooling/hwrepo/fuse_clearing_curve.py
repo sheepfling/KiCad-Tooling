@@ -1,5 +1,6 @@
 """Check coverage of reviewed piecewise total-clearing energy bounds."""
 
+from .closed_interval_coverage import first_interval_gap
 from .electrical_report_models import ElectricalCheck
 from .fuse_clearing_models import FuseClearingCoordination
 
@@ -25,15 +26,10 @@ def clearing_curve_checks(
         ),
         key=lambda item: (item.minimum_current_a, item.maximum_current_a),
     )
-    covered_to = lower
-    gap: str | None = None
-    for interval in intervals:
-        if interval.minimum_current_a > covered_to:
-            gap = f"{covered_to:g}–{interval.minimum_current_a:g} A"
-            break
-        covered_to = max(covered_to, interval.maximum_current_a)
-    if not intervals or covered_to < upper:
-        gap = gap or f"{covered_to:g}–{upper:g} A"
+    missing = first_interval_gap(
+        lower, upper, ((item.minimum_current_a, item.maximum_current_a) for item in intervals)
+    )
+    gap = f"{missing[0]:g}–{missing[1]:g} A" if missing is not None else None
     covered = gap is None
     maximum = max((item.maximum_total_clearing_a2s for item in intervals), default=None)
     usable = covered and scope

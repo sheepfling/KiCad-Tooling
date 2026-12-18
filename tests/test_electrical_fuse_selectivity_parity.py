@@ -7,6 +7,7 @@ import pytest
 from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.test_fuse_interrupting import fuse_rating, fuse_spec
 from tests.test_fuse_selectivity import selectivity, selectivity_netlist
+from tests.test_fuse_selectivity_curves import _spec
 
 pytestmark = [
     pytest.mark.template_checkout,
@@ -36,6 +37,27 @@ def test_selectivity_parity(parity):
             assert code == (0 if expected == "PASS" else 1)
             assert (
                 next(c for c in report.checks if c.id.endswith("/fuse-selectivity-energy")).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
+def test_selectivity_interval_parity(parity):
+    async def run():
+        parity.configured()
+        for end, expected in ((300, "PASS"), (299, "FAIL")):
+            spec = _spec(((100, end, 8), (300, 500, 9)), ((100, 500, 10),))
+            rating = fuse_rating().model_copy(update={"selectivity": spec})
+            parity.install_netlist_contract(
+                selectivity_netlist(), {"component_power_ratings": fuse_spec(rating)}
+            )
+            report, _, code = await parity.analyze_electrical(f"selectivity-interval-{end}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(
+                    c for c in report.checks if c.id.endswith("/fuse-selectivity-curve-coverage")
+                ).status
                 == expected
             )
 
