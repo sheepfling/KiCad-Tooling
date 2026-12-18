@@ -23,7 +23,12 @@ from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.power_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.power_lint,
+    pytest.mark.return_path_lint,
+]
 
 FIXTURES = Path(__file__).parent / "fixtures/design_lint/cohort-mapped-connector-supplies"
 SOURCE_HASHES = {

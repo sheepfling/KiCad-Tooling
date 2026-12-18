@@ -142,6 +142,8 @@ POWER_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_mcp_parity_power_input.py",
         "tests/test_connector_named_power_pin_fixture_lane.py",
         "tests/test_design_lint_mcp_parity_power_paths.py",
+        "tests/test_design_lint_mcp_parity_power_path_map.py",
+        "tests/test_design_lint_mcp_parity_power_cycle.py",
         "tests/test_design_lint_mcp_parity_protection.py",
         "tests/test_peer_power_output.py",
         "tests/test_hosted_power_path_requirements.py",

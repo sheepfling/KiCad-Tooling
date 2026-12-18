@@ -11,7 +11,12 @@ from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.design_lint_fixtures.connector_return_distribution import distribution_map, observed_link
 from tests.test_connector_return_distribution import lint_report
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.power_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.power_lint,
+    pytest.mark.return_path_lint,
+]
 
 
 @pytest.mark.parametrize("fault", ("none", "wrong-net", "all-open", "wrong-role"))
