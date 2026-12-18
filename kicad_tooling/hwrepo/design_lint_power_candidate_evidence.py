@@ -21,7 +21,7 @@ from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .net_dc_reference import ConnectorCapacitorOnlyNet
 from .netlist_contract_models import NetlistContract
-from .power_decoupling import PowerRailCapacitorGap
+from .power_decoupling_evidence import PowerDecouplingEvidence
 from .power_rail_models import NumberedPowerRailGroup
 from .power_rails import numbered_power_rail_groups
 from .power_source_path_evidence import PowerSourcePathEvidence
@@ -53,7 +53,7 @@ class NumberedPowerRailEvidence:
 
 PowerCandidateSource: TypeAlias = (
     SplitPowerInputDomains
-    | PowerRailCapacitorGap
+    | PowerDecouplingEvidence
     | PowerSourcePathEvidence
     | ConnectorCapacitorOnlyNet
     | RepeatedComponentSupplyPins
@@ -94,11 +94,13 @@ def project_power_candidate_evidence(
             rule_id=_SAME_VOLTAGE_POWER_INPUTS,
             evidence=_string_tuples(source.pins),
         )
-    if isinstance(source, PowerRailCapacitorGap):
+    if isinstance(source, PowerDecouplingEvidence):
+        source.validate_current_source()
+        gap = source.gap
         evidence = {
-            "net": (source.net,),
-            "power_input_pins": source.input_pins,
-            "component_references": source.component_references,
+            "net": (gap.net,),
+            "power_input_pins": gap.input_pins,
+            "component_references": gap.component_references,
         }
         return CandidateEvidenceProjection(rule_id=_IC_RAIL_CAPACITOR_GAP, evidence=evidence)
     if isinstance(source, PowerSourcePathEvidence):

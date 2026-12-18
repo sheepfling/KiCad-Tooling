@@ -26,6 +26,7 @@ from .ic_decoupling_models import IcDecouplingMap
 from .net_dc_reference import connector_capacitor_only_nets
 from .netlist_contract_models import NetlistContract
 from .power_decoupling import ic_power_rails_without_fitted_capacitors
+from .power_decoupling_evidence import PowerDecouplingEvidence
 from .power_negative_rail import positive_supply_pins_on_negative_rails
 from .power_open_drain_voltage import (
     open_drain_alert_input_pullup_voltage_candidates,
@@ -124,7 +125,9 @@ def scan_power_candidates(
     ):
         found.append(
             PowerCandidate.from_source_evidence(
-                gap,
+                PowerDecouplingEvidence(
+                    observed, gap, reviewed_connector_references, mapped_capacitor_references
+                ),
                 subject=f"{gap.net}: IC supply decoupling review",
                 message=(
                     "This recognized positive rail has IC power-input pins but no fitted "

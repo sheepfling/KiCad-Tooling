@@ -35070,3 +35070,9 @@ contacts while retaining valid directional and bridged paths.
 Power source-path findings retain the native netlist and project scope and
 recompute their gap during evidence validation. Synthetic controls reject
 stale netlists and changed coverage scope.
+
+## LINT-1387 — Bind decoupling findings to native evidence
+
+IC rail decoupling findings retain the native netlist and selected connector
+and capacitor scope. Evidence validation recomputes the gap and rejects
+stale findings. Synthetic controls cover a corrected capacitor connection.

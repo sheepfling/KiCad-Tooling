@@ -34,7 +34,6 @@ from kicad_tooling.hwrepo.design_lint_regulator_passive_candidate_evidence impor
 )
 from kicad_tooling.hwrepo.net_dc_reference import ConnectorCapacitorOnlyNet
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
-from kicad_tooling.hwrepo.power_decoupling import PowerRailCapacitorGap
 from kicad_tooling.hwrepo.power_rail_models import NumberedPowerRailGroup
 from kicad_tooling.hwrepo.power_rails import numbered_power_rail_groups
 from tests.design_lint_fixtures.ic_decoupling import ic_decoupling_map, ic_decoupling_netlist
@@ -70,20 +69,6 @@ def _numbered_power_rail_source() -> NumberedPowerRailEvidence:
             "component.same_voltage_power_inputs_split",
             {"U1.1": ("3V3_A",), "U1.2": ("3V3_B",)},
             id="same-voltage-inputs",
-        ),
-        pytest.param(
-            PowerRailCapacitorGap(
-                net="3V3",
-                input_pins=("U1.1",),
-                component_references=("U1",),
-            ),
-            "power.ic_rail_without_fitted_capacitor",
-            {
-                "net": ("3V3",),
-                "power_input_pins": ("U1.1",),
-                "component_references": ("U1",),
-            },
-            id="rail-capacitor-gap",
         ),
         pytest.param(
             ConnectorCapacitorOnlyNet(
@@ -167,7 +152,13 @@ def test_power_projection_keeps_report_fields_bound_to_typed_source(
 
 
 def test_power_candidate_rejects_fields_that_do_not_match_its_source() -> None:
-    source = PowerRailCapacitorGap("3V3", ("U1.1",), ("U1",))
+    from kicad_tooling.hwrepo.power_decoupling import ic_power_rails_without_fitted_capacitors
+    from kicad_tooling.hwrepo.power_decoupling_evidence import PowerDecouplingEvidence
+    from tests.design_lint_fixtures.power_input_paths import source_path_netlist
+
+    observed = source_path_netlist(capacitor_present=False)
+    (gap,) = ic_power_rails_without_fitted_capacitors(observed)
+    source = PowerDecouplingEvidence(observed, gap)
 
     with pytest.raises(ValueError, match="typed source projection"):
         PowerCandidate(
@@ -338,3 +329,19 @@ def test_power_source_path_candidate_revalidates_native_source() -> None:
             candidate.source_evidence,
             covered_input_pins=frozenset(candidate.source_evidence.gap.input_pins),
         )
+
+
+def test_power_decoupling_candidate_revalidates_native_source() -> None:
+    from kicad_tooling.hwrepo.power_decoupling_evidence import PowerDecouplingEvidence
+    from tests.design_lint_fixtures.power_input_paths import source_path_netlist
+
+    observed = source_path_netlist(capacitor_present=False)
+    (candidate,) = [
+        item
+        for item in candidates(observed)
+        if item.rule_id == "power.ic_rail_without_fitted_capacitor"
+    ]
+    assert isinstance(candidate, PowerCandidate)
+    assert isinstance(candidate.source_evidence, PowerDecouplingEvidence)
+    with pytest.raises(ValueError, match="current native netlist"):
+        replace(candidate.source_evidence, observed=source_path_netlist())
