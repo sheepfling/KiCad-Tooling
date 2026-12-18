@@ -321,6 +321,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                 (False, "sink-fault"),
                 (False, "rise-pass"),
                 (False, "rise-fault"),
+                (False, "off-pass"),
+                (False, "off-fault"),
             ):
                 with self.subTest(open_enable=open_enable, timing_fault=timing_fault):
                     timing_data = sequence_data.copy()
@@ -333,6 +335,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "sink-fault",
                         "rise-pass",
                         "rise-fault",
+                        "off-pass",
+                        "off-fault",
                     ):
                         timing_data = PowerSequenceMap.model_validate(sequence_data).model_dump()
                         timing_data["stages"][0]["power_good_pullup"] = {
@@ -399,6 +403,13 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                                 "source": "Synthetic capacitance",
                                 "conditions": "Lumped RC",
                             }
+                        if timing_fault in ("off-pass", "off-fault"):
+                            timing_data["dependencies"][0]["power_off_limits"] = {
+                                "pullup_maximum_v": 3.3 if timing_fault == "off-fault" else 0.2,
+                                "receiver_absolute_maximum_v": 0.3,
+                                "source": "Synthetic unpowered input rating",
+                                "conditions": "Receiver supply off",
+                            }
                         write_model(
                             contract_path,
                             contract.model_copy(
@@ -454,6 +465,8 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             "sink-fault",
                             "rise-pass",
                             "rise-fault",
+                            "off-pass",
+                            "off-fault",
                         ),
                         bad_pullup=timing_fault == "pullup-fault",
                     )
@@ -468,7 +481,14 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             bool(
                                 open_enable
                                 or timing_fault
-                                not in (False, "pullup", "voltage-pass", "sink-pass", "rise-pass")
+                                not in (
+                                    False,
+                                    "pullup",
+                                    "voltage-pass",
+                                    "sink-pass",
+                                    "rise-pass",
+                                    "off-pass",
+                                )
                             )
                         ),
                     )
@@ -491,7 +511,14 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                             bool(
                                 open_enable
                                 or timing_fault
-                                not in (False, "pullup", "voltage-pass", "sink-pass", "rise-pass")
+                                not in (
+                                    False,
+                                    "pullup",
+                                    "voltage-pass",
+                                    "sink-pass",
+                                    "rise-pass",
+                                    "off-pass",
+                                )
                             )
                         ),
                     )
@@ -500,12 +527,26 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "REVIEW"
                         if open_enable
                         or timing_fault
-                        not in (False, "pullup", "voltage-pass", "sink-pass", "rise-pass")
+                        not in (
+                            False,
+                            "pullup",
+                            "voltage-pass",
+                            "sink-pass",
+                            "rise-pass",
+                            "off-pass",
+                        )
                         else "PASS",
                     )
                     if timing_fault == "pullup-fault":
                         self.assertTrue(
                             any("R1 joins" in issue for issue in findings[0].evidence["issues"])
+                        )
+                    elif timing_fault == "off-fault":
+                        self.assertTrue(
+                            any(
+                                "unpowered input" in issue
+                                for issue in findings[0].evidence["issues"]
+                            )
                         )
                     elif timing_fault == "rise-fault":
                         self.assertTrue(
@@ -526,6 +567,7 @@ class _DesignLintMcpParityPowerPathsCases(McpParityHarness):
                         "voltage-pass",
                         "sink-pass",
                         "rise-pass",
+                        "off-pass",
                     ):
                         expected = (
                             "latest enable" if timing_fault == "deadline" else "earliest enable"

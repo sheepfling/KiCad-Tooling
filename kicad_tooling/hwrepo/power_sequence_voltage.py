@@ -15,6 +15,13 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
         rise_issues = power_good_rise_issues(dependency, rise_stage)
         if rise_issues:
             issues.setdefault(dependency.successor_stage.casefold(), []).extend(rise_issues)
+        off = dependency.power_off_limits
+        if off is not None and off.pullup_maximum_v > off.receiver_absolute_maximum_v:
+            issues.setdefault(dependency.successor_stage.casefold(), []).append(
+                f"{dependency.id}: power-off pull-up {off.pullup_maximum_v:g} V exceeds "
+                f"unpowered input absolute maximum {off.receiver_absolute_maximum_v:g} V; "
+                f"{off.source} ({off.conditions})"
+            )
         receiver = dependency.receiver_voltage
         predecessor = stages[dependency.predecessor_stage.casefold()]
         pullup = predecessor.power_good_pullup

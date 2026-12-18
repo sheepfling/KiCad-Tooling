@@ -77,3 +77,12 @@ class PowerGoodRiseTime(StrictModel):
     maximum_rise_us: Annotated[float, Field(gt=0, allow_inf_nan=False)]
     source: NonEmptyText
     conditions: NonEmptyText
+
+
+class PowerGoodPowerOffLimits(StrictModel):
+    """Reviewed simultaneous supply and receiver limits while the receiver is off."""
+
+    pullup_maximum_v: FiniteMeasure
+    receiver_absolute_maximum_v: FiniteMeasure
+    source: NonEmptyText
+    conditions: NonEmptyText

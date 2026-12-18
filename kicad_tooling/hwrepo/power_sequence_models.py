@@ -11,6 +11,7 @@ from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Referen
 from .power_sequence_bias_models import PowerGoodPullupRequirement
 from .power_sequence_timing_models import PowerDependencyTiming, PowerStageTiming
 from .power_sequence_voltage_models import (
+    PowerGoodPowerOffLimits,
     PowerGoodReceiverLowLimits,
     PowerGoodReceiverVoltage,
     PowerGoodRiseTime,
@@ -111,6 +112,10 @@ class PowerSequenceDependencyRequirement(StrictModel):
 
     rise_time: PowerGoodRiseTime | None = Field(default=None, exclude_if=lambda v: v is None)
 
+    power_off_limits: PowerGoodPowerOffLimits | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+
     @model_validator(mode="after")
     def distinct_stages(self) -> PowerSequenceDependencyRequirement:
         if self.predecessor_stage.casefold() == self.successor_stage.casefold():
@@ -200,6 +205,8 @@ class PowerSequenceMap(StrictModel):
                     f"Power-sequence successor {successor.id} cannot be always on "
                     "and require an upstream power-good dependency"
                 )
+            if item.power_off_limits is not None and predecessor.power_good_pullup is None:
+                raise ValueError("Power-off limits require a mapped predecessor pull-up")
             if item.rise_time is not None and (
                 item.receiver_voltage is None
                 or predecessor.power_good_pullup is None

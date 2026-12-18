@@ -10178,6 +10178,12 @@ A threshold at or above the effective supply is unreachable in this model.
 The model assumes a single passive RC and does not establish actual waveforms,
 leakage, hysteresis, or propagation delay.
 
+For a receiver that can be off while the pull-up is energized, add
+`power_off_limits` to the dependency with `pullup_maximum_v`,
+`receiver_absolute_maximum_v`, `source` and `conditions`. Use simultaneous
+worst-case bounds for that state. The comparison flags an exceeded absolute
+limit. It does not model clamp current, sequencing switches or back-powering.
+
 ```json
 {
   "design_lint": {
