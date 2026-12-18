@@ -32,6 +32,24 @@ def validate_reviewed_pin_inventories(
             raise ValueError(
                 f"Reviewed inventory {ref!r} has pins without relationship rules {missing}"
             )
+        declared = {f"{ref}.{number}".casefold() for number in numbers}
+        outside = sorted(
+            {
+                pin
+                for rule in rules
+                for pin in (
+                    *rule.pins,
+                    *rule.required_peer_pins,
+                    *rule.allowed_peer_pins,
+                    *rule.forbidden_peer_pins,
+                    *rule.peer_pins,
+                )
+                if pin.rpartition(".")[0].casefold() == ref.casefold()
+                and pin.casefold() not in declared
+            }
+        )
+        if outside:
+            raise ValueError(f"Reviewed inventory {ref!r} excludes referenced pins {outside}")
 
 
 def reviewed_pin_inventory_checks(

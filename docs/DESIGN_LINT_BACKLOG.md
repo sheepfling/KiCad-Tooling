@@ -33017,3 +33017,8 @@ explicit separate-net groups. Synthetic controls exercise both conflicts.
 An optional `reviewed_pin_inventories` map requires a relationship disposition
 for every listed pin and an exact native symbol inventory match. Synthetic and
 native controls cover missing and added pins and incomplete authored coverage.
+
+### LINT-1065 — Reject undeclared inventory references
+
+Reviewed component inventories must include every pin referenced by relationship
+rules and peer lists. A synthetic control rejects an undeclared rule pin.

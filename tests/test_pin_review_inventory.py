@@ -54,3 +54,14 @@ def test_inventory_rejects_duplicate_pin_numbers() -> None:
         PinConnectivityAnalysis(
             basis="Synthetic", rules=spec.rules, reviewed_pin_inventories={"J1": ("1", "1")}
         )
+
+
+def test_inventory_rejects_undeclared_rule_pins() -> None:
+    spec = inventory_spec()
+    extra = PinRelationshipRule(id="extra", basis="Synthetic", topology="assigned", pins=("J1.3",))
+    with pytest.raises(ValidationError, match="excludes referenced pins"):
+        PinConnectivityAnalysis(
+            basis="Synthetic",
+            rules=(*spec.rules, extra),
+            reviewed_pin_inventories={"J1": ("1", "2")},
+        )
