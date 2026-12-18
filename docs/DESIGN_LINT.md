@@ -4796,6 +4796,11 @@ result; the latter can still produce that separate repeated-return review.
 
 ## Review an unassigned mapped shield contact
 
+Set `require_mapped_roles` on a connector interface review to require an
+explicit role for every mapped catalog pin. Missing roles make coverage
+incomplete. Use `other` for reviewed contacts outside the signal, supply,
+return and shield categories. The default is false for existing projects.
+
 `connector.mapped_interface_shield_unassigned` uses the `shield` role from a
 complete, source-matched connector interface map. If that fitted pin has no
 schematic net and no `unconnected_pin_reasons` entry, the default result is a

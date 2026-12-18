@@ -53,6 +53,7 @@ class ConnectorInterfaceReview(StrictModel):
     pin_map: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
     unlisted_pin_reasons: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
     unconnected_pin_reasons: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
+    require_mapped_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     peer_assignment_group: Identifier | None = None
     peer_assignment_basis: NonEmptyText | None = None
     return_comparison_group: Identifier | None = None
@@ -77,6 +78,7 @@ class ConnectorInterfaceReview(StrictModel):
             or self.pin_map
             or self.unlisted_pin_reasons
             or self.unconnected_pin_reasons
+            or self.require_mapped_roles
             or self.peer_assignment_group is not None
             or self.peer_assignment_basis is not None
             or self.return_comparison_group is not None

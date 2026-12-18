@@ -32709,3 +32709,10 @@ An optional maximum hop requires one connected graph of distinct matching
 centers. Exact squared distances establish graph edges. Synthetic controls
 cover separate nearby clusters and boundary equality. Graph connectivity is
 geometric and does not establish copper connectivity between neighboring vias.
+
+### LINT-1017 — Require mapped connector roles when reviewed
+
+An opt-in connector review setting requires explicit roles on mapped catalog
+pins. Missing roles make coverage incomplete, preventing those mappings from
+silently bypassing role-based checks. The default preserves existing projects.
+Synthetic controls cover complete, incomplete and unrequested role coverage.

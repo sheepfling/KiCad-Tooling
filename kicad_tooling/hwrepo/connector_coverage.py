@@ -20,6 +20,7 @@ from .connector_coverage_models import (
 )
 from .connector_identity import connector_candidate_references
 from .connector_native_identity import connector_native_identity
+from .connector_required_roles import unclassified_mapped_roles
 from .connector_unreviewed_pins import (
     unreviewed_component_pin_evidence as collect_unreviewed_connector_pins,
 )
@@ -188,6 +189,10 @@ def evaluate(
             issues.append(
                 "Pin map includes numbers absent from the selected interface catalog record"
             )
+        if review.require_mapped_roles:
+            unclassified = unclassified_mapped_roles(mapped_interface_pins, interface_pins)
+            if unclassified:
+                issues.append(f"Mapped interface pins require explicit roles: {unclassified}")
         mapped_pins = tuple(
             ConnectorMappedPinEvidence(
                 interface_pin_number=interface_pin_number,
