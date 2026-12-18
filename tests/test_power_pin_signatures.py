@@ -75,3 +75,46 @@ def test_signatures_must_uniquely_name_declared_pins(pins: tuple[str, ...]) -> N
                 "pin_signatures": tuple({"pin": pin, "function": "1"} for pin in pins),
             }
         )
+
+
+@pytest.mark.parametrize("conflict", [False, True])
+def test_series_and_direct_signatures_agree(conflict: bool) -> None:
+    from kicad_tooling.hwrepo.power_path_rail_identity import validate_power_path_rail_identities
+    from tests.design_lint_fixtures.power_paths import power_path_map
+
+    paths = power_path_map()
+    path = paths.paths[0]
+    start = path.start.model_copy(
+        update={
+            "part_id": "SYNTHETIC",
+            "pin_function": "VIN",
+            "pin_electrical_type": "passive",
+        }
+    )
+    paths = paths.model_copy(update={"paths": (path.model_copy(update={"start": start}),)})
+    rails = power_connectivity_requirement()
+    rail = rails.rails[0]
+    group = rail.source_groups[0]
+    endpoint = group.endpoints[0].model_copy(
+        update={
+            "reference": "J1",
+            "symbol": start.symbol,
+            "footprint": start.footprint,
+            "pins": ("J1.1",),
+            "pin_signatures": (
+                PowerPinSignatureRequirement(
+                    pin="J1.1",
+                    function="VOUT" if conflict else "vin",
+                ),
+            ),
+        }
+    )
+    group = group.model_copy(update={"endpoints": (endpoint,)})
+    rails = rails.model_copy(
+        update={"rails": (rail.model_copy(update={"source_groups": (group,)}),)}
+    )
+    if conflict:
+        with pytest.raises(ValueError, match="conflict on J1.1 function"):
+            validate_power_path_rail_identities(paths, rails)
+    else:
+        validate_power_path_rail_identities(paths, rails)

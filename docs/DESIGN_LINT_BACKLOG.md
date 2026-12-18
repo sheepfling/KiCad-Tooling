@@ -34936,3 +34936,9 @@ controls reject older schemas and exercise current-schema CLI and MCP output.
 Optional per-pin native function and electrical-type expectations supplement
 direct rail membership. Synthetic controls cover changed signatures and
 invalid signature declarations. Existing contracts remain unconstrained.
+
+## LINT-1365 — Reconcile power pin signatures
+
+Shared direct and series power requirements must agree on any jointly
+authored native pin function and electrical type. Case differences remain
+compatible. Synthetic controls cover matching and conflicting signatures.
