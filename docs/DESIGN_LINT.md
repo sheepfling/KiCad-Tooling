@@ -11816,3 +11816,7 @@ current when the loads cannot coincide.
 
 When sink limits are supplied, the rising screen also considers the reviewed
 output low minimum as a possible initial voltage.
+
+The falling screen also includes `high_source_load` when supplied.
+Transition, released and asserted source bounds are treated as simultaneous
+independent sources. Avoid duplicating a physical source across these fields.

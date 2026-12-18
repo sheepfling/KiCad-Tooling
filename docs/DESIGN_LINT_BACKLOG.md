@@ -34179,3 +34179,9 @@ low-state bound that changes the timing disposition.
 When both receiver thresholds are authored, reject a low maximum above the
 high requirement. Synthetic controls cover the shared boundary and an
 inverted window.
+
+## LINT-1244 — Include released injection in falling timing
+
+The falling screen includes reviewed released-state injection alongside
+transition and asserted-state sources. Synthetic controls cover overlapping
+injection. Enter distinct sources only to avoid double counting.

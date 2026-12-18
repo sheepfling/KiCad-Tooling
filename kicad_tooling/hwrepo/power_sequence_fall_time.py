@@ -18,6 +18,9 @@ def power_good_fall_issues(
     supply = Fraction(str(pullup.supply_voltage.maximum_v))
     sink = Fraction(str(timing.maximum_sink_ohms))
     source = Fraction(str(timing.maximum_source_ua)) / 1_000_000
+    if pullup.high_source_load is not None:
+        # Released-state injection may persist until the output has fallen.
+        source += Fraction(str(pullup.high_source_load.maximum_source_ua)) / 1_000_000
     if pullup.low_source_load is not None:
         # Independent reviewed asserted-state injection may persist during the fall.
         source += Fraction(str(pullup.low_source_load.maximum_source_ma)) / 1000
