@@ -33931,3 +33931,9 @@ native controls cover equality and premature enable.
 An optional reviewed minimum final-stage settling time checks the earliest
 output-valid time along a serial startup path. Synthetic controls cover
 equality, premature validity and incomplete or contradictory bounds.
+
+## LINT-1207 — Bound reviewed all-of startup joins
+
+Explicit joins compare the latest arrival of parallel serial paths sharing
+a root and destination. Synthetic controls cover bounds and incompatible
+paths. The project must establish all-of controller behavior independently.

@@ -1,0 +1,61 @@
+"""Evaluate explicitly authored all-of joins over validated serial paths."""
+
+from fractions import Fraction
+from typing import TYPE_CHECKING
+
+from .power_sequence_join_models import PowerSequenceJoinDeadline
+from .power_sequence_paths import power_sequence_path_bounds, power_sequence_path_earliest
+
+if TYPE_CHECKING:
+    from .power_sequence_models import PowerSequenceMap
+
+
+def power_sequence_join_bounds(
+    sequence: "PowerSequenceMap", join: PowerSequenceJoinDeadline
+) -> tuple[str, Fraction, Fraction]:
+    """Require distinct incoming paths with one time origin and one destination."""
+    paths = {path.id.casefold(): path for path in sequence.path_deadlines}
+    dependencies = {item.id.casefold(): item for item in sequence.dependencies}
+    roots: set[str] = set()
+    destinations: set[str] = set()
+    final_edges: set[str] = set()
+    earliest: list[Fraction] = []
+    latest: list[Fraction] = []
+    destination: str | None = None
+    for id_ in join.path_ids:
+        path = paths.get(id_.casefold())
+        if path is None:
+            raise ValueError("Join must name declared timing paths")
+        destination, maximum = power_sequence_path_bounds(sequence, path)
+        first = dependencies[path.dependency_ids[0].casefold()]
+        roots.add(first.predecessor_stage.casefold())
+        destinations.add(destination.casefold())
+        final_edges.add(path.dependency_ids[-1].casefold())
+        earliest.append(power_sequence_path_earliest(sequence, path))
+        latest.append(maximum)
+    if len(roots) != 1 or len(destinations) != 1 or len(final_edges) != len(join.path_ids):
+        raise ValueError(
+            "Join paths require a common root and destination with distinct final edges"
+        )
+    assert destination is not None
+    return destination, max(earliest), max(latest)
+
+
+def power_sequence_join_issues(sequence: "PowerSequenceMap") -> dict[str, tuple[str, ...]]:
+    """All-of enable waits for the last arriving input."""
+    issues: dict[str, list[str]] = {}
+    for join in sequence.join_deadlines:
+        stage, earliest, latest = power_sequence_join_bounds(sequence, join)
+        if latest > Fraction(str(join.latest_enable_ms)):
+            issues.setdefault(stage.casefold(), []).append(
+                f"{join.id}: latest all-of enable ({latest} ms) exceeds join deadline "
+                f"({join.latest_enable_ms:g} ms); basis: {join.basis}"
+            )
+        if join.earliest_enable_ms is not None and earliest < Fraction(
+            str(join.earliest_enable_ms)
+        ):
+            issues.setdefault(stage.casefold(), []).append(
+                f"{join.id}: earliest all-of enable ({earliest} ms) precedes join minimum "
+                f"({join.earliest_enable_ms:g} ms); basis: {join.basis}"
+            )
+    return {stage: tuple(messages) for stage, messages in issues.items()}

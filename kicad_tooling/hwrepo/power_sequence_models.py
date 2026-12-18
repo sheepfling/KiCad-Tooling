@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
 from .power_sequence_bias_models import PowerGoodPullupRequirement
+from .power_sequence_join_models import PowerSequenceJoinDeadline
 from .power_sequence_path_models import PowerSequencePathDeadline
 from .power_sequence_shutdown import PowerShutdownTiming
 from .power_sequence_timing_models import PowerDependencyTiming, PowerStageTiming
@@ -139,6 +140,10 @@ class PowerSequenceMap(StrictModel):
     stages: Annotated[tuple[PowerSequenceStageRequirement, ...], Field(min_length=2)]
     dependencies: Annotated[tuple[PowerSequenceDependencyRequirement, ...], Field(min_length=1)]
     path_deadlines: tuple[PowerSequencePathDeadline, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
+
+    join_deadlines: tuple[PowerSequenceJoinDeadline, ...] = Field(
         default=(), exclude_if=lambda value: not value
     )
 
@@ -278,6 +283,12 @@ class PowerSequenceMap(StrictModel):
             raise ValueError("Power-sequence path deadline IDs must be unique")
         for path in self.path_deadlines:
             power_sequence_path_bounds(self, path)
+        from .power_sequence_joins import power_sequence_join_bounds
+
+        if len({join.id.casefold() for join in self.join_deadlines}) != len(self.join_deadlines):
+            raise ValueError("Power-sequence join IDs must be unique")
+        for join in self.join_deadlines:
+            power_sequence_join_bounds(self, join)
         return self
 
 

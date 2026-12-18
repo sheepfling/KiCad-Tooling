@@ -10396,6 +10396,16 @@ model, including control delays, and do not establish measured startup timing.
 }
 ```
 
+For a reviewed all-of join, add `join_deadlines` with an `id`,
+`path_ids`, `latest_enable_ms`, optional `earliest_enable_ms`, and a
+reviewed `basis`. The named paths must share their first stage and final
+stage, and arrive through distinct final dependencies. The join uses the
+maximum of the paths' earliest bounds and the maximum of their latest bounds.
+All times share the first stage's enable assertion. The project must establish
+that the controller actually waits for every input. The checker does not infer
+that logic from a schematic. Independent roots, any-of joins and unmodeled
+controller delays require separate analysis.
+
 For an open-drain power-good output requiring a direct pull-up, a stage may
 also declare `power_good_pullup`. Supply `reference`, `footprint`,
 `supply_net`, `minimum_ohms`, `maximum_ohms` and a reviewed `basis`.
