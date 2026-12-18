@@ -48,6 +48,7 @@ PCB_RETURN_PATH_MODULES = (
     "pcb_return_via_models.py",
     "pcb_return_via_checks.py",
     "pcb_return_via_copper_gap.py",
+    "pcb_return_via_layer_chain.py",
     "pcb_return_via_nearest_spacing.py",
     "pcb_return_via_stitch_chain.py",
     "pcb_return_via_spacing.py",

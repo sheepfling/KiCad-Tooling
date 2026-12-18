@@ -32730,3 +32730,11 @@ Grounding, mandatory power and component or interface assignments are checked
 together against common-net relationships. This detects conflicts between
 different contract sections through intermediate pins. Synthetic controls
 exercise the cross-section case.
+
+### LINT-1020 — Screen shared-layer return-via stitch hops
+
+The optional `require_shared_layer_stitch_hops` adds a layer-aware graph to
+the geometric stitch screen. Each hop must share a native copper layer.
+Missing schema 18 widths leave the check unverified. Synthetic controls cover
+disjoint spans, a bridging span, and exact distance boundaries. The check
+does not establish copper continuity between neighboring vias.

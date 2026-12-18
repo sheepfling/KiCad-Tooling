@@ -5,6 +5,7 @@ from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_return_path_models import PcbReturnDomainRequirement
 from .pcb_return_via_copper_gap import pcb_return_via_copper_gap
+from .pcb_return_via_layer_chain import pcb_return_via_layer_chain
 from .pcb_return_via_nearest_spacing import pcb_return_via_nearest_spacing
 from .pcb_return_via_proximity import pcb_return_via_proximity
 from .pcb_return_via_spacing import pcb_return_via_spacing
@@ -97,6 +98,15 @@ def pcb_return_via_checks(
         )
     if limits.maximum_stitch_hop_nm is not None:
         checks.append(pcb_return_via_stitch_chain(prefix, vias, limits.maximum_stitch_hop_nm))
+        if limits.require_shared_layer_stitch_hops:
+            checks.append(
+                pcb_return_via_layer_chain(
+                    prefix,
+                    vias,
+                    limits.maximum_stitch_hop_nm,
+                    schema_version=int(snapshot.schema_version),
+                )
+            )
     if limits.minimum_copper_gap_nm is not None:
         checks.append(
             pcb_return_via_copper_gap(

@@ -3364,6 +3364,9 @@ screen does not establish a continuous stitching path.
 An optional `maximum_stitch_hop_nm` requires all matching distinct via centers
 to form one geometric graph with hops within the bound. This does not prove
 electrical connectivity between neighboring centers.
+Set `require_shared_layer_stitch_hops` to additionally require each graph edge
+to share a native copper layer. This requires schema 18 layer widths. Shared
+layers and proximity alone do not prove a copper connection between vias.
 An optional `aspect_limit` compares reviewed drill depth in micrometers against
 the native drill and a maximum ratio in thousandths. Supply the applicable
 depth for the selected via kind and span.

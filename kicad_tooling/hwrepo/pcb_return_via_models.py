@@ -23,6 +23,9 @@ class PcbReturnViaLimits(StrictModel):
     maximum_stitch_hop_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    require_shared_layer_stitch_hops: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     minimum_copper_gap_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -45,6 +48,8 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if self.require_shared_layer_stitch_hops and self.maximum_stitch_hop_nm is None:
+            raise ValueError("Shared-layer stitch hops require a maximum stitch hop")
         if (
             self.minimum_center_spacing_nm is not None
             and self.maximum_stitch_hop_nm is not None
