@@ -47,3 +47,34 @@ def test_complete_inventory_is_required_only_when_requested(
         spec.model_copy(update={"rules": (relaxed,)}), observed
     )[0]
     assert relaxed_result.status == ("PASS" if numbers == ("1", "2") else "FAIL")
+
+
+def test_required_peer_inventory_is_included() -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "J2")
+        },
+        component_symbols={"J1": "Synthetic:Connector", "J2": "Synthetic:Connector"},
+        component_pin_numbers={"J1": ("1",), "J2": ("1",)},
+        complete_symbol_inventories=("J1",),
+        nets={"RETURN": ("J1.1", "J2.1")},
+    )
+    rule = PinRelationshipRule(
+        id="return",
+        basis="Synthetic",
+        topology="common_net",
+        pins=("J1.1", "J1.2"),
+        required_peer_pins=("J2.1",),
+        require_complete_symbol_inventory=True,
+    )
+    observed = observed.model_copy(
+        update={
+            "component_pin_numbers": {"J1": ("1", "2"), "J2": ("1",)},
+            "nets": {"RETURN": ("J1.1", "J1.2", "J2.1")},
+        }
+    )
+    spec = PinConnectivityAnalysis(basis="Synthetic", rules=(rule,))
+    result = pin_relationship_checks(spec, observed)[0]
+    assert result.status == "FAIL" and "J2" in result.detail
+    complete = observed.model_copy(update={"complete_symbol_inventories": ("J1", "J2")})
+    assert pin_relationship_checks(spec, complete)[0].status == "PASS"

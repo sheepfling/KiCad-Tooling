@@ -339,7 +339,7 @@ Complete inventory review requires native library pin inventory evidence.
 Connected-node fallback records alone cannot establish completeness.
 Set `require_complete_symbol_inventory` on a relationship to require a
 unique, explicitly complete native symbol inventory for each component
-containing its rule pins. This verifies evidence completeness without asserting
+containing its rule pins, required peers or exact net members. This verifies evidence completeness without asserting
 that the symbol matches the physical part. Use `reviewed_pin_inventories`
 when the project also specifies the exact expected pin numbers.
 For a `common_net` rule, `exact_net_members` lists every schematic pin on
