@@ -9,6 +9,7 @@ import pytest
 from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.test_connector_contact_group_ratings import group
 from tests.test_connector_contact_ratings import contact, netlist, requirement
+from tests.test_connector_contact_voltage import _limit
 from tests.test_connector_current_allocations import allocation
 from tests.test_connector_open_contact_checks import scenario
 
@@ -47,6 +48,27 @@ async def _run_connector_contact_rating_parity(parity) -> None:
     assert fault_returncode == 1
     fault_checks = {row.id: row for row in fault.checks}
     assert fault_checks[check_id].status == "FAIL"
+
+    for function, expected in (("GND", "PASS"), ("CHASSIS", "FAIL")):
+        item = contact().model_copy(
+            update={
+                "voltage_limit": _limit().model_copy(
+                    update={"expected_reference_function": function}
+                )
+            }
+        )
+        parity.install_netlist_contract(
+            observed, {"connector_contact_ratings": requirement(contacts=(item,))}
+        )
+        report, _, code = await parity.analyze_electrical(
+            f"connector-voltage-reference-{expected.lower()}"
+        )
+        assert code == (0 if expected == "PASS" else 1)
+        checks = {row.id: row for row in report.checks}
+        assert (
+            checks["connector-contact-rating/host-connector/contact-vbus-contact/voltage"].status
+            == expected
+        )
 
     for current, expected in ((0.8, "PASS"), (0.81, "FAIL")):
         spec = requirement(

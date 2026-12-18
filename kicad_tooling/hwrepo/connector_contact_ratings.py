@@ -130,11 +130,17 @@ def connector_contact_rating_checks(
                     f"{requirement.reference}.{contact.voltage_limit.reference_pin_number}"
                 )
                 reference_nets = pin_nets.get(reference_pin.casefold(), ())
+                reference_function = contact.voltage_limit.expected_reference_function
                 voltage_valid = (
                     identity_ok
                     and assignment_ok
                     and reference_pin.casefold() in known_pins
                     and reference_pin.casefold() not in open_pins
+                    and (
+                        reference_function is None
+                        or pin_functions.get(reference_pin.casefold())
+                        == reference_function.casefold()
+                    )
                     and reference_nets == (contact.voltage_limit.expected_reference_net,)
                     and reference_nets[0] != contact.expected_net
                 )

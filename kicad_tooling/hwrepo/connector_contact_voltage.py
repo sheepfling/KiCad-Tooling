@@ -27,6 +27,9 @@ class ConnectorContactVoltageLimit(StrictModel):
     rating_basis: NonEmptyText
     conditions: NonEmptyText
     load_basis: NonEmptyText
+    expected_reference_function: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def allowance_within_rating(self) -> "ConnectorContactVoltageLimit":

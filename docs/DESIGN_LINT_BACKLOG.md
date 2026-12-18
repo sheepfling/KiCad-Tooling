@@ -32604,3 +32604,9 @@ An optional reviewed clamp model compares worst-case pull-up injection with
 the allowable current using minimum resistance. Synthetic cases cover equality,
 tolerance and nonconducting bounds. The separate absolute voltage limit still
 applies. The model does not establish clamp behavior or back-powering safety.
+
+### LINT-1006 — Bind connector voltage references to native pin functions
+
+An optional reviewed reference function supplements the exact reference
+pin and net for contact voltage checks. A mismatched native function fails
+the voltage check. Synthetic controls and CLI/MCP parity cover the binding.

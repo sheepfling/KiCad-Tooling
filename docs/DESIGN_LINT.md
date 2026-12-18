@@ -9374,6 +9374,8 @@ An individual contact can also include a reviewed `voltage_limit`. For example
 The reference must be a distinct native pin on the same connector and must
 match the authored net. The maximum absolute voltage is compared with the
 allowable voltage times the utilization fraction, including equality. The
+optional `expected_reference_function` also binds the reference pin's native
+function, for example `GND`. The
 project supplies the applicable voltage rating and conditions. This check
 does not establish creepage, clearance, transients, or insulation suitability.
 

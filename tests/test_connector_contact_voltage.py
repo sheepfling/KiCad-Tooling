@@ -72,3 +72,15 @@ def test_voltage_cannot_pass_without_contact_identity(fault: str) -> None:
     item = contact().model_copy(update={"voltage_limit": _limit()})
     checks = connector_contact_rating_checks(requirement(contacts=(item,)), netlist(fault=fault))
     assert next(check for check in checks if check.id.endswith("/voltage")).status == "FAIL"
+
+
+@pytest.mark.parametrize("function,status", (("GND", "PASS"), ("CHASSIS", "FAIL")))
+def test_voltage_reference_function_must_match_when_reviewed(function, status):
+    limit = _limit().model_copy(update={"expected_reference_function": function})
+    item = contact().model_copy(update={"voltage_limit": limit})
+    checks = connector_contact_rating_checks(requirement(contacts=(item,)), netlist())
+    assert next(check for check in checks if check.id.endswith("/voltage")).status == status
+
+
+def test_unconfigured_reference_function_preserves_serialization():
+    assert "expected_reference_function" not in _limit().model_dump()
