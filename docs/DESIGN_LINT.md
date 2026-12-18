@@ -9444,6 +9444,9 @@ and `basis`. The selected count must have continuous ambient coverage.
 Every applicable limit bounds each selected contact's reviewed maximum load.
 The population and thermal table must reflect the actual installation and wire
 conditions. This check does not derive temperature rise or infer loaded pins.
+When configured, populations must collectively cover every contact with nonzero
+load. `maximum_utilization_fraction` optionally reserves margin against each
+thermal limit and defaults to 1.
 
 ```json
 {

@@ -197,6 +197,15 @@ class ConnectorContactRatingRequirement(StrictModel):
             raise ValueError("Loaded-contact population IDs must be unique")
         if any(id_.casefold() not in contacts for p in populations for id_ in p.contact_ids):
             raise ValueError("Loaded-contact populations must reference declared contact IDs")
+        if populations:
+            covered = {id_.casefold() for p in populations for id_ in p.contact_ids}
+            if any(
+                c.maximum_expected_current_a > 0 and c.id.casefold() not in covered
+                for c in self.contacts
+            ):
+                raise ValueError(
+                    "Loaded-contact populations must cover every contact with nonzero load"
+                )
         if any(
             limit.maximum_loaded_contacts > len(self.native_pin_numbers)
             for p in populations

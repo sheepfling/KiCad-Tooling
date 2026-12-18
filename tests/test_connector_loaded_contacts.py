@@ -73,3 +73,21 @@ def test_invalid_bounds_and_unknown_contacts_are_rejected():
     bad = population().model_copy(update={"contact_ids": ("unknown",)})
     with pytest.raises(ValidationError, match="declared contact IDs"):
         type(entry).model_validate({**entry.model_dump(), "loaded_contact_populations": (bad,)})
+
+
+def test_population_requires_all_loaded_contacts_and_utilization_margin():
+    spec = configured(population())
+    entry = spec.requirements[0]
+    other = entry.contacts[1].model_copy(update={"maximum_expected_current_a": 1.0})
+    incomplete = population(count=1)
+    with pytest.raises(ValidationError, match="every contact with nonzero load"):
+        type(entry).model_validate(
+            {
+                **entry.model_dump(),
+                "contacts": (entry.contacts[0], other),
+                "loaded_contact_populations": (incomplete,),
+            }
+        )
+    derated = population(((0, 50, 1.0),)).model_copy(update={"maximum_utilization_fraction": 0.9})
+    checks = connector_contact_rating_checks(configured(derated), netlist())
+    assert next(c for c in checks if c.id.endswith("/loaded-operating/current")).status == "FAIL"

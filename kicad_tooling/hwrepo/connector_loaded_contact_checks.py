@@ -3,6 +3,7 @@
 from .closed_interval_coverage import first_interval_gap
 from .connector_contact_rating_models import ConnectorContactRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .rating_utilization import exact_measure
 
 
 def loaded_contact_checks(
@@ -51,8 +52,9 @@ def loaded_contact_checks(
             id_
             for id_ in population.contact_ids
             if any(
-                contacts[id_.casefold()].maximum_expected_current_a
-                > limit.allowable_current_per_contact_a
+                exact_measure(contacts[id_.casefold()].maximum_expected_current_a)
+                > exact_measure(limit.allowable_current_per_contact_a)
+                * exact_measure(population.maximum_utilization_fraction)
                 for limit in limits
             )
         )

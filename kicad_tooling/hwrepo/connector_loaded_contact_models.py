@@ -6,7 +6,7 @@ from pydantic import Field, model_validator
 
 from .model_primitives import ElectricalPositive, Identifier, NonEmptyText, StrictModel
 
-FiniteTemperature = Annotated[float, Field(allow_inf_nan=False)]
+FiniteTemperature = Annotated[float, Field(ge=-273.15, allow_inf_nan=False)]
 
 
 class ConnectorLoadedContactLimit(StrictModel):
@@ -37,6 +37,7 @@ class ConnectorLoadedContactPopulation(StrictModel):
     maximum_ambient_c: FiniteTemperature
     limits: Annotated[tuple[ConnectorLoadedContactLimit, ...], Field(min_length=1)]
     population_basis: NonEmptyText
+    maximum_utilization_fraction: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)] = 1.0
 
     @model_validator(mode="after")
     def ordered_population(self) -> "ConnectorLoadedContactPopulation":
