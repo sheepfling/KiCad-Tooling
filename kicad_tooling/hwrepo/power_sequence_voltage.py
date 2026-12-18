@@ -1,6 +1,6 @@
 """Compare reviewed pull-up supply bounds with downstream input requirements."""
 
-from decimal import Decimal
+from fractions import Fraction
 
 from .power_sequence_models import PowerSequenceMap
 from .power_sequence_rise_time import power_good_rise_issues
@@ -23,13 +23,13 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
         supply = pullup.supply_voltage
         problems: list[str] = []
         if receiver is not None:
-            minimum_high = Decimal(str(supply.minimum_v)) - Decimal(str(supply.maximum_drop_v))
-            if minimum_high < Decimal(str(receiver.high_required_v)):
+            minimum_high = Fraction(str(supply.minimum_v)) - Fraction(str(supply.maximum_drop_v))
+            if minimum_high < Fraction(str(receiver.high_required_v)):
                 problems.append(
-                    f"minimum static input high {minimum_high:g} V is below required input high "
+                    f"minimum static input high {minimum_high} V is below required input high "
                     f"{receiver.high_required_v:g} V"
                 )
-            if Decimal(str(supply.maximum_v)) > Decimal(str(receiver.absolute_maximum_v)):
+            if Fraction(str(supply.maximum_v)) > Fraction(str(receiver.absolute_maximum_v)):
                 problems.append(
                     f"maximum pull-up supply {supply.maximum_v:g} V exceeds absolute input maximum "
                     f"{receiver.absolute_maximum_v:g} V"
@@ -38,13 +38,13 @@ def power_sequence_voltage_issues(sequence: PowerSequenceMap) -> dict[str, tuple
         sink = pullup.sink_limits
         if low is not None and sink is not None:
             current_ma = (
-                (Decimal(str(supply.maximum_v)) - Decimal(str(sink.low_minimum_v)))
+                (Fraction(str(supply.maximum_v)) - Fraction(str(sink.low_minimum_v)))
                 * 1000
-                / Decimal(str(pullup.minimum_ohms))
+                / Fraction(str(pullup.minimum_ohms))
             )
-            if current_ma > Decimal(str(sink.sink_capacity_ma)):
+            if current_ma > Fraction(str(sink.sink_capacity_ma)):
                 problems.append(
-                    f"worst-case pull-up current {current_ma:g} mA exceeds sink capacity "
+                    f"worst-case pull-up current {current_ma} mA exceeds sink capacity "
                     f"{sink.sink_capacity_ma:g} mA"
                 )
             if sink.low_maximum_v > low.low_maximum_v:

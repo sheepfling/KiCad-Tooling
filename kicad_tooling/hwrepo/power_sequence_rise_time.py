@@ -1,6 +1,7 @@
 """Bounded lumped-RC model for a mapped power-good pull-up."""
 
 import math
+from fractions import Fraction
 
 from .power_sequence_models import PowerSequenceDependencyRequirement, PowerSequenceStageRequirement
 
@@ -15,18 +16,30 @@ def power_good_rise_issues(
     if timing is None or receiver is None or pullup is None or pullup.supply_voltage is None:
         return ()
     supply = pullup.supply_voltage
-    final_v = supply.minimum_v - supply.maximum_drop_v
-    initial_v = timing.initial_minimum_v
-    threshold_v = receiver.high_required_v
+    final_v = Fraction(str(supply.minimum_v)) - Fraction(str(supply.maximum_drop_v))
+    initial_v = Fraction(str(timing.initial_minimum_v))
+    threshold_v = Fraction(str(receiver.high_required_v))
     basis = f"{timing.source} ({timing.conditions})"
     if final_v <= threshold_v:
         return (
             f"{dependency.id}: static supply cannot reach input high for finite RC rise; {basis}",
         )
-    ratio = (threshold_v - initial_v) / (final_v - initial_v)
-    if ratio >= 1:
-        return (f"{dependency.id}: input high is unreachable in the RC model; {basis}",)
-    rise_us = -pullup.maximum_ohms * timing.maximum_capacitance_pf * 1e-6 * math.log1p(-ratio)
+    # Preserve the voltage differences before conversion to float, including
+    # cases where the threshold is very close to the effective supply.
+    remaining = (final_v - threshold_v) / (final_v - initial_v)
+    if remaining >= Fraction(1, 2):
+        logarithm = -math.log1p(-float(1 - remaining))
+    else:
+        logarithm = math.log(remaining.denominator) - math.log(remaining.numerator)
+    scale = (
+        Fraction(str(pullup.maximum_ohms))
+        * Fraction(str(timing.maximum_capacitance_pf))
+        / 1_000_000
+    )
+    try:
+        rise_us = float(scale * Fraction.from_float(logarithm))
+    except OverflowError:
+        rise_us = math.inf
     if not math.isfinite(rise_us) or rise_us > timing.maximum_rise_us:
         return (
             (
