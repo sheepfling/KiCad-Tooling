@@ -4768,6 +4768,10 @@ unambiguous, non-open schematic net in the ratio denominator. The default
 uses the mapped return inventory. A zero connected denominator has no defined
 ratio and cannot satisfy a positive signal count. Use a net-specific minimum
 when the return must reach a particular domain.
+Set `minimum_connected_signal_pins` to require a number of mapped signal
+contacts with one unambiguous schematic net. This minimum applies below the
+signal-count scope as well. Use exact pin assignments when each specific
+signal must reach a particular net.
 
 For example, the shared interface record can classify its contacts this way:
 

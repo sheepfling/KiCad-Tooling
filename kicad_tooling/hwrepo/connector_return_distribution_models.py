@@ -22,6 +22,7 @@ from .connector_return_ratio import (
 )
 from .connector_shared_return_evidence import validate_shared_return_evidence
 from .connector_shared_supply_evidence import validate_shared_supply_evidence
+from .connector_signal_contact_count import signal_minimum_failed, validate_signal_count_evidence
 from .model_primitives import (
     Digest,
     ElectricalPositive,
@@ -40,6 +41,9 @@ class ConnectorReturnDistributionRequirement(StrictModel):
     id: Identifier
     interface_id: Identifier
     minimum_signal_pin_count: Annotated[int, Field(ge=1)]
+    minimum_connected_signal_pins: NonNegativeCount | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     maximum_signal_to_return_ratio: ElectricalPositive
     count_connected_returns_for_ratio: bool = Field(default=False, exclude_if=lambda v: not v)
     minimum_connected_return_pins: NonNegativeCount | None = None
@@ -117,6 +121,13 @@ class ConnectorReturnDistributionEntry(StrictModel):
     other_pin_map: Mapping[NonEmptyText, Reference] = Field(default_factory=dict)
     unclassified_pin_map: Mapping[NonEmptyText, Reference] = Field(default_factory=dict)
     signal_pin_count: NonNegativeCount
+    minimum_connected_signal_pins: NonNegativeCount | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    signal_observed_nets: Mapping[NonEmptyText, tuple[NetName, ...]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
+    signal_open_numbers: tuple[NonEmptyText, ...] = Field(default=(), exclude_if=lambda v: not v)
     return_pin_count: NonNegativeCount
     count_connected_returns_for_ratio: bool = Field(default=False, exclude_if=lambda v: not v)
     required_return_pin_count: NonNegativeCount
@@ -191,6 +202,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
     @model_validator(mode="after")
     def consistent_pin_inventory(self) -> ConnectorReturnDistributionEntry:
         validate_distribution_net_counts(self)
+        validate_signal_count_evidence(self)
         if self.signal_pin_count != len(self.signal_pin_map) or self.return_pin_count != len(
             self.return_pin_map
         ):
@@ -288,6 +300,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
                 and not self.return_pin_net_mismatches
                 and not self.supply_pin_net_mismatches
                 and not distribution_net_minimum_failed(self)
+                and not signal_minimum_failed(self)
                 and not (
                     self.include_below_scope_in_shared_return
                     and self.require_shared_return_net
@@ -333,7 +346,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
     ) -> dict[NetName, tuple[Reference, ...]]:
         return dict(memberships)
 
-    @field_validator("supply_observed_nets", "return_observed_nets")
+    @field_validator("supply_observed_nets", "return_observed_nets", "signal_observed_nets")
     @classmethod
     def freeze_supply_observations(
         cls,
@@ -350,7 +363,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
     def serialize_supply_minimums(self, minimums: Mapping[str, int]) -> dict[str, int]:
         return dict(minimums)
 
-    @field_serializer("supply_observed_nets", "return_observed_nets")
+    @field_serializer("supply_observed_nets", "return_observed_nets", "signal_observed_nets")
     def serialize_supply_observations(
         self,
         observations: Mapping[NonEmptyText, tuple[NetName, ...]],

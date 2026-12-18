@@ -32835,3 +32835,9 @@ The opt-in shared-supply requirement compares eligible exact native nets
 across connector instances, including power-only connectors. An expected
 connector inventory detects missing members. Synthetic controls cover split
 and shared rails and invalid policy. No current capacity is inferred.
+
+### LINT-1036 — Require connected signal contacts
+
+An optional `minimum_connected_signal_pins` counts unambiguous assigned
+signal contacts and reports open contacts even below the ratio scope.
+Synthetic controls cover connected and open assignments and report validation.
