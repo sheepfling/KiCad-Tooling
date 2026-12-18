@@ -35082,3 +35082,8 @@ stale findings. Synthetic controls cover a corrected capacitor connection.
 IC decoupling review excludes repeated, conflicting-spelling, open,
 no-connect and uninventoried native pin assignments. Synthetic controls cover
 invalid capacitor terminals and retain the inventoried custom-return control.
+
+## LINT-1389 — Exclude DNP decoupling role peers
+
+Unfitted components cannot establish a return or positive rail through their
+named pin functions. Synthetic fitted and DNP controls preserve the distinction.

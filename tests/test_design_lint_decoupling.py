@@ -429,3 +429,24 @@ def test_unreliable_capacitor_cannot_clear_review(kind: str) -> None:
         )
     report = evaluate("synthetic-unreliable-capacitor", coach(source), DesignLintPolicy())
     assert "power.ic_rail_without_fitted_capacitor" in {item.rule_id for item in report.findings}
+
+
+def test_dnp_return_function_cannot_clear_decoupling_review() -> None:
+    source = ic_power_decoupling_fixture(capacitor_net="+3V3", capacitor_reference_net="LOCAL")
+    source = source.model_copy(
+        update={
+            "components": {
+                **source.components,
+                "U2": ComponentContract(value="Synthetic return", footprint=""),
+            },
+            "component_pin_numbers": {**source.component_pin_numbers, "U2": ("1",)},
+            "pin_functions": {**source.pin_functions, "U2.1": "GND"},
+            "nets": {**source.nets, "LOCAL": ("C1.2", "U2.1")},
+        }
+    )
+    fitted = evaluate("synthetic-fitted-return", coach(source), DesignLintPolicy())
+    dnp = source.model_copy(update={"dnp_components": ("U2",)})
+    absent = evaluate("synthetic-dnp-return", coach(dnp), DesignLintPolicy())
+    rule = "power.ic_rail_without_fitted_capacitor"
+    assert rule not in {item.rule_id for item in fitted.findings}
+    assert rule in {item.rule_id for item in absent.findings}

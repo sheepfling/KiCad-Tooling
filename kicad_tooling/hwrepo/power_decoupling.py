@@ -95,7 +95,7 @@ def ic_power_rails_without_fitted_capacitors(
             or any(
                 is_return_like_net_name(observed.pin_functions.get(pin, ""))
                 for pin in observed.nets.get(net, ())
-                if connected(pin)
+                if connected(pin) and pin.rpartition(".")[0].casefold() not in dnp
             )
         }
         if return_nets and len(assigned_nets) >= 2:
@@ -120,7 +120,7 @@ def ic_power_rails_without_fitted_capacitors(
         recognized_positive_rail = power_function_key(net) is not None or any(
             power_function_key(observed.pin_functions.get(net_pin, "")) is not None
             for net_pin in net_pins
-            if connected(net_pin)
+            if connected(net_pin) and net_pin.rpartition(".")[0].casefold() not in dnp
         )
         if recognized_positive_rail:
             input_pins_by_net.setdefault(net, set()).add(pin)
