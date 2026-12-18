@@ -17,6 +17,9 @@ class PcbReturnViaLimits(StrictModel):
     layer_span: tuple[str, str] | None = None
     maximum_endpoint_distance_nm: PositiveCount | None = None
     minimum_center_spacing_nm: PositiveCount | None = None
+    minimum_copper_gap_nm: PositiveCount | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     minimum_count: PositiveCount | None = None
     minimum_diameter_nm: PositiveCount | None = None
     maximum_diameter_nm: PositiveCount | None = Field(
@@ -63,6 +66,7 @@ class PcbReturnViaLimits(StrictModel):
             for value in (
                 self.maximum_endpoint_distance_nm,
                 self.minimum_center_spacing_nm,
+                self.minimum_copper_gap_nm,
                 self.minimum_count,
                 self.minimum_diameter_nm,
                 self.maximum_diameter_nm,

@@ -32681,3 +32681,10 @@ An optional reviewed drill depth and maximum ratio screen each matching via.
 The shared integer comparison accepts equality. The depth must be supplied for
 the actual fabrication span. Synthetic boundary and CLI/MCP tests cover the
 option; no plating process capability is inferred.
+
+### LINT-1013 — Screen reviewed return-via copper gaps
+
+An optional minimum copper gap compares circular via lands on shared layers
+using exact squared distances. Duplicate native instances fail the gap check.
+Schema 18 widths are required. Synthetic boundary tests cover unequal layer
+widths and missing evidence. This screen does not establish fabrication yield.
