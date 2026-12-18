@@ -15,6 +15,12 @@ class GroundDomain(StrictModel):
     net: NetName
     pins: Annotated[tuple[Reference, ...], Field(min_length=1)]
 
+    @model_validator(mode="after")
+    def exact_pin_references(self) -> GroundDomain:
+        if any(pin.count(".") != 1 for pin in self.pins):
+            raise ValueError("Ground domain pins must use exact reference.pin identifiers")
+        return self
+
 
 class GroundingAnalysis(StrictModel):
     mode: Literal["required"] = "required"
