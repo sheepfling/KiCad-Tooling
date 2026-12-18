@@ -84,6 +84,7 @@ def project_return_distribution_evidence(
             f"interface {number}: {net}"
             for number, net in sorted(entry.required_supply_pin_nets.items())
         )
+        evidence["supply_pin_net_mismatches"] = entry.supply_pin_net_mismatches
     if entry.minimum_connected_supply_pins is not None:
         evidence["minimum_connected_supply_pins"] = (str(entry.minimum_connected_supply_pins),)
         evidence["supply_observed_nets"] = tuple(

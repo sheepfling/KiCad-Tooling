@@ -12,6 +12,7 @@ from .connector_distribution_net_validation import (
     distribution_net_minimum_failed,
     validate_distribution_net_counts,
 )
+from .connector_distribution_policy import validate_connector_distribution_policy
 from .connector_required_contact_nets import required_contact_net_mismatches
 from .connector_return_ratio import (
     connected_return_minimum_failed,
@@ -21,7 +22,6 @@ from .connector_return_ratio import (
 )
 from .connector_shared_return_evidence import validate_shared_return_evidence
 from .connector_shared_supply_evidence import validate_shared_supply_evidence
-from .connector_shared_supply_policy import validate_shared_supply_policy
 from .model_primitives import (
     Digest,
     ElectricalPositive,
@@ -84,68 +84,7 @@ class ConnectorReturnDistributionRequirement(StrictModel):
 
     @model_validator(mode="after")
     def valid_return_nets(self) -> ConnectorReturnDistributionRequirement:
-        if self.allowed_return_nets and not set(self.minimum_return_pins_by_net) <= set(
-            self.allowed_return_nets
-        ):
-            raise ValueError("Required return minima must use allowed return nets")
-        if self.allowed_supply_nets and not set(self.minimum_supply_pins_by_net) <= set(
-            self.allowed_supply_nets
-        ):
-            raise ValueError("Required supply minima must use allowed supply nets")
-        if self.require_common_supply_net and not self.minimum_connected_supply_pins:
-            raise ValueError(
-                "Common supply net review requires a positive connected-supply minimum"
-            )
-        validate_shared_supply_policy(
-            self.require_shared_supply_net,
-            self.require_common_supply_net,
-            self.shared_supply_group,
-            self.expected_supply_connectors,
-        )
-        if len(set(self.allowed_supply_nets)) != len(self.allowed_supply_nets):
-            raise ValueError("Allowed supply nets must be unique")
-        if self.allowed_supply_nets and not self.minimum_connected_supply_pins:
-            raise ValueError("Allowed supply nets require a positive connected-supply minimum")
-        if self.allowed_supply_nets and any(
-            net not in self.allowed_supply_nets for net in self.required_supply_pin_nets.values()
-        ):
-            raise ValueError("Required supply pin nets must be allowed supply nets")
-        if len({pin.casefold() for pin in self.required_supply_pin_nets}) != len(
-            self.required_supply_pin_nets
-        ):
-            raise ValueError("Required supply interface pins must be unique")
-        if {pin.casefold() for pin in self.required_supply_pin_nets} & {
-            pin.casefold() for pin in self.required_return_pin_nets
-        }:
-            raise ValueError("Required supply and return interface pins must be disjoint")
-        if len({pin.casefold() for pin in self.required_return_pin_nets}) != len(
-            self.required_return_pin_nets
-        ):
-            raise ValueError("Required return interface pins must be unique")
-        if self.allowed_return_nets and any(
-            net not in self.allowed_return_nets for net in self.required_return_pin_nets.values()
-        ):
-            raise ValueError("Required return pin nets must be allowed return nets")
-        if len(set(self.allowed_return_nets)) != len(self.allowed_return_nets):
-            raise ValueError("Allowed return nets must be unique")
-        if self.require_common_return_net and not self.minimum_connected_return_pins:
-            raise ValueError(
-                "Common return net review requires a positive connected-return minimum"
-            )
-        if self.require_shared_return_net and not self.require_common_return_net:
-            raise ValueError("Shared return net review requires common return net review")
-        if self.include_below_scope_in_shared_return and not self.require_shared_return_net:
-            raise ValueError("Below-scope shared return review requires shared return net review")
-        if self.shared_return_group is not None and not self.require_shared_return_net:
-            raise ValueError("A shared return group requires shared return net review")
-        if self.expected_shared_connectors and not self.require_shared_return_net:
-            raise ValueError("Expected shared connectors require shared return net review")
-        if len({ref.casefold() for ref in self.expected_shared_connectors}) != len(
-            self.expected_shared_connectors
-        ):
-            raise ValueError("Expected shared connectors must be unique")
-        if self.allowed_return_nets and not self.minimum_connected_return_pins:
-            raise ValueError("Allowed return nets require a positive connected-return minimum")
+        validate_connector_distribution_policy(self)
         return self
 
 
