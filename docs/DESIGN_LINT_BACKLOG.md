@@ -34507,3 +34507,8 @@ participant declaration. These gates use injected native evidence.
 Verify and check-all retain reviewed board-side pin requirements for common,
 split and wrong-peer synthetic netlists. Injected native evidence exercises
 the project gates without asserting physical continuity.
+
+## LINT-1295 — Carry group role separation through project gates
+
+Both project gates exercise separate and joined reviewed supply/return
+roles across connectors using injected synthetic netlist evidence.
