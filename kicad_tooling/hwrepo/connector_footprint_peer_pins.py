@@ -13,7 +13,7 @@ from .connector_footprint_peer_open_outliers import (
 )
 from .connector_footprint_peer_open_outliers import (
     connector_footprint_peer_open_outlier,
-    is_eligible_unanchored_peer_open,
+    is_eligible_unanchored_open_record,
     is_passive_return_open,
 )
 from .connector_footprint_peer_pin_types import (
@@ -61,9 +61,7 @@ def scan_connector_footprint_peer_pin_assignments(
         pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
     }
     pin_nets = connected_pin_net_index(observed)
-
     candidate_groups = connector_footprint_peer_candidate_groups(observed, declared_references)
-
     incomplete_inventory_count = 0
     incomplete_metadata_count = 0
     differing_metadata_count = 0
@@ -129,7 +127,6 @@ def scan_connector_footprint_peer_pin_assignments(
         eligible_group_count += 1
         footprint_display = group.footprint
         value_display = group.value
-
         # Scope the peer set once. Assignment groups constrain comparison; they
         # do not establish that any two connector nets are required to match.
         representative_pin = pin_numbers[0]
@@ -225,7 +222,6 @@ def scan_connector_footprint_peer_pin_assignments(
                             open_peer_pin_group_count += 1
                             named_open_assignments.append((pin_number, assignments))
                         elif is_passive_return_open(function, pin_type, assigned_signatures):
-                            open_peer_pin_group_count += 1
                             passive_return_open_assignments.append((pin_number, assignments))
                     continue
                 compared_pin_group_count += 1
@@ -278,6 +274,7 @@ def scan_connector_footprint_peer_pin_assignments(
                 peer_assignment_group=peer_group,
                 peer_assignment_basis=basis,
             )
+            open_peer_pin_group_count += len(passive_return_open_assignments)
             if anchors:
                 common_anchor_group_count += 1
                 for pin_number, assignments in generic_differences:
@@ -320,12 +317,11 @@ def scan_connector_footprint_peer_pin_assignments(
             else:
                 unanchored_different_assignment_pin_group_count += len(generic_differences)
                 open_peer_pin_group_count += len(generic_open_divergent_assignments)
-                # Return contacts require a common anchor for this review.
-                open_peer_pin_group_count -= len(passive_return_open_assignments)
                 unanchored_open_peer_pin_group_count += (
                     len(generic_open_assignments)
                     + len(generic_open_divergent_assignments)
                     + len(named_open_assignments)
+                    + len(passive_return_open_assignments)
                 )
                 unanchored_all_open_peer_pin_group_count += len(generic_all_open_assignments)
                 unanchored_all_open.extend(all_open_records)
@@ -349,11 +345,12 @@ def scan_connector_footprint_peer_pin_assignments(
                     *generic_open_assignments,
                     *generic_open_divergent_assignments,
                     *named_open_assignments,
+                    *passive_return_open_assignments,
                 ):
                     pin_key = f"{scope_references[0]}.{pin_number}".casefold()
                     pin_type = electrical_types[pin_key].strip().casefold()
                     function = functions[pin_key]
-                    if not is_eligible_unanchored_peer_open(function, pin_type):
+                    if not is_eligible_unanchored_open_record(function, pin_type, assignments):
                         continue
                     unanchored_open_outliers.append(
                         connector_footprint_peer_open_outlier(

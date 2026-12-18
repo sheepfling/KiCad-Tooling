@@ -266,5 +266,22 @@ FOOTPRINT_PEER_PARITY_FIXTURES = MappingProxyType(
                 ),
             }
         ),
+        "connector.footprint_named_return_open_outlier_unanchored": MappingProxyType(
+            {
+                "fault_fixtures": (
+                    "tests.test_connector_footprint_named_return_unanchored_open.test_unanchored_return_contact_open_on_one_alias_is_reviewed",
+                    "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_named_return_unanchored_validator_checks_fault_and_control",
+                    "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_native_named_return_unanchored_open_fault_control_repeatable",
+                ),
+                "valid_control_fixtures": (
+                    "tests.test_connector_footprint_named_return_unanchored_open.test_unanchored_and_ineligible_return_contacts_are_not_findings",
+                    "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_named_return_unanchored_validator_checks_fault_and_control",
+                    "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_native_named_return_unanchored_open_fault_control_repeatable",
+                ),
+                "metamorphic_fixtures": (
+                    "tests.test_connector_footprint_named_return_unanchored_open.test_named_return_unanchored_open_finding_is_stable_under_mapping_order",
+                ),
+            }
+        ),
     }
 )

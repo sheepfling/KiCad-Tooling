@@ -129,6 +129,10 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "connector-footprint-named-return-open-native/fault.kicad_sch",
         "footprint-alias-named-return-open-control": fixture_root
         / "connector-footprint-named-return-open-native/control.kicad_sch",
+        "footprint-alias-named-return-unanchored-open-fault": fixture_root
+        / "connector-footprint-named-return-unanchored-open-native/fault.kicad_sch",
+        "footprint-alias-named-return-unanchored-open-control": fixture_root
+        / "connector-footprint-named-return-unanchored-open-native/control.kicad_sch",
         "footprint-alias-named-signal-all-open-fault": fixture_root
         / "connector-footprint-named-signal-all-open-native/fault.kicad_sch",
         "footprint-alias-named-signal-all-open-control": fixture_root

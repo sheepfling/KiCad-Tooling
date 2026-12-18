@@ -3097,6 +3097,59 @@
       "metamorphic_not_applicable_basis": null
     },
     {
+      "rule_id": "connector.footprint_named_return_open_outlier_unanchored",
+      "title": "Named passive return open across unanchored connector peers",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "For fitted connector aliases with distinct native symbols, matching value, footprint, complete pin inventory and native pin metadata, review an explicit passive return contact assigned to one exact net on some peers and open on others when no separate pin provides a common-net anchor. Respect current source-reviewed peer scopes.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "Peer similarity is a review clue. The approved pinout must establish whether the return should connect or remain isolated.",
+        "Only explicitly named passive return contacts with one shared assigned net without a separate common-net anchor qualify. Generic, shield, supply, all-open, ambiguous and split-net contacts are excluded.",
+        "Incomplete or mismatched metadata, DNP and PART_ID-bearing components are excluded. Schematic assignments do not prove PCB copper continuity or off-board wiring."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_footprint_named_return_unanchored_open.test_unanchored_return_contact_open_on_one_alias_is_reviewed",
+        "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_named_return_unanchored_validator_checks_fault_and_control",
+        "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_native_named_return_unanchored_open_fault_control_repeatable"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_footprint_named_return_unanchored_open.test_unanchored_and_ineligible_return_contacts_are_not_findings",
+        "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_named_return_unanchored_validator_checks_fault_and_control",
+        "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_native_named_return_unanchored_open_fault_control_repeatable"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_footprint_named_return_unanchored_open.test_named_return_unanchored_open_finding_is_stable_under_mapping_order"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_footprint_peer_pins.py#scan_connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinOpenOutlier",
+        "kicad_tooling/hwrepo/connector_footprint_named_return_unanchored_open.py#unanchored_named_return_open_candidates",
+        "kicad_tooling/hwrepo/connector_footprint_open_named_candidates.py#open_named_outlier_candidates",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
+        "kicad_tooling/hwrepo/connector_peer_pin_coverage.py#connector_peer_pin_heuristic_coverage",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_named_open_evidence.py#ConnectorNamedOpenEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_named_open_evidence.py#ConnectorNamedOpenCandidate",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_named_open_evidence.py#_validate_current_named_open_evidence",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_named_open_evidence.py#project_connector_named_open_evidence",
+        "kicad_tooling/hwrepo/connector_coverage.py#source_matched_connector_peer_assignment_groups",
+        "kicad_tooling/hwrepo/connector_comparison_scope_types.py#connector_comparison_scopes_by_reference",
+        "kicad_tooling/hwrepo/connector_footprint_peer_open_outliers.py#is_passive_return_open"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_footprint_named_return_unanchored_open.py#unanchored_named_return_open_candidates",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "metamorphic_not_applicable_basis": null
+    },
+    {
       "rule_id": "connector.footprint_peer_pin_all_open",
       "title": "Generic pin is open on every footprint-similar connector peer",
       "status": "active",

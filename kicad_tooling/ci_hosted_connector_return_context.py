@@ -233,7 +233,12 @@ def prepare_connector_return_fixture_context(
                     ),
                 )
             )
-            if case.startswith("footprint-alias-named-return-open-"):
+            if case.startswith(
+                (
+                    "footprint-alias-named-return-open-",
+                    "footprint-alias-named-return-unanchored-open-",
+                )
+            ):
                 policy = policy.model_copy(
                     update={
                         "rules": (
@@ -242,6 +247,16 @@ def prepare_connector_return_fixture_context(
                                 rule_id="connector.repeated_pin_function",
                                 mode="off",
                                 reason="This fixture isolates the footprint return-open review.",
+                            ),
+                            DesignLintRuleOverride(
+                                rule_id="connector.footprint_peer_pin_assignment_divergence",
+                                mode="off",
+                                reason="The synthetic anchor intentionally uses separate nets.",
+                            ),
+                            DesignLintRuleOverride(
+                                rule_id="connector.footprint_peer_unanchored_scope_coverage_missing",
+                                mode="off",
+                                reason="This fixture isolates the return-open review without a reviewed interface map.",
                             ),
                         )
                     }

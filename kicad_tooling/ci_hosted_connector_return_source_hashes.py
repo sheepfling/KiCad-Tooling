@@ -79,6 +79,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "footprint-alias-named-passive-open-control": "8e3be4a0aec8a24ac85021d1f647c51052e35966d4bfe434adf7b53b7491b821",
         "footprint-alias-named-return-open-fault": "7b1672bc6f5b4022e9dbe750222b0b403ed28a0a85535f4256805270d9705ecc",
         "footprint-alias-named-return-open-control": "25dad68236f016a8f19d68fd35d65b8226733f6accd6a7467e38fb24016cc527",
+        "footprint-alias-named-return-unanchored-open-fault": "a75f1c12a20b764f5acfe5f60b5f76e131136e5030ceb6e7a45a9ea9f59a59ca",
+        "footprint-alias-named-return-unanchored-open-control": "630af5a45c9e5e2d29725753afa737f21b5dc3c9f2c3d35eff27f9b760c2ed9a",
         "footprint-alias-named-signal-all-open-fault": "694b9284e1e08d029ffaf6c69198bb20a3179c2f90896f32cbecf9040b687af1",
         "footprint-alias-named-signal-all-open-control": "f072787dbd52dafcc5e2fd0728ed2bc4add23653d8b4978c7472aa658b660d8f",
         "footprint-alias-named-signal-unanchored-all-open-fault": "78fcce5f0ff7e2cc9a322d72b6256ead96eb16a66972cf1ca8c05d85a10277db",

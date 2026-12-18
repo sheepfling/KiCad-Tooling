@@ -446,7 +446,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 385 rules are implemented with synthetic regression coverage.
+The following 387 rules are implemented with synthetic regression coverage.
 
 - `pcb.zone_hatch_thickness_below_minimum`
 - `pcb.zone_hatch_gap_below_minimum`
@@ -474,7 +474,7 @@ The following 385 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 385 active rules.
+The catalog currently contains 387 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -534,6 +534,8 @@ skipped under prerelease policy.
 - `connector.footprint_named_passive_assignment_divergence`
 - `connector.footprint_named_passive_assignment_divergence_unanchored`
 - `connector.footprint_named_return_assignment_divergence`
+- `connector.footprint_named_return_open_outlier`
+- `connector.footprint_named_return_open_outlier_unanchored`
 - `connector.return_domains_across_interfaces`
 - `connector.footprint_distinct_voltage_power_input_unanchored`
 - `connector.footprint_named_power_input_all_open`
@@ -4771,7 +4773,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 385 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 387 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -33299,3 +33301,14 @@ one-nanometer allowance per length conservatively covers length rounding.
 Unresolved routes remain incomplete. This model excludes vias, component
 internals, AC effects and temperature rise. Synthetic controls exercise width,
 length, scope and loss boundaries.
+
+## LINT-522 and LINT-523 — Review open passive returns across connector aliases
+
+LINT-522 reviews an explicit passive return assigned to one net on some
+comparable peers and open on others when another contact provides a common
+anchor. LINT-523 covers the same pattern without a separate common anchor.
+Both default to REVIEW and honor project policy and exact ignores.
+
+Matching metadata is a clue. Confirm the approved pinout and isolation
+boundaries before joining returns. Neither rule proves PCB copper continuity.
+Synthetic fault/control fixtures exercise KiCad 10.0.0 and 10.0.5.

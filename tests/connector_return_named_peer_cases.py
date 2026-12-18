@@ -21,10 +21,11 @@ def _named_peer(
     function: str,
     electrical_type: str,
     value: str = "Synthetic named connector peer",
+    anchor_assignments: tuple[str, str] = ("COMMON_ANCHOR", "COMMON_ANCHOR"),
 ) -> NetlistContract:
     """Build two similar connector symbols with an explicit shared pin-2 anchor."""
     base = peer_netlist(
-        assignments=(assignments, ("COMMON_ANCHOR", "COMMON_ANCHOR")),
+        assignments=(assignments, anchor_assignments),
         functions=(function, "2"),
         electrical_types=(electrical_type, "passive"),
     )
@@ -211,6 +212,20 @@ def named_connector_peer_fixture_contracts() -> dict[str, NetlistContract]:
             function="SIGNAL_GND",
             electrical_type="passive",
             value="Synthetic named return peer",
+        ),
+        "footprint-alias-named-return-unanchored-open-fault": _named_peer(
+            ("SIGNAL_GND", None),
+            function="SIGNAL_GND",
+            electrical_type="passive",
+            value="Synthetic named return peer",
+            anchor_assignments=("ANCHOR_A", "ANCHOR_B"),
+        ),
+        "footprint-alias-named-return-unanchored-open-control": _named_peer(
+            ("SIGNAL_GND", "SIGNAL_GND"),
+            function="SIGNAL_GND",
+            electrical_type="passive",
+            value="Synthetic named return peer",
+            anchor_assignments=("ANCHOR_A", "ANCHOR_B"),
         ),
         "footprint-alias-named-passive-divergence-fault": _named_peer(
             ("AUX_DETECT_A", "AUX_DETECT_B"),

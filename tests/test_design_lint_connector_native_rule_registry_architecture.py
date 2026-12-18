@@ -263,6 +263,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.footprint_named_return_open_outlier": {
             "tests.test_connector_footprint_named_return_open_native_fixture_lane.test_native_named_return_open_fault_control_repeatable",
         },
+        "connector.footprint_named_return_open_outlier_unanchored": {
+            "tests.test_connector_footprint_named_return_unanchored_open_native_fixture_lane.test_native_named_return_unanchored_open_fault_control_repeatable",
+        },
         "connector.footprint_named_passive_assignment_divergence": {
             "tests.test_connector_footprint_named_passive_divergence_native_fixture_lane.test_native_named_passive_divergence_fault_and_control_are_repeatable",
         },

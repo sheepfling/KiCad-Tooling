@@ -32,6 +32,7 @@ ConnectorNamedOpenRuleId = Literal[
     "connector.footprint_named_signal_output_open_outlier",
     "connector.footprint_named_passive_open_outlier",
     "connector.footprint_named_return_open_outlier",
+    "connector.footprint_named_return_open_outlier_unanchored",
     "connector.footprint_named_signal_mode_dependent_open_outlier",
 ]
 
@@ -46,6 +47,7 @@ _RULE_ELECTRICAL_TYPES: Mapping[ConnectorNamedOpenRuleId, frozenset[str]] = {
     "connector.footprint_named_signal_output_open_outlier": frozenset({"output"}),
     "connector.footprint_named_passive_open_outlier": frozenset({"passive"}),
     "connector.footprint_named_return_open_outlier": frozenset({"passive"}),
+    "connector.footprint_named_return_open_outlier_unanchored": frozenset({"passive"}),
     "connector.footprint_named_signal_mode_dependent_open_outlier": (MODE_DEPENDENT_SIGNAL_TYPES),
 }
 _RULE_ROLE_LABELS: Mapping[ConnectorNamedOpenRuleId, str] = {
@@ -58,6 +60,7 @@ _RULE_ROLE_LABELS: Mapping[ConnectorNamedOpenRuleId, str] = {
     "connector.footprint_named_signal_output_open_outlier": "signal-output",
     "connector.footprint_named_passive_open_outlier": "passive signal",
     "connector.footprint_named_return_open_outlier": "return",
+    "connector.footprint_named_return_open_outlier_unanchored": "return",
     "connector.footprint_named_signal_mode_dependent_open_outlier": "mode-dependent signal",
 }
 
@@ -109,6 +112,7 @@ def _validate_current_named_open_evidence(source: ConnectorNamedOpenEvidence) ->
         "connector.footprint_named_power_input_open_outlier_unanchored",
         "connector.footprint_named_power_output_open_outlier_unanchored",
         "connector.footprint_named_signal_open_outlier_unanchored",
+        "connector.footprint_named_return_open_outlier_unanchored",
     }
     observed_open_outliers = (
         current_scan.unanchored_open_outliers if unanchored_rule else current_scan.open_outliers
@@ -122,7 +126,13 @@ def _validate_current_named_open_evidence(source: ConnectorNamedOpenEvidence) ->
         or pin_function_is_generic(item.pin_function)
         or is_named_supply_function(item.pin_function)
         or is_return_function(item.pin_function)
-        != (source.rule_id == "connector.footprint_named_return_open_outlier")
+        != (
+            source.rule_id
+            in {
+                "connector.footprint_named_return_open_outlier",
+                "connector.footprint_named_return_open_outlier_unanchored",
+            }
+        )
         or (
             bool(item.common_anchor_pin_numbers)
             if unanchored_rule
@@ -183,6 +193,7 @@ class ConnectorNamedOpenCandidate(Candidate):
                 "connector.footprint_named_power_input_open_outlier_unanchored",
                 "connector.footprint_named_power_output_open_outlier_unanchored",
                 "connector.footprint_named_signal_open_outlier_unanchored",
+                "connector.footprint_named_return_open_outlier_unanchored",
             }
             else "while another pin provides a common-net anchor"
         )

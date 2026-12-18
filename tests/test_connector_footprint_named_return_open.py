@@ -78,7 +78,7 @@ def test_unanchored_and_ineligible_return_contacts_are_not_findings() -> None:
 
     unanchored = lint_report(controls[1]).connector_peer_pin_coverage
     assert unanchored is not None
-    assert unanchored.footprint_alias_coverage.unanchored_open_peer_pin_group_count == 0
+    assert unanchored.footprint_alias_coverage.unanchored_open_peer_pin_group_count == 1
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

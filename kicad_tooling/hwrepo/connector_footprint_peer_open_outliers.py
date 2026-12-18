@@ -72,3 +72,12 @@ def is_passive_return_open(
         and is_return_function(function)
         and not is_named_supply_function(function)
     )
+
+
+def is_eligible_unanchored_open_record(
+    function: str, pin_type: str, assignments: Mapping[str, tuple[str, ...]]
+) -> bool:
+    """Include bounded passive returns alongside other eligible unanchored contacts."""
+    return is_eligible_unanchored_peer_open(function, pin_type) or is_passive_return_open(
+        function, pin_type, tuple(nets for nets in assignments.values() if nets)
+    )

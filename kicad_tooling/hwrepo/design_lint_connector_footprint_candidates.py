@@ -40,6 +40,9 @@ from .connector_footprint_named_return_divergence import (
     evaluate_footprint_named_return_assignment_divergence,
 )
 from .connector_footprint_named_return_open import footprint_named_return_open_outlier_candidates
+from .connector_footprint_named_return_unanchored_open import (
+    unanchored_named_return_open_candidates,
+)
 from .connector_footprint_named_signal_all_open import (
     evaluate_footprint_named_signal_all_open,
 )
@@ -248,6 +251,7 @@ def connector_footprint_peer_pin_candidates(
         *footprint_named_signal_mode_dependent_open_outlier_candidates(scan, connector_coverage),
         *footprint_named_passive_open_outlier_candidates(scan, connector_coverage),
         *footprint_named_return_open_outlier_candidates(scan, connector_coverage),
+        *unanchored_named_return_open_candidates(scan, connector_coverage),
         *_footprint_peer_pin_all_open_candidates(scan),
         *unanchored_footprint_peer_pin_all_open_candidates(scan),
     )
