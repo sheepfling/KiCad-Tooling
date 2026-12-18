@@ -32,16 +32,21 @@ def common_group_power_issues(
             (ref, f"Power comparison group {group} requires mapped power roles")
             for ref in sorted({p.component_pin.rpartition(".")[0] for p in pins})
         )
-    if groups and not any(
-        len({pin.component_pin.rpartition(".")[0] for pin in members}) >= 2
-        for members in groups.values()
-    ):
-        message = (
-            f"Power comparison group {group} requires a shared role and domain across connectors"
-        )
-        issues.extend(
-            (ref, message) for ref in sorted({pin.component_pin.rpartition(".")[0] for pin in pins})
-        )
+    shared_references: set[str] = set()
+    for members in groups.values():
+        references = {pin.component_pin.rpartition(".")[0] for pin in members}
+        if len(references) >= 2:
+            shared_references.update(references)
+    if groups:
+        for reference in sorted(
+            {pin.component_pin.rpartition(".")[0] for pin in pins} - shared_references
+        ):
+            issues.append(
+                (
+                    reference,
+                    f"Power comparison group {group} requires a shared role and domain across connectors",
+                )
+            )
     for (role, domain), members in sorted(groups.items()):
         nets = {pin.nets[0] for pin in members}
         if len(nets) <= 1:

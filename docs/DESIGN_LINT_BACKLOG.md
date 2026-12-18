@@ -34437,3 +34437,9 @@ A source-matched, fitted endpoint pair sharing a native net fails logical
 isolation even when other reviewed endpoints are absent. Missing evidence
 still prevents an isolation pass. Synthetic controls cover stale provenance,
 wrong footprint identity and distinct nets.
+
+## LINT-1283 — Require shared scope for every group participant
+
+Each connector in a common-power comparison must share a reviewed role and
+domain with another connector. A valid pair elsewhere in the group cannot
+cover an isolated participant. Synthetic controls exercise both cases.
