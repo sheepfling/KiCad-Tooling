@@ -35130,3 +35130,8 @@ establish a candidate. Both pinned native fixture lanes pass.
 Named power-role, negative-rail and return-like output findings recheck their
 retained native source before reporting. Stale source regressions and all eight
 pinned native power-role fixture cases pass.
+
+## LINT-1397 — Revalidate authored power findings at projection
+
+IC decoupling and regulator passive topology findings now recheck the retained
+authored map and native netlist before projection. Stale-source regressions pass.

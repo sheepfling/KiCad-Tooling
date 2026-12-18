@@ -23,6 +23,10 @@ class RegulatorPassiveTopologyFindingEvidence:
     issues: tuple[str, ...]
 
     def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained mismatch to match the current authored map and netlist."""
         requirement = self.requirement
         current = tuple(
             (current_id, current_issues)

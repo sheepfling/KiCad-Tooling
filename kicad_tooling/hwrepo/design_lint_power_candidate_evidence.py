@@ -171,6 +171,7 @@ def project_power_candidate_evidence(
             },
         )
     if isinstance(source, IcDecouplingFindingEvidence):
+        source.validate_current_source()
         requirement = source.requirement
         evidence = {
             "requirement_id": (requirement.id,),
@@ -221,6 +222,7 @@ def project_power_candidate_evidence(
                 )
         return CandidateEvidenceProjection(rule_id=_IC_DECOUPLING_BELOW_MINIMUM, evidence=evidence)
     if isinstance(source, RegulatorPassiveTopologyFindingEvidence):
+        source.validate_current_source()
         requirement = source.requirement
         evidence = {
             "topology_id": (requirement.id,),

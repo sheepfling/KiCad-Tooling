@@ -288,6 +288,10 @@ class IcDecouplingFindingEvidence:
     minimum_pf: Decimal
 
     def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained review to match the current authored map and netlist."""
         matches = tuple(
             item
             for item in self.requirements.requirements

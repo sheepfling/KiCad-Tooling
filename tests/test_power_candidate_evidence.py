@@ -360,3 +360,27 @@ def test_power_pin_projection_revalidates_retained_native_source(kind: str) -> N
     object.__setattr__(source, "observed", changed)
     with pytest.raises(ValueError):
         project_power_candidate_evidence(source)
+
+
+def test_ic_decoupling_projection_revalidates_retained_source() -> None:
+    (candidate,) = ic_decoupling_candidates(ic_decoupling_netlist(("47nF",)), ic_decoupling_map())
+    assert isinstance(candidate, PowerCandidate)
+    source = candidate.source_evidence
+    assert isinstance(source, IcDecouplingFindingEvidence)
+    object.__setattr__(source, "observed", ic_decoupling_netlist(("100nF",)))
+    with pytest.raises(ValueError, match="current netlist and map"):
+        project_power_candidate_evidence(source)
+
+
+def test_regulator_projection_revalidates_retained_source() -> None:
+    observed = regulator_netlist()
+    requirements = topology_map()
+    mismatches = regulator_required_passive_candidates(observed, requirements)
+    assert mismatches
+    candidate = mismatches[0]
+    assert isinstance(candidate, PowerCandidate)
+    source = candidate.source_evidence
+    assert isinstance(source, RegulatorPassiveTopologyFindingEvidence)
+    object.__setattr__(source, "issues", ("stale issue",))
+    with pytest.raises(ValueError, match="current map and netlist"):
+        project_power_candidate_evidence(source)
