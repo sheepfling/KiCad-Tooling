@@ -26,8 +26,8 @@ class InterfaceRecord(StrictModel):
 
     @model_validator(mode="after")
     def unique_pin_numbers(self) -> InterfaceRecord:
-        if len({pin.number for pin in self.pins}) != len(self.pins):
-            raise ValueError("Interface pin numbers must be unique")
+        if len({pin.number.casefold() for pin in self.pins}) != len(self.pins):
+            raise ValueError("Interface pin numbers must be unique ignoring case")
         return self
 
 

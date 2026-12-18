@@ -34355,3 +34355,8 @@ alphanumeric contacts.
 An explicitly requested connector power check cannot be satisfied by a DNP
 connector. Synthetic controls cover fitted and unpopulated connectors with
 the policy enabled and disabled.
+
+## LINT-1271 — Reject ambiguous catalog pin numbers
+
+Interface records reject pin numbers that differ only by case before connector
+mapping. Synthetic controls cover distinct and conflicting alphanumeric pins.
