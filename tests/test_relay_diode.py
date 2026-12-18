@@ -79,3 +79,19 @@ def test_candidate_rejects_changed_evidence():
     (candidate,) = relay_diode_candidates(relay_diode_netlist())
     with pytest.raises(ValueError, match="fields must match"):
         replace(candidate, evidence={"anode_net": ("OTHER",)})
+
+
+@pytest.mark.parametrize("pin", ("K1.A1", "K1.A2", "D1.1", "D1.2"))
+@pytest.mark.parametrize("fault", ("no-connect", "repeated"))
+def test_unreliable_native_terminal_cannot_establish_relay_orientation(
+    pin: str, fault: str
+) -> None:
+    observed = relay_diode_netlist()
+    if fault == "no-connect":
+        observed = observed.model_copy(update={"pin_electrical_types": {pin: "no_connect"}})
+    else:
+        net = next(net for net, pins in observed.nets.items() if pin in pins)
+        observed = observed.model_copy(
+            update={"nets": {**observed.nets, net: (*observed.nets[net], pin)}}
+        )
+    assert not reversed_relay_diodes(observed)

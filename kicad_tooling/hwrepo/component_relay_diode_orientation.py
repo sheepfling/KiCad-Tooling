@@ -5,10 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .component_diode_symbols import diode_terminal_numbers
-from .component_rail_potentials import named_net_potential, potential_is_lower
+from .component_rail_potentials import (
+    fitted_rail_assignments,
+    named_net_potential,
+    potential_is_lower,
+)
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
 
 RULE_ID = "component.relay_suppression_diode_reversed"
 
@@ -26,9 +29,7 @@ class RelayDiodeOrientation:
 def reversed_relay_diodes(observed: NetlistContract) -> tuple[RelayDiodeOrientation, ...]:
     """Find direct supported diodes with anode above cathode on ordered named rails."""
     fitted = set(observed.components) - set(observed.dnp_components)
-    assignments = {
-        pin: tuple(sorted(nets)) for pin, nets in connected_pin_net_index(observed).items()
-    }
+    assignments = fitted_rail_assignments(observed)
     functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
     coils: dict[frozenset[str], list[str]] = {}
     for ref, symbol in observed.component_symbols.items():

@@ -35238,3 +35238,9 @@ pass.
 Component rail ordering and evidence replay use reliable fitted native pins
 for peer-role inference. DNP peers cannot establish a rail role. Synthetic
 controls and both pinned diode and capacitor native lanes pass.
+
+## LINT-1415 — Validate relay suppression terminal evidence
+
+Relay diode orientation requires reliable fitted coil and diode terminals.
+No-connect and repeated native assignments cannot establish a suppression
+path. Synthetic controls and both pinned native versions pass.
