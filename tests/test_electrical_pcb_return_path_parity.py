@@ -54,6 +54,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                     maximum_diameter_nm=800_000,
                     maximum_endpoint_distance_nm=100,
                     minimum_endpoint_via_count=1,
+                    require_distinct_endpoint_via_allocation=False,
                     aspect_limit=PcbViaAspectLimit(drill_depth_um=1500, maximum_ratio_milli=5000),
                 ),
                 endpoints=(
@@ -116,7 +117,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
     )
     before = source_bytes(parity.root)
 
-    async def analyze_pair(view: str, connected: bool) -> None:
+    async def analyze_pair(view: str, connected: bool, allocation_required: bool = False) -> None:
         with patch.dict(
             os.environ,
             {
@@ -131,7 +132,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                 "--output",
                 f"build/electrical/{view}",
             )
-            expected_exit = 0 if connected else 1
+            expected_exit = 0 if connected and not allocation_required else 1
             assert process.returncode == expected_exit, process.stderr + process.stdout
             cli_report = ElectricalAnalysisReport.model_validate_json(process.stdout)
             async with Client(
@@ -149,7 +150,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
         assert cli_report.input_sha256 == mcp_report.input_sha256
         wanted = "PASS" if connected else "FAIL"
         for report in (cli_report, mcp_report):
-            assert report.status == wanted
+            assert report.status == ("PASS" if connected and not allocation_required else "FAIL")
             check = next(
                 row
                 for row in report.checks
@@ -182,12 +183,40 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                     if row.id == "pcb-return-paths/serial-returns/vias/endpoint-via-count/J1.7"
                 )
                 assert count.status == "PASS"
+                if allocation_required:
+                    allocation = next(
+                        row
+                        for row in report.checks
+                        if row.id
+                        == "pcb-return-paths/serial-returns/vias/distinct-endpoint-via-allocation"
+                    )
+                    assert allocation.status == "FAIL"
             assert "pcb-connectivity" in report.commands
 
     await analyze_pair("pcb-return-pass", True)
     await analyze_pair("pcb-return-fault", False)
     assert source_bytes(parity.root) == before
     assert source_bytes(parity.mcp_root) == before
+    limits = requirement.domains[0].via_limits
+    assert limits is not None
+    allocated = requirement.model_copy(
+        update={
+            "domains": (
+                requirement.domains[0].model_copy(
+                    update={
+                        "via_limits": limits.model_copy(
+                            update={"require_distinct_endpoint_via_allocation": True}
+                        )
+                    }
+                ),
+            )
+        }
+    )
+    for root in (parity.root, parity.mcp_root):
+        contract_path = root / ISLAND / "tests/electrical.json"
+        contract = read_model(contract_path, ElectricalAnalysisContract)
+        write_model(contract_path, contract.model_copy(update={"pcb_return_paths": allocated}))
+    await analyze_pair("pcb-return-allocation-fault", True, True)
 
 
 def test_pcb_return_path_contract_matches_cli_and_mcp_for_pass_and_fault(parity) -> None:
