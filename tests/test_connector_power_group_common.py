@@ -146,3 +146,33 @@ def test_missing_group_member_invalidates_remaining_coverage() -> None:
         if entry.reference in {"J1", "J2", "J3"}
     )
     assert not source_matched_connector_pin_evidence(observed, report)
+
+
+@pytest.mark.parametrize("dnp", ("J1", "J2"))
+def test_group_common_requires_fitted_connectors(dnp: str) -> None:
+    observed = uart_peer_netlist().model_copy(update={"dnp_components": (dnp,)})
+    interfaces = {name: uart_header_interface(name) for name in ("first", "second")}
+    reviews = tuple(
+        ConnectorInterfaceReview(
+            reference=reference,
+            disposition="interface",
+            basis="Synthetic fitted return",
+            interface_id=name,
+            pin_map={"1": "1", "2": "2", "3": "3"},
+            require_group_common_power_domains=True,
+            power_domain_comparison_group="group",
+            power_domain_comparison_basis="Synthetic shared scope",
+        )
+        for reference, name in (("J1", "first"), ("J2", "second"))
+    )
+    report = evaluate(
+        observed,
+        tuple(interfaces),
+        reviews,
+        interfaces,
+        interface_catalog_sha256="a" * 64,
+        inventory_review=inventory_review(),
+    )
+    assert report.status == "INCOMPLETE"
+    assert any("fitted connector" in issue for e in report.entries for issue in e.issues)
+    assert not source_matched_connector_pin_evidence(observed, report)

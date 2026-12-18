@@ -125,6 +125,7 @@ def reviewed_power_contact_issues(
         or review.require_common_return
         or review.require_common_power_domains
         or review.require_separate_power_domains
+        or review.require_group_common_power_domains
     ) and (
         review.reference.casefold()
         in {reference.casefold() for reference in observed.dnp_components}
