@@ -34478,3 +34478,9 @@ compare a virtual power symbol with a physical load.
 Pinned synthetic three-port fault/control sources verify exact board-side
 return peer requirements on repeated KiCad 10.0.0 and 10.0.5 exports. The split
 return fails the reviewed requirement while the common return passes.
+
+## LINT-1290 — Reject conflicting power peer identities
+
+A peer requires matching component and pin-inventory reference spellings.
+When symbol evidence is present it must also be unique and match. Synthetic
+controls cover conflicting and duplicate symbol and inventory identities.
