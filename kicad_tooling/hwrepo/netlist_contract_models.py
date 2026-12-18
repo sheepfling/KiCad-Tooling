@@ -27,6 +27,9 @@ class NetlistContract(StrictModel):
     component_pin_numbers: Mapping[Identifier, tuple[NonEmptyText, ...]] = Field(
         default_factory=dict
     )
+    complete_symbol_inventories: tuple[Identifier, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
 
     @model_validator(mode="before")
     @classmethod

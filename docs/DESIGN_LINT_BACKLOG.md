@@ -33023,6 +33023,13 @@ native controls cover missing and added pins and incomplete authored coverage.
 Reviewed component inventories must include every pin referenced by relationship
 rules and peer lists. A synthetic control rejects an undeclared rule pin.
 
+### LINT-1068 — Require native library inventory provenance
+
+Retain which component pin inventories came from complete native library
+records. Complete pin reviews and unexpected-pad checks require this evidence.
+Connected-node fallback inventories cannot establish symbol completeness.
+Synthetic parsing and pinned native controls cover the distinction.
+
 ### LINT-1066 — Review assigned pads without schematic pins
 
 The existing schematic-to-PCB pad-net rule now reports an assigned board pad

@@ -96,6 +96,10 @@ def normalize_native_unconnected_nets(
         normalized["nets"] = assigned
         normalized["unconnected_nets"] = unconnected
     if info.mode == "json":
+        for field in ("dnp_components", "complete_symbol_inventories"):
+            sequence = normalized.get(field)
+            if isinstance(sequence, list):
+                normalized[field] = tuple(cast(list[NetlistInputValue], sequence))
         # Returning a Python mapping switches later validation to Python mode.
         # Convert JSON arrays for tuple fields before strict field validation.
         for field in ("nets", "unconnected_nets", "component_pin_numbers"):

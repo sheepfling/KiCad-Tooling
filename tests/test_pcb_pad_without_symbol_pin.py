@@ -39,6 +39,9 @@ def test_board_pad_without_symbol_pin(
         nets={"RAIL": ("J1.1",)},
         component_pin_numbers={"J1": inventory} if inventory else {},
     )
+    observed = observed.model_copy(
+        update={"complete_symbol_inventories": ("J1",) if inventory else ()}
+    )
     board = snapshot(
         "J1",
         footprint_by_reference={"J1": footprint},
@@ -76,6 +79,7 @@ def test_known_symbol_pin_without_native_assignment_is_reviewable() -> None:
         nets={"RAIL": ("J1.1",)},
         component_pin_numbers={"J1": ("1", "2")},
     )
+    observed = observed.model_copy(update={"complete_symbol_inventories": ("J1",)})
     board = snapshot(
         "J1",
         footprint_by_reference={"J1": FOOTPRINT},

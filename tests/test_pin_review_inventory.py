@@ -34,6 +34,7 @@ def test_native_inventory_matches_review(numbers: tuple[str, ...] | None, status
     observed = NetlistContract(
         components={"J1": ComponentContract(value="Synthetic", footprint="")},
         component_pin_numbers={"J1": numbers} if numbers else {},
+        complete_symbol_inventories=("J1",) if numbers else (),
         nets={"RAIL": ("J1.1",)},
     )
     checks = pin_relationship_checks(inventory_spec(), observed)

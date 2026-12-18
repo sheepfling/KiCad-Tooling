@@ -53,6 +53,7 @@ async def run_forbidden_peer_parity(parity: ElectricalParityHarness) -> None:
         },
         component_symbols={"J1": "Synthetic:Port", "U1": "Synthetic:Device"},
         component_pin_numbers={"J1": ("1",), "U1": ("1", "2")},
+        complete_symbol_inventories=("J1", "U1"),
         nets={"RAIL": ("J1.1", "U1.2"), "OTHER": ("U1.1",)},
     )
     parity.install_netlist_contract(observed, {"pin_connectivity": requirement})

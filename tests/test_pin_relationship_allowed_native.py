@@ -84,6 +84,7 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
             assert result.returncode == 0, result.stderr
             exports.append(read_netlist(output))
         assert exports[0] == exports[1]
+        assert {"J1", "J2", "J3"} <= set(exports[0].complete_symbol_inventories)
         common = PinConnectivityAnalysis(
             basis="Synthetic approved shared return",
             rules=(

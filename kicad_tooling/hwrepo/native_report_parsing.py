@@ -146,6 +146,7 @@ def read_netlist(path: Path) -> NetlistContract:
     pin_functions: dict[str, str] = {}
     pin_electrical_types: dict[str, str] = {}
     component_pin_numbers: dict[str, tuple[str, ...]] = {}
+    complete_symbol_inventories: list[str] = []
     component_references: set[str] = set()
     for comp in tree.findall("./components/comp"):
         ref = comp.attrib["ref"]
@@ -181,6 +182,9 @@ def read_netlist(path: Path) -> NetlistContract:
                     for pin in comp.findall("./units/unit/pins/pin")
                     if pin.get("num")
                 )
+                library_numbers = library_pin_numbers.get(identity, ())
+                if library_numbers and numbers == set(library_numbers):
+                    complete_symbol_inventories.append(ref)
                 component_pin_numbers[ref] = tuple(sorted(numbers))
                 for number in sorted(numbers):
                     if function := available.get(number):
@@ -269,6 +273,7 @@ def read_netlist(path: Path) -> NetlistContract:
         pin_functions=pin_functions,
         pin_electrical_types=pin_electrical_types,
         component_pin_numbers=component_pin_numbers,
+        complete_symbol_inventories=tuple(sorted(complete_symbol_inventories)),
     )
 
 

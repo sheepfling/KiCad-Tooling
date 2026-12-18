@@ -12,6 +12,7 @@ def unexpected_assigned_board_pads(
     """Require matching footprints and unambiguous inventories before reporting."""
     inventories = casefolded_unique_index(netlist.component_pin_numbers)
     components = casefolded_unique_index(netlist.components)
+    complete = {ref.casefold() for ref in netlist.complete_symbol_inventories}
     footprints = casefolded_unique_index({item.reference: item for item in snapshot.footprints})
     assigned = {
         pin.casefold()
@@ -29,6 +30,7 @@ def unexpected_assigned_board_pads(
         )
         if (
             pad.net is None
+            or key not in complete
             or component is None
             or footprint is None
             or not component.footprint.strip()

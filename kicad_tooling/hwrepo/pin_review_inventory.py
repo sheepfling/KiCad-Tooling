@@ -58,11 +58,13 @@ def reviewed_pin_inventory_checks(
     """Compare complete native pin inventories to the explicitly reviewed set."""
     native = casefolded_unique_index(observed.component_pin_numbers)
     components = casefolded_unique_index(observed.components)
+    complete = {ref.casefold() for ref in observed.complete_symbol_inventories}
     checks: list[ElectricalCheck] = []
     for ref, numbers in sorted(inventories.items()):
         actual = native.get(ref.casefold())
         valid = (
             ref.casefold() in components
+            and ref.casefold() in complete
             and actual is not None
             and len({n.casefold() for n in actual}) == len(actual)
             and {n.casefold() for n in actual} == {n.casefold() for n in numbers}
