@@ -34650,3 +34650,9 @@ altered fingerprints for both shared and split signal nets.
 Optional per-contact function and electrical-type expectations detect symbol
 pin metadata changes under an unchanged symbol ID. Coverage and replay apply
 the shared pin checks. Synthetic controls cover missing and changed metadata.
+
+## LINT-1320 — Verify reviewed pin metadata on native exports
+
+Hash-pinned synthetic KiCad exports exercise matching and mismatched
+connector pin-function expectations and native electrical types on both
+supported versions. The reviewed mismatch withholds connector evidence.
