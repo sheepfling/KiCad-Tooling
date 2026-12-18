@@ -42,3 +42,9 @@ def test_balance_tolerance_requires_nominal_scope_and_basis() -> None:
     ):
         with pytest.raises(ValidationError):
             type(resistor).model_validate({**resistor.model_dump(), **update})
+
+
+def test_balance_tolerance_requires_a_feasible_nominal_value() -> None:
+    resistor = _resistor()
+    with pytest.raises(ValidationError, match="tolerance cannot fit"):
+        type(resistor).model_validate({**resistor.model_dump(), "tolerance_fraction": 0.2})

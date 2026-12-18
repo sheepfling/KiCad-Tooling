@@ -33249,3 +33249,9 @@ Optionally bind native balancing resistor nominal values and tolerance to the
 reviewed effective resistance bounds. A mismatch suppresses dependent stack
 comparisons. Synthetic controls cover in-range, tolerance failures and
 unparseable values.
+
+### LINT-1100 — Check balancing tolerance feasibility
+
+Reject balancing resistor contracts whose nominal range and tolerance cannot
+fit the effective resistance interval. Synthetic controls cover empty and
+feasible intersections.

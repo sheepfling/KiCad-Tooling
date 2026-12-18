@@ -186,6 +186,10 @@ class SeriesCapacitorBalanceResistor(StrictModel):
             raise ValueError("Balancing resistor must span distinct nets")
         if self.minimum_ohms > self.maximum_ohms:
             raise ValueError("Minimum resistance cannot exceed maximum resistance")
+        from .capacitor_balance_resistance import balance_resistance_scope_feasible
+
+        if not balance_resistance_scope_feasible(self):
+            raise ValueError("Balancing tolerance cannot fit the reviewed resistance bounds")
         if len({pin.casefold() for pin in self.pins}) != 2 or any(
             "." not in pin or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
             for pin in self.pins
