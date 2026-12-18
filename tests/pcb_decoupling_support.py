@@ -181,6 +181,7 @@ def snapshot(
                     else ()
                 ),
                 positions_nm=(position,),
+                physical_count=1,
             )
         )
     return PcbConnectivitySnapshot(

@@ -32,7 +32,12 @@ def _pad_center_distance_squared(
 ) -> int | None:
     if first is None or second is None or not first.positions_nm or not second.positions_nm:
         return None
-    if mode == "single" and (len(first.positions_nm) != 1 or len(second.positions_nm) != 1):
+    if mode == "single" and (
+        len(first.positions_nm) != 1
+        or len(second.positions_nm) != 1
+        or first.physical_count != 1
+        or second.physical_count != 1
+    ):
         return None
     distances = (
         (x1 - x2) ** 2 + (y1 - y2) ** 2
@@ -246,10 +251,10 @@ def pcb_decoupling_entries(
                     ("capacitor supply", cap_supply),
                     ("capacitor return", cap_return),
                 ):
-                    if pad is not None and len(pad.positions_nm) != 1:
+                    if pad is not None and (len(pad.positions_nm) != 1 or pad.physical_count != 1):
                         issues.append(
                             f"{role} {pad.pad} has {len(pad.positions_nm)} native centers; "
-                            "single-center placement requires exactly one"
+                            f"physical count={pad.physical_count}; single-center placement requires exactly one physical pad"
                         )
             geometrically_mapped = distance_squared is not None and (
                 requirement.pad_distance_mode != "single" or return_pad_distance_squared is not None

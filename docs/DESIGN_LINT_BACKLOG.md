@@ -34092,3 +34092,10 @@ local bottlenecks, and budget controls cover the fallback.
 Via proximity and count checks withhold results for coincident physical
 pads or unknown physical counts, even when the logical pad has one center.
 Synthetic controls cover both incomplete inventories.
+
+## LINT-1231 — Require physical identity for single-center PCB geometry
+
+Switching-loop polygons, single-center decoupling and thermal-via placement
+require one physical pad as well as one center. Coincident pads and unknown
+counts cannot establish the single-pad geometry. Nearest and farthest
+decoupling modes retain their existing multi-center behavior.

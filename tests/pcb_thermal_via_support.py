@@ -147,6 +147,7 @@ def snapshot(
                 connected_islands=(),
                 connected_vias=tuple(item.id for item in connected),
                 positions_nm=(PAD_POSITION_NM,),
+                physical_count=1,
             ),
         ),
         net_ties=(),

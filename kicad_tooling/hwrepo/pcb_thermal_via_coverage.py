@@ -159,10 +159,10 @@ def evaluate_pcb_thermal_via_requirement(
             )
         if pad.dnp:
             issues.append(f"{requirement.reference} is marked DNP on the native PCB.")
-        if len(pad.positions_nm) != 1:
+        if len(pad.positions_nm) != 1 or pad.physical_count != 1:
             issues.append(
-                f"{requirement.pad} has {len(pad.positions_nm)} native pad centers; exactly one "
-                "is required."
+                f"{requirement.pad} has {len(pad.positions_nm)} native pad centers and "
+                f"physical count {pad.physical_count}; exactly one physical pad is required."
             )
         else:
             pad_position = pad.positions_nm[0]

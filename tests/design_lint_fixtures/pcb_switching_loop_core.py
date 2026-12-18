@@ -103,6 +103,7 @@ def snapshot(
                 ),
                 connected_vias=(),
                 positions_nm=(positions[reference],),
+                physical_count=1,
             )
         )
     zone_uuids = (PLANE_UUID, PLANE_UUID_2) if split_plane else (PLANE_UUID,)

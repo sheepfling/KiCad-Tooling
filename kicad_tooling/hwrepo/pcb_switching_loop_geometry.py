@@ -86,10 +86,10 @@ def loop_area_twice_nm2(
             )
         if observed.dnp:
             issues.append(f"Mapped loop pad {expected.pad} is marked do-not-populate")
-        if len(observed.positions_nm) != 1:
+        if len(observed.positions_nm) != 1 or observed.physical_count != 1:
             issues.append(
                 f"Mapped loop pad {expected.pad} has {len(observed.positions_nm)} native centers; "
-                "exactly one is required"
+                f"physical count={observed.physical_count}; exactly one physical pad is required"
             )
         else:
             points.append(observed.positions_nm[0])
