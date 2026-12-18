@@ -18,6 +18,7 @@ from .ci_hosted_pcb_return_evidence import (
     verify_pcb_return_via_evidence,
     verify_pcb_return_zone_island_evidence,
 )
+from .ci_hosted_pcb_return_resilience import native_return_resilience_failures
 from .ci_hosted_pcb_return_via_geometry import verify_native_return_via_geometry
 from .hwrepo import pcb_return_path_capture
 from .hwrepo.evidence import digest
@@ -230,6 +231,11 @@ def verify_pcb_return_fixture_case(
             expected_connectivity_status = "PASS" if expected_connected else "FAIL"
             expected_statuses[connectivity_id] = expected_connectivity_status
         if fixture_id == "via-layer-widths":
+            failures.extend(
+                native_return_resilience_failures(
+                    domains[0], snapshot, board, ctx.config.kicad_version, ctx.config.image
+                )
+            )
             verify_native_return_via_geometry(
                 domains[0],
                 snapshot,
