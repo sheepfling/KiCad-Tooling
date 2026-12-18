@@ -32923,3 +32923,10 @@ The optional barrel `dc_loss_limit` compares conservative uniform DC voltage
 drop and dissipation with reviewed limits using bounded resistivity and barrel
 length. Synthetic and native controls cover passing and failing limits.
 The calculation excludes spreading resistance and thermal feedback.
+
+### LINT-1049 — Exclude exact peer pins from assigned nets
+
+Optional `forbidden_peer_pins` checks reviewed pin isolation for assigned and
+common-net relationships. Native identity must be established even for open
+pins. Synthetic and pinned native controls cover shorts, isolation and ambiguous
+identities. Transitive conflicts are rejected at contract validation.

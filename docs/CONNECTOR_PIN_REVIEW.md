@@ -307,6 +307,13 @@ component contribute one peer. For a `common_net` rule,
 reach the common net. Multiple pins on one component may be required. This
 option cannot be combined with the peer filters.
 
+For `assigned` or `common_net` rules, `forbidden_peer_pins` excludes exact
+native pins from each assigned net. The listed pins must exist in the native
+symbol inventory. A known open pin is permitted, while an ambiguous identity
+leaves the requirement unsatisfied. This can catch an unintended short even
+when all required connections are present. Contradictory common-net rules are
+rejected during contract validation.
+
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a
 specific rail. It accepts either shared or different nets and fails for an open

@@ -68,6 +68,17 @@ def validate_pin_relationship_closure(
         for pin in (*rule.pins, *rule.required_peer_pins)
     }
     for rule in rules:
+        for pin in rule.forbidden_peer_pins:
+            other = ("pin", pin.casefold())
+            other_root = roots.get(other, other)
+            if any(
+                roots.get(("pin", own.casefold()), ("pin", own.casefold())) == other_root
+                for own in rule.pins
+            ):
+                raise ValueError(
+                    f"Forbidden peer {pin!r} in {rule.id!r} is required on the same net"
+                )
+    for rule in rules:
         if rule.topology == "unconnected":
             for pin in rule.pins:
                 node = ("pin", pin.casefold())

@@ -29,6 +29,7 @@ class PinRelationshipRule(StrictModel):
     peer_references: tuple[Identifier, ...] = Field(default=(), exclude_if=lambda v: not v)
     peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     required_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
+    forbidden_peer_pins: tuple[Reference, ...] = Field(default=(), exclude_if=lambda v: not v)
     minimum_peer_components: PositiveCount | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
@@ -43,6 +44,25 @@ class PinRelationshipRule(StrictModel):
             raise ValueError("Connected pin relationships need at least two pins")
         if self.topology != "common_net" and self.net is not None:
             raise ValueError("Only common-net relationships can name one net")
+        if self.forbidden_peer_pins:
+            if self.topology not in {"assigned", "common_net"}:
+                raise ValueError(
+                    "Forbidden peer pins require an assigned or common-net relationship"
+                )
+            if any(pin.count(".") != 1 for pin in self.forbidden_peer_pins) or len(
+                {pin.casefold() for pin in self.forbidden_peer_pins}
+            ) != len(self.forbidden_peer_pins):
+                raise ValueError(
+                    "Forbidden peer pins must be unique exact reference.pin identifiers"
+                )
+            if {pin.casefold() for pin in self.pins} & {
+                pin.casefold() for pin in self.forbidden_peer_pins
+            }:
+                raise ValueError("A relationship cannot forbid its own pins")
+            if {pin.casefold() for pin in self.required_peer_pins} & {
+                pin.casefold() for pin in self.forbidden_peer_pins
+            }:
+                raise ValueError("Required and forbidden peer pins must be disjoint")
         if self.required_peer_pins:
             if self.topology != "common_net":
                 raise ValueError("Required peer pins need a common-net relationship")

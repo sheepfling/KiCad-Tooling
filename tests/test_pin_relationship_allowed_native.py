@@ -126,6 +126,29 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         )
         (required_check,) = pin_relationship_checks(required, exports[0])
         assert required_check.status == ("PASS" if case.endswith("control") else "FAIL")
+        isolation = PinConnectivityAnalysis(
+            basis="Synthetic reviewed isolation",
+            rules=(
+                PinRelationshipRule(
+                    id="isolation",
+                    basis="Synthetic distinct return",
+                    topology="assigned",
+                    pins=("J1.1",),
+                    forbidden_peer_pins=("J3.2",),
+                ),
+            ),
+        )
+        (isolation_check,) = pin_relationship_checks(isolation, exports[0])
+        assert isolation_check.status == "PASS", isolation_check.detail
+        shorted = isolation.model_copy(
+            update={
+                "rules": (isolation.rules[0].model_copy(update={"forbidden_peer_pins": ("J2.1",)}),)
+            }
+        )
+        (short_check,) = pin_relationship_checks(shorted, exports[0])
+        assert short_check.status == ("FAIL" if case.endswith("control") else "PASS"), (
+            short_check.detail
+        )
         (peer_check,) = pin_relationship_checks(peer_spec, exports[0])
         assert peer_check.status == ("PASS" if case.endswith("control") else "FAIL")
         (check,) = pin_relationship_checks(spec, exports[0])

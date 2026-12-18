@@ -5,6 +5,7 @@ from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .pin_connectivity_models import PinConnectivityAnalysis
+from .pin_forbidden_peers import forbidden_peer_issues
 from .pin_relationship_peers import (
     fitted_peer_net_index,
     insufficient_pin_peers,
@@ -96,6 +97,7 @@ def pin_relationship_checks(
             index=peer_index,
         )
         missing_peers = missing_required_peer_pins(peer_index, single, rule.required_peer_pins)
+        forbidden_peers = forbidden_peer_issues(observed, single, rule.forbidden_peer_pins)
         permitted = not any(
             net in rule.forbidden_nets or (bool(rule.allowed_nets) and net not in rule.allowed_nets)
             for net in single.values()
@@ -106,6 +108,7 @@ def pin_relationship_checks(
                 and permitted
                 and not peer_issues
                 and not missing_peers
+                and not forbidden_peers
                 and len(set(single.values())) == 1
                 and (rule.net is None or next(iter(single.values())) == rule.net)
             )
@@ -114,7 +117,13 @@ def pin_relationship_checks(
             passed = connected and len(set(single.values())) == len(rule.pins)
             requirement = "a distinct net for each pin"
         elif rule.topology == "assigned":
-            passed = connected and not missing_pin_inventory and permitted and not peer_issues
+            passed = (
+                connected
+                and not missing_pin_inventory
+                and permitted
+                and not peer_issues
+                and not forbidden_peers
+            )
             requirement = "exactly one assigned net for each pin"
         else:
             passed = (
@@ -135,6 +144,8 @@ def pin_relationship_checks(
             )
         if rule.required_peer_pins:
             requirement += f" reaching required pins {sorted(rule.required_peer_pins)}"
+        if rule.forbidden_peer_pins:
+            requirement += f" isolated from pins {sorted(rule.forbidden_peer_pins)}"
         if rule.peer_pins:
             requirement += f" through {sorted(rule.peer_pins)}"
         if rule.peer_references:
@@ -148,6 +159,8 @@ def pin_relationship_checks(
             inventory_detail += f"; ambiguous native identities={ambiguous}"
         if missing_peers:
             inventory_detail += f"; missing required peer pins={missing_peers}"
+        if forbidden_peers:
+            inventory_detail += f"; forbidden peer issues={forbidden_peers}"
         if peer_issues:
             inventory_detail += f"; insufficient peers={peer_issues}"
         excluded = sorted(pin for pin, net in single.items() if net in rule.forbidden_nets)
