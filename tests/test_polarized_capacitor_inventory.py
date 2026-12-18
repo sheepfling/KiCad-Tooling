@@ -61,3 +61,17 @@ def test_unreliable_capacitor_terminals_cannot_establish_polarity(fault: str) ->
             update={"components": {**source.components, "c1": source.components["C1"]}}
         )
     assert not polarized_capacitors_on_reversed_named_rails(observed)
+
+
+def test_polarity_projection_rejects_stale_native_source() -> None:
+    from kicad_tooling.hwrepo.design_lint_component_polarity_candidate_evidence import (
+        project_component_polarity_evidence,
+    )
+
+    (candidate,) = polarized_capacitors_on_reversed_named_rails(netlist())
+    source = candidate.source_evidence
+    object.__setattr__(
+        source, "observed", netlist(positive_terminal_net="GND", negative_terminal_net="+5V")
+    )
+    with pytest.raises(ValueError):
+        project_component_polarity_evidence(source)

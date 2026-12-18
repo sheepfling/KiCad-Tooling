@@ -35220,3 +35220,9 @@ pinned native connector versions pass.
 Diode and polarized-capacitor rail orientation checks require reliable
 terminal assignments. No-connect, repeated and duplicate component evidence
 cannot establish polarity. Focused controls and both pinned native versions pass.
+
+## LINT-1412 — Replay native component polarity evidence
+
+Diode and polarized-capacitor projections revalidate current native identity,
+terminal assignments and rail evidence. Stale-source controls and both pinned
+native fixture lanes pass.

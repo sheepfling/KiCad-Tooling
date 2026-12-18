@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_diode_symbols import diode_terminal_numbers
 from .component_named_rail_terminal import (
     NamedRailTerminalEvidence,
@@ -14,6 +15,7 @@ from .component_polarized_capacitor_symbols import polarized_capacitor_terminal_
 from .component_rail_potentials import potential_is_lower
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 
 DIODE_RAIL_ORIENTATION_RULE_ID: DesignLintRuleId = (
@@ -35,6 +37,10 @@ class DiodeRailOrientationEvidence:
     cathode: NamedRailTerminalEvidence
 
     def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained polarity evidence to match the current native source."""
         inventory = _current_component_inventory(
             self.observed,
             reference=self.reference,
@@ -75,6 +81,10 @@ class PolarizedCapacitorRailOrientationEvidence:
     negative: NamedRailTerminalEvidence
 
     def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained polarity evidence to match the current native source."""
         inventory = _current_component_inventory(
             self.observed,
             reference=self.reference,
@@ -108,6 +118,7 @@ def project_component_polarity_evidence(
     source: ComponentPolarityEvidence,
 ) -> CandidateEvidenceProjection:
     """Project polarity sources to their existing rule-specific report fields."""
+    source.validate_current_source()
     if isinstance(source, DiodeRailOrientationEvidence):
         evidence: dict[str, tuple[str, ...]] = {
             "component": (source.reference,),
@@ -180,20 +191,15 @@ def _current_component_inventory(
     reference: str,
     symbol: str,
 ) -> tuple[str, ...]:
-    reference_key = reference.casefold()
-    fitted = {candidate.casefold() for candidate in observed.components}
+    component = lookup_unique_casefold(observed.components, reference)
+    actual_symbol = lookup_unique_casefold(observed.component_symbols, reference)
+    inventory = lookup_unique_casefold(observed.component_pin_numbers, reference)
     dnp = {candidate.casefold() for candidate in observed.dnp_components}
-    inventory_by_reference = {
-        candidate.casefold(): tuple(numbers)
-        for candidate, numbers in observed.component_pin_numbers.items()
-    }
-    if (
-        reference_key not in fitted
-        or reference_key in dnp
-        or observed.component_symbols.get(reference) != symbol
-    ):
+    if component is None or reference.casefold() in dnp or actual_symbol != symbol:
         raise ValueError("Component polarity evidence requires the current fitted native symbol")
-    inventory = inventory_by_reference.get(reference_key)
     if inventory is None:
         raise ValueError("Component polarity evidence requires the native pin inventory")
+    reliable = reliable_native_pin_assignments(observed)
+    if any(f"{reference}.{number}".casefold() not in reliable for number in inventory):
+        raise ValueError("Component polarity evidence requires reliable native terminals")
     return inventory
