@@ -6,7 +6,10 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.component_power_ratings import component_power_rating_checks
-from kicad_tooling.hwrepo.fuse_clearing_models import FuseConductorWithstand
+from kicad_tooling.hwrepo.fuse_clearing_models import (
+    FuseClearingCurveInterval,
+    FuseConductorWithstand,
+)
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
@@ -76,4 +79,30 @@ def test_native_fuse_conductor_bound(tmp_path: Path, version: str):
         )
         assert (
             next(c for c in checks if c.id.endswith("/fuse-conductor-withstand")).status == expected
+        )
+    for boundary, expected in ((300, "PASS"), (301, "FAIL")):
+        intervals = (
+            FuseClearingCurveInterval(
+                minimum_current_a=100,
+                maximum_current_a=300,
+                maximum_total_clearing_a2s=20,
+                basis="Synthetic lower interval",
+            ),
+            FuseClearingCurveInterval(
+                minimum_current_a=boundary,
+                maximum_current_a=500,
+                maximum_total_clearing_a2s=20,
+                basis="Synthetic upper interval",
+            ),
+        )
+        coordination = clearing().model_copy(update={"curve_intervals": intervals})
+        updated = entry.model_copy(
+            update={"fuse_interrupting": rating.model_copy(update={"clearing": coordination})}
+        )
+        checks = component_power_rating_checks(
+            spec.model_copy(update={"requirements": (updated,)}), observed
+        )
+        assert (
+            next(c for c in checks if c.id.endswith("/fuse-clearing-curve-coverage")).status
+            == expected
         )
