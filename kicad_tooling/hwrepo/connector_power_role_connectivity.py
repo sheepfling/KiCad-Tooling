@@ -9,6 +9,7 @@ from .connector_coverage_models import (
     ConnectorInterfaceReview,
     ConnectorMappedPinEvidence,
 )
+from .connector_identity import connector_candidate_references
 from .connector_power_role_separation import (
     common_power_domain_issues,
     common_power_role_issues,
@@ -45,6 +46,7 @@ def connector_external_power_peer_issues(
         for pin, electrical_type in observed.pin_electrical_types.items()
         if electrical_type.casefold() == "no_connect"
     }
+    connectors = {ref.casefold() for ref in connector_candidate_references(observed)}
     dnp = {reference.casefold() for reference in observed.dnp_components}
     components = casefolded_unique_index(observed.components)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
@@ -62,6 +64,7 @@ def connector_external_power_peer_issues(
             and len(numbers) == len(inventory)
             and number in numbers
             and reference not in dnp
+            and reference not in connectors
             and not reference.startswith("#")
         ):
             net = next(iter(nets))

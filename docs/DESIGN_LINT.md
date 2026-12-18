@@ -4900,8 +4900,8 @@ Unassigned or multiply assigned contacts make coverage incomplete. Separate
 nets remain valid until a reviewed comparison group or grounding contract
 establishes the intended relationship.
 
-Set `require_external_power_peer` to require a fitted component outside the
-connector on each mapped supply or return net. A singleton net, another pin
+Set `require_external_power_peer` to require a fitted component outside recognized
+connectors on each mapped supply or return net. A singleton net, another pin
 on the same connector, or a DNP peer cannot satisfy this option. It remains
 off by default and does not establish the peer's electrical function or a
 common ground requirement.
@@ -4909,7 +4909,7 @@ common ground requirement.
 With that option enabled, `required_power_peer_components` can map a mapped
 component pin number to a nonempty list of acceptable board-side references,
 for example `{"3": ["U1", "U2"]}`. At least one listed fitted component
-must have a native pin on the same net. Other connectors alone cannot satisfy
+must have a native pin on the same net. Recognized connectors cannot satisfy
 the requirement. This checks component membership and connectivity, and the
 project must review the component function and actual pin suitability.
 

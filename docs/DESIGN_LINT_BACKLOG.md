@@ -34449,3 +34449,9 @@ cover an isolated participant. Synthetic controls exercise both cases.
 A native no-connect pin cannot satisfy a fitted external power peer, including
 component and exact-pin requirements. Synthetic controls exercise all three
 policies and source-matched evidence replay.
+
+## LINT-1285 — Exclude connector-only power peers
+
+Recognized connectors cannot satisfy board-side power peer requirements,
+even when explicitly listed as alternatives. Synthetic controls cover generic,
+component and exact-pin policies with and without a fitted board endpoint.
