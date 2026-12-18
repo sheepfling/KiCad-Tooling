@@ -38,3 +38,15 @@ def return_logical_isolation_check(
             else "The reviewed return domains have distinct native net assignments."
         ),
     )
+
+
+def witnessed_return_net_collision(
+    left_pads: tuple[str, ...],
+    right_pads: tuple[str, ...],
+    pads: dict[str, PcbPadConnectivityObservation],
+) -> str | None:
+    """Identify a shared net from already identity-verified endpoints."""
+    left = {pads[pad.casefold()].net for pad in left_pads}
+    right = {pads[pad.casefold()].net for pad in right_pads}
+    shared = sorted(net for net in left & right if net is not None)
+    return ", ".join(shared) or None

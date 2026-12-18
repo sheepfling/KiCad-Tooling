@@ -12,7 +12,10 @@ from .pcb_connectivity_observations import (
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_return_bond_contact import return_bond_contact_check
-from .pcb_return_logical_isolation import return_logical_isolation_check
+from .pcb_return_logical_isolation import (
+    return_logical_isolation_check,
+    witnessed_return_net_collision,
+)
 from .pcb_return_path_ambiguity import ambiguous_return_components
 from .pcb_return_path_bond_inventory import pcb_return_bond_inventory
 from .pcb_return_path_models import PcbReturnPathsAnalysis
@@ -111,9 +114,11 @@ def pcb_return_path_checks(
     valid_bonds: dict[str, bool] = {}
     unverified_bonds: set[str] = set()
     domain_pads: list[tuple[str, tuple[str, ...], bool]] = []
+    witnessed_pads: dict[str, tuple[str, ...]] = {}
     for domain in spec.domains:
         endpoint_pads: list[str] = []
         verified_pads: list[str] = []
+        witnessed: list[str] = []
         for endpoint in domain.endpoints:
             observed = pads.get(endpoint.pad.casefold())
             passed = (
@@ -123,6 +128,8 @@ def pcb_return_path_checks(
                 and not observed.dnp
             )
             if observed is not None:
+                if observed.footprint == endpoint.footprint and not observed.dnp:
+                    witnessed.append(observed.pad)
                 endpoint_pads.append(observed.pad)
                 if passed:
                     verified_pads.append(observed.pad)
@@ -227,6 +234,7 @@ def pcb_return_path_checks(
             and not ambiguous
             and len({local.find(pad) for pad in verified_pads}) == 1
         )
+        witnessed_pads[domain.id] = tuple(witnessed)
         domain_pads.append(
             (
                 domain.id,
@@ -332,16 +340,32 @@ def pcb_return_path_checks(
 
     for left_index, (left_id, left_pads, left_complete) in enumerate(domain_pads):
         for right_id, right_pads, right_complete in domain_pads[left_index + 1 :]:
-            checks.append(
-                return_logical_isolation_check(
-                    left_id,
-                    right_id,
-                    left_pads,
-                    right_pads,
-                    pads,
-                    complete=evidence_valid and left_complete and right_complete,
+            collision = (
+                witnessed_return_net_collision(
+                    witnessed_pads[left_id], witnessed_pads[right_id], pads
                 )
+                if evidence_valid
+                else None
             )
+            if collision:
+                checks.append(
+                    ElectricalCheck(
+                        id=f"pcb-return-paths/logical-isolation/{left_id}/{right_id}",
+                        status="FAIL",
+                        detail=f"Separate return domains share native net assignments: {collision}.",
+                    )
+                )
+            else:
+                checks.append(
+                    return_logical_isolation_check(
+                        left_id,
+                        right_id,
+                        left_pads,
+                        right_pads,
+                        pads,
+                        complete=evidence_valid and left_complete and right_complete,
+                    )
+                )
             shared_pair = next(
                 (
                     (left, right)

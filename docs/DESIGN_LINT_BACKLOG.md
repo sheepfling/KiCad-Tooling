@@ -34430,3 +34430,10 @@ the same roster. Invalid or stale group evidence is withheld.
 An opt-in rejects shared native nets between mapped supply and return roles
 across reviewed connectors, including contacts with the same domain identifier.
 Synthetic and pinned native controls cover separated and shared nets.
+
+## LINT-1282 — Preserve witnessed PCB return-net collisions
+
+A source-matched, fitted endpoint pair sharing a native net fails logical
+isolation even when other reviewed endpoints are absent. Missing evidence
+still prevents an isolation pass. Synthetic controls cover stale provenance,
+wrong footprint identity and distinct nets.
