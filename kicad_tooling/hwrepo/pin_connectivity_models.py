@@ -33,6 +33,9 @@ class PinRelationshipRule(StrictModel):
         default=False, exclude_if=lambda value: not value
     )
     require_fitted_components: bool = Field(default=False, exclude_if=lambda value: not value)
+    require_complete_peer_inventories: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     net: NetName | None = None
     forbidden_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
     allowed_nets: tuple[NetName, ...] = Field(default=(), exclude_if=lambda v: not v)
@@ -78,6 +81,15 @@ class PinRelationshipRule(StrictModel):
 
     @model_validator(mode="after")
     def valid_relationship(self) -> PinRelationshipRule:
+        if self.require_complete_peer_inventories and not (
+            self.minimum_peer_components is not None
+            or self.minimum_external_pins is not None
+            or self.maximum_external_pins is not None
+            or self.maximum_external_references is not None
+            or self.allowed_peer_pins
+            or self.required_peer_pins
+        ):
+            raise ValueError("Complete peer inventories require a peer or fanout constraint")
         validate_allowed_peers(self)
         validate_exact_net_members(self)
         if self.minimum_distinct_nets is not None or self.maximum_distinct_nets is not None:

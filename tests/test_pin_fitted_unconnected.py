@@ -19,6 +19,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.re
 def test_unused_pin_population_policy(dnp: bool, required: bool, status: str) -> None:
     observed = NetlistContract(
         components={"U1": ComponentContract(value="Synthetic", footprint="")},
+        component_symbols={"U1": "Synthetic:Component"},
         component_pin_numbers={"U1": ("1", "2")},
         complete_symbol_inventories=("U1",),
         dnp_components=("U1",) if dnp else (),

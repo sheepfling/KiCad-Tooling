@@ -26,6 +26,7 @@ def test_complete_inventory_is_required_only_when_requested(
 ) -> None:
     observed = NetlistContract(
         components={"J1": ComponentContract(value="Synthetic", footprint="")},
+        component_symbols={"J1": "Synthetic:Connector"},
         nets={"RAIL": ("J1.1",)},
         component_pin_numbers={"J1": numbers},
         complete_symbol_inventories=complete,

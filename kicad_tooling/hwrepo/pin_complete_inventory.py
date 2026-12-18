@@ -9,13 +9,17 @@ def incomplete_symbol_references(
 ) -> tuple[str, ...]:
     """Return references lacking a unique, explicitly complete native inventory."""
     inventories = casefolded_unique_index(observed.component_pin_numbers)
+    components = casefolded_unique_index(observed.components)
+    symbols = casefolded_unique_index(observed.component_symbols)
     complete = {ref.casefold() for ref in observed.complete_symbol_inventories}
     references = {pin.rpartition(".")[0] for pin in pins}
     return tuple(
         sorted(
             ref
             for ref in references
-            if ref.casefold() not in complete
+            if ref.casefold() not in components
+            or ref.casefold() not in symbols
+            or ref.casefold() not in complete
             or (numbers := inventories.get(ref.casefold())) is None
             or not numbers
             or len({number.casefold() for number in numbers}) != len(numbers)

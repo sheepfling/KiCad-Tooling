@@ -16,6 +16,7 @@ from .pin_peer_fanout import (
     insufficient_external_pins,
     uncertain_external_references,
 )
+from .pin_peer_inventory import incomplete_peer_pins
 from .pin_relationship_functions import (
     component_footprint_issues,
     component_part_id_issues,
@@ -78,6 +79,11 @@ def pin_relationship_checks(
         )
         actual = {pin: tuple(sorted(pin_nets.get(pin.casefold(), ()))) for pin in rule.pins}
         single = {pin: nets[0] for pin, nets in actual.items() if len(nets) == 1}
+        incomplete_peers = (
+            incomplete_peer_pins(observed, single, rule.pins)
+            if rule.require_complete_peer_inventories
+            else ()
+        )
         unknown = sorted(
             pin for pin in rule.pins if pin.rsplit(".", 1)[0].casefold() not in components
         )
@@ -202,6 +208,7 @@ def pin_relationship_checks(
         passed = (
             passed
             and not incomplete
+            and not incomplete_peers
             and not function_issues
             and not type_issues
             and not symbol_issues
@@ -246,6 +253,8 @@ def pin_relationship_checks(
         )
         if incomplete:
             inventory_detail += f"; incomplete native symbol inventories={incomplete}"
+        if incomplete_peers:
+            inventory_detail += f"; incomplete native peer inventories={incomplete_peers}"
         if ambiguous:
             inventory_detail += f"; ambiguous native identities={ambiguous}"
         if missing_peers:
