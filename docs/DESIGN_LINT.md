@@ -10211,8 +10211,8 @@ capacitance. Review other load behavior and operating conditions separately.
 
 For continuous pull-up dissipation, add `resistor_power_limit` with
 `allowable_w`, `maximum_utilization_fraction`, `source`, and `conditions`.
-This requires supply and sink bounds. The check uses maximum supply less
-minimum asserted output voltage and minimum resistance. Supply a derated
+This requires supply and sink bounds. The check uses the largest absolute
+voltage difference across their endpoints and minimum resistance. Supply a derated
 allowance for the reviewed temperature and mounting conditions. Pulse energy
 and thermal rise require separate review.
 

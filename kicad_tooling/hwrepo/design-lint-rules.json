@@ -18243,6 +18243,7 @@
         "kicad_tooling/hwrepo/power_sequence_clamp.py#power_good_clamp_issues",
         "kicad_tooling/hwrepo/power_sequence_resistor_power.py#power_good_resistor_power_issues",
         "kicad_tooling/hwrepo/power_sequence_resistor_voltage.py#power_good_resistor_voltage_issues",
+        "kicad_tooling/hwrepo/power_sequence_resistor_stress.py#power_good_asserted_voltage_v",
         "kicad_tooling/hwrepo/power_sequence_resistance.py#power_good_resistance_bounds",
         "kicad_tooling/hwrepo/power_sequence_high_voltage.py#power_good_minimum_high_v",
         "kicad_tooling/hwrepo/power_sequence_rise_time.py#power_good_rise_issues",

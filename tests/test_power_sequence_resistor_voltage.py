@@ -4,6 +4,8 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.power_sequence_models import PowerSequenceMap
+from kicad_tooling.hwrepo.power_sequence_resistor_power import power_good_resistor_power_issues
+from kicad_tooling.hwrepo.power_sequence_resistor_stress import power_good_asserted_voltage_v
 from kicad_tooling.hwrepo.power_sequence_resistor_voltage import (
     power_good_resistor_voltage_issues,
 )
@@ -66,3 +68,21 @@ def test_working_voltage_requires_sink_and_valid_derating():
     ] = 1.1
     with pytest.raises(ValidationError):
         PowerSequenceMap.model_validate(data)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize(("low_max", "expected"), ((0.4, 3.3), (7, 4)))
+def test_resistor_stress_uses_both_voltage_endpoints(low_max, expected):
+    data = _voltage_data()
+    pullup = data["stages"][0]["power_good_pullup"]
+    pullup["supply_voltage"]["minimum_v"] = 3
+    pullup["sink_limits"]["low_maximum_v"] = low_max
+    pullup["resistor_power_limit"] = {
+        "allowable_w": 0.012,
+        "maximum_utilization_fraction": 1,
+        "source": "Synthetic power rating",
+        "conditions": "Continuous",
+    }
+    requirement = PowerSequenceMap.model_validate(data).stages[0].power_good_pullup
+    assert float(power_good_asserted_voltage_v(requirement)) == expected
+    assert bool(power_good_resistor_power_issues(requirement)) == (expected == 4)

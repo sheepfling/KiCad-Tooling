@@ -3,6 +3,7 @@
 from fractions import Fraction
 
 from .power_sequence_bias_models import PowerGoodPullupRequirement
+from .power_sequence_resistor_stress import power_good_asserted_voltage_v
 
 
 def power_good_resistor_voltage_issues(pullup: PowerGoodPullupRequirement) -> tuple[str, ...]:
@@ -10,10 +11,7 @@ def power_good_resistor_voltage_issues(pullup: PowerGoodPullupRequirement) -> tu
     limit, supply, sink = pullup.resistor_voltage_limit, pullup.supply_voltage, pullup.sink_limits
     if limit is None or supply is None or sink is None:
         return ()
-    voltage = max(
-        abs(Fraction(str(supply.maximum_v)) - Fraction(str(sink.low_minimum_v))),
-        abs(Fraction(str(supply.minimum_v)) - Fraction(str(sink.low_maximum_v))),
-    )
+    voltage = power_good_asserted_voltage_v(pullup)
     allowance = Fraction(str(limit.allowable_v)) * Fraction(str(limit.maximum_utilization_fraction))
     if voltage <= allowance:
         return ()
