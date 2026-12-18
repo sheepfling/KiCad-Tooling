@@ -8,7 +8,7 @@ from .pin_relationship_closure import validate_pin_relationship_closure
 
 
 def validate_combined_pin_closure(
-    relationships: PinConnectivityAnalysis,
+    relationships: PinConnectivityAnalysis | None,
     sources: tuple[Mapping[str, str], ...],
     optional_groups: tuple[OptionalSourceGroupNetAssignment, ...] = (),
 ) -> None:
@@ -20,7 +20,8 @@ def validate_combined_pin_closure(
             if key in combined and combined[key] != net:
                 raise ValueError(f"Combined pin assignments conflict for {pin!r}")
             combined[key] = net
-    validate_pin_relationship_closure(relationships.rules, combined)
+    rules = () if relationships is None else relationships.rules
+    validate_pin_relationship_closure(rules, combined)
 
     def compatible_groups(index: int, current: dict[str, str]) -> bool:
         if index == len(optional_groups):
@@ -35,7 +36,7 @@ def validate_combined_pin_closure(
             trial = dict(current)
             trial.update((pin.casefold(), alternative.net) for pin in endpoint.pins)
             try:
-                validate_pin_relationship_closure(relationships.rules, trial)
+                validate_pin_relationship_closure(rules, trial)
             except ValueError:
                 continue
             if compatible_groups(index + 1, trial):

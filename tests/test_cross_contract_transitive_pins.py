@@ -75,3 +75,22 @@ def test_optional_power_sources_must_have_one_compatible_alternative() -> None:
             power_connectivity_requirement(source_selection="any"),
             component_voltage_ratings=ratings,
         )
+
+
+def test_optional_sources_respect_ratings_without_pin_relationships() -> None:
+    ratings = component_voltage_ratings(component_voltage_requirement("J40", ("OTHER", "RETURN")))
+    contract = electrical_analysis_contract(
+        grounding_requirement(("RETURN", ("J99.1",))),
+        None,
+        power_connectivity_requirement(source_selection="any"),
+        component_voltage_ratings=ratings,
+    )
+    assert contract.power_connectivity is not None
+    blocked = component_voltage_ratings(component_voltage_requirement("J41", ("OTHER", "RETURN")))
+    with pytest.raises(ValidationError, match="no compatible endpoint combination"):
+        electrical_analysis_contract(
+            grounding_requirement(("OTHER", ("J40.1",))),
+            None,
+            power_connectivity_requirement(source_selection="any"),
+            component_voltage_ratings=blocked,
+        )

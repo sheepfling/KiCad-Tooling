@@ -289,7 +289,9 @@ def _validate_combined_relationships(
     power: PowerConnectivityAnalysis | None,
 ) -> None:
     if not isinstance(relationships, PinConnectivityAnalysis):
-        return
+        if power is None:
+            return
+        relationships = None
     sources = [{pin: assignment.net for pin, assignment in assignments.items()}]
     if isinstance(grounding, GroundingAnalysis):
         sources.append(
