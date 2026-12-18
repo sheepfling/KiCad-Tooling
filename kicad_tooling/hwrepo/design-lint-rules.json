@@ -4096,11 +4096,12 @@
       ],
       "limitations": [
         "Separate analog, digital, chassis, isolated-interface, or otherwise partitioned return pins may be intentional; the finding asks for review and never requires the nets to be joined.",
-        "Only fitted non-connector components with at least two recognized return-function pins and complete, unambiguous assignments are considered. DNP parts, open or ambiguous pins, unknown function aliases, and connectors remain outside this predicate.",
+        "Only fitted non-connector components with at least two recognized return-function pins with unambiguous assignments are considered. Open or ambiguous pins are excluded individually; they do not hide a split among other assigned pins. DNP parts, unknown function aliases, and connectors remain outside this predicate.",
         "The native schematic netlist does not establish PCB copper continuity, external bonds, off-board wiring, component behavior, or physical isolation."
       ],
       "fault_fixtures": [
         "tests.test_component_return_pin_domains.test_split_component_return_pins_request_review_with_exact_evidence",
+        "tests.test_component_return_partial_inventory.test_open_return_does_not_mask_assigned_split",
         "tests.test_component_return_pin_domains.test_intentional_split_can_be_disabled_or_promoted_by_project_policy",
         "tests.test_verify_component_return_pin_domains.test_project_gate_reviews_split_component_return_pins",
         "tests.test_verify_component_return_pin_domains.test_project_policy_controls_split_component_return_review",
@@ -4108,6 +4109,7 @@
       ],
       "valid_control_fixtures": [
         "tests.test_component_return_pin_domains.test_common_return_pins_are_a_quiet_control",
+        "tests.test_component_return_partial_inventory.test_open_return_does_not_mask_assigned_split",
         "tests.test_component_return_pin_domains.test_dnp_open_and_ambiguous_assignments_stay_outside_the_predicate",
         "tests.test_component_return_pin_domains.test_connector_references_remain_with_connector_return_rules",
         "tests.test_verify_component_return_pin_domains.test_common_and_dnp_returns_are_quiet_gate_controls",

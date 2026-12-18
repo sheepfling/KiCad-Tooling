@@ -102,6 +102,21 @@ def test_project_gate_reviews_split_component_return_pins(
 
 
 @pytest.mark.parametrize("gate", ("verify", "check_all"))
+def test_open_return_does_not_hide_other_split_at_project_gate(synthetic_project, gate):
+    original = component_return_pin_domains()
+    observed = original.model_copy(
+        update={
+            "component_pin_numbers": {"U1": ("1", "2", "3")},
+            "pin_functions": {**original.pin_functions, "U1.3": "VSS"},
+            "unconnected_nets": {"open": ("U1.3",)},
+        }
+    )
+    report = _report(synthetic_project, gate=gate, observed=observed, output_name=f"partial-{gate}")
+    finding = _finding(report)
+    assert "U1.3" not in finding.evidence
+
+
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
 @pytest.mark.parametrize(
     "observed",
     (

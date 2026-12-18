@@ -8,7 +8,7 @@ from .connector_identity import connector_candidate_references, is_return_functi
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 _RULE_ID: DesignLintRuleId = "component.repeated_return_pin_function"
 _MESSAGE = (
@@ -54,6 +54,7 @@ class ComponentReturnPinFindingEvidence:
             pin.casefold(): function for pin, function in self.observed.pin_functions.items()
         }
         assignments_by_pin = netlist_pin_net_index(self.observed)
+        open_pins = native_open_pins(self.observed)
 
         if reference_key not in components or reference_key in unpopulated:
             raise ValueError("Component return evidence requires a current fitted component")
@@ -75,6 +76,8 @@ class ComponentReturnPinFindingEvidence:
             raise ValueError("Component return evidence cannot duplicate pins")
 
         for pin in self.pins:
+            if pin.pin.casefold() in open_pins:
+                raise ValueError("Component return evidence cannot use a native open pin")
             if pin.pin.rpartition(".")[0].casefold() != reference_key:
                 raise ValueError("Component return evidence pins must belong to its component")
             if functions.get(pin.pin.casefold()) != pin.function or not is_return_function(

@@ -1,0 +1,44 @@
+"""Open return pins must not mask an independent assigned-return split."""
+
+from dataclasses import replace
+
+import pytest
+
+from kicad_tooling.hwrepo.component_return_pin_domains import component_return_pin_net_divergences
+from tests.design_lint_fixtures.component_return_domains import component_return_pin_domains
+
+RULE_ID = "component.repeated_return_pin_function"
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.component_lint,
+    pytest.mark.return_path_lint,
+    pytest.mark.design_lint_rule(rule_id=RULE_ID),
+]
+
+
+@pytest.mark.parametrize("split", (False, True))
+def test_open_return_does_not_mask_assigned_split(split):
+    original = component_return_pin_domains()
+    source = original.model_copy(
+        update={
+            "component_pin_numbers": {"U1": ("1", "2", "3")},
+            "pin_functions": {**original.pin_functions, "U1.3": "VSS"},
+            "nets": {"A": ("U1.1",), "B": ("U1.2",)} if split else {"A": ("U1.1", "U1.2")},
+            "unconnected_nets": {"open": ("U1.3",)},
+        }
+    )
+    candidates = component_return_pin_net_divergences(source)
+    assert bool(candidates) == split
+    if split:
+        assert candidates[0].evidence["U1.1"] == ("A",)
+        assert candidates[0].evidence["U1.2"] == ("B",)
+        assert "U1.3" not in candidates[0].evidence
+
+
+def test_evidence_rejects_explicitly_open_pin_even_if_assigned():
+    source = component_return_pin_domains()
+    evidence = component_return_pin_net_divergences(source)[0].source_evidence
+    contradictory = source.model_copy(update={"unconnected_nets": {"open": ("u1.1",)}})
+    assert component_return_pin_net_divergences(contradictory) == ()
+    with pytest.raises(ValueError, match="native open pin"):
+        replace(evidence, observed=contradictory)

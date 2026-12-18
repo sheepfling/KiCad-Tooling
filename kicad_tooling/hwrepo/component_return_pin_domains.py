@@ -11,6 +11,7 @@ from .design_lint_component_return_candidate_evidence import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
 RULE_ID: DesignLintRuleId = "component.repeated_return_pin_function"
 
@@ -29,10 +30,8 @@ def component_return_pin_net_divergences(
     symbols = {
         reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
     }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin = netlist_pin_net_index(observed)
+    open_pins = native_open_pins(observed)
 
     grouped: dict[str, list[tuple[str, str, tuple[str, ...]]]] = {}
     for pin, function in observed.pin_functions.items():
@@ -47,12 +46,16 @@ def component_return_pin_net_divergences(
             or reference_key not in symbols
         ):
             continue
+        if pin.casefold() in open_pins:
+            continue
         assignments = tuple(sorted(nets_by_pin.get(pin.casefold(), ()), key=str.casefold))
+        if len(assignments) != 1:
+            continue
         grouped.setdefault(reference_key, []).append((pin, function, assignments))
 
     candidates: list[ComponentReturnPinCandidate] = []
     for entries in grouped.values():
-        if len(entries) < 2 or any(len(assignments) != 1 for _, _, assignments in entries):
+        if len(entries) < 2:
             continue
         if len({assignments[0] for _, _, assignments in entries}) < 2:
             continue
