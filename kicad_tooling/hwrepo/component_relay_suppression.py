@@ -6,8 +6,8 @@ from dataclasses import dataclass
 
 from .component_diode_symbols import diode_terminal_numbers
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = "component.relay_coil_without_direct_diode"
 
@@ -23,8 +23,7 @@ class RelayCoilObservation:
 def relay_coils_without_direct_diode(observed: NetlistContract) -> tuple[RelayCoilObservation, ...]:
     """Find complete generic SPDT coils lacking a fitted direct A/K diode path."""
     fitted = set(observed.components) - set(observed.dnp_components)
-    assignments = netlist_pin_net_assignments(observed)
-    open_pins = native_open_pins(observed)
+    assignments = reliable_native_pin_assignments(observed)
     diode_pairs: set[frozenset[str]] = set()
     for ref, symbol in observed.component_symbols.items():
         if ref not in fitted:
@@ -34,12 +33,10 @@ def relay_coils_without_direct_diode(observed: NetlistContract) -> tuple[RelayCo
         )
         if roles is None:
             continue
-        if {f"{ref}.{roles.anode}".casefold(), f"{ref}.{roles.cathode}".casefold()} & open_pins:
-            continue
-        a = assignments.get(f"{ref}.{roles.anode}".casefold(), ())
-        k = assignments.get(f"{ref}.{roles.cathode}".casefold(), ())
-        if len(a) == len(k) == 1 and a[0] != k[0]:
-            diode_pairs.add(frozenset((a[0], k[0])))
+        a = assignments.get(f"{ref}.{roles.anode}".casefold())
+        k = assignments.get(f"{ref}.{roles.cathode}".casefold())
+        if a is not None and k is not None and a != k:
+            diode_pairs.add(frozenset((a, k)))
 
     findings: list[RelayCoilObservation] = []
     for ref, symbol in sorted(observed.component_symbols.items()):
@@ -48,15 +45,13 @@ def relay_coils_without_direct_diode(observed: NetlistContract) -> tuple[RelayCo
         numbers = observed.component_pin_numbers.get(ref, ())
         if len(numbers) != 5 or set(numbers) != {"A1", "A2", "11", "12", "14"}:
             continue
-        if {f"{ref}.A1".casefold(), f"{ref}.A2".casefold()} & open_pins:
+        first = assignments.get(f"{ref}.A1".casefold())
+        second = assignments.get(f"{ref}.A2".casefold())
+        if first is None or second is None or first == second:
             continue
-        first = assignments.get(f"{ref}.A1".casefold(), ())
-        second = assignments.get(f"{ref}.A2".casefold(), ())
-        if len(first) != 1 or len(second) != 1 or first[0] == second[0]:
-            continue
-        if frozenset((first[0], second[0])) not in diode_pairs:
+        if frozenset((first, second)) not in diode_pairs:
             findings.append(
-                RelayCoilObservation(ref, symbol, (f"{ref}.A1", f"{ref}.A2"), (first[0], second[0]))
+                RelayCoilObservation(ref, symbol, (f"{ref}.A1", f"{ref}.A2"), (first, second))
             )
     return tuple(findings)
 

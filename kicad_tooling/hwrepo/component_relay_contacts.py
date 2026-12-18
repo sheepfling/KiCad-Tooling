@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
 RULE_ID = "component.relay_contact_bypassed"
 
@@ -23,8 +23,7 @@ class RelayContactJoin:
 def relay_contact_joins(observed: NetlistContract) -> tuple[RelayContactJoin, ...]:
     """Find direct native joins from common 11 to throw 12 or 14."""
     fitted = set(observed.components) - set(observed.dnp_components)
-    assignments = netlist_pin_net_assignments(observed)
-    open_pins = native_open_pins(observed)
+    assignments = reliable_native_pin_assignments(observed)
     joins: list[RelayContactJoin] = []
     for ref, symbol in sorted(observed.component_symbols.items()):
         if ref not in fitted or symbol.casefold() != "relay:relay_spdt":
@@ -32,17 +31,16 @@ def relay_contact_joins(observed: NetlistContract) -> tuple[RelayContactJoin, ..
         numbers = observed.component_pin_numbers.get(ref, ())
         if len(numbers) != 5 or set(numbers) != {"A1", "A2", "11", "12", "14"}:
             continue
-        common = assignments.get(f"{ref}.11".casefold(), ())
-        if len(common) != 1 or f"{ref}.11".casefold() in open_pins:
+        common = assignments.get(f"{ref}.11".casefold())
+        if common is None:
             continue
         switched = tuple(
             f"{ref}.{number}"
             for number in ("12", "14")
-            if f"{ref}.{number}".casefold() not in open_pins
-            if assignments.get(f"{ref}.{number}".casefold(), ()) == common
+            if assignments.get(f"{ref}.{number}".casefold()) == common
         )
         if switched:
-            joins.append(RelayContactJoin(ref, symbol, common[0], f"{ref}.11", switched))
+            joins.append(RelayContactJoin(ref, symbol, common, f"{ref}.11", switched))
     return tuple(joins)
 
 

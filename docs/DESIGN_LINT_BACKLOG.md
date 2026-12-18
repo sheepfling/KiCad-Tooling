@@ -35244,3 +35244,9 @@ controls and both pinned diode and capacitor native lanes pass.
 Relay diode orientation requires reliable fitted coil and diode terminals.
 No-connect and repeated native assignments cannot establish a suppression
 path. Synthetic controls and both pinned native versions pass.
+
+## LINT-1416 — Validate relay contact and suppression assignments
+
+Relay contact bypass and direct suppression checks require reliable native
+terminal assignments. No-connect and repeated occurrences cannot establish
+a path. Focused controls and six pinned native cases pass.

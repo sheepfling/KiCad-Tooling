@@ -95,3 +95,10 @@ def test_unreliable_native_terminal_cannot_establish_relay_orientation(
             update={"nets": {**observed.nets, net: (*observed.nets[net], pin)}}
         )
     assert not reversed_relay_diodes(observed)
+
+
+@pytest.mark.parametrize("pin", ("K1.A1", "K1.A2", "D1.1", "D1.2"))
+def test_no_connect_terminal_cannot_establish_suppression_orientation(pin: str) -> None:
+    observed = relay_diode_netlist()
+    observed = observed.model_copy(update={"pin_electrical_types": {pin: "no_connect"}})
+    assert not reversed_relay_diodes(observed)

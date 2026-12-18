@@ -92,3 +92,10 @@ def test_candidate_rejects_changed_evidence():
     (candidate,) = relay_coil_candidates(relay_coil_netlist())
     with pytest.raises(ValueError, match="fields must match"):
         replace(candidate, evidence={"coil_nets": ("OTHER",)})
+
+
+@pytest.mark.parametrize("pin", ("D1.1", "D1.2"))
+def test_no_connect_diode_cannot_clear_suppression_review(pin: str) -> None:
+    observed = relay_coil_netlist(diode=True)
+    observed = observed.model_copy(update={"pin_electrical_types": {pin: "no_connect"}})
+    assert relay_coils_without_direct_diode(observed)

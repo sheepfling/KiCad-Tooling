@@ -78,3 +78,17 @@ def test_candidate_rejects_changed_evidence():
     (candidate,) = relay_contact_candidates(relay_contact_netlist())
     with pytest.raises(ValueError, match="fields must match"):
         replace(candidate, evidence={"net": ("OTHER",)})
+
+
+@pytest.mark.parametrize("pin", ("K1.11", "K1.14"))
+@pytest.mark.parametrize("fault", ("no-connect", "repeated"))
+def test_unreliable_native_contact_cannot_establish_bypass(pin: str, fault: str) -> None:
+    observed = relay_contact_netlist()
+    if fault == "no-connect":
+        observed = observed.model_copy(update={"pin_electrical_types": {pin: "no_connect"}})
+    else:
+        net = next(net for net, pins in observed.nets.items() if pin in pins)
+        observed = observed.model_copy(
+            update={"nets": {**observed.nets, net: (*observed.nets[net], pin)}}
+        )
+    assert not relay_contact_joins(observed)
