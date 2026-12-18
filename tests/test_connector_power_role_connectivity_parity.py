@@ -72,6 +72,7 @@ def test_power_role_coverage_cli_mcp_parity(
         require_connected_power_roles=True,
         require_separate_power_roles=True,
         require_common_return=True,
+        require_common_power_domains=True,
         require_external_power_peer=external_peer,
         required_power_peer_components={"3": ("U1",)} if peer_policy == "component" else {},
         required_power_peer_pins=(
