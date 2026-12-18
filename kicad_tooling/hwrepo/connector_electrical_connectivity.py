@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from .connector_coverage_models import ConnectorInterfaceReview
+from .connector_power_peer_relationships import mandatory_power_peer_relationships
 from .electrical_contract_consistency import validate_exact_assignment_consistency
 from .pin_connectivity_models import PinRelationshipRule
 
@@ -45,7 +46,7 @@ def connector_contact_relationships(
                     pins=connected,
                 )
             )
-    return tuple(rules)
+    return tuple(rules) + mandatory_power_peer_relationships(reviews)
 
 
 def validate_connector_electrical_connectivity(

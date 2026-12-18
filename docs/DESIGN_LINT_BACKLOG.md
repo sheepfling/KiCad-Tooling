@@ -34715,3 +34715,10 @@ Named connector power-peer policies cannot depend on a contact explicitly
 reviewed open. For alternative peers, at least one must remain available;
 for all-pin policies every named peer must remain available. Native checks
 still establish fitted membership and actual net assignment.
+
+## LINT-1330 — Reconcile mandatory named power peers
+
+Single-peer and all-peer connector policies imply common-net relationships.
+The combined authored-contract check now compares those relationships with
+ground and exact-net requirements. Multiple alternative peers remain flexible
+when the policy requires only one. Native fitted-peer checks remain necessary.
