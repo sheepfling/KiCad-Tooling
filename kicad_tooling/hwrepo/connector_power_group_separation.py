@@ -1,0 +1,80 @@
+"""Check explicitly grouped connector power domains across connector references."""
+
+from collections import defaultdict
+from types import MappingProxyType
+
+from .connector_coverage_models import (
+    ConnectorCoverageEntry,
+    ConnectorCoverageReport,
+    ConnectorInterfaceReview,
+    ConnectorMappedPinEvidenceByComponentPin,
+)
+
+
+def check_power_domain_groups(
+    entries: tuple[ConnectorCoverageEntry, ...], reviews: tuple[ConnectorInterfaceReview, ...]
+) -> tuple[ConnectorCoverageEntry, ...]:
+    """Mark conflicting reviewed group members incomplete without changing their maps."""
+    by_ref = {review.reference.casefold(): review for review in reviews}
+    groups: dict[str, list[ConnectorCoverageEntry]] = defaultdict(list)
+    for entry in entries:
+        review = by_ref.get(entry.reference.casefold())
+        if review and review.power_domain_comparison_group:
+            groups[review.power_domain_comparison_group].append(entry)
+    issues: dict[str, list[str]] = defaultdict(list)
+    for group, members in sorted(groups.items()):
+        if any(member.status != "COVERED" for member in members):
+            continue
+        nets: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+        for member in members:
+            for pin in member.mapped_pins:
+                if pin.role in {"supply", "return"} and pin.voltage_domain and len(pin.nets) == 1:
+                    nets[pin.nets[0]][pin.voltage_domain].append(pin.component_pin)
+        for net, domains in sorted(nets.items()):
+            if len(domains) < 2:
+                continue
+            for pins in domains.values():
+                for pin in pins:
+                    reference = pin.rpartition(".")[0]
+                    issues[reference].append(
+                        f"Power comparison group {group}: native net {net} joins reviewed domains "
+                        f"{', '.join(sorted(domains))} at "
+                        f"{', '.join(sorted(p for values in domains.values() for p in values))}"
+                    )
+    return tuple(
+        entry.model_copy(
+            update={
+                "status": "INCOMPLETE",
+                "issues": (*entry.issues, *dict.fromkeys(issues[entry.reference])),
+            }
+        )
+        if entry.reference in issues
+        else entry
+        for entry in entries
+    )
+
+
+def current_power_group_evidence(
+    coverage: ConnectorCoverageReport, evidence: ConnectorMappedPinEvidenceByComponentPin
+) -> ConnectorMappedPinEvidenceByComponentPin:
+    """Discard grouped mappings if any member is stale or the current nets conflict."""
+    groups: dict[str, list[ConnectorCoverageEntry]] = defaultdict(list)
+    for entry in coverage.entries:
+        if entry.power_domain_comparison_group:
+            groups[entry.power_domain_comparison_group].append(entry)
+    rejected: set[str] = set()
+    for members in groups.values():
+        pins = tuple(pin for member in members for pin in member.mapped_pins)
+        stale = any(
+            member.status != "COVERED"
+            or not member.mapped_pins
+            or any(evidence.get(pin.component_pin) != pin for pin in member.mapped_pins)
+            for member in members
+        )
+        domains: dict[str, set[str]] = defaultdict(set)
+        for pin in pins:
+            if pin.role in {"supply", "return"} and pin.voltage_domain and len(pin.nets) == 1:
+                domains[pin.nets[0]].add(pin.voltage_domain)
+        if stale or any(len(values) > 1 for values in domains.values()):
+            rejected.update(pin.component_pin for pin in pins)
+    return MappingProxyType({pin: item for pin, item in evidence.items() if pin not in rejected})

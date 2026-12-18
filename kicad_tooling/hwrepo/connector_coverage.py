@@ -21,6 +21,10 @@ from .connector_coverage_models import (
 from .connector_identity import connector_candidate_references
 from .connector_inventory_states import connector_inventory_state_issues
 from .connector_native_identity import connector_native_identity
+from .connector_power_group_separation import (
+    check_power_domain_groups,
+    current_power_group_evidence,
+)
 from .connector_power_role_connectivity import common_power_policy, reviewed_power_contact_issues
 from .connector_required_roles import unclassified_mapped_roles
 from .connector_review_identity import (
@@ -176,7 +180,6 @@ def evaluate(
         else:
             interface_pins = {pin.number: pin for pin in interface.pins}
             interface_pin_numbers = set(interface_pins)
-
         mapped_interface_pins = set(review.pin_map)
         interface_pins_unmapped = tuple(sorted(interface_pin_numbers - mapped_interface_pins))
         unknown_interface_pins = tuple(sorted(mapped_interface_pins - interface_pin_numbers))
@@ -208,7 +211,6 @@ def evaluate(
             if interface_pin_number in interface_pins
         )
         issues.extend(reviewed_power_contact_issues(review, mapped_pins, observed))
-
         known_component_pins = observed.component_pin_numbers.get(reference)
         if known_component_pins is None:
             component_pins: set[str] = set()
@@ -293,9 +295,6 @@ def evaluate(
                 return_comparison_basis=review.return_comparison_basis,
                 supply_comparison_group=review.supply_comparison_group,
                 supply_comparison_basis=review.supply_comparison_basis,
-                require_connected_power_roles=review.require_connected_power_roles,
-                require_external_power_peer=review.require_external_power_peer,
-                require_separate_power_roles=review.require_separate_power_roles,
                 **common_power_policy(review),
                 required_power_peer_components=review.required_power_peer_components,
                 required_power_peer_pins=review.required_power_peer_pins,
@@ -312,6 +311,7 @@ def evaluate(
             )
         )
 
+    entries = list(check_power_domain_groups(tuple(entries), reviews))
     unbound_interfaces = tuple(sorted(set(project_interfaces) - bound_interfaces))
     if not candidates and not reviews and not project_interfaces and not catalog_issues:
         coverage_status: Literal[
@@ -412,7 +412,7 @@ def source_matched_connector_pin_evidence(
         if not source_matches or reviewed_power_contact_issues(entry, entry.mapped_pins, observed):
             continue
         result.update({item.component_pin: item for item in entry.mapped_pins})
-    return MappingProxyType(result)
+    return current_power_group_evidence(coverage, result)
 
 
 def source_matched_connector_peer_assignment_groups(

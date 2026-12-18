@@ -34399,3 +34399,10 @@ An opt-in rejects a native schematic net shared by distinct mapped power
 domains within one connector. Synthetic controls cover joined and distinct
 domains, same-domain contacts, missing roles and open contacts. Physical
 isolation and cross-connector separation require separate requirements.
+
+## LINT-1278 — Separate domains across reviewed connector groups
+
+Explicit comparison groups extend mapped power-domain separation across
+connector references. A shared native net between distinct domains leaves
+affected coverage incomplete. Replay discards stale group evidence. Synthetic
+controls cover grouped and independent connectors and changed peer evidence.

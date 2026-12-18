@@ -62,6 +62,8 @@ class ConnectorInterfaceReview(StrictModel):
     require_common_return: bool = Field(default=False, exclude_if=lambda value: not value)
     require_common_power_domains: bool = Field(default=False, exclude_if=lambda value: not value)
     require_separate_power_domains: bool = Field(default=False, exclude_if=lambda value: not value)
+    power_domain_comparison_group: Identifier | None = None
+    power_domain_comparison_basis: NonEmptyText | None = None
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
@@ -79,6 +81,12 @@ class ConnectorInterfaceReview(StrictModel):
     @model_validator(mode="after")
     def complete_disposition(self) -> ConnectorInterfaceReview:
         validate_connector_pin_map(self.pin_map)
+        if (self.power_domain_comparison_group is None) != (
+            self.power_domain_comparison_basis is None
+        ):
+            raise ValueError("Power domain comparison requires a group and review basis")
+        if self.power_domain_comparison_group and not self.require_separate_power_domains:
+            raise ValueError("Power domain comparison requires separation policy")
         validate_power_peer_options(
             self.reference,
             self.pin_map,
@@ -110,6 +118,8 @@ class ConnectorInterfaceReview(StrictModel):
             or self.require_common_return
             or self.require_common_power_domains
             or self.require_separate_power_domains
+            or self.power_domain_comparison_group
+            or self.power_domain_comparison_basis
             or self.required_power_peer_components
             or self.required_power_peer_pins
             or self.require_all_power_peer_pins
@@ -166,6 +176,8 @@ class ConnectorCoverageEntry(StrictModel):
     require_common_return: bool = Field(default=False, exclude_if=lambda value: not value)
     require_common_power_domains: bool = Field(default=False, exclude_if=lambda value: not value)
     require_separate_power_domains: bool = Field(default=False, exclude_if=lambda value: not value)
+    power_domain_comparison_group: Identifier | None = None
+    power_domain_comparison_basis: NonEmptyText | None = None
     required_power_peer_components: Mapping[NonEmptyText, tuple[Identifier, ...]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
@@ -185,6 +197,12 @@ class ConnectorCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def complete_comparison_groups(self) -> ConnectorCoverageEntry:
+        if (self.power_domain_comparison_group is None) != (
+            self.power_domain_comparison_basis is None
+        ):
+            raise ValueError("Power domain comparison requires a group and review basis")
+        if self.power_domain_comparison_group and not self.require_separate_power_domains:
+            raise ValueError("Power domain comparison requires separation policy")
         validate_connector_pin_map(self.interface_pin_map)
         validate_power_peer_options(
             self.reference,
@@ -202,6 +220,8 @@ class ConnectorCoverageEntry(StrictModel):
             or self.require_common_return
             or self.require_common_power_domains
             or self.require_separate_power_domains
+            or self.power_domain_comparison_group
+            or self.power_domain_comparison_basis
         ):
             raise ValueError("Not-applicable connectors cannot require power checks")
         if (self.peer_assignment_group is None) != (self.peer_assignment_basis is None):

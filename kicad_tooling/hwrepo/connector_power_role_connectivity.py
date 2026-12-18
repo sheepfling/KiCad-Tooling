@@ -1,6 +1,7 @@
 """Check opt-in connector supply and return assignments against native evidence."""
 
 from collections.abc import Mapping
+from typing import TypedDict
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_coverage_models import (
@@ -159,11 +160,28 @@ def reviewed_power_contact_issues(
     )
 
 
-def common_power_policy(review: ConnectorInterfaceReview) -> dict[str, bool]:
+class PowerDomainPolicyFields(TypedDict):
+    require_connected_power_roles: bool
+    require_external_power_peer: bool
+    require_separate_power_roles: bool
+    require_common_supply: bool
+    require_common_return: bool
+    require_common_power_domains: bool
+    require_separate_power_domains: bool
+    power_domain_comparison_group: str | None
+    power_domain_comparison_basis: str | None
+
+
+def common_power_policy(review: ConnectorInterfaceReview) -> PowerDomainPolicyFields:
     """Retain common-role policy in the coverage entry."""
     return {
+        "require_connected_power_roles": review.require_connected_power_roles,
+        "require_external_power_peer": review.require_external_power_peer,
+        "require_separate_power_roles": review.require_separate_power_roles,
         "require_common_supply": review.require_common_supply,
         "require_common_return": review.require_common_return,
         "require_common_power_domains": review.require_common_power_domains,
         "require_separate_power_domains": review.require_separate_power_domains,
+        "power_domain_comparison_group": review.power_domain_comparison_group,
+        "power_domain_comparison_basis": review.power_domain_comparison_basis,
     }
