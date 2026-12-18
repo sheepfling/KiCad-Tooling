@@ -92,7 +92,13 @@ def direct_power_copper_checks(
                 unknown_options = [issue for _, issue, unknown in options if unknown and issue]
                 uncertain.extend(unknown_options)
                 possible.append(
-                    {root for endpoint in group.endpoints for root in possible_roots(endpoint)}
+                    {
+                        root
+                        for endpoint, (option, _, unknown) in zip(
+                            group.endpoints, options, strict=True
+                        )
+                        for root in (possible_roots(endpoint) if unknown else option)
+                    }
                 )
                 requirements.append(combined)
                 labels.append(f"source group {group.id}")

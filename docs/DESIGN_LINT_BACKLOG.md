@@ -34914,3 +34914,8 @@ NOT_RUN. A verified alternative can still satisfy an any-source group.
 
 Direct copper reports a known open when required loads cannot share a
 component, even if a source has ambiguous physical pads.
+
+## LINT-1361 — Exclude invalid copper alternatives
+
+A DNP or mismatched alternative cannot turn a known open into an uncertain
+result. Synthetic controls combine a stacked source with an invalid source.

@@ -141,3 +141,17 @@ def test_known_open_loads_fail_even_with_ambiguous_source() -> None:
         _spec("any"), power_connectivity_netlist(), snapshot(tuple(pads)), evidence_valid=True
     )
     assert rows[0].status == "FAIL"
+
+
+def test_invalid_alternative_cannot_make_open_loads_uncertain() -> None:
+    pads = list(_pads())
+    groups = (("J40.1", "U40.1"), ("J41.1", "U41.1"))
+    for i, item in enumerate(pads):
+        group = next(group for group in groups if item.pad in group)
+        pads[i] = item.model_copy(update={"connected_pads": group})
+    pads[0] = pads[0].model_copy(update={"positions_nm": ((0, 0), (1, 1)), "physical_count": 2})
+    pads[1] = pads[1].model_copy(update={"dnp": True})
+    rows = direct_power_copper_checks(
+        _spec("any"), power_connectivity_netlist(), snapshot(tuple(pads)), evidence_valid=True
+    )
+    assert rows[0].status == "FAIL"
