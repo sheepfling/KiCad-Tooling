@@ -32802,3 +32802,6 @@ one exact net. Synthetic controls distinguish split rails from a common rail.
 
 The optional `minimum_supply_pins_by_net` checks independent exact-net minima
 on one connector. Synthetic controls cover satisfied and missing rail counts.
+
+The project-gate and exact native supply fixtures also exercise per-rail
+minima against common and split assignments.

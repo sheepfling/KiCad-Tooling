@@ -171,3 +171,31 @@ def test_native_exact_supply_contacts(tmp_path: Path, version: str) -> None:
         )
         assert len(counts.entries) == 2
         assert all(len(entry.supply_observed_nets) == 1 for entry in counts.entries)
+        rail_requirements = count_requirements.model_copy(
+            update={
+                "requirements": tuple(
+                    item.model_copy(
+                        update={
+                            "minimum_connected_supply_pins": None,
+                            "minimum_supply_pins_by_net": {"COMMON_SUPPLY": 1},
+                        }
+                    )
+                    for item in count_requirements.requirements
+                )
+            }
+        )
+        rails = scan_connector_return_distribution_map(
+            rail_requirements,
+            coverage,
+            hashlib.sha256(output.read_bytes()).hexdigest(),
+            contracts[0],
+        )
+        assert all(
+            entry.status
+            == (
+                "BELOW_SCOPE"
+                if any("COMMON_SUPPLY" in nets for nets in entry.supply_observed_nets.values())
+                else "OUT_OF_RANGE"
+            )
+            for entry in rails.entries
+        )
