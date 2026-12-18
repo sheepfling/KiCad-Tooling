@@ -32674,3 +32674,10 @@ cover the option. The project supplies its fabrication limit independently.
 An optional upper diameter bound checks the widest native copper layer.
 Equality passes, and inverted diameter bounds are rejected. Synthetic layer
 boundaries and CLI/MCP parity cover the reviewed option.
+
+### LINT-1012 — Screen reviewed return-via drill aspect ratio
+
+An optional reviewed drill depth and maximum ratio screen each matching via.
+The shared integer comparison accepts equality. The depth must be supplied for
+the actual fabrication span. Synthetic boundary and CLI/MCP tests cover the
+option; no plating process capability is inferred.

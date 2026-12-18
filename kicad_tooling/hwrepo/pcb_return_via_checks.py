@@ -6,6 +6,7 @@ from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_return_path_models import PcbReturnDomainRequirement
 from .pcb_return_via_proximity import pcb_return_via_proximity
 from .pcb_return_via_spacing import pcb_return_via_spacing
+from .pcb_via_aspect import via_aspect_satisfied
 
 
 def pcb_return_via_checks(
@@ -135,6 +136,11 @@ def pcb_return_via_checks(
             failures.append("drill below minimum")
         if limits.maximum_drill_nm is not None and via.drill_nm > limits.maximum_drill_nm:
             failures.append("drill above reviewed maximum")
+        aspect = limits.aspect_limit
+        if aspect is not None and not via_aspect_satisfied(
+            via.drill_nm, aspect.drill_depth_um, aspect.maximum_ratio_milli
+        ):
+            failures.append("drill aspect ratio above reviewed maximum")
         radial_loss = limits.maximum_annular_radial_loss_nm or 0
         if limits.minimum_annular_width_nm is not None and (
             minimum_diameter - via.drill_nm - 2 * radial_loss < 2 * limits.minimum_annular_width_nm
@@ -152,6 +158,12 @@ def pcb_return_via_checks(
                     f"Via {via.id} ({via.kind}, {via.start_layer} to {via.end_layer}): "
                     f"layer diameter {minimum_diameter}–{maximum_diameter} nm, drill {via.drill_nm} nm, "
                     f"reviewed radial loss {radial_loss} nm; "
+                    + (
+                        f"reviewed depth {aspect.drill_depth_um} µm, maximum aspect "
+                        f"{aspect.maximum_ratio_milli}/1000; "
+                        if aspect is not None
+                        else ""
+                    )
                     + (", ".join(failures) if failures else "within reviewed nominal limits")
                     + "."
                 ),

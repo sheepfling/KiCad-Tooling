@@ -6,6 +6,7 @@ from pydantic import Field, model_validator
 
 from .model_primitives import NonEmptyText, PositiveCount, StrictModel
 from .pcb_copper_stack_models import is_canonical_copper_layer
+from .pcb_via_aspect import PcbViaAspectLimit
 
 
 class PcbReturnViaLimits(StrictModel):
@@ -26,6 +27,9 @@ class PcbReturnViaLimits(StrictModel):
         default=None, exclude_if=lambda value: value is None
     )
     minimum_annular_width_nm: PositiveCount | None = None
+    aspect_limit: PcbViaAspectLimit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     maximum_annular_radial_loss_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -65,6 +69,7 @@ class PcbReturnViaLimits(StrictModel):
                 self.minimum_drill_nm,
                 self.maximum_drill_nm,
                 self.minimum_annular_width_nm,
+                self.aspect_limit,
             )
         ):
             raise ValueError("Return via limits require at least one reviewed dimension or count")

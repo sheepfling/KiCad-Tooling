@@ -21,6 +21,7 @@ from kicad_tooling.hwrepo.models import (
     PcbReturnPathsAnalysis,
 )
 from kicad_tooling.hwrepo.pcb_return_via_models import PcbReturnViaLimits
+from kicad_tooling.hwrepo.pcb_via_aspect import PcbViaAspectLimit
 from tests.contract_coach_support import fake_executable
 from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.electrical_simulation_support import ISLAND, PROJECT
@@ -51,6 +52,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                     maximum_annular_radial_loss_nm=10_000,
                     maximum_drill_nm=300_000,
                     maximum_diameter_nm=800_000,
+                    aspect_limit=PcbViaAspectLimit(drill_depth_um=1500, maximum_ratio_milli=5000),
                 ),
                 endpoints=(
                     PcbReturnEndpointRequirement(

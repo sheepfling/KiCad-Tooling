@@ -3355,6 +3355,9 @@ before comparison. It requires `minimum_annular_width_nm`. The project must acco
 fabrication tolerances in its stated bound; the tool does not infer them from drill size.
 An optional `maximum_drill_nm` screens the native drill against a reviewed upper bound.
 An optional `maximum_diameter_nm` checks the widest native copper layer.
+An optional `aspect_limit` compares reviewed drill depth in micrometers against
+the native drill and a maximum ratio in thousandths. Supply the applicable
+depth for the selected via kind and span.
 The contract rejects inverted bounds. The screen
 does not establish finished plating, current capacity or thermal performance.
 
