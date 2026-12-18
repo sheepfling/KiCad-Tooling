@@ -5,6 +5,7 @@ from fractions import Fraction
 
 from .connector_contact_rating_models import ConnectorContactRatingRequirement
 from .connector_current_allocations import contact_allocation_check
+from .connector_multiple_open_capacity import multiple_open_capacity_check
 from .connector_open_contact_checks import open_contact_checks
 from .connector_parallel_current import parallel_contact_current_check
 from .connector_single_open_capacity import single_open_capacity_check
@@ -56,6 +57,14 @@ def contact_group_checks(
                         detail="Single-open capacity requires valid contact assignments.",
                     )
                 )
+            if group.open_contact_capacity_loss_count is not None:
+                checks.append(
+                    ElectricalCheck(
+                        id=f"{base}/group-{group.id}/multiple-open-capacity",
+                        status="NOT_APPLICABLE",
+                        detail="Multiple-open capacity requires valid contact assignments.",
+                    )
+                )
             continue
         total = sum(
             (
@@ -105,6 +114,12 @@ def contact_group_checks(
                     group,
                     members,
                     f"{base}/group-{group.id}/single-open-capacity",
+                )
+            )
+        if group.open_contact_capacity_loss_count is not None:
+            checks.append(
+                multiple_open_capacity_check(
+                    group, members, f"{base}/group-{group.id}/multiple-open-capacity"
                 )
             )
     return tuple(checks)

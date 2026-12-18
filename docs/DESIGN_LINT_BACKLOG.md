@@ -33525,3 +33525,10 @@ assignments and a common exact net. Passing establishes a necessary capacity
 bound only. Reviewed fault-state allocations remain necessary to establish
 current sharing. Synthetic controls cover the inclusive boundary and invalid
 assignments.
+
+## LINT-1141 — Screen multiple open contacts
+
+Projects may specify a loss count of two or more, leaving at least one contact.
+The screen removes the largest permitted bounds and compares the surviving sum
+with unchanged demand. An exhaustive synthetic oracle checks small populations.
+Passing does not establish sharing or fault-state behavior.

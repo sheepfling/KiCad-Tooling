@@ -78,6 +78,7 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
     open_contact_scenarios: tuple[ConnectorOpenContactScenario, ...] = ()
     require_all_single_open_scenarios: bool = False
     require_single_open_capacity: bool = False
+    open_contact_capacity_loss_count: Annotated[int, Field(ge=2)] | None = None
 
     @model_validator(mode="after")
     def unique_contacts(self) -> ConnectorContactGroupCurrentLimit:
@@ -88,8 +89,14 @@ class ConnectorContactGroupCurrentLimit(StrictModel):
             or self.open_contact_scenarios
             or self.require_all_single_open_scenarios
             or self.require_single_open_capacity
+            or self.open_contact_capacity_loss_count is not None
         ) and self.required_parallel_current_a is None:
             raise ValueError("Parallel allocation requires an authored parallel demand")
+        if (
+            self.open_contact_capacity_loss_count is not None
+            and self.open_contact_capacity_loss_count >= len(self.contact_ids)
+        ):
+            raise ValueError("Open-contact capacity must leave at least one surviving contact")
         if self.parallel_allocation is not None:
             allocated = {item.contact_id.casefold() for item in self.parallel_allocation.contacts}
             if allocated != {item.casefold() for item in self.contact_ids}:
