@@ -34798,3 +34798,10 @@ bypass, including intentional clamp arrangements.
 The pinned power-path lane now also checks a reversed added diode on a
 native-export-derived in-memory mutation. Both pinned versions passed locally.
 The hosted helper fixture supplies the component record used by the mutation.
+
+## LINT-1342 — Reconcile path and connector policies
+
+Mapped power-path assignments now participate in the connector contact and
+named-peer relationship closure during project loading and source edits.
+Synthetic controls cover a path using a reviewed open contact and a matching
+connected contact.

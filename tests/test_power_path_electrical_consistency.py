@@ -105,3 +105,26 @@ def test_source_edit_checks_selected_power_path_policy(tmp_path: Path, conflict:
             project_source_access._validate_electrical(  # pyright: ignore[reportPrivateUsage]
                 tmp_path, tmp_path, contract.project_id, contract.model_dump_json()
             )
+
+
+@pytest.mark.parametrize("open_contact", (False, True))
+def test_path_cannot_use_reviewed_open_connector_contact(open_contact: bool) -> None:
+    from kicad_tooling.hwrepo.connector_coverage_models import ConnectorInterfaceReview
+
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic connector",
+        interface_id="power",
+        pin_map={"1": "1"},
+        unconnected_pin_reasons={"1": "Unused"} if open_contact else {},
+    )
+    contract = electrical_analysis_contract(
+        grounding_requirement(("GND", ("U3.1",))),
+        pin_connectivity_requirement(pin_relationship_rule("terminal", "assigned", ("U4.1",))),
+    )
+    if open_contact:
+        with pytest.raises(ValueError, match="Unconnected"):
+            validate_power_path_electrical_consistency(power_path_map(), contract, (review,))
+    else:
+        validate_power_path_electrical_consistency(power_path_map(), contract, (review,))

@@ -125,7 +125,9 @@ def load_analysis(root: Path, config: ProjectConfig) -> ElectricalAnalysisContra
         raise ValueError("Electrical contract belongs to another project")
     validate_connector_electrical_metadata(contract, config.connector_reviews)
     if config.design_lint is not None:
-        validate_power_path_electrical_consistency(config.design_lint.power_path_map, contract)
+        validate_power_path_electrical_consistency(
+            config.design_lint.power_path_map, contract, config.connector_reviews
+        )
     return contract
 
 

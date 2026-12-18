@@ -135,7 +135,9 @@ def _validate_electrical(
     validate_connector_electrical_metadata(contract, manifest.connector_reviews)
     checks = checks or read_model(repo_path(island, manifest.checks), ProjectTestContract)
     if checks.design_lint is not None:
-        validate_power_path_electrical_consistency(checks.design_lint.power_path_map, contract)
+        validate_power_path_electrical_consistency(
+            checks.design_lint.power_path_map, contract, manifest.connector_reviews
+        )
     for case in simulation_cases(contract):
         for name in case.model_sha256:
             model = repo_path(root, name)
@@ -239,7 +241,7 @@ def _validate_edit(
             validate_connector_electrical_metadata(electrical, manifest.connector_reviews)
             if contract.design_lint is not None:
                 validate_power_path_electrical_consistency(
-                    contract.design_lint.power_path_map, electrical
+                    contract.design_lint.power_path_map, electrical, manifest.connector_reviews
                 )
         return "JSON_MODEL"
     if _test_contract(island, relative):

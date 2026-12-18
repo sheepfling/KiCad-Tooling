@@ -3,6 +3,9 @@
 from typing import TYPE_CHECKING
 
 from .authored_pin_net_assignment import AuthoredPinNetAssignment
+from .connector_coverage_models import ConnectorInterfaceReview
+from .connector_electrical_connectivity import connector_contact_relationships
+from .connector_power_peer_relationships import alternative_power_peer_relationships
 from .electrical_contract_consistency import validate_exact_assignment_consistency
 from .power_path_models import PowerPathMap
 
@@ -11,7 +14,9 @@ if TYPE_CHECKING:
 
 
 def validate_power_path_electrical_consistency(
-    mapping: PowerPathMap | None, contract: "ElectricalAnalysisContract"
+    mapping: PowerPathMap | None,
+    contract: "ElectricalAnalysisContract",
+    reviews: tuple[ConnectorInterfaceReview, ...] = (),
 ) -> None:
     """Check path assignments against all authored electrical relationships."""
     if mapping is None:
@@ -36,4 +41,6 @@ def validate_power_path_electrical_consistency(
         contract.control_inputs,
         contract.additional_pin_assignments() + tuple(assignments),
         contract.pin_connectivity,
+        connector_contact_relationships(reviews),
+        alternative_power_peer_relationships(reviews),
     )
