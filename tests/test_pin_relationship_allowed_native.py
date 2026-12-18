@@ -99,5 +99,19 @@ def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> Non
         )
         (common_check,) = pin_relationship_checks(common, exports[0])
         assert common_check.status == ("PASS" if case.endswith("control") else "FAIL")
+        peer_spec = PinConnectivityAnalysis(
+            basis="Synthetic external peer requirement",
+            rules=(
+                PinRelationshipRule(
+                    id="peer",
+                    basis="Synthetic shared return peers",
+                    topology="assigned",
+                    pins=("J3.1",),
+                    minimum_peer_components=2,
+                ),
+            ),
+        )
+        (peer_check,) = pin_relationship_checks(peer_spec, exports[0])
+        assert peer_check.status == ("PASS" if case.endswith("control") else "FAIL")
         (check,) = pin_relationship_checks(spec, exports[0])
         assert check.status == ("PASS" if case.endswith("control") else "FAIL")
