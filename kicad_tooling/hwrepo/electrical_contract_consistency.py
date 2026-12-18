@@ -150,6 +150,15 @@ def validate_exact_assignment_consistency(
                         source=f"connector contact rating {requirement.id!r}/{contact.id!r}",
                     )
                 )
+                if contact.voltage_limit is not None:
+                    limit = contact.voltage_limit
+                    assignment_rows.append(
+                        AuthoredPinNetAssignment(
+                            pin=f"{requirement.reference}.{limit.reference_pin_number}",
+                            net=limit.expected_reference_net,
+                            source=f"connector voltage reference {requirement.id!r}/{contact.id!r}",
+                        )
+                    )
 
     if isinstance(mosfet_stress, MosfetStressAnalysis):
         for requirement in mosfet_stress.requirements:
