@@ -33553,3 +33553,10 @@ Reviewed closed current intervals must cover the full fault range before their
 largest applicable total-clearing energy is compared with the declared bound.
 Touching intervals are accepted. Gaps and exceeded bounds fail independently.
 The intervals must already represent conservative reviewed curve bounds.
+
+## LINT-1145 — Review periodic peak thermal impedance
+
+Repeated pulses can use a separately reviewed periodic peak impedance bound
+with a minimum valid period and maximum valid duration. The scope must cover
+the authored pulse train. The calculation does not derive periodic impedance
+from the single-pulse curve or establish the mounting conditions.

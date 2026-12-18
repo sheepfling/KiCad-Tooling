@@ -3,6 +3,7 @@
 from fractions import Fraction
 from math import isfinite
 
+from .component_periodic_thermal import periodic_thermal_checks
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
 
@@ -19,6 +20,8 @@ def transient_thermal_checks(
             ElectricalCheck(id=key, status="NOT_APPLICABLE", detail="Native part or pins differ.")
             for key in (scope_id, temperature_id)
         )
+    if thermal.periodic is not None:
+        return periodic_thermal_checks(requirement, base)
     repeated = requirement.pulse_budget is not None and (
         requirement.pulse_budget.minimum_repetition_period_s is not None
     )
