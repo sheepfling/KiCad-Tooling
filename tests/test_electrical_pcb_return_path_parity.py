@@ -52,6 +52,8 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                     maximum_annular_radial_loss_nm=10_000,
                     maximum_drill_nm=300_000,
                     maximum_diameter_nm=800_000,
+                    maximum_endpoint_distance_nm=100,
+                    minimum_endpoint_via_count=1,
                     aspect_limit=PcbViaAspectLimit(drill_depth_um=1500, maximum_ratio_milli=5000),
                 ),
                 endpoints=(
@@ -160,10 +162,26 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                 if row.id == "pcb-return-paths/serial-returns/bond-inventory"
             )
             assert inventory.status == "PASS"
-            via_check = next(row for row in report.checks if "/vias" in row.id)
+            via_check = (
+                next(
+                    row for row in report.checks if row.id == "pcb-return-paths/serial-returns/vias"
+                )
+                if not connected
+                else next(
+                    row
+                    for row in report.checks
+                    if row.id == "pcb-return-paths/serial-returns/vias/" + "d" * 64
+                )
+            )
             assert via_check.status == ("PASS" if connected else "NOT_RUN")
             if connected:
                 assert "radial loss 10000 nm" in via_check.detail
+                count = next(
+                    row
+                    for row in report.checks
+                    if row.id == "pcb-return-paths/serial-returns/vias/endpoint-via-count/J1.7"
+                )
+                assert count.status == "PASS"
             assert "pcb-connectivity" in report.commands
 
     await analyze_pair("pcb-return-pass", True)
