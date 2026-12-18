@@ -9,7 +9,9 @@ def ripple_frequency_coverage_check(
 ) -> ElectricalCheck | None:
     """Require each independently listed frequency to fall in one closed band."""
     spectrum = requirement.ripple_spectrum
-    if spectrum is None or not spectrum.required_frequency_hz:
+    if spectrum is None or not (
+        spectrum.required_frequency_hz or spectrum.required_frequency_ranges
+    ):
         return None
     check_id = f"{base}/ripple-frequency-coverage"
     if not evidence_matches:
@@ -21,13 +23,31 @@ def ripple_frequency_coverage_check(
         for frequency in sorted(spectrum.required_frequency_hz)
         if not any(band.minimum_hz <= frequency <= band.maximum_hz for band in spectrum.bands)
     )
+    missing_ranges = tuple(
+        item
+        for item in spectrum.required_frequency_ranges
+        if not any(
+            band.minimum_hz <= item.minimum_hz and item.maximum_hz <= band.maximum_hz
+            for band in spectrum.bands
+        )
+    )
     return ElectricalCheck(
         id=check_id,
-        status="FAIL" if missing else "PASS",
+        status="FAIL" if missing or missing_ranges else "PASS",
         detail=(
             f"Unmodeled reviewed ripple frequencies: {', '.join(f'{f:g}' for f in missing)} Hz. "
             if missing
-            else "Every reviewed ripple frequency is covered by a band. "
+            else "Reviewed point frequencies are covered. "
         )
-        + f"Inventory basis: {spectrum.frequency_inventory_basis}.",
+        + (
+            "Uncovered continuous ranges: "
+            + ", ".join(
+                f"{item.minimum_hz:g}–{item.maximum_hz:g} Hz ({item.basis})"
+                for item in missing_ranges
+            )
+            + ". "
+            if missing_ranges
+            else ""
+        )
+        + f"Inventory basis: {spectrum.frequency_inventory_basis or 'reviewed ranges'}.",
     )

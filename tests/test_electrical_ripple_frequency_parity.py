@@ -6,6 +6,7 @@ import pytest
 
 from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.test_capacitor_ripple_frequency_coverage import frequency_spec
+from tests.test_capacitor_ripple_frequency_ranges import range_spec
 from tests.test_component_voltage_ratings import netlist
 
 pytestmark = [
@@ -28,6 +29,23 @@ def test_frequency_coverage_parity(parity):
             cli, mcp, code = await parity.analyze_electrical(f"ripple-frequency-{expected.lower()}")
             assert cli.checks == mcp.checks
             assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in cli.checks if c.id.endswith("/ripple-frequency-coverage")).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
+def test_frequency_range_parity(parity):
+    async def run():
+        parity.configured()
+        for high, expected in ((200, "PASS"), (201, "FAIL")):
+            parity.install_netlist_contract(
+                netlist(), {"component_voltage_ratings": range_spec(100, high)}
+            )
+            cli, mcp, _ = await parity.analyze_electrical(f"ripple-range-{expected.lower()}")
+            assert cli.checks == mcp.checks
             assert (
                 next(c for c in cli.checks if c.id.endswith("/ripple-frequency-coverage")).status
                 == expected

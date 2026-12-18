@@ -5,6 +5,7 @@ from typing import Annotated
 
 from pydantic import Field, model_validator
 
+from .capacitor_ripple_frequency_range import CapacitorRippleFrequencyRange
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
 
 
@@ -38,6 +39,9 @@ class CapacitorRippleSpectrum(StrictModel):
     )
     frequency_inventory_basis: NonEmptyText | None = Field(
         default=None, exclude_if=lambda value: value is None
+    )
+    required_frequency_ranges: tuple[CapacitorRippleFrequencyRange, ...] = Field(
+        default=(), exclude_if=lambda value: not value
     )
 
     @model_validator(mode="after")

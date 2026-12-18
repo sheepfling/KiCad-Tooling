@@ -34127,3 +34127,10 @@ The reverse bound includes the target member's minimum initial voltage in
 the stack drop and the other members' maximum initial voltages. This avoids
 combining incompatible target extrema. Synthetic and CLI/MCP controls and
 evidence replay cover the revised monotonic discharge calculation.
+
+## LINT-1236 — Cover continuous capacitor ripple-frequency ranges
+
+An optional reviewed frequency range must fit within one modeled ripple
+band. Point-frequency coverage remains available. A range crossing an
+unmodeled gap fails even when both endpoints fall in modeled bands.
+Synthetic controls cover inclusive bounds, gaps and reversed ranges.
