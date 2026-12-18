@@ -34461,3 +34461,8 @@ component and exact-pin policies with and without a fitted board endpoint.
 Power peer checks and evidence replay exclude project-classified custom
 connectors alongside automatically recognized connectors. Synthetic controls
 cover a custom connector and a fitted board endpoint.
+
+## LINT-1287 — Exclude no-connect board-side endpoints
+
+Board-side contact reviews exclude native no-connect pins as physical
+endpoints. Synthetic signal and power controls distinguish passive pins.

@@ -41,6 +41,11 @@ def unbacked_connector_contacts(
         | contradictory_native_pins(observed)
         | ambiguous_native_pin_spellings(observed)
     )
+    no_connect = {
+        pin.casefold()
+        for pin, electrical_type in observed.pin_electrical_types.items()
+        if electrical_type.casefold() == "no_connect"
+    }
     symbols = casefolded_unique_index(observed.component_symbols)
     components = casefolded_unique_index({ref: ref for ref in observed.components})
     symbol_refs = casefolded_unique_index({ref: ref for ref in observed.component_symbols})
@@ -58,6 +63,8 @@ def unbacked_connector_contacts(
             board_endpoint = False
             for pin in peers:
                 reference = pin.rpartition(".")[0].casefold()
+                if pin.casefold() in no_connect:
+                    continue
                 if pin.casefold() in unreliable:
                     uncertain = True
                     continue
