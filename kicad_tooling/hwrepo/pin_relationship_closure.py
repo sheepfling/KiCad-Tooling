@@ -112,9 +112,16 @@ def validate_pin_relationship_closure(
         if rule.topology != "separate_nets":
             continue
         choices: list[set[str] | None] = []
+        seen_roots: dict[tuple[str, str], str] = {}
         for pin in rule.pins:
             node = ("pin", pin.casefold())
             root = roots.get(node, node)
+            if root in seen_roots:
+                raise ValueError(
+                    f"Pin relationship {rule.id!r} conflicts with common-net relationships: "
+                    f"{seen_roots[root]} and {pin} must share a net"
+                )
+            seen_roots[root] = pin
             named_nets = named.get(root, ())
             allowed = allowed_by_root.get(root)
             if named_nets:

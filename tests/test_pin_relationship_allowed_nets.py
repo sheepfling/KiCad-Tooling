@@ -142,3 +142,28 @@ def test_separation_can_reassign_an_earlier_choice() -> None:
 
     assert distinct_net_choices_possible([{"A", "B"}, {"A"}, {"B", "C"}, None])
     assert not distinct_net_choices_possible([{"A", "B"}, {"A"}, {"B"}, None])
+
+
+def test_unnamed_common_net_cannot_be_separated() -> None:
+    rules = (
+        PinRelationshipRule(
+            id="link",
+            basis="Synthetic",
+            topology="common_net",
+            pins=("J1.1", "J2.1"),
+        ),
+        PinRelationshipRule(
+            id="bridge",
+            basis="Synthetic",
+            topology="common_net",
+            pins=("J2.1", "J3.1"),
+        ),
+        PinRelationshipRule(
+            id="separate",
+            basis="Synthetic",
+            topology="separate_nets",
+            pins=("J1.1", "J3.1"),
+        ),
+    )
+    with pytest.raises(ValidationError, match="must share a net"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=rules)
