@@ -25,7 +25,10 @@ def test_paired_timing_changes_include_slowdowns_and_missing_units() -> None:
     )
     assert result == {
         "paired_units": 3,
+        "supported_units": 4,
         "untimed_supported_units": 1,
+        "timed_supported_fraction": 0.75,
+        "unresolved_prompt_units": 0,
         "faster_units": 1,
         "unchanged_units": 1,
         "slower_units": 1,
@@ -39,3 +42,11 @@ def test_zero_baseline_does_not_produce_a_percentage() -> None:
     assert result["slower_units"] == 1
     assert result["fraction_of_baseline_time_saved"] is None
     assert paired_timing_changes(())["median_minutes_saved"] is None
+    assert paired_timing_changes(())["timed_supported_fraction"] is None
+
+
+def test_unresolved_prompts_are_counted_with_timing_coverage() -> None:
+    prompt = _unit("a", None, None).model_copy(update={"candidate": "prompt"})
+    result = paired_timing_changes((prompt,))
+    assert result["unresolved_prompt_units"] == 1
+    assert result["timed_supported_fraction"] == 0

@@ -175,3 +175,7 @@ A native identity requires its matching report. Hashes are checked on local
 files and the summary reports counts without including paths. This verifies
 file contents and completeness of the supplied mapping. It does not verify
 remote Git commits or the truth of reviewer dispositions.
+
+The paired timing summary also reports the fraction of supported units timed
+and the count of unresolved prompts. An empty supported sample has no timing
+fraction.
