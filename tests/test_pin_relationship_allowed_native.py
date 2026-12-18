@@ -1,0 +1,88 @@
+"""Verify allowed and forbidden net assignments on pinned KiCad exports."""
+
+import hashlib
+import os
+from pathlib import Path
+
+import pytest
+
+from kicad_tooling.hwrepo.electrical import pin_relationship_checks
+from kicad_tooling.hwrepo.native_report_parsing import read_netlist
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
+from kicad_tooling.hwrepo.pin_connectivity_models import (
+    PinConnectivityAnalysis,
+    PinRelationshipRule,
+)
+from tests.native_kicad_support import execute_kicad_cli
+from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.return_path_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.native_kicad,
+    pytest.mark.slow,
+    pytest.mark.skipif(
+        os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
+        reason="Requires pinned native KiCad images",
+    ),
+]
+
+FIXTURES = (
+    Path(__file__).parent
+    / "fixtures/design_lint/connector-footprint-named-return-divergence-native"
+)
+HASHES = {
+    "three-peer-control": "5115a6e1a0d4d50e162dbd67fff989918a893c7763f48a83866f346c8b74a7cf",
+    "three-peer-fault": "e660e07659ff2403110e1ee10bf1b2380b63a266a2cdc2c6cef876f51f4cfc9e",
+}
+
+
+@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
+def test_native_allowed_and_forbidden_rails(tmp_path: Path, version: str) -> None:
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    result = execute_kicad_cli(image, ("kicad-cli", "version"), tmp_path, home_directory="version")
+    assert result.returncode == 0 and result.stdout.strip() == version
+    spec = PinConnectivityAnalysis(
+        basis="Synthetic approved return assignments",
+        rules=(
+            PinRelationshipRule(
+                id="returns",
+                basis="Synthetic common return",
+                topology="assigned",
+                pins=("J1.1", "J2.1", "J3.1"),
+                allowed_nets=("GND",),
+                forbidden_nets=("COMMON_ANCHOR",),
+            ),
+        ),
+    )
+    for case, digest in HASHES.items():
+        source = (FIXTURES / f"{case}.kicad_sch").read_bytes()
+        assert hashlib.sha256(source).hexdigest() == digest
+        schematic = tmp_path / f"{case}.kicad_sch"
+        schematic.write_bytes(source)
+        exports: list[NetlistContract] = []
+        for run in ("first", "repeat"):
+            output = tmp_path / f"{case}-{run}.xml"
+            result = execute_kicad_cli(
+                image,
+                (
+                    "kicad-cli",
+                    "sch",
+                    "export",
+                    "netlist",
+                    "--format",
+                    "kicadxml",
+                    "-o",
+                    str(output),
+                    str(schematic),
+                ),
+                tmp_path,
+                home_directory=f"{case}-{run}",
+            )
+            assert result.returncode == 0, result.stderr
+            exports.append(read_netlist(output))
+        assert exports[0] == exports[1]
+        (check,) = pin_relationship_checks(spec, exports[0])
+        assert check.status == ("PASS" if case.endswith("control") else "FAIL")
