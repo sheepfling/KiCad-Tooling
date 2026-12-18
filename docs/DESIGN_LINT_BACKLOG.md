@@ -34167,3 +34167,9 @@ The falling screen conservatively includes the separately reviewed asserted
 source load alongside transition injection. Avoid entering the same source
 in both bounds when interpreting the resulting conservative screen.
 Synthetic controls cover a load that changes the timing disposition.
+
+## LINT-1242 — Include reviewed low voltage in rising timing
+
+The rising screen starts from the lower of the authored initial voltage and
+the reviewed output low minimum when available. Synthetic controls cover a
+low-state bound that changes the timing disposition.

@@ -19,6 +19,8 @@ def power_good_rise_issues(
         return ()
     final_v = power_good_minimum_high_v(pullup)
     initial_v = Fraction(str(timing.initial_minimum_v))
+    if pullup.sink_limits is not None:
+        initial_v = min(initial_v, Fraction(str(pullup.sink_limits.low_minimum_v)))
     threshold_v = Fraction(str(receiver.high_required_v))
     basis = f"{timing.source} ({timing.conditions})"
     if pullup.high_leakage is not None:

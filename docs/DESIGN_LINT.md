@@ -11813,3 +11813,6 @@ The falling screen also includes any reviewed `low_source_load` as
 simultaneous with `maximum_source_ua`. Keep the two bounds distinct when
 they represent separate sources. This conservative screen can overestimate
 current when the loads cannot coincide.
+
+When sink limits are supplied, the rising screen also considers the reviewed
+output low minimum as a possible initial voltage.
