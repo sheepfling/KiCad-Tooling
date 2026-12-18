@@ -56,7 +56,7 @@ def _nearest_connected_via(
 ) -> tuple[int, str | None, int | None, tuple[str, ...]]:
     if pad is None:
         return 0, None, None, ()
-    if not pad.positions_nm:
+    if len(pad.positions_nm) != 1 or pad.physical_count != 1:
         return len(pad.connected_vias), None, None, ()
     measurements = [
         (
@@ -201,6 +201,13 @@ def pcb_decoupling_entries(
                     issues.append(
                         f"Native connected-via evidence for {candidate.return_pad} is unavailable "
                         f"in PCB snapshot schema {snapshot.schema_version}"
+                    )
+                elif cap_return is not None and (
+                    len(cap_return.positions_nm) != 1 or cap_return.physical_count != 1
+                ):
+                    issues.append(
+                        f"Return-via distance for {candidate.return_pad} requires exactly one "
+                        "physical pad center"
                     )
                 elif connected_via_count == 0:
                     issues.append(f"Return pad {candidate.return_pad} has no native-connected via")

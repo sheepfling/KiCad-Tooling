@@ -7299,6 +7299,8 @@ The native snapshot groups physical pads by reference and number. Its copper
 membership is the union for that number, so `nearest` and `farthest` cannot
 prove that every physical pad is connected. Even `single` cannot distinguish
 coincident pads. Review individual pad copper and native DRC where that matters.
+Return-via distance requires one physical return pad, because grouped native
+via membership cannot identify which stacked pad connects to the via.
 
 Add exact component pad numbers, footprints, nets, and any reviewed distance
 limits to the project's `design_lint` policy. This example uses synthetic

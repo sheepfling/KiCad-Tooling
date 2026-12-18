@@ -34276,3 +34276,9 @@ fabricated via quality or current capacity.
 
 Unrefilled native zone snapshots cannot establish mapped decoupling copper
 connectivity. Synthetic controls cover refilled and stale snapshots.
+
+## LINT-1259 — Require a unique return pad for via distance
+
+Grouped native via membership cannot associate a via with one of several
+physical pads sharing a number. Return-via proximity requires one physical
+pad center. Synthetic controls cover coincident physical pads.
