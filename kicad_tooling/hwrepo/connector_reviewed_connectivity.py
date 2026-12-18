@@ -7,9 +7,16 @@ def reviewed_contact_assignment_issues(
     pins: tuple[ConnectorMappedPinEvidence, ...],
 ) -> tuple[str, ...]:
     """Require one native net unless the project explicitly reviewed an open contact."""
-    return tuple(
-        f"{pin.component_pin} mapped {pin.role or 'unclassified'} requires one native net "
-        f"or a reviewed open disposition; observed {', '.join(pin.nets) or 'unassigned'}"
-        for pin in pins
-        if not pin.unconnected_reason and len(pin.nets) != 1
-    )
+    issues: list[str] = []
+    for pin in pins:
+        if pin.unconnected_reason:
+            if pin.nets:
+                issues.append(
+                    f"{pin.component_pin} reviewed open contact has native net assignments"
+                )
+        elif len(pin.nets) != 1:
+            issues.append(
+                f"{pin.component_pin} mapped {pin.role or 'unclassified'} requires one native net "
+                f"or a reviewed open disposition; observed {', '.join(pin.nets) or 'unassigned'}"
+            )
+    return tuple(issues)

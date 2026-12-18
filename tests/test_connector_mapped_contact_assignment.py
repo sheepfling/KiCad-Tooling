@@ -41,3 +41,42 @@ def test_mapped_contact_assignment(case: str, enabled: bool) -> None:
     assert ("J1.1" in source_matched_connector_pin_evidence(observed, report)) == covered
     if not covered:
         assert any("J1.1 mapped signal requires one native net" in issue for issue in entry.issues)
+
+
+def test_reviewed_open_cannot_replay_as_connected() -> None:
+    base = uart_peer_netlist()
+    observed = base.model_copy(
+        update={"nets": {k: v for k, v in base.nets.items() if k != "UART1_TX"}}
+    )
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic open",
+        interface_id="uart",
+        pin_map={"1": "1", "2": "2", "3": "3"},
+        require_connected_mapped_contacts=True,
+        unconnected_pin_reasons={"1": "Synthetic open"},
+    )
+    report = evaluate(
+        observed,
+        ("uart",),
+        (review,),
+        {"uart": uart_header_interface("uart")},
+        interface_catalog_sha256="a" * 64,
+    )
+    assert "J1.1" in source_matched_connector_pin_evidence(observed, report)
+    entries = tuple(
+        entry.model_copy(
+            update={
+                "mapped_pins": tuple(
+                    pin.model_copy(update={"nets": ("UART1_TX",)})
+                    if pin.component_pin == "J1.1"
+                    else pin
+                    for pin in entry.mapped_pins
+                )
+            }
+        )
+        for entry in report.entries
+    )
+    altered = report.model_copy(update={"entries": entries})
+    assert "J1.1" not in source_matched_connector_pin_evidence(base, altered)

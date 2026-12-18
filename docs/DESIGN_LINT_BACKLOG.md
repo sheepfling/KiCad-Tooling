@@ -34581,3 +34581,9 @@ The failed connector is withheld from source-matched evidence.
 
 Verify and check-all retain the mapped-contact policy for a common-return
 control and an open-return fault using injected synthetic native evidence.
+
+## LINT-1308 — Recheck reviewed-open contact evidence
+
+The mapped-contact policy rejects a retained open disposition with net
+assignments, including during replay. A synthetic control exercises the
+contradictory retained record.
