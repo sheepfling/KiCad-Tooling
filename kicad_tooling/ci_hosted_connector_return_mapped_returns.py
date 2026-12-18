@@ -6,7 +6,10 @@ import json
 
 from .ci_hosted_connector_return_context import ConnectorReturnFixtureContext
 from .ci_hosted_connector_return_policy import connector_fixture_policy
-from .ci_hosted_connector_shared_return import verify_shared_return_export
+from .ci_hosted_connector_shared_return import (
+    verify_required_return_export,
+    verify_shared_return_export,
+)
 from .hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from .hwrepo.connector_coverage_models import ConnectorInterfaceReview, ConnectorInventoryReview
 from .hwrepo.contract_coach_models import ContractCoachReport
@@ -81,6 +84,9 @@ def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
             project_id=f"synthetic-mapped-returns-{case}",
             observed=observed,
             netlist_sha256=ctx.netlist_hashes[case, "first"],
+        )
+        verify_required_return_export(
+            coach, connector_coverage, split=case == "four-db9-neutral-fault"
         )
         verify_shared_return_export(
             coach, connector_coverage, split=case == "four-db9-neutral-fault"

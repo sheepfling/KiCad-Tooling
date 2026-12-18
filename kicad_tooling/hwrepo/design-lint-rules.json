@@ -13881,6 +13881,7 @@
         "Contact counts do not prove return-current capacity, PCB copper continuity, shield termination, chassis bonding, isolation, off-board wiring, or physical connector assembly."
       ],
       "fault_fixtures": [
+        "tests.test_connector_required_return_native.test_native_exact_db9_return_contacts",
         "tests.test_connector_required_supply_pins.test_required_supply_pin_assignments",
         "tests.test_connector_required_return_pins.test_exact_required_return_contact_nets",
         "tests.test_return_distribution_report_integrity.test_return_distribution_rejects_altered_ratio_evidence",
@@ -13908,6 +13909,7 @@
         "tests.test_connector_return_distribution_population.test_stale_connector_map_cannot_satisfy_return_requirement"
       ],
       "valid_control_fixtures": [
+        "tests.test_connector_required_return_native.test_native_exact_db9_return_contacts",
         "tests.test_connector_required_supply_pins.test_required_supply_pin_assignments",
         "tests.test_connector_required_return_pins.test_exact_required_return_contact_nets",
         "tests.test_connector_return_distribution_population.test_return_only_interface_is_below_signal_scope",
@@ -13935,6 +13937,9 @@
       "metamorphic_fixtures": [
         "tests.test_connector_return_distribution.test_mapping_order_preserves_findings_and_ratio_threshold_is_causal",
         "tests.test_verify_connector_return_distribution.test_authored_ratio_fault_is_review_in_both_project_gates"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_return_distribution.py#scan_connector_return_distribution_map",
