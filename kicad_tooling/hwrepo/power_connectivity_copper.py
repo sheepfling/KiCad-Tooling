@@ -51,60 +51,74 @@ def direct_power_copper_checks(
     pads = {pad.pad.casefold(): pad for pad in snapshot.pads}
     copper = PcbPadUnionFind(snapshot.pads)
 
-    def roots(endpoint: PowerPinEndpointRequirement, net: str) -> tuple[set[str], str | None]:
+    def roots(endpoint: PowerPinEndpointRequirement, net: str) -> tuple[set[str], str | None, bool]:
         issues = schematic_issues(endpoint, net)
         if issues:
-            return set(), f"{endpoint.reference}: {'; '.join(issues)}"
+            return set(), f"{endpoint.reference}: {'; '.join(issues)}", False
         selected = [pads.get(pin.casefold()) for pin in endpoint.pins]
         if any(
             pad is None or pad.net != net or pad.footprint != endpoint.footprint or pad.dnp
             for pad in selected
         ):
-            return set(), f"{endpoint.reference}: missing, DNP, or mismatched PCB pad"
+            return set(), f"{endpoint.reference}: missing, DNP, or mismatched PCB pad", False
         ambiguous = ambiguous_return_components(snapshot, copper, endpoint.pins)
         if ambiguous:
-            return set(), f"Ambiguous physical pads: {', '.join(ambiguous)}"
+            return set(), f"Ambiguous physical pads: {', '.join(ambiguous)}", True
         groups = {copper.find(pin) for pin in endpoint.pins}
         if len(groups) != 1 or "" in groups:
-            return set(), f"{endpoint.reference}: required pins occupy separate copper components"
-        return groups, None
+            return (
+                set(),
+                f"{endpoint.reference}: required pins occupy separate copper components",
+                False,
+            )
+        return groups, None, False
 
     checks: list[ElectricalCheck] = []
     for rail in rails:
         requirements: list[set[str]] = []
         labels: list[str] = []
         issues: list[str] = []
+        uncertain: list[str] = []
         for group in rail.source_groups:
             options = [roots(endpoint, rail.net) for endpoint in group.endpoints]
             if group.selection == "any":
-                combined = {root for option, _ in options for root in option}
+                combined = {root for option, _, _ in options for root in option}
+                uncertain.extend(issue for _, issue, unknown in options if unknown and issue)
                 requirements.append(combined)
                 labels.append(f"source group {group.id}")
                 if not combined:
-                    issues.extend(issue for _, issue in options if issue is not None)
+                    issues.extend(issue for _, issue, _ in options if issue is not None)
             else:
-                for endpoint, (groups, issue) in zip(group.endpoints, options, strict=True):
+                for endpoint, (groups, issue, unknown) in zip(
+                    group.endpoints, options, strict=True
+                ):
                     requirements.append(groups)
                     labels.append(endpoint.reference)
                     if issue is not None:
                         issues.append(issue)
+                        if unknown:
+                            uncertain.append(issue)
         for load in rail.loads:
             for endpoint in load.endpoints:
-                groups, issue = roots(endpoint, rail.net)
+                groups, issue, unknown = roots(endpoint, rail.net)
                 requirements.append(groups)
                 labels.append(endpoint.reference)
                 if issue is not None:
                     issues.append(issue)
+                    if unknown:
+                        uncertain.append(issue)
         common = requirements[0].copy() if requirements else set[str]()
         for requirement in requirements[1:]:
             common.intersection_update(requirement)
         checks.append(
             ElectricalCheck(
                 id=f"power-connectivity-copper/{rail.id}",
-                status="PASS" if common else "FAIL",
+                status="PASS" if common else "NOT_RUN" if uncertain else "FAIL",
                 detail=(
                     f"All required sources and loads share native copper on {rail.net}."
                     if common
+                    else f"Physical pad evidence is ambiguous on {rail.net}: {'; '.join(uncertain)}."
+                    if uncertain
                     else f"No single verified copper component on {rail.net} satisfies "
                     f"{', '.join(labels)}. "
                     + ("; ".join(issues) if issues else "Review routing between these endpoints.")

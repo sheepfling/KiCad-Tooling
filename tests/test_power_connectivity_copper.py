@@ -102,7 +102,7 @@ def test_dnp_and_stacked_pads_cannot_prove_rail() -> None:
     rows = direct_power_copper_checks(
         _spec(), power_connectivity_netlist(), snapshot(tuple(pads)), evidence_valid=True
     )
-    assert rows[0].status == "FAIL"
+    assert rows[0].status == "NOT_RUN"
 
 
 def test_direct_copper_is_opt_in() -> None:
@@ -119,3 +119,12 @@ def test_failure_identifies_the_unproven_endpoint() -> None:
         _spec(), power_connectivity_netlist(), snapshot(tuple(pads)), evidence_valid=True
     )
     assert "J40.1" in rows[0].detail or "J40" in rows[0].detail
+
+
+def test_unused_ambiguous_alternative_does_not_hide_verified_source() -> None:
+    pads = list(_pads(split=True))
+    pads[1] = pads[1].model_copy(update={"positions_nm": ((0, 0), (1, 1)), "physical_count": 2})
+    rows = direct_power_copper_checks(
+        _spec("any"), power_connectivity_netlist(), snapshot(tuple(pads)), evidence_valid=True
+    )
+    assert rows[0].status == "PASS"

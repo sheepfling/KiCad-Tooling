@@ -34904,3 +34904,8 @@ pinned-image lane.
 Direct copper requirements are rejected during electrical loading and proposed
 source edits when the project is schematic-only. Synthetic controls cover
 valid PCB and schematic cases.
+
+## LINT-1359 — Distinguish ambiguous direct copper
+
+Stacked or unlocated physical pads leave direct copper unproven and report
+NOT_RUN. A verified alternative can still satisfy an any-source group.
