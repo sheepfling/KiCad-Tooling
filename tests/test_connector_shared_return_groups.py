@@ -152,3 +152,48 @@ def test_duplicate_connector_records_cannot_establish_shared_return() -> None:
     assert all(entry.status == "INCOMPLETE" for entry in report.entries)
     assert all(entry.return_peer_connectors == ("J1",) for entry in report.entries)
     assert all(not entry.shared_return_nets for entry in report.entries)
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+def test_below_scope_exact_pin_fault_cannot_establish_shared_return() -> None:
+    coverage = connector_coverage(("signal", "return"))
+    (first,) = coverage.entries
+    second = first.model_copy(
+        update={
+            "reference": "J2",
+            "interface_id": "serial-link",
+            "mapped_pins": tuple(
+                pin.model_copy(update={"component_pin": pin.component_pin.replace("J1.", "J2.")})
+                for pin in first.mapped_pins
+            ),
+        }
+    )
+    requirements = ConnectorReturnDistributionMap(
+        requirements=tuple(
+            ConnectorReturnDistributionRequirement(
+                id=interface,
+                interface_id=interface,
+                minimum_signal_pin_count=minimum,
+                maximum_signal_to_return_ratio=1,
+                minimum_connected_return_pins=1,
+                require_common_return_net=True,
+                require_shared_return_net=True,
+                shared_return_group="board-return",
+                required_return_pin_nets={"2": "WRONG"} if minimum == 2 else {},
+                basis="Synthetic reviewed shared return",
+            )
+            for interface, minimum in (("synthetic-link", 1), ("serial-link", 2))
+        )
+    )
+    report = scan_connector_return_distribution_map(
+        requirements,
+        coverage.model_copy(update={"entries": (first, second)}),
+        "e" * 64,
+        _two_connector_source("NET_02"),
+    )
+    first_entry, second_entry = report.entries
+    assert first_entry.status == "INCOMPLETE"
+    assert first_entry.return_peer_connectors == ("J1",)
+    assert second_entry.status == "OUT_OF_RANGE"
+    assert second_entry.return_pin_net_mismatches
+    assert not second_entry.shared_return_nets

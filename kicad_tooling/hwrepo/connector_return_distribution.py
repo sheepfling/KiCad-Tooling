@@ -307,7 +307,13 @@ def _shared_returns(
     """Compare explicitly grouped interfaces or instances of one interface."""
     groups: dict[tuple[str, str], list[int]] = {}
     for index, (requirement, entry) in enumerate(rows):
-        if requirement.require_shared_return_net and entry.status != "BELOW_SCOPE":
+        # Exact pin mismatches can be reported even below the ratio's signal scope.
+        # Keep incomplete mappings in the group so missing evidence cannot hide a peer.
+        in_scope = (
+            entry.status == "INCOMPLETE"
+            or entry.signal_pin_count >= requirement.minimum_signal_pin_count
+        )
+        if requirement.require_shared_return_net and in_scope:
             key = (
                 ("group", requirement.shared_return_group.casefold())
                 if requirement.shared_return_group

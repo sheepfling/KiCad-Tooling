@@ -13881,6 +13881,7 @@
         "Contact counts do not prove return-current capacity, PCB copper continuity, shield termination, chassis bonding, isolation, off-board wiring, or physical connector assembly."
       ],
       "fault_fixtures": [
+        "tests.test_connector_shared_return_groups.test_below_scope_exact_pin_fault_cannot_establish_shared_return",
         "tests.test_connector_required_return_native.test_native_exact_db9_return_contacts",
         "tests.test_connector_required_supply_pins.test_required_supply_pin_assignments",
         "tests.test_connector_required_return_pins.test_exact_required_return_contact_nets",
