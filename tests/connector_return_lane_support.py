@@ -41,6 +41,7 @@ def connector_return_fixture_results(
         "verify_footprint_alias_named_signal_divergence",
         "verify_footprint_alias_named_signal_mode_dependent_open",
         "verify_footprint_alias_named_passive_open",
+        "verify_footprint_alias_named_return_open",
         "verify_unanchored_named_passive_divergence",
         "verify_footprint_alias_named_return_divergence",
         "verify_footprint_alias_peer_metadata_divergence",

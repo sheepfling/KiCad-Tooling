@@ -18,6 +18,7 @@ _FOOTPRINT_OPEN_OUTLIER_RULE_IDS: frozenset[DesignLintRuleId] = frozenset(
         "connector.footprint_named_signal_output_open_outlier",
         "connector.footprint_named_signal_mode_dependent_open_outlier",
         "connector.footprint_named_passive_open_outlier",
+        "connector.footprint_named_return_open_outlier",
     }
 )
 

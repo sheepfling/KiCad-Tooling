@@ -233,6 +233,19 @@ def prepare_connector_return_fixture_context(
                     ),
                 )
             )
+            if case.startswith("footprint-alias-named-return-open-"):
+                policy = policy.model_copy(
+                    update={
+                        "rules": (
+                            *policy.rules,
+                            DesignLintRuleOverride(
+                                rule_id="connector.repeated_pin_function",
+                                mode="off",
+                                reason="This fixture isolates the footprint return-open review.",
+                            ),
+                        )
+                    }
+                )
             if case == "unconnected-generic-component-power-input-control":
                 policy = policy.model_copy(
                     update={

@@ -59,3 +59,16 @@ def connector_footprint_peer_open_outlier(
         peer_assignment_group=peer_assignment_group,
         peer_assignment_basis=peer_assignment_basis,
     )
+
+
+def is_passive_return_open(
+    function: str, pin_type: str, assigned_signatures: tuple[tuple[str, ...], ...]
+) -> bool:
+    """Recognize a named passive return with one shared assigned net."""
+    return (
+        len(set(assigned_signatures)) == 1
+        and pin_type == "passive"
+        and not pin_function_is_generic(function)
+        and is_return_function(function)
+        and not is_named_supply_function(function)
+    )

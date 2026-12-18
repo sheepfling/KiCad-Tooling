@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 from mcp import Client
@@ -14,6 +15,7 @@ from kicad_tooling.hwrepo.connector_footprint_peer_pins import (
 )
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.design_lint_rule_types import DesignLintRuleId
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
@@ -58,6 +60,7 @@ NAMED_SIGNAL_ALL_OPEN_RULE_ID = "connector.footprint_named_signal_all_open"
 NAMED_SIGNAL_MODE_DEPENDENT_OPEN_RULE_ID = (
     "connector.footprint_named_signal_mode_dependent_open_outlier"
 )
+NAMED_RETURN_OPEN_RULE_ID = "connector.footprint_named_return_open_outlier"
 NAMED_PASSIVE_OPEN_RULE_ID = "connector.footprint_named_passive_open_outlier"
 NAMED_POWER_OUTPUT_DIVERGENCE_RULE_ID = (
     "connector.footprint_named_power_output_assignment_divergence"
@@ -119,13 +122,14 @@ def _observed(
 
 def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
     off_rules = tuple(
-        DesignLintRuleOverride(rule_id=rule_id, mode="off", reason=reason)
+        DesignLintRuleOverride(rule_id=cast(DesignLintRuleId, rule_id), mode="off", reason=reason)
         for rule_id, reason in (
             ("pcb.schematic_component_inventory", "Synthetic fixture has no PCB snapshot."),
             ("pcb.schematic_pcb_dnp_mismatch", "Synthetic fixture has no PCB snapshot."),
             ("pcb.schematic_pcb_value_mismatch", "Synthetic fixture has no PCB snapshot."),
             ("pcb.schematic_pcb_pad_net_mismatch", "Synthetic fixture has no PCB snapshot."),
             ("protection.unreviewed_interface_pin", "Synthetic fixture isolates peer review."),
+            ("connector.repeated_pin_function", "Synthetic fixture isolates peer review."),
         )
     )
     policy = DesignLintPolicy(
@@ -160,6 +164,11 @@ def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
                 rule_id=NAMED_SIGNAL_MODE_DEPENDENT_OPEN_RULE_ID,
                 mode="review",
                 reason="Synthetic parity fixture opts in to mode-dependent signal review.",
+            ),
+            DesignLintRuleOverride(
+                rule_id=NAMED_RETURN_OPEN_RULE_ID,
+                mode="review",
+                reason="Synthetic parity fixture opts in to return-contact review.",
             ),
             DesignLintRuleOverride(
                 rule_id=NAMED_PASSIVE_OPEN_RULE_ID,
@@ -254,6 +263,24 @@ def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
             False,
             ("GND", "AUX_DETECT"),
             NAMED_PASSIVE_OPEN_RULE_ID,
+            "PASS",
+            0,
+        ),
+        (
+            False,
+            True,
+            False,
+            ("GND", "SIGNAL_GND"),
+            NAMED_RETURN_OPEN_RULE_ID,
+            "REVIEW",
+            1,
+        ),
+        (
+            False,
+            False,
+            False,
+            ("GND", "SIGNAL_GND"),
+            NAMED_RETURN_OPEN_RULE_ID,
             "PASS",
             0,
         ),
@@ -473,7 +500,7 @@ def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
                     "J1.2=SYNTHETIC_SIGNAL_A",
                     "J2.2=<unassigned>",
                 )
-        elif rule_id == NAMED_PASSIVE_OPEN_RULE_ID:
+        elif rule_id in {NAMED_PASSIVE_OPEN_RULE_ID, NAMED_RETURN_OPEN_RULE_ID}:
             assert alias.open_outlier_finding_count == expected_findings
             if expected_findings:
                 assert findings[0].evidence["pin_electrical_type"] == ("passive",)

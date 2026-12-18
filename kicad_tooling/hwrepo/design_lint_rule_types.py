@@ -43,6 +43,7 @@ DesignLintRuleId = Literal[
     "connector.footprint_named_signal_all_open_unanchored",
     "connector.footprint_named_signal_mode_dependent_open_outlier",
     "connector.footprint_named_passive_open_outlier",
+    "connector.footprint_named_return_open_outlier",
     "connector.footprint_named_passive_assignment_divergence",
     "connector.footprint_named_passive_assignment_divergence_unanchored",
     "connector.footprint_named_return_assignment_divergence",

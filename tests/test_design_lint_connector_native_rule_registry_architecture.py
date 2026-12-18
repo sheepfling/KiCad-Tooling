@@ -260,6 +260,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.footprint_named_passive_open_outlier": {
             "tests.test_connector_footprint_named_passive_open_native_fixture_lane.test_native_named_passive_open_fault_control_repeatable",
         },
+        "connector.footprint_named_return_open_outlier": {
+            "tests.test_connector_footprint_named_return_open_native_fixture_lane.test_native_named_return_open_fault_control_repeatable",
+        },
         "connector.footprint_named_passive_assignment_divergence": {
             "tests.test_connector_footprint_named_passive_divergence_native_fixture_lane.test_native_named_passive_divergence_fault_and_control_are_repeatable",
         },
@@ -346,6 +349,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         },
     }
     rules = {rule.rule_id: rule for rule in rule_catalog().rules}
+    expected_cases_by_rule["connector.return_distribution"] = {
+        "tests.test_connector_required_return_native.test_native_exact_db9_return_contacts",
+    }
     expected_control_cases_by_rule = {
         "connector.mapped_return_domains_share_net": {
             "tests.test_ci_hosted_connector_returns.test_return_domain_sharing_controls",

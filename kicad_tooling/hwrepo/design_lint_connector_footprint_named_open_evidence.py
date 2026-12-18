@@ -31,6 +31,7 @@ ConnectorNamedOpenRuleId = Literal[
     "connector.footprint_named_signal_input_open_outlier",
     "connector.footprint_named_signal_output_open_outlier",
     "connector.footprint_named_passive_open_outlier",
+    "connector.footprint_named_return_open_outlier",
     "connector.footprint_named_signal_mode_dependent_open_outlier",
 ]
 
@@ -44,6 +45,7 @@ _RULE_ELECTRICAL_TYPES: Mapping[ConnectorNamedOpenRuleId, frozenset[str]] = {
     "connector.footprint_named_signal_input_open_outlier": frozenset({"input"}),
     "connector.footprint_named_signal_output_open_outlier": frozenset({"output"}),
     "connector.footprint_named_passive_open_outlier": frozenset({"passive"}),
+    "connector.footprint_named_return_open_outlier": frozenset({"passive"}),
     "connector.footprint_named_signal_mode_dependent_open_outlier": (MODE_DEPENDENT_SIGNAL_TYPES),
 }
 _RULE_ROLE_LABELS: Mapping[ConnectorNamedOpenRuleId, str] = {
@@ -55,6 +57,7 @@ _RULE_ROLE_LABELS: Mapping[ConnectorNamedOpenRuleId, str] = {
     "connector.footprint_named_signal_input_open_outlier": "signal-input",
     "connector.footprint_named_signal_output_open_outlier": "signal-output",
     "connector.footprint_named_passive_open_outlier": "passive signal",
+    "connector.footprint_named_return_open_outlier": "return",
     "connector.footprint_named_signal_mode_dependent_open_outlier": "mode-dependent signal",
 }
 
@@ -119,6 +122,7 @@ def _validate_current_named_open_evidence(source: ConnectorNamedOpenEvidence) ->
         or pin_function_is_generic(item.pin_function)
         or is_named_supply_function(item.pin_function)
         or is_return_function(item.pin_function)
+        != (source.rule_id == "connector.footprint_named_return_open_outlier")
         or (
             bool(item.common_anchor_pin_numbers)
             if unanchored_rule

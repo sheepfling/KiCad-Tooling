@@ -200,6 +200,18 @@ def named_connector_peer_fixture_contracts() -> dict[str, NetlistContract]:
             electrical_type="passive",
             value="Synthetic named passive signal peer",
         ),
+        "footprint-alias-named-return-open-fault": _named_peer(
+            ("SIGNAL_GND", None),
+            function="SIGNAL_GND",
+            electrical_type="passive",
+            value="Synthetic named return peer",
+        ),
+        "footprint-alias-named-return-open-control": _named_peer(
+            ("SIGNAL_GND", "SIGNAL_GND"),
+            function="SIGNAL_GND",
+            electrical_type="passive",
+            value="Synthetic named return peer",
+        ),
         "footprint-alias-named-passive-divergence-fault": _named_peer(
             ("AUX_DETECT_A", "AUX_DETECT_B"),
             function="AUX_DETECT",

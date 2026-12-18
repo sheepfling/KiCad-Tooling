@@ -101,6 +101,8 @@ EXPECTED_CONNECTOR_RETURN_STAGES = frozenset(
         "connector-return-fixture/footprint-alias-named-signal-mode-dependent-open-control",
         "connector-return-fixture/footprint-alias-named-passive-open-fault",
         "connector-return-fixture/footprint-alias-named-passive-open-control",
+        "connector-return-fixture/footprint-alias-named-return-open-fault",
+        "connector-return-fixture/footprint-alias-named-return-open-control",
         "connector-return-fixture/footprint-alias-named-signal-divergence-fault",
         "connector-return-fixture/footprint-alias-named-signal-unanchored-divergence-fault",
         "connector-return-fixture/footprint-alias-named-signal-unanchored-divergence-control",

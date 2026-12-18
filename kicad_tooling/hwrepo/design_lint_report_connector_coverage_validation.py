@@ -196,6 +196,7 @@ def validate_connector_peer_pin_coverage(
                 "connector.footprint_named_signal_output_open_outlier",
                 "connector.footprint_named_signal_mode_dependent_open_outlier",
                 "connector.footprint_named_passive_open_outlier",
+                "connector.footprint_named_return_open_outlier",
             }
             for finding in findings
         )
