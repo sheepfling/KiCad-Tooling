@@ -86,3 +86,29 @@ def validate_distribution_net_counts(entry: "ConnectorReturnDistributionEntry") 
         and count < entry.minimum_connected_supply_pins
     ):
         raise ValueError("Supply count must meet the connected-supply minimum")
+
+
+def validate_required_power_contact_inventory(entry: "ConnectorReturnDistributionEntry") -> None:
+    """Cross-check exact contact evidence against independently retained count inventories."""
+    for role, observed, opened, required_observed, required_open in (
+        (
+            "return",
+            entry.return_observed_nets,
+            entry.return_open_numbers,
+            entry.required_return_observed_nets,
+            entry.required_return_open_pins,
+        ),
+        (
+            "supply",
+            entry.supply_observed_nets,
+            entry.supply_open_numbers,
+            entry.required_supply_observed_nets,
+            entry.required_supply_open_pins,
+        ),
+    ):
+        if not observed:
+            continue
+        if any(observed.get(number) != nets for number, nets in required_observed.items()) or (
+            set(required_open) != set(opened) & required_observed.keys()
+        ):
+            raise ValueError(f"Required {role} evidence must match the contact count inventory")

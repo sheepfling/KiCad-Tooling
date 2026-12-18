@@ -11,6 +11,7 @@ from pydantic import Field, field_serializer, field_validator, model_validator
 from .connector_distribution_net_validation import (
     distribution_net_minimum_failed,
     validate_distribution_net_counts,
+    validate_required_power_contact_inventory,
 )
 from .connector_distribution_policy import validate_connector_distribution_policy
 from .connector_required_contact_nets import required_contact_net_mismatches
@@ -226,6 +227,7 @@ class ConnectorReturnDistributionEntry(StrictModel):
     @model_validator(mode="after")
     def consistent_pin_inventory(self) -> ConnectorReturnDistributionEntry:
         validate_distribution_net_counts(self)
+        validate_required_power_contact_inventory(self)
         validate_signal_count_evidence(self)
         validate_required_signal_evidence(self)
         if self.signal_pin_count != len(self.signal_pin_map) or self.return_pin_count != len(
