@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import connected_pin_net_index, native_open_pins
 from .power_path_models import PowerPathEndpointRequirement, PowerPathMap, PowerPathRequirement
 from .power_path_resistive_bypass import low_resistance_bypass_issues
 from .power_path_topology import mapped_power_spans
@@ -25,13 +25,7 @@ class PowerPathMismatch:
 
 
 def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            net
-            for net, pins in observed.nets.items()
-            if any(candidate.casefold() == pin.casefold() for candidate in pins)
-        )
-    )
+    return tuple(sorted(connected_pin_net_index(observed).get(pin.casefold(), ())))
 
 
 def _component_issues(
