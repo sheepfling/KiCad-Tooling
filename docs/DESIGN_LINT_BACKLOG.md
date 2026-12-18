@@ -32876,3 +32876,9 @@ The optional `allowed_nets` field restricts an assigned pin to an exact set
 of native nets. Contract validation intersects allowed sets across common-net
 relationships and checks mandatory assignments and exclusions. Synthetic
 controls cover both permitted rails, an outside rail and conflicting policies.
+
+### LINT-1042 — Constrain common-net relationships to approved rails
+
+Common-net rules can also specify allowed and forbidden native nets.
+Synthetic controls cover either approved shared rail, a forbidden rail,
+split assignments and an incompatible named common net.

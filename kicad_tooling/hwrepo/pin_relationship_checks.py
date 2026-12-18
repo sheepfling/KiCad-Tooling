@@ -59,9 +59,14 @@ def pin_relationship_checks(
             and not dnp_pins
             and not conflicting_open
         )
+        permitted = not any(
+            net in rule.forbidden_nets or (bool(rule.allowed_nets) and net not in rule.allowed_nets)
+            for net in single.values()
+        )
         if rule.topology == "common_net":
             passed = (
                 connected
+                and permitted
                 and len(set(single.values())) == 1
                 and (rule.net is None or next(iter(single.values())) == rule.net)
             )
@@ -70,20 +75,8 @@ def pin_relationship_checks(
             passed = connected and len(set(single.values())) == len(rule.pins)
             requirement = "a distinct net for each pin"
         elif rule.topology == "assigned":
-            passed = (
-                connected
-                and not missing_pin_inventory
-                and not any(
-                    net in rule.forbidden_nets
-                    or (bool(rule.allowed_nets) and net not in rule.allowed_nets)
-                    for net in single.values()
-                )
-            )
+            passed = connected and not missing_pin_inventory and permitted
             requirement = "exactly one assigned net for each pin"
-            if rule.forbidden_nets:
-                requirement += f" outside {sorted(rule.forbidden_nets)}"
-            if rule.allowed_nets:
-                requirement += f" within {sorted(rule.allowed_nets)}"
         else:
             passed = (
                 not unknown
@@ -92,6 +85,10 @@ def pin_relationship_checks(
                 and all(not nets for nets in actual.values())
             )
             requirement = "no net assignment (intentionally unused)"
+        if rule.forbidden_nets:
+            requirement += f" outside {sorted(rule.forbidden_nets)}"
+        if rule.allowed_nets:
+            requirement += f" within {sorted(rule.allowed_nets)}"
         inventory_detail = (
             f"; missing symbol pin inventory={missing_pin_inventory}"
             if missing_pin_inventory
