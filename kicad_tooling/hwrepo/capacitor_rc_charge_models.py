@@ -1,6 +1,6 @@
 """Reviewed passive RC charging envelope."""
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from .capacitor_rc_charge_path_models import CapacitorChargeResistor
 from .capacitor_rc_charge_stress_models import CapacitorChargeStress
@@ -31,9 +31,31 @@ class CapacitorRcCharge(StrictModel):
     stress: CapacitorChargeStress | None = None
     bypass: CapacitorResistiveBypass | None = None
     source_endpoint: PowerPathEndpointRequirement | None = None
+    maximum_initial_voltage_v: NonNegativeMeasure | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    initial_voltage_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    allowable_reverse_current_a: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    reverse_current_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def ordered_bounds(self) -> "CapacitorRcCharge":
+        if (self.maximum_initial_voltage_v is None) != (self.initial_voltage_basis is None):
+            raise ValueError("Maximum initial voltage requires its reviewed basis")
+        if (self.allowable_reverse_current_a is None) != (self.reverse_current_basis is None):
+            raise ValueError("Reverse charge current requires its reviewed basis")
+        if self.allowable_reverse_current_a is not None and self.maximum_initial_voltage_v is None:
+            raise ValueError("Reverse charge current requires maximum initial voltage")
+        if self.maximum_initial_voltage_v is not None and (
+            self.maximum_initial_voltage_v < self.minimum_initial_voltage_v
+        ):
+            raise ValueError("Initial charge voltage bounds must be ordered")
         if self.source_endpoint is not None:
             if self.source_endpoint.role != "endpoint":
                 raise ValueError("Charge source must be a power endpoint")

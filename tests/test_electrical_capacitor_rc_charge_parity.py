@@ -39,6 +39,30 @@ def test_rc_charge_matches_cli_and_mcp(parity):
     asyncio.run(run())
 
 
+def test_reverse_charge_matches_cli_and_mcp(parity):
+    from tests.test_capacitor_rc_charge_reverse import reverse_envelope
+
+    async def run():
+        parity.configured()
+        for initial, expected in ((15, "PASS"), (16, "FAIL")):
+            spec = requirement()
+            entry = spec.requirements[0].model_copy(
+                update={"rc_charge": reverse_envelope(maximum_initial_voltage_v=initial)}
+            )
+            parity.install_netlist_contract(
+                netlist(),
+                {"component_voltage_ratings": spec.model_copy(update={"requirements": (entry,)})},
+            )
+            report, _, code = await parity.analyze_electrical(f"reverse-charge-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(c for c in report.checks if c.id.endswith("/rc-charge-reverse-current")).status
+                == expected
+            )
+
+    asyncio.run(run())
+
+
 def test_charge_path_matches_cli_and_mcp(parity):
     from tests.test_capacitor_rc_charge_path import charge_path_netlist, charge_resistor
 

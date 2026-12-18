@@ -3,6 +3,7 @@
 from decimal import Decimal, localcontext
 from math import isfinite
 
+from .capacitor_rc_charge_reverse import charge_reverse_current_check
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import exact_measure
@@ -16,7 +17,7 @@ def rc_charge_checks(
     if envelope is None:
         return ()
     if not evidence_matches:
-        return tuple(
+        unavailable = tuple(
             ElectricalCheck(
                 id=f"{base}/{name}",
                 status="NOT_APPLICABLE",
@@ -24,6 +25,8 @@ def rc_charge_checks(
             )
             for name in ("rc-charge-inrush", "rc-charge-time")
         )
+        reverse = charge_reverse_current_check(envelope, base, False)
+        return unavailable + ((reverse,) if reverse is not None else ())
     current = (
         exact_measure(envelope.maximum_source_voltage_v)
         - exact_measure(envelope.minimum_initial_voltage_v)
@@ -46,6 +49,9 @@ def rc_charge_checks(
         duration = resistance * cap * ((source - initial) / (source - target)).ln()
         time_pass = duration <= Decimal(str(envelope.allowable_charge_time_s))
     checks: list[ElectricalCheck] = []
+    reverse = charge_reverse_current_check(envelope, base, evidence_matches)
+    if reverse is not None:
+        checks.append(reverse)
     for name, value, passed, unit, basis in (
         (
             "rc-charge-inrush",

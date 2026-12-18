@@ -9019,6 +9019,11 @@ to a target voltage. It uses the maximum source voltage and minimum series
 resistance for current, and minimum source voltage and maximum R and C for
 time. Supply the reviewed bounds and bases. The model excludes source limiting,
 leakage and concurrent loads.
+For a precharged capacitor, optionally supply `maximum_initial_voltage_v` and
+`initial_voltage_basis` together. Add `allowable_reverse_current_a` and
+`reverse_current_basis` to compare current back into the source using maximum
+initial voltage, minimum source voltage and minimum series resistance. This
+ideal resistive screen excludes source blocking, current limiting and transients.
 An optional mapped `resistor` binds the fitted Device:R identity and pin
 assignments to the source and capacitor nets. A failed path check suppresses
 the charge calculations.
