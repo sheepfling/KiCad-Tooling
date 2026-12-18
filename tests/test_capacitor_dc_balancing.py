@@ -161,7 +161,7 @@ def test_balance_voltage_requires_complete_rating():
         type(resistor).model_validate({**resistor.model_dump(), "allowable_voltage_v": 20})
 
 
-def leakage_screen_stack(leakage):
+def leakage_screen_stack(leakage: float):
     spec, observed = balanced_stack(24)
     group = spec.series_sharing[0].model_copy(
         update={
@@ -174,7 +174,8 @@ def leakage_screen_stack(leakage):
         }
     )
     requirements = tuple(
-        item.model_copy(update={"rated_working_voltage_v": 24}) for item in spec.requirements
+        item.model_copy(update={"rated_working_voltage_v": 24, "maximum_expected_voltage_v": 16.08})
+        for item in spec.requirements
     )
     return spec.model_copy(
         update={"series_sharing": (group,), "requirements": requirements}

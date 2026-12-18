@@ -33799,3 +33799,9 @@ The ideal DC divider bound from reviewed resistor tolerances must fit each
 capacitor's declared forward stress. Matching native balancing evidence is
 required. Leakage-adjusted and transient bounds retain their separate scopes.
 Synthetic and CLI/MCP controls cover equality and insufficient stress.
+
+## LINT-1182 — Reconcile leakage-adjusted capacitor stress
+
+When the reviewed leakage screen and native balancing topology match, the
+conservative leakage-adjusted voltage bound must fit each capacitor's declared
+forward stress. Synthetic and CLI/MCP controls cover the boundary.

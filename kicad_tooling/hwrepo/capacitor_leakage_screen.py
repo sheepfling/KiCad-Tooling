@@ -62,6 +62,13 @@ def leakage_adjusted_voltage_checks(
                     detail="Leakage screen or native topology differs.",
                 )
             )
+            checks.append(
+                ElectricalCheck(
+                    id=f"capacitor-series/{group.id}/{resistor.requirement_id}/leakage-declared-stress",
+                    status="NOT_APPLICABLE",
+                    detail="Leakage screen or native topology differs.",
+                )
+            )
             continue
         # Parallel leakage is nonnegative and its total is bounded. The change
         # in any stage voltage is bounded by total leakage times its resistance.
@@ -81,6 +88,20 @@ def leakage_adjusted_voltage_checks(
                 detail=(
                     f"Conservative DC voltage bound for {rating.reference} is {display:.6g} V including authored leakage. "
                     f"Leakage basis: {screen.basis}. This bound excludes transient and reverse-voltage qualification."
+                ),
+                observed=display if isfinite(display) else None,
+                unit="V",
+            )
+        )
+        checks.append(
+            ElectricalCheck(
+                id=f"capacitor-series/{group.id}/{resistor.requirement_id}/leakage-declared-stress",
+                status="PASS"
+                if stress <= exact_measure(rating.maximum_expected_voltage_v)
+                else "FAIL",
+                detail=(
+                    f"Leakage-adjusted bound {display:.6g} V must fit {rating.reference}'s declared "
+                    f"forward stress {rating.maximum_expected_voltage_v:g} V."
                 ),
                 observed=display if isfinite(display) else None,
                 unit="V",
