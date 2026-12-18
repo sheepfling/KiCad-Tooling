@@ -110,6 +110,12 @@ def reviewed_power_contact_issues(
     observed: NetlistContract,
 ) -> tuple[str, ...]:
     """Apply only the power checks requested by the project."""
+    if (review.require_connected_power_roles or review.require_external_power_peer) and not any(
+        pin.role in {"supply", "return"} for pin in pins
+    ):
+        return (
+            "Requested connector power checks require at least one mapped supply or return role",
+        )
     return (
         *(connector_power_role_issues(pins) if review.require_connected_power_roles else ()),
         *(

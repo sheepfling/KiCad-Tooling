@@ -34330,3 +34330,9 @@ cover removed, moved and DNP peers and missing inventories.
 An optional all-pins policy checks every listed exact board-side pin on the
 mapped contact's native net. Synthetic controls distinguish alternatives from
 mandatory parallel contacts. Missing required pins are named in the issue.
+
+## LINT-1267 — Reject empty power-check scope
+
+Enabling connector power checks requires at least one mapped supply or return
+role. A signal-only map leaves the requested coverage incomplete. Synthetic
+controls retain normal behavior when power checks are disabled.
