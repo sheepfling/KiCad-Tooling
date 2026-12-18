@@ -100,6 +100,11 @@ def text_report(report: DesignLintReport) -> str:
             lines.append(f"  Reason: {finding.reason}")
     for stale in report.stale_ignores:
         lines.append(f"STALE_IGNORE [{stale.rule_id}] {stale.fingerprint}: {stale.reason}")
+    for expired in report.expired_ignores:
+        lines.append(
+            f"EXPIRED_IGNORE [{expired.rule_id}] {expired.fingerprint} "
+            f"(valid through {expired.valid_through}): {expired.reason}"
+        )
     for issue in report.issues:
         lines.append(f"Issue: {issue}")
     for action in report.next_actions:

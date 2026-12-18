@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import date
 from typing import Literal
+
+from pydantic import field_validator
 
 from .design_lint_rule_types import DesignLintRuleId
 from .model_primitives import Digest, NonEmptyText, StrictModel
@@ -23,6 +26,14 @@ class DesignLintIgnore(StrictModel):
     rule_id: DesignLintRuleId
     fingerprint: Digest
     reason: NonEmptyText
+    valid_through: str | None = None
+
+    @field_validator("valid_through")
+    @classmethod
+    def validate_date(cls, value: str | None) -> str | None:
+        if value is not None and date.fromisoformat(value).isoformat() != value:
+            raise ValueError("Ignore expiry must use YYYY-MM-DD")
+        return value
 
 
 class DesignLintFinding(StrictModel):

@@ -11,6 +11,7 @@ from .design_lint_evaluation_types import (
     DesignLintFindingDisposition,
 )
 from .design_lint_finding_models import DesignLintFinding
+from .design_lint_ignore_expiry import ignore_expired
 
 
 def resolve_finding_dispositions(
@@ -40,6 +41,8 @@ def resolve_finding_dispositions(
                 findings=tuple(findings),
                 issue=f"Ignore {key} names the wrong rule",
             )
+        if ignored is not None and ignore_expired(ignored, prepared.request.policy.review_date):
+            ignored = None
         disposition: Literal["OPEN", "IGNORED", "RULE_OFF"] = (
             "RULE_OFF" if mode == "off" else "IGNORED" if ignored is not None else "OPEN"
         )

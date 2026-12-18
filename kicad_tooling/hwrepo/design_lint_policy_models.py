@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 
 from .component_role_models import ComponentRoleMap
 from .component_transformer_winding_map_models import TransformerWindingMap
@@ -87,6 +88,7 @@ class DesignLintPolicy(StrictModel):
     """Project-owned review decisions; no observed netlist values become requirements."""
 
     schema_version: Literal["1"] = "1"
+    review_date: str | None = None
     rules: tuple[DesignLintRuleOverride, ...] = ()
     ignores: tuple[DesignLintIgnore, ...] = ()
     component_role_map: ComponentRoleMap | None = None
@@ -163,6 +165,13 @@ class DesignLintPolicy(StrictModel):
     pcb_via_under_body: PcbViaUnderBodyConfig | None = None
     pcb_required_fitted_reference_map: PcbRequiredFittedReferenceMap | None = None
 
+    @field_validator("review_date")
+    @classmethod
+    def validate_review_date(cls, value: str | None) -> str | None:
+        if value is not None and date.fromisoformat(value).isoformat() != value:
+            raise ValueError("Review date must use YYYY-MM-DD")
+        return value
+
     @model_validator(mode="after")
     def unique_decisions(self) -> DesignLintPolicy:
         validate_decoupling_map_consistency(self.ic_decoupling_map, self.pcb_decoupling_map)
@@ -173,6 +182,8 @@ class DesignLintPolicy(StrictModel):
             raise ValueError("design_lint rule overrides must be unique")
         if len({item.fingerprint for item in self.ignores}) != len(self.ignores):
             raise ValueError("design_lint ignores must have unique fingerprints")
+        if self.review_date is None and any(item.valid_through for item in self.ignores):
+            raise ValueError("Expiring design-lint ignores require an explicit review date")
         if len({item.id.casefold() for item in self.stm32_pin_maps}) != len(self.stm32_pin_maps):
             raise ValueError("STM32 CubeMX pin-map IDs must be unique")
         if len({item.reference.casefold() for item in self.stm32_pin_maps}) != len(

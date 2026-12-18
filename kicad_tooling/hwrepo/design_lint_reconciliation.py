@@ -37,6 +37,8 @@ _SEPARATELY_COMPARED_FIELDS = frozenset(
         "findings",
         "rule_overrides",
         "stale_ignores",
+        "expired_ignores",
+        "review_date",
         "issues",
     }
 )
@@ -230,6 +232,11 @@ def reconcile_design_lint_reports(
         context_changes.append("Project rule overrides changed")
     if baseline.stale_ignores != current.stale_ignores:
         context_changes.append("Stale exact-ignore records changed")
+    if (baseline.review_date, baseline.expired_ignores) != (
+        current.review_date,
+        current.expired_ignores,
+    ):
+        context_changes.append("Ignore review date or expired records changed")
     if baseline.issues != current.issues:
         context_changes.append("Report issues changed")
     changed_evidence_fields = tuple(

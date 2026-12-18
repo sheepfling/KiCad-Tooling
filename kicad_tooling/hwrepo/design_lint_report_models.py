@@ -163,6 +163,8 @@ class DesignLintReport(StrictModel):
         default_factory=PcbThermalViaCoverageReport
     )
     stale_ignores: tuple[DesignLintIgnore, ...] = ()
+    expired_ignores: tuple[DesignLintIgnore, ...] = ()
+    review_date: str | None = None
     rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
     next_actions: tuple[NonEmptyText, ...] = ()

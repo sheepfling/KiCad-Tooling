@@ -11424,3 +11424,11 @@ For creepage, courtyard-edge, silkscreen, physical clearance, and physical hole 
 coverage, exact ignores retain their identity across equivalent native runs. Native summary and DRC
 receipt hashes remain visible in the finding evidence. Changes to the board, project, custom rules,
 or authored requirement invalidate the decision. Recheck the finding after any such change.
+
+### Expiring exact ignores
+
+An exact ignore may include `valid_through` in `YYYY-MM-DD` form. Set the
+policy's `review_date` explicitly when using expiry. An ignore applies through
+that day and reopens its finding afterward. Expired decisions remain visible
+in the report and require review. The project must advance `review_date` as
+part of its review or CI process. Undated ignores retain their existing behavior.
