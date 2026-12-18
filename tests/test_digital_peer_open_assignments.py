@@ -4,6 +4,7 @@ import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates
 from kicad_tooling.hwrepo.digital_peer_voltage_analysis import pin_assignment_index
+from kicad_tooling.hwrepo.digital_peer_voltage_scan import scan_digital_peer_voltage_reviews
 from tests.design_lint_fixtures import spi_peer_voltage_netlist
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
@@ -23,3 +24,16 @@ def test_native_open_overrides_assigned_peer_pin():
     rule = "bus.spi_peer_voltage_review"
     assert any(item.rule_id == rule for item in candidates(source))
     assert all(pin not in item.subject for item in candidates(opened) if item.rule_id == rule)
+
+
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+def test_ambiguous_pin_metadata_cannot_establish_peer_link(field):
+    source = spi_peer_voltage_netlist()
+    mapping = getattr(source, field)
+    ambiguous = source.model_copy(update={field: {**mapping, "u1.1": mapping["U1.1"]}})
+    baseline = scan_digital_peer_voltage_reviews(source)
+    scan = scan_digital_peer_voltage_reviews(ambiguous)
+    assert any(link.output_pin == "U1.1" for review in baseline.reviews for link in review.links)
+    assert all(
+        link.output_pin.casefold() != "u1.1" for review in scan.reviews for link in review.links
+    )

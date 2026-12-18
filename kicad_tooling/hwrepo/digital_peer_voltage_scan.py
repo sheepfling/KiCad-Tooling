@@ -7,6 +7,7 @@ from decimal import Decimal
 from itertools import combinations
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .digital_peer_voltage_analysis import (
     IC_REFERENCE,
     INPUT_TYPES,
@@ -48,6 +49,8 @@ def scan_digital_peer_voltage_reviews(
     signal functions, open-drain electrical types, and fully mapped peer links.
     """
     assignments = pin_assignment_index(observed)
+    functions = casefolded_unique_index(observed.pin_functions)
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     by_net: dict[
         str,
@@ -68,6 +71,8 @@ def scan_digital_peer_voltage_reviews(
     }
 
     for pin, raw_function in observed.pin_functions.items():
+        if pin.casefold() not in functions:
+            continue
         reference, separator, _number = pin.rpartition(".")
         reference_key = reference.casefold()
         canonical_reference = assignments.canonical_references_by_key.get(reference_key)
@@ -83,16 +88,7 @@ def scan_digital_peer_voltage_reviews(
             continue
         interface, role = recognized
         counts[interface]["recognized_endpoint_count"] += 1
-        electrical_type = observed.pin_electrical_types.get(pin)
-        if electrical_type is None:
-            electrical_type = next(
-                (
-                    value
-                    for candidate, value in observed.pin_electrical_types.items()
-                    if candidate.casefold() == pin.casefold()
-                ),
-                None,
-            )
+        electrical_type = electrical_types.get(pin.casefold())
         if electrical_type is None or electrical_type.casefold() not in (
             OUTPUT_TYPES | INPUT_TYPES
         ):
