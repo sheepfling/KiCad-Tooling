@@ -63,3 +63,47 @@ def test_required_peer_policy_validation(updates: dict[str, object]) -> None:
                 **updates,
             }
         )
+
+
+def test_required_peer_pins_participate_in_contract_closure() -> None:
+    common = PinRelationshipRule(
+        id="common",
+        basis="Synthetic common net",
+        topology="common_net",
+        pins=("J1.1", "J2.1"),
+        required_peer_pins=("U1.1",),
+    )
+    exclude = PinRelationshipRule(
+        id="exclude",
+        basis="Synthetic exclusion",
+        topology="assigned",
+        pins=("U1.1",),
+        forbidden_nets=("RETURN",),
+    )
+    named = PinRelationshipRule(
+        id="named",
+        basis="Synthetic rail",
+        topology="common_net",
+        pins=("J1.1", "J3.1"),
+        net="RETURN",
+    )
+    with pytest.raises(ValidationError, match="forbidden nets"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=(common, exclude, named))
+
+
+def test_required_peer_cannot_be_required_separate() -> None:
+    common = PinRelationshipRule(
+        id="common",
+        basis="Synthetic common net",
+        topology="common_net",
+        pins=("J1.1", "J2.1"),
+        required_peer_pins=("U1.1",),
+    )
+    separate = PinRelationshipRule(
+        id="separate",
+        basis="Synthetic isolation",
+        topology="separate_nets",
+        pins=("J1.1", "U1.1"),
+    )
+    with pytest.raises(ValidationError, match="must share a net"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=(common, separate))

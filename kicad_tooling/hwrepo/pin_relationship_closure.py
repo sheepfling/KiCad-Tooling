@@ -33,7 +33,7 @@ def validate_pin_relationship_closure(
                 )
         if rule.topology != "common_net":
             continue
-        pins = tuple(("pin", pin.casefold()) for pin in rule.pins)
+        pins = tuple(("pin", pin.casefold()) for pin in (*rule.pins, *rule.required_peer_pins))
         for pin in pins[1:]:
             connect(pins[0], pin)
         if rule.net is not None:
