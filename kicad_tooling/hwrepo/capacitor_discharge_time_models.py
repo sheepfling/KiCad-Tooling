@@ -28,11 +28,22 @@ class CapacitorDischargeTime(StrictModel):
     def descending_voltage(self) -> "CapacitorDischargeTime":
         if self.bypass is not None and self.resistor is None:
             raise ValueError("Discharge bypass screening requires a mapped resistor")
+        if (
+            self.resistor is not None
+            and self.resistor.maximum_nominal_ohm is not None
+            and self.resistor.maximum_nominal_ohm > self.maximum_discharge_resistance_ohm
+        ):
+            raise ValueError("Nominal discharge resistance exceeds the time bound")
         if self.stress is not None:
             if self.resistor is None:
                 raise ValueError("Discharge stress requires a mapped resistor")
             if self.stress.minimum_resistance_ohm > self.maximum_discharge_resistance_ohm:
                 raise ValueError("Minimum discharge resistance cannot exceed maximum")
+            if (
+                self.resistor.minimum_nominal_ohm is not None
+                and self.resistor.minimum_nominal_ohm < self.stress.minimum_resistance_ohm
+            ):
+                raise ValueError("Nominal discharge resistance falls below the stress bound")
         if self.maximum_initial_voltage_v <= self.target_voltage_v:
             raise ValueError("Discharge initial voltage must exceed target voltage")
         return self

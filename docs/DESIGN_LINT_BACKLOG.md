@@ -33211,3 +33211,9 @@ Optionally bind the fitted charge resistor's native nominal value to reviewed
 bounds inside the series-resistance envelope. Missing or out-of-range values
 prevent dependent charge calculations. Synthetic controls cover both endpoints,
 invalid values and contradictory authored bounds.
+
+### LINT-1094 — Reconcile discharge nominal and stress bounds
+
+Reject authored discharge resistor nominal ranges outside the time upper
+bound or below the stress lower bound. Synthetic controls cover compatible
+and contradictory contracts.
