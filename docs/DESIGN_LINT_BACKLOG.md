@@ -34722,3 +34722,11 @@ Single-peer and all-peer connector policies imply common-net relationships.
 The combined authored-contract check now compares those relationships with
 ground and exact-net requirements. Multiple alternative peers remain flexible
 when the policy requires only one. Native fitted-peer checks remain necessary.
+
+## LINT-1331 — Check alternative named power-peer compatibility
+
+One-of named power-peer policies now participate in the combined authored
+relationship search. At least one choice per policy must be jointly compatible
+with exact assignments and other power-source choices. Synthetic controls
+cover no compatible peer, one compatible peer, and multiple compatible peers.
+The native check still establishes fitted membership and actual connectivity.

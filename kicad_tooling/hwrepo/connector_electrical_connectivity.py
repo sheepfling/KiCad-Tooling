@@ -3,7 +3,10 @@
 from typing import TYPE_CHECKING
 
 from .connector_coverage_models import ConnectorInterfaceReview
-from .connector_power_peer_relationships import mandatory_power_peer_relationships
+from .connector_power_peer_relationships import (
+    alternative_power_peer_relationships,
+    mandatory_power_peer_relationships,
+)
 from .electrical_contract_consistency import validate_exact_assignment_consistency
 from .pin_connectivity_models import PinRelationshipRule
 
@@ -54,7 +57,8 @@ def validate_connector_electrical_connectivity(
 ) -> None:
     """Reject contradictions before executing checks against native source."""
     rules = connector_contact_relationships(reviews)
-    if not rules:
+    alternatives = alternative_power_peer_relationships(reviews)
+    if not rules and not alternatives:
         return
     validate_exact_assignment_consistency(
         contract.grounding,
@@ -68,4 +72,5 @@ def validate_connector_electrical_connectivity(
         contract.additional_pin_assignments(),
         contract.pin_connectivity,
         rules,
+        alternatives,
     )

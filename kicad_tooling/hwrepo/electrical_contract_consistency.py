@@ -107,6 +107,7 @@ def validate_exact_assignment_consistency(
     | AnalysisPending
     | None = None,
     extra_rules: tuple[PinRelationshipRule, ...] = (),
+    alternative_rules: tuple[tuple[PinRelationshipRule, ...], ...] = (),
 ) -> None:
     """Reject exact pin/net and relationship requirements that contradict one another."""
     assignment_rows = list(additional_assignments)
@@ -193,6 +194,7 @@ def validate_exact_assignment_consistency(
             grounding,
             power if isinstance(power, PowerConnectivityAnalysis) else None,
             extra_rules,
+            alternative_rules,
         )
         return
 
@@ -221,7 +223,7 @@ def validate_exact_assignment_consistency(
 
     if not isinstance(power, PowerConnectivityAnalysis):
         _validate_combined_relationships(
-            pin_connectivity, assignments, grounding, None, extra_rules
+            pin_connectivity, assignments, grounding, None, extra_rules, alternative_rules
         )
         return
 
@@ -255,7 +257,9 @@ def validate_exact_assignment_consistency(
                 f"group {optional_assignment.group.id!r}: every alternative endpoint conflicts; "
                 f"{'; '.join(blocked_alternatives)}."
             )
-    _validate_combined_relationships(pin_connectivity, assignments, grounding, power, extra_rules)
+    _validate_combined_relationships(
+        pin_connectivity, assignments, grounding, power, extra_rules, alternative_rules
+    )
 
 
 def _validate_combined_relationships(
@@ -264,9 +268,10 @@ def _validate_combined_relationships(
     grounding: GroundingAnalysis | AnalysisNotApplicable | AnalysisPending,
     power: PowerConnectivityAnalysis | None,
     extra_rules: tuple[PinRelationshipRule, ...] = (),
+    alternative_rules: tuple[tuple[PinRelationshipRule, ...], ...] = (),
 ) -> None:
     if not isinstance(relationships, PinConnectivityAnalysis):
-        if power is None and not extra_rules:
+        if power is None and not extra_rules and not alternative_rules:
             return
         relationships = None
     sources = [{pin: assignment.net for pin, assignment in assignments.items()}]
@@ -282,7 +287,9 @@ def _validate_combined_relationships(
         mandatory, optional = power_connectivity_endpoint_assignments(power)
         sources.append({pin: assignment.net for pin, assignment in mandatory.items()})
     try:
-        validate_combined_pin_closure(relationships, tuple(sources), optional, extra_rules)
+        validate_combined_pin_closure(
+            relationships, tuple(sources), optional, extra_rules, alternative_rules
+        )
     except ValueError as exc:
         raise ValueError(
             f"Combined exact pin/net and pin-connectivity requirements conflict: {exc}"
