@@ -168,8 +168,9 @@ def retained_electrical_contract_checks(
             )
             or digest(probe_path) != expected_probe_sha256()
             or digest(probe_path) != snapshot.probe_sha256
+            or snapshot.kicad_version != config.kicad_version
         ):
-            raise ValueError("PCB connectivity command or probe source evidence differs")
+            raise ValueError("PCB connectivity command, version or probe source evidence differs")
         checks.extend(
             pcb_return_path_checks(
                 pcb_return_paths,

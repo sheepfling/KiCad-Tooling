@@ -231,15 +231,22 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
     snapshot_path = workspace.output / "pcb-connectivity/snapshot.json"
     saved_snapshot = snapshot_path.read_bytes()
     saved_report = workspace.path.read_bytes()
-    for mutate_snapshot in (
-        lambda snapshot: (
-            snapshot["pads"][0].update(connected_pads=["J1.1"]),
-            snapshot["pads"][1].update(connected_pads=["J2.1"]),
+    for mutate_snapshot, expected_error in (
+        (
+            lambda snapshot: (
+                snapshot["pads"][0].update(connected_pads=["J1.1"]),
+                snapshot["pads"][1].update(connected_pads=["J2.1"]),
+            ),
+            "Retained electrical checks fail or omit",
         ),
-        lambda snapshot: (
-            snapshot["zones"][0].update(filled_island_count=2),
-            snapshot["zones"][0].update(unanchored_pad_island_indexes=[1]),
+        (
+            lambda snapshot: (
+                snapshot["zones"][0].update(filled_island_count=2),
+                snapshot["zones"][0].update(unanchored_pad_island_indexes=[1]),
+            ),
+            "Retained electrical checks fail or omit",
         ),
+        (lambda snapshot: snapshot.update(kicad_version="10.0.99"), "version or probe source"),
     ):
         tampered_snapshot = json.loads(saved_snapshot)
         mutate_snapshot(tampered_snapshot)
@@ -250,7 +257,7 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
         )
         workspace.path.write_text(json.dumps(tampered_report), encoding="utf-8")
         try:
-            with pytest.raises(ValueError, match="Retained electrical checks fail or omit"):
+            with pytest.raises(ValueError, match=expected_error):
                 workspace.verify()
         finally:
             snapshot_path.write_bytes(saved_snapshot)
