@@ -66,5 +66,5 @@ def test_connected_ratio_rejects_forged_complete_evidence() -> None:
         observed,
     )
     entry = scan.entries[0]
-    with pytest.raises(ValidationError, match="ratio"):
+    with pytest.raises(ValidationError, match="Connected return pins"):
         type(entry).model_validate({**entry.model_dump(), "connected_return_pins": ("J1.2",)})

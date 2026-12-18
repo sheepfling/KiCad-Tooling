@@ -259,9 +259,11 @@ def _entry(
         require_common_supply_net=requirement.require_common_supply_net,
         minimum_supply_pins_by_net=requirement.minimum_supply_pins_by_net,
         minimum_return_pins_by_net=requirement.minimum_return_pins_by_net,
-        return_observed_nets=return_nets if requirement.minimum_return_pins_by_net else {},
+        return_observed_nets=return_nets
+        if requirement.minimum_return_pins_by_net or requirement.count_connected_returns_for_ratio
+        else {},
         return_open_numbers=tuple(sorted(return_open))
-        if requirement.minimum_return_pins_by_net
+        if requirement.minimum_return_pins_by_net or requirement.count_connected_returns_for_ratio
         else (),
         supply_observed_nets=supply_nets
         if requirement.minimum_connected_supply_pins is not None

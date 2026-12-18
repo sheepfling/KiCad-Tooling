@@ -74,6 +74,11 @@ def project_return_distribution_evidence(
     if entry.count_connected_returns_for_ratio:
         evidence["count_connected_returns_for_ratio"] = ("true",)
         evidence["connected_return_pins"] = entry.connected_return_pins
+        evidence["return_observed_nets"] = tuple(
+            f"{number}={','.join(nets) or 'unconnected'}"
+            for number, nets in sorted(entry.return_observed_nets.items())
+        )
+        evidence["return_open_numbers"] = entry.return_open_numbers
     if entry.required_supply_pin_nets:
         evidence["required_supply_pin_nets"] = tuple(
             f"interface {number}: {net}"

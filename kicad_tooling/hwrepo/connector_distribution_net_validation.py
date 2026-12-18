@@ -42,7 +42,7 @@ def validate_distribution_net_counts(entry: "ConnectorReturnDistributionEntry") 
     """Check retained per-net minima and complete supply/return evidence."""
     if entry.status == "INCOMPLETE":
         return
-    if entry.minimum_return_pins_by_net:
+    if entry.minimum_return_pins_by_net or entry.count_connected_returns_for_ratio:
         if set(entry.return_observed_nets) != set(entry.return_pin_map) or not set(
             entry.return_open_numbers
         ) <= set(entry.return_pin_map):
@@ -53,6 +53,14 @@ def validate_distribution_net_counts(entry: "ConnectorReturnDistributionEntry") 
             entry.minimum_return_pins_by_net,
         ):
             raise ValueError("Complete return coverage must meet each reviewed net minimum")
+        if entry.count_connected_returns_for_ratio:
+            connected = {
+                entry.return_pin_map[number]
+                for number, nets in entry.return_observed_nets.items()
+                if len(nets) == 1 and number not in entry.return_open_numbers
+            }
+            if connected != set(entry.connected_return_pins):
+                raise ValueError("Connected return pins must match observed net evidence")
     if entry.minimum_connected_supply_pins is None and not entry.minimum_supply_pins_by_net:
         return
     if set(entry.supply_observed_nets) != set(entry.supply_pin_map) or not set(
