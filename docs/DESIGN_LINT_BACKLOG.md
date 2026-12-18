@@ -33388,3 +33388,10 @@ credit. A nearby single via can pass proximity while failing the count.
 The optional endpoint barrel-eligibility policy counts nearby distinct vias
 only when they meet the reviewed barrel limits. Geometric proximity remains
 an independent check. The policy requires both a local count and barrel screen.
+
+## LINT-1120 — Allocate distinct local return vias
+
+An optional allocation check prevents one physical via center from satisfying
+multiple endpoint populations. It uses a geometric matching across the mapped
+endpoints and honors optional barrel eligibility. Synthetic controls cover
+shared centers, reassignment and missing pad evidence.

@@ -1,0 +1,79 @@
+"""Check whether local return-via counts can use distinct physical centers."""
+
+from collections import deque
+
+from .electrical_report_models import ElectricalCheck
+from .pcb_connectivity_observations import PcbViaObservation
+from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+
+
+def pcb_return_via_allocation(
+    prefix: str,
+    snapshot: PcbConnectivitySnapshot,
+    endpoints: tuple[str, ...],
+    vias: list[PcbViaObservation],
+    maximum_nm: int,
+    minimum_count: int,
+) -> ElectricalCheck:
+    """Find a disjoint geometric allocation using augmenting paths."""
+    check_id = f"{prefix}/distinct-endpoint-via-allocation"
+    pads = {pad.pad.casefold(): pad for pad in snapshot.pads}
+    centers = sorted({(via.x_nm, via.y_nm) for via in vias})
+    neighbors: list[list[int]] = []
+    for endpoint in endpoints:
+        pad = pads.get(endpoint.casefold())
+        if pad is None or len(pad.positions_nm) != 1:
+            return ElectricalCheck(
+                id=check_id,
+                status="NOT_RUN",
+                detail="Allocation requires one native center per pad.",
+            )
+        x, y = pad.positions_nm[0]
+        neighbors.append(
+            [
+                index
+                for index, (cx, cy) in enumerate(centers)
+                if (cx - x) ** 2 + (cy - y) ** 2 <= maximum_nm**2
+            ]
+        )
+    required = len(endpoints) * minimum_count
+    if required > len(centers):
+        return ElectricalCheck(
+            id=check_id,
+            status="FAIL",
+            detail=f"{required} distinct via centers required; only {len(centers)} available.",
+        )
+    owners: dict[int, int] = {}
+
+    def assign(slot: int) -> bool:
+        pending = deque([slot])
+        previous: dict[int, tuple[int, int] | None] = {slot: None}
+        visited: set[int] = set()
+        while pending:
+            current = pending.popleft()
+            for center in neighbors[current // minimum_count]:
+                if center in visited:
+                    continue
+                visited.add(center)
+                if center not in owners:
+                    while True:
+                        owners[center] = current
+                        step = previous[current]
+                        if step is None:
+                            return True
+                        current, center = step
+                owner = owners[center]
+                if owner not in previous:
+                    previous[owner] = (current, center)
+                    pending.append(owner)
+        return False
+
+    matched = sum(assign(slot) for slot in range(required))
+    return ElectricalCheck(
+        id=check_id,
+        status="PASS" if matched == required else "FAIL",
+        detail=(
+            f"{matched} of {required} endpoint slots can use distinct via centers "
+            f"within {maximum_nm} nm. This is geometric allocation only."
+        ),
+    )

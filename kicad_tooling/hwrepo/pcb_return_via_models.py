@@ -24,6 +24,9 @@ class PcbReturnViaLimits(StrictModel):
     require_endpoint_via_barrel_eligibility: bool = Field(
         default=False, exclude_if=lambda value: not value
     )
+    require_distinct_endpoint_via_allocation: bool = Field(
+        default=False, exclude_if=lambda value: not value
+    )
     minimum_center_spacing_nm: PositiveCount | None = None
     maximum_nearest_center_spacing_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
@@ -58,6 +61,13 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if (
+            self.require_distinct_endpoint_via_allocation
+            and self.minimum_endpoint_via_count is None
+        ):
+            raise ValueError(
+                "Distinct endpoint via allocation requires a minimum endpoint via count"
+            )
         if self.require_endpoint_via_barrel_eligibility and (
             self.minimum_endpoint_via_count is None or self.barrel_screen is None
         ):

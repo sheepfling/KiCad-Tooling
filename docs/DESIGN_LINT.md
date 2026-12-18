@@ -3353,6 +3353,9 @@ center. This straight-line measurement does not establish a routed path length.
 An optional `minimum_endpoint_via_count` requires that many distinct matching
 via centers within the configured maximum distance of each reviewed pad.
 It does not establish current sharing or routed length.
+Set `require_distinct_endpoint_via_allocation` when each endpoint must have
+its own distinct via centers. The allocation checks geometric feasibility across
+all endpoints. It does not establish actual current sharing.
 Set `require_endpoint_via_barrel_eligibility` to count only vias passing
 the configured barrel screen. This requires both the count and barrel screen. Count uses distinct
 physical centers, with no credit for coincident vias. Incomplete source evidence or disconnected

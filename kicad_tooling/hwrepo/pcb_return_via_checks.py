@@ -4,6 +4,7 @@ from .electrical_report_models import ElectricalCheck
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_return_path_models import PcbReturnDomainRequirement
+from .pcb_return_via_allocation import pcb_return_via_allocation
 from .pcb_return_via_copper_gap import pcb_return_via_copper_gap
 from .pcb_return_via_layer_chain import pcb_return_via_layer_chain
 from .pcb_return_via_nearest_spacing import pcb_return_via_nearest_spacing
@@ -143,6 +144,28 @@ def pcb_return_via_checks(
                 if limits.require_endpoint_via_barrel_eligibility
                 and limits.barrel_screen is not None
                 else None,
+            )
+        )
+    if (
+        limits.require_distinct_endpoint_via_allocation
+        and limits.maximum_endpoint_distance_nm is not None
+        and limits.minimum_endpoint_via_count is not None
+    ):
+        allocation_vias = [
+            via
+            for via in vias
+            if not limits.require_endpoint_via_barrel_eligibility
+            or limits.barrel_screen is not None
+            and limits.barrel_screen.bank_eligible(via.drill_nm)
+        ]
+        checks.append(
+            pcb_return_via_allocation(
+                prefix,
+                snapshot,
+                endpoints,
+                allocation_vias,
+                limits.maximum_endpoint_distance_nm,
+                limits.minimum_endpoint_via_count,
             )
         )
     if not vias:
