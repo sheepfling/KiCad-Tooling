@@ -151,3 +151,20 @@ def test_input_ordering_preserves_the_fingerprint_and_evidence() -> None:
     second = findings(lint(reordered))[0]
 
     assert (first.fingerprint, first.evidence) == (second.fingerprint, second.evidence)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_unreliable_driver_pins_cannot_establish_direct_drive() -> None:
+    observed = bjt_base_drive_netlist()
+    no_connect = observed.model_copy(
+        update={"pin_electrical_types": {"U1.1": "output"}, "unconnected_nets": {"NC": ("U1.1",)}}
+    )
+    duplicate_inventory = observed.model_copy(
+        update={"component_pin_numbers": {**observed.component_pin_numbers, "U1": ("1", "1")}}
+    )
+    duplicate_type = observed.model_copy(
+        update={"pin_electrical_types": {"U1.1": "output", "u1.1": "output"}}
+    )
+    assert findings(lint(observed))
+    for incomplete in (no_connect, duplicate_inventory, duplicate_type):
+        assert findings(lint(incomplete)) == ()

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
 
 _OUTPUT_CAPABLE_PIN_TYPES = frozenset(
     {
@@ -29,30 +30,20 @@ def fitted_output_pins_on_net(
     excluded_references: tuple[str, ...] = (),
 ) -> tuple[tuple[str, str], ...]:
     """Return fitted, unambiguous output-capable component pins on one exact net."""
-    fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
     excluded = {reference.casefold() for reference in excluded_references}
-    open_pins = native_open_pins(observed)
-    nets_by_pin: dict[str, list[str]] = {}
-    for assigned_net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(assigned_net)
-    types = {
-        pin.casefold(): kind.strip().casefold()
-        for pin, kind in observed.pin_electrical_types.items()
-    }
+    assignments = reliable_native_pin_assignments(observed)
+    types = casefolded_unique_index(observed.pin_electrical_types)
 
     peers: list[tuple[str, str]] = []
     for pin in observed.nets.get(net, ()):
         reference = pin.rsplit(".", 1)[0]
         reference_key = reference.casefold()
-        pin_type = types.get(pin.casefold(), "")
+        pin_type = types.get(pin.casefold(), "").strip().casefold()
         if (
-            reference_key not in fitted
-            or reference_key in dnp
+            reference_key in dnp
             or reference_key in excluded
-            or pin.casefold() in open_pins
-            or nets_by_pin.get(pin.casefold()) != [net]
+            or assignments.get(pin.casefold()) != net
             or not is_output_capable_pin_type(pin_type)
         ):
             continue
