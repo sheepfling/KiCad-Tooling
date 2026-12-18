@@ -11844,6 +11844,9 @@ independent sources. Avoid duplicating a physical source across these fields.
 
 Stages sharing a power-good pull-up reference must agree on the complete
 pull-up declaration, including reviewed supply, load and rating bounds.
+Distinct pull-ups on the same signal require a separate parallel model. Native
+fitted resistors directly across the reviewed signal and supply also invalidate
+the single-resistor screen, including zero-ohm and unknown-value parts.
 
 If a required ripple frequency or range lacks a modeled band, aggregate ripple
 current and loss results are withheld until coverage is complete.

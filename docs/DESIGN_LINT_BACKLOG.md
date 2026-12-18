@@ -34225,3 +34225,10 @@ When the reviewed frequency inventory is not covered, total RMS and loss
 calculations cannot establish the full operating envelope. The coverage check
 reports the gap and aggregate checks remain not applicable. Synthetic controls
 cover both complete and incomplete inventories.
+
+## LINT-1251 — Detect parallel power-good pull-ups
+
+The single pull-up model rejects conflicting declarations and reports additional
+fitted native resistors directly across the reviewed signal and supply. Zero-ohm
+and unknown-value resistors also invalidate the model. DNP parts do not.
+Synthetic controls cover parallel paths and unpopulated alternatives.

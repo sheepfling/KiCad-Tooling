@@ -5,6 +5,7 @@ from decimal import Decimal
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .netlist_contract_models import NetlistContract
 from .power_sequence_models import PowerSequenceStageRequirement
+from .power_sequence_parallel_pullups import parallel_power_good_resistors
 from .power_sequence_resistor_power import power_good_resistor_power_issues
 from .power_sequence_resistor_voltage import power_good_resistor_voltage_issues
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
@@ -57,6 +58,13 @@ def power_good_pullup_issues(
         issues.append(
             f"{reference} joins {resistor.first_net} and {resistor.second_net}; "
             f"expected {stage.power_good.net} and {requirement.supply_net}"
+        )
+    for other in parallel_power_good_resistors(
+        observed, reference, stage.power_good.net, requirement.supply_net
+    ):
+        issues.append(
+            f"{other} is a parallel path across {reference}; "
+            "the single pull-up model cannot establish the electrical bounds"
         )
     resistance = resistance_decimal_ohms(component.value)
     if resistance is None or not (

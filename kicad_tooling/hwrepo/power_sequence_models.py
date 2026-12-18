@@ -157,6 +157,7 @@ class PowerSequenceMap(StrictModel):
         pin_metadata: dict[tuple[str, str], str] = {}
         outputs: set[str] = set()
         pullups: dict[str, tuple[str, PowerGoodPullupRequirement]] = {}
+        pullup_by_signal: dict[str, str] = {}
         for stage in self.stages:
             output_pin = stage.output.pin.casefold()
             if output_pin in outputs:
@@ -165,6 +166,11 @@ class PowerSequenceMap(StrictModel):
             pullup = stage.power_good_pullup
             if pullup is not None and stage.power_good is not None:
                 reference = pullup.reference.casefold()
+                signal = stage.power_good.net
+                if pullup_by_signal.setdefault(signal, reference) != reference:
+                    raise ValueError(
+                        "Parallel power-good pull-ups on one signal require a separate model"
+                    )
                 pullup_identity = (stage.power_good.net, pullup)
                 if pullups.setdefault(reference, pullup_identity) != pullup_identity:
                     raise ValueError("Shared power-good pull-up declarations must agree")
