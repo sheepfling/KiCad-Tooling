@@ -2893,9 +2893,12 @@
         "Exclude generic, supply, shield, incomplete, DNP and PART_ID-bearing contacts. Schematic assignments do not prove copper continuity."
       ],
       "fault_fixtures": [
+        "tests.test_verify_connector_named_return_all_open.test_named_return_all_open_is_visible_through_both_project_gates",
+        "tests.test_verify_connector_named_return_all_open.test_return_peer_policy_is_respected_at_both_project_gates",
         "tests.test_connector_footprint_named_return_all_open.test_named_return_all_open_is_reviewed"
       ],
       "valid_control_fixtures": [
+        "tests.test_verify_connector_named_return_all_open.test_connected_return_control_is_quiet_while_coverage_stays_open",
         "tests.test_connector_footprint_named_return_all_open.test_named_return_all_open_controls"
       ],
       "metamorphic_fixtures": [
@@ -2934,9 +2937,12 @@
         "Exclude generic, supply, shield, incomplete, DNP and PART_ID-bearing contacts. Schematic assignments do not prove copper continuity."
       ],
       "fault_fixtures": [
+        "tests.test_verify_connector_named_return_all_open_unanchored.test_named_return_all_open_is_visible_through_both_project_gates",
+        "tests.test_verify_connector_named_return_all_open_unanchored.test_return_peer_policy_is_respected_at_both_project_gates",
         "tests.test_connector_footprint_named_return_all_open_unanchored.test_unanchored_return_all_open_is_reviewed"
       ],
       "valid_control_fixtures": [
+        "tests.test_verify_connector_named_return_all_open_unanchored.test_connected_return_control_is_quiet_while_coverage_stays_open",
         "tests.test_connector_footprint_named_return_all_open_unanchored.test_unanchored_return_all_open_controls"
       ],
       "metamorphic_fixtures": [
