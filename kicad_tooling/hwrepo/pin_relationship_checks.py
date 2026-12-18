@@ -72,7 +72,15 @@ def pin_relationship_checks(
     for rule in spec.rules:
         incomplete = (
             incomplete_symbol_pins(
-                observed, (*rule.pins, *rule.required_peer_pins, *rule.exact_net_members)
+                observed,
+                (
+                    *rule.pins,
+                    *rule.required_peer_pins,
+                    *rule.forbidden_peer_pins,
+                    *rule.allowed_peer_pins,
+                    *rule.peer_pins,
+                    *rule.exact_net_members,
+                ),
             )
             if rule.require_complete_symbol_inventory
             else ()
