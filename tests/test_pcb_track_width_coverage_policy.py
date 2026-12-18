@@ -40,6 +40,7 @@ def test_stale_board_and_disabled_rule() -> None:
     spec = mapping(requirement())
     report = coverage(spec, snapshot(track("001", "VDD", 250_000)))
     policy = DesignLintPolicy(pcb_track_width_map=spec)
+    assert report.board_path is not None
     assert (
         normalize_track_width_coverage(policy, report, {report.board_path: "b" * 64}).status
         == "BLOCKED"
@@ -53,6 +54,26 @@ def test_stale_board_and_disabled_rule() -> None:
         ),
     )
     assert normalize_track_width_coverage(off, report, {}).status == "DISABLED"
+
+
+def test_expired_off_override_restores_native_width_evidence() -> None:
+    spec = mapping(requirement())
+    report = coverage(spec, snapshot(track("001", "VDD", 250_000)))
+    policy = DesignLintPolicy(
+        review_date="2026-12-19",
+        pcb_track_width_map=spec,
+        rules=(
+            DesignLintRuleOverride(
+                rule_id="pcb.minimum_track_width",
+                mode="off",
+                reason="Temporary synthetic review",
+                valid_through="2026-12-18",
+            ),
+        ),
+    )
+    result = normalize_track_width_coverage(policy, report, {})
+    assert result.status == "COMPLETE"
+    assert result.mode == "review"
 
 
 def test_matching_digest_cannot_hide_changed_entry_thresholds() -> None:

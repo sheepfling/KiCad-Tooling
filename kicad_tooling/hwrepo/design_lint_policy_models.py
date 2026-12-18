@@ -175,10 +175,6 @@ class DesignLintPolicy(StrictModel):
         """Return active decisions for every analysis and native capture lane."""
         return tuple(rule for rule in self.rules if not decision_expired(rule, self.review_date))
 
-    def effective_policy(self) -> DesignLintPolicy:
-        """Resolve overrides before any native capture or candidate analysis."""
-        return self.model_copy(update={"rules": self.effective_rules})
-
     @model_validator(mode="after")
     def unique_decisions(self) -> DesignLintPolicy:
         validate_decoupling_map_consistency(self.ic_decoupling_map, self.pcb_decoupling_map)
