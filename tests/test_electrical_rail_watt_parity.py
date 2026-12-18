@@ -37,6 +37,17 @@ def watt_power(contract, limit):
     return power.model_copy(update={"rails": (rail,)})
 
 
+def energy_power(contract, limit):
+    power = watt_power(contract, 25)
+    rail = power.rails[0].model_copy(
+        update={
+            "startup_excess_energy_limit_j": limit,
+            "startup_excess_energy_basis": "Synthetic reviewed startup energy",
+        }
+    )
+    return power.model_copy(update={"rails": (rail,)})
+
+
 def test_rail_watt_parity(parity):
     binary = parity.root.parent / "watt-simulator"
     binary.mkdir()
@@ -85,6 +96,16 @@ def test_rail_watt_parity(parity):
             next(c for c in report.checks if c.id == "power/supply/watt-overload-duration").status
             == "FAIL"
         )
+        for limit, expected in ((1, "PASS"), (0.000000001, "FAIL")):
+            parity.install_netlist_contract(netlist(), {"power": energy_power(contract, limit)})
+            report, _, code = await parity.analyze_electrical(f"rail-energy-{limit}")
+            assert (
+                next(
+                    c for c in report.checks if c.id == "power/supply/startup-excess-energy"
+                ).status
+                == expected
+            )
+            assert code == (0 if expected == "PASS" else 1)
 
     with patch.dict(os.environ, {"PATH": str(binary) + os.pathsep + os.environ.get("PATH", "")}):
         asyncio.run(run())

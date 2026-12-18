@@ -55,12 +55,24 @@ class PowerRail(StrictModel):
     maximum_power_voltage_v: ElectricalPositive | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    startup_excess_energy_limit_j: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    startup_excess_energy_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     peak_power_duration_limit_s: ElectricalPositive | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
 
     @model_validator(mode="after")
     def unique_loads(self) -> PowerRail:
+        if (self.startup_excess_energy_limit_j is None) != (
+            self.startup_excess_energy_basis is None
+        ):
+            raise ValueError("Startup excess energy requires a reviewed basis")
+        if self.startup_excess_energy_limit_j is not None and self.continuous_limit_w is None:
+            raise ValueError("Startup excess energy requires a continuous watt limit")
         if self.peak_power_duration_limit_s is not None and self.continuous_limit_w is None:
             raise ValueError("Peak power duration requires a continuous power limit")
         if (self.continuous_limit_w is not None or self.peak_limit_w is not None) != (

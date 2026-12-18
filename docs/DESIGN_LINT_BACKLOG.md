@@ -33631,3 +33631,10 @@ when all currently listed pins have assignments.
 
 Repeated native net members, conflicting pin spellings and ambiguous component
 or pin inventories leave snapshot connectivity unverified.
+
+## LINT-1155 — Bound startup excess energy
+
+An optional reviewed rail energy allowance integrates rectangular simultaneous
+startup demand above the continuous watt limit at maximum operating voltage.
+Steady overload is unbounded. Synthetic, parity and evidence replay tests cover
+the check. Thermal behavior remains outside this model.
