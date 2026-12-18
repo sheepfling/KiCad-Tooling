@@ -205,9 +205,12 @@ def peer_pin_netlist_xml(
             ET.SubElement(pin_elements, "pin", **attributes)
 
     nets = ET.SubElement(root, "nets")
+    canonical = {reference.casefold(): reference for reference in observed.components}
     for net_name, assignments in sorted(observed.nets.items()):
         net = ET.SubElement(nets, "net", name=net_name)
         for pin in assignments:
             reference, number = pin.rsplit(".", maxsplit=1)
-            ET.SubElement(net, "node", ref=reference, pin=number)
+            ET.SubElement(
+                net, "node", ref=canonical.get(reference.casefold(), reference), pin=number
+            )
     return ET.tostring(root, encoding="unicode")

@@ -151,11 +151,14 @@ def unconnected_named_component_pins(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
+    fitted_references = {reference.casefold() for reference in observed.components} - {
+        reference.casefold() for reference in observed.dnp_components
+    }
     results: list[UnconnectedNamedComponentPin] = []
     for pin, function in observed.pin_functions.items():
         reference = pin.rsplit(".", 1)[0]
         if (
-            reference not in observed.components
+            reference.casefold() not in fitted_references
             or reference.casefold() in connector_references
             or pin.casefold() in connected
         ):
@@ -240,9 +243,10 @@ def component_supply_pins_on_different_nets(
 
     results: list[RepeatedComponentSupplyPins] = []
     for entries in grouped.values():
-        # Open pins have a more specific existing finding. Keep this rule for
-        # assigned-but-disagreeing rails, where native ERC may have no conflict.
-        if len(entries) < 2 or any(not nets for _, _, _, nets in entries):
+        # Open pins have a more specific finding. They must not hide a split
+        # between other assigned pins in the same function group.
+        entries = [entry for entry in entries if entry[3]]
+        if len(entries) < 2:
             continue
         if len({nets for _, _, _, nets in entries}) == 1 and all(
             len(nets) == 1 for _, _, _, nets in entries

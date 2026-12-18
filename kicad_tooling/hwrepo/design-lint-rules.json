@@ -4011,6 +4011,7 @@
       ],
       "fault_fixtures": [
         "tests.test_design_lint_component_power_pins.test_repeated_component_supply_pins_on_different_nets_need_review",
+        "tests.test_component_supply_partial_inventory.test_open_pin_does_not_mask_assigned_supply_split",
         "tests.test_design_lint_component_power_pins.test_ambiguous_component_supply_assignment_is_reported",
         "tests.test_component_repeated_supply_pin_native_fixture_lane.test_native_repeated_supply_pin_fault_and_control_are_focused_and_repeatable",
         "tests.test_verify_component_repeated_supply_pin_function.test_project_gate_reviews_split_same_function_supply_pins"
