@@ -54,6 +54,9 @@ class ConnectorInterfaceReview(StrictModel):
     pin_map: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
     unlisted_pin_reasons: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
     unconnected_pin_reasons: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
+    expected_symbol: NonEmptyText | None = None
+    expected_footprint: NonEmptyText | None = None
+    expected_part_id: Identifier | None = None
     require_mapped_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_connected_power_roles: bool = Field(default=False, exclude_if=lambda value: not value)
     require_external_power_peer: bool = Field(default=False, exclude_if=lambda value: not value)
@@ -137,6 +140,9 @@ class ConnectorInterfaceReview(StrictModel):
                 raise ValueError("Unconnected-pin reasons must name mapped component pins")
         elif (
             self.interface_id is not None
+            or self.expected_symbol
+            or self.expected_footprint
+            or self.expected_part_id
             or self.pin_map
             or self.unlisted_pin_reasons
             or self.unconnected_pin_reasons
@@ -195,6 +201,9 @@ class ConnectorCoverageEntry(StrictModel):
     reference: Identifier
     status: Literal["COVERED", "NOT_APPLICABLE", "UNDECLARED", "INCOMPLETE", "STALE"]
     native_symbol: NonEmptyText | None = None
+    expected_symbol: NonEmptyText | None = None
+    expected_footprint: NonEmptyText | None = None
+    expected_part_id: Identifier | None = None
     interface_id: Identifier | None = None
     basis: NonEmptyText | None = None
     peer_assignment_group: Identifier | None = None
@@ -277,7 +286,10 @@ class ConnectorCoverageEntry(StrictModel):
             require_named=self.require_named_power_peer_roles,
         )
         if self.status == "NOT_APPLICABLE" and (
-            self.require_connected_power_roles
+            self.expected_symbol
+            or self.expected_footprint
+            or self.expected_part_id
+            or self.require_connected_power_roles
             or self.require_external_power_peer
             or self.require_named_power_peer_roles
             or self.require_separate_power_roles

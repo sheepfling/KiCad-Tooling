@@ -1,0 +1,80 @@
+"""Reviewed connector identity protects pinout mappings against substitution."""
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.connector_coverage import evaluate, source_matched_connector_pin_evidence
+from kicad_tooling.hwrepo.models import ComponentContract, ConnectorInterfaceReview
+from tests.design_lint_fixtures.connector_coverage import uart_header_interface, uart_peer_netlist
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.interface_lint]
+
+
+@pytest.mark.parametrize("field", ("none", "symbol", "footprint", "part_id"))
+def test_reviewed_connector_identity(field: str) -> None:
+    base = uart_peer_netlist()
+    observed = base.model_copy(
+        update={
+            "components": {
+                "J1": ComponentContract(
+                    value="Synthetic", footprint="Synthetic:Port", part_id="PART1"
+                )
+            },
+        }
+    )
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic pinout",
+        interface_id="uart",
+        pin_map={"1": "1", "2": "2", "3": "3"},
+        expected_symbol="Wrong:Port" if field == "symbol" else "Connector_Generic:Conn_01x03",
+        expected_footprint="Wrong:Port" if field == "footprint" else "Synthetic:Port",
+        expected_part_id="WRONG" if field == "part_id" else "PART1",
+    )
+    report = evaluate(
+        observed,
+        ("uart",),
+        (review,),
+        {"uart": uart_header_interface("uart")},
+        interface_catalog_sha256="a" * 64,
+    )
+    entry = next(item for item in report.entries if item.reference == "J1")
+    assert (entry.status == "COVERED") == (field == "none")
+    assert ("J1.3" in source_matched_connector_pin_evidence(observed, report)) == (field == "none")
+
+
+def test_replay_rechecks_reviewed_footprint() -> None:
+    base = uart_peer_netlist()
+    component = ComponentContract(value="Synthetic", footprint="Synthetic:Port")
+    observed = base.model_copy(update={"components": {"J1": component}})
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        basis="Synthetic pinout",
+        interface_id="uart",
+        pin_map={"1": "1", "2": "2", "3": "3"},
+        expected_footprint="Synthetic:Port",
+    )
+    report = evaluate(
+        observed,
+        ("uart",),
+        (review,),
+        {"uart": uart_header_interface("uart")},
+        interface_catalog_sha256="a" * 64,
+    )
+    assert "J1.3" in source_matched_connector_pin_evidence(observed, report)
+    changed = observed.model_copy(
+        update={"components": {"J1": component.model_copy(update={"footprint": "Synthetic:Other"})}}
+    )
+    assert "J1.3" not in source_matched_connector_pin_evidence(changed, report)
+
+
+def test_excluded_connector_cannot_declare_identity_requirements() -> None:
+    with pytest.raises(ValidationError):
+        ConnectorInterfaceReview(
+            reference="J1",
+            disposition="not_applicable",
+            basis="Synthetic exclusion",
+            expected_part_id="PART1",
+        )

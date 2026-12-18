@@ -32,6 +32,7 @@ from .connector_review_identity import (
     duplicate_connector_review_references,
     unique_covered_connector_entries,
 )
+from .connector_reviewed_identity import reviewed_connector_identity_issues
 from .connector_unavailable_entry import unavailable_connector_entry
 from .connector_undeclared_entry import undeclared_connector_entry
 from .connector_unreviewed_pins import (
@@ -152,6 +153,15 @@ def evaluate(
             issues.append(
                 "Pin map includes numbers absent from the selected interface catalog record"
             )
+        issues.extend(
+            reviewed_connector_identity_issues(
+                observed,
+                reference,
+                symbol=review.expected_symbol,
+                footprint=review.expected_footprint,
+                part_id=review.expected_part_id,
+            )
+        )
         if review.require_mapped_roles:
             unclassified = unclassified_mapped_roles(mapped_interface_pins, interface_pins)
             if unclassified:
@@ -254,6 +264,9 @@ def evaluate(
                 reference=reference,
                 status="INCOMPLETE" if issues else "COVERED",
                 native_symbol=observed.component_symbols[reference],
+                expected_symbol=review.expected_symbol,
+                expected_footprint=review.expected_footprint,
+                expected_part_id=review.expected_part_id,
                 interface_id=interface_id,
                 basis=review.basis,
                 peer_assignment_group=review.peer_assignment_group,
@@ -334,6 +347,14 @@ def source_matched_connector_pin_evidence(
         ):
             continue
         if not identity.matches(observed, entry.reference, entry.native_symbol):
+            continue
+        if reviewed_connector_identity_issues(
+            observed,
+            entry.reference,
+            symbol=entry.expected_symbol,
+            footprint=entry.expected_footprint,
+            part_id=entry.expected_part_id,
+        ):
             continue
         component_pin_numbers = observed.component_pin_numbers.get(entry.reference)
         if component_pin_numbers is None or len(component_pin_numbers) != len(

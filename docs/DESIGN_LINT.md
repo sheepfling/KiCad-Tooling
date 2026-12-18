@@ -4892,6 +4892,14 @@ to report suspicious net splits independently. Synthetic controls show that
 two returns on one net and two returns on separate nets have the same ratio
 result; the latter can still produce that separate repeated-return review.
 
+## Bind connector reviews to part identity
+
+An interface review may set `expected_symbol`, `expected_footprint`, and
+`expected_part_id` to exact native identities. Each supplied field must match
+before the mapping is covered or reused as source-matched evidence. Missing
+component metadata leaves the requested check incomplete. Review these values
+against the actual connector and its pinout before authoring the requirement.
+
 ## Require mapped connector power contacts
 
 Set `require_connected_power_roles` on an interface review to require exactly

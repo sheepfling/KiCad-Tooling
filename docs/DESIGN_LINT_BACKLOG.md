@@ -34541,3 +34541,9 @@ contact requirements using the synthetic project evidence adapter.
 Connector coverage excludes all records with case-ambiguous interface IDs
 using the shared governance index. Project controls cover exact duplicates
 and case variants and withhold source-matched connector evidence.
+
+## LINT-1301 — Bind reviewed connector pinouts to identity
+
+Optional exact symbol, footprint and PART_ID requirements detect connector
+substitution and are rechecked on evidence replay. Synthetic controls cover
+identity changes and excluded connectors.
