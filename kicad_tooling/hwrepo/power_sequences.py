@@ -9,6 +9,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
 from .power_sequence_bias import power_good_pullup_issues
 from .power_sequence_models import PowerSequenceMap, PowerSequenceStageRequirement
+from .power_sequence_shared_outputs import shared_power_good_issues
 from .power_sequence_timing import power_sequence_timing_issues
 from .power_sequence_voltage import power_sequence_voltage_issues
 
@@ -292,6 +293,7 @@ def power_sequence_mismatches(
             issues=(
                 *_endpoint_issues(stage, observed),
                 *power_good_pullup_issues(stage, observed),
+                *shared_power_good_issues(sequence_map, stage, observed),
                 *timing_issues.get(stage.id.casefold(), ()),
                 *voltage_issues.get(stage.id.casefold(), ()),
             ),

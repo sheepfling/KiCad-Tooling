@@ -11849,6 +11849,9 @@ fitted resistors directly across the reviewed signal and supply also invalidate
 the single-resistor screen, including zero-ohm and unknown-value parts.
 Other fitted direct resistor branches on the signal also require a separate
 model, including branches to a different rail or signal.
+Mapped shared power-good outputs with a pull-up require native
+`open_collector` metadata on each output. Review aggregate leakage and source
+loads across all connected devices in the supplied bounds.
 
 If a required ripple frequency or range lacks a modeled band, aggregate ripple
 current and loss results are withheld until coverage is complete.

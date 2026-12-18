@@ -34239,3 +34239,9 @@ The single pull-up screen also reports fitted direct resistor branches to
 other nets. Such branches can change the static and timing bounds. Synthetic
 controls distinguish fitted and unpopulated alternatives. Complex paths and
 non-resistive loads remain separately reviewed.
+
+## LINT-1253 — Check shared power-good output types
+
+Mapped power-good outputs sharing a pull-up must each have native
+open-collector metadata. Missing or incompatible metadata produces a finding.
+This does not establish aggregate leakage or prove wired-signal timing.
