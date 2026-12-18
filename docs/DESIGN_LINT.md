@@ -3354,7 +3354,8 @@ without layer widths cannot establish diameter or annular limits. An optional
 before comparison. It requires `minimum_annular_width_nm`. The project must account for applicable
 fabrication tolerances in its stated bound; the tool does not infer them from drill size.
 An optional `maximum_drill_nm` screens the native drill against a reviewed upper bound.
-The contract rejects a minimum above the maximum. The screen
+An optional `maximum_diameter_nm` checks the widest native copper layer.
+The contract rejects inverted bounds. The screen
 does not establish finished plating, current capacity or thermal performance.
 
 This check proves connectivity only in KiCad's current board model. It does

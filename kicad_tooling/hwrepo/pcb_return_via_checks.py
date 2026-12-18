@@ -105,7 +105,9 @@ def pcb_return_via_checks(
         )
     for via in vias:
         if (
-            limits.minimum_diameter_nm is not None or limits.minimum_annular_width_nm is not None
+            limits.minimum_diameter_nm is not None
+            or limits.maximum_diameter_nm is not None
+            or limits.minimum_annular_width_nm is not None
         ) and not via.layer_widths:
             checks.append(
                 ElectricalCheck(
@@ -124,6 +126,11 @@ def pcb_return_via_checks(
             failures.append("drill is at least the copper diameter")
         if limits.minimum_diameter_nm is not None and minimum_diameter < limits.minimum_diameter_nm:
             failures.append("diameter below minimum")
+        maximum_diameter = max(
+            (item.diameter_nm for item in via.layer_widths), default=via.diameter_nm
+        )
+        if limits.maximum_diameter_nm is not None and maximum_diameter > limits.maximum_diameter_nm:
+            failures.append("diameter above reviewed maximum")
         if limits.minimum_drill_nm is not None and via.drill_nm < limits.minimum_drill_nm:
             failures.append("drill below minimum")
         if limits.maximum_drill_nm is not None and via.drill_nm > limits.maximum_drill_nm:
@@ -143,7 +150,7 @@ def pcb_return_via_checks(
                 status="FAIL" if failures else "PASS",
                 detail=(
                     f"Via {via.id} ({via.kind}, {via.start_layer} to {via.end_layer}): "
-                    f"minimum layer diameter {minimum_diameter} nm, drill {via.drill_nm} nm, "
+                    f"layer diameter {minimum_diameter}–{maximum_diameter} nm, drill {via.drill_nm} nm, "
                     f"reviewed radial loss {radial_loss} nm; "
                     + (", ".join(failures) if failures else "within reviewed nominal limits")
                     + "."

@@ -32668,3 +32668,9 @@ An optional maximum drill diameter complements the existing minimum and
 annular-width checks. Equality passes and larger native drills fail. The
 contract rejects inverted bounds. Synthetic boundary cases and CLI/MCP parity
 cover the option. The project supplies its fabrication limit independently.
+
+### LINT-1011 — Screen reviewed return-via maximum diameter
+
+An optional upper diameter bound checks the widest native copper layer.
+Equality passes, and inverted diameter bounds are rejected. Synthetic layer
+boundaries and CLI/MCP parity cover the reviewed option.

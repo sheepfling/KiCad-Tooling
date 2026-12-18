@@ -18,6 +18,9 @@ class PcbReturnViaLimits(StrictModel):
     minimum_center_spacing_nm: PositiveCount | None = None
     minimum_count: PositiveCount | None = None
     minimum_diameter_nm: PositiveCount | None = None
+    maximum_diameter_nm: PositiveCount | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     minimum_drill_nm: PositiveCount | None = None
     maximum_drill_nm: PositiveCount | None = Field(
         default=None, exclude_if=lambda value: value is None
@@ -29,6 +32,12 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if (
+            self.minimum_diameter_nm is not None
+            and self.maximum_diameter_nm is not None
+            and self.minimum_diameter_nm > self.maximum_diameter_nm
+        ):
+            raise ValueError("Return via diameter minimum cannot exceed the maximum")
         if (
             self.minimum_drill_nm is not None
             and self.maximum_drill_nm is not None
@@ -52,6 +61,7 @@ class PcbReturnViaLimits(StrictModel):
                 self.minimum_center_spacing_nm,
                 self.minimum_count,
                 self.minimum_diameter_nm,
+                self.maximum_diameter_nm,
                 self.minimum_drill_nm,
                 self.maximum_drill_nm,
                 self.minimum_annular_width_nm,
