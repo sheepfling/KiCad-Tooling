@@ -258,3 +258,24 @@ def test_ambiguous_peer_pin_inventory_is_excluded() -> None:
         PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
     )
     assert check.status == "FAIL"
+
+
+def test_virtual_power_symbol_cannot_supply_physical_peer() -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "PWR1")
+        },
+        component_symbols={"J1": "Synthetic:Port", "PWR1": "power:GND"},
+        nets={"GND": ("J1.1", "PWR1.1")},
+    )
+    rule = PinRelationshipRule(
+        id="peer",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        minimum_peer_components=1,
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == "FAIL" and "0 external fitted" in check.detail
