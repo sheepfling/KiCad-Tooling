@@ -3,7 +3,7 @@
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_coverage_models import ConnectorMappedPinEvidence
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
+from .netlist_pin_assignments import ambiguous_native_pin_spellings, connected_pin_net_index
 
 
 def connector_power_role_issues(pins: tuple[ConnectorMappedPinEvidence, ...]) -> tuple[str, ...]:
@@ -21,6 +21,7 @@ def connector_external_power_peer_issues(
 ) -> tuple[str, ...]:
     """Require a fitted non-connector-component peer on each mapped power net."""
     assignments = connected_pin_net_index(observed)
+    ambiguous = ambiguous_native_pin_spellings(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     components = casefolded_unique_index(observed.components)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
@@ -31,6 +32,7 @@ def connector_external_power_peer_issues(
         numbers = {pin.casefold() for pin in inventory}
         if (
             len(nets) == 1
+            and other not in ambiguous
             and reference in components
             and len(numbers) == len(inventory)
             and number in numbers
@@ -44,7 +46,11 @@ def connector_external_power_peer_issues(
             continue
         reference = pin.component_pin.rpartition(".")[0].casefold()
         nets = assignments.get(pin.component_pin.casefold(), frozenset())
-        peers: set[str] = fitted_peers.get(next(iter(nets)), set()) if len(nets) == 1 else set()
+        peers: set[str] = (
+            fitted_peers.get(next(iter(nets)), set())
+            if len(nets) == 1 and pin.component_pin.casefold() not in ambiguous
+            else set()
+        )
         if not peers - {reference}:
             issues.append(
                 f"{pin.component_pin} mapped {pin.role} has no unique fitted external "
