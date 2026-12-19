@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from .design_lint_connectivity_snapshot_models import DesignLintConnectivitySnapshot
 from .design_lint_pcb_netclass_net_evidence import (
     NetclassNetCandidate,
     NetclassNetEvidence,
@@ -18,15 +19,22 @@ def netclass_net_candidates(
     config: ProjectConfig,
     source_hashes: SourceHashInventory,
     observed: NetlistContract,
-    netlist_sha256: str,
+    snapshot: DesignLintConnectivitySnapshot,
 ) -> tuple[NetclassNetCandidate, ...]:
     """Compare exact names for projects with a verified schematic netlist."""
-    if config.kicad_version not in {"10.0.0", "10.0.5"} or not observed.nets:
+    if (
+        config.kicad_version not in {"10.0.0", "10.0.5"}
+        or not observed.nets
+        or snapshot.coverage != "COMPLETE"
+        or snapshot.kicad_version != config.kicad_version
+        or snapshot.project_id != config.project_id
+        or dict(snapshot.source_hashes) != dict(source_hashes)
+    ):
         return ()
     source = source_bound_pcb_drc_project_settings(root, config, source_hashes)
     if source is None:
         return ()
-    scan = NetclassNetScan(source, observed, netlist_sha256)
+    scan = NetclassNetScan(source, observed, snapshot)
     return tuple(
         NetclassNetCandidate.from_source(NetclassNetEvidence(scan, assignment))
         for assignment in sorted(scan.missing)

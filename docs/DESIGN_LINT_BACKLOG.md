@@ -37236,3 +37236,10 @@ schematic net and unconnected-net inventories. Missing names prompt review
 for stale or intentional PCB-only assignments. Empty native inventories
 remain unclassified. Pattern resolution and effective classes are outside
 this check. Synthetic controls cover ordering and CLI/MCP parity.
+
+## LINT-1658 — Require complete native inventory for net absence
+
+The explicit net-class assignment review requires a complete connectivity
+snapshot matching the project, version and source hashes. Partial or
+mismatched snapshots cannot establish that a net is absent. Synthetic
+controls exercise both boundaries.

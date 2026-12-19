@@ -157,8 +157,16 @@ def inspect_design_lint_request(
         pcb_dru_rule_candidates, pcb_native_drc_candidates = collect_pcb_rule_candidates(
             root, config, policy, coach.source_hashes, native_summary
         )
+        connectivity_snapshot = capture_connectivity_snapshot(
+            project_id=project_id,
+            observed=coach.observed,
+            source_hashes=coach.source_hashes,
+            netlist_sha256=coach.netlist_sha256,
+            kicad_version=config.kicad_version,
+            toolchain_image=config.image,
+        )
         pcb_native_drc_candidates += netclass_net_candidates(
-            root, config, coach.source_hashes, coach.observed, coach.netlist_sha256
+            root, config, coach.source_hashes, coach.observed, connectivity_snapshot
         )
         spi_roster = spi_roster_context(root, config)
         serial_peer_roster = serial_peer_roster_context(root, config)
@@ -327,14 +335,6 @@ def inspect_design_lint_request(
                     *hierarchical_candidates,
                 ),
             )
-        )
-        connectivity_snapshot = capture_connectivity_snapshot(
-            project_id=project_id,
-            observed=coach.observed,
-            source_hashes=report.source_hashes,
-            netlist_sha256=coach.netlist_sha256,
-            kicad_version=config.kicad_version,
-            toolchain_image=config.image,
         )
         connector_catalog = report.connector_coverage
         if (

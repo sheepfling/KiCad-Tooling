@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
+from .design_lint_connectivity_snapshot_models import DesignLintConnectivitySnapshot
 from .design_lint_pcb_settings_candidate import validate_pcb_settings_candidate
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
@@ -18,16 +19,19 @@ RULE_ID: Literal["pcb.netclass_assignment_net_unobserved"] = (
 class NetclassNetScan:
     source: SourceBoundPcbDrcProjectSettings
     observed: NetlistContract
-    netlist_sha256: str
+    snapshot: DesignLintConnectivitySnapshot
     missing: frozenset[NetclassUnobservedNet] = field(init=False)
 
     def __post_init__(self) -> None:
         if self.source.kicad_version not in {"10.0.0", "10.0.5"}:
             raise ValueError("Net-class net evidence requires a reviewed KiCad version")
-        if len(self.netlist_sha256) != 64 or any(
-            char not in "0123456789abcdef" for char in self.netlist_sha256
+        if (
+            self.snapshot.coverage != "COMPLETE"
+            or self.snapshot.kicad_version != self.source.kicad_version
+            or self.snapshot.source_hashes.get(self.source.project_path)
+            != self.source.source_sha256
         ):
-            raise ValueError("Net-class net evidence requires a native netlist digest")
+            raise ValueError("Net-class net evidence requires a matching complete native snapshot")
         if not self.observed.components or not self.observed.nets:
             raise ValueError("Net-class net evidence requires a nonempty native inventory")
         object.__setattr__(
@@ -55,7 +59,7 @@ def _projection(source: NetclassNetEvidence) -> CandidateEvidenceProjection:
             "source_path": (project.project_path,),
             "source_sha256": (project.source_sha256,),
             "kicad_version": (project.kicad_version,),
-            "netlist_sha256": (source.scan.netlist_sha256,),
+            "netlist_sha256": (source.scan.snapshot.netlist_sha256,),
             "net": (source.assignment.net,),
             "classes": source.assignment.classes,
         },

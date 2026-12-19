@@ -35,7 +35,9 @@ def test_netclass_net_matches_cli_and_mcp(tmp_path: Path) -> None:
     install_synthetic_netlist(
         native,
         '<export><components><comp ref="R1"><value>1k</value>'
-        "<footprint>Synthetic:R</footprint></comp></components>"
+        '<footprint>Synthetic:R</footprint><libsource lib="Synthetic" part="R"/>'
+        '</comp></components><libparts><libpart lib="Synthetic" part="R"><pins>'
+        '<pin num="1" name="A" type="passive"/></pins></libpart></libparts>'
         '<nets><net code="1" name="DATA"><node ref="R1" pin="1"/></net></nets></export>',
     )
     process = run_design_lint_cli(tmp_path, root, native)
