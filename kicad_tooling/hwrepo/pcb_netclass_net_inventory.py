@@ -20,5 +20,5 @@ def unobserved_netclass_nets(
     return tuple(
         NetclassUnobservedNet(net, classes)
         for net, classes in explicit_netclass_assignments(document)
-        if net and classes and net not in known
+        if net and classes and net.lstrip("/") not in known
     )

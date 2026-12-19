@@ -98,7 +98,7 @@ def pcb_netclass_net_native_lane(root: Path, *, project: str, image: str, log: H
     fixture_config = config.model_copy(update={"project": project_file.name})
     schematic = project_file.with_suffix(".kicad_sch")
     shutil.copyfile(staged, schematic)
-    for case, assigned, expected in (("control", "GND_A", 0), ("fault", "OLD_NET", 1)):
+    for case, assigned, expected in (("control", "/GND_A", 0), ("fault", "OLD_NET", 1)):
         project_file.write_text(
             json.dumps({"net_settings": {"netclass_assignments": {assigned: ["Default"]}}}),
             encoding="utf-8",

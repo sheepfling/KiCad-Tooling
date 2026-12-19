@@ -37,6 +37,12 @@ def test_native_and_unconnected_names_are_controls() -> None:
     )
 
 
+def test_root_qualified_assignment_matches_native_normalization() -> None:
+    assert not unobserved_netclass_nets(_document({"/DATA": ["Fast"]}), _observed())
+    (missing,) = unobserved_netclass_nets(_document({"/OLD": ["Fast"]}), _observed())
+    assert missing.net == "/OLD"
+
+
 def test_assignment_order_is_stable() -> None:
     assert unobserved_netclass_nets(_document({"B": ["Y", "X"], "A": ["X"]}), _observed()) == (
         unobserved_netclass_nets(_document({"A": ["X"], "B": ["X", "Y", "X"]}), _observed())
