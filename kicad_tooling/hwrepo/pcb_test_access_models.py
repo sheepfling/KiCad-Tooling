@@ -16,6 +16,7 @@ from .model_primitives import (
     Reference,
     StrictModel,
 )
+from .test_access_identity import validate_test_access_identities
 
 
 class TestAccessProbeEnvelope(StrictModel):
@@ -80,7 +81,7 @@ class TestAccessEndpointRequirement(StrictModel):
     @model_validator(mode="after")
     def pin_belongs_to_component(self) -> TestAccessEndpointRequirement:
         if (
-            "." not in self.pin
+            self.pin.count(".") != 1
             or self.pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
         ):
             raise ValueError("Test-access pin must belong to its named component")
@@ -152,6 +153,7 @@ class TestAccessAnalysis(StrictModel):
 
     @model_validator(mode="after")
     def unique_ids_and_scoped_nets(self) -> TestAccessAnalysis:
+        validate_test_access_identities(self.decisions)
         if len({item.id.casefold() for item in self.decisions}) != len(self.decisions):
             raise ValueError("Test-access decision IDs must be unique")
         if len({item.net.casefold() for item in self.decisions}) != len(self.decisions):

@@ -184,3 +184,26 @@ def test_alternatives_cannot_split_copper_and_schematic_access(tmp_path) -> None
     assert joint_checks(spec, observed, spec.pcb_accessibility, board, snapshot)[0].status == "FAIL"
     board.write_text(board.read_text().replace('"F.Cu")', '"F.Cu" "F.Mask")'))
     assert joint_checks(spec, observed, spec.pcb_accessibility, board, snapshot)[0].status == "PASS"
+
+
+@pytest.mark.parametrize("field", ("symbol", "footprint"))
+def test_conflicting_authored_component_identities_are_rejected(field: str) -> None:
+    spec = _spec()
+    decision = spec.decisions[0]
+    assert decision.mode == "required"
+    endpoint = decision.endpoints[0]
+    target = endpoint.copper_target
+    assert target is not None
+    conflicting = target.model_copy(update={field: "Synthetic:Other"})
+    extra = endpoint.model_copy(
+        update={
+            "reference": "U1",
+            "pin": "U1.2",
+            "symbol": target.symbol,
+            "footprint": target.footprint,
+            "copper_target": conflicting.model_copy(update={"pin": "U1.3"}),
+        }
+    )
+    altered = decision.model_copy(update={"endpoints": (endpoint, extra)})
+    with pytest.raises(ValidationError, match="conflict on U1"):
+        type(spec).model_validate({**spec.model_dump(), "decisions": (altered.model_dump(),)})
