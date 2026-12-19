@@ -36183,3 +36183,11 @@ An opt-in screen identifies fitted supported inductors between an explicit
 nonzero voltage label and GND or 0V. Both pinned native exports and CLI/MCP
 parity cover the screen. Switching circuits may intentionally use this
 topology. Review the circuit function and population independently.
+
+## LINT-1559 — Recognize additional explicit low-voltage rail labels
+
+The shared bounded voltage vocabulary includes 0V8, 1V0, 1V2, 1V5 and 2V8
+and their decimal spellings, including signed forms. Unknown suffixes and
+malformed signs remain unsupported. Existing rail-dependent checks inherit
+these labels. Labels provide review evidence only and do not establish
+actual voltage or connectivity intent.

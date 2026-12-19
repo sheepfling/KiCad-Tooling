@@ -36,6 +36,16 @@ _RAIL_STEMS: Mapping[str, str] = MappingProxyType(
         "vbat": "VBAT",
         "vraw": "VRAW",
         "vreg": "VREG",
+        "0v8": "0V8",
+        "0.8v": "0V8",
+        "1v0": "1V0",
+        "1.0v": "1V0",
+        "1v2": "1V2",
+        "1.2v": "1V2",
+        "1v5": "1V5",
+        "1.5v": "1V5",
+        "2v8": "2V8",
+        "2.8v": "2V8",
         "5v": "5V",
         "5.0v": "5V",
         "3v3": "3V3",
@@ -51,11 +61,15 @@ _RAIL_STEMS: Mapping[str, str] = MappingProxyType(
     }
 )
 
-_EXPLICIT_VOLTAGE_RAIL_KEYS = frozenset({"1V8", "2V5", "3V3", "5V", "9V", "12V", "24V", "48V"})
 _EXPLICIT_VOLTAGE_RAIL_VALUES: Mapping[str, Decimal] = MappingProxyType(
     {
+        "0V8": Decimal("0.8"),
+        "1V0": Decimal("1.0"),
+        "1V2": Decimal("1.2"),
+        "1V5": Decimal("1.5"),
         "1V8": Decimal("1.8"),
         "2V5": Decimal("2.5"),
+        "2V8": Decimal("2.8"),
         "3V3": Decimal("3.3"),
         "5V": Decimal(5),
         "9V": Decimal(9),
@@ -64,6 +78,7 @@ _EXPLICIT_VOLTAGE_RAIL_VALUES: Mapping[str, Decimal] = MappingProxyType(
         "48V": Decimal(48),
     }
 )
+_EXPLICIT_VOLTAGE_RAIL_KEYS = frozenset(_EXPLICIT_VOLTAGE_RAIL_VALUES)
 
 
 def _numbered_power_rail(name: str) -> tuple[str, int] | None:
