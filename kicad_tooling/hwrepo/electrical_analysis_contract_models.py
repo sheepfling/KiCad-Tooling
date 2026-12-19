@@ -59,6 +59,7 @@ from .power_relationship_signatures import validate_power_relationship_signature
 from .rs485_models import Rs485Analysis
 from .serial_peer_models import SerialPeerAnalysis
 from .spi_models import SpiAnalysis
+from .test_access_identity import validate_access_power_identities
 from .usb_c_models import UsbCAnalysis
 
 
@@ -268,4 +269,8 @@ class ElectricalAnalysisContract(StrictModel):
             self.additional_pin_assignments(),
             pin_connectivity=self.pin_connectivity,
         )
+        if isinstance(self.test_access, TestAccessAnalysis) and isinstance(
+            power_connectivity, PowerConnectivityAnalysis
+        ):
+            validate_access_power_identities(self.test_access.decisions, power_connectivity)
         return self

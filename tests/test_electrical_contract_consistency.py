@@ -310,8 +310,12 @@ def _test_access_requirement(pin: str, net: str) -> AccessAnalysis:
                     AccessEndpointRequirement(
                         kind="programming_connector",
                         reference=reference,
-                        symbol="Synthetic:Connector",
-                        footprint="Synthetic:Connector_Footprint",
+                        symbol="Synthetic:PowerRegulator"
+                        if reference == "U40"
+                        else "Synthetic:Connector",
+                        footprint="Package_SO:SOIC-8"
+                        if reference == "U40"
+                        else "Synthetic:Connector_Footprint",
                         pin=pin,
                         electrical_type="passive",
                     ),

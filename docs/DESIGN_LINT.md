@@ -11003,6 +11003,11 @@ or electrical type. Missing `test_access` configuration is reported as
 `NOT_CONFIGURED`; use `not_applicable` only when the project has no required
 schematic test/service access and record the reason.
 
+When the same component appears in a connector review, power path, or direct
+power contract, its authored symbol and footprint must agree with the test-access
+identity. Optional connector review fields are compared when supplied. This
+catches conflicting component references before source verification.
+
 The PCB stage is separate. With `pcb_accessibility.mode: "required"`, the
 source-bound KiCad 10 board check requires the exact footprint and pad to be
 placed on the expected net and the pad layers to declare outer copper and the

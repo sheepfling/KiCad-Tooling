@@ -7,10 +7,12 @@ from .connector_electrical_connectivity import connector_contact_relationships
 from .connector_power_peer_relationships import alternative_power_peer_relationships
 from .electrical_contract_consistency import validate_exact_assignment_consistency
 from .electrical_rating_metadata_consistency import validate_rating_metadata_consistency
+from .pcb_test_access_models import TestAccessAnalysis
 from .power_connectivity_models import PowerConnectivityAnalysis
 from .power_path_connector_consistency import power_path_assignments
 from .power_path_models import PowerPathMap
 from .power_path_rail_identity import validate_power_path_rail_identities
+from .test_access_identity import validate_access_external_identities
 
 if TYPE_CHECKING:
     from .electrical_analysis_contract_models import ElectricalAnalysisContract
@@ -24,6 +26,15 @@ def validate_power_path_electrical_consistency(
     """Check path assignments against all authored electrical relationships."""
     if mapping is None:
         return
+    if isinstance(contract.test_access, TestAccessAnalysis):
+        identities = {
+            component.reference.casefold(): (component.symbol, component.footprint)
+            for path in mapping.paths
+            for component in (path.start, *path.elements, path.end)
+        }
+        validate_access_external_identities(
+            contract.test_access.decisions, identities, owner="power path"
+        )
     from .component_rating_models import (
         ComponentPowerRatingAnalysis,
         ComponentVoltageRatingAnalysis,
