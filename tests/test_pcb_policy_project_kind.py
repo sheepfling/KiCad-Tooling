@@ -15,9 +15,21 @@ from kicad_tooling.hwrepo.project_models import (
     ProjectKind,
     ProjectTestContract,
     SchematicValidationContract,
+    _has_pcb_lint_policy,  # pyright: ignore[reportPrivateUsage]
 )
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
+
+
+@pytest.mark.parametrize(
+    "field", tuple(name for name in DesignLintPolicy.model_fields if name.startswith("pcb_"))
+)
+def test_every_pcb_policy_field_is_classified_as_pcb_only(field: str) -> None:
+    # Classification is independent of each field's particular model validation.
+    values: dict[str, object] = {field: object()}
+    policy = DesignLintPolicy().model_copy(update=values)
+    assert _has_pcb_lint_policy(policy)
+    assert not _has_pcb_lint_policy(DesignLintPolicy())
 
 
 @pytest.mark.parametrize(
