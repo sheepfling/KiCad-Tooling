@@ -231,7 +231,10 @@ class ProjectConfig(StrictModel):
     def matching_project_kind(self) -> ProjectConfig:
         if self.kind is not self.validation.kind:
             raise ValueError("project kind must match validation contract kind")
-        if _has_pcb_lint_policy(self.design_lint) and self.kind is not ProjectKind.PCB:
+        if _has_pcb_lint_policy(self.design_lint) and self.kind not in {
+            ProjectKind.PCB,
+            ProjectKind.PCB_ONLY,
+        }:
             raise ValueError("PCB geometry maps require an authoritative PCB project")
         return self
 
@@ -317,7 +320,10 @@ class ProjectTestContract(StrictModel):
 
     @model_validator(mode="after")
     def lint_requires_netlist(self) -> ProjectTestContract:
-        if _has_pcb_lint_policy(self.design_lint) and self.validation.kind is not ProjectKind.PCB:
+        if _has_pcb_lint_policy(self.design_lint) and self.validation.kind not in {
+            ProjectKind.PCB,
+            ProjectKind.PCB_ONLY,
+        }:
             raise ValueError("PCB geometry maps require an authoritative PCB project")
         return self
 

@@ -8,6 +8,7 @@ from typing import Literal
 
 from .contract_coach import inspect_summary as inspect_contract_summary
 from .contracts import read_model, repo_path
+from .design_lint_board_only import inspect_board_only
 from .design_lint_component_coverage import ComponentMapCoverageInputs
 from .design_lint_connectivity_snapshot import capture_connectivity_snapshot
 from .design_lint_connector_coverage import (
@@ -55,7 +56,7 @@ from .pcb_drc_models import (
     PcbDifferentialPairRuleMap,
 )
 from .pcb_drc_source_scan import scan_source_bound_rule_map
-from .project_models import ProjectManifest
+from .project_models import ProjectKind, ProjectManifest
 from .project_source_hashes import hash_project_sources as hashes
 from .schematic_erc_exclusions import schematic_erc_exclusion_candidates
 from .schematic_erc_pin_matrix import core_pin_matrix_relaxation_candidates
@@ -101,6 +102,18 @@ def inspect_design_lint_request(
         policy_hash = digest(policy_path)
         config = load_config(root, project.config)
         policy = config.design_lint or DesignLintPolicy()
+        if config.kind is ProjectKind.PCB_ONLY:
+            report = inspect_board_only(root, config, policy, native_summary)
+            if digest(manifest_path) != manifest_hash or digest(policy_path) != policy_hash:
+                raise ValueError("Project manifest or lint policy changed during inspection")
+            return DesignLintReport.model_validate(
+                {
+                    **report.model_dump(mode="python"),
+                    "project_manifest_sha256": manifest_hash,
+                    "policy_path": policy_path.relative_to(root).as_posix(),
+                    "policy_sha256": policy_hash,
+                }
+            )
         if coach.status != "READY_FOR_REVIEW" or coach.observed is None:
             report = evaluate_request(
                 DesignLintEvaluationRequest(
