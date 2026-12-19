@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from .pin_cardinality_contracts import validate_cardinality_contracts
 from .pin_exact_net_members import validate_exact_members_closure
 from .pin_fanout_contracts import validate_fanout_contracts
+from .pin_forbidden_contracts import validate_forced_peer_isolation
 
 if TYPE_CHECKING:
     from .pin_connectivity_models import PinRelationshipRule
@@ -143,6 +144,7 @@ def validate_pin_relationship_closure(
         if not candidates or (named_nets and not named_nets <= candidates):
             raise ValueError("Assigned pin relationships have conflicting allowed nets")
 
+    validate_forced_peer_isolation(rules, roots, named, allowed_by_root, excluded_by_root)
     validate_cardinality_contracts(rules, roots, named, allowed_by_root, excluded_by_root)
 
     for rule in rules:
