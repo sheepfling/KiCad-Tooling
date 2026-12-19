@@ -11,7 +11,7 @@ from tests.electrical_power_connectivity_support import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint]
 
 
-@pytest.mark.parametrize("fault", ["repeated", "spelling", "no-connect", "open"])
+@pytest.mark.parametrize("fault", ["repeated", "spelling", "no-connect", "open", "net-name"])
 def test_ambiguous_direct_power_pin_cannot_pass(fault: str) -> None:
     observed = power_connectivity_netlist()
     if fault == "repeated":
@@ -20,6 +20,8 @@ def test_ambiguous_direct_power_pin_cannot_pass(fault: str) -> None:
         update = {"pin_functions": {"u40.1": "VIN"}}
     elif fault == "no-connect":
         update = {"pin_electrical_types": {"U40.1": "no_connect"}}
+    elif fault == "net-name":
+        update = {"nets": {**observed.nets, "vin_in": ("J99.1",)}}
     else:
         update = {"unconnected_nets": {"unconnected-U40": ("U40.1",)}}
     observed = observed.model_copy(update=update)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
 
 from .casefold_mapping_lookup import casefolded_unique_index
@@ -92,6 +93,7 @@ def power_endpoint_issue_checker(
     """Build a shared native identity and pin assignment checker."""
     signatures = PowerPinSignatureIndex(observed)
     pin_nets = netlist_pin_net_assignments(observed)
+    net_counts = Counter(net.casefold() for net in observed.nets)
     open_pins = native_open_pins(observed)
     ambiguous = ambiguous_native_pin_spellings(observed)
     electrical_types = casefolded_unique_index(observed.pin_electrical_types)
@@ -102,6 +104,8 @@ def power_endpoint_issue_checker(
     dnp = {reference.casefold() for reference in observed.dnp_components}
 
     def endpoint_issues(endpoint: PowerPinEndpointRequirement, expected_net: str) -> list[str]:
+        if net_counts[expected_net.casefold()] > 1:
+            return [f"Native net name {expected_net} is ambiguous"]
         key = endpoint.reference.casefold()
         component_entry = components.get(key)
         if component_entry is None:

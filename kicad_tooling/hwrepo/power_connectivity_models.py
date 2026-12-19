@@ -125,7 +125,7 @@ class PowerConnectivityAnalysis(StrictModel):
         validate_direct_power_identities(self.rails)
         if len({item.id.casefold() for item in self.rails}) != len(self.rails):
             raise ValueError("Power connectivity rail IDs must be unique")
-        if len({item.net for item in self.rails}) != len(self.rails):
+        if len({item.net.casefold() for item in self.rails}) != len(self.rails):
             raise ValueError("Power connectivity rails must use distinct net names")
         pins = [
             pin.casefold()
