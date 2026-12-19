@@ -446,7 +446,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 402 rules are implemented with synthetic regression coverage.
+The following 403 rules are implemented with synthetic regression coverage.
 
 - `schematic.conflicting_hierarchical_label_shapes`
 - `schematic.bus_entry_attachment_missing`
@@ -487,7 +487,7 @@ The following 402 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 402 active rules.
+The catalog currently contains 403 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -857,6 +857,7 @@ skipped under prerelease policy.
 - `connector.mapped_return_contacts_split_nets`
 - `connector.mapped_supply_contacts_split_nets`
 - `component.optocoupler_sides_share_net`
+- `component.power_outputs_share_net`
 - `component.power_input_output_same_net`
 - `component.power_input_without_physical_peer`
 - `component.power_inputs_without_source_peer`
@@ -4788,7 +4789,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 402 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 403 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -35941,3 +35942,8 @@ remain quiet. Native ERC may report dangling wires in either case.
 
 The opt-in screen checks bus and wire endpoint geometry independently. Native
 ERC distinguishes displaced bus and wire sides in the synthetic fixtures.
+
+## LINT-1524 — Review shared power outputs
+
+Review distinct fitted internal power outputs on one native net. Parallel operation
+may be intentional. The rule cannot establish source compatibility or arbitration.

@@ -1100,7 +1100,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 402 active rules.
+The catalog currently contains 403 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -12399,3 +12399,9 @@ orthogonal wire objects for review. Endpoint-only joins are excluded.
 `schematic.bus_entry_attachment_missing` is off by default. It checks that one
 entry endpoint touches a bus segment and the other a wire endpoint. Review
 bus membership and native ERC separately.
+
+## Review shared power outputs
+
+`component.power_outputs_share_net` prompts for distinct fitted internal
+components with native power outputs on one net. Project policy can disable,
+block or exactly ignore the finding. Review source compatibility and arbitration.

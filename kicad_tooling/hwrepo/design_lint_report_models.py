@@ -34,6 +34,7 @@ from .design_lint_report_pcb_evidence_validation import validate_pcb_source_cons
 from .design_lint_report_peer_coverage_validation import validate_peer_coverage
 from .design_lint_report_power_input_groups import validate_power_input_group_findings
 from .design_lint_report_power_input_output import validate_power_input_output_findings
+from .design_lint_report_power_output_groups import validate_shared_power_outputs
 from .design_lint_report_power_singleton import validate_power_singleton_findings
 from .design_lint_report_relay_coil import validate_relay_coil_findings
 from .design_lint_report_relay_contacts import validate_relay_contact_findings
@@ -213,6 +214,7 @@ class DesignLintReport(StrictModel):
         validate_relay_coil_findings(self.connectivity_snapshot, self.findings)
         validate_optocoupler_join_findings(self.connectivity_snapshot, self.findings)
         validate_power_input_output_findings(self.connectivity_snapshot, self.findings)
+        validate_shared_power_outputs(self.connectivity_snapshot, self.findings)
         validate_power_input_group_findings(self.connectivity_snapshot, self.findings)
         validate_power_singleton_findings(self.connectivity_snapshot, self.findings)
         validate_peer_coverage(

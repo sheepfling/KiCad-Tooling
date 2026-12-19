@@ -92,6 +92,7 @@ DesignLintRuleId = Literal[
     "component.relay_coil_without_direct_diode",
     "component.optocoupler_sides_share_net",
     "component.power_input_output_same_net",
+    "component.power_outputs_share_net",
     "component.power_inputs_without_source_peer",
     "component.power_input_without_physical_peer",
     "component.repeated_supply_pin_function",
