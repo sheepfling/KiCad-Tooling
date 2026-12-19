@@ -32,7 +32,11 @@ from .electrical_report_models import (
 )
 from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    native_open_pins,
+    netlist_pin_net_assignments,
+)
 from .pin_complete_inventory import incomplete_symbol_pins
 from .pin_relationship_checks import pin_relationship_checks as _pin_relationship_checks
 from .power_connectivity_copper import validate_direct_power_copper_source
@@ -236,11 +240,13 @@ def grounding_checks(
         return (ElectricalCheck(id="grounding", status="NOT_APPLICABLE", detail=spec.reason),)
     results: list[ElectricalCheck] = []
     open_pins = native_open_pins(observed)
+    occurrences = netlist_pin_net_assignments(observed)
+    unusable = ambiguous_native_pin_spellings(observed) | {
+        pin.casefold()
+        for pin, kind in observed.pin_electrical_types.items()
+        if kind.strip().casefold() == "no_connect"
+    }
     covered: set[str] = set()
-    pin_nets: dict[str, set[str]] = {}
-    for name, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(name)
     components = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
     for domain in spec.domains:
@@ -258,7 +264,9 @@ def grounding_checks(
         multiple = sorted(
             pin
             for pin in expected
-            if pin.casefold() in open_pins or pin_nets.get(pin.casefold()) != {domain.net}
+            if pin.casefold() in open_pins
+            or pin.casefold() in unusable
+            or occurrences.get(pin.casefold()) != (domain.net,)
         )
         missing_components = sorted(
             pin for pin in expected if pin.rsplit(".", 1)[0].casefold() not in components
