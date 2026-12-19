@@ -11,6 +11,7 @@ from .pcb_copper_edge_clearance_minimum_review import copper_edge_clearance_mini
 from .pcb_copper_hole_clearance_minimum_review import copper_hole_clearance_minimum_candidates
 from .pcb_copper_stack_review import copper_stack_candidates
 from .pcb_creepage_rule_review import creepage_rule_candidates
+from .pcb_diff_pair_preset_width_floor_review import diff_pair_preset_width_floor_candidates
 from .pcb_drc_exclusion_review import source_bound_pcb_drc_exclusion_candidates
 from .pcb_drc_global_severity_review import (
     downgraded_electrical_drc_check_candidates,
@@ -151,6 +152,7 @@ def collect_pcb_rule_candidates(
         *plated_hole_drill_minimum_candidates(root, config, policy, source_hashes),
         *microvia_drill_minimum_candidates(root, config, policy, source_hashes),
         *track_preset_floor_candidates(root, config, source_hashes),
+        *diff_pair_preset_width_floor_candidates(root, config, source_hashes),
         *track_width_minimum_candidates(root, config, policy, source_hashes),
         *via_annular_width_minimum_candidates(root, config, policy, source_hashes),
         *via_preset_annulus_candidates(root, config, source_hashes),

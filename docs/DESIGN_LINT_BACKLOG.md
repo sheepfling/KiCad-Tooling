@@ -37222,3 +37222,9 @@ CLI/MCP parity.
 A shared synthetic regression exercises all four preset reviews against
 forged candidate fields and changed project files. The reviews retain
 source hashes and reject stale evidence.
+
+## LINT-1656 — Review differential-pair width presets below the board floor
+
+Compare explicit positive differential-pair width presets with the board
+track-width minimum. Synthetic controls cover boundaries, ordering, and
+CLI/MCP parity. Gap and routed geometry are outside this comparison.
