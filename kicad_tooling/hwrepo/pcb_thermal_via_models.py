@@ -14,6 +14,7 @@ from .model_primitives import (
     Reference,
     StrictModel,
 )
+from .pcb_copper_stack_models import validate_copper_stack
 from .pcb_thermal_via_aspect import ThermalViaAspectLimit
 from .pcb_thermal_via_records import (
     PcbThermalViaCoverageEntry,
@@ -68,6 +69,9 @@ class PcbThermalViaRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_pad_and_stack(self) -> PcbThermalViaRequirement:
+        if len({layer.casefold() for layer in self.copper_stack}) != len(self.copper_stack):
+            raise ValueError("Thermal-via copper stack cannot repeat a layer")
+        validate_copper_stack(self.copper_stack)
         if (
             self.minimum_via_drill_um is not None
             and self.maximum_via_drill_um is not None
@@ -112,8 +116,6 @@ class PcbThermalViaRequirement(StrictModel):
                 raise ValueError("Thermal-via direct plane layers must be unique")
             if not layers <= {layer.casefold() for layer in self.copper_stack}:
                 raise ValueError("Thermal-via direct plane layers must belong to the copper stack")
-        if len({layer.casefold() for layer in self.copper_stack}) != len(self.copper_stack):
-            raise ValueError("Thermal-via copper stack cannot repeat a layer")
         return self
 
 
