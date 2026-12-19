@@ -116,7 +116,7 @@ def scan_power_candidates(
         )
     found.extend(ic_decoupling_candidates(observed, ic_decoupling_map))
     found.extend(ic_decoupling_coverage_candidates(observed, ic_decoupling_map))
-    found.extend(positive_supply_pins_on_negative_rails(observed))
+    found.extend(positive_supply_pins_on_negative_rails(observed, reviewed_connector_references))
     found.extend(return_like_net_power_output_candidates(observed))
     found.extend(open_drain_control_pullup_voltage_candidates(observed))
     found.extend(open_drain_alert_input_pullup_voltage_candidates(observed))

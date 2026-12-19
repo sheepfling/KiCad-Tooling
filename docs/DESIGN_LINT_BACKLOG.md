@@ -36311,3 +36311,11 @@ return-role evidence. Incomplete, ambiguous, unfitted and signal/sense
 contacts remain outside this extension. Both pinned native versions and
 CLI/MCP parity cover synthetic fault and control cases. The finding requests
 review of the pinout and rail intent.
+
+## LINT-1574 — Review compound connector supplies on negative rails
+
+The named negative-rail screen now accepts bounded compound connector supply
+roles with complete native inventory and supported electrical types. Explicit
+negative labels remain required. Synthetic controls, CLI/MCP parity and both
+pinned native exports cover the extension. Intentional negative supplies
+remain subject to project review.

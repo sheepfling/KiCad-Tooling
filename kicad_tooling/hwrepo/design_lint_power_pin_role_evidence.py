@@ -99,6 +99,7 @@ class NamedSupplyPinNegativeRailEvidence:
     pin: str
     function: str
     net: str
+    declared_connectors: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         self.validate_current_source()
@@ -107,7 +108,12 @@ class NamedSupplyPinNegativeRailEvidence:
         """Require the retained native pin and rail to remain current."""
         _require_current_fitted_pin(self.observed, pin=self.pin, function=self.function)
         _require_unique_pin_net(self.observed, pin=self.pin, net=self.net)
-        if power_function_key(self.function) is None:
+        if not (
+            power_function_key(self.function)
+            or native_connector_supply_key(
+                self.observed, self.pin, self.function, self.declared_connectors
+            )
+        ):
             raise ValueError("Negative-rail evidence requires a recognized supply function")
         if negative_voltage_rail_key(self.net) is None:
             raise ValueError("Negative-rail evidence requires a recognized negative rail")
@@ -115,7 +121,9 @@ class NamedSupplyPinNegativeRailEvidence:
     @property
     def supply_function_key(self) -> str:
         """Return the current bounded native supply-function key."""
-        key = power_function_key(self.function)
+        key = power_function_key(self.function) or native_connector_supply_key(
+            self.observed, self.pin, self.function, self.declared_connectors
+        )
         if key is None:
             raise ValueError("Negative-rail evidence requires a recognized supply function")
         return key

@@ -19633,7 +19633,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each fitted pin with exactly one exported net, report a review candidate when the native pin function is recognized by power_function_key and the assigned net is either the exact symbolic label V- or an explicitly leading minus sign followed by one of the supported numeric voltage rail names. The negative rail recognizer uses only numeric aliases already present in the positive rail catalog plus exact V-; it does not infer polarity from VEE, VSS, NEG labels, or arbitrary text.",
+      "predicate": "For each fitted pin with exactly one exported net, report a review candidate when the native pin function is a recognized supply role and the assigned net is the exact symbolic label V- or an explicitly negative supported numeric voltage. Bounded compound connector supply roles require complete native inventory and passive or power electrical types. The negative rail recognizer does not infer polarity from VEE, VSS, NEG labels or arbitrary text.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -19642,11 +19642,17 @@
         "A named function and recognized negative-rail label are review clues, not proof of potential, symbol correctness, an electrical defect, or project intent. A valid isolated or re-referenced domain may use these names intentionally. The rule does not check rail magnitude, absolute maximum ratings, PCB copper, physical population, or conduction."
       ],
       "fault_fixtures": [
+        "tests.test_compound_supply_negative_rail.test_compound_supply_on_negative_rail_requests_review",
+        "tests.test_design_lint_mcp_parity_compound_supply_role.test_compound_supply_role_cli_mcp_parity",
+        "tests.test_compound_supply_net_role_native.test_native_compound_supply_role_fault_and_control",
         "tests.test_power_negative_rail.test_named_supply_pin_on_negative_rail_is_reviewed",
         "tests.test_design_lint_mcp_parity_power_pin_roles.test_named_supply_pin_on_negative_rail_cli_mcp_parity",
         "tests.test_power_pin_net_role_native_fixture_lane.test_named_supply_pin_on_negative_rail_fault_and_control_export_repeatably"
       ],
       "valid_control_fixtures": [
+        "tests.test_compound_supply_negative_rail.test_nonnegative_labels_do_not_trigger_negative_rail_rule",
+        "tests.test_design_lint_mcp_parity_compound_supply_role.test_compound_supply_role_cli_mcp_parity",
+        "tests.test_compound_supply_net_role_native.test_native_compound_supply_role_fault_and_control",
         "tests.test_power_negative_rail.test_unrecognized_negative_roles_and_nonunique_assignments_are_controls",
         "tests.test_power_negative_rail.test_negative_rail_name_recognition_is_narrow",
         "tests.test_design_lint_mcp_parity_power_pin_roles.test_named_supply_pin_on_negative_rail_cli_mcp_parity",
@@ -19656,9 +19662,11 @@
         "tests.test_power_negative_rail.test_assignment_correction_clears_the_negative_rail_candidate"
       ],
       "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_COMPOUND_SUPPLY_ROLE",
         "KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_native_supply_roles.py#native_connector_supply_key",
         "kicad_tooling/hwrepo/power_negative_rail.py#positive_supply_pins_on_negative_rails",
         "kicad_tooling/hwrepo/power_rails.py#negative_voltage_rail_key",
         "kicad_tooling/hwrepo/connector_identity.py#power_function_key",
