@@ -37250,3 +37250,10 @@ Compare positive explicit net-class differential-pair gaps with the explicit
 board copper clearance floor. Synthetic controls cover boundaries, ordering,
 independent parsing, source evidence and CLI/MCP parity. Effective custom
 rules, impedance and routed geometry require separate verification.
+
+## LINT-1660 — Review microvia diameter defaults
+
+Compare positive explicit net-class microvia diameters with the explicit
+board microvia diameter floor. Synthetic controls cover equality, unset
+values, ordering and CLI/MCP parity. Custom rules and placed microvias
+require separate verification.

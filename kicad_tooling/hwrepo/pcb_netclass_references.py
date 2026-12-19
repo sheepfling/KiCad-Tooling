@@ -62,6 +62,17 @@ class _MicroviaSettings(BaseModel):
     classes: list[_MicroviaDefinition] | None = None
 
 
+class _MicroviaDiameterDefinition(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    name: str
+    microvia_diameter: int | float | None = None
+
+
+class _MicroviaDiameterSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    classes: list[_MicroviaDiameterDefinition] | None = None
+
+
 class _DiffPairWidthDefinition(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
     name: str
@@ -236,3 +247,13 @@ def netclass_diff_pair_width_defaults(document: str) -> tuple[tuple[str, int | f
     classes = () if settings is None else tuple(settings.classes or ())
     _unique_names(tuple(item.name for item in classes))
     return tuple(sorted((item.name, item.diff_pair_width) for item in classes))
+
+
+def netclass_microvia_diameter_defaults(
+    document: str,
+) -> tuple[tuple[str, int | float | None], ...]:
+    """Read microvia diameters independently of drill and other routing dimensions."""
+    settings = parse_model_text(document, _Project[_MicroviaDiameterSettings]).net_settings
+    classes = () if settings is None else tuple(settings.classes or ())
+    _unique_names(tuple(item.name for item in classes))
+    return tuple(sorted((item.name, item.microvia_diameter) for item in classes))

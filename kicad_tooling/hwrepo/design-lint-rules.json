@@ -390,6 +390,41 @@
       ]
     },
     {
+      "rule_id": "pcb.netclass_microvia_diameter_below_minimum",
+      "title": "Net-class microvia diameter is below the board minimum",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_netclass_microvia_diameter_review.py#netclass_microvia_diameter_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad project JSON net_settings and board design settings",
+      "predicate": "For KiCad 10.0.0 and 10.0.5 compare explicit positive net-class microvia diameter with the explicit board minimum microvia diameter. Emit REVIEW below the floor.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Missing or zero diameter defaults and missing floors are unclassified. Custom rules and placed microvias are not evaluated."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_netclass_microvia_diameter.test_diameter_below_floor_is_reviewed",
+        "tests.test_design_lint_mcp_parity_pcb_netclass_microvia_diameter.test_netclass_microvia_diameter_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_netclass_microvia_diameter.test_equal_above_and_unset_are_controls"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_netclass_microvia_diameter.test_diameter_order_is_stable"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_netclass_microvia_diameter_review.py#netclass_microvia_diameter_candidates",
+        "kicad_tooling/hwrepo/pcb_netclass_microvia_diameter.py#netclass_microvia_diameters_below_floor",
+        "kicad_tooling/hwrepo/design_lint_pcb_netclass_microvia_diameter_evidence.py#NetclassMicroviaDiameterEvidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_rule_collection.py#collect_pcb_rule_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.netclass_annular_width_below_minimum",
       "title": "Net-class nominal via annulus is below the board floor",
       "theme": "pcb",

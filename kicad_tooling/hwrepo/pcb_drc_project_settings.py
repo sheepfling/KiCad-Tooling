@@ -403,3 +403,10 @@ def pcb_drc_exclusions(document: str) -> tuple[PcbDrcExclusion, ...]:
         seen_markers.add(marker)
         exclusions.append(PcbDrcExclusion(marker=marker, comment=comment))
     return tuple(sorted(exclusions, key=lambda exclusion: (exclusion.marker, exclusion.comment)))
+
+
+def configured_minimum_microvia_diameter_nm(document: str) -> int | None:
+    """Return the explicitly configured KiCad microvia diameter floor in nanometers."""
+    return _configured_minimum_measure_nm(
+        document, "min_microvia_diameter", "KiCad minimum microvia diameter"
+    )
