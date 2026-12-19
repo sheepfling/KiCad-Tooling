@@ -43,6 +43,7 @@ from .pcb_netclass_annulus_review import netclass_annulus_candidates
 from .pcb_netclass_clearance_review import netclass_clearance_candidates
 from .pcb_netclass_diameter_review import netclass_diameter_candidates
 from .pcb_netclass_diff_pair_gap_review import netclass_diff_pair_gap_candidates
+from .pcb_netclass_diff_pair_via_gap_review import netclass_diff_pair_via_gap_candidates
 from .pcb_netclass_diff_pair_width_review import netclass_diff_pair_width_candidates
 from .pcb_netclass_drill_review import netclass_drill_candidates
 from .pcb_netclass_microvia_annular_floor_review import netclass_microvia_annular_floor_candidates
@@ -125,6 +126,7 @@ def collect_pcb_rule_candidates(
         *netclass_microvia_diameter_candidates(root, config, source_hashes),
         *netclass_diff_pair_width_candidates(root, config, source_hashes),
         *netclass_diff_pair_gap_candidates(root, config, source_hashes),
+        *netclass_diff_pair_via_gap_candidates(root, config, source_hashes),
         *netclass_clearance_candidates(root, config, source_hashes),
         *copper_stack_candidates(root, config, policy, source_hashes),
         *board_thickness_candidates(root, config, policy, source_hashes),

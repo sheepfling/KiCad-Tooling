@@ -37265,3 +37265,10 @@ board-wide minimum via annular width. This shared KiCad floor also applies
 to microvias in the native implicit constraints. Synthetic controls cover
 equality, half-nanometer boundaries, ordering and CLI/MCP parity.
 Custom rules and placed microvias require separate verification.
+
+## LINT-1662 — Review differential-pair via gap defaults
+
+Compare explicit positive net-class differential-pair via gaps with the
+explicit board copper clearance floor. Synthetic controls cover equality,
+unset values, ordering and CLI/MCP parity. Router overrides, custom rules
+and actual via placement require separate verification.

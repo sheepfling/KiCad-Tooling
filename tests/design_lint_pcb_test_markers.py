@@ -2,6 +2,8 @@
 
 PCB_LINT_TEST_MODULES = frozenset(
     {
+        "tests/test_pcb_netclass_diff_pair_via_gap.py",
+        "tests/test_design_lint_mcp_parity_pcb_netclass_diff_pair_via_gap.py",
         "tests/test_pcb_netclass_microvia_annular_floor.py",
         "tests/test_design_lint_mcp_parity_pcb_netclass_microvia_annular_floor.py",
         "tests/test_pcb_netclass_microvia_diameter.py",

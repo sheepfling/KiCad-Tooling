@@ -411,6 +411,7 @@ DesignLintRuleId = Literal[
     "pcb.netclass_clearance_below_minimum",
     "pcb.netclass_diff_pair_width_below_minimum",
     "pcb.netclass_diff_pair_gap_below_minimum",
+    "pcb.netclass_diff_pair_via_gap_below_minimum",
     "pcb.track_preset_below_minimum",
     "pcb.diff_pair_preset_width_below_minimum",
     "pcb.diff_pair_preset_gap_below_minimum",
