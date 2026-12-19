@@ -132,6 +132,7 @@ DesignLintRuleId = Literal[
     "component.two_pin_passive_same_net",
     "component.two_pin_passive_open",
     "component.two_pin_passive_isolated",
+    "component.two_pin_passive_island",
     "component.two_pin_diode_same_net",
     "component.two_pin_led_same_net",
     "component.two_pin_buzzer_same_net",

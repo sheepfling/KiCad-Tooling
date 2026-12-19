@@ -36111,3 +36111,12 @@ extra singleton scan. Update native snapshot fixture expectations to schema 4
 and reconcile independent default-review findings in component controls.
 Capacitor declared-stress boundary tests now use the correlated precharge and
 discharge bounds. These changes preserve the separate ideal-series checks.
+
+## LINT-1550 — Review passive terminals on singleton nets
+
+An opt-in screen identifies fitted two-terminal passives whose distinct
+assigned native nets each contain only the corresponding pin. Generated net
+names are included. A shared net, additional member, open pin, DNP component,
+or incomplete inventory excludes the finding. Native fault/control exports on
+both pinned versions and CLI/MCP parity cover the bounded screen. A standalone
+part can be intentional, and the check does not establish copper continuity.

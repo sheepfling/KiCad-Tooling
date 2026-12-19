@@ -77,6 +77,7 @@ class DesignLintCandidateInputs:
     netlist_sha256: Digest | None = None
     schematic_property_candidates: tuple[Candidate, ...] = ()
     named_single_pin_enabled: bool = False
+    passive_island_enabled: bool = False
 
     def __post_init__(self) -> None:
         if self.bus.observed is not self.observed and self.bus.observed != self.observed:

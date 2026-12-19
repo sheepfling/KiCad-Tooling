@@ -5960,6 +5960,44 @@
       "implementation_owner": "kicad_tooling/hwrepo/component_peer_pin_assignment_outlier.py#scan_generic_component_peer_pin_assignment_outliers"
     },
     {
+      "rule_id": "component.two_pin_passive_island",
+      "title": "Passive terminals occupy separate singleton nets",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/two_pin_passive_island.py#isolated_passive_net_pairs",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_two_pin_passive_island.test_connected_or_open_controls_are_quiet"
+      ],
+      "evidence_adapter": "Complete native passive inventory and exact net membership",
+      "predicate": "Review fitted supported passives whose two pins each occupy a different single-member native net.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "A standalone component can be intentional. Singleton membership does not establish a defect.",
+        "DNP, ambiguous and unsupported inventories are excluded. No PCB continuity is inferred."
+      ],
+      "fault_fixtures": [
+        "tests.test_two_pin_passive_island.test_separate_singleton_nets_are_reviewed",
+        "tests.test_two_pin_passive_island_native.test_native_passive_island",
+        "tests.test_design_lint_mcp_parity_passive_island.test_passive_island_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_two_pin_passive_island.test_connected_or_open_controls_are_quiet",
+        "tests.test_two_pin_passive_island_native.test_native_passive_island"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PASSIVE_ISLAND"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/two_pin_passive_island.py#isolated_passive_net_pairs",
+        "kicad_tooling/hwrepo/design_lint_passive_islands.py#passive_island_candidates"
+      ]
+    },
+    {
       "rule_id": "component.two_pin_passive_isolated",
       "title": "Both passive terminals are open",
       "theme": "components",

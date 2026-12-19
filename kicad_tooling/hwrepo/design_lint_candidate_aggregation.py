@@ -34,6 +34,7 @@ from .design_lint_mapped_coverage_candidates import (
     scan_mapped_coverage_candidates,
 )
 from .design_lint_mapped_topology_results import MappedTopologyFindingCounts
+from .design_lint_passive_islands import passive_island_candidates
 from .design_lint_pcb_board_only_candidates import pcb_board_only_footprint_candidates
 from .design_lint_pcb_component_inventory_candidates import (
     pcb_component_inventory_candidates,
@@ -206,6 +207,8 @@ def scan_candidate_result(
     found: list[Candidate] = []
     found.extend(schematic_net_name_collision_candidates(observed))
     found.extend(schematic_net_label_typo_candidates(observed))
+    if inputs.passive_island_enabled:
+        found.extend(passive_island_candidates(observed))
     if inputs.named_single_pin_enabled:
         found.extend(schematic_named_single_pin_net_candidates(observed))
     peer_pin_scans = peer_pin_assignment_scans or component_peer_pin_assignment_scans(

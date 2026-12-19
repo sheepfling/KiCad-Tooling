@@ -417,6 +417,10 @@ def prepare_evaluation(
         pcb=pcb_candidate_inputs,
         usb_data_path=UsbDataPathCandidateInputs(authored_map=policy.usb_data_path_map),
         schematic_property_candidates=request.schematic_property_candidates,
+        passive_island_enabled=(
+            "component.two_pin_passive_island" in overrides
+            and overrides["component.two_pin_passive_island"].mode != "off"
+        ),
         named_single_pin_enabled=("schematic.named_single_pin_net" in overrides),
     )
     prepared = DesignLintEvaluationPreparation(
