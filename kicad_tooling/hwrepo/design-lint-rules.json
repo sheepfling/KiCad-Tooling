@@ -8540,6 +8540,44 @@
       "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_shield_signal_sharing.py#mapped_signals_sharing_return_nets"
     },
     {
+      "rule_id": "connector.cross_interface_equal_voltage_inputs",
+      "title": "Unlike connector inputs have equal voltage labels on separate nets",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Complete native connector inventories, named power-input functions, fitted state and unique native assignments",
+      "predicate": "Review named power-input contacts on different fitted connector identities with equal positive explicit voltage labels on distinct native nets.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned native schematic export"
+      ],
+      "limitations": [
+        "Equal voltage labels do not establish common supply intent. Independent sources, filtering and isolation can be intentional.",
+        "Matching connector identities remain with peer checks. This screen does not establish copper continuity or actual voltage."
+      ],
+      "fault_fixtures": [
+        "tests.test_cross_connector_voltage_inputs.test_equal_voltage_unlike_connectors_are_reviewed",
+        "tests.test_cross_connector_voltage_native.test_native_cross_connector_voltage",
+        "tests.test_design_lint_mcp_parity_cross_interface_equal_voltage_inputs.test_cross_interface_equal_voltage_inputs_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_cross_connector_voltage_inputs.test_cross_connector_voltage_controls",
+        "tests.test_cross_connector_voltage_native.test_native_cross_connector_voltage"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_cross_connector_voltage_inputs.test_cross_connector_voltage_controls"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_cross_voltage_inputs.py#cross_connector_voltage_inputs",
+        "kicad_tooling/hwrepo/design_lint_cross_connector_voltage.py#cross_connector_voltage_candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_cross_voltage_inputs.py#cross_connector_voltage_inputs",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CROSS_CONNECTOR_VOLTAGE"
+      ]
+    },
+    {
       "rule_id": "connector.return_domains_across_interfaces",
       "title": "Connector return domains differ across interface identities",
       "status": "active",

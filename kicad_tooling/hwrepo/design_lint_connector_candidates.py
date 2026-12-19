@@ -24,6 +24,7 @@ from .design_lint_connector_pin_candidates import connector_pin_candidates
 from .design_lint_connectors_supply_domains import (
     mapped_supply_domains_shared_net_candidates,
 )
+from .design_lint_cross_connector_voltage import cross_connector_voltage_candidates
 from .design_lint_return_domain_candidates import return_domain_candidates
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
@@ -36,6 +37,7 @@ def connector_candidates(
     reviewed_connector_references: tuple[str, ...] = (),
     power_output_review_enabled: bool = True,
     stateful_contact_map: ConnectorStatefulContactMap | None = None,
+    cross_voltage_enabled: bool = False,
 ) -> tuple[Candidate, ...]:
     """Collect connector pin findings followed by return-domain review prompts."""
     pin_candidates = connector_pin_candidates(
@@ -56,6 +58,11 @@ def connector_candidates(
     )
     return (
         *pin_candidates,
+        *(
+            cross_connector_voltage_candidates(observed, reviewed_connector_references)
+            if cross_voltage_enabled
+            else ()
+        ),
         *connector_signal_board_side_candidates(observed, connector_coverage),
         *connector_board_side_candidates(observed, connector_coverage),
         *mapped_supply_domains_shared_net_candidates(observed, connector_coverage),
@@ -78,6 +85,7 @@ def scan_connector_candidates(
     reviewed_connector_references: tuple[str, ...] = (),
     power_output_review_enabled: bool = True,
     stateful_contact_map: ConnectorStatefulContactMap | None = None,
+    cross_voltage_enabled: bool = False,
 ) -> ConnectorCandidateResult:
     """Return connector findings with the summary needed by peer-pin coverage."""
     found = connector_candidates(
@@ -86,6 +94,7 @@ def scan_connector_candidates(
         reviewed_connector_references=reviewed_connector_references,
         power_output_review_enabled=power_output_review_enabled,
         stateful_contact_map=stateful_contact_map,
+        cross_voltage_enabled=cross_voltage_enabled,
     )
     return ConnectorCandidateResult(
         candidates=found,

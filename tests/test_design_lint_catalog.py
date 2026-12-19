@@ -47,6 +47,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "schematic.wire_through_symbol_body",
             "pcb.board_only_footprint",
             "pcb.via_under_body",
+            "connector.cross_interface_equal_voltage_inputs",
             "connector.footprint_peer_pin_all_open",
             "connector.footprint_peer_pin_all_open_unanchored",
             "connector.footprint_peer_pin_unanchored_open_outlier",
@@ -114,6 +115,8 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
         for item in catalog.rules
         if item.rule_id
         not in {
+            "pcb.required_fitted_reference",
+            "connector.cross_interface_equal_voltage_inputs",
             "schematic.named_single_pin_net",
             "schematic.net_label_typo",
             "schematic.mixed_label_scope",
@@ -167,7 +170,6 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "schematic.wire_through_symbol_body",
             "pcb.board_only_footprint",
             "pcb.via_under_body",
-            "pcb.required_fitted_reference",
             "connector.footprint_peer_pin_all_open",
             "connector.footprint_peer_pin_all_open_unanchored",
             "connector.footprint_peer_pin_unanchored_open_outlier",
