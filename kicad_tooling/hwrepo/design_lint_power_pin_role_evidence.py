@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import (
     connector_candidate_references,
     is_return_function,
@@ -29,6 +30,7 @@ def opposite_net_role_sources(
 ) -> tuple[str, ...]:
     """Return bounded label and peer-pin evidence for one apparent net role."""
     reliable = reliable_native_pin_assignments(observed)
+    functions = casefolded_unique_index(observed.pin_functions)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     if role == "return":
         if power_function_key(net) is not None:
@@ -37,13 +39,13 @@ def opposite_net_role_sources(
             return ("net_name=return_like",)
         return tuple(
             sorted(
-                f"{pin}:native_function={observed.pin_functions[pin]}"
+                f"{pin}:native_function={functions[pin.casefold()]}"
                 for pin in observed.nets.get(net, ())
                 if pin.casefold() != exclude_pin.casefold()
                 and reliable.get(pin.casefold()) == net
                 and pin.rpartition(".")[0].casefold() not in dnp
                 and not pin.startswith("#")
-                and is_return_function(observed.pin_functions.get(pin, ""))
+                and is_return_function(functions.get(pin.casefold(), ""))
             )
         )
     if is_return_like_net_name(net):
@@ -53,13 +55,13 @@ def opposite_net_role_sources(
         return (f"net_name=positive_supply:{supply_key}",)
     return tuple(
         sorted(
-            f"{pin}:native_function={observed.pin_functions[pin]}"
+            f"{pin}:native_function={functions[pin.casefold()]}"
             for pin in observed.nets.get(net, ())
             if pin.casefold() != exclude_pin.casefold()
             and reliable.get(pin.casefold()) == net
             and pin.rpartition(".")[0].casefold() not in dnp
             and not pin.startswith("#")
-            and power_function_key(observed.pin_functions.get(pin, "")) is not None
+            and power_function_key(functions.get(pin.casefold(), "")) is not None
         )
     )
 
@@ -71,7 +73,7 @@ def _require_current_fitted_pin(
     function: str,
 ) -> str:
     """Check that a source pin still has its recorded function and is populated."""
-    if observed.pin_functions.get(pin) != function:
+    if casefolded_unique_index(observed.pin_functions).get(pin.casefold()) != function:
         raise ValueError("Power-pin evidence must match the current native pin function")
     reference = pin.rsplit(".", 1)[0]
     if reference.startswith("#"):

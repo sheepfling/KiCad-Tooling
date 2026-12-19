@@ -79,6 +79,17 @@ def test_explicit_open_power_pin_cannot_establish_role_conflict() -> None:
     assert not _findings(contradictory)
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_native_functions_cannot_establish_role_evidence(reverse: bool) -> None:
+    source = _netlist({"RAIL": ("U1.1", "U1.2")}, {"U1.1": "VDD", "U1.2": "GND"})
+    assert _findings(source)
+    entries = (("U1.2", "GND"), ("u1.2", "VDD"))
+    altered = source.model_copy(
+        update={"pin_functions": {"U1.1": "VDD", **dict(reversed(entries) if reverse else entries)}}
+    )
+    assert not _findings(altered)
+
+
 def test_positive_supply_pin_on_return_net_is_reviewed_with_role_evidence() -> None:
     observed = positive_supply_on_return_netlist()
 

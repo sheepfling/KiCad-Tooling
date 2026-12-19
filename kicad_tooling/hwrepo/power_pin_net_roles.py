@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import (
     connector_candidate_references,
     is_return_function,
@@ -41,9 +42,12 @@ def named_power_pin_net_role_conflicts(
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     nets_by_pin = reliable_native_pin_assignments(observed)
+    functions = casefolded_unique_index(observed.pin_functions)
 
     findings: list[Candidate] = []
     for pin, function in sorted(observed.pin_functions.items()):
+        if functions.get(pin.casefold()) != function:
+            continue
         reference = pin.rsplit(".", 1)[0]
         if reference.startswith("#") or reference.casefold() in dnp:
             continue
