@@ -102,6 +102,7 @@ def uncertain_external_references(
                 and (
                     ref not in components
                     or ref not in symbols
+                    or ref not in inventories
                     or ref in invalid_inventories
                     or pin.casefold() in ambiguous
                     or (
