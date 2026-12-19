@@ -14,6 +14,7 @@ from .design_lint_connector_return_signal_net_candidate_evidence import (
     ConnectorReturnSignalNetEvidence,
     mapped_connector_return_signal_nets,
 )
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 
 
@@ -35,6 +36,7 @@ def return_pin_protocol_signal_net_candidates(
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     symbols = casefolded_unique_index(observed.component_symbols)
     functions = casefolded_unique_index(observed.pin_functions)
+    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
     pin_nets: dict[str, set[str]] = defaultdict(set)
     for net, pins in observed.nets.items():
         for pin in pins:
@@ -54,7 +56,7 @@ def return_pin_protocol_signal_net_candidates(
         ):
             continue
         assigned_nets = pin_nets.get(pin.casefold(), set())
-        if len(assigned_nets) != 1:
+        if len(assigned_nets) != 1 or reliable.get(pin.casefold()) not in assigned_nets:
             continue
         net = next(iter(assigned_nets))
         if reference.casefold() in connector_references and is_return_function(function):

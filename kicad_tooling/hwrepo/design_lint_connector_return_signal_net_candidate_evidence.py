@@ -11,6 +11,7 @@ from .connector_coverage_models import ConnectorCoverageReport
 from .connector_identity import connector_candidate_references, is_return_function
 from .connector_return_signal_roles import connector_return_protocol_signal_role
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 
 _RULE_ID = "connector.return_pin_shares_protocol_signal_net"
@@ -90,6 +91,7 @@ class ConnectorReturnSignalNetEvidence:
         dnp_references = {reference.casefold() for reference in observed.dnp_components}
         symbols = casefolded_unique_index(observed.component_symbols)
         functions = casefolded_unique_index(observed.pin_functions)
+        reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
         nets_by_pin: dict[str, set[str]] = defaultdict(set)
         for net, pins in observed.nets.items():
             for pin in pins:
@@ -109,6 +111,7 @@ class ConnectorReturnSignalNetEvidence:
                 or reference not in observed.component_symbols
                 or reference.casefold() not in symbols
                 or pin.casefold() not in functions
+                or reliable.get(pin.casefold()) != self.assigned_net
                 or not is_return_function(observed.pin_functions.get(pin, ""))
                 or nets_by_pin.get(pin.casefold()) != {self.assigned_net}
             ):
@@ -123,6 +126,7 @@ class ConnectorReturnSignalNetEvidence:
                 or reference not in observed.component_symbols
                 or reference.casefold() not in symbols
                 or signal.pin.casefold() not in functions
+                or reliable.get(signal.pin.casefold()) != self.assigned_net
                 or current_function != signal.native_function
                 or nets_by_pin.get(signal.pin.casefold()) != {self.assigned_net}
                 or connector_return_protocol_signal_role(
@@ -142,6 +146,7 @@ class ConnectorReturnSignalNetEvidence:
                 or reference not in observed.component_symbols
                 or reference.casefold() not in symbols
                 or functions.get(pin.casefold()) != function
+                or reliable.get(pin.casefold()) != self.assigned_net
                 or nets_by_pin.get(pin.casefold()) != {self.assigned_net}
             ):
                 continue

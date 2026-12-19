@@ -110,6 +110,25 @@ def test_ambiguous_native_metadata_cannot_establish_return_signal_evidence(
         replace(candidate.source_evidence, observed=altered)
 
 
+@pytest.mark.parametrize(
+    "changes",
+    (
+        {"unconnected_nets": {"open": ("J1.1",)}},
+        {"pin_electrical_types": {"J1.2": "no_connect"}},
+        {"component_pin_numbers": {"J1": ("1",)}},
+    ),
+)
+def test_unreliable_native_assignments_cannot_establish_return_signal_evidence(
+    changes: dict[str, object],
+) -> None:
+    source = _source()
+    candidate = return_pin_protocol_signal_net_candidates(source)[0]
+    altered = source.model_copy(update=changes)
+    assert not return_pin_protocol_signal_net_candidates(altered)
+    with pytest.raises(ValueError):
+        replace(candidate.source_evidence, observed=altered)
+
+
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_connector_return_sharing_i2c_signal_requests_review() -> None:
     report = _report(_source())
