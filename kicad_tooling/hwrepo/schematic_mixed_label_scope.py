@@ -5,7 +5,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .schematic_geometry_source import schematic_root
+from .schematic_geometry_source import schematic_root, schematic_scalar
+from .schematic_geometry_types import SUPPORTED_SCHEMATIC_VERSION
 from .schematic_wire_geometry import label_anchors
 
 
@@ -84,6 +85,9 @@ def mixed_label_scope_evidence(
     if hashlib.sha256(source).hexdigest() != schematic_sha256:
         raise ValueError("Mixed label source differs from its bound digest")
     document = schematic_root(source)
+    version = schematic_scalar(document.text, document.root, "version")
+    if version != SUPPORTED_SCHEMATIC_VERSION:
+        raise ValueError(f"Schematic format {version} is outside the supported label scope profile")
     anchors = label_anchors(document.text, document.root)
     if anchors.unsupported_reasons:
         raise ValueError("Schematic label anchors contain unsupported source records")

@@ -68,3 +68,42 @@ def test_project_opt_in_requires_current_source(tmp_path: Path) -> None:
 def test_repeated_scan_is_stable() -> None:
     source = (FIXTURES / "fault.kicad_sch").read_bytes()
     assert _evidence(source) == _evidence(source)
+
+
+def test_unknown_schematic_format_and_changed_digest_are_rejected() -> None:
+    source = (FIXTURES / "fault.kicad_sch").read_bytes()
+    changed = source.replace(b"(version 20231120)", b"(version 20990101)", 1)
+    with pytest.raises(ValueError, match="outside the supported"):
+        _evidence(changed)
+    with pytest.raises(ValueError, match="bound digest"):
+        mixed_label_scope_evidence(
+            source,
+            schematic="synthetic",
+            schematic_sha256="c" * 64,
+            tree_sha256="a" * 64,
+            sheet_instance_path="/",
+            netlist_sha256=None,
+            kicad_version="10.0.5",
+        )
+
+
+def test_reused_sheet_labels_keep_distinct_occurrence_paths(tmp_path: Path) -> None:
+    root = (FIXTURES.parent / "repeated-sheet/repeated-sheet-root.kicad_sch").read_bytes()
+    child = (FIXTURES / "fault.kicad_sch").read_bytes()
+    (tmp_path / "root.kicad_sch").write_bytes(root)
+    (tmp_path / "repeated-channel.kicad_sch").write_bytes(child)
+    hashes = {
+        "root.kicad_sch": sha256(root).hexdigest(),
+        "repeated-channel.kicad_sch": sha256(child).hexdigest(),
+    }
+    override = DesignLintRuleOverride(
+        rule_id="schematic.mixed_label_scope", mode="review", reason="Synthetic"
+    )
+    findings = schematic_mixed_label_scope_candidates(
+        tmp_path, "root.kicad_sch", ".", hashes, "b" * 64, "10.0.5", (override,)
+    )
+    assert len(findings) == 2
+    assert len({item.evidence["sheet_instance_path"] for item in findings}) == 2
+    assert {item.evidence["schematic_sha256"] for item in findings} == {
+        (sha256(child).hexdigest(),)
+    }
