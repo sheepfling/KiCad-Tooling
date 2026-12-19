@@ -34,6 +34,7 @@ from .test_access import (
     pcb_accessibility_checks,
     pcb_probe_envelope_checks,
 )
+from .test_access_joint import test_access_joint_checks
 
 PcbReturnPathsRequirement = Annotated[
     PcbReturnPathsAnalysis | AnalysisPending | AnalysisNotApplicable,
@@ -236,6 +237,21 @@ def evaluate_electrical_test_access(
     else:
         board_path = repo_path(request.root, request.config.project).with_suffix(".kicad_pcb")
         checks.extend(pcb_accessibility_checks(requirement, pcb_accessibility, board_path))
+        if isinstance(request.netlist_evidence, NetlistEvidenceObserved):
+            snapshot = (
+                request.pcb_evidence.snapshot
+                if isinstance(request.pcb_evidence, PcbEvidenceObserved)
+                else None
+            )
+            checks.extend(
+                test_access_joint_checks(
+                    requirement,
+                    request.netlist_evidence.observed,
+                    pcb_accessibility,
+                    board_path,
+                    snapshot,
+                )
+            )
 
     if pcb_access_probe_request_set(requirement) is not None:
         if request.config.kind is not ProjectKind.PCB:

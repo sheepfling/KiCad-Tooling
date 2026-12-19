@@ -1,0 +1,66 @@
+"""Check that one approved access alternative satisfies every requested stage."""
+
+from pathlib import Path
+
+from .electrical_report_models import ElectricalCheck
+from .netlist_contract_models import NetlistContract
+from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_test_access_models import PcbAccessAnalysis, TestAccessAnalysis
+from .test_access import (
+    evaluate_test_access_checks,
+    pcb_accessibility_checks,
+    pcb_probe_envelope_checks,
+)
+
+
+def test_access_joint_checks(
+    spec: TestAccessAnalysis,
+    observed: NetlistContract,
+    board: PcbAccessAnalysis,
+    board_path: Path,
+    snapshot: PcbConnectivitySnapshot | None,
+) -> tuple[ElectricalCheck, ...]:
+    """Require the same endpoint to satisfy all available stages for an any-of decision."""
+    checks: list[ElectricalCheck] = []
+    for decision in spec.decisions:
+        if (
+            decision.mode != "required"
+            or decision.selection != "any"
+            or len(decision.endpoints) < 2
+        ):
+            continue
+        matches: list[str] = []
+        for endpoint in decision.endpoints:
+            single = decision.model_copy(update={"selection": "all", "endpoints": (endpoint,)})
+            scoped = spec.model_copy(update={"decisions": (single,)})
+            stages = (
+                *evaluate_test_access_checks(scoped, observed),
+                *pcb_accessibility_checks(scoped, board, board_path),
+            )
+            if endpoint.probe_envelope is not None:
+                if snapshot is None:
+                    continue
+                scoped_snapshot = snapshot.model_copy(
+                    update={
+                        "access_probe_observations": tuple(
+                            item
+                            for item in snapshot.access_probe_observations
+                            if item.endpoint.casefold() == endpoint.pin.casefold()
+                        )
+                    }
+                )
+                stages += pcb_probe_envelope_checks(scoped, scoped_snapshot)
+            if all(stage.status == "PASS" for stage in stages):
+                matches.append(endpoint.pin)
+        checks.append(
+            ElectricalCheck(
+                id=f"test-access/joint/{decision.id}",
+                status="PASS" if matches else "FAIL",
+                detail=(
+                    f"Endpoints satisfying all requested access stages: {', '.join(matches)}."
+                    if matches
+                    else "No single approved endpoint satisfies all requested access stages."
+                ),
+            )
+        )
+    return tuple(checks)

@@ -49,6 +49,7 @@ from .test_access import (
     pcb_accessibility_checks,
     pcb_probe_envelope_checks,
 )
+from .test_access_joint import test_access_joint_checks
 from .usb_c_contract import usb_c_checks
 
 ElectricalAnalysisState: TypeAlias = (
@@ -441,6 +442,11 @@ def retained_electrical_contract_checks(
                     test_access,
                     pcb_accessibility,
                     board_path,
+                )
+            )
+            checks.extend(
+                test_access_joint_checks(
+                    test_access, netlist, pcb_accessibility, board_path, access_probe_snapshot
                 )
             )
         elif isinstance(pcb_accessibility, electrical_contracts.AnalysisNotApplicable):
