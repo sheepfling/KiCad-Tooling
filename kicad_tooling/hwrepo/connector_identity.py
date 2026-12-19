@@ -174,7 +174,7 @@ def is_shield_function(function: str) -> bool:
 
 def has_meaningful_pin_function(function: str | None) -> bool:
     """Treat absent roles and KiCad's generic Pin_N labels as unknown metadata."""
-    return function is not None and _GENERIC_PIN_FUNCTION.fullmatch(function.strip()) is None
+    return not pin_function_is_generic(function)
 
 
 def native_pin_metadata_is_missing(value: str | None) -> bool:
@@ -185,8 +185,8 @@ def native_pin_metadata_is_missing(value: str | None) -> bool:
 def pin_function_is_generic(function: str | None) -> bool:
     """Return whether native pin metadata does not identify an electrical role."""
     return (
-        function is None
-        or not function.strip()
+        native_pin_metadata_is_missing(function)
+        or function is None
         or _GENERIC_PIN_FUNCTION.fullmatch(function.strip()) is not None
         or re.fullmatch(r"[0-9]+", function.strip()) is not None
     )
