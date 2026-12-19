@@ -35376,3 +35376,9 @@ inventories as well as the exact source and fault/control assignments.
 I2C and I3C open-pin reviews require a reliable assigned peer. Repeated or
 no-connect assignments cannot establish an active channel; raw assignments
 remain available to distinguish ambiguity from an unconnected pin.
+
+## LINT-1438 — Reject contradictory authored pin assignments
+
+Blocking pin-connectivity requirements reject repeated native occurrences
+and assigned no-connect pins. A required common net cannot pass by
+collapsing duplicate occurrences into a set.

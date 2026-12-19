@@ -72,3 +72,17 @@ def test_ambiguous_native_identity_cannot_satisfy_relationship(case: str) -> Non
     else:
         observed = observed.model_copy(update={"pin_functions": {"u1.2": "GND"}})
     assert pin_relationship_checks(_spec(), observed)[0].status == "FAIL"
+
+
+@pytest.mark.parametrize("case", ("repeated", "no_connect"))
+def test_invalid_native_assignment_cannot_satisfy_common_net(case: str) -> None:
+    _, observed = isolated_ground_inputs()
+    if case == "repeated":
+        observed = observed.model_copy(
+            update={"nets": {**observed.nets, "GND": (*observed.nets["GND"], "J1.2")}}
+        )
+    else:
+        observed = observed.model_copy(update={"pin_electrical_types": {"J1.2": "no_connect"}})
+    result = pin_relationship_checks(_spec(), observed)[0]
+    assert result.status == "FAIL"
+    assert "J1.2" in result.detail or "j1.2" in result.detail

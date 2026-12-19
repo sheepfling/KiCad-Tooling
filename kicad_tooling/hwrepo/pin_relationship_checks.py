@@ -3,7 +3,11 @@
 from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    native_open_pins,
+    netlist_pin_net_assignments,
+)
 from .pin_allowed_peers import unexpected_allowed_peers
 from .pin_complete_inventory import incomplete_symbol_pins
 from .pin_connectivity_models import PinConnectivityAnalysis
@@ -48,7 +52,15 @@ def pin_relationship_checks(
         for reference, numbers in unique_inventories.items()
         if len({number.casefold() for number in numbers}) == len(numbers)
     }
-    ambiguous_pins = ambiguous_native_pin_spellings(observed)
+    occurrences = netlist_pin_net_assignments(observed)
+    no_connect = {
+        pin.casefold()
+        for pin, kind in observed.pin_electrical_types.items()
+        if kind.strip().casefold() == "no_connect"
+    }
+    ambiguous_pins = ambiguous_native_pin_spellings(observed) | {
+        pin for pin, nets in occurrences.items() if len(nets) != 1
+    }
     ambiguous_inventories = {
         ref.casefold() for ref in observed.component_pin_numbers
     } - inventories.keys()
@@ -122,6 +134,9 @@ def pin_relationship_checks(
             if rule.topology != "unconnected" or rule.require_fitted_components
             else []
         )
+        no_connect_pins = sorted(
+            pin for pin in rule.pins if pin.casefold() in no_connect and actual[pin]
+        )
         conflicting_open = sorted(
             pin for pin in rule.pins if pin.casefold() in open_pins and actual[pin]
         )
@@ -132,6 +147,7 @@ def pin_relationship_checks(
             and not ambiguous
             and not dnp_pins
             and not conflicting_open
+            and not no_connect_pins
         )
         peer_issues = insufficient_pin_peers(
             observed,
@@ -263,6 +279,8 @@ def pin_relationship_checks(
             inventory_detail += f"; incomplete native symbol inventories={incomplete}"
         if incomplete_peers:
             inventory_detail += f"; incomplete native peer inventories={incomplete_peers}"
+        if no_connect_pins:
+            inventory_detail += f"; no-connect pins with assignments={no_connect_pins}"
         if ambiguous:
             inventory_detail += f"; ambiguous native identities={ambiguous}"
         if missing_peers:
