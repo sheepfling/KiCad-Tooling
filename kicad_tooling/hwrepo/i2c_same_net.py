@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .design_lint_two_wire_same_net_candidate_evidence import (
     I2cSameNetEvidence,
     TwoWirePinEvidence,
@@ -32,14 +33,16 @@ def i2c_sda_scl_same_net_candidates(observed: NetlistContract) -> tuple[Candidat
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     pin_numbers = {
-        reference.casefold(): {number.casefold() for number in numbers}
-        for reference, numbers in observed.component_pin_numbers.items()
+        reference: {number.casefold() for number in numbers}
+        for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
     }
     reliable = reliable_native_pin_assignments(observed)
     pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
+        pin: value.strip().casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
+    unique_functions = casefolded_unique_index(observed.pin_functions)
+    ambiguous_types = {pin.casefold() for pin in observed.pin_electrical_types} - pin_types.keys()
 
     roles_by_reference: dict[str, dict[str, list[tuple[str, tuple[str, ...]]]]] = {}
     invalid_inventory_references: set[str] = set()
@@ -48,7 +51,13 @@ def i2c_sda_scl_same_net_candidates(observed: NetlistContract) -> tuple[Candidat
         reference_key = reference.casefold()
         canonical_reference = fitted.get(reference_key)
         role = i2c_signal_role(function)
-        if not separator or canonical_reference is None or role is None:
+        if (
+            not separator
+            or canonical_reference is None
+            or role is None
+            or pin.casefold() not in unique_functions
+            or pin.casefold() in ambiguous_types
+        ):
             continue
         inventory = pin_numbers.get(reference_key, set())
         if not inventory or number.casefold() not in inventory:

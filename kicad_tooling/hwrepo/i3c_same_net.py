@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from .bus_signal_roles import i3c_signal_identity
+from .casefold_mapping_lookup import casefolded_unique_index
 from .design_lint_two_wire_same_net_candidate_evidence import (
     I3cSameNetEvidence,
     TwoWirePinEvidence,
@@ -27,14 +28,16 @@ def i3c_sda_scl_same_net_candidates(observed: NetlistContract) -> tuple[Candidat
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     pin_numbers = {
-        reference.casefold(): {number.casefold() for number in numbers}
-        for reference, numbers in observed.component_pin_numbers.items()
+        reference: {number.casefold() for number in numbers}
+        for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
     }
     reliable = reliable_native_pin_assignments(observed)
     pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
+        pin: value.strip().casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
+    unique_functions = casefolded_unique_index(observed.pin_functions)
+    ambiguous_types = {pin.casefold() for pin in observed.pin_electrical_types} - pin_types.keys()
 
     roles_by_reference: dict[
         str, dict[tuple[str | None, str], list[tuple[str, tuple[str, ...]]]]
@@ -43,7 +46,12 @@ def i3c_sda_scl_same_net_candidates(observed: NetlistContract) -> tuple[Candidat
     for pin, function in observed.pin_functions.items():
         reference, separator, number = pin.rpartition(".")
         reference_key = reference.casefold()
-        if not separator or reference_key not in fitted:
+        if (
+            not separator
+            or reference_key not in fitted
+            or pin.casefold() not in unique_functions
+            or pin.casefold() in ambiguous_types
+        ):
             continue
         identity = i3c_signal_identity(function)
         if identity is None:

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 from .bus_signal_roles import i3c_signal_identity
-from .casefold_mapping_lookup import lookup_unique_casefold
+from .casefold_mapping_lookup import casefolded_unique_index, lookup_unique_casefold
 from .component_references import is_integrated_circuit_reference
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
@@ -106,9 +106,12 @@ def _validate_pair(
         raise ValueError("Two-wire net must match both exact current assignments")
 
     pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
+        pin: value.strip().casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
+    ambiguous_types = {pin.casefold() for pin in observed.pin_electrical_types} - pin_types.keys()
+    if {sda.pin.casefold(), scl.pin.casefold()} & ambiguous_types:
+        raise ValueError("Two-wire evidence requires unique native pin types")
     if pin_types.get(sda.pin.casefold()) == pin_types.get(scl.pin.casefold()) == "output":
         raise ValueError("Two native outputs are excluded from the two-wire same-net finding")
 

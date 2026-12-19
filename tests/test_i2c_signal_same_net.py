@@ -26,6 +26,20 @@ RULE_ID = "bus.i2c_sda_scl_same_net"
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("reverse", (False, True))
+def test_duplicate_native_function_cannot_establish_same_net(reverse: bool) -> None:
+    observed = i2c_signal_same_net_netlist()
+    functions = dict(observed.pin_functions)
+    functions["u1.1"] = functions["U1.1"]
+    if reverse:
+        functions = dict(reversed(tuple(functions.items())))
+    assert i2c_sda_scl_same_net_candidates(observed)
+    assert not i2c_sda_scl_same_net_candidates(
+        observed.model_copy(update={"pin_functions": functions})
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 @pytest.mark.parametrize("pin", ("U1.1", "U1.2"))
 def test_explicit_open_role_cannot_establish_same_net(pin: str) -> None:
     observed = i2c_signal_same_net_netlist()
