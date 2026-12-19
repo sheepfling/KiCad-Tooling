@@ -10,6 +10,7 @@ from .connector_contact_loss import ConnectorContactLossLimit
 from .connector_contact_pulse import ConnectorContactPulseLimit
 from .connector_contact_pulse_loss import ConnectorPulseLossLimit
 from .connector_contact_repetition import ConnectorContactRepetitionLimit
+from .connector_contact_thermal import ConnectorContactThermalLimit
 from .connector_contact_voltage import ConnectorContactVoltageLimit
 from .connector_current_allocation_models import (
     ConnectorCurrentAllocation,
@@ -48,12 +49,15 @@ class ConnectorContactCurrentRequirement(StrictModel):
     load_basis: NonEmptyText
     voltage_limit: ConnectorContactVoltageLimit | None = None
     loss_limit: ConnectorContactLossLimit | None = None
+    thermal_limit: ConnectorContactThermalLimit | None = None
     pulse_limit: ConnectorContactPulseLimit | None = None
     pulse_loss_limit: ConnectorPulseLossLimit | None = None
     repetition_limit: ConnectorContactRepetitionLimit | None = None
 
     @model_validator(mode="after")
     def repetition_requires_pulse(self) -> ConnectorContactCurrentRequirement:
+        if self.thermal_limit is not None and self.loss_limit is None:
+            raise ValueError("Contact thermal check requires a reviewed resistance limit")
         if self.pulse_loss_limit is not None and self.pulse_limit is None:
             raise ValueError("Contact pulse loss requires a reviewed pulse limit")
         if self.repetition_limit is not None and self.pulse_limit is None:

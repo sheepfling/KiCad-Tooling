@@ -35686,3 +35686,9 @@ or period evidence prevents the RMS comparison.
 Optional reviewed pulse resistance and allowances bound transient voltage drop
 and dissipated energy. The screen requires a valid duration and native contact
 assignment. Synthetic controls isolate each limit.
+
+## LINT-1486 — Screen reviewed connector contact temperature
+
+An optional thermal model combines the reviewed contact resistance, maximum
+current and ambient with installed thermal resistance. The check requires
+verified native contact assignment and an explicit temperature ceiling.

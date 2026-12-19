@@ -12258,3 +12258,12 @@ The check bounds pulse voltage drop and resistive energy using I × R and
 I² × R × duration. Use a resistance bound applicable to the transient
 conditions. The comparison requires verified contact assignment and a pulse
 duration within the reviewed rating.
+
+### Reviewed contact temperature
+
+A contact with a `loss_limit` may specify `thermal_limit` with
+`maximum_ambient_c`, `maximum_contact_temperature_c`,
+`thermal_resistance_c_per_w`, and `basis`. The check compares ambient plus
+I²R times the reviewed thermal resistance with the contact temperature limit.
+The thermal model must cover the installed contact, loading and cooling
+conditions. This steady-state screen does not establish transient temperature.
