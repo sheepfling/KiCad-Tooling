@@ -1,6 +1,6 @@
 """Coordinate an exact connector contact with a mapped series fuse."""
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from .component_rating_models import ComponentPowerRatingAnalysis
 from .electrical_report_models import ElectricalCheck
@@ -18,11 +18,19 @@ class ConnectorFuseWithstand(StrictModel):
     fault_path_basis: NonEmptyText
     minimum_fault_current_a: ElectricalPositive
     maximum_fault_current_a: ElectricalPositive
+    maximum_contact_fault_duration_s: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    duration_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     minimum_contact_withstand_a2s: ElectricalPositive
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def ordered_fault_range(self) -> "ConnectorFuseWithstand":
+        if (self.maximum_contact_fault_duration_s is None) != (self.duration_basis is None):
+            raise ValueError("Contact fault duration requires a reviewed basis")
         if self.minimum_fault_current_a > self.maximum_fault_current_a:
             raise ValueError("Contact fault-current range must be ordered")
         return self
@@ -99,4 +107,67 @@ def connector_fuse_withstand_check(
         f"{limit.minimum_fault_current_a:g}–{limit.maximum_fault_current_a:g} A.",
         observed=rating.clearing.maximum_total_clearing_a2s,
         unit="A²s",
+    )
+
+
+def connector_fuse_duration_check(
+    limit: ConnectorFuseWithstand,
+    fuse_requirements: ComponentPowerRatingAnalysis | None,
+    observed: NetlistContract,
+    check_id: str,
+    *,
+    withstand_verified: bool,
+) -> ElectricalCheck | None:
+    """Compare reviewed clearing time only within the verified contact fault scope."""
+    if limit.maximum_contact_fault_duration_s is None:
+        return None
+    if not withstand_verified or fuse_requirements is None:
+        return ElectricalCheck(
+            id=check_id, status="FAIL", detail="Verified fuse withstand scope is required."
+        )
+    from .component_power_ratings import component_power_rating_checks
+
+    fuse = next(
+        item
+        for item in fuse_requirements.requirements
+        if item.id.casefold() == limit.fuse_requirement_id.casefold()
+    )
+    rating = fuse.fuse_interrupting
+    timing = rating.clearing_time if rating is not None else None
+    if timing is None:
+        return ElectricalCheck(
+            id=check_id, status="FAIL", detail="Reviewed fuse clearing time is required."
+        )
+    checks = component_power_rating_checks(
+        fuse_requirements.model_copy(update={"requirements": (fuse,)}), observed
+    )
+    prefix = f"component-power-rating/{fuse.id}/"
+    statuses = {row.id: row.status for row in checks}
+    required = ("fuse-clearing-time-scope", "fuse-clearing-time")
+    if timing.curve_intervals:
+        required += ("fuse-clearing-time-curve-coverage", "fuse-clearing-time-curve-bound")
+    if any(statuses.get(prefix + name) != "PASS" for name in required):
+        return ElectricalCheck(
+            id=check_id,
+            status="FAIL",
+            detail="Fuse clearing-time evidence is incomplete or failed.",
+        )
+    if not (
+        timing.minimum_fault_current_a <= limit.minimum_fault_current_a
+        and limit.maximum_fault_current_a <= timing.maximum_fault_current_a
+    ):
+        return ElectricalCheck(
+            id=check_id,
+            status="FAIL",
+            detail="Fuse clearing time does not cover the contact fault range.",
+        )
+    return ElectricalCheck(
+        id=check_id,
+        status="PASS"
+        if timing.maximum_total_clearing_time_s <= limit.maximum_contact_fault_duration_s
+        else "FAIL",
+        detail=f"Fuse clearing time {timing.maximum_total_clearing_time_s:g} s against contact limit "
+        f"{limit.maximum_contact_fault_duration_s:g} s. Basis: {limit.duration_basis}.",
+        observed=timing.maximum_total_clearing_time_s,
+        unit="s",
     )

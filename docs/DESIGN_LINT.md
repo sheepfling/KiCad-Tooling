@@ -12294,3 +12294,7 @@ terminal. The fuse clearing range must cover the contact fault range, and its
 total clearing I²t must fit the contact withstand. Missing or inconsistent
 evidence fails the check. The project must establish that the fault current
 actually passes through this fuse, including any parallel paths.
+
+The contact fuse contract may also specify `maximum_contact_fault_duration_s`
+and `duration_basis` together. The fuse must then provide reviewed total-clearing
+time covering the contact fault range. The time bound must fit the contact limit.

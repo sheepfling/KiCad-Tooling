@@ -10,7 +10,7 @@ from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 from tests.test_connector_contact_ratings import contact, requirement
-from tests.test_connector_fuse_withstand import fuse_requirements, withstand
+from tests.test_connector_fuse_withstand import timed_fuse_requirements, withstand
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -56,7 +56,7 @@ def test_native_connector_fuse_coordination(tmp_path: Path, version: str):
     )
     assert command.returncode == 0, command.model_dump_json(indent=2)
     observed = read_netlist(output)
-    fuse = fuse_requirements()
+    fuse = timed_fuse_requirements()
     entry = fuse.requirements[0].model_copy(
         update={
             "expected_footprint": "Synthetic:Fuse_1206",
@@ -83,3 +83,23 @@ def test_native_connector_fuse_coordination(tmp_path: Path, version: str):
         assert next(c for c in checks if c.id.endswith("/fuse-withstand")).status == expected, (
             checks
         )
+
+    for duration, expected in ((0.1, "PASS"), (0.099, "FAIL")):
+        item = contact(expected_function="Pin_1", expected_net="OUTPUT").model_copy(
+            update={
+                "fuse_withstand": withstand().model_copy(
+                    update={
+                        "maximum_contact_fault_duration_s": duration,
+                        "duration_basis": "Synthetic time limit",
+                    }
+                )
+            }
+        )
+        spec = requirement(contacts=(item,))
+        entry = spec.requirements[0].model_copy(
+            update={"expected_part_id": "SYNTHETIC-HEADER-2P-3A"}
+        )
+        checks = connector_contact_rating_checks(
+            spec.model_copy(update={"requirements": (entry,)}), observed, fuse
+        )
+        assert next(c for c in checks if c.id.endswith("/fuse-duration")).status == expected, checks

@@ -7,7 +7,7 @@ import pytest
 from tests.connector_fuse_parity_support import coordinated_netlist_xml
 from tests.electrical_parity_support import ElectricalParityHarness, parity_harness
 from tests.test_connector_contact_ratings import contact, requirement
-from tests.test_connector_fuse_withstand import fuse_requirements, withstand
+from tests.test_connector_fuse_withstand import timed_fuse_requirements, withstand
 
 pytestmark = [
     pytest.mark.template_checkout,
@@ -45,7 +45,7 @@ def test_fuse_withstand_matches_cli_and_mcp(parity: ElectricalParityHarness) -> 
                 observed,
                 {
                     "connector_contact_ratings": requirement(contacts=(item,)),
-                    "component_power_ratings": fuse_requirements(),
+                    "component_power_ratings": timed_fuse_requirements(),
                 },
             )
             report, _, code = await parity.analyze_electrical(f"fuse-contact-{expected.lower()}")

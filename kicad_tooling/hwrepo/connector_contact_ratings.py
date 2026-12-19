@@ -15,7 +15,7 @@ from .connector_contact_thermal import (
     connector_thermal_ambient_coverage,
 )
 from .connector_contact_voltage import connector_contact_voltage_check
-from .connector_fuse_withstand import connector_fuse_withstand_check
+from .connector_fuse_withstand import connector_fuse_duration_check, connector_fuse_withstand_check
 from .connector_loaded_contact_checks import loaded_contact_checks
 from .connector_rating_inventory import rating_inventory_issues
 from .electrical_report_models import ElectricalCheck
@@ -270,16 +270,24 @@ def connector_contact_rating_checks(
                     )
                 )
             if contact.fuse_withstand is not None:
-                checks.append(
-                    connector_fuse_withstand_check(
-                        contact.fuse_withstand,
-                        contact.expected_net,
-                        fuse_requirements,
-                        observed,
-                        f"{base}/contact-{contact.id}/fuse-withstand",
-                        applicable=identity_ok and assignment_ok,
-                    )
+                withstand = connector_fuse_withstand_check(
+                    contact.fuse_withstand,
+                    contact.expected_net,
+                    fuse_requirements,
+                    observed,
+                    f"{base}/contact-{contact.id}/fuse-withstand",
+                    applicable=identity_ok and assignment_ok,
                 )
+                checks.append(withstand)
+                duration = connector_fuse_duration_check(
+                    contact.fuse_withstand,
+                    fuse_requirements,
+                    observed,
+                    f"{base}/contact-{contact.id}/fuse-duration",
+                    withstand_verified=withstand.status == "PASS",
+                )
+                if duration is not None:
+                    checks.append(duration)
             current_id = f"{base}/contact-{contact.id}/utilization"
             if identity_ok and assignment_ok:
                 utilization, passed = rating_utilization(

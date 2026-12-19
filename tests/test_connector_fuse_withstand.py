@@ -98,3 +98,70 @@ def test_contact_fuse_check_is_integrated_and_fails_closed():
         next(c for c in connector_contact_rating_checks(spec, observed) if c.id == check_id).status
         == "FAIL"
     )
+
+
+def timed_fuse_requirements():
+    from kicad_tooling.hwrepo.fuse_clearing_time_models import FuseClearingTime
+
+    spec = fuse_requirements()
+    fuse = spec.requirements[0]
+    rating = fuse.fuse_interrupting
+    assert rating is not None
+    timing = FuseClearingTime(
+        minimum_fault_current_a=100,
+        maximum_fault_current_a=500,
+        curve_minimum_current_a=100,
+        curve_maximum_current_a=500,
+        maximum_total_clearing_time_s=0.1,
+        allowable_fault_duration_s=0.2,
+        fault_basis="Synthetic fault range",
+        curve_basis="Synthetic total clearing time",
+        withstand_basis="Synthetic circuit time limit",
+    )
+    return spec.model_copy(
+        update={
+            "requirements": (
+                fuse.model_copy(
+                    update={
+                        "fuse_interrupting": rating.model_copy(update={"clearing_time": timing})
+                    }
+                ),
+            )
+        }
+    )
+
+
+@pytest.mark.parametrize("duration,expected", [(0.1, "PASS"), (0.099, "FAIL")])
+def test_contact_fault_duration(duration, expected):
+    from kicad_tooling.hwrepo.connector_contact_ratings import connector_contact_rating_checks
+
+    spec, observed = coordinated_contacts()
+    item = spec.requirements[0].contacts[0]
+    limit = withstand().model_copy(
+        update={
+            "maximum_contact_fault_duration_s": duration,
+            "duration_basis": "Synthetic contact time limit",
+        }
+    )
+    entry = spec.requirements[0].model_copy(
+        update={"contacts": (item.model_copy(update={"fuse_withstand": limit}),)}
+    )
+    checks = connector_contact_rating_checks(
+        spec.model_copy(update={"requirements": (entry,)}), observed, timed_fuse_requirements()
+    )
+    assert next(c for c in checks if c.id.endswith("/fuse-duration")).status == expected
+
+
+def test_contact_duration_requires_fuse_time_scope():
+    from kicad_tooling.hwrepo.connector_fuse_withstand import connector_fuse_duration_check
+
+    limit = withstand().model_copy(
+        update={
+            "maximum_contact_fault_duration_s": 0.1,
+            "duration_basis": "Synthetic contact time",
+        }
+    )
+    result = connector_fuse_duration_check(
+        limit, fuse_requirements(), fuse_netlist(), "duration", withstand_verified=True
+    )
+    assert result is not None and result.status == "FAIL"

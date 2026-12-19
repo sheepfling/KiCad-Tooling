@@ -35722,3 +35722,8 @@ An explicitly mapped contact can compare its reviewed I²t withstand with the
 total clearing bound of a directly connected, native-verified fuse. The fuse
 interrupting and clearing scope must cover the authored contact fault range.
 The project must establish the fault path, including parallel paths.
+
+## LINT-1492 — Coordinate contact fault duration
+
+An optional contact fault-duration limit requires a reviewed fuse clearing-time
+bound over the same fault range. Missing or failed scope blocks the comparison.
