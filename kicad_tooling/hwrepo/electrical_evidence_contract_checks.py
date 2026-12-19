@@ -319,7 +319,17 @@ def retained_electrical_contract_checks(
         )
     if isinstance(connector_contact_ratings, electrical_contracts.ConnectorContactRatingAnalysis):
         assert netlist is not None
-        checks.extend(connector_contact_rating_checks(connector_contact_ratings, netlist))
+        checks.extend(
+            connector_contact_rating_checks(
+                connector_contact_ratings,
+                netlist,
+                component_power_ratings
+                if isinstance(
+                    component_power_ratings, electrical_contracts.ComponentPowerRatingAnalysis
+                )
+                else None,
+            )
+        )
     elif connector_contact_ratings is not None:
         if not isinstance(connector_contact_ratings, electrical_contracts.AnalysisNotApplicable):
             raise ValueError("Connector contact rating requirements remain pending")  # noqa: TRY004

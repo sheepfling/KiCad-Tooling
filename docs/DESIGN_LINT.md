@@ -12282,3 +12282,15 @@ screen uses the larger of the steady-current square and the pulse-train
 mean-square bound. This covers separate operating envelopes. An invalid pulse
 train leaves the temperature comparison unevaluated. Transient peak temperature
 still requires a separate thermal model.
+
+### Reviewed fuse and connector withstand
+
+A contact may specify `fuse_withstand` with `fuse_requirement_id`,
+`fuse_terminal_pin`, `minimum_fault_current_a`, `maximum_fault_current_a`,
+`minimum_contact_withstand_a2s`, `basis`, and `fault_path_basis`. The named
+component-power requirement must identify a fitted fuse with reviewed interrupting
+and total-clearing limits. The contact net must directly meet the specified fuse
+terminal. The fuse clearing range must cover the contact fault range, and its
+total clearing I²t must fit the contact withstand. Missing or inconsistent
+evidence fails the check. The project must establish that the fault current
+actually passes through this fuse, including any parallel paths.

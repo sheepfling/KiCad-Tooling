@@ -7,7 +7,12 @@ import pytest
 
 from kicad_tooling.hwrepo import connector_coverage, connector_coverage_replay
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.evidence_lint]
+pytestmark = [
+    pytest.mark.architecture,
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.evidence_lint,
+]
 
 
 def test_connector_replay_has_one_owner_and_compatibility_export() -> None:

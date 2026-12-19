@@ -547,7 +547,16 @@ def _analyze(
                     )
                 else:
                     checks.extend(
-                        connector_contact_rating_checks(connector_contact_ratings, netlist)
+                        connector_contact_rating_checks(
+                            connector_contact_ratings,
+                            netlist,
+                            component_power_ratings
+                            if isinstance(
+                                component_power_ratings,
+                                electrical_contracts.ComponentPowerRatingAnalysis,
+                            )
+                            else None,
+                        )
                     )
             elif connector_contact_ratings is not None:
                 checks.append(

@@ -35715,3 +35715,10 @@ to the combined heat load. Synthetic tests cover the limit and invalid inputs.
 Use the larger of steady-current squared and reviewed pulse-train mean-square
 current for the steady-state contact thermal bound. Invalid pulse or period
 scope prevents the temperature comparison.
+
+## LINT-1491 — Coordinate connector withstand with fuse clearing
+
+An explicitly mapped contact can compare its reviewed I²t withstand with the
+total clearing bound of a directly connected, native-verified fuse. The fuse
+interrupting and clearing scope must cover the authored contact fault range.
+The project must establish the fault path, including parallel paths.

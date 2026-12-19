@@ -3,6 +3,10 @@
 import ast
 from pathlib import Path
 
+import pytest
+
+pytestmark = [pytest.mark.architecture, pytest.mark.design_lint, pytest.mark.connector_lint]
+
 ROOT = Path(__file__).resolve().parents[1] / "kicad_tooling/hwrepo"
 
 

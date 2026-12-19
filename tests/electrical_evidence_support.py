@@ -59,11 +59,12 @@ class ElectricalEvidenceWorkspace:
         requirement: object,
         netlist_xml: str,
         output_name: str,
+        additional_contract: dict[str, object] | None = None,
         expected_status: Literal["PASS", "FAIL"] = "PASS",
     ) -> ElectricalAnalysisReport:
         contract_path = self.root / ISLAND / "tests/electrical.json"
         contract = read_model(contract_path, ElectricalAnalysisContract).model_copy(
-            update={contract_field: requirement}
+            update={**(additional_contract or {}), contract_field: requirement}
         )
         write_model(contract_path, contract)
         relative_contract = contract_path.relative_to(self.root).as_posix()

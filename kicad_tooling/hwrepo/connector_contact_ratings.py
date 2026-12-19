@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .casefold_mapping_lookup import casefolded_unique_index
+from .component_rating_models import ComponentPowerRatingAnalysis
 from .connector_contact_group_ratings import contact_group_checks
 from .connector_contact_loss import connector_contact_loss_check
 from .connector_contact_pulse import connector_contact_pulse_checks
@@ -14,6 +15,7 @@ from .connector_contact_thermal import (
     connector_thermal_ambient_coverage,
 )
 from .connector_contact_voltage import connector_contact_voltage_check
+from .connector_fuse_withstand import connector_fuse_withstand_check
 from .connector_loaded_contact_checks import loaded_contact_checks
 from .connector_rating_inventory import rating_inventory_issues
 from .electrical_report_models import ElectricalCheck
@@ -25,7 +27,9 @@ from .rating_utilization import rating_utilization, utilization_text
 
 
 def connector_contact_rating_checks(
-    spec: ConnectorContactRatingAnalysis, observed: NetlistContract
+    spec: ConnectorContactRatingAnalysis,
+    observed: NetlistContract,
+    fuse_requirements: ComponentPowerRatingAnalysis | None = None,
 ) -> tuple[ElectricalCheck, ...]:
     """Check contact current only when native identity and pin mapping match."""
     pin_nets = netlist_pin_net_assignments(observed)
@@ -263,6 +267,17 @@ def connector_contact_rating_checks(
                         applicable=identity_ok and assignment_ok,
                         pulse=contact.pulse_limit,
                         repetition=contact.repetition_limit,
+                    )
+                )
+            if contact.fuse_withstand is not None:
+                checks.append(
+                    connector_fuse_withstand_check(
+                        contact.fuse_withstand,
+                        contact.expected_net,
+                        fuse_requirements,
+                        observed,
+                        f"{base}/contact-{contact.id}/fuse-withstand",
+                        applicable=identity_ok and assignment_ok,
                     )
                 )
             current_id = f"{base}/contact-{contact.id}/utilization"

@@ -17,6 +17,7 @@ from .connector_current_allocation_models import (
     ConnectorMultipleOpenScenario,
     ConnectorOpenContactScenario,
 )
+from .connector_fuse_withstand import ConnectorFuseWithstand
 from .connector_loaded_contact_models import ConnectorLoadedContactPopulation
 from .control_input_models import ControlElectricalType
 from .model_primitives import (
@@ -58,6 +59,9 @@ class ConnectorContactCurrentRequirement(StrictModel):
         default=None, exclude_if=lambda value: value is None
     )
     pulse_loss_limit: ConnectorPulseLossLimit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    fuse_withstand: ConnectorFuseWithstand | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     repetition_limit: ConnectorContactRepetitionLimit | None = Field(
