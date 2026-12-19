@@ -345,8 +345,17 @@ def reconcile_design_lint_reports(
     elif component_comparison == "UNAVAILABLE" and (
         baseline_snapshot is not None
         and current_snapshot is not None
-        and (baseline_snapshot.component_identities is None)
-        != (current_snapshot.component_identities is None)
+        and (
+            (baseline_snapshot.component_identities is None)
+            != (current_snapshot.component_identities is None)
+            or any(
+                identities is not None and not component_identity_keys_are_unique(identities)
+                for identities in (
+                    baseline_snapshot.component_identities,
+                    current_snapshot.component_identities,
+                )
+            )
+        )
     ):
         context_changes.append("Component identity comparison unavailable; refresh the baseline")
     if component_changes:
