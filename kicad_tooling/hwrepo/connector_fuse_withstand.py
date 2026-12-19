@@ -3,6 +3,7 @@
 from pydantic import Field, model_validator
 
 from .component_rating_models import ComponentPowerRatingAnalysis
+from .connector_fuse_peak_models import ConnectorFusePeakLimit
 from .electrical_report_models import ElectricalCheck
 from .model_primitives import ElectricalPositive, Identifier, NonEmptyText, Reference, StrictModel
 from .native_pin_evidence import reliable_native_pin_assignments
@@ -22,6 +23,9 @@ class ConnectorFuseWithstand(StrictModel):
         default=None, exclude_if=lambda value: value is None
     )
     duration_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    peak_limit: ConnectorFusePeakLimit | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     minimum_contact_withstand_a2s: ElectricalPositive

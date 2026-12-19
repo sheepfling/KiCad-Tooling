@@ -36598,3 +36598,8 @@ is assumed.
 
 An optional reviewed voltage limit bounds the applicability of the capacitor
 endurance rating. Service-hour comparison is suppressed outside that scope.
+
+## LINT-1619 — Coordinate connector fuse peak withstand
+
+An optional reviewed fuse peak let-through bound is compared against the
+contact peak limit after native path and clearing withstand verification.

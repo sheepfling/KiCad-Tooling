@@ -15,6 +15,7 @@ from .connector_contact_thermal import (
     connector_thermal_ambient_coverage,
 )
 from .connector_contact_voltage import connector_contact_voltage_check
+from .connector_fuse_peak import connector_fuse_peak_check
 from .connector_fuse_withstand import connector_fuse_duration_check, connector_fuse_withstand_check
 from .connector_loaded_contact_checks import loaded_contact_checks
 from .connector_rating_inventory import rating_inventory_issues
@@ -288,6 +289,14 @@ def connector_contact_rating_checks(
                 )
                 if duration is not None:
                     checks.append(duration)
+                peak = connector_fuse_peak_check(
+                    contact.fuse_withstand,
+                    fuse_requirements,
+                    f"{base}/contact-{contact.id}/fuse-peak",
+                    withstand_verified=withstand.status == "PASS",
+                )
+                if peak is not None:
+                    checks.append(peak)
             current_id = f"{base}/contact-{contact.id}/utilization"
             if identity_ok and assignment_ok:
                 utilization, passed = rating_utilization(

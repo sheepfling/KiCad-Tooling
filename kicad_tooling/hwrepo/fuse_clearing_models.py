@@ -2,6 +2,7 @@
 
 from pydantic import model_validator
 
+from .fuse_clearing_peak_models import FuseClearingPeak
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
 
 
@@ -42,6 +43,7 @@ class FuseClearingCoordination(StrictModel):
     withstand_basis: NonEmptyText
     conductor_withstand: FuseConductorWithstand | None = None
     curve_intervals: tuple[FuseClearingCurveInterval, ...] = ()
+    peak: FuseClearingPeak | None = None
 
     @model_validator(mode="after")
     def ordered_ranges(self) -> "FuseClearingCoordination":
