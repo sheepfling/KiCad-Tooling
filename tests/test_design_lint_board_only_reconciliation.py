@@ -50,3 +50,15 @@ def test_board_only_reconciliation_rejects_mixed_evidence(tmp_path: Path) -> Non
     result = reconcile_design_lint_reports(report, schematic)
     assert result.status == "BLOCKED"
     assert "different evidence lanes" in (result.issue or "")
+
+
+def test_board_only_reconciliation_detects_changed_receipt(tmp_path: Path) -> None:
+    root, summary = board_only_project(tmp_path)
+    report = inspect_design_lint_summary(root, "controller", summary)
+    payload = report.model_dump(mode="python")
+    payload["board_only_evidence"]["summary_sha256"] = "b" * 64
+    changed = DesignLintReport.model_validate(payload)
+    result = reconcile_design_lint_reports(report, changed)
+    assert result.status == "REVIEW"
+    assert "Board-only native evidence changed" in result.context_changes
+    assert result.current_board_only_evidence == changed.board_only_evidence
