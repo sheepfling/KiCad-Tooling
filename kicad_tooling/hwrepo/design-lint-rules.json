@@ -50,17 +50,17 @@
       "default_mode": "off",
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
-        "tests.test_schematic_sheet_pin_interior.test_explicit_wire_endpoint_or_junction_is_quiet"
+        "tests.test_schematic_sheet_pin_interior.test_explicit_wire_endpoint_is_quiet"
       ],
-      "evidence_adapter": "Hash-bound sheet pin, wire segment and junction source geometry",
-      "predicate": "Review sheet pins on the strict interior of a wire segment without an explicit wire endpoint or junction at the pin.",
+      "evidence_adapter": "Hash-bound sheet pin and wire segment source geometry",
+      "predicate": "Review sheet pins on the strict interior of a wire segment without an explicit wire endpoint at the pin.",
       "supported_kicad_versions": [
         "10.0.0",
         "10.0.5"
       ],
       "limitations": [
         "Geometric overlap does not establish intended connectivity.",
-        "An explicit junction suppresses this geometry screen without proving electrical connectivity."
+        "A junction marker alone does not split the wire in the tested native fixture."
       ],
       "fault_fixtures": [
         "tests.test_schematic_sheet_pin_interior.test_sheet_pin_on_wire_interior",
@@ -68,7 +68,7 @@
         "tests.test_schematic_sheet_pin_interior_native.test_native_sheet_pin_interior"
       ],
       "valid_control_fixtures": [
-        "tests.test_schematic_sheet_pin_interior.test_explicit_wire_endpoint_or_junction_is_quiet",
+        "tests.test_schematic_sheet_pin_interior.test_explicit_wire_endpoint_is_quiet",
         "tests.test_schematic_sheet_pin_interior_native.test_native_sheet_pin_interior"
       ],
       "required_native_fixtures": [

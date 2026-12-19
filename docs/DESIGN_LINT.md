@@ -12379,8 +12379,9 @@ that this steady-state model bounds the initial condition.
 ## Review sheet pins on wire interiors
 
 `schematic.sheet_pin_on_wire_interior` is off by default. It identifies sheet pins on a wire segment
-interior without an explicit endpoint or junction.
+interior without an explicit wire endpoint.
 Review the intended connection in KiCad. Geometry alone cannot establish electrical connectivity.
+A junction marker alone does not split a wire in the tested native sheet-pin fixture.
 
 ## Review labels on wire interiors
 

@@ -35919,7 +35919,7 @@ shape declarations within a sheet. Matching shapes remain quiet.
 ## LINT-1520 — Review sheet pin wire interiors
 
 An opt-in source-bound screen identifies sheet pins on a wire interior without an explicit endpoint
-or junction. It reports geometric overlap for review. Native ERC and connectivity must be checked
+at the pin. It reports geometric overlap for review. Native ERC and connectivity must be checked
 independently.
 
 ## LINT-1521 — Review labels on wire interiors
@@ -35927,3 +35927,5 @@ independently.
 The opt-in screen locates labels on wire interiors without a wire endpoint. A native
 junction marker alone did not remove the extra dangling wire endpoint in the synthetic
 fixture. Native ERC may already report the label.
+
+A junction marker alone does not split a wire in the tested native sheet-pin fixture.

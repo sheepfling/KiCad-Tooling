@@ -28,14 +28,14 @@ pytestmark = [
 def test_native_sheet_pin_interior(tmp_path: Path, version: str, image: str) -> None:
     inputs, outputs = tmp_path / "inputs", tmp_path / "outputs"
     outputs.mkdir()
-    for case, split in (("interior", False), ("endpoint", True)):
+    for case, split in (("interior", False), ("endpoint", True), ("junction", False)):
         directory = inputs / case
         directory.mkdir(parents=True)
-        sheet_pin_interior_fixture(directory, split=split)
+        sheet_pin_interior_fixture(directory, split=split, junction=case == "junction")
     user = ("--user", f"{os.getuid()}:{os.getgid()}") if os.name != "nt" else ()
     script = (
         f'test "$(kicad-cli version)" = "{version}"\n'
-        "for case in interior endpoint; do\n"
+        "for case in interior endpoint junction; do\n"
         'kicad-cli sch erc --format json --severity-all --output "/output/$case.json" "/fixtures/$case/root.kicad_sch"\n'
         "done"
     )
@@ -69,7 +69,7 @@ def test_native_sheet_pin_interior(tmp_path: Path, version: str, image: str) -> 
     )
     assert result.returncode == 0, result.stderr or result.error
     at_pin: dict[str, int] = {}
-    for case in ("interior", "endpoint"):
+    for case in ("interior", "endpoint", "junction"):
         report = json.loads((outputs / f"{case}.json").read_text())
         assert report["kicad_version"] == version
         assert report["sheets"]
@@ -83,4 +83,4 @@ def test_native_sheet_pin_interior(tmp_path: Path, version: str, image: str) -> 
             for sheet in report["sheets"]
             for violation in sheet["violations"]
         )
-    assert at_pin == {"interior": 0, "endpoint": 1}
+    assert at_pin == {"interior": 0, "endpoint": 1, "junction": 0}

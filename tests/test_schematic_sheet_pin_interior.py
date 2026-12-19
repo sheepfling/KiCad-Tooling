@@ -60,8 +60,10 @@ def test_sheet_pin_on_wire_interior(tmp_path: Path) -> None:
     assert incomplete.evidence["scan_state"] == ("incomplete",)
 
 
-@pytest.mark.parametrize(("split", "junction"), [(True, False), (False, True)])
-def test_explicit_wire_endpoint_or_junction_is_quiet(
-    tmp_path: Path, split: bool, junction: bool
-) -> None:
+@pytest.mark.parametrize(("split", "junction"), [(True, False)])
+def test_explicit_wire_endpoint_is_quiet(tmp_path: Path, split: bool, junction: bool) -> None:
     assert not _scan(tmp_path, sheet_pin_interior_fixture(tmp_path, split=split, junction=junction))
+
+
+def test_sheet_pin_junction_alone_does_not_split_wire(tmp_path: Path) -> None:
+    assert len(_scan(tmp_path, sheet_pin_interior_fixture(tmp_path, junction=True))) == 1

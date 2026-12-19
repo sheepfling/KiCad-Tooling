@@ -66,7 +66,7 @@ class SheetPinInteriorCandidate(Candidate):
         message = (
             "Could not verify sheet pin wire interiors. Review the scan issue."
             if isinstance(source, SheetPinInteriorIncomplete)
-            else "A sheet pin overlaps a wire interior without a nearby endpoint or junction. Review connectivity."
+            else "A sheet pin overlaps a wire interior without an explicit wire endpoint. Review connectivity."
         )
         return cls(projection.rule_id, subject, message, projection.evidence, source)
 
