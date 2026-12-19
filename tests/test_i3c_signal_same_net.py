@@ -188,3 +188,21 @@ def test_mapping_order_is_stable_and_separating_lines_clears_candidate() -> None
 
     assert (first.fingerprint, first.evidence) == (second.fingerprint, second.evidence)
     assert not _findings(_report(i3c_distinct_lines_netlist()))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_and_no_connect_native_roles_do_not_establish_same_net() -> None:
+    observed = i3c_same_net_netlist()
+    scan = i3c_sda_scl_same_net_candidates
+    repeated = observed.model_copy(
+        update={
+            "nets": {
+                **observed.nets,
+                next(iter(observed.nets)): (*next(iter(observed.nets.values())), "U1.1"),
+            }
+        }
+    )
+    no_connect = observed.model_copy(update={"pin_electrical_types": {"U1.1": "no_connect"}})
+    assert scan(observed)
+    assert scan(repeated) == ()
+    assert scan(no_connect) == ()

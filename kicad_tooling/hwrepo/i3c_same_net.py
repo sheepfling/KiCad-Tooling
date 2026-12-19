@@ -11,8 +11,8 @@ from .design_lint_two_wire_same_net_candidate_evidence import (
     TwoWireSameNetCandidate,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
 
 RULE_ID = "bus.i3c_sda_scl_same_net"
 _IC_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
@@ -30,11 +30,7 @@ def i3c_sda_scl_same_net_candidates(observed: NetlistContract) -> tuple[Candidat
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    open_pins = native_open_pins(observed)
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    reliable = reliable_native_pin_assignments(observed)
     pin_types = {
         pin.casefold(): value.strip().casefold()
         for pin, value in observed.pin_electrical_types.items()
@@ -56,9 +52,8 @@ def i3c_sda_scl_same_net_candidates(observed: NetlistContract) -> tuple[Candidat
         if not inventory or number.casefold() not in inventory:
             invalid_inventory_references.add(reference_key)
             continue
-        assignments = tuple(
-            sorted(nets_by_pin.get(pin.casefold(), ()), key=lambda item: (item.casefold(), item))
-        )
+        assigned_net = reliable.get(pin.casefold())
+        assignments = (assigned_net,) if assigned_net is not None else ()
         roles_by_reference.setdefault(reference_key, {}).setdefault(
             (identity.channel, identity.role), []
         ).append((f"{fitted[reference_key]}.{number}", assignments))
@@ -77,8 +72,6 @@ def i3c_sda_scl_same_net_candidates(observed: NetlistContract) -> tuple[Candidat
                 continue
             sda_pin, sda_assignments = sda_pins[0]
             scl_pin, scl_assignments = scl_pins[0]
-            if {sda_pin.casefold(), scl_pin.casefold()} & open_pins:
-                continue
             if len(sda_assignments) != 1 or len(scl_assignments) != 1:
                 continue
             sda_net = sda_assignments[0]

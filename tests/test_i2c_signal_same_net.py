@@ -182,3 +182,21 @@ def test_ordering_is_stable_and_separating_the_signals_clears_candidate() -> Non
 
     assert (first.fingerprint, first.evidence) == (second.fingerprint, second.evidence)
     assert not _findings(_report(i2c_signal_label_netlist()))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_and_no_connect_native_roles_do_not_establish_same_net() -> None:
+    observed = i2c_signal_same_net_netlist()
+    scan = i2c_sda_scl_same_net_candidates
+    repeated = observed.model_copy(
+        update={
+            "nets": {
+                **observed.nets,
+                next(iter(observed.nets)): (*next(iter(observed.nets.values())), "U1.1"),
+            }
+        }
+    )
+    no_connect = observed.model_copy(update={"pin_electrical_types": {"U1.1": "no_connect"}})
+    assert scan(observed)
+    assert scan(repeated) == ()
+    assert scan(no_connect) == ()

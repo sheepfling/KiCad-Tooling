@@ -12,8 +12,8 @@ from .component_references import is_integrated_circuit_reference
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .i2c_addressing import i2c_signal_role
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
 
 I2C_SAME_NET_RULE_ID: DesignLintRuleId = "bus.i2c_sda_scl_same_net"
 I3C_SAME_NET_RULE_ID: DesignLintRuleId = "bus.i3c_sda_scl_same_net"
@@ -49,15 +49,6 @@ def _current_reference(observed: NetlistContract, reference: str) -> str:
     return current
 
 
-def _assignments(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    nets = {
-        net
-        for net, pins in observed.nets.items()
-        if any(current_pin.casefold() == pin.casefold() for current_pin in pins)
-    }
-    return tuple(sorted(nets, key=lambda item: (item.casefold(), item)))
-
-
 def _validate_pair(
     observed: NetlistContract,
     *,
@@ -80,6 +71,9 @@ def _validate_pair(
     if len(inventories) != 1 or not inventories[0]:
         raise ValueError("Two-wire evidence requires a unique native pin inventory")
     inventory = {number.casefold() for number in inventories[0]}
+    if len(inventory) != len(inventories[0]):
+        raise ValueError("Two-wire evidence requires unique native pin numbers")
+    reliable = reliable_native_pin_assignments(observed)
 
     roles: dict[tuple[str | None, str], list[tuple[TwoWirePinEvidence, tuple[str, ...]]]] = {}
     for pin, function in observed.pin_functions.items():
@@ -92,7 +86,9 @@ def _validate_pair(
         if not inventory or number.casefold() not in inventory:
             raise ValueError("Two-wire role pins must match the current native inventory")
         canonical_pin = TwoWirePinEvidence(f"{current_reference}.{number}", function)
-        roles.setdefault(identity, []).append((canonical_pin, _assignments(observed, pin)))
+        roles.setdefault(identity, []).append(
+            (canonical_pin, ((reliable[pin.casefold()],) if pin.casefold() in reliable else ()))
+        )
 
     sda_matches = roles.get((channel, "SDA"), ())
     scl_matches = roles.get((channel, "SCL"), ())
@@ -100,9 +96,6 @@ def _validate_pair(
         raise ValueError("Two-wire evidence requires one current SDA/SCL pair per channel")
     if sda_matches[0][0] != sda or scl_matches[0][0] != scl:
         raise ValueError("Two-wire endpoints must match their current native roles")
-    if {sda.pin.casefold(), scl.pin.casefold()} & native_open_pins(observed):
-        raise ValueError("Two-wire endpoints cannot be explicitly unconnected")
-
     sda_assignments = sda_matches[0][1]
     scl_assignments = scl_matches[0][1]
     if (

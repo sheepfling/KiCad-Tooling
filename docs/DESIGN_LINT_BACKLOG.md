@@ -35316,3 +35316,9 @@ identity. Gate evidence replay uses the same assignment boundary.
 The shared reliable-pin index excludes assignments to native nets whose
 names collide under case folding. Reordering the source records cannot
 select one of the ambiguous net identities.
+
+## LINT-1428 — Validate two-wire same-net evidence
+
+I2C and I3C same-net reviews require uniquely assigned native role pins.
+Repeated occurrences and no-connect types cannot establish a shared net.
+Evidence replay applies the same assignment validation.
