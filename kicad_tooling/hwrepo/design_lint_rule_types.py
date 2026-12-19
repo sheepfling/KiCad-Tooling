@@ -135,6 +135,7 @@ DesignLintRuleId = Literal[
     "component.two_pin_passive_island",
     "component.zero_ohm_rail_bridge",
     "component.zero_ohm_ground_bridge",
+    "component.fuse_zero_ohm_bypass",
     "component.fuse_ground_bridge",
     "component.ferrite_ground_bridge",
     "component.inductor_ground_bridge",

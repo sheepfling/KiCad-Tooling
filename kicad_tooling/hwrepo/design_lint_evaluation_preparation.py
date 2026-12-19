@@ -426,6 +426,7 @@ def prepare_evaluation(
         diode_forward_rail_bridge_enabled=("component.diode_forward_rail_bridge" in overrides),
         inductor_ground_bridge_enabled=("component.inductor_ground_bridge" in overrides),
         ferrite_ground_bridge_enabled=("component.ferrite_ground_bridge" in overrides),
+        fuse_zero_ohm_bypass_enabled=("component.fuse_zero_ohm_bypass" in overrides),
         fuse_ground_bridge_enabled=("component.fuse_ground_bridge" in overrides),
         zero_ohm_ground_bridge_enabled=("component.zero_ohm_ground_bridge" in overrides),
         zero_ohm_rail_bridge_enabled=("component.zero_ohm_rail_bridge" in overrides),

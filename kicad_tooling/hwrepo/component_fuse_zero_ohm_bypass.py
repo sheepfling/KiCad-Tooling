@@ -1,0 +1,64 @@
+"""Review a fitted zero-ohm link directly parallel to a fitted fuse."""
+
+from dataclasses import dataclass
+
+from .netlist_contract_models import NetlistContract
+from .resistor_paths import resistance_decimal_ohms
+from .two_pin_passive_inventory import passive_terminal_inventory
+
+
+@dataclass(frozen=True, slots=True)
+class FuseZeroOhmBypass:
+    fuse: str
+    link: str
+    fuse_symbol: str
+    link_symbol: str
+    link_value: str
+    nets: tuple[str, str]
+    fuse_pins: tuple[str, str]
+    link_pins: tuple[str, str]
+
+
+def fuse_zero_ohm_bypasses(observed: NetlistContract) -> tuple[FuseZeroOhmBypass, ...]:
+    """Find exact supported fitted fuses and zero-ohm links sharing both distinct nets."""
+    inventory = passive_terminal_inventory(observed)
+    links: dict[frozenset[str], list[tuple[str, str, str, tuple[str, str]]]] = {}
+    for item in inventory:
+        first, second = item.nets
+        if (
+            item.symbol not in {"Device:R", "Device:R_US"}
+            or resistance_decimal_ohms(item.value) != 0
+            or first is None
+            or second is None
+            or first.casefold() == second.casefold()
+        ):
+            continue
+        pair = frozenset((first.casefold(), second.casefold()))
+        links.setdefault(pair, []).append((item.reference, item.symbol, item.value, item.pins))
+
+    findings: list[FuseZeroOhmBypass] = []
+    for item in inventory:
+        first, second = item.nets
+        if (
+            item.symbol not in {"Device:Fuse", "Device:Polyfuse"}
+            or first is None
+            or second is None
+            or first.casefold() == second.casefold()
+        ):
+            continue
+        for reference, symbol, value, pins in links.get(
+            frozenset((first.casefold(), second.casefold())), ()
+        ):
+            findings.append(
+                FuseZeroOhmBypass(
+                    item.reference,
+                    reference,
+                    item.symbol,
+                    symbol,
+                    value,
+                    (first, second),
+                    item.pins,
+                    pins,
+                )
+            )
+    return tuple(findings)

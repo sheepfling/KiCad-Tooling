@@ -36216,3 +36216,13 @@ An opt-in screen identifies supported fitted resistors above zero and at most
 10 ohms between an explicit voltage label and GND or 0V. Zero-ohm links have
 their own rule. Shunts and intentional loads require independent review.
 Both pinned native exports and CLI/MCP parity cover the screen.
+
+
+## LINT-1563 — Review a zero-ohm link across a fuse
+
+An opt-in screen identifies a fitted supported fuse and zero-ohm resistor
+directly spanning the same two distinct native nets. Reversed terminal order
+is supported. DNP, incomplete evidence and separate nets are excluded.
+Both pinned native exports and CLI/MCP parity cover the screen. An intentional
+assembly bypass is possible. Indirect paths and protection performance require
+separate review.

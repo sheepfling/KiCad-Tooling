@@ -86,6 +86,7 @@ class DesignLintCandidateInputs:
     diode_forward_rail_bridge_enabled: bool = False
     inductor_ground_bridge_enabled: bool = False
     ferrite_ground_bridge_enabled: bool = False
+    fuse_zero_ohm_bypass_enabled: bool = False
     fuse_ground_bridge_enabled: bool = False
     zero_ohm_ground_bridge_enabled: bool = False
 
