@@ -127,12 +127,12 @@ def unconnected_named_connector_pins(
         category: UnconnectedConnectorPinCategory | None = (
             "return" if is_return_function(function) else None
         )
-        compound_passive_supply = (
+        compound_supply = (
             reference.casefold() in complete
-            and electrical_types.get(pin.casefold(), "").casefold() == "passive"
+            and electrical_types.get(pin.casefold(), "").casefold() in {"passive", "power_out"}
             and connector_power_function_key(function) is not None
         )
-        if category is None and (is_named_supply_function(function) or compound_passive_supply):
+        if category is None and (is_named_supply_function(function) or compound_supply):
             category = "supply"
         role_source = "native_symbol"
         mapped = reviewed_connector_pins.get(pin)

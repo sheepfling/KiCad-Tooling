@@ -33,11 +33,14 @@ _HASHES = {
 
 
 @pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
-def test_passive_compound_supply_fault_and_assigned_control(tmp_path: Path, version: str) -> None:
+@pytest.mark.parametrize("electrical_type", ("passive", "power_out"))
+def test_compound_supply_fault_and_assigned_control(
+    tmp_path: Path, version: str, electrical_type: str
+) -> None:
     for case, expected_hash in _HASHES.items():
         original = (_ROOT / f"{case}.kicad_sch").read_bytes()
         assert hashlib.sha256(original).hexdigest() == expected_hash
-        source = original.decode().replace("(pin power_in line", "(pin passive line")
+        source = original.decode().replace("(pin power_in line", f"(pin {electrical_type} line")
         schematic = tmp_path / f"{case}.kicad_sch"
         schematic.write_text(source)
         output = tmp_path / f"{case}.xml"
@@ -59,7 +62,7 @@ def test_passive_compound_supply_fault_and_assigned_control(tmp_path: Path, vers
         )
         assert result.returncode == 0, result.model_dump_json(indent=2)
         observed = read_netlist(output)
-        assert observed.pin_electrical_types["J1.1"] == "passive"
+        assert observed.pin_electrical_types["J1.1"] == electrical_type
         pins = unconnected_named_connector_pins(observed)
         assert {pin.pin for pin in pins if pin.category == "supply"} == (
             {"J1.1"} if case == "fault" else set()

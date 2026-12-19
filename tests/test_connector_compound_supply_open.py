@@ -18,8 +18,9 @@ pytestmark = [
 ]
 
 
-def test_passive_compound_supply_open_requests_review() -> None:
-    source = named_power_input_netlist(function="USB_VBUS", electrical_type="passive")
+@pytest.mark.parametrize("electrical_type", ("passive", "power_out"))
+def test_compound_supply_open_requests_review(electrical_type: str) -> None:
+    source = named_power_input_netlist(function="USB_VBUS", electrical_type=electrical_type)
     source = source.model_copy(update={"complete_symbol_inventories": ("J1",)})
     (pin,) = unconnected_named_connector_pins(source)
     assert (pin.pin, pin.function, pin.category) == ("J1.1", "USB_VBUS", "supply")
