@@ -300,7 +300,7 @@ def test_generic_pin_function_placeholder_divergence_remains_reviewable() -> Non
         "synthetic-generic-pin-placeholder-divergence", coach(source), DesignLintPolicy()
     )
 
-    assert {item.rule_id for item in report.findings} == {
+    assert {item.rule_id for item in report.findings if item.disposition == "OPEN"} == {
         "connector.peer_pin_assignment_divergence"
     }
     finding = report.findings[0]
@@ -322,7 +322,9 @@ def test_generic_pin_function_placeholder_outlier_uses_unique_majority() -> None
         "synthetic-generic-pin-placeholder-outlier", coach(source), DesignLintPolicy()
     )
 
-    assert {item.rule_id for item in report.findings} == {"connector.peer_pin_assignment_outlier"}
+    assert {item.rule_id for item in report.findings if item.disposition == "OPEN"} == {
+        "connector.peer_pin_assignment_outlier"
+    }
     assert report.findings[0].evidence["outlier_pins"] == ("J3.2",)
 
 

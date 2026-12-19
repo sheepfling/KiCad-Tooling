@@ -25,7 +25,7 @@ from .design_lint_component_candidates import (
     scan_component_candidates,
 )
 from .design_lint_component_peer_candidates import scan_component_peer_candidates
-from .design_lint_connector_candidates import scan_connector_candidates
+from .design_lint_connector_scan import scan_connector_candidates
 from .design_lint_control_candidates import scan_control_candidates
 from .design_lint_control_inputs import ControlCandidateInputs
 from .design_lint_fingerprint import design_lint_fingerprint

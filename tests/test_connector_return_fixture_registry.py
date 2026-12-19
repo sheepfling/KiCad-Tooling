@@ -18,6 +18,17 @@ from tests.connector_return_fixture_support import connector_return_fixture_cont
 # exact-version source coverage only.
 _NATIVE_ONLY_CONNECTOR_CASES = frozenset(
     {
+        "global-local-name-control",
+        "global-local-name-fault",
+        "named-single-pin-control",
+        "named-single-pin-fault",
+        "named-single-pin-generated",
+        "net-label-typo-control",
+        "net-label-typo-fault",
+        "net-name-collision-control",
+        "net-name-collision-fault",
+        "power-separation-control",
+        "power-separation-fault",
         "connected-component-shield-pin-control",
         "footprint-alias-named-passive-unanchored-divergence-control",
         "footprint-alias-named-passive-unanchored-divergence-fault",

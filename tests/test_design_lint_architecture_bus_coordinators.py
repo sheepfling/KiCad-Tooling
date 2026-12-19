@@ -418,7 +418,8 @@ def test_legacy_and_prepared_candidate_paths_share_required_scanner_inputs() -> 
         "peer_pin_divergence_finding_count",
         "footprint_peer_pin_open_outlier_finding_count",
     }
-    assert "def scan_connector_candidates(" in connector_coordinator.read_text(encoding="utf-8")
+    connector_scan = connector_coordinator.with_name("design_lint_connector_scan.py")
+    assert "def scan_connector_candidates(" in connector_scan.read_text(encoding="utf-8")
     assert "finding_counts=scan_result.connector_peer_pin_finding_counts" in evaluation_source
     assert "finding_counts=scan_result.component_peer_pin_finding_counts" in evaluation_source
     assert "scan_result.mapped_topology_finding_counts" in evaluation_source

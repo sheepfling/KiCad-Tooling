@@ -5,6 +5,17 @@ from __future__ import annotations
 EXPECTED_CONNECTOR_RETURN_STAGES = frozenset(
     {
         "connector-return-fixture/native-export",
+        "connector-return-fixture/global-local-name-fault",
+        "connector-return-fixture/global-local-name-control",
+        "connector-return-fixture/named-single-pin-generated",
+        "connector-return-fixture/named-single-pin-fault",
+        "connector-return-fixture/named-single-pin-control",
+        "connector-return-fixture/net-label-typo-fault",
+        "connector-return-fixture/net-label-typo-control",
+        "connector-return-fixture/net-name-collision-fault",
+        "connector-return-fixture/net-name-collision-control",
+        "connector-return-fixture/power-separation-fault",
+        "connector-return-fixture/power-separation-control",
         "connector-return-fixture/fault",
         "connector-return-fixture/control",
         "connector-return-fixture/return-positive-rail-fault",

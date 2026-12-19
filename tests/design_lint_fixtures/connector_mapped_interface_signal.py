@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from kicad_tooling.hwrepo.models import NetlistContract
+from kicad_tooling.hwrepo.models import ComponentContract, NetlistContract
 
 
 def mapped_interface_netlist(
@@ -17,7 +17,7 @@ def mapped_interface_netlist(
     if target_net is not None:
         nets[target_net] = ("J1.2",)
     return NetlistContract(
-        components={},
+        components={"J1": ComponentContract(value="Synthetic UART", footprint="Synthetic:Port")},
         nets=nets,
         unconnected_nets={} if target_net is not None else {"unconnected": ("J1.2",)},
         dnp_components=dnp,
