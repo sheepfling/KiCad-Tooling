@@ -37325,3 +37325,10 @@ a nominal radial minimum. Every native copper layer is compared using
 integer twice-width arithmetic. Microvias use their separate rule.
 Synthetic and pinned native controls cover selection, boundaries, ordering
 and CLI/MCP parity. Fabrication tolerances remain outside this check.
+
+## LINT-1670 — Review selected placed via drill diameters
+
+An authored minimum applies to explicitly selected through, blind and buried
+via kinds. Microvias retain their separate limit. Synthetic and pinned
+native controls cover boundaries, selection and repeatability. CLI/MCP
+parity and missing-evidence handling use the shared geometry scan.
