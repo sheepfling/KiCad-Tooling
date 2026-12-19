@@ -22,7 +22,9 @@ def test_board_only_reconciles_with_retained_receipts(tmp_path: Path) -> None:
     assert result.baseline_board_only_evidence == report.board_only_evidence
     assert result.transitions[0].kind == "PERSISTING"
     assert len(result.context_changes) == 2
-    assert all("open finding" in s or "Current lint report is REVIEW" in s for s in result.context_changes)
+    assert all(
+        "open finding" in s or "Current lint report is REVIEW" in s for s in result.context_changes
+    )
     assert DesignLintReconciliationReport.model_validate_json(result.model_dump_json()) == result
 
 
