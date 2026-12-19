@@ -294,7 +294,14 @@ def component_voltage_rating_checks(
         discharge_evidence_ok = discharge_path_ok and (
             discharge_bypass is None or discharge_bypass.status == "PASS"
         )
-        checks.extend(rc_voltage_envelope_checks(requirement, base, identity_ok and pins_ok))
+        checks.extend(
+            rc_voltage_envelope_checks(
+                requirement,
+                base,
+                identity_ok and pins_ok,
+                discharge_evidence_matches=discharge_evidence_ok,
+            )
+        )
         ramp_envelope = ramp_voltage_envelope_check(requirement, base, identity_ok and pins_ok)
         if ramp_envelope is not None:
             checks.append(ramp_envelope)

@@ -2,11 +2,15 @@
 
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
-from .rating_utilization import exact_measure
+from .rating_utilization import exact_measure, finite_fraction_display
 
 
 def rc_voltage_envelope_checks(
-    requirement: ComponentVoltageRatingRequirement, base: str, evidence_matches: bool
+    requirement: ComponentVoltageRatingRequirement,
+    base: str,
+    evidence_matches: bool,
+    *,
+    discharge_evidence_matches: bool | None = None,
 ) -> tuple[ElectricalCheck, ...]:
     """Check that the declared forward voltage stress covers RC voltage bounds."""
     bounds: list[tuple[str, float]] = []
@@ -27,7 +31,7 @@ def rc_voltage_envelope_checks(
     constant_power = requirement.constant_power_hold_up
     if constant_power is not None:
         bounds.append(("constant-power-voltage-envelope", constant_power.minimum_initial_voltage_v))
-    return tuple(
+    checks = tuple(
         ElectricalCheck(
             id=f"{base}/{name}",
             status=("PASS" if voltage <= requirement.maximum_expected_voltage_v else "FAIL")
@@ -43,6 +47,33 @@ def rc_voltage_envelope_checks(
             unit="V" if evidence_matches else None,
         )
         for name, voltage in bounds
+    )
+    if discharge is None or discharge.injection is None:
+        return checks
+    injection = discharge.injection
+    equilibrium = exact_measure(injection.maximum_current_a) * exact_measure(
+        discharge.maximum_discharge_resistance_ohm
+    )
+    injection_evidence = evidence_matches and discharge_evidence_matches is not False
+    return checks + (
+        ElectricalCheck(
+            id=f"{base}/discharge-injection-voltage-envelope",
+            status=(
+                "PASS"
+                if equilibrium <= exact_measure(requirement.maximum_expected_voltage_v)
+                else "FAIL"
+            )
+            if injection_evidence
+            else "NOT_APPLICABLE",
+            detail=(
+                f"Persistent injection equilibrium Imax Rmax must fit the declared forward voltage. "
+                f"Injection: {injection.basis}. Resistance: {discharge.resistance_basis}."
+                if injection_evidence
+                else "Native capacitor or discharge path evidence differs."
+            ),
+            observed=finite_fraction_display(equilibrium) if injection_evidence else None,
+            unit="V" if injection_evidence else None,
+        ),
     )
 
 

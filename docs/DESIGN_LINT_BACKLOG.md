@@ -36528,3 +36528,8 @@ passed the focused native lane. The component selection passed 2,890 tests.
 An optional source endpoint verifies fitted identity and pin membership on
 the capacitor node. Synthetic open, moved, ambiguous and DNP sources suppress
 the discharge calculations. The current bound remains a project requirement.
+
+## LINT-1607 — Bound voltage from persistent discharge injection
+
+Compare the maximum injection equilibrium with the declared forward voltage
+stress. A mismatched mapped discharge path suppresses the comparison.

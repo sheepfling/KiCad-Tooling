@@ -9571,6 +9571,9 @@ component pin on a capacitor net. It requires the mapped discharge resistor.
 A failed endpoint comparison suppresses the discharge calculations. The
 endpoint establishes schematic membership, and the injection bound remains
 an independently reviewed operating assumption.
+The discharge injection voltage screen compares `Imax × Rmax` with the
+declared forward voltage stress. This covers a sustained equilibrium above
+the initial voltage and requires the mapped path when one is supplied.
 An optional `resistor` binds the exact fitted Device:R part, footprint,
 and pins directly across the capacitor's declared nets. A mismatched path
 fails the path check and makes the duration comparison not applicable.
