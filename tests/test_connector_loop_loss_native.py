@@ -70,7 +70,7 @@ def test_native_connector_loop_loss(tmp_path: Path, version: str) -> None:
             update={"loss_limit": loss}
         ),
         contact(
-            id="return", pin_number="2", expected_function="Pin_2", expected_net="INPUT"
+            id="return", pin_number="2", expected_function="Pin_2", expected_net="GND"
         ).model_copy(update={"loss_limit": loss}),
     )
     analysis = requirement(contacts=contacts)
