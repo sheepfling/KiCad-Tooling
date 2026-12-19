@@ -46,6 +46,21 @@ RULE_ID = "connector.footprint_peer_pin_metadata_assignment_divergence"
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+@pytest.mark.parametrize("reverse", (False, True))
+def test_duplicate_metadata_cannot_establish_peer_divergence(field: str, reverse: bool) -> None:
+    source = peer_metadata_divergence_netlist()
+    assert connector_footprint_peer_pin_metadata_assignment_divergences(source)
+    entries = dict(getattr(source, field))
+    entries["j1.2"] = entries["J1.2"]
+    if reverse:
+        entries = dict(reversed(tuple(entries.items())))
+    assert not connector_footprint_peer_pin_metadata_assignment_divergences(
+        source.model_copy(update={field: entries})
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_mismatched_pin_metadata_with_split_assignment_is_reviewed() -> None:
     report = lint_report(peer_metadata_divergence_netlist())
     findings = [item for item in report.findings if item.rule_id == RULE_ID]

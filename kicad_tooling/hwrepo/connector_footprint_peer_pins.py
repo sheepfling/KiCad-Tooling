@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_comparison_scope_types import ConnectorComparisonScopes
 from .connector_footprint_peer_all_open_records import generic_all_open_peer_records
 from .connector_footprint_peer_groups import (
@@ -57,9 +58,9 @@ def scan_connector_footprint_peer_pin_assignments(
         peer_assignment_groups=peer_assignment_groups,
     )
     symbols = {reference.casefold(): item for reference, item in observed.component_symbols.items()}
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
+    functions = casefolded_unique_index(observed.pin_functions)
     electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
+        pin: value for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
     pin_nets = connected_pin_net_index(observed)
     candidate_groups = connector_footprint_peer_candidate_groups(observed, declared_references)
