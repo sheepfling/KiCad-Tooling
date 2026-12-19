@@ -37,10 +37,10 @@ def test_open_native_shield_function_is_a_review_with_exact_evidence() -> None:
     assert "does not establish which domain" in finding.message
 
 
-def test_explicitly_open_shield_is_not_cleared_by_a_net_assignment() -> None:
+def test_contradictory_shield_assignment_is_not_an_open_finding() -> None:
     source = component_shield_pin_netlist(connected=True)
     contradictory = source.model_copy(update={"unconnected_nets": {"open": ("u1.1",)}})
-    assert RULE_ID in {item.rule_id for item in _report(contradictory).findings}
+    assert RULE_ID not in {item.rule_id for item in _report(contradictory).findings}
     assert RULE_ID not in {item.rule_id for item in _report(source).findings}
 
 
@@ -160,3 +160,17 @@ def test_candidate_order_and_fingerprint_are_mapping_order_stable() -> None:
     first = next(item for item in _report(source).findings if item.rule_id == RULE_ID)
     second = next(item for item in _report(reordered).findings if item.rule_id == RULE_ID)
     assert (first.fingerprint, first.evidence) == (second.fingerprint, second.evidence)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"pin_functions": {"U1.1": "SHIELD", "u1.1": "CHASSIS"}},
+        {"pin_electrical_types": {"U1.1": "passive", "u1.1": "power_in"}},
+        {"component_pin_numbers": {"U1": ("1", "1", "2")}},
+        {"component_symbols": {"U1": "Synthetic:A", "u1": "Synthetic:B"}},
+    ],
+)
+def test_shield_open_requires_unambiguous_native_metadata(changes):
+    source = component_shield_pin_netlist().model_copy(update=changes)
+    assert RULE_ID not in {item.rule_id for item in _report(source).findings}

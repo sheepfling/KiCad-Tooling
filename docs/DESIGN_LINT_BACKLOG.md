@@ -35806,3 +35806,9 @@ An independently open member remains covered by the open-pin rule.
 Open supply, return and generic power review require an inventoried native pin.
 A pin reported both assigned and open, or with ambiguous function metadata,
 cannot establish an open finding. Synthetic fixtures now include the inventory.
+
+## LINT-1506 — Require unambiguous shield pin metadata
+
+Open shield review excludes contradictory assignments and ambiguous native
+symbol, function, type or pin inventory evidence. Both pinned native fixture
+versions retain the supported fault and control behavior.
