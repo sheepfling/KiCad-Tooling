@@ -36663,3 +36663,9 @@ bonds. Contradictory contracts fail validation before native analysis.
 Test-access endpoints and copper targets must agree with the footprints and
 any declared symbols of shared PCB return endpoints and bonds. Contract
 validation rejects disagreements before native analysis.
+
+## LINT-1631 — Reconcile connector and return identities
+
+Connector review metadata is checked against mapped PCB return footprints
+and optional schematic symbols. Unspecified connector identity fields do not
+impose additional constraints.

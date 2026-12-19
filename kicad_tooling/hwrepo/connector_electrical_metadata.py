@@ -7,6 +7,8 @@ from .connector_electrical_connectivity import validate_connector_electrical_con
 from .connector_power_peer_dispositions import validate_power_peer_dispositions
 from .connector_power_peer_scope import validate_power_peer_scope
 from .electrical_rating_metadata_consistency import validate_rating_metadata_consistency
+from .pcb_return_connector_identity import validate_return_connector_identities
+from .pcb_return_path_models import PcbReturnPathsAnalysis
 from .pcb_test_access_models import TestAccessAnalysis
 from .power_connectivity_models import PowerConnectivityAnalysis
 from .power_connector_identity import validate_power_connector_identities
@@ -28,6 +30,8 @@ def validate_connector_electrical_metadata(
     from .mosfet_stress_models import MosfetStressAnalysis
     from .pin_connectivity_models import PinConnectivityAnalysis
 
+    if isinstance(contract.pcb_return_paths, PcbReturnPathsAnalysis):
+        validate_return_connector_identities(contract.pcb_return_paths, reviews)
     if isinstance(contract.test_access, TestAccessAnalysis):
         validate_access_external_identities(
             contract.test_access.decisions,
