@@ -9,6 +9,7 @@ from pydantic import model_validator
 from .model_primitives import NonEmptyText, StrictModel
 from .pcb_connectivity_observations import PcbViaObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_copper_stack_models import is_canonical_copper_layer
 from .pcb_via_aspect import PcbViaAspectLimit, via_aspect_satisfied
 
 
@@ -21,6 +22,10 @@ class PcbPlacedViaAspectRequirement(PcbViaAspectLimit):
 
     @model_validator(mode="after")
     def distinct_layers(self) -> PcbPlacedViaAspectRequirement:
+        if not all(
+            is_canonical_copper_layer(layer) for layer in (self.start_layer, self.end_layer)
+        ):
+            raise ValueError("Via aspect span requires canonical copper layers")
         if self.start_layer.casefold() == self.end_layer.casefold():
             raise ValueError("Via aspect span must contain distinct layers")
         return self
@@ -60,6 +65,19 @@ def via_aspect_requirement(
     )
 
 
+def validate_via_aspect_span(span: PcbPlacedViaAspectRequirement, stack: tuple[str, ...]) -> None:
+    """Reject authored spans incompatible with the observed copper stack."""
+    if span.start_layer not in stack or span.end_layer not in stack:
+        raise ValueError("Via aspect span is absent from the native copper stack")
+    first, last = sorted((stack.index(span.start_layer), stack.index(span.end_layer)))
+    outer_count = int(first == 0) + int(last == len(stack) - 1)
+    expected = {"through": 2, "blind": 1, "buried": 0}
+    if span.kind in expected and outer_count != expected[span.kind]:
+        raise ValueError("Via aspect kind conflicts with the native copper span")
+    if span.kind == "micro" and last - first != 1:
+        raise ValueError("Microvia aspect span must use adjacent copper layers")
+
+
 def excessive_placed_via_aspects(
     snapshot: PcbConnectivitySnapshot, requirement: PcbPlacedViaAspectMap
 ) -> tuple[PcbViaObservation, ...]:
@@ -67,11 +85,7 @@ def excessive_placed_via_aspects(
     if snapshot.schema_version != "18":
         raise ValueError("Placed via aspect requires native PCB schema 18")
     for span in requirement.spans:
-        if (
-            span.start_layer not in snapshot.copper_layers
-            or span.end_layer not in snapshot.copper_layers
-        ):
-            raise ValueError("Via aspect span is absent from the native copper stack")
+        validate_via_aspect_span(span, snapshot.copper_layers)
     return tuple(
         sorted(
             (

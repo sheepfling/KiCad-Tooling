@@ -74,3 +74,18 @@ def test_duplicate_and_missing_spans_are_rejected() -> None:
         excessive_placed_via_aspects(
             _snapshot((_via(1),)), PcbPlacedViaAspectMap(basis="Synthetic", spans=(unknown,))
         )
+
+
+def test_incompatible_kind_and_span_are_rejected() -> None:
+    span = _map().spans[0].model_copy(update={"kind": "through"})
+    with pytest.raises(ValueError, match="kind conflicts"):
+        excessive_placed_via_aspects(
+            _snapshot((_via(1),)),
+            PcbPlacedViaAspectMap(basis="Synthetic incompatible span", spans=(span,)),
+        )
+    micro = span.model_copy(update={"kind": "micro", "end_layer": "B.Cu"})
+    with pytest.raises(ValueError, match="adjacent"):
+        excessive_placed_via_aspects(
+            _snapshot((_via(1),)),
+            PcbPlacedViaAspectMap(basis="Synthetic incompatible microvia span", spans=(micro,)),
+        )
