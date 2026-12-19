@@ -26,73 +26,18 @@ from .signal_divider_dc_replay import retained_dc_matches
 from .signal_divider_fault_replay import retained_faults_match
 from .signal_divider_faults import SignalDividerFaultLimits, SignalDividerFaultResult
 from .signal_divider_power import SignalDividerPowerLimits
+from .signal_divider_receiver_models import (
+    SignalDividerAcquisitionBudget,
+    SignalDividerDrivingResistance,
+    SignalDividerInputCurrent,
+    SignalDividerSourceResistance,
+)
+from .signal_divider_source_load import SignalDividerSourceLoadLimits
+from .signal_divider_source_load_replay import retained_source_load_matches
 from .signal_divider_stress_replay import retained_stress_matches
 from .signal_divider_voltage import SignalDividerVoltageLimits
 
 SignalDividerTolerancePercent = Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)]
-
-
-class SignalDividerInputCurrent(StrictModel):
-    """Signed DC current into the receiver, from a reviewed source."""
-
-    minimum_a: FiniteMeasure
-    maximum_a: FiniteMeasure
-    basis: NonEmptyText
-
-    @model_validator(mode="after")
-    def ordered(self) -> SignalDividerInputCurrent:
-        if self.minimum_a > self.maximum_a:
-            raise ValueError("Signal-divider input current range is reversed")
-        return self
-
-
-class SignalDividerSourceResistance(StrictModel):
-    """Reviewed bounds for a resistive Thevenin source."""
-
-    minimum_ohms: NonNegativeMeasure
-    maximum_ohms: NonNegativeMeasure
-    basis: NonEmptyText
-
-    @model_validator(mode="after")
-    def ordered(self) -> SignalDividerSourceResistance:
-        if self.minimum_ohms > self.maximum_ohms:
-            raise ValueError("Signal-divider source resistance range is reversed")
-        return self
-
-
-class SignalDividerDrivingResistance(StrictModel):
-    """Reviewed maximum resistance allowed at the receiver input."""
-
-    maximum_ohms: ElectricalPositive
-    basis: NonEmptyText
-
-
-class SignalDividerAcquisitionBudget(StrictModel):
-    """Reviewed single pole acquisition assumptions for a receiver."""
-
-    maximum_sampling_capacitance_pf: ElectricalPositive
-    maximum_switch_resistance_ohms: NonNegativeMeasure
-    required_time_constants: ElectricalPositive
-    available_acquisition_ns: ElectricalPositive
-    maximum_input_step_v: ElectricalPositive | None = None
-    maximum_residual_error_v: ElectricalPositive | None = None
-    adc_resolution_bits: Annotated[int, Field(ge=1, le=32)] | None = None
-    adc_full_scale_v: ElectricalPositive | None = None
-    basis: NonEmptyText
-
-    @model_validator(mode="after")
-    def paired_error_budget(self) -> SignalDividerAcquisitionBudget:
-        if (self.adc_resolution_bits is None) != (self.adc_full_scale_v is None):
-            raise ValueError("ADC resolution and full scale must be supplied together")
-        if self.adc_resolution_bits is not None and self.maximum_residual_error_v is not None:
-            raise ValueError("Choose an explicit residual or an ADC half-LSB target")
-        if self.adc_resolution_bits is not None and self.maximum_input_step_v is None:
-            raise ValueError("ADC half-LSB acquisition requires a maximum input step")
-        if (self.maximum_input_step_v is not None) != (
-            self.maximum_residual_error_v is not None or self.adc_resolution_bits is not None
-        ):
-            raise ValueError("Acquisition step and residual error must be supplied together")
-        return self
 
 
 class SignalDividerCoverageEntry(StrictModel):
@@ -111,6 +56,9 @@ class SignalDividerCoverageEntry(StrictModel):
     acquisition_budget: SignalDividerAcquisitionBudget | None = None
     power_limits: SignalDividerPowerLimits | None = None
     voltage_limits: SignalDividerVoltageLimits | None = None
+    source_load_limits: SignalDividerSourceLoadLimits | None = None
+    calculated_source_current_minimum_a: FiniteMeasure | None = None
+    calculated_source_current_maximum_a: FiniteMeasure | None = None
     fault_limits: SignalDividerFaultLimits | None = None
     fault_results: tuple[SignalDividerFaultResult, ...] = ()
     upper_clamp: SignalDividerUpperClamp | None = None
@@ -149,6 +97,23 @@ class SignalDividerCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def tolerance_evidence_is_paired(self) -> SignalDividerCoverageEntry:
+        if (self.calculated_source_current_minimum_a is None) != (
+            self.calculated_source_current_maximum_a is None
+        ):
+            raise ValueError("Divider source current bounds must be supplied together")
+        if (
+            self.calculated_source_current_minimum_a is not None
+            and not retained_source_load_matches(self)
+        ):
+            raise ValueError(
+                "Divider source current must match retained resistance and source evidence"
+            )
+        if (
+            self.status == "COMPLETE"
+            and self.source_load_limits is not None
+            and self.calculated_source_current_minimum_a is None
+        ):
+            raise ValueError("Complete divider source load coverage requires calculated bounds")
         if self.fault_results and not retained_faults_match(self):
             raise ValueError(
                 "Divider fault results must match retained resistance and source evidence"
@@ -377,12 +342,21 @@ class SignalDividerRequirement(StrictModel):
     acquisition_budget: SignalDividerAcquisitionBudget | None = None
     power_limits: SignalDividerPowerLimits | None = None
     voltage_limits: SignalDividerVoltageLimits | None = None
+    source_load_limits: SignalDividerSourceLoadLimits | None = None
     fault_limits: SignalDividerFaultLimits | None = None
     upper_clamp: SignalDividerUpperClamp | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def mapped_topology_is_unique(self) -> SignalDividerRequirement:
+        if self.source_load_limits is not None and (
+            self.source_resistance is None
+            or self.upper_resistor.maximum_tolerance_percent is None
+            or self.lower_resistor.maximum_tolerance_percent is None
+        ):
+            raise ValueError(
+                "Divider source load screening requires source resistance and both tolerances"
+            )
         if self.fault_limits is not None and (
             self.source_resistance is None
             or self.upper_resistor.maximum_tolerance_percent is None

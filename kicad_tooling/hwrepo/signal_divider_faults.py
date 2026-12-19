@@ -115,3 +115,18 @@ def evaluate_divider_faults(
         or high > Fraction(str(limits.maximum_input_v))
     )
     return results, issues
+
+
+def bounded_divider_faults(
+    requirement: SignalDividerRequirement,
+    nominal: Mapping[str, float | Decimal],
+    tolerances: Mapping[str, float],
+) -> tuple[tuple[SignalDividerFaultResult, ...], tuple[str, ...], bool]:
+    """Return optional fault evidence or indicate unsupported bounds."""
+    if requirement.fault_limits is None:
+        return (), (), True
+    try:
+        results, issues = evaluate_divider_faults(requirement, nominal, tolerances)
+        return results, issues, True
+    except (KeyError, OverflowError, ValueError):
+        return (), (), False

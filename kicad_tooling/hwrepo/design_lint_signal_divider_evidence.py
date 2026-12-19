@@ -145,6 +145,17 @@ def project_signal_divider_evidence(
         evidence["unmodeled_tap_peers"] = entry.unmodeled_tap_peers
     if entry.unmodeled_capacitors:
         evidence["unmodeled_input_capacitors"] = entry.unmodeled_capacitors
+    if entry.source_load_limits is not None:
+        limits = entry.source_load_limits
+        evidence["source_load_basis"] = (limits.basis,)
+        evidence["source_load_window_a"] = (f"{limits.minimum_a:g}–{limits.maximum_a:g}",)
+        if (
+            entry.calculated_source_current_minimum_a is not None
+            and entry.calculated_source_current_maximum_a is not None
+        ):
+            evidence["source_current_a"] = (
+                f"{entry.calculated_source_current_minimum_a:g}–{entry.calculated_source_current_maximum_a:g}",
+            )
     if entry.fault_limits is not None:
         limits = entry.fault_limits
         evidence["fault_window_basis"] = (limits.basis,)

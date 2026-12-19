@@ -35478,3 +35478,10 @@ resistor open or short using source, tolerance and signed receiver-current
 bounds. Results are retained and replayed. The screen excludes clamp
 conduction and transient effects. Synthetic fault/control and native
 parity fixtures exercise the check.
+
+## LINT-1454 — Screen mapped divider source loading
+
+An optional signed source-current window checks the demand on a reviewed
+sensor or reference. Source impedance, resistor tolerances and receiver
+current bounds participate in the calculation. Reports replay the bounds.
+Synthetic controls and pinned native/parity tests cover limit violations.

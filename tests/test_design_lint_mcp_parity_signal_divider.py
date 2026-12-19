@@ -34,6 +34,7 @@ from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerInputCurrent,
     SignalDividerSourceResistance,
 )
+from kicad_tooling.hwrepo.signal_divider_source_load import SignalDividerSourceLoadLimits
 from tests.design_lint_fixtures.signal_divider import signal_divider_map
 from tests.mcp_parity_support import McpParityHarness, run_mcp_parity
 
@@ -113,6 +114,9 @@ class _SignalDividerParityCases(McpParityHarness):
                 "dividers": (
                     divider.model_copy(
                         update={
+                            "source_load_limits": SignalDividerSourceLoadLimits(
+                                minimum_a=0, maximum_a=0.001, basis="Synthetic source rating"
+                            ),
                             "fault_limits": SignalDividerFaultLimits(
                                 minimum_input_v=-1,
                                 maximum_input_v=25,
@@ -187,6 +191,7 @@ class _SignalDividerParityCases(McpParityHarness):
                 control_coverage.entries[0].maximum_tolerance_percent,
                 {"R1": 1.0, "R2": 2.0},
             )
+            self.assertIsNotNone(control_coverage.entries[0].calculated_source_current_maximum_a)
             self.assertEqual(len(control_coverage.entries[0].fault_results), 4)
             self.assertIsNotNone(control_coverage.entries[0].calculated_upper_clamp_current_a)
             self.assertIsNotNone(control_coverage.entries[0].acquisition_budget)
@@ -194,6 +199,36 @@ class _SignalDividerParityCases(McpParityHarness):
             self.assertIsNotNone(control_coverage.entries[0].source_resistance)
             self.assertIsNotNone(control_coverage.entries[0].calculated_tolerance_input_minimum_v)
             self.assertIsNotNone(control_coverage.entries[0].calculated_loaded_input_minimum_v)
+
+            source_limits = mapping.dividers[0].source_load_limits
+            assert source_limits is not None
+            source_map = mapping.model_copy(
+                update={
+                    "dividers": (
+                        mapping.dividers[0].model_copy(
+                            update={
+                                "source_load_limits": source_limits.model_copy(
+                                    update={"maximum_a": 1e-5}
+                                )
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(signal_divider_map=source_map)}
+                ),
+            )
+            source_fault = await compare("REVIEW", 1)
+            self.assertTrue(
+                any(
+                    "source current is outside" in issue
+                    for issue in source_fault.signal_divider_coverage.entries[0].issues
+                )
+            )
+            write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
 
             limits = mapping.dividers[0].fault_limits
             assert limits is not None

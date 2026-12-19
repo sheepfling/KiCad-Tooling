@@ -22,6 +22,7 @@ from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerSourceResistance,
 )
 from kicad_tooling.hwrepo.signal_divider_power import SignalDividerPowerLimits
+from kicad_tooling.hwrepo.signal_divider_source_load import SignalDividerSourceLoadLimits
 from kicad_tooling.hwrepo.signal_divider_voltage import SignalDividerVoltageLimits
 from tests.design_lint_fixtures.signal_divider import signal_divider_map
 from tests.native_fixture_support import assert_native_fixture_mounts
@@ -88,6 +89,9 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
             "dividers": (
                 divider.model_copy(
                     update={
+                        "source_load_limits": SignalDividerSourceLoadLimits(
+                            minimum_a=0, maximum_a=0.001, basis="Synthetic source rating"
+                        ),
                         "fault_limits": SignalDividerFaultLimits(
                             minimum_input_v=-1,
                             maximum_input_v=25,
@@ -208,6 +212,7 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     assert control.entries[0].maximum_tolerance_percent == {"R1": 1.0, "R2": 1.0}
     assert control.entries[0].calculated_driving_resistance_maximum_ohms is not None
     assert control.entries[0].calculated_acquisition_required_ns is not None
+    assert control.entries[0].calculated_source_current_maximum_a is not None
     assert len(control.entries[0].fault_results) == 4
     assert control.entries[0].calculated_upper_clamp_current_a is not None
     assert control.entries[0].source_resistance is not None
@@ -236,6 +241,36 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
         ),
         power_policy,
     )
+    source_limits = power_divider.source_load_limits
+    assert source_limits is not None
+    source_policy = DesignLintPolicy(
+        signal_divider_map=mapping.model_copy(
+            update={
+                "dividers": (
+                    power_divider.model_copy(
+                        update={
+                            "source_load_limits": source_limits.model_copy(
+                                update={"maximum_a": 1e-5}
+                            )
+                        }
+                    ),
+                )
+            }
+        )
+    )
+    source_report = evaluate(
+        "synthetic-native-source-load",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-native-source-load",
+            observed=read_netlist(export),
+            netlist_sha256=control.netlist_sha256,
+        ),
+        source_policy,
+    ).signal_divider_coverage.entries[0]
+    assert source_report.status == "OUT_OF_RANGE"
+    assert any("source current is outside" in issue for issue in source_report.issues)
+
     limits = power_divider.fault_limits
     assert limits is not None
     fault_policy = DesignLintPolicy(

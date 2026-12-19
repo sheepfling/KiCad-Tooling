@@ -19,7 +19,7 @@ from .resistor_paths import direct_resistors, resistance_decimal_ohms
 from .signal_divider_acquisition import bounded_divider_acquisition
 from .signal_divider_capacitors import unmodeled_divider_capacitors
 from .signal_divider_clamp import append_divider_clamp_result
-from .signal_divider_faults import SignalDividerFaultResult, evaluate_divider_faults
+from .signal_divider_faults import SignalDividerFaultResult, bounded_divider_faults
 from .signal_divider_models import (
     SignalDividerCoverageEntry,
     SignalDividerCoverageReport,
@@ -29,6 +29,7 @@ from .signal_divider_models import (
 from .signal_divider_peer_loads import unmodeled_divider_peers
 from .signal_divider_pin_evidence import divider_pin_evidence
 from .signal_divider_power import evaluate_divider_power
+from .signal_divider_source_load import bounded_divider_source_load
 from .signal_divider_voltage import evaluate_divider_voltage
 from .voltage_divider_math import (
     divider_maximum_driving_resistance,
@@ -72,7 +73,6 @@ def evaluate_signal_divider_requirement(
     if dnp:
         issues.append("Mapped signal-divider components are not fitted: " + ", ".join(dnp))
         identity_valid = False
-
     mapped_pins = (
         requirement.receiver_pin,
         requirement.upper_resistor.outer_pin,
@@ -109,7 +109,6 @@ def evaluate_signal_divider_requirement(
             f"{requirement.expected_receiver_electrical_type}"
         )
         pins_valid = False
-
     expected_nets = (
         (requirement.receiver_pin, requirement.input_net, "receiver input"),
         (requirement.upper_resistor.outer_pin, requirement.source_net, "upper-resistor source"),
@@ -130,7 +129,6 @@ def evaluate_signal_divider_requirement(
                 f"expected {expected_net}"
             )
             nets_valid = False
-
     mapped_resistors = {
         requirement.upper_resistor.reference.casefold(),
         requirement.lower_resistor.reference.casefold(),
@@ -159,7 +157,6 @@ def evaluate_signal_divider_requirement(
             + ", ".join(unknown_input_resistors)
         )
         nets_valid = False
-
     extra_peers = unmodeled_divider_peers(requirement, observed, pins_by_net)
     if extra_peers:
         issues.append(
@@ -167,7 +164,6 @@ def evaluate_signal_divider_requirement(
             "their loading is outside the mapped receiver model: " + ", ".join(extra_peers)
         )
         nets_valid = False
-
     unmodeled_capacitors = (
         unmodeled_divider_capacitors(requirement.input_net, observed, pins_by_net)
         if requirement.acquisition_budget is not None
@@ -179,7 +175,6 @@ def evaluate_signal_divider_requirement(
             "does not cover their effect: " + ", ".join(unmodeled_capacitors)
         )
         nets_valid = False
-
     nominal_values: dict[str, float] = {}
     exact_values: dict[str, Decimal] = {}
     tolerance_percents: dict[str, float] = {}
@@ -212,7 +207,6 @@ def evaluate_signal_divider_requirement(
                 f"{resistor.maximum_nominal_resistance_ohms:g} Ω"
             )
             value_out_of_range = True
-
     calculated_minimum: float | None = None
     calculated_maximum: float | None = None
     calculated_tolerance_minimum: float | None = None
@@ -221,6 +215,7 @@ def evaluate_signal_divider_requirement(
     calculated_lower_power: float | None = None
     calculated_upper_voltage: float | None = None
     calculated_lower_voltage: float | None = None
+    source_load: tuple[float, float] | None = None
     fault_results: tuple[SignalDividerFaultResult, ...] = ()
     calculated_clamp_current: float | None = None
     calculated_acquisition_ns: float | None = None
@@ -369,14 +364,17 @@ def evaluate_signal_divider_requirement(
                     calculation_valid = calculation_valid and acquisition_valid
                     if acquisition_issue is not None:
                         issues.append(acquisition_issue)
-        if requirement.fault_limits is not None:
-            try:
-                fault_results, fault_issues = evaluate_divider_faults(
-                    requirement, exact_values, tolerance_percents
-                )
-                issues.extend(fault_issues)
-            except (KeyError, OverflowError, ValueError):
-                calculation_valid = False
+        source_load, source_issue, source_valid = bounded_divider_source_load(
+            requirement, exact_values, tolerance_percents
+        )
+        calculation_valid = calculation_valid and source_valid
+        if source_issue is not None:
+            issues.append(source_issue)
+        fault_results, fault_issues, fault_valid = bounded_divider_faults(
+            requirement, exact_values, tolerance_percents
+        )
+        issues.extend(fault_issues)
+        calculation_valid = calculation_valid and fault_valid
         calculated_clamp_current, clamp_valid = append_divider_clamp_result(
             requirement, exact_values, tolerance_percents, issues, True
         )
@@ -405,7 +403,6 @@ def evaluate_signal_divider_requirement(
                 calculation_valid = False
         if not calculation_valid:
             issues.append("Calculated divider output exceeds the supported finite numeric range")
-
     output_out_of_range = any(
         "outside authored target" in issue or "exceeds authored target" in issue for issue in issues
     )
@@ -421,7 +418,6 @@ def evaluate_signal_divider_requirement(
         status = "OUT_OF_RANGE"
     else:
         status = "COMPLETE"
-
     resistor_order = (requirement.upper_resistor.reference, requirement.lower_resistor.reference)
     return SignalDividerCoverageEntry(
         id=requirement.id,
@@ -455,6 +451,9 @@ def evaluate_signal_divider_requirement(
         calculated_upper_power_maximum_w=calculated_upper_power,
         calculated_lower_power_maximum_w=calculated_lower_power,
         voltage_limits=requirement.voltage_limits,
+        source_load_limits=requirement.source_load_limits,
+        calculated_source_current_minimum_a=None if source_load is None else source_load[0],
+        calculated_source_current_maximum_a=None if source_load is None else source_load[1],
         fault_limits=requirement.fault_limits,
         fault_results=fault_results,
         upper_clamp=requirement.upper_clamp,

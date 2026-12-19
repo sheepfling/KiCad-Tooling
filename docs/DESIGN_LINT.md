@@ -4588,6 +4588,11 @@ resistance results are also replayed
 against retained source, receiver-current and resistance bounds. Where resistor
 tolerances are omitted for a loaded DC calculation, nominal values are used.
 
+Optional `source_load_limits` declares a signed `minimum_a`, `maximum_a`
+and reviewed `basis` for current delivered by the source. Source resistance
+and both resistor tolerances are required. The source-current bounds include
+signed receiver loading and are replayed with the retained resistance evidence.
+
 Optional `fault_limits` declares `minimum_input_v`, `maximum_input_v` and
 a reviewed `basis` for a single ideal resistor open or short. Source
 resistance and both resistor tolerances are required. The four scenarios
