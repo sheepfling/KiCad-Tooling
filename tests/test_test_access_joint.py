@@ -155,3 +155,35 @@ def test_native_joint_check_defers_probe_but_requires_same_endpoint(tmp_path: Pa
         == "PASS"
     )
     assert joint_checks(spec, observed, spec.pcb_accessibility, board, None)[0].status == "FAIL"
+
+
+@pytest.mark.parametrize(("selection", "expected"), (("any", "PASS"), ("all", "FAIL")))
+def test_probe_constraint_applies_to_authored_alternatives_only(
+    selection: str, expected: str
+) -> None:
+    from kicad_tooling.hwrepo.test_access import pcb_probe_envelope_checks
+    from tests.test_test_access import probe_access_requirement
+
+    spec = probe_access_requirement(approach_side="front")
+    decision = spec.decisions[0]
+    assert decision.mode == "required"
+    first = decision.endpoints[0]
+    second = first.model_copy(update={"reference": "J2", "pin": "J2.9", "probe_envelope": None})
+    decision = decision.model_copy(update={"selection": selection, "endpoints": (first, second)})
+    spec = spec.model_copy(update={"decisions": (decision,)})
+    snapshot = probe_access_snapshot(None, None, include_back=False)
+    observation = snapshot.access_probe_observations[0]
+    snapshot = snapshot.model_copy(
+        update={
+            "access_probe_observations": (
+                observation.model_copy(
+                    update={
+                        "target_exposed": False,
+                        "target_aperture_shape": None,
+                        "target_aperture_diameter_nm": None,
+                    }
+                ),
+            )
+        }
+    )
+    assert pcb_probe_envelope_checks(spec, snapshot)[0].status == expected

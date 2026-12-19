@@ -363,10 +363,15 @@ def pcb_probe_envelope_checks(
 
         if not endpoint_results:
             continue
+        # An alternative without an authored envelope has no probe constraint.
+        # Joint evaluation still requires that same endpoint to pass the other stages.
+        unconstrained_alternative = decision.selection == "any" and any(
+            endpoint.probe_envelope is None for endpoint in decision.endpoints
+        )
         passed = (
             all(item[1] for item in endpoint_results)
             if decision.selection == "all"
-            else any(item[1] for item in endpoint_results)
+            else unconstrained_alternative or any(item[1] for item in endpoint_results)
         )
         details = tuple(
             f"{endpoint.pin}: {'; '.join(side_details)}"
@@ -379,6 +384,13 @@ def pcb_probe_envelope_checks(
             "custom and other pad shapes, tracks, vias, zone apertures, component bodies, fixtures, covers "
             "and probe reach are not evaluated."
         )
+        if unconstrained_alternative:
+            details += (
+                (
+                    "An approved alternative has no authored probe envelope. "
+                    "Joint access checks must establish its other stages."
+                ),
+            )
         checks.append(
             ElectricalCheck(
                 id=f"test-access/pcb-probe-envelope/{decision.id}",
