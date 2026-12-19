@@ -342,6 +342,8 @@ def _entry(
         target_output_minimum_v=requirement.minimum_target_output_voltage_v,
         target_output_maximum_v=requirement.maximum_target_output_voltage_v,
         nominal_resistance_ohms=nominal_values,
+        nominal_resistance_decimal_ohms={key: str(value) for key, value in exact_values.items()},
+        resistor_order=(requirement.upper_resistor.reference, requirement.lower_resistor.reference),
         resistor_tolerance_percent={
             item.reference: item.tolerance_percent
             for item in (requirement.upper_resistor, requirement.lower_resistor)

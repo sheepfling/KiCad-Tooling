@@ -19,6 +19,7 @@ from .model_primitives import (
     StrictModel,
 )
 from .regulator_divider_power import RegulatorDividerPowerLimits
+from .regulator_feedback_replay import retained_regulator_matches
 
 
 class FeedbackInputCurrentBounds(StrictModel):
@@ -56,6 +57,8 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
     target_output_minimum_v: ElectricalPositive
     target_output_maximum_v: ElectricalPositive
     nominal_resistance_ohms: Mapping[Identifier, ElectricalPositive] = Field(default_factory=dict)
+    nominal_resistance_decimal_ohms: Mapping[Identifier, NonEmptyText] = Field(default_factory=dict)
+    resistor_order: tuple[Identifier, Identifier] | None = None
     resistor_tolerance_percent: Mapping[Identifier, ElectricalPositive] = Field(
         default_factory=dict
     )
@@ -65,6 +68,23 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
     pin_nets: Mapping[Reference, tuple[NetName, ...]] = Field(default_factory=dict)
     basis: NonEmptyText
     issues: tuple[NonEmptyText, ...] = ()
+
+    @model_validator(mode="after")
+    def replay_calculations(self) -> RegulatorFeedbackCoverageEntry:
+        if (self.calculated_output_minimum_v is None) != (self.calculated_output_maximum_v is None):
+            raise ValueError("Regulator output bounds must be supplied together")
+        if (self.calculated_upper_power_maximum_w is None) != (
+            self.calculated_lower_power_maximum_w is None
+        ):
+            raise ValueError("Regulator power bounds must be supplied together")
+        if self.calculated_output_minimum_v is not None:
+            if not retained_regulator_matches(self):
+                raise ValueError("Regulator calculations must match retained source evidence")
+        elif self.status == "COMPLETE":
+            raise ValueError("Complete regulator coverage requires calculated output bounds")
+        elif self.calculated_upper_power_maximum_w is not None:
+            raise ValueError("Regulator power bounds require output calculation evidence")
+        return self
 
 
 class RegulatorFeedbackCoverageReport(StrictModel):

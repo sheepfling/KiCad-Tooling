@@ -35520,3 +35520,11 @@ A reviewed RMS motional-current bound and ESR bound determine maximum
 crystal drive dissipation. The check compares the result with an authored
 derated allowance and validates retained evidence. Synthetic and native
 parity tests cover the limit.
+
+## LINT-1460 — Replay regulator feedback calculations
+
+Retain ordered exact resistor values and replay the bounded output voltage and
+optional resistor dissipation against the reviewed reference, tolerance and
+signed feedback-current bounds. Reject inconsistent report results and complete
+statuses outside authored limits. Synthetic tampering and native parity tests
+exercise the evidence path.

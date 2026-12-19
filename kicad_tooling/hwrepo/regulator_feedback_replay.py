@@ -1,0 +1,97 @@
+"""Replay conventional regulator calculations from retained exact evidence."""
+
+import math
+from decimal import Decimal, DecimalException
+from fractions import Fraction
+from typing import TYPE_CHECKING
+
+from .regulator_divider_power import feedback_resistor_power_maxima
+from .voltage_divider_math import feedback_exact_voltage_range
+
+if TYPE_CHECKING:
+    from .regulator_feedback_models import RegulatorFeedbackCoverageEntry
+
+
+def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
+    """Verify voltage and optional power results against their authored bounds."""
+    order = entry.resistor_order
+    nominal = entry.nominal_resistance_ohms
+    exact = entry.nominal_resistance_decimal_ohms
+    tolerances = entry.resistor_tolerance_percent
+    if (
+        order is None
+        or len(set(order)) != 2
+        or set(order) != set(nominal)
+        or set(order) != set(exact)
+        or (tolerances and set(tolerances) != set(order))
+        or set(tolerances) != set(entry.resistor_tolerance_basis)
+        or any(not 0 < value < 100 for value in tolerances.values())
+    ):
+        return False
+    current = entry.feedback_input_current
+    if entry.formula != (
+        "Vref*(1+Rupper/Rlower)+I_FB*Rupper" if current else "Vref*(1+Rupper/Rlower)"
+    ):
+        return False
+    try:
+        upper, lower = (Decimal(exact[key]) for key in order)
+        if any(
+            not value.is_finite() or value <= 0 or float(value) != nominal[key]
+            for key, value in zip(order, (upper, lower), strict=True)
+        ):
+            return False
+        ut, lt = (tolerances.get(key, 0) for key in order)
+        ilo, ihi = (0, 0) if current is None else (current.minimum_a, current.maximum_a)
+        low, high = feedback_exact_voltage_range(
+            entry.feedback_reference_minimum_v,
+            entry.feedback_reference_maximum_v,
+            upper,
+            lower,
+            ut,
+            lt,
+            ilo,
+            ihi,
+        )
+        if not all(math.isfinite(float(value)) and value > 0 for value in (low, high)):
+            return False
+        if (entry.calculated_output_minimum_v, entry.calculated_output_maximum_v) != (
+            float(low),
+            float(high),
+        ):
+            return False
+        if entry.status == "COMPLETE" and (
+            low < Fraction(str(entry.target_output_minimum_v))
+            or high > Fraction(str(entry.target_output_maximum_v))
+        ):
+            return False
+        limits = entry.power_limits
+        if limits is None:
+            return entry.calculated_upper_power_maximum_w is None
+        if not tolerances:
+            return False
+        up, down = feedback_resistor_power_maxima(
+            entry.feedback_reference_minimum_v,
+            entry.feedback_reference_maximum_v,
+            upper,
+            lower,
+            ut,
+            lt,
+            ilo,
+            ihi,
+        )
+        if not all(math.isfinite(float(value)) and value > 0 for value in (up, down)):
+            return False
+        if (entry.calculated_upper_power_maximum_w, entry.calculated_lower_power_maximum_w) != (
+            float(up),
+            float(down),
+        ):
+            return False
+        return entry.status != "COMPLETE" or all(
+            value <= Fraction(str(allowance)) * Fraction(str(limits.maximum_utilization_fraction))
+            for value, allowance in (
+                (up, limits.upper_allowable_w),
+                (down, limits.lower_allowable_w),
+            )
+        )
+    except (DecimalException, OverflowError, ValueError, ZeroDivisionError):
+        return False

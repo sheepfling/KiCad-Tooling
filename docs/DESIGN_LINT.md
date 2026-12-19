@@ -12149,3 +12149,9 @@ loads across all connected devices in the supplied bounds.
 
 If a required ripple frequency or range lacks a modeled band, aggregate ripple
 current and loss results are withheld until coverage is complete.
+
+Regulator coverage retains the ordered exact decimal resistances and replays
+the output and optional power calculations when validating a report. Complete
+results must also satisfy the authored limits. This validates calculation
+consistency with retained evidence; it does not authenticate a datasheet or
+replace the source-bound native export.
