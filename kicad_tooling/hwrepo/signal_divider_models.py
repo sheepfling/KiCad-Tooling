@@ -198,8 +198,10 @@ class SignalDividerResistorRequirement(StrictModel):
 
     @model_validator(mode="after")
     def pins_and_range_are_valid(self) -> SignalDividerResistorRequirement:
-        prefix = f"{self.reference}.".casefold()
-        if any(not pin.casefold().startswith(prefix) for pin in (self.divider_pin, self.outer_pin)):
+        if any(
+            pin.count(".") != 1 or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
+            for pin in (self.divider_pin, self.outer_pin)
+        ):
             raise ValueError("Divider resistor pins must belong to their declared component")
         if self.divider_pin.casefold() == self.outer_pin.casefold():
             raise ValueError("Divider resistor terminal pins must differ")
@@ -259,7 +261,10 @@ class SignalDividerRequirement(StrictModel):
             )
         if self.driving_resistance is not None and self.source_resistance is None:
             raise ValueError("Driving resistance requires an explicit source resistance bound")
-        if not self.receiver_pin.casefold().startswith(f"{self.receiver_reference}.".casefold()):
+        if (
+            self.receiver_pin.count(".") != 1
+            or self.receiver_pin.rsplit(".", 1)[0].casefold() != self.receiver_reference.casefold()
+        ):
             raise ValueError("Signal-divider receiver pin must belong to its declared component")
         components = (
             self.receiver_reference,
