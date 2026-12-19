@@ -235,8 +235,17 @@ class ComponentPowerRatingRequirement(StrictModel):
             self.power_derating is not None
             and self.power_derating.thermal_reference is not None
             and self.thermal_budget is None
+            and self.power_derating.thermal_reference != "component-peak"
         ):
             raise ValueError("A derating thermal reference requires a steady-state thermal budget")
+        if (
+            self.power_derating is not None
+            and self.power_derating.thermal_reference == "component-peak"
+            and self.transient_thermal is None
+        ):
+            raise ValueError(
+                "A component-peak derating reference requires transient thermal evidence"
+            )
         if (
             self.transient_thermal is not None
             and self.transient_thermal.initial_thermal_reference is not None

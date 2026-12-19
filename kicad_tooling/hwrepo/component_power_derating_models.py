@@ -22,7 +22,7 @@ class ComponentPowerDerating(StrictModel):
     temperature_basis: NonEmptyText
     curve_basis: NonEmptyText
     points: Annotated[tuple[PowerDeratingPoint, ...], Field(min_length=2)]
-    thermal_reference: Literal["ambient", "component"] | None = Field(
+    thermal_reference: Literal["ambient", "component", "component-peak"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
 

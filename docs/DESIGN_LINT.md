@@ -9833,6 +9833,10 @@ For repeated pulses, add `periodic` with `minimum_valid_period_s`,
 `maximum_valid_duration_s`, `maximum_peak_impedance_c_per_w`, and `basis`.
 The bound must cover the pulse budget and repetition period. Its basis must
 establish peak impedance for the actual mounting and pulse train.
+Set the derating curve's `thermal_reference` to `component-peak` to require
+its evaluation temperature to cover the applicable transient peak. This
+requires a reviewed transient thermal model. An unavailable impedance scope
+leaves the temperature link unassessed.
 
 For repetitive rectangular pulses, also supply `minimum_repetition_period_s`
 and `repetition_basis`. The additional check compares peak power times duration

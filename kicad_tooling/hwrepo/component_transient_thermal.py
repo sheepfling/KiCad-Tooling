@@ -5,6 +5,7 @@ from math import isfinite
 
 from .component_periodic_thermal import periodic_thermal_checks
 from .component_rating_models import ComponentPowerRatingRequirement
+from .component_thermal_peak import transient_peak_temperature
 from .component_transient_initial import transient_initial_check
 from .electrical_report_models import ElectricalCheck
 
@@ -53,10 +54,7 @@ def transient_thermal_checks(
                 id=temperature_id, status="NOT_APPLICABLE", detail="No applicable impedance bound."
             ),
         )
-    temperature = Fraction(str(thermal.initial_component_temperature_c)) + (
-        Fraction(str(thermal.maximum_pulse_power_w))
-        * Fraction(str(thermal.maximum_thermal_impedance_c_per_w))
-    )
+    temperature = transient_peak_temperature(thermal)
     try:
         display = float(temperature)
     except OverflowError:

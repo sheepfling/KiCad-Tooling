@@ -36546,3 +36546,9 @@ exports cover the scoped comparison.
 An optional paired return endpoint checks the second load pin against the
 other capacitor net. Mismatched identity, duplicate pins and open returns
 are rejected or suppress the duration comparison as appropriate.
+
+## LINT-1610 — Link derating to transient peak temperature
+
+An optional component-peak reference compares the curve evaluation temperature
+with the scoped single-pulse or periodic thermal peak. Missing or inapplicable
+thermal evidence suppresses the comparison.

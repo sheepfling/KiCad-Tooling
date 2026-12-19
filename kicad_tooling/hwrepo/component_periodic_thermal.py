@@ -3,6 +3,7 @@
 from fractions import Fraction
 
 from .component_rating_models import ComponentPowerRatingRequirement
+from .component_thermal_peak import transient_peak_temperature
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import exact_measure, finite_fraction_display
 
@@ -39,9 +40,7 @@ def periodic_thermal_checks(
                 detail="No applicable periodic impedance bound.",
             ),
         )
-    temperature = Fraction(str(thermal.initial_component_temperature_c)) + exact_measure(
-        thermal.maximum_pulse_power_w
-    ) * exact_measure(periodic.maximum_peak_impedance_c_per_w)
+    temperature = transient_peak_temperature(thermal)
     return (
         ElectricalCheck(
             id=scope_id, status="PASS", detail=f"Reviewed periodic scope matches. {periodic.basis}."
