@@ -35812,3 +35812,27 @@ cannot establish an open finding. Synthetic fixtures now include the inventory.
 Open shield review excludes contradictory assignments and ambiguous native
 symbol, function, type or pin inventory evidence. Both pinned native fixture
 versions retain the supported fault and control behavior.
+
+## LINT-1507 — Bind open-pin findings to native evidence
+
+Component and connector open-pin candidates now retain the source inventory
+used to produce them. Changed assignments, project role mappings and explicit
+peer exclusions invalidate the candidate. Connector checks require an
+unambiguous native pin inventory and reject contradictory assignments.
+These remain review prompts for intended connectivity.
+
+## LINT-1508 — Reuse open-pin inventories
+
+Component and connector scans retain immutable copies of the native mappings
+and reuse their typed pin inventories during candidate validation. Synthetic
+regressions cover changed source mappings, role decisions and excluded pins.
+A local synthetic 300-pin probe reduced candidate construction from about
+218 ms to about 2 ms including inventory creation. This measurement covers
+that bounded probe only and does not establish whole-project runtime gains.
+
+## LINT-1509 — Keep mapped connector coordination focused
+
+Mapped connector findings are collected by a dedicated coordinator in their
+existing report order. The repository-wide module-size guard and a focused
+architecture regression protect the boundary. Native connector fixture lanes
+exercise the supported exports on the pinned toolchains.
