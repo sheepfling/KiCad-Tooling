@@ -87,6 +87,8 @@ def connector_fuse_withstand_check(
     )
     if rating.clearing.curve_intervals:
         required += ("fuse-clearing-curve-coverage", "fuse-clearing-curve-bound")
+    if rating.clearing.peak is not None and rating.clearing.peak.intervals:
+        required += ("fuse-clearing-peak-coverage", "fuse-clearing-peak-bound")
     by_id = {row.id: row.status for row in checks}
     if any(by_id.get(prefix + name) != "PASS" for name in required):
         return unavailable("Fuse identity, assignment or clearing scope is incomplete or failed.")

@@ -36603,3 +36603,8 @@ endurance rating. Service-hour comparison is suppressed outside that scope.
 
 An optional reviewed fuse peak let-through bound is compared against the
 contact peak limit after native path and clearing withstand verification.
+
+## LINT-1620 — Verify piecewise fuse peak coverage
+
+Optional peak intervals must cover the complete fault range and fit the
+aggregate peak bound. Connector coordination requires both checks to pass.
