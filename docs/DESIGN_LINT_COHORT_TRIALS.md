@@ -2570,10 +2570,10 @@ topology. See [fabrication copper review][fabrication-copper-review].
   No project source or proprietary fixture is used.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 391 active rules. Each entry has a deterministic predicate, evidence
+contains 392 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 391 active rules, 316 default to `review`, 74 to `off`, and
+Of the 392 active rules, 316 default to `review`, 75 to `off`, and
 `pcb.required_fitted_reference` to `block`. Off-by-default checks include
 schematic geometry, generic peer assignment, selected component topology
 reviews such as the BJT base-bias and base/collector same-net prompts, and

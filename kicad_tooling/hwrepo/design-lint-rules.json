@@ -2,6 +2,39 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.net_label_typo",
+      "title": "Similar native net labels may contain a spelling error",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_net_label_typos.py#schematic_net_label_typo_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Native netlist exact names and member pins",
+      "predicate": "Review same-scope native net labels of at least five characters differing by one alphabetic substitution or adjacent alphabetic transposition.",
+      "supported_kicad_versions": ["10.0.0", "10.0.5"],
+      "limitations": [
+        "Similar labels may be intentionally distinct. Numeric changes, different sheet scopes, generated names and case-only differences are excluded.",
+        "This bounded spelling check does not infer intended connectivity or catch insertions and deletions."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_net_label_typos.test_one_letter_and_transposition_are_reviewed",
+        "tests.test_schematic_net_label_typo_native.test_native_net_label_typo_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_net_label_typos.test_distinct_or_unsupported_labels_are_quiet",
+        "tests.test_schematic_net_label_typo_native.test_native_net_label_typo_fault_and_control"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_schematic_net_label_typos.test_typo_order_is_stable"
+      ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_NET_LABEL_TYPO_FIXTURES"],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_net_label_typos.py#schematic_net_label_typo_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result"
+      ]
+    },
+    {
       "rule_id": "schematic.named_single_pin_net",
       "title": "Named native net has one fitted physical pin",
       "theme": "schematic",

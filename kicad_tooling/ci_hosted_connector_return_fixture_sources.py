@@ -20,6 +20,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = source_hashes.CONNECTOR_RETURN_FIXTURE_
 def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
     """Return the named, tooling-owned connector fixture sources."""
     return {
+        "net-label-typo-fault": fixture_root / "schematic-net-label-typo/fault.kicad_sch",
+        "net-label-typo-control": fixture_root / "schematic-net-label-typo/control.kicad_sch",
         "named-single-pin-generated": fixture_root
         / "schematic-named-single-pin/generated-control.kicad_sch",
         "named-single-pin-fault": fixture_root / "schematic-named-single-pin/fault.kicad_sch",

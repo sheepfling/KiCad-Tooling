@@ -446,8 +446,9 @@ intended requirement.
 
 ## Existing baseline
 
-The following 391 rules are implemented with synthetic regression coverage.
+The following 392 rules are implemented with synthetic regression coverage.
 
+- `schematic.net_label_typo`
 - `schematic.named_single_pin_net`
 - `schematic.net_name_spelling_collision`
 - `pcb.zone_hatch_thickness_below_minimum`
@@ -476,7 +477,7 @@ The following 391 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 391 active rules.
+The catalog currently contains 392 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4777,7 +4778,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 391 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 392 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -35853,3 +35854,10 @@ Generated net names, power symbols, DNP components and ambiguous assignments
 are excluded. Synthetic native fault/control exports cover the distinction
 between a singleton and a two-pin net. External connections and test points
 may legitimately be single-pin nets.
+
+## LINT-1512 — Review bounded native net-label spelling differences
+
+An opt-in check screens same-scope labels for one alphabetic substitution
+or an adjacent alphabetic transposition. Numeric differences, generated names
+and case-only differences are excluded. Synthetic native fault and control
+fixtures exercise the bounded comparison. Similar names can be intentional.

@@ -7,6 +7,7 @@ from typing import Literal
 DesignLintRuleId = Literal[
     "schematic.net_name_spelling_collision",
     "schematic.named_single_pin_net",
+    "schematic.net_label_typo",
     "connector.signal_board_side_endpoint_missing",
     "connector.board_side_endpoint_missing",
     "connector.repeated_pin_function",

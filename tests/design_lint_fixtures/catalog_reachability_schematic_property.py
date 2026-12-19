@@ -63,7 +63,14 @@ def schematic_name_collision_rule_ids() -> set[str]:
     from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 
     source = NetlistContract(components={}, nets={"RETURN": ("U1.1",), "return": ("U2.1",)})
-    return {item.rule_id for item in candidates(source)} | schematic_named_single_pin_rule_ids()
+    typo_source = source.model_copy(
+        update={"nets": {"DATA_READY": ("U1.1",), "DATA_REDAY": ("U2.1",)}}
+    )
+    return (
+        {item.rule_id for item in candidates(source)}
+        | schematic_named_single_pin_rule_ids()
+        | {item.rule_id for item in candidates(typo_source)}
+    )
 
 
 def schematic_named_single_pin_rule_ids() -> set[str]:
