@@ -277,9 +277,10 @@ shorted onto one schematic net. A repeated function name alone never selects
 `common_net` or `separate_nets`. To record an intentionally unused pin, use
 `"topology": "unconnected"` with the exact pin and a basis explaining the
 approved disposition. The check fails if the pin later receives a schematic
-net assignment. It also requires native symbol pin inventory for each referenced
-component; absent inventory fails closed as missing evidence, and a stale pin
-reference fails against the available inventory. Pin relationships can cover
+net assignment. It requires complete native symbol pin inventory for each
+referenced component. Connected-node fallback inventories cannot establish that
+an unused pin exists. Missing or incomplete inventory fails closed, and a stale
+pin reference fails against the available inventory. Pin relationships can cover
 power, returns, and other reviewed connector functions. The separate
 `grounding` section still covers declared ground domains and component
 ground-pin review.

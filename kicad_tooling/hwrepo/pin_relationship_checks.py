@@ -94,7 +94,7 @@ def pin_relationship_checks(
                     *rule.exact_net_members,
                 ),
             )
-            if rule.require_complete_symbol_inventory
+            if rule.require_complete_symbol_inventory or rule.topology == "unconnected"
             else ()
         )
         actual = {pin: tuple(sorted(pin_nets.get(pin.casefold(), ()))) for pin in rule.pins}

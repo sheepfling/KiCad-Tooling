@@ -189,7 +189,9 @@ def test_pin_relationship_can_require_an_intentionally_unconnected_pin() -> None
     observed = NetlistContract(
         components={"J1": ComponentContract(value="Synthetic port", footprint="")},
         nets={"SIGNAL": ("J1.1",)},
+        component_symbols={"J1": "Synthetic:Port"},
         component_pin_numbers={"J1": ("1", "2")},
+        complete_symbol_inventories=("J1",),
     )
     requirement = PinConnectivityAnalysis(
         basis="Approved synthetic connector pin disposition",

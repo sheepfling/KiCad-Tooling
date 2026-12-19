@@ -62,6 +62,14 @@ def test_unconnected_requirement_requires_symbol_pin_inventory(tmp_path: Path) -
     assert missing.status == "FAIL"
     assert "missing symbol pin inventory=['J1']" in missing.detail
 
+    netlist_path.write_text(
+        f"<export><components>{declared_component}</components><nets/></export>",
+        encoding="utf-8",
+    )
+    partial = pin_relationship_checks(requirement, read_netlist(netlist_path))[0]
+    assert partial.status == "FAIL"
+    assert "J1.2" in partial.detail
+
 
 def test_assigned_requirement_rejects_open_or_inventoryless_native_pin(
     tmp_path: Path,
