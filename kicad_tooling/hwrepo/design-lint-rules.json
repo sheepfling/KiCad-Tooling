@@ -2,6 +2,42 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "pcb.netclass_track_width_below_minimum",
+      "title": "Net-class routing width is below board minimum",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_netclass_width_review.py#netclass_width_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad project JSON net_settings and board design settings",
+      "predicate": "For KiCad 10.0.0 and 10.0.5, compare each explicit net-class track_width with the explicit board design_settings.rules.min_track_width. Emit REVIEW when the routing default is lower.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Net-class width is a routing default. Custom rules, effective class priority, actual copper and DRC results are not evaluated.",
+        "Missing widths or board minimum are unclassified."
+      ],
+      "fault_fixtures": [
+        "tests.test_design_lint_mcp_parity_pcb_netclass_width.test_netclass_width_matches_cli_and_mcp",
+        "tests.test_pcb_netclass_width.test_width_below_minimum_is_reviewed"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_netclass_width.test_equal_stricter_and_missing_widths_are_controls"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_netclass_width.test_class_order_does_not_change_width_results"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_netclass_width_review.py#netclass_width_candidates",
+        "kicad_tooling/hwrepo/pcb_netclass_track_width.py#under_minimum_netclass_track_widths",
+        "kicad_tooling/hwrepo/design_lint_pcb_netclass_width_evidence.py#NetclassWidthEvidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_rule_collection.py#collect_pcb_rule_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.undefined_netclass_reference",
       "title": "PCB net-class reference has no definition",
       "theme": "pcb",

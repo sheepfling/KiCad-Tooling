@@ -37142,3 +37142,11 @@ for missing names. It does not resolve pattern matches or effective routing
 properties. Synthetic controls cover defined classes, invalid JSON, ordering,
 source drift, and CLI/MCP parity. Native behavior and field value remain
 unmeasured.
+
+## LINT-1644 — Review net-class widths below the board floor
+
+Compare explicit routing defaults with the explicit board-wide track minimum.
+The review retains both values and the project digest. Missing settings are
+unclassified. Synthetic controls cover boundaries, invalid values, ordering,
+and CLI/MCP parity. Actual routed copper and custom-rule precedence require
+separate verification.

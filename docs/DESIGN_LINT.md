@@ -12682,3 +12682,10 @@ The source path and hash accompany each finding. Missing class inventories are
 unclassified. This check does not evaluate patterns, resolve class priorities,
 or establish routing constraints. Use the usual rule mode and exact-ignore
 controls after reviewing the project intent.
+
+### Net-class routing widths
+
+`pcb.netclass_track_width_below_minimum` reviews explicit net-class track
+widths below the explicit board-wide minimum on KiCad 10.0.0 and 10.0.5.
+Routing defaults do not establish actual copper width or effective custom
+rules. Missing values are unclassified.
