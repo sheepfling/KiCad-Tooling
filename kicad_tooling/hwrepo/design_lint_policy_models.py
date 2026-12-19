@@ -74,6 +74,7 @@ from .pcb_zone_hatch_smoothing_value_models import PcbZoneHatchSmoothingValueMap
 from .pcb_zone_hatch_thickness_models import PcbZoneHatchThicknessMap
 from .pcb_zone_island_area_models import PcbZoneIslandAreaMap
 from .pcb_zone_island_removal_models import PcbZoneIslandRemovalMap
+from .pcb_zone_mode_consistency import validate_zone_island_mode_consistency
 from .pcb_zone_pad_connection_models import PcbZonePadConnectionMap
 from .pcb_zone_priority_models import PcbZonePriorityMap
 from .pcb_zone_thermal_gap_models import PcbZoneThermalGapMap
@@ -190,6 +191,9 @@ class DesignLintPolicy(StrictModel):
         validate_thermal_stack_consistency(self.pcb_copper_stack_map, self.pcb_thermal_via_map)
         validate_track_stack_consistency(self.pcb_copper_stack_map, self.pcb_track_width_map)
         validate_track_floor_consistency(self.pcb_track_width_minimum_map, self.pcb_track_width_map)
+        validate_zone_island_mode_consistency(
+            self.pcb_zone_island_area_map, self.pcb_zone_island_removal_map
+        )
         validate_protection_stack_consistency(
             self.pcb_copper_stack_map, self.pcb_protection_path_map
         )
