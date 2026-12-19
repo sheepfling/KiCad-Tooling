@@ -2,6 +2,41 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "pcb.netclass_via_drill_below_minimum",
+      "title": "Net-class via drill is below the board minimum",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_netclass_drill_review.py#netclass_drill_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad project JSON net_settings and board design settings",
+      "predicate": "For KiCad 10.0.0 and 10.0.5 compare explicit positive net-class via_drill and microvia_drill with their respective explicit board minimums. Emit REVIEW for a drill below its matching floor.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Missing or zero drill defaults and missing floors are unclassified. Class priority, custom rules, and placed vias are not evaluated."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_netclass_drill.test_drills_below_matching_floors_are_reviewed",
+        "tests.test_design_lint_mcp_parity_pcb_netclass_drill.test_netclass_drill_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_netclass_drill.test_equal_above_and_unset_drills_are_controls"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_netclass_drill.test_drill_order_is_stable"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_netclass_drill_review.py#netclass_drill_candidates",
+        "kicad_tooling/hwrepo/pcb_netclass_drill_floor.py#netclass_drills_below_floor",
+        "kicad_tooling/hwrepo/design_lint_pcb_netclass_drill_evidence.py#NetclassDrillEvidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_rule_collection.py#collect_pcb_rule_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.netclass_nonpositive_via_annulus",
       "title": "Net-class via default has no nominal annulus",
       "theme": "pcb",

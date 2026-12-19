@@ -37157,3 +37157,10 @@ Explicit positive via and microvia diameter/drill pairs are reviewed when
 the diameter is no larger than the drill. Missing and zero values remain
 unclassified. Synthetic fault/control, ordering, invalid dimension and CLI/MCP
 parity tests cover the source-bound configuration comparison.
+
+## LINT-1646 — Review net-class drills below matching floors
+
+Compare explicit positive through and microvia drill defaults with the
+corresponding explicit board minima. Synthetic controls cover equality,
+missing values, ordering, and CLI/MCP parity. The comparison does not establish
+placed-via compliance or fabrication capability.

@@ -12696,3 +12696,10 @@ rules. Missing values are unclassified.
 microvia dimensions when the diameter is no larger than the drill. Zero or
 missing dimensions are unclassified. The check does not measure placed vias,
 plating, or fabrication tolerances.
+
+### Net-class via drill floors
+
+`pcb.netclass_via_drill_below_minimum` compares explicit positive through
+and microvia drill defaults against their respective explicit board minima.
+Missing and zero defaults are unclassified. Custom rules and placed vias
+require separate checks.
