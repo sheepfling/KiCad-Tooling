@@ -35,6 +35,12 @@ class CapacitorDischargeTime(StrictModel):
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorDischargeTime":
+        if (
+            self.injection is not None
+            and self.injection.source_endpoint is not None
+            and self.resistor is None
+        ):
+            raise ValueError("Mapped injection source requires a mapped discharge resistor")
         if self.injected_stress is not None:
             if self.injection is None or self.resistor is None or self.stress is not None:
                 raise ValueError(

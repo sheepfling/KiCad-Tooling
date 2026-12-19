@@ -7,6 +7,7 @@ from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
+from .power_paths import power_path_endpoint_issues
 from .rating_utilization import exact_measure
 from .resistor_paths import resistance_decimal_ohms
 
@@ -73,6 +74,16 @@ def discharge_path_check(
         or len(set(requirement.nets)) != 2
     ):
         issues.append("resistor does not uniquely span the capacitor's declared nets")
+    endpoint = envelope.injection.source_endpoint if envelope.injection is not None else None
+    if endpoint is not None:
+        if endpoint.net not in requirement.nets:
+            issues.append("injection source must meet a capacitor net")
+        if endpoint.reference.casefold() in {
+            requirement.reference.casefold(),
+            resistor.reference.casefold(),
+        }:
+            issues.append("injection source must differ from the capacitor and resistor")
+        issues.extend(power_path_endpoint_issues(endpoint, observed))
     return ElectricalCheck(
         id=f"{base}/discharge-path",
         status="FAIL" if issues else "PASS",

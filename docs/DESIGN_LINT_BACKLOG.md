@@ -36522,3 +36522,9 @@ that cannot satisfy both the stress and discharge-time bounds.
 The synthetic discharge-bypass schematic also verifies injected peak limits
 against native netlist exports on KiCad 10.0.0 and 10.0.5. Both versions
 passed the focused native lane. The component selection passed 2,890 tests.
+
+## LINT-1606 — Bind discharge injection to a native source
+
+An optional source endpoint verifies fitted identity and pin membership on
+the capacitor node. Synthetic open, moved, ambiguous and DNP sources suppress
+the discharge calculations. The current bound remains a project requirement.

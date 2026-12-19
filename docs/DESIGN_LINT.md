@@ -9566,6 +9566,11 @@ power allowance, with optional paired current and voltage limits. It requires
 the mapped resistor and injection contract. The peak screen includes the
 possible sustained equilibrium voltage and power. It does not establish
 finite pulse energy or average power under persistent injection.
+An optional `injection.source_endpoint` binds the injection to a fitted native
+component pin on a capacitor net. It requires the mapped discharge resistor.
+A failed endpoint comparison suppresses the discharge calculations. The
+endpoint establishes schematic membership, and the injection bound remains
+an independently reviewed operating assumption.
 An optional `resistor` binds the exact fitted Device:R part, footprint,
 and pins directly across the capacitor's declared nets. A mismatched path
 fails the path check and makes the duration comparison not applicable.
