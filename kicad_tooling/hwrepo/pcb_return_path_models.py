@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .pcb_return_identity_consistency import validate_return_identity_consistency
 from .pcb_return_identity_models import PcbReturnSchematicIdentity
 from .pcb_return_via_models import PcbReturnViaLimits
 
@@ -137,6 +138,12 @@ class PcbReturnPathsAnalysis(StrictModel):
 
     @model_validator(mode="after")
     def unique_domains_and_endpoints(self) -> PcbReturnPathsAnalysis:
+        validate_return_identity_consistency(
+            (endpoint.schematic_pin, endpoint.schematic_identity)
+            for domain in self.domains
+            for endpoint in domain.endpoints
+            if endpoint.schematic_pin is not None and endpoint.schematic_identity is not None
+        )
         if len({domain.id.casefold() for domain in self.domains}) != len(self.domains):
             raise ValueError("PCB return domain IDs must be unique")
         pads = [item.pad.casefold() for domain in self.domains for item in domain.endpoints]

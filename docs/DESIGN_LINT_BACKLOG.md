@@ -36618,3 +36618,8 @@ before accepting a mapped schematic return assignment.
 
 Optional native pin function and electrical-type requirements extend the
 schematic identity check for mapped PCB returns.
+
+## LINT-1623 — Reject conflicting return component identities
+
+Mapped endpoints on the same component must agree on their reviewed symbol
+and PART_ID. Conflicting declarations fail contract validation.
