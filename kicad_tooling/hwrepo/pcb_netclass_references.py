@@ -20,6 +20,12 @@ class PcbNetclassDefinition(BaseModel):
     microvia_drill: int | float | None = None
 
 
+class _ClassIdentity(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+    name: str
+
+
 class _Pattern(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
     pattern: str
@@ -34,7 +40,7 @@ class _DefinitionSettings(BaseModel):
 
 class _NetSettings(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
-    classes: list[PcbNetclassDefinition] | None = None
+    classes: list[_ClassIdentity] | None = None
     netclass_assignments: dict[str, list[str]] | None = None
     netclass_patterns: list[_Pattern] | None = None
 
@@ -66,10 +72,15 @@ def _definitions(
     definitions: list[PcbNetclassDefinition] | None,
 ) -> tuple[PcbNetclassDefinition, ...]:
     classes = tuple(definitions or ())
-    names = {item.name for item in classes}
-    if len(names) != len(classes) or any(not name.strip() for name in names):
-        raise ValueError("Native net-class definitions must have unique nonempty names")
+    _unique_names(tuple(item.name for item in classes))
     return tuple(sorted(classes, key=lambda item: item.name))
+
+
+def _unique_names(names: tuple[str, ...]) -> set[str]:
+    unique = set(names)
+    if len(unique) != len(names) or any(not name.strip() for name in unique):
+        raise ValueError("Native net-class definitions must have unique nonempty names")
+    return unique
 
 
 def undefined_netclass_references(document: str) -> tuple[UndefinedNetclassReference, ...]:
@@ -77,7 +88,7 @@ def undefined_netclass_references(document: str) -> tuple[UndefinedNetclassRefer
     settings = parse_model_text(document, _Project[_NetSettings]).net_settings
     if settings is None or settings.classes is None:
         return ()
-    names = {item.name for item in _definitions(settings.classes)}
+    names = _unique_names(tuple(item.name for item in settings.classes))
     # KiCad always supplies the Default class even when it is omitted from JSON.
     names.add("Default")
     references: set[UndefinedNetclassReference] = set()

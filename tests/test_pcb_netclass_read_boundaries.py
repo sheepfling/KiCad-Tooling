@@ -33,3 +33,18 @@ def test_invalid_class_inventory_is_rejected() -> None:
     document = '{"net_settings":{"classes":[{"name":"A"},{"name":"A"}]}}'
     with pytest.raises(ValueError, match="unique"):
         pcb_netclass_definitions(document)
+
+
+def test_invalid_dimension_does_not_hide_reference_evidence() -> None:
+    document = json.dumps(
+        {
+            "net_settings": {
+                "classes": [{"name": "Power", "track_width": "invalid"}],
+                "netclass_assignments": {"NET": ["Missing"]},
+            },
+        }
+    )
+    (reference,) = undefined_netclass_references(document)
+    assert (reference.selector, reference.netclass) == ("NET", "Missing")
+    with pytest.raises(ValueError):
+        pcb_netclass_definitions(document)
