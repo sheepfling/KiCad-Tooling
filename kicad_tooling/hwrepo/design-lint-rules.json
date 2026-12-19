@@ -142,13 +142,13 @@
       ],
       "fault_fixtures": [
         "tests.test_component_power_signal_driver.test_signal_driver_on_named_supply_is_reviewed",
-        "tests.test_component_power_signal_driver_native.test_native_supply_signal_driver",
+        "tests.test_component_power_signal_driver_native.test_native_supply_signal_drivers",
         "tests.test_component_power_signal_driver_parity.test_supply_signal_driver_matches_cli_and_mcp",
         "tests.test_component_power_signal_driver_report.test_supply_signal_driver_rejects_changed_native_evidence"
       ],
       "valid_control_fixtures": [
         "tests.test_component_power_signal_driver.test_separate_unnamed_and_unreliable_pins_are_quiet",
-        "tests.test_component_power_signal_driver_native.test_native_supply_signal_driver"
+        "tests.test_component_power_signal_driver_native.test_native_supply_signal_drivers"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_SUPPLY_SIGNAL_DRIVER"
