@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from kicad_tooling.hwrepo.component_open_pin_scan import ComponentOpenPinScan
 from kicad_tooling.hwrepo.component_pin_patterns import (
     UnconnectedGenericPowerInputComponentPin,
     UnconnectedGenericPowerOutputComponentPin,
@@ -63,7 +64,7 @@ def test_named_pin_candidates_retain_source_and_preserve_open_pin_evidence(
     )
     candidate = UnconnectedComponentPinCandidate.from_source_evidence(
         source,
-        observed=unconnected_component_power_pins(),
+        scan=ComponentOpenPinScan(unconnected_component_power_pins()),
         subject=f"{source.pin}: {source.function}",
         message=(
             f"This component's named {category} pin has no net assignment. "
@@ -118,7 +119,7 @@ def test_generic_power_pin_candidates_preserve_optional_function_evidence(
 ) -> None:
     candidate = UnconnectedComponentPinCandidate.from_source_evidence(
         source,
-        observed=(
+        scan=ComponentOpenPinScan(
             generic_component_power_input_netlist()
             if isinstance(source, UnconnectedGenericPowerInputComponentPin)
             else generic_component_power_output_netlist(function=None)
@@ -143,7 +144,7 @@ def test_candidate_rejects_rule_or_wire_evidence_that_disagrees_with_source() ->
             message="Review the open pin.",
             evidence={"U1.3": ()},
             source_evidence=source,
-            observed=observed,
+            scan=ComponentOpenPinScan(observed),
         )
     with pytest.raises(ValueError, match="typed projection"):
         UnconnectedComponentPinCandidate(
@@ -152,7 +153,7 @@ def test_candidate_rejects_rule_or_wire_evidence_that_disagrees_with_source() ->
             message="Review the open pin.",
             evidence={"U1.4": ()},
             source_evidence=source,
-            observed=observed,
+            scan=ComponentOpenPinScan(observed),
         )
 
 
@@ -173,10 +174,38 @@ def test_candidate_rejects_changed_native_source(kind: str) -> None:
         connected = generic_component_power_output_netlist(connected=True)
         source = unconnected_generic_power_output_component_pins(observed)[0]
     candidate = UnconnectedComponentPinCandidate.from_source_evidence(
-        source, observed=observed, subject="Synthetic pin", message="Review"
+        source, scan=ComponentOpenPinScan(observed), subject="Synthetic pin", message="Review"
     )
     with pytest.raises(ValueError, match="current native source"):
-        replace(candidate, observed=connected)
+        replace(candidate, scan=ComponentOpenPinScan(connected))
+
+
+def test_open_pin_scan_excludes_peer_outputs() -> None:
+    observed = generic_component_power_output_netlist()
+    pin = unconnected_generic_power_output_component_pins(observed)[0]
+    scan = ComponentOpenPinScan(observed, peer_outputs=frozenset({pin.pin.lower()}))
+    assert pin not in scan.pins
+    with pytest.raises(ValueError, match="current native source"):
+        UnconnectedComponentPinCandidate.from_source_evidence(
+            pin, scan=scan, subject="Synthetic output", message="Review"
+        )
+
+
+def test_open_pin_scan_snapshots_native_mappings() -> None:
+    observed = unconnected_component_power_pins()
+    scan = ComponentOpenPinScan(observed)
+    pin = next(iter(scan.pins))
+    observed.nets["CONNECTED"] = (pin.pin,)  # type: ignore[index]
+    assert "CONNECTED" not in scan.observed.nets
+    with pytest.raises(TypeError):
+        scan.observed.nets["CONNECTED"] = (pin.pin,)  # type: ignore[index]
+    with pytest.raises(ValueError, match="current native source"):
+        from dataclasses import replace
+
+        candidate = UnconnectedComponentPinCandidate.from_source_evidence(
+            pin, scan=scan, subject="Synthetic pin", message="Review"
+        )
+        replace(candidate, scan=ComponentOpenPinScan(observed))
 
 
 def test_aggregate_candidates_retain_all_four_unconnected_pin_source_types() -> None:

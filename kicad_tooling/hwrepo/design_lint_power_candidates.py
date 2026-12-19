@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .component_open_pin_scan import ComponentOpenPinScan
 from .component_pin_patterns import (
     component_supply_pins_on_different_nets,
     unconnected_generic_power_input_component_pins,
@@ -236,14 +237,14 @@ def scan_power_candidates(
             )
         )
 
+    open_pin_scan = ComponentOpenPinScan(observed, reviewed_connector_references)
     for pin in unconnected_generic_power_input_component_pins(
         observed, reviewed_connector_references
     ):
         found.append(
             UnconnectedComponentPinCandidate.from_source_evidence(
                 pin,
-                observed=observed,
-                declared_connectors=reviewed_connector_references,
+                scan=open_pin_scan,
                 subject=f"{pin.pin}: generic native power-input pin is unassigned",
                 message=(
                     "KiCad's native symbol metadata classifies this generic component pin as "

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .component_open_pin_scan import ComponentOpenPinScan
 from .component_pin_patterns import unconnected_generic_power_output_component_pins
 from .design_lint_component_unconnected_pin_candidate_evidence import (
     UnconnectedComponentPinCandidate,
@@ -18,6 +19,7 @@ def unconnected_power_output_candidates(
 ) -> tuple[Candidate, ...]:
     """Prompt review for generic open outputs not already covered by peer checks."""
     peer_open_pins = {pin.casefold() for pin in peer_unconnected_pins}
+    scan = ComponentOpenPinScan(observed, declared_connector_references, peer_unconnected_pins)
     findings: list[Candidate] = []
     for pin in unconnected_generic_power_output_component_pins(
         observed, declared_connector_references
@@ -27,9 +29,7 @@ def unconnected_power_output_candidates(
         findings.append(
             UnconnectedComponentPinCandidate.from_source_evidence(
                 pin,
-                observed=observed,
-                declared_connectors=declared_connector_references,
-                peer_outputs=peer_unconnected_pins,
+                scan=scan,
                 subject=f"{pin.pin}: generic native power-output pin is unassigned",
                 message=(
                     "KiCad's native symbol metadata classifies this generic component pin as "

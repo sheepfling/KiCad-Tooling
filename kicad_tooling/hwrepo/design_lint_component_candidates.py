@@ -10,6 +10,7 @@ from .component_bjt_terminal_order import bjts_with_unusual_collector_emitter_ra
 from .component_diode_rail_orientation import diodes_with_anode_below_cathode_on_named_rails
 from .component_mosfet_gate_drive import mosfets_with_direct_output_gate_drive
 from .component_mosfet_terminal_order import mosfets_with_unusual_drain_source_rail_order
+from .component_open_pin_scan import ComponentOpenPinScan
 from .component_optocoupler_isolation import optocoupler_join_candidates
 from .component_pin_patterns import (
     UnconnectedNamedComponentPin,
@@ -112,15 +113,13 @@ def _unconnected_named_pin_candidate(
     pin: UnconnectedNamedComponentPin,
     *,
     description: UnconnectedNamedComponentPinCategory,
-    observed: NetlistContract,
-    declared_connectors: tuple[str, ...],
+    scan: ComponentOpenPinScan,
 ) -> Candidate:
     if pin.category != description:
         raise ValueError("Named component pin description must match its scanner category")
     return UnconnectedComponentPinCandidate.from_source_evidence(
         pin,
-        observed=observed,
-        declared_connectors=declared_connectors,
+        scan=scan,
         subject=f"{pin.pin}: {pin.function}",
         message=(
             f"This component's named {description} pin has no valid net assignment. "
@@ -301,6 +300,7 @@ def scan_component_candidates(
             )
         )
 
+    open_pin_scan = ComponentOpenPinScan(observed, reviewed_connector_references)
     named_component_pins = unconnected_named_component_pins(observed, reviewed_connector_references)
     for pin in named_component_pins:
         if pin.category == "supply":
@@ -308,8 +308,7 @@ def scan_component_candidates(
                 _unconnected_named_pin_candidate(
                     pin,
                     description="supply",
-                    observed=observed,
-                    declared_connectors=reviewed_connector_references,
+                    scan=open_pin_scan,
                 )
             )
     for pin in unconnected_component_return_pins(observed, reviewed_connector_references):
@@ -317,8 +316,7 @@ def scan_component_candidates(
             _unconnected_named_pin_candidate(
                 pin,
                 description="return",
-                observed=observed,
-                declared_connectors=reviewed_connector_references,
+                scan=open_pin_scan,
             )
         )
     for pin in unconnected_component_shield_pins(

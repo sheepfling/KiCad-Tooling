@@ -4,16 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .component_open_pin_scan import ComponentOpenPinScan
 from .component_pin_patterns import (
     UnconnectedGenericPowerInputComponentPin,
     UnconnectedGenericPowerOutputComponentPin,
     UnconnectedNamedComponentPin,
-    unconnected_generic_power_input_component_pins,
-    unconnected_generic_power_output_component_pins,
-    unconnected_named_component_pins,
 )
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .netlist_contract_models import NetlistContract
 
 UnconnectedComponentPinEvidence = (
     UnconnectedGenericPowerInputComponentPin
@@ -54,9 +51,7 @@ class UnconnectedComponentPinCandidate(Candidate):
     """Internal finding retaining its exact unconnected component-pin observation."""
 
     source_evidence: UnconnectedComponentPinEvidence
-    observed: NetlistContract
-    declared_connectors: tuple[str, ...] = ()
-    peer_outputs: frozenset[str] = frozenset()
+    scan: ComponentOpenPinScan
 
     @classmethod
     def from_source_evidence(
@@ -65,9 +60,7 @@ class UnconnectedComponentPinCandidate(Candidate):
         *,
         subject: str,
         message: str,
-        observed: NetlistContract,
-        declared_connectors: tuple[str, ...] = (),
-        peer_outputs: frozenset[str] = frozenset(),
+        scan: ComponentOpenPinScan,
     ) -> UnconnectedComponentPinCandidate:
         projection = project_unconnected_component_pin_evidence(source_evidence)
         return cls(
@@ -76,29 +69,12 @@ class UnconnectedComponentPinCandidate(Candidate):
             message=message,
             evidence=projection.evidence,
             source_evidence=source_evidence,
-            observed=observed,
-            declared_connectors=declared_connectors,
-            peer_outputs=peer_outputs,
+            scan=scan,
         )
 
     def __post_init__(self) -> None:
         Candidate.__post_init__(self)
-        source = self.source_evidence
-        current: tuple[UnconnectedComponentPinEvidence, ...]
-        if isinstance(source, UnconnectedNamedComponentPin):
-            current = unconnected_named_component_pins(self.observed, self.declared_connectors)
-        elif isinstance(source, UnconnectedGenericPowerInputComponentPin):
-            current = unconnected_generic_power_input_component_pins(
-                self.observed, self.declared_connectors
-            )
-        else:
-            current = unconnected_generic_power_output_component_pins(
-                self.observed, self.declared_connectors
-            )
-        if source not in current or (
-            isinstance(source, UnconnectedGenericPowerOutputComponentPin)
-            and source.pin.casefold() in {pin.casefold() for pin in self.peer_outputs}
-        ):
+        if self.source_evidence not in self.scan.pins:
             raise ValueError("Unconnected component pin must match the current native source")
         projection = project_unconnected_component_pin_evidence(self.source_evidence)
         if self.rule_id != projection.rule_id:
