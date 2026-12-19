@@ -9574,6 +9574,11 @@ an independently reviewed operating assumption.
 The discharge injection voltage screen compares `Imax × Rmax` with the
 declared forward voltage stress. This covers a sustained equilibrium above
 the initial voltage and requires the mapped path when one is supplied.
+Optional `hold_up_envelope.load_endpoint` and
+`constant_power_hold_up.load_endpoint` bind each reviewed load to a fitted
+native pin on a capacitor net. A failed path suppresses the corresponding
+duration calculation and its series-resistance screen. Load and efficiency
+values remain reviewed operating assumptions.
 An optional `resistor` binds the exact fitted Device:R part, footprint,
 and pins directly across the capacitor's declared nets. A mismatched path
 fails the path check and makes the duration comparison not applicable.

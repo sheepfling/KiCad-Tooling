@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import Field, model_validator
 
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
+from .power_path_models import PowerPathEndpointRequirement
 
 
 class CapacitorChargingEnvelope(StrictModel):
@@ -39,9 +40,14 @@ class CapacitorHoldUpEnvelope(StrictModel):
     parallel_current_basis: NonEmptyText | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    load_endpoint: PowerPathEndpointRequirement | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorHoldUpEnvelope":
+        if self.load_endpoint is not None and self.load_endpoint.role != "endpoint":
+            raise ValueError("Hold-up load must be an endpoint")
         if (self.maximum_parallel_current_a is None) != (self.parallel_current_basis is None):
             raise ValueError("Hold-up parallel current requires a value and basis")
         if (self.maximum_series_resistance_ohm is None) != (self.series_resistance_basis is None):
@@ -70,9 +76,14 @@ class CapacitorConstantPowerHoldUp(StrictModel):
         default=None, exclude_if=lambda v: v is None
     )
     parallel_power_basis: NonEmptyText | None = Field(default=None, exclude_if=lambda v: v is None)
+    load_endpoint: PowerPathEndpointRequirement | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorConstantPowerHoldUp":
+        if self.load_endpoint is not None and self.load_endpoint.role != "endpoint":
+            raise ValueError("Hold-up load must be an endpoint")
         if (self.maximum_parallel_power_w is None) != (self.parallel_power_basis is None):
             raise ValueError("Constant-power parallel load requires a value and basis")
         if (self.maximum_series_resistance_ohm is None) != (self.series_resistance_basis is None):

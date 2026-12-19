@@ -36533,3 +36533,10 @@ the discharge calculations. The current bound remains a project requirement.
 
 Compare the maximum injection equilibrium with the declared forward voltage
 stress. A mismatched mapped discharge path suppresses the comparison.
+
+## LINT-1608 — Bind hold-up loads to native pins
+
+Optional constant-current and constant-power load endpoints require fitted
+identity and capacitor-net membership. Failed paths suppress their respective
+duration calculations. Synthetic controls, CLI/MCP parity and pinned native
+exports cover the scoped comparison.

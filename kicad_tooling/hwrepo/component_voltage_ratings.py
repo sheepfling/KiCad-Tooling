@@ -10,6 +10,7 @@ from .capacitor_discharge_injected_stress import injected_discharge_stress_check
 from .capacitor_discharge_path import discharge_path_check
 from .capacitor_discharge_stress import discharge_stress_checks
 from .capacitor_discharge_time import discharge_time_check
+from .capacitor_hold_up_load_path import hold_up_load_path_checks
 from .capacitor_rc_charge import rc_charge_checks
 from .capacitor_rc_charge_path import rc_charge_path_check
 from .capacitor_rc_charge_stress import rc_charge_stress_checks
@@ -348,13 +349,25 @@ def component_voltage_rating_checks(
         charging = charging_current_check(requirement, base, identity_ok and pins_ok)
         if charging is not None:
             checks.append(charging)
-        hold_up = hold_up_duration_check(requirement, base, identity_ok and pins_ok)
+        load_paths = hold_up_load_path_checks(requirement, observed, base)
+        checks.extend(load_paths)
+        load_status = {c.id.rsplit("/", 1)[-1]: c.status for c in load_paths}
+        hold_up = hold_up_duration_check(
+            requirement,
+            base,
+            identity_ok and pins_ok and load_status.get("hold-up-load-path", "PASS") == "PASS",
+        )
         if hold_up is not None:
             checks.append(hold_up)
-        constant_power = constant_power_hold_up_check(requirement, base, identity_ok and pins_ok)
+        constant_power_ok = (
+            identity_ok
+            and pins_ok
+            and load_status.get("constant-power-load-path", "PASS") == "PASS"
+        )
+        constant_power = constant_power_hold_up_check(requirement, base, constant_power_ok)
         if constant_power is not None:
             checks.append(constant_power)
-        series = constant_power_series_check(requirement, base, identity_ok and pins_ok)
+        series = constant_power_series_check(requirement, base, constant_power_ok)
         if series is not None:
             checks.append(series)
     checks.extend(series_sharing_checks(spec, verified, observed))
