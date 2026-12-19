@@ -12689,3 +12689,10 @@ controls after reviewing the project intent.
 widths below the explicit board-wide minimum on KiCad 10.0.0 and 10.0.5.
 Routing defaults do not establish actual copper width or effective custom
 rules. Missing values are unclassified.
+
+### Net-class via annuli
+
+`pcb.netclass_nonpositive_via_annulus` reviews explicit positive via and
+microvia dimensions when the diameter is no larger than the drill. Zero or
+missing dimensions are unclassified. The check does not measure placed vias,
+plating, or fabrication tolerances.

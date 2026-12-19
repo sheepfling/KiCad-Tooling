@@ -2,6 +2,41 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "pcb.netclass_nonpositive_via_annulus",
+      "title": "Net-class via default has no nominal annulus",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_netclass_annulus_review.py#netclass_annulus_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad project JSON net_settings.classes",
+      "predicate": "For KiCad 10.0.0 and 10.0.5, compare explicit positive via_diameter/via_drill and microvia_diameter/microvia_drill pairs. Emit REVIEW when diameter is no greater than drill.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Missing or zero dimensions are unclassified. No effective class inheritance, placed via geometry, plating or fabrication tolerance is established."
+      ],
+      "fault_fixtures": [
+        "tests.test_design_lint_mcp_parity_pcb_netclass_annulus.test_netclass_annulus_matches_cli_and_mcp",
+        "tests.test_pcb_netclass_annulus.test_nonpositive_annuli_are_reviewed"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_netclass_annulus.test_positive_and_unset_annuli_are_controls"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_netclass_annulus.test_annulus_results_are_order_independent"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_netclass_annulus_review.py#netclass_annulus_candidates",
+        "kicad_tooling/hwrepo/pcb_netclass_via_annulus.py#nonpositive_netclass_annuli",
+        "kicad_tooling/hwrepo/design_lint_pcb_netclass_annulus_evidence.py#NetclassAnnulusEvidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_rule_collection.py#collect_pcb_rule_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.netclass_track_width_below_minimum",
       "title": "Net-class routing width is below board minimum",
       "theme": "pcb",

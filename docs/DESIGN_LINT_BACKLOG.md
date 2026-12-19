@@ -37150,3 +37150,10 @@ The review retains both values and the project digest. Missing settings are
 unclassified. Synthetic controls cover boundaries, invalid values, ordering,
 and CLI/MCP parity. Actual routed copper and custom-rule precedence require
 separate verification.
+
+## LINT-1645 — Review nonpositive net-class via annuli
+
+Explicit positive via and microvia diameter/drill pairs are reviewed when
+the diameter is no larger than the drill. Missing and zero values remain
+unclassified. Synthetic fault/control, ordering, invalid dimension and CLI/MCP
+parity tests cover the source-bound configuration comparison.

@@ -403,6 +403,7 @@ DesignLintRuleId = Literal[
     "pcb.thermal_via_coverage",
     "pcb.via_under_body",
     "pcb.schematic_component_inventory",
+    "pcb.netclass_nonpositive_via_annulus",
     "pcb.netclass_track_width_below_minimum",
     "pcb.undefined_netclass_reference",
     "pcb.board_only_footprint",
