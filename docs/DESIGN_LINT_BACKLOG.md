@@ -36657,3 +36657,9 @@ deterministic ordering. Diameter ambiguity retains the same review boundary.
 Shared component references in PCB return and direct power requirements must
 agree on footprint and any declared schematic symbol. This includes mapped
 bonds. Contradictory contracts fail validation before native analysis.
+
+## LINT-1630 — Reconcile return and test-access identities
+
+Test-access endpoints and copper targets must agree with the footprints and
+any declared symbols of shared PCB return endpoints and bonds. Contract
+validation rejects disagreements before native analysis.

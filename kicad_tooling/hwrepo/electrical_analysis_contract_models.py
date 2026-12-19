@@ -52,6 +52,7 @@ from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
 from .model_primitives import Digest, Identifier, NonEmptyText, StrictModel
 from .mosfet_stress_models import MosfetStressAnalysis
+from .pcb_return_access_identity import validate_return_access_identities
 from .pcb_return_path_models import PcbReturnPathsAnalysis
 from .pcb_return_power_identity import validate_return_power_identities
 from .pcb_test_access_models import TestAccessAnalysis
@@ -278,4 +279,8 @@ class ElectricalAnalysisContract(StrictModel):
             power_connectivity, PowerConnectivityAnalysis
         ):
             validate_return_power_identities(self.pcb_return_paths, power_connectivity)
+        if isinstance(self.pcb_return_paths, PcbReturnPathsAnalysis) and isinstance(
+            self.test_access, TestAccessAnalysis
+        ):
+            validate_return_access_identities(self.pcb_return_paths, self.test_access)
         return self
