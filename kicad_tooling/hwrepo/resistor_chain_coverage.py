@@ -3,6 +3,7 @@
 from fractions import Fraction
 
 from .casefold_mapping_lookup import casefolded_unique_index
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     assigned_pin_numbers_by_reference,
@@ -30,6 +31,7 @@ def incomplete_resistor_bridges(
     evidence of a bridge. Known resistance still constrains the route.
     """
     assignments = netlist_pin_net_assignments(observed)
+    reliable = reliable_native_pin_assignments(observed)
     open_pins = native_open_pins(observed)
     assigned_numbers = assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
     symbols = casefolded_unique_index(observed.component_symbols)
@@ -65,6 +67,8 @@ def incomplete_resistor_bridges(
             and set(inventory) == {"1", "2"}
             and assigned_numbers.get(key, frozenset()) == {"1", "2"}
             and len(first) == len(second) == 1
+            and reliable.get(f"{ref}.1".casefold()) == first[0]
+            and reliable.get(f"{ref}.2".casefold()) == second[0]
             and f"{ref}.1".casefold() not in open_pins
             and f"{ref}.2".casefold() not in open_pins
         )

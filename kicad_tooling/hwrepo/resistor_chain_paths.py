@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from .casefold_mapping_lookup import casefolded_unique_index
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     assigned_pin_numbers_by_reference,
@@ -32,6 +33,7 @@ def resistor_chain_paths(
 ) -> tuple[ResistorChainPath, ...]:
     """Return bounded paths using exact decimal values and explicit unknowns."""
     assignments = netlist_pin_net_assignments(observed)
+    reliable = reliable_native_pin_assignments(observed)
     open_pins = native_open_pins(observed)
     assigned_numbers = assigned_pin_numbers_by_reference(netlist_pin_net_index(observed))
     excluded = {ref.casefold() for ref in (*observed.dnp_components, *excluded_references)}
@@ -54,7 +56,13 @@ def resistor_chain_paths(
             continue
         first = assignments.get(f"{reference}.1".casefold(), ())
         second = assignments.get(f"{reference}.2".casefold(), ())
-        if len(first) != 1 or len(second) != 1 or first == second:
+        if (
+            len(first) != 1
+            or len(second) != 1
+            or first == second
+            or reliable.get(f"{reference}.1".casefold()) != first[0]
+            or reliable.get(f"{reference}.2".casefold()) != second[0]
+        ):
             continue
         value = resistance_decimal_ohms(component.value)
         resistance = None if value is None else Fraction(value)
