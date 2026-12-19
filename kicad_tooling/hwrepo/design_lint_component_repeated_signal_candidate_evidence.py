@@ -7,8 +7,9 @@ from typing import Literal, TypeAlias
 
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index, contradictory_native_pins
 
 RepeatedSignalFindingKind: TypeAlias = Literal["divergent", "unassigned"]
 
@@ -74,6 +75,8 @@ class RepeatedSignalPinFindingEvidence:
             for pin, value in self.observed.pin_electrical_types.items()
         }
         nets_by_pin = connected_pin_net_index(self.observed)
+        reliable = reliable_native_pin_assignments(self.observed, exact_net_names=True)
+        contradictory = contradictory_native_pins(self.observed)
 
         if reference_key not in components or reference_key in dnp_references:
             raise ValueError("Repeated signal evidence requires a current fitted component")
@@ -90,6 +93,10 @@ class RepeatedSignalPinFindingEvidence:
             current_assignments = tuple(
                 sorted(nets_by_pin.get(pin_key, ()), key=lambda item: (item.casefold(), item))
             )
+            if pin_key in contradictory or (
+                current_assignments and reliable.get(pin_key) != current_assignments[0]
+            ):
+                raise ValueError("Repeated signal pin requires reliable native assignments")
             if pin.assignments != current_assignments:
                 raise ValueError("Repeated signal pin nets must match the current netlist")
 

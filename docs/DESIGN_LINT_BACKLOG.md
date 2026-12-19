@@ -35781,3 +35781,10 @@ exercise the supported case.
 Split-return review and its retained candidate evidence require reliable native
 pin assignments. Contradictory no-connect metadata, missing inventory and
 conflicting pin spellings cannot establish a split.
+
+## LINT-1502 — Separate contradictory signal evidence from open pins
+
+Repeated-signal review requires reliable assigned pins and excludes pins
+reported both assigned and open. Explicitly open, consistently reported pins
+remain eligible for unassigned review. Native fault/control fixtures and
+synthetic contradictory records cover the distinction.

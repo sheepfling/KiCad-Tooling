@@ -19,8 +19,9 @@ from .design_lint_component_repeated_signal_candidate_evidence import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index, contradictory_native_pins
 
 RULE_ID: DesignLintRuleId = "component.repeated_signal_pin_assignment_divergence"
 UNASSIGNED_RULE_ID: DesignLintRuleId = "component.repeated_signal_pin_unassigned"
@@ -58,6 +59,8 @@ def _repeated_signal_pin_groups(
         functions_by_component.setdefault(reference_key, []).append((number.casefold(), function))
 
     nets_by_pin = connected_pin_net_index(observed)
+    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
+    contradictory = contradictory_native_pins(observed)
 
     groups: list[RepeatedSignalPinGroup] = []
     for reference_key, pin_functions in functions_by_component.items():
@@ -89,12 +92,16 @@ def _repeated_signal_pin_groups(
             normalized_type = electrical_type.strip().casefold().replace("-", "_")
             if normalized_type not in _SIGNAL_ELECTRICAL_TYPES:
                 continue
+            if pin.casefold() in contradictory:
+                continue
             normalized_function = " ".join(function.casefold().split())
             assignments = tuple(
                 sorted(
                     nets_by_pin.get(pin.casefold(), ()), key=lambda item: (item.casefold(), item)
                 )
             )
+            if assignments and reliable.get(pin.casefold()) != assignments[0]:
+                continue
             grouped.setdefault((normalized_function, normalized_type), []).append(
                 RepeatedSignalPin(pin=pin, function=function, assignments=assignments)
             )

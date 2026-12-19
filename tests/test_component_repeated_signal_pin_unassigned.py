@@ -64,16 +64,12 @@ def _review_policy(mode: Literal["review", "block", "off"] = "review") -> Design
     )
 
 
-def test_explicit_open_member_is_reviewed_despite_assignment() -> None:
+def test_contradictory_open_member_is_not_reviewed_as_unassigned() -> None:
     source = repeated_signal_pin_component(split=False)
     contradictory = source.model_copy(update={"unconnected_nets": {"open": ("u1.2",)}})
-    finding = next(
-        item
-        for item in _report(contradictory, _review_policy()).findings
-        if item.rule_id == RULE_ID
+    assert not any(
+        item.rule_id == RULE_ID for item in _report(contradictory, _review_policy()).findings
     )
-    assert finding.evidence["U1.2"] == ()
-    assert finding.evidence["assigned_signal_pins"] == ("U1.1",)
     assert not any(item.rule_id == RULE_ID for item in _report(source, _review_policy()).findings)
 
 
@@ -351,3 +347,16 @@ def test_native_open_repeated_signal_pin_fault_and_control_are_repeatable(
     assert control["findings"] == "none"
     assert control["repeatable"] == "true"
     assert control["normalized_netlist_sha256"] == control["repeat_normalized_netlist_sha256"]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"pin_electrical_types": {"U1.1": "input", "U1.2": "no_connect"}},
+        {"nets": {"SIGNAL": ("U1.1", "U1.1")}, "unconnected_nets": {"open": ("U1.2",)}},
+        {"component_pin_numbers": {"U1": ("1", "2", "2", "3", "4")}},
+    ],
+)
+def test_unassigned_signal_requires_reliable_native_evidence(changes):
+    source = repeated_signal_pin_with_unassigned_member().model_copy(update=changes)
+    assert not any(item.rule_id == RULE_ID for item in _report(source, _review_policy()).findings)
