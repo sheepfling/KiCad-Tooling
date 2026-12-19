@@ -7505,6 +7505,8 @@ when direct-track screening is enabled. Segment length uses an exact squared
 comparison and arcs use the native reported length. The bound is inclusive.
 When mounting-side screening is also enabled, the direct track must lie on
 the capacitor's mounting copper layer. Its layer is retained in the report.
+Set `min_direct_return_via_track_width_um` to require a minimum native track
+width. The report retains the width and validates the inclusive bound.
 
 Native snapshots with unrefilled zones cannot establish decoupling connectivity.
 Use `selection: minimum` with `minimum_capacitors` to require a specified number

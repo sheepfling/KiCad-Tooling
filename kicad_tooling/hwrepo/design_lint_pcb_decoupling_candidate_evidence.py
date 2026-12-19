@@ -82,9 +82,19 @@ def project_pcb_decoupling_evidence(
             ),
             **(
                 {
+                    "min_direct_return_via_track_width_um": (
+                        str(entry.min_direct_return_via_track_width_um),
+                    )
+                }
+                if entry.min_direct_return_via_track_width_um is not None
+                else {}
+            ),
+            **(
+                {
                     "direct_return_via_tracks": tuple(
                         f"{candidate.reference}: {candidate.direct_return_via_track or 'unavailable'}; "
                         f"layer {candidate.direct_return_via_track_layer or 'unavailable'}; "
+                        f"width {candidate.direct_return_via_track_width_nm} nm; "
                         f"length squared {candidate.direct_return_via_track_length_squared_nm2} nm^2"
                         for candidate in entry.candidates
                     )

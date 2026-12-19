@@ -136,6 +136,7 @@ def pcb_decoupling_entries(
                     candidate.return_pad,
                     requirement.max_direct_return_via_track_length_um,
                     capacitor_side if requirement.require_return_via_mounting_side else None,
+                    requirement.min_direct_return_via_track_width_um,
                 )
                 if requirement.require_direct_return_via_track
                 else None
@@ -315,6 +316,11 @@ def pcb_decoupling_entries(
                     if direct_tracks is not None and nearest_via_id is not None
                     else None
                 ),
+                direct_return_via_track_width_nm=(
+                    direct_tracks[nearest_via_id][2]
+                    if direct_tracks is not None and nearest_via_id is not None
+                    else None
+                ),
                 direct_return_via_track_layer=(
                     next(
                         (
@@ -488,6 +494,7 @@ def pcb_decoupling_entries(
                 require_return_via_mounting_side=requirement.require_return_via_mounting_side,
                 require_direct_return_via_track=requirement.require_direct_return_via_track,
                 max_direct_return_via_track_length_um=requirement.max_direct_return_via_track_length_um,
+                min_direct_return_via_track_width_um=requirement.min_direct_return_via_track_width_um,
                 selection=requirement.selection,
                 minimum_capacitors=requirement.minimum_capacitors,
                 candidates=tuple(observations),

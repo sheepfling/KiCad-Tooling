@@ -51,6 +51,7 @@ def test_direct_track_requires_opposite_pad_and_via_endpoints() -> None:
                         **entry.candidates[0].model_dump(),
                         "direct_return_via_track": None,
                         "direct_return_via_track_layer": None,
+                        "direct_return_via_track_width_nm": None,
                         "direct_return_via_track_length_squared_nm2": None,
                     },
                 ),

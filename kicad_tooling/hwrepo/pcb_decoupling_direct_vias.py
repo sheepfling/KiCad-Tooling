@@ -8,7 +8,8 @@ def direct_return_via_tracks(
     pad: str,
     max_length_um: int | None = None,
     mounting_side: str | None = None,
-) -> dict[str, tuple[str, int]]:
+    min_width_um: int | None = None,
+) -> dict[str, tuple[str, int, int]]:
     """Map via identities to a directly contacting track UUID and squared length.
 
     A track endpoint must contact the mapped pad and the via must contact an
@@ -16,9 +17,11 @@ def direct_return_via_tracks(
     """
     if int(snapshot.schema_version) < 8:
         return {}
-    result: dict[str, tuple[str, int]] = {}
+    result: dict[str, tuple[str, int, int]] = {}
     for track in snapshot.tracks:
         if mounting_side is not None and track.layer.casefold() != mounting_side.casefold():
+            continue
+        if min_width_um is not None and track.width_nm < min_width_um * 1000:
             continue
         if track.geometry_kind == "segment":
             length_squared = sum(
@@ -39,5 +42,5 @@ def direct_return_via_tracks(
             for via in opposite_vias:
                 existing = result.get(via)
                 if existing is None or (length_squared, track.uuid) < (existing[1], existing[0]):
-                    result[via] = (track.uuid, length_squared)
+                    result[via] = (track.uuid, length_squared, track.width_nm)
     return result

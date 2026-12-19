@@ -76,9 +76,15 @@ class PcbDecouplingRequirement(StrictModel):
     require_return_via_mounting_side: bool = False
     require_direct_return_via_track: bool = False
     max_direct_return_via_track_length_um: PositiveCount | None = None
+    min_direct_return_via_track_width_um: PositiveCount | None = None
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
+        if (
+            self.min_direct_return_via_track_width_um is not None
+            and not self.require_direct_return_via_track
+        ):
+            raise ValueError("A direct track width limit requires a direct return-via track")
         if (
             self.max_direct_return_via_track_length_um is not None
             and not self.require_direct_return_via_track
@@ -214,11 +220,17 @@ class PcbDecouplingCandidateObservation(StrictModel):
     nearest_return_via_span: tuple[NonEmptyText, NonEmptyText] | None = None
     direct_return_via_track: PcbTrackUuid | None = None
     direct_return_via_track_layer: NonEmptyText | None = None
+    direct_return_via_track_width_nm: PositiveCount | None = None
     direct_return_via_track_length_squared_nm2: NonNegativeCount | None = None
     issues: tuple[NonEmptyText, ...] = ()
 
     @model_validator(mode="after")
     def complete_distance(self) -> PcbDecouplingCandidateObservation:
+        if (
+            self.direct_return_via_track_width_nm is not None
+            and self.direct_return_via_track is None
+        ):
+            raise ValueError("A direct track width requires a direct return-via track")
         if self.direct_return_via_track_layer is not None and self.direct_return_via_track is None:
             raise ValueError("A direct track layer requires a direct return-via track")
         if (self.direct_return_via_track is None) != (
@@ -296,6 +308,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     require_return_via_mounting_side: bool = False
     require_direct_return_via_track: bool = False
     max_direct_return_via_track_length_um: PositiveCount | None = None
+    min_direct_return_via_track_width_um: PositiveCount | None = None
     selection: Literal["any", "all", "minimum"]
     minimum_capacitors: PositiveCount | None = None
     candidates: tuple[PcbDecouplingCandidateObservation, ...]
@@ -304,6 +317,11 @@ class PcbDecouplingCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def consistent_selection(self) -> PcbDecouplingCoverageEntry:
+        if (
+            self.min_direct_return_via_track_width_um is not None
+            and not self.require_direct_return_via_track
+        ):
+            raise ValueError("A direct track width limit requires a direct return-via track")
         if (
             self.max_direct_return_via_track_length_um is not None
             and not self.require_direct_return_via_track
@@ -320,6 +338,12 @@ class PcbDecouplingCoverageEntry(StrictModel):
             raise ValueError("Selected decoupling capacitors must be eligible candidates")
         for reference in selected:
             candidate = candidates[reference]
+            if self.min_direct_return_via_track_width_um is not None and (
+                candidate.direct_return_via_track_width_nm is None
+                or candidate.direct_return_via_track_width_nm
+                < self.min_direct_return_via_track_width_um * 1000
+            ):
+                raise ValueError("Selected direct return-via track must meet the minimum width")
             if self.require_direct_return_via_track and candidate.direct_return_via_track is None:
                 raise ValueError("Selected decoupling return via requires a direct native track")
             if self.max_direct_return_via_track_length_um is not None and (
