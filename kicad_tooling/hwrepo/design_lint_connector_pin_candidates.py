@@ -32,6 +32,7 @@ from .connector_mapped_shield_signal_sharing import (
 from .connector_mapped_signal_sharing import mapped_distinct_signal_contacts_sharing_net
 from .connector_mapped_signal_split_nets import mapped_repeated_signal_contacts_split_nets
 from .connector_mapped_supply_split_nets import mapped_supply_contacts_split_nets
+from .connector_open_pin_scan import ConnectorOpenPinScan
 from .connector_peer_candidate_evidence import (
     ConnectorPeerPinAssignmentCandidate,
     ConnectorPeerPinAssignmentFindingEvidence,
@@ -107,6 +108,9 @@ def connector_pin_candidates(
         observed,
         connector_coverage,
     )
+    open_pin_scan = ConnectorOpenPinScan(
+        observed, reviewed_connector_references, reviewed_connector_pins
+    )
 
     reviewed_connector_peer_assignment_groups = source_matched_connector_peer_assignment_groups(
         observed,
@@ -145,8 +149,7 @@ def connector_pin_candidates(
         found.append(
             UnconnectedConnectorPinCandidate.from_source_evidence(
                 pin,
-                observed=observed,
-                declared_connectors=reviewed_connector_references,
+                scan=open_pin_scan,
                 excluded_pins=named_open_connector_pins,
                 subject=f"{pin.pin}: generic native power-input pin is unassigned",
                 message=(
@@ -184,8 +187,7 @@ def connector_pin_candidates(
         found.append(
             UnconnectedConnectorPinCandidate.from_source_evidence(
                 pin,
-                observed=observed,
-                declared_connectors=reviewed_connector_references,
+                scan=open_pin_scan,
                 excluded_pins=named_open_connector_pins,
                 subject=f"{pin.pin}: generic native power-output pin is unassigned",
                 message=(
@@ -351,9 +353,7 @@ def connector_pin_candidates(
         found.append(
             UnconnectedConnectorPinCandidate.from_source_evidence(
                 pin,
-                observed=observed,
-                declared_connectors=reviewed_connector_references,
-                reviewed_pins=reviewed_connector_pins,
+                scan=open_pin_scan,
                 subject=f"{pin.pin}: {pin.function}",
                 message=(
                     f"This source-matched project interface maps the connector contact as {description}, "

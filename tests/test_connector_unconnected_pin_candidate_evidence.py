@@ -6,6 +6,7 @@ from typing import Literal, cast
 
 import pytest
 
+from kicad_tooling.hwrepo.connector_open_pin_scan import ConnectorOpenPinScan
 from kicad_tooling.hwrepo.connector_return_pins import (
     UnconnectedConnectorPinCategory,
     UnconnectedConnectorPinRoleSource,
@@ -122,7 +123,9 @@ def test_connector_pin_projection_rejects_invalid_roles_and_candidate_drift() ->
             message="Review the open pin.",
             evidence={"J1.1": ()},
             source_evidence=valid_source,
-            observed=named_connector_power_pin_cases()["unconnected-named-supply-fault"],
+            scan=ConnectorOpenPinScan(
+                named_connector_power_pin_cases()["unconnected-named-supply-fault"]
+            ),
         )
 
 
@@ -136,10 +139,10 @@ def test_connector_candidate_rejects_changed_native_source() -> None:
     observed = cases["unconnected-named-supply-fault"]
     pin = unconnected_named_connector_pins(observed)[0]
     candidate = UnconnectedConnectorPinCandidate.from_source_evidence(
-        pin, observed=observed, subject="Synthetic connector", message="Review"
+        pin, scan=ConnectorOpenPinScan(observed), subject="Synthetic connector", message="Review"
     )
     with pytest.raises(ValueError, match="current native source"):
-        replace(candidate, observed=cases["unconnected-named-power-control"])
+        replace(candidate, scan=ConnectorOpenPinScan(cases["unconnected-named-power-control"]))
 
 
 def test_mapped_connector_candidate_requires_current_role_evidence() -> None:
@@ -162,20 +165,23 @@ def test_mapped_connector_candidate_requires_current_role_evidence() -> None:
     pin = unconnected_named_connector_pins(observed, ("J1",), reviewed)[0]
     candidate = UnconnectedConnectorPinCandidate.from_source_evidence(
         pin,
-        observed=observed,
-        declared_connectors=("J1",),
-        reviewed_pins=reviewed,
+        scan=ConnectorOpenPinScan(observed, ("J1",), reviewed),
         subject="Synthetic mapped connector",
         message="Review",
     )
     with pytest.raises(ValueError, match="current native source"):
-        replace(candidate, reviewed_pins={})
+        replace(candidate, scan=replace(candidate.scan, reviewed_pins={}))
     with pytest.raises(ValueError, match="current native source"):
         replace(
             candidate,
-            reviewed_pins={
-                "J1.1": reviewed["J1.1"].model_copy(update={"unconnected_reason": "Reviewed open"})
-            },
+            scan=replace(
+                candidate.scan,
+                reviewed_pins={
+                    "J1.1": reviewed["J1.1"].model_copy(
+                        update={"unconnected_reason": "Reviewed open"}
+                    )
+                },
+            ),
         )
 
 
@@ -204,7 +210,7 @@ def test_generic_connector_candidate_rejects_excluded_pin(kind: str) -> None:
     )
     pin = scan(observed)[0]
     candidate = UnconnectedConnectorPinCandidate.from_source_evidence(
-        pin, observed=observed, subject="Synthetic connector", message="Review"
+        pin, scan=ConnectorOpenPinScan(observed), subject="Synthetic connector", message="Review"
     )
     with pytest.raises(ValueError, match="current native source"):
         replace(candidate, excluded_pins=frozenset((pin.pin,)))
