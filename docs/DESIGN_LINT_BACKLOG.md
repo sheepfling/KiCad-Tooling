@@ -37197,3 +37197,9 @@ this check.
 Compare distinct positive track-width presets with the explicit board
 minimum. Zero presets and absent floors remain unclassified. Synthetic
 controls cover ordering, duplicates, invalid dimensions and CLI/MCP parity.
+
+## LINT-1652 — Review nonpositive via preset annuli
+
+Review explicit positive diameter/drill pairs when diameter is no larger
+than drill. Zero dimensions remain unclassified. Synthetic controls cover
+duplicates, ordering, invalid dimensions and CLI/MCP parity.

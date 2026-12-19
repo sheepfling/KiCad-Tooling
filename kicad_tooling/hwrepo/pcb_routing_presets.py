@@ -5,10 +5,18 @@ from pydantic import BaseModel, ConfigDict
 from .contracts import parse_model_text
 
 
+class _ViaPreset(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+    diameter: int | float
+    drill: int | float
+
+
 class _DesignSettings(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
 
     track_widths: list[int | float] | None = None
+    via_dimensions: list[_ViaPreset] | None = None
 
 
 class _Board(BaseModel):
@@ -29,3 +37,13 @@ def explicit_track_width_presets(document: str) -> tuple[int | float, ...]:
     if project.board is None or project.board.design_settings is None:
         return ()
     return tuple(project.board.design_settings.track_widths or ())
+
+
+def explicit_via_presets(document: str) -> tuple[tuple[int | float, int | float], ...]:
+    """Return configured diameter and drill pairs in source order."""
+    project = parse_model_text(document, _Project)
+    if project.board is None or project.board.design_settings is None:
+        return ()
+    return tuple(
+        (item.diameter, item.drill) for item in project.board.design_settings.via_dimensions or ()
+    )
