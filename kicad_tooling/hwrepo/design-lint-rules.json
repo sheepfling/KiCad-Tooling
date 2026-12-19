@@ -8546,8 +8546,8 @@
       "maturity": "synthetic_validated",
       "default_mode": "off",
       "metamorphic_status": "covered",
-      "evidence_adapter": "Complete native connector inventories, named power-input functions, fitted state and unique native assignments",
-      "predicate": "Review named power-input contacts on different fitted connector identities with equal positive explicit voltage labels on distinct native nets.",
+      "evidence_adapter": "Complete native connector inventories, named supply functions on power-input or passive contacts, fitted state and unique native assignments",
+      "predicate": "Review named supply contacts with power-input or passive electrical types on different fitted connector identities with equal positive explicit voltage labels on distinct native nets.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned native schematic export"
       ],

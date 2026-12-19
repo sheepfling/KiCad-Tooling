@@ -34,17 +34,21 @@ def test_native_cross_connector_voltage(tmp_path: Path, version: str) -> None:
         "3eb67ef6754b73b23d6ddaddbce13b4a3c174f5d2ae7cc37a143628dbe68c089"
     )
     source = fixture.read_text()
-    for case in ("split", "common"):
+    for case in ("split", "passive", "common"):
         directory = tmp_path / case
         directory.mkdir()
         schematic = directory / "root.kicad_sch"
-        second = "3.3V" if case == "split" else "+3V3"
+        second = "3.3V" if case != "common" else "+3V3"
         schematic.write_text(
             source.replace('"USB_VBUS_IN"', '"+3V3"')
             .replace('"SERIAL_VBUS_IN"', f'"{second}"')
             .replace('"RS485_VBUS_IN"', '"+5V"')
             .replace('"COMMON_VBUS_IN"', '"+3V3"')
         )
+        if case == "passive":
+            schematic.write_text(
+                schematic.read_text().replace("(pin power_in line", "(pin passive line")
+            )
         output = directory / "netlist.xml"
         result = execute_kicad_cli(
             PINNED_NATIVE_KICAD_IMAGES[version],
@@ -64,6 +68,6 @@ def test_native_cross_connector_voltage(tmp_path: Path, version: str) -> None:
         )
         assert result.returncode == 0, result.model_dump_json(indent=2)
         findings = cross_connector_voltage_inputs(read_netlist(output))
-        assert len(findings) == (1 if case == "split" else 0)
+        assert len(findings) == (0 if case == "common" else 1)
         if findings:
             assert {pin for pin, _, _ in findings[0].contacts} == {"J1.1", "J2.1"}

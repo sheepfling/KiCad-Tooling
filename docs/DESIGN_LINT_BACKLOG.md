@@ -36277,8 +36277,9 @@ protection performance require independent review.
 
 ## LINT-1570 — Review equal voltage labels across unlike connector inputs
 
-An opt-in screen identifies fitted named power inputs on unlike connector
-identities with equal positive voltage labels on distinct native nets.
+An opt-in screen identifies fitted named supply contacts with power-input
+or passive types on unlike connector identities with equal positive voltage
+labels on distinct native nets.
 Matching identities, common nets, different voltages, DNP and unreliable
 assignments are excluded. Both pinned native exports and CLI/MCP parity cover
 the screen. Independent supplies, filtering and isolation may be intentional.

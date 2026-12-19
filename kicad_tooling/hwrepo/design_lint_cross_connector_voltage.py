@@ -66,7 +66,7 @@ def cross_connector_voltage_candidates(
         CrossConnectorVoltageCandidate(
             RULE_ID,
             f"Connector inputs labelled {item.voltage} V span nets",
-            "Unlike fitted connectors have named power inputs on separate nets with equal "
+            "Unlike fitted connectors have named supply contacts on separate nets with equal "
             "nominal voltage labels. Review shared supply, filtering, independent sources "
             "and isolation requirements before changing connections.",
             project_cross_connector_voltage(item).evidence,

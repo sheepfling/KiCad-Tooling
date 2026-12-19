@@ -46,7 +46,7 @@ def cross_connector_voltage_inputs(
             or not component.value.strip()
             or not component.footprint.strip()
             or not symbol
-            or types.get(pin.casefold(), "").casefold() != "power_in"
+            or types.get(pin.casefold(), "").casefold() not in {"power_in", "passive"}
             or power_function_key(function) is None
             or net is None
         ):

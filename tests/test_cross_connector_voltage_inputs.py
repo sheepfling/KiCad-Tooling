@@ -56,7 +56,7 @@ def test_equal_voltage_unlike_connectors_are_reviewed() -> None:
 
 
 @pytest.mark.parametrize(
-    "case", ("common", "different_voltage", "dnp", "same_identity", "ambiguous")
+    "case", ("common", "different_voltage", "dnp", "same_identity", "ambiguous", "signal")
 )
 def test_cross_connector_voltage_controls(case: str) -> None:
     source = voltage_fixture()
@@ -86,6 +86,25 @@ def test_cross_connector_voltage_controls(case: str) -> None:
                 "complete_symbol_inventories": source.complete_symbol_inventories,
             }
         )
+    elif case == "signal":
+        source = source.model_copy(
+            update={"pin_electrical_types": {**source.pin_electrical_types, "J2.2": "input"}}
+        )
     else:
         source = source.model_copy(update={"unconnected_nets": {"open": ("J2.2",)}})
     assert not cross_connector_voltage_inputs(source)
+
+
+def test_named_passive_power_contacts_are_reviewed() -> None:
+    source = voltage_fixture()
+    source = source.model_copy(
+        update={
+            "pin_electrical_types": {
+                **source.pin_electrical_types,
+                "J1.2": "passive",
+                "J2.2": "passive",
+            }
+        }
+    )
+    (item,) = cross_connector_voltage_inputs(source)
+    assert {pin for pin, _, _ in item.contacts} == {"J1.2", "J2.2"}
