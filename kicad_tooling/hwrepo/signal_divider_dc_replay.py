@@ -23,6 +23,29 @@ def retained_dc_matches(entry: "SignalDividerCoverageEntry") -> bool:
     rlo, rhi = (0, 0) if source is None else (source.minimum_ohms, source.maximum_ohms)
     ilo, ihi = (0, 0) if current is None else (current.minimum_a, current.maximum_a)
     try:
+        nominal = loaded_divider_exact_range(
+            entry.source_minimum_v, entry.source_maximum_v, top, bottom, 0, 0, 0, 0
+        )
+        if (entry.calculated_input_minimum_v, entry.calculated_input_maximum_v) != tuple(
+            float(value) for value in nominal
+        ):
+            return False
+        tolerance = None
+        if entry.maximum_tolerance_percent:
+            tolerance = loaded_divider_exact_range(
+                entry.source_minimum_v, entry.source_maximum_v, top, bottom, tt, bt, 0, 0
+            )
+            if (
+                entry.calculated_tolerance_input_minimum_v,
+                entry.calculated_tolerance_input_maximum_v,
+            ) != tuple(float(value) for value in tolerance):
+                return False
+        if entry.status == "COMPLETE" and source is None and current is None:
+            bounds = nominal if tolerance is None else tolerance
+            if bounds[0] < Fraction(str(entry.target_input_minimum_v)) or bounds[1] > Fraction(
+                str(entry.target_input_maximum_v)
+            ):
+                return False
         if entry.calculated_loaded_input_minimum_v is not None:
             low, high = loaded_divider_exact_range(
                 entry.source_minimum_v,

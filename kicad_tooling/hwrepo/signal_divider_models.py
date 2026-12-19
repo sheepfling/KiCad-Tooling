@@ -211,13 +211,12 @@ class SignalDividerCoverageEntry(StrictModel):
             raise ValueError(
                 "Loaded signal-divider results require authored current or source resistance"
             )
-        if (
-            self.calculated_loaded_input_minimum_v is not None
-            or self.calculated_driving_resistance_maximum_ohms is not None
-        ) and not retained_dc_matches(self):
+        if self.calculated_input_minimum_v is not None and not retained_dc_matches(self):
             raise ValueError(
                 "Divider DC results must match retained resistance and source evidence"
             )
+        if self.status == "COMPLETE" and self.calculated_input_minimum_v is None:
+            raise ValueError("Complete divider DC coverage requires calculated bounds")
         if self.status == "COMPLETE" and (
             (self.source_resistance is not None or self.input_current is not None)
             and self.calculated_loaded_input_minimum_v is None
@@ -359,19 +358,6 @@ class SignalDividerRequirement(StrictModel):
     voltage_limits: SignalDividerVoltageLimits | None = None
     upper_clamp: SignalDividerUpperClamp | None = None
     basis: NonEmptyText
-
-    def needs_resistance_evidence(self) -> bool:
-        """Return whether a calculation requires replayable resistance values."""
-        return any(
-            (
-                self.source_resistance,
-                self.input_current,
-                self.acquisition_budget,
-                self.upper_clamp,
-                self.power_limits,
-                self.voltage_limits,
-            )
-        )
 
     @model_validator(mode="after")
     def mapped_topology_is_unique(self) -> SignalDividerRequirement:

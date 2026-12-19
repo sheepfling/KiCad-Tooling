@@ -60,3 +60,19 @@ def test_ideal_resistors_remain_supported_for_loaded_dc() -> None:
     ).entries[0]
     assert entry.calculated_loaded_input_minimum_v is not None
     assert type(entry).model_validate_json(entry.model_dump_json()) == entry
+
+
+@pytest.mark.parametrize("tolerances", [None, (1, 2)])
+def test_nominal_and_tolerance_results_are_replayed(tolerances: tuple[float, float] | None) -> None:
+    entry = scan_signal_divider_map(
+        signal_divider_map(tolerance_percents=tolerances), signal_divider_netlist(), "a" * 64
+    ).entries[0]
+    assert entry.status == "COMPLETE"
+    for field in ("calculated_input_minimum_v", "calculated_input_maximum_v"):
+        with pytest.raises(ValueError, match="match retained resistance and source evidence"):
+            type(entry).model_validate({**entry.model_dump(), field: 0})
+    if tolerances is not None:
+        with pytest.raises(ValueError, match="match retained resistance and source evidence"):
+            type(entry).model_validate(
+                {**entry.model_dump(), "calculated_tolerance_input_maximum_v": 0}
+            )

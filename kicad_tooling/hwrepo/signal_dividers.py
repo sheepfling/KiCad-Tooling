@@ -412,7 +412,6 @@ def evaluate_signal_divider_requirement(
     else:
         status = "COMPLETE"
 
-    retain_resistances = requirement.needs_resistance_evidence()
     resistor_order = (requirement.upper_resistor.reference, requirement.lower_resistor.reference)
     return SignalDividerCoverageEntry(
         id=requirement.id,
@@ -422,11 +421,7 @@ def evaluate_signal_divider_requirement(
         input_net=requirement.input_net,
         reference_net=requirement.reference_net,
         nominal_resistance_ohms=nominal_values,
-        nominal_resistance_decimal_ohms=(
-            {reference: str(value) for reference, value in exact_values.items()}
-            if retain_resistances
-            else {}
-        ),
+        nominal_resistance_decimal_ohms={key: str(value) for key, value in exact_values.items()},
         maximum_tolerance_percent=tolerance_percents,
         tolerance_basis=tolerance_bases,
         calculated_input_minimum_v=calculated_minimum,
@@ -442,9 +437,7 @@ def evaluate_signal_divider_requirement(
         acquisition_budget=requirement.acquisition_budget,
         acquisition_resistor_order=resistor_order if requirement.acquisition_budget else None,
         clamp_resistor_order=resistor_order if requirement.upper_clamp is not None else None,
-        dc_resistor_order=resistor_order
-        if requirement.source_resistance or requirement.input_current
-        else None,
+        dc_resistor_order=resistor_order if calculated_minimum is not None else None,
         stress_resistor_order=resistor_order
         if requirement.power_limits or requirement.voltage_limits
         else None,

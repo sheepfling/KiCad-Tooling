@@ -35464,3 +35464,9 @@ Loaded input voltage and driving resistance results are validated against
 retained source, receiver-current and decimal resistance evidence. Complete
 reports must meet the exact authored limits. Synthetic tests cover altered
 results and ideal-resistor compatibility.
+
+## LINT-1452 — Replay nominal divider voltage evidence
+
+Nominal and tolerance-only voltage results now require retained decimal
+resistances and resistor order, including when no source impedance or load
+is authored. Synthetic tampering tests cover both configurations.
