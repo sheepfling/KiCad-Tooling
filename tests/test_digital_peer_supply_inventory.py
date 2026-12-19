@@ -52,3 +52,15 @@ def test_ambiguous_reference_cannot_suppress_peer_review(field):
     mapping = getattr(source, field)
     ambiguous = source.model_copy(update={field: {**mapping, "u1": mapping["U1"]}})
     assert not endpoint_matches_native(endpoint, ambiguous, pin_assignment_index(ambiguous))
+
+
+def test_positive_voltage_label_cannot_be_discarded_as_return_by_pin_function() -> None:
+    source = spi_peer_voltage_netlist()
+    contradictory = source.model_copy(
+        update={"pin_functions": {**source.pin_functions, "U1.8": "GND"}}
+    )
+    assert unambiguous_voltage_named_supply("U1", source, pin_assignment_index(source))
+    assert (
+        unambiguous_voltage_named_supply("U1", contradictory, pin_assignment_index(contradictory))
+        is None
+    )

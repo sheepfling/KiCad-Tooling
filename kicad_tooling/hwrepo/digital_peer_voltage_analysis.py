@@ -136,6 +136,8 @@ def unambiguous_voltage_named_supply(
             return None
         net = next(iter(nets))
         if is_return_assignment(net, functions.get(pin.casefold(), "")):
+            if nominal_voltage_from_net_name(net) is not None:
+                return None
             continue
         nominal = nominal_voltage_from_net_name(net)
         if nominal is None:
