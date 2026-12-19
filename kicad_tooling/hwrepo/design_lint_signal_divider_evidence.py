@@ -145,6 +145,17 @@ def project_signal_divider_evidence(
         evidence["unmodeled_tap_peers"] = entry.unmodeled_tap_peers
     if entry.unmodeled_capacitors:
         evidence["unmodeled_input_capacitors"] = entry.unmodeled_capacitors
+    if entry.upper_clamp is not None:
+        clamp = entry.upper_clamp
+        evidence["upper_clamp_basis"] = (clamp.basis,)
+        evidence["upper_clamp_limits"] = (
+            f"minimum clamp {clamp.minimum_clamp_v:g} V; maximum injection {clamp.maximum_injection_a:g} A",
+        )
+        evidence["upper_clamp_current_a"] = (
+            "unavailable"
+            if entry.calculated_upper_clamp_current_a is None
+            else f"{entry.calculated_upper_clamp_current_a:g}",
+        )
     if entry.voltage_limits is not None:
         voltage = entry.voltage_limits
         evidence["voltage_limits_v"] = (

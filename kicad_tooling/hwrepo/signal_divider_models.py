@@ -20,6 +20,7 @@ from .model_primitives import (
     StrictModel,
 )
 from .signal_divider_acquisition_replay import retained_acquisition_matches
+from .signal_divider_clamp import SignalDividerUpperClamp
 from .signal_divider_power import SignalDividerPowerLimits
 from .signal_divider_voltage import SignalDividerVoltageLimits
 
@@ -105,6 +106,8 @@ class SignalDividerCoverageEntry(StrictModel):
     acquisition_budget: SignalDividerAcquisitionBudget | None = None
     power_limits: SignalDividerPowerLimits | None = None
     voltage_limits: SignalDividerVoltageLimits | None = None
+    upper_clamp: SignalDividerUpperClamp | None = None
+    calculated_upper_clamp_current_a: NonNegativeMeasure | None = None
     calculated_driving_resistance_maximum_ohms: ElectricalPositive | None = None
     calculated_acquisition_required_ns: ElectricalPositive | None = None
     acquisition_resistor_order: tuple[Identifier, Identifier] | None = None
@@ -136,6 +139,17 @@ class SignalDividerCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def tolerance_evidence_is_paired(self) -> SignalDividerCoverageEntry:
+        if self.upper_clamp is None and self.calculated_upper_clamp_current_a is not None:
+            raise ValueError("Divider clamp current requires an authored clamp")
+        if (
+            self.status == "COMPLETE"
+            and self.upper_clamp is not None
+            and (
+                self.calculated_upper_clamp_current_a is None
+                or self.calculated_upper_clamp_current_a > self.upper_clamp.maximum_injection_a
+            )
+        ):
+            raise ValueError("Complete divider clamp coverage must meet the injection limit")
         if (self.calculated_upper_power_maximum_w is None) != (
             self.calculated_lower_power_maximum_w is None
         ):
@@ -312,10 +326,19 @@ class SignalDividerRequirement(StrictModel):
     acquisition_budget: SignalDividerAcquisitionBudget | None = None
     power_limits: SignalDividerPowerLimits | None = None
     voltage_limits: SignalDividerVoltageLimits | None = None
+    upper_clamp: SignalDividerUpperClamp | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def mapped_topology_is_unique(self) -> SignalDividerRequirement:
+        if self.upper_clamp is not None and (
+            self.source_resistance is None
+            or self.upper_resistor.maximum_tolerance_percent is None
+            or self.lower_resistor.maximum_tolerance_percent is None
+        ):
+            raise ValueError(
+                "Divider clamp screening requires source resistance and both tolerances"
+            )
         if (self.power_limits is not None or self.voltage_limits is not None) and (
             self.source_resistance is None
             or self.upper_resistor.maximum_tolerance_percent is None

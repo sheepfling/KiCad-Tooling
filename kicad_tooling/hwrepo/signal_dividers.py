@@ -18,6 +18,7 @@ from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
 from .signal_divider_acquisition import divider_required_acquisition_ns
 from .signal_divider_capacitors import unmodeled_divider_capacitors
+from .signal_divider_clamp import append_divider_clamp_result
 from .signal_divider_models import (
     SignalDividerCoverageEntry,
     SignalDividerCoverageReport,
@@ -219,6 +220,7 @@ def evaluate_signal_divider_requirement(
     calculated_lower_power: float | None = None
     calculated_upper_voltage: float | None = None
     calculated_lower_voltage: float | None = None
+    calculated_clamp_current: float | None = None
     calculated_acquisition_ns: float | None = None
     calculated_driving_maximum: float | None = None
     calculated_loaded_minimum: float | None = None
@@ -377,6 +379,10 @@ def evaluate_signal_divider_requirement(
                                 f"Calculated acquisition requirement {calculated_acquisition_ns:g} ns "
                                 f"exceeds authored target {budget.available_acquisition_ns:g} ns"
                             )
+        calculated_clamp_current, clamp_valid = append_divider_clamp_result(
+            requirement, exact_values, tolerance_percents, issues, True
+        )
+        calculation_valid = calculation_valid and clamp_valid
         if (
             requirement.power_limits is not None
             and identity_valid
@@ -453,6 +459,8 @@ def evaluate_signal_divider_requirement(
         calculated_upper_power_maximum_w=calculated_upper_power,
         calculated_lower_power_maximum_w=calculated_lower_power,
         voltage_limits=requirement.voltage_limits,
+        upper_clamp=requirement.upper_clamp,
+        calculated_upper_clamp_current_a=calculated_clamp_current,
         calculated_upper_voltage_maximum_v=calculated_upper_voltage,
         calculated_lower_voltage_maximum_v=calculated_lower_voltage,
         calculated_acquisition_required_ns=calculated_acquisition_ns,
