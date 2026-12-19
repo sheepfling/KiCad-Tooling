@@ -32,6 +32,7 @@ def bridge_source(symbol: str, value: str, second: str) -> NetlistContract:
         ("component.zero_ohm_rail_bridge", "Device:R", "0R", "+5V"),
         ("component.zero_ohm_ground_bridge", "Device:R", "0R", "GND"),
         ("component.fuse_ground_bridge", "Device:Fuse", "1A", "GND"),
+        ("component.ferrite_ground_bridge", "Device:FerriteBead", "100R", "GND"),
     ],
 )
 def test_bridge_policy_preserves_review_block_and_off(

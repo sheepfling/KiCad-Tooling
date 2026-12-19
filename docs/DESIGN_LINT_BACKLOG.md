@@ -36151,3 +36151,11 @@ Explicit off overrides on the three bridge screens and passive-island screen
 retain matching RULE_OFF findings and their project reasons. Unconfigured
 screens remain inactive. Synthetic policy tests cover review, block and off
 for each bridge screen.
+
+## LINT-1555 — Review ferrite links to ground
+
+An opt-in screen identifies a fitted Device:FerriteBead between an explicit
+nonzero voltage label and GND or 0V. A bead is normally a low-DC-resistance
+series element, so the topology warrants review. Intentional shunt circuits
+remain possible. Both pinned native exports, synthetic controls and CLI/MCP
+parity cover the bounded screen.

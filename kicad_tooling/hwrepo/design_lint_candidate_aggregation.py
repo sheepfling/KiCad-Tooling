@@ -28,6 +28,7 @@ from .design_lint_component_peer_candidates import scan_component_peer_candidate
 from .design_lint_connector_candidates import scan_connector_candidates
 from .design_lint_control_candidates import scan_control_candidates
 from .design_lint_control_inputs import ControlCandidateInputs
+from .design_lint_ferrite_ground_bridges import ferrite_ground_bridge_candidates
 from .design_lint_fingerprint import design_lint_fingerprint
 from .design_lint_fuse_ground_bridges import fuse_ground_bridge_candidates
 from .design_lint_mapped_coverage_candidates import (
@@ -210,6 +211,8 @@ def scan_candidate_result(
     found: list[Candidate] = []
     found.extend(schematic_net_name_collision_candidates(observed))
     found.extend(schematic_net_label_typo_candidates(observed))
+    if inputs.ferrite_ground_bridge_enabled:
+        found.extend(ferrite_ground_bridge_candidates(observed))
     if inputs.fuse_ground_bridge_enabled:
         found.extend(fuse_ground_bridge_candidates(observed))
     if inputs.zero_ohm_ground_bridge_enabled:

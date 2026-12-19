@@ -6073,6 +6073,43 @@
       ]
     },
     {
+      "rule_id": "component.ferrite_ground_bridge",
+      "title": "Ferrite spans a voltage-labelled rail and ground",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_ferrite_ground_bridges.py#ferrite_ground_bridges",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_ferrite_ground_bridges.test_other_labels_are_quiet"
+      ],
+      "evidence_adapter": "Complete native ferrite inventory and unique net assignments",
+      "predicate": "Review fitted supported ferrite beads bridging an explicit nonzero numeric voltage label and GND or 0V.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "A ferrite bead may be used in an intentional shunt network. Review the topology and population."
+      ],
+      "fault_fixtures": [
+        "tests.test_ferrite_ground_bridges.test_ferrite_ground_bridge_is_reviewed",
+        "tests.test_ferrite_ground_bridges_native.test_native_ferrite_ground_bridge",
+        "tests.test_design_lint_mcp_parity_ferrite_ground_bridge.test_ferrite_ground_bridge_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_ferrite_ground_bridges.test_other_labels_are_quiet",
+        "tests.test_ferrite_ground_bridges_native.test_native_ferrite_ground_bridge"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_FERRITE_GROUND_BRIDGE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_ferrite_ground_bridges.py#ferrite_ground_bridges",
+        "kicad_tooling/hwrepo/design_lint_ferrite_ground_bridges.py#ferrite_ground_bridge_candidates"
+      ]
+    },
+    {
       "rule_id": "component.two_pin_passive_island",
       "title": "Passive terminals occupy separate singleton nets",
       "theme": "components",

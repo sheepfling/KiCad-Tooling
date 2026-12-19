@@ -417,6 +417,7 @@ def prepare_evaluation(
         pcb=pcb_candidate_inputs,
         usb_data_path=UsbDataPathCandidateInputs(authored_map=policy.usb_data_path_map),
         schematic_property_candidates=request.schematic_property_candidates,
+        ferrite_ground_bridge_enabled=("component.ferrite_ground_bridge" in overrides),
         fuse_ground_bridge_enabled=("component.fuse_ground_bridge" in overrides),
         zero_ohm_ground_bridge_enabled=("component.zero_ohm_ground_bridge" in overrides),
         zero_ohm_rail_bridge_enabled=("component.zero_ohm_rail_bridge" in overrides),
