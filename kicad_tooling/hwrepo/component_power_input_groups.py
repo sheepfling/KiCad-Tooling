@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .connector_identity import connector_candidate_references
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
@@ -36,12 +37,15 @@ def power_input_only_nets(
     }
     types = {pin.casefold(): kind.casefold() for pin, kind in observed.pin_electrical_types.items()}
     assignments = netlist_pin_net_assignments(observed)
+    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
     open_pins = native_open_pins(observed)
     found: list[PowerInputOnlyNet] = []
     for net, pins in sorted(observed.nets.items()):
+        if len({pin.casefold() for pin in pins}) != len(pins):
+            continue
         inputs: list[str] = []
         nonphysical: list[str] = []
-        for pin in sorted(set(pins)):
+        for pin in sorted(pins):
             key = pin.casefold()
             ref = pin.rpartition(".")[0].casefold()
             symbol = symbols.get(ref)
@@ -55,6 +59,7 @@ def power_input_only_nets(
                 or key not in inventory
                 or key in open_pins
                 or len(assignments.get(key, ())) != 1
+                or reliable.get(key) != net
                 or types.get(key) != "power_in"
             ):
                 break

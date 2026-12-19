@@ -35788,3 +35788,9 @@ Repeated-signal review requires reliable assigned pins and excludes pins
 reported both assigned and open. Explicitly open, consistently reported pins
 remain eligible for unassigned review. Native fault/control fixtures and
 synthetic contradictory records cover the distinction.
+
+## LINT-1503 — Require reliable power-input group assignments
+
+The input-only net heuristic rejects duplicate or inconsistent native pin
+assignments and incomplete inventories. It retains the existing distinction
+between fitted physical peers and DNP or power-symbol peers.

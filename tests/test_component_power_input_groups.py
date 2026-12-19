@@ -79,3 +79,17 @@ def test_candidate_rejects_changed_evidence():
     candidate = power_input_only_candidates(power_input_group_netlist())[0]
     with pytest.raises(ValueError, match="fields must match"):
         replace(candidate, evidence={"net": ("OTHER",)})
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"component_pin_numbers": {"U1": ("1",), "U2": ("2",)}},
+        {"pin_functions": {"u1.1": "VCC"}},
+        {"nets": {"RAIL": ("U1.1", "U2.1", "U1.1")}},
+        {"nets": {"RAIL": ("U1.1", "U2.1"), "OTHER": ("U1.1",)}},
+    ],
+)
+def test_input_group_requires_reliable_native_assignments(changes):
+    source = power_input_group_netlist().model_copy(update=changes)
+    assert power_input_only_nets(source) == ()
