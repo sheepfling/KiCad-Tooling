@@ -19,6 +19,12 @@ def project_fuse_zero_ohm_bypass(item: FuseZeroOhmBypass) -> CandidateEvidencePr
             "nets": item.nets,
             "fuse_pins": item.fuse_pins,
             "link_pins": item.link_pins,
+            "terminal_net_assignments": (
+                f"{item.fuse_pins[0]}={item.nets[0]}",
+                f"{item.fuse_pins[1]}={item.nets[1]}",
+                f"{item.link_pins[0]}={item.link_nets[0]}",
+                f"{item.link_pins[1]}={item.link_nets[1]}",
+            ),
         },
     )
 

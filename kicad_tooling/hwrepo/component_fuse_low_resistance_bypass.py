@@ -18,12 +18,13 @@ class FuseLowResistanceBypass:
     nets: tuple[str, str]
     fuse_pins: tuple[str, str]
     link_pins: tuple[str, str]
+    link_nets: tuple[str, str]
 
 
 def fuse_low_resistance_bypasses(observed: NetlistContract) -> tuple[FuseLowResistanceBypass, ...]:
     """Find exact supported fitted fuses and low-value links sharing both distinct nets."""
     inventory = passive_terminal_inventory(observed)
-    links: dict[frozenset[str], list[tuple[str, str, str, tuple[str, str]]]] = {}
+    links: dict[frozenset[str], list[tuple[str, str, str, tuple[str, str], tuple[str, str]]]] = {}
     for item in inventory:
         first, second = item.nets
         if (
@@ -37,7 +38,9 @@ def fuse_low_resistance_bypasses(observed: NetlistContract) -> tuple[FuseLowResi
         if resistance is None or not 0 < resistance <= Decimal(10):
             continue
         pair = frozenset((first.casefold(), second.casefold()))
-        links.setdefault(pair, []).append((item.reference, item.symbol, item.value, item.pins))
+        links.setdefault(pair, []).append(
+            (item.reference, item.symbol, item.value, item.pins, (first, second))
+        )
 
     findings: list[FuseLowResistanceBypass] = []
     for item in inventory:
@@ -49,7 +52,7 @@ def fuse_low_resistance_bypasses(observed: NetlistContract) -> tuple[FuseLowResi
             or first.casefold() == second.casefold()
         ):
             continue
-        for reference, symbol, value, pins in links.get(
+        for reference, symbol, value, pins, link_nets in links.get(
             frozenset((first.casefold(), second.casefold())), ()
         ):
             findings.append(
@@ -62,6 +65,7 @@ def fuse_low_resistance_bypasses(observed: NetlistContract) -> tuple[FuseLowResi
                     (first, second),
                     item.pins,
                     pins,
+                    link_nets,
                 )
             )
     return tuple(findings)

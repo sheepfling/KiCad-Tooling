@@ -13,6 +13,7 @@ class ParallelFuses:
     symbols: tuple[str, str]
     pins: tuple[tuple[str, str], tuple[str, str]]
     nets: tuple[str, str]
+    second_nets: tuple[str, str]
 
 
 def parallel_fuses(observed: NetlistContract) -> tuple[ParallelFuses, ...]:
@@ -32,13 +33,16 @@ def parallel_fuses(observed: NetlistContract) -> tuple[ParallelFuses, ...]:
     for group in groups.values():
         for a, b in combinations(group, 2):
             first, second = a.nets
+            third, fourth = b.nets
             assert first is not None and second is not None
+            assert third is not None and fourth is not None
             findings.append(
                 ParallelFuses(
                     (a.reference, b.reference),
                     (a.symbol, b.symbol),
                     (a.pins, b.pins),
                     (first, second),
+                    (third, fourth),
                 )
             )
     return tuple(findings)

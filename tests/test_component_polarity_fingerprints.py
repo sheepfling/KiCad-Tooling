@@ -39,3 +39,31 @@ def test_swapped_terminal_net_assignments_reopen_review(kind: str) -> None:
         source.model_copy(update={"nets": dict(reversed(list(source.nets.items())))})
     )
     assert fingerprint(original) == fingerprint(reordered)
+
+
+@pytest.mark.parametrize("kind", ("zero", "low", "parallel"))
+def test_swapping_one_passive_preserves_its_terminal_evidence(kind: str) -> None:
+    from kicad_tooling.hwrepo.design_lint_fuse_low_resistance_bypass import (
+        fuse_low_resistance_bypass_candidates,
+    )
+    from kicad_tooling.hwrepo.design_lint_fuse_zero_ohm_bypass import (
+        fuse_zero_ohm_bypass_candidates,
+    )
+    from kicad_tooling.hwrepo.design_lint_parallel_fuses import parallel_fuse_candidates
+    from tests.test_fuse_zero_ohm_bypass import bypass_fixture
+    from tests.test_parallel_fuses import parallel_fuse_fixture
+
+    if kind == "parallel":
+        source = parallel_fuse_fixture()
+        scan = parallel_fuse_candidates
+    elif kind == "low":
+        source = bypass_fixture(value="1R")
+        scan = fuse_low_resistance_bypass_candidates
+    else:
+        source = bypass_fixture()
+        scan = fuse_zero_ohm_bypass_candidates
+    (original,) = scan(source)
+    rewired = source.model_copy(update={"nets": {"A": ("F1.1", "R1.1"), "B": ("F1.2", "R1.2")}})
+    (changed,) = scan(rewired)
+    assert original.subject == changed.subject
+    assert fingerprint(original) != fingerprint(changed)

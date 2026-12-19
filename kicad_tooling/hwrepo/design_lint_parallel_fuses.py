@@ -19,6 +19,11 @@ def project_parallel_fuses(item: ParallelFuses) -> CandidateEvidenceProjection:
             "first_pins": item.pins[0],
             "second_pins": item.pins[1],
             "nets": item.nets,
+            "terminal_net_assignments": tuple(
+                f"{pin}={net}"
+                for pins, nets in zip(item.pins, (item.nets, item.second_nets), strict=True)
+                for pin, net in zip(pins, nets, strict=True)
+            ),
         },
     )
 
