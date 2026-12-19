@@ -34,6 +34,7 @@ def test_access_joint_checks(
         ):
             continue
         matches: list[str] = []
+        pending: list[str] = []
         for endpoint in decision.endpoints:
             single = decision.model_copy(update={"selection": "all", "endpoints": (endpoint,)})
             scoped = spec.model_copy(update={"decisions": (single,)})
@@ -47,26 +48,37 @@ def test_access_joint_checks(
                 )
             if check_probe and endpoint.probe_envelope is not None:
                 if snapshot is None:
-                    continue
-                scoped_snapshot = snapshot.model_copy(
-                    update={
-                        "access_probe_observations": tuple(
-                            item
-                            for item in snapshot.access_probe_observations
-                            if item.endpoint.casefold() == endpoint.pin.casefold()
-                        )
-                    }
-                )
-                stages += pcb_probe_envelope_checks(scoped, scoped_snapshot)
+                    stages += (
+                        ElectricalCheck(
+                            id="test-access/joint/probe-evidence",
+                            status="NOT_RUN",
+                            detail="Native probe evidence is unavailable.",
+                        ),
+                    )
+                else:
+                    scoped_snapshot = snapshot.model_copy(
+                        update={
+                            "access_probe_observations": tuple(
+                                item
+                                for item in snapshot.access_probe_observations
+                                if item.endpoint.casefold() == endpoint.pin.casefold()
+                            )
+                        }
+                    )
+                    stages += pcb_probe_envelope_checks(scoped, scoped_snapshot)
             if all(stage.status == "PASS" for stage in stages):
                 matches.append(endpoint.pin)
+            elif not any(stage.status == "FAIL" for stage in stages):
+                pending.append(endpoint.pin)
         checks.append(
             ElectricalCheck(
                 id=f"test-access/joint/{decision.id}",
-                status="PASS" if matches else "FAIL",
+                status="PASS" if matches else "NOT_RUN" if pending else "FAIL",
                 detail=(
                     f"Endpoints satisfying all requested access stages: {', '.join(matches)}."
                     if matches
+                    else f"Access evidence remains incomplete for: {', '.join(pending)}."
+                    if pending
                     else "No single approved endpoint satisfies all requested access stages."
                 ),
             )

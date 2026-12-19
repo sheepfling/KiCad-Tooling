@@ -11003,6 +11003,11 @@ or electrical type. Missing `test_access` configuration is reported as
 `NOT_CONFIGURED`; use `not_applicable` only when the project has no required
 schematic test/service access and record the reason.
 
+For an `any` access decision, one endpoint must satisfy all requested stages.
+When a potentially viable endpoint lacks native probe or copper evidence, the
+joint result is `NOT_RUN`. A witnessed failure is reported when every endpoint
+has a failing stage. A fully verified endpoint can satisfy the decision.
+
 When the same component appears in a connector review, power path, or direct
 power contract, its authored symbol and footprint must agree with the test-access
 identity. Optional connector review fields are compared when supplied. This

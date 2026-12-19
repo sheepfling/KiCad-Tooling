@@ -154,7 +154,7 @@ def test_native_joint_check_defers_probe_but_requires_same_endpoint(tmp_path: Pa
         ].status
         == "PASS"
     )
-    assert joint_checks(spec, observed, spec.pcb_accessibility, board, None)[0].status == "FAIL"
+    assert joint_checks(spec, observed, spec.pcb_accessibility, board, None)[0].status == "NOT_RUN"
 
 
 @pytest.mark.parametrize(("selection", "expected"), (("any", "PASS"), ("all", "FAIL")))
