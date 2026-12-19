@@ -37164,3 +37164,9 @@ Compare explicit positive through and microvia drill defaults with the
 corresponding explicit board minima. Synthetic controls cover equality,
 missing values, ordering, and CLI/MCP parity. The comparison does not establish
 placed-via compliance or fabrication capability.
+
+## LINT-1647 — Review net-class annuli below the board floor
+
+Compare positive nominal through-via annuli with the explicit board minimum
+using integer diameter differences. Synthetic controls cover equality,
+half-nanometer boundaries, ordering, and CLI/MCP parity.

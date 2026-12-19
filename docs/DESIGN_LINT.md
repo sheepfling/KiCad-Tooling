@@ -12703,3 +12703,10 @@ plating, or fabrication tolerances.
 and microvia drill defaults against their respective explicit board minima.
 Missing and zero defaults are unclassified. Custom rules and placed vias
 require separate checks.
+
+### Net-class annular floor
+
+`pcb.netclass_annular_width_below_minimum` compares positive nominal through
+via annuli with the explicit board minimum. Nonpositive annuli have their own
+rule. The comparison uses twice the radial width to preserve half-nanometer
+boundaries. Placed vias and custom rules require separate checks.
