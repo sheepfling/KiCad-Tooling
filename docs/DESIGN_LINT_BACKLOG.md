@@ -35353,3 +35353,8 @@ establish a loopback review.
 Serial label-mismatch scans and evidence require reliable native pin
 assignments. Repeated occurrences and no-connect pins cannot establish a
 label contradiction.
+
+## LINT-1434 — Validate USB data-pair assignments
+
+USB D+/D- same-net scans and source replay require reliable native pin
+assignments. Repeated and no-connect pins cannot establish a shared net.

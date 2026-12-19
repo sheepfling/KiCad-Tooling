@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from .bus_signal_pairs import usb_data_function_identity
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
 from .usb_peer_endpoint_analysis import IC_REFERENCE
 
 USB_DATA_SAME_NET_RULE_ID: DesignLintRuleId = "bus.usb_dp_dm_same_net"
@@ -87,12 +87,12 @@ class UsbDataSameNetFindingEvidence:
         ):
             raise ValueError("USB data pins must match their current native function roles")
 
-        assignments = netlist_pin_net_index(self.observed)
-        positive_nets = assignments.get(self.positive_pin.casefold(), frozenset())
-        negative_nets = assignments.get(self.negative_pin.casefold(), frozenset())
-        if len(positive_nets) != 1 or positive_nets != negative_nets:
+        assignments = reliable_native_pin_assignments(self.observed)
+        positive_net = assignments.get(self.positive_pin.casefold())
+        negative_net = assignments.get(self.negative_pin.casefold())
+        if positive_net is None or positive_net != negative_net:
             raise ValueError("USB data pair must retain one exact shared net assignment")
-        if next(iter(positive_nets)) != self.net:
+        if positive_net != self.net:
             raise ValueError("USB data shared net must match the source assignment spelling")
         if (
             usb_data_pin_electrical_type(self.observed, self.positive_pin)

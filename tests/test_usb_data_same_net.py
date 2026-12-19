@@ -185,3 +185,14 @@ def test_policy_override_and_exact_ignore_control_review() -> None:
     ignored = _report(source, ignore=ignore)
     ignored_finding = next(item for item in ignored.findings if item.rule_id == RULE_ID)
     assert ignored_finding.disposition == "IGNORED"
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_and_no_connect_data_pins_cannot_establish_same_net() -> None:
+    observed = usb_data_same_net_netlist()
+    net, pins = next(iter(observed.nets.items()))
+    repeated = observed.model_copy(update={"nets": {**observed.nets, net: (*pins, pins[0])}})
+    no_connect = observed.model_copy(update={"pin_electrical_types": {pins[0]: "no_connect"}})
+    assert usb_data_same_net_candidates(observed)
+    for incomplete in (repeated, no_connect):
+        assert usb_data_same_net_candidates(incomplete) == ()

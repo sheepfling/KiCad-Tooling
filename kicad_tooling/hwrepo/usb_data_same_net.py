@@ -9,8 +9,8 @@ from .design_lint_usb_data_same_net_candidate_evidence import (
     UsbDataSameNetFindingEvidence,
     usb_data_pin_electrical_type,
 )
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
 from .usb_peer_endpoint_analysis import IC_REFERENCE
 
 RULE_ID = USB_DATA_SAME_NET_RULE_ID
@@ -35,7 +35,7 @@ def usb_data_same_net_candidates(
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    nets_by_pin = netlist_pin_net_index(observed)
+    reliable = reliable_native_pin_assignments(observed)
     roles_by_reference: dict[
         str, dict[tuple[str | None, str], list[tuple[str, tuple[str, ...]]]]
     ] = {}
@@ -53,9 +53,8 @@ def usb_data_same_net_candidates(
         if not inventory or number.casefold() not in inventory:
             invalid_inventory_references.add(reference_key)
             continue
-        assignments = tuple(
-            sorted(nets_by_pin.get(pin.casefold(), ()), key=lambda item: (item.casefold(), item))
-        )
+        net = reliable.get(pin.casefold())
+        assignments = (net,) if net is not None else ()
         roles_by_reference.setdefault(reference_key, {}).setdefault((port_group, side), []).append(
             (f"{fitted[reference_key]}.{number}", assignments)
         )
