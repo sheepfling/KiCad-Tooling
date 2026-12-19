@@ -6184,6 +6184,43 @@
       ]
     },
     {
+      "rule_id": "component.inductor_ground_bridge",
+      "title": "Inductor spans a voltage-labelled rail and ground",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_inductor_ground_bridges.py#inductor_ground_bridges",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_inductor_ground_bridges.test_other_labels_are_quiet"
+      ],
+      "evidence_adapter": "Complete native inductor inventory and unique net assignments",
+      "predicate": "Review fitted supported inductors bridging an explicit nonzero numeric voltage label and GND or 0V.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "An inductor may intentionally connect a switching node to ground. Review circuit function and population."
+      ],
+      "fault_fixtures": [
+        "tests.test_inductor_ground_bridges.test_inductor_ground_bridge_is_reviewed",
+        "tests.test_inductor_ground_bridges_native.test_native_inductor_ground_bridge",
+        "tests.test_design_lint_mcp_parity_inductor_ground_bridge.test_inductor_ground_bridge_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_inductor_ground_bridges.test_other_labels_are_quiet",
+        "tests.test_inductor_ground_bridges_native.test_native_inductor_ground_bridge"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_INDUCTOR_GROUND_BRIDGE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_inductor_ground_bridges.py#inductor_ground_bridges",
+        "kicad_tooling/hwrepo/design_lint_inductor_ground_bridges.py#inductor_ground_bridge_candidates"
+      ]
+    },
+    {
       "rule_id": "component.two_pin_passive_island",
       "title": "Passive terminals occupy separate singleton nets",
       "theme": "components",

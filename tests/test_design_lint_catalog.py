@@ -131,6 +131,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "component.zero_ohm_ground_bridge",
             "component.fuse_ground_bridge",
             "component.ferrite_ground_bridge",
+            "component.inductor_ground_bridge",
             "component.series_element_rail_bridge",
             "component.capacitor_rail_bridge",
             "schematic.degenerate_segment",

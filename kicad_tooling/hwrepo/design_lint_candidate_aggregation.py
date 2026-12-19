@@ -32,6 +32,7 @@ from .design_lint_control_inputs import ControlCandidateInputs
 from .design_lint_ferrite_ground_bridges import ferrite_ground_bridge_candidates
 from .design_lint_fingerprint import design_lint_fingerprint
 from .design_lint_fuse_ground_bridges import fuse_ground_bridge_candidates
+from .design_lint_inductor_ground_bridges import inductor_ground_bridge_candidates
 from .design_lint_mapped_coverage_candidates import (
     MappedCoverageCandidateInputs,
     scan_mapped_coverage_candidates,
@@ -217,6 +218,8 @@ def scan_candidate_result(
         found.extend(capacitor_rail_bridge_candidates(observed))
     if inputs.series_element_rail_bridge_enabled:
         found.extend(series_element_rail_bridge_candidates(observed))
+    if inputs.inductor_ground_bridge_enabled:
+        found.extend(inductor_ground_bridge_candidates(observed))
     if inputs.ferrite_ground_bridge_enabled:
         found.extend(ferrite_ground_bridge_candidates(observed))
     if inputs.fuse_ground_bridge_enabled:

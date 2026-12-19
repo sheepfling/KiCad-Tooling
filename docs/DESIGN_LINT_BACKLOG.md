@@ -36176,3 +36176,10 @@ explicit nonzero voltage labels. Ground, equal labels and unknown labels
 are excluded. Both pinned native exports, synthetic controls and CLI/MCP
 parity cover the screen. Cross-rail coupling can be intentional. Review
 the intended function and voltage rating independently.
+
+## LINT-1558 — Review inductors between a voltage rail and ground
+
+An opt-in screen identifies fitted supported inductors between an explicit
+nonzero voltage label and GND or 0V. Both pinned native exports and CLI/MCP
+parity cover the screen. Switching circuits may intentionally use this
+topology. Review the circuit function and population independently.
