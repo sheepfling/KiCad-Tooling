@@ -41,7 +41,10 @@ def compare_schematic_pcb_pad_nets(
 
     schematic_nets = schematic_pad_net_assignments(netlist)
 
-    board_pads = {item.pad.casefold(): item for item in snapshot.pads}
+    board_pads = {
+        (item.pad.rpartition(".")[0].casefold(), item.pad.rpartition(".")[2]): item
+        for item in snapshot.pads
+    }
     mismatches: list[PcbSchematicBoardPadNetMismatch] = []
     for (reference_key, pin_number), schematic_net in sorted(
         schematic_nets.items(), key=lambda item: (item[0][0], item[0][1])
@@ -54,8 +57,7 @@ def compare_schematic_pcb_pad_nets(
             continue
 
         reference = component[0]
-        pad_reference = f"{reference}.{pin_number}"
-        board_pad = board_pads.get(pad_reference.casefold())
+        board_pad = board_pads.get((reference_key, pin_number))
         if board_pad is None:
             if schematic_net is not None:
                 mismatches.append(

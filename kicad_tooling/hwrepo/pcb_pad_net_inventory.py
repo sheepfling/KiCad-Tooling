@@ -15,7 +15,7 @@ def unexpected_assigned_board_pads(
     complete = {ref.casefold() for ref in netlist.complete_symbol_inventories}
     footprints = casefolded_unique_index({item.reference: item for item in snapshot.footprints})
     assigned = {
-        pin.casefold()
+        (pin.rpartition(".")[0].casefold(), pin.rpartition(".")[2])
         for pins in (*netlist.nets.values(), *netlist.unconnected_nets.values())
         for pin in pins
     }
@@ -36,11 +36,11 @@ def unexpected_assigned_board_pads(
             or not component.footprint.strip()
             or component.footprint.strip() != footprint.footprint.strip()
             or not numbers
-            or len({n.casefold() for n in numbers}) != len(numbers)
+            or len(set(numbers)) != len(numbers)
         ):
             continue
-        known_number = number.casefold() in {n.casefold() for n in numbers}
-        if known_number and pad.pad.casefold() in assigned:
+        known_number = number in numbers
+        if known_number and (key, number) in assigned:
             continue
         results.append(
             PcbSchematicBoardPadNetMismatch(

@@ -37433,3 +37433,9 @@ rejects identical names while allowing distinct case-sensitive net identities.
 
 Differential-pair and signal-bundle contracts compare native net names
 exactly. Case-distinct names remain separate identities in contract validation.
+
+## LINT-1687 — Preserve exact PCB pad numbers
+
+Schematic-to-PCB pad comparisons fold component references while preserving
+pad-number case. A synthetic control verifies that pad A cannot be satisfied
+by pad a. The comparison reports the missing mapped pad.

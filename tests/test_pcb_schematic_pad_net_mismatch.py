@@ -194,6 +194,15 @@ def test_schema_18_native_snapshot_is_supported_for_pad_net_comparison() -> None
     assert mismatch.schematic_net == "RETURN" and mismatch.board_net == "return"
 
 
+def test_pin_number_case_is_not_silently_treated_as_reference_case() -> None:
+    observed = netlist(components={"U1": FOOTPRINT}, nets={"SIGNAL": ("U1.A",)})
+    board = snapshot(
+        "u1", footprint_by_reference={"u1": FOOTPRINT}, pad_net_by_reference={"u1.a": "SIGNAL"}
+    )
+    mismatches = compare_schematic_pcb_pad_nets(observed, board)
+    assert any(item.pin == "A" and item.mismatch == "board_pad_missing" for item in mismatches)
+
+
 def test_board_assignment_on_schematic_unconnected_pin_is_reviewable() -> None:
     observed = netlist(
         components={"U1": FOOTPRINT},
