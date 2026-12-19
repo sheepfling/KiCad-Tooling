@@ -5,6 +5,7 @@ from math import isfinite
 
 from .component_periodic_thermal import periodic_thermal_checks
 from .component_rating_models import ComponentPowerRatingRequirement
+from .component_transient_initial import transient_initial_check
 from .electrical_report_models import ElectricalCheck
 
 
@@ -15,19 +16,21 @@ def transient_thermal_checks(
     if thermal is None:
         return ()
     scope_id, temperature_id = f"{base}/transient-thermal-scope", f"{base}/transient-thermal"
+    initial = transient_initial_check(requirement, base, evidence_matches)
+    linked = (initial,) if initial is not None else ()
     if not evidence_matches:
-        return tuple(
+        return linked + tuple(
             ElectricalCheck(id=key, status="NOT_APPLICABLE", detail="Native part or pins differ.")
             for key in (scope_id, temperature_id)
         )
     if thermal.periodic is not None:
-        return periodic_thermal_checks(requirement, base)
+        return linked + periodic_thermal_checks(requirement, base)
     repeated = requirement.pulse_budget is not None and (
         requirement.pulse_budget.minimum_repetition_period_s is not None
     )
     scope = thermal.maximum_pulse_duration_s <= thermal.impedance_valid_duration_s and not repeated
     if not scope:
-        return (
+        return linked + (
             ElectricalCheck(
                 id=scope_id,
                 status="FAIL",
@@ -45,7 +48,7 @@ def transient_thermal_checks(
         display = float(temperature)
     except OverflowError:
         display = float("inf")
-    return (
+    return linked + (
         ElectricalCheck(
             id=scope_id,
             status="PASS",

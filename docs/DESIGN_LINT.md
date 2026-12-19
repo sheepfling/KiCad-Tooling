@@ -12310,3 +12310,9 @@ clearing range must cover the selectivity range and its total-clearing bound
 must fit the selectivity bound. Configured clearing intervals must also pass.
 This comparison uses the reviewed aggregate bounds and does not establish
 manufacturer-certified selectivity.
+
+Set `transient_thermal.initial_thermal_reference` to `steady-state` when the
+initial temperature must cover the component's reviewed steady-state thermal
+budget. The check compares ambient plus expected dissipation times thermal
+resistance with the authored initial temperature. The project must establish
+that this steady-state model bounds the initial condition.

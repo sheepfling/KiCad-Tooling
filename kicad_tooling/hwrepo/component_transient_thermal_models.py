@@ -1,5 +1,7 @@
 """Reviewed single-pulse transient thermal impedance bounds."""
 
+from typing import Literal
+
 from pydantic import Field, model_validator
 
 from .component_power_derating_models import TemperatureC
@@ -35,4 +37,7 @@ class ComponentTransientThermal(StrictModel):
     pulse_basis: NonEmptyText
     impedance_basis: NonEmptyText
     initial_temperature_basis: NonEmptyText
+    initial_thermal_reference: Literal["steady-state"] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     periodic: ComponentPeriodicThermal | None = Field(default=None, exclude_if=lambda v: v is None)

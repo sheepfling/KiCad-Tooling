@@ -239,6 +239,12 @@ class ComponentPowerRatingRequirement(StrictModel):
             raise ValueError("A derating thermal reference requires a steady-state thermal budget")
         if (
             self.transient_thermal is not None
+            and self.transient_thermal.initial_thermal_reference is not None
+            and self.thermal_budget is None
+        ):
+            raise ValueError("A transient steady-state reference requires a thermal budget")
+        if (
+            self.transient_thermal is not None
             and self.pulse_budget is not None
             and (
                 self.transient_thermal.maximum_pulse_power_w

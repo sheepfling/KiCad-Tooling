@@ -35762,3 +35762,9 @@ Power-rating comparisons now require the shared native pin reliability
 projection in addition to exact net assignments. Synthetic controls cover
 no-connect types, duplicate assignments, inconsistent inventories, and
 conflicting pin spellings.
+
+## LINT-1499 — Link transient initial temperature to steady state
+
+An opt-in initial-temperature reference checks the reviewed steady thermal
+budget against the transient initial bound. Synthetic controls cover equality,
+insufficient initial temperature, missing budget and unmatched identity.
