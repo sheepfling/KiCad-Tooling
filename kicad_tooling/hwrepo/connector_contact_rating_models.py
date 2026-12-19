@@ -17,6 +17,7 @@ from .connector_current_allocation_models import (
     ConnectorMultipleOpenScenario,
     ConnectorOpenContactScenario,
 )
+from .connector_current_derating import ConnectorCurrentDerating
 from .connector_fuse_withstand import ConnectorFuseWithstand
 from .connector_loaded_contact_models import ConnectorLoadedContactPopulation
 from .connector_loop_loss import ConnectorLoopLossLimit
@@ -67,6 +68,9 @@ class ConnectorContactCurrentRequirement(StrictModel):
     fuse_withstand: ConnectorFuseWithstand | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    current_derating: ConnectorCurrentDerating | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     pulse_thermal_budget: ConnectorPulseThermalBudget | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -79,6 +83,12 @@ class ConnectorContactCurrentRequirement(StrictModel):
 
     @model_validator(mode="after")
     def dependent_limits_require_inputs(self) -> ConnectorContactCurrentRequirement:
+        if (
+            self.current_derating is not None
+            and self.current_derating.thermal_reference is not None
+            and (self.thermal_limit is None or self.loss_limit is None)
+        ):
+            raise ValueError("Contact derating thermal reference requires a thermal limit and loss")
         if self.pulse_thermal_budget is not None and (
             self.pulse_thermal_budget.initial_thermal_reference is not None
             and self.thermal_limit is None
@@ -90,6 +100,12 @@ class ConnectorContactCurrentRequirement(StrictModel):
             raise ValueError(
                 "Periodic contact thermal budget requires temperature and repetition limits"
             )
+        if (
+            self.current_derating is not None
+            and self.current_derating.thermal_reference is not None
+            and (self.thermal_limit is None or self.loss_limit is None)
+        ):
+            raise ValueError("Contact derating thermal reference requires a thermal limit and loss")
         if self.pulse_thermal_budget is not None and (
             self.loss_limit is None or self.pulse_limit is None
         ):

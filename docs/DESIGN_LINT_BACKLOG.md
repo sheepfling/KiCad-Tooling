@@ -37582,3 +37582,10 @@ reference on the same terminal.
 A contact coordination contract requires one component reference and one
 pin number for its fuse terminal. Synthetic controls reject incomplete
 or nested references at contract validation.
+
+## LINT-1711 — Check temperature-dependent connector current limits
+
+An optional reviewed nonincreasing current curve supports bounded linear
+interpolation without extrapolation. An optional thermal reference binds
+the evaluation temperature to ambient or the steady-state contact estimate.
+Synthetic, native and CLI/MCP controls cover equality, excess and scope.

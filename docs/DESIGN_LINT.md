@@ -12880,3 +12880,16 @@ require its initial temperature bound to cover the contact's reviewed DC
 steady-state estimate. This requires `thermal_limit` and includes its
 optional external heat bound. A failed initial comparison leaves the
 transient temperature unevaluated.
+
+### Reviewed connector current derating curves
+
+A contact may specify `current_derating` with a maximum operating temperature,
+temperature and curve bases, and at least two ordered temperature/current
+points. Current must be nonincreasing. The check interpolates within the
+reviewed range and applies the contact utilization fraction to the smaller
+of the curve and existing allowable current. It does not extrapolate.
+
+An optional `thermal_reference` of `ambient` or `contact` requires the
+contact's thermal limit and loss bound. The reference check compares the
+reviewed ambient or calculated steady-state contact temperature with the
+curve evaluation temperature. Pulse peak temperature needs its own review.

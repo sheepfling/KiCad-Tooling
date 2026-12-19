@@ -15,6 +15,8 @@ from .connector_contact_thermal import (
     connector_thermal_ambient_coverage,
 )
 from .connector_contact_voltage import connector_contact_voltage_check
+from .connector_current_derating import connector_current_derating_checks
+from .connector_derating_thermal_link import connector_derating_thermal_link
 from .connector_fuse_peak import connector_fuse_peak_check
 from .connector_fuse_withstand import connector_fuse_duration_check, connector_fuse_withstand_check
 from .connector_loaded_contact_checks import loaded_contact_checks
@@ -342,6 +344,25 @@ def connector_contact_rating_checks(
                             repeated=contact.repetition_limit is not None,
                         )
                     )
+            if contact.current_derating is not None:
+                linked = connector_derating_thermal_link(
+                    contact,
+                    f"{base}/contact-{contact.id}/current-derating",
+                    applicable=identity_ok and assignment_ok,
+                )
+                if linked is not None:
+                    checks.append(linked)
+                checks.extend(
+                    connector_current_derating_checks(
+                        contact.current_derating,
+                        contact.maximum_expected_current_a,
+                        contact.rated_current_a,
+                        contact.derated_allowable_current_a,
+                        contact.maximum_utilization_fraction,
+                        f"{base}/contact-{contact.id}/current-derating",
+                        applicable=identity_ok and assignment_ok,
+                    )
+                )
             current_id = f"{base}/contact-{contact.id}/utilization"
             if identity_ok and assignment_ok:
                 utilization, passed = rating_utilization(
