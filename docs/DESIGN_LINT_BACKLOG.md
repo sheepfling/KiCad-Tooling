@@ -36061,3 +36061,11 @@ the scan incomplete. A contact does not establish that the marker is correct.
 The orphan no-connect screen includes placed virtual symbol pin tips when
 checking source contacts. This avoids treating a marker on a power symbol
 as spatially orphaned. Unsupported symbol geometry remains incomplete.
+
+## LINT-1544 — Review detached schematic labels
+
+An opt-in source-bound screen identifies label anchors without a placed pin,
+sheet pin, wire, bus or co-located label. Unsupported geometry makes the scan
+incomplete. Native ERC already detects the synthetic dangling-label case, so
+this adds source localization and review evidence. Contact alone does not
+establish intended connectivity.

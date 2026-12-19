@@ -124,6 +124,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "schematic.duplicate_no_connect",
             "schematic.orphan_junction",
             "schematic.orphan_no_connect",
+            "schematic.orphan_label",
             "schematic.no_connect_on_label",
             "schematic.no_connect_on_wire",
             "schematic.bus_entry_attachment_missing",
