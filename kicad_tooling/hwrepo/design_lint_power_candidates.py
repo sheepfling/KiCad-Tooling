@@ -12,6 +12,7 @@ from .component_power_input_groups import power_input_only_candidates
 from .component_power_input_output import power_input_output_candidates
 from .component_power_output_candidates import unconnected_power_output_candidates
 from .component_power_output_groups import shared_power_output_candidates
+from .component_power_signal_driver import supply_signal_driver_candidates
 from .component_power_singleton import power_input_singleton_candidates
 from .component_role_models import ComponentRoleMap
 from .component_roles import resolve_component_role_map
@@ -82,6 +83,7 @@ def scan_power_candidates(
     )
     found.extend(power_input_output_candidates(observed, reviewed_connector_references))
     found.extend(shared_power_output_candidates(observed, reviewed_connector_references))
+    found.extend(supply_signal_driver_candidates(observed, reviewed_connector_references))
     found.extend(power_input_only_candidates(observed, reviewed_connector_references))
     component_role_map = inputs.component_role_map
     power_path_map = inputs.power_path_map

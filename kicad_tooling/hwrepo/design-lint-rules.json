@@ -2,6 +2,46 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "component.power_input_on_signal_driver",
+      "title": "Named supply input shares a signal-driver net",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_power_signal_driver.py#supply_signal_drivers",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_component_power_signal_driver.test_separate_unnamed_and_unreliable_pins_are_quiet"
+      ],
+      "evidence_adapter": "Native fitted component pin functions, electrical types and unique net assignments",
+      "predicate": "Review an explicitly named supply power_in pin sharing a net with a signal output, tri_state, open_collector or open_emitter on a different fitted internal component.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Signal drivers can intentionally supply or switch a load. Pin types do not establish voltage or current capability.",
+        "Generic supply functions, connectors, DNP parts, power symbols and ambiguous assignments are excluded."
+      ],
+      "fault_fixtures": [
+        "tests.test_component_power_signal_driver.test_signal_driver_on_named_supply_is_reviewed",
+        "tests.test_component_power_signal_driver_native.test_native_supply_signal_driver",
+        "tests.test_component_power_signal_driver_parity.test_supply_signal_driver_matches_cli_and_mcp",
+        "tests.test_component_power_signal_driver_report.test_supply_signal_driver_rejects_changed_native_evidence"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_component_power_signal_driver.test_separate_unnamed_and_unreliable_pins_are_quiet",
+        "tests.test_component_power_signal_driver_native.test_native_supply_signal_driver"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SUPPLY_SIGNAL_DRIVER"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_power_signal_driver.py#supply_signal_drivers",
+        "kicad_tooling/hwrepo/design_lint_report_power_signal_driver.py#validate_supply_signal_drivers"
+      ]
+    },
+    {
       "rule_id": "component.power_outputs_share_net",
       "title": "Distinct fitted power outputs share a net",
       "theme": "components",
