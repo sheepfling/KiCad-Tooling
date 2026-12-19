@@ -7503,6 +7503,8 @@ to false and does not measure routed inductance.
 Set `max_direct_return_via_track_length_um` to bound the native track length
 when direct-track screening is enabled. Segment length uses an exact squared
 comparison and arcs use the native reported length. The bound is inclusive.
+When mounting-side screening is also enabled, the direct track must lie on
+the capacitor's mounting copper layer. Its layer is retained in the report.
 
 Native snapshots with unrefilled zones cannot establish decoupling connectivity.
 Use `selection: minimum` with `minimum_capacitors` to require a specified number

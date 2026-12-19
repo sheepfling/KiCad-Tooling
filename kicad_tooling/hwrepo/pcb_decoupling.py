@@ -135,6 +135,7 @@ def pcb_decoupling_entries(
                     snapshot,
                     candidate.return_pad,
                     requirement.max_direct_return_via_track_length_um,
+                    capacitor_side if requirement.require_return_via_mounting_side else None,
                 )
                 if requirement.require_direct_return_via_track
                 else None
@@ -311,6 +312,18 @@ def pcb_decoupling_entries(
                 ),
                 direct_return_via_track_length_squared_nm2=(
                     direct_tracks[nearest_via_id][1]
+                    if direct_tracks is not None and nearest_via_id is not None
+                    else None
+                ),
+                direct_return_via_track_layer=(
+                    next(
+                        (
+                            track.layer
+                            for track in snapshot.tracks
+                            if track.uuid == direct_tracks[nearest_via_id][0]
+                        ),
+                        None,
+                    )
                     if direct_tracks is not None and nearest_via_id is not None
                     else None
                 ),

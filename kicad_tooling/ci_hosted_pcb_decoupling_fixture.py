@@ -308,6 +308,14 @@ def decoupling_placement_fixture_lane(
             or pcb_decoupling_entries(short_map, direct_snapshot)[0].status != "INCOMPLETE"
         ):
             raise ValueError("Native direct return-via length boundary changed")
+        mounted = bounded.model_copy(update={"require_return_via_mounting_side": True})
+        mounted_map = PcbDecouplingMap(basis=placement_map.basis, requirements=(mounted,))
+        mounted_entry = pcb_decoupling_entries(mounted_map, direct_snapshot)[0]
+        if (
+            mounted_entry.status != "COMPLETE"
+            or mounted_entry.candidates[0].direct_return_via_track_layer != "F.Cu"
+        ):
+            raise ValueError("Native direct return-via mounting layer changed")
         marker = '(property "Reference" "C1")'
         if fixture_text.count(marker) != 1:
             raise ValueError("Native stacked-pad fixture requires one C1 reference")

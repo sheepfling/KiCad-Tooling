@@ -213,11 +213,14 @@ class PcbDecouplingCandidateObservation(StrictModel):
     capacitor_side: Literal["F.Cu", "B.Cu"] | None = None
     nearest_return_via_span: tuple[NonEmptyText, NonEmptyText] | None = None
     direct_return_via_track: PcbTrackUuid | None = None
+    direct_return_via_track_layer: NonEmptyText | None = None
     direct_return_via_track_length_squared_nm2: NonNegativeCount | None = None
     issues: tuple[NonEmptyText, ...] = ()
 
     @model_validator(mode="after")
     def complete_distance(self) -> PcbDecouplingCandidateObservation:
+        if self.direct_return_via_track_layer is not None and self.direct_return_via_track is None:
+            raise ValueError("A direct track layer requires a direct return-via track")
         if (self.direct_return_via_track is None) != (
             self.direct_return_via_track_length_squared_nm2 is None
         ):
@@ -334,6 +337,12 @@ class PcbDecouplingCoverageEntry(StrictModel):
                 not in {layer.casefold() for layer in candidate.nearest_return_via_span}
             ):
                 raise ValueError("Selected decoupling return via must reach the mounting side")
+            if (
+                self.require_return_via_mounting_side
+                and self.require_direct_return_via_track
+                and (candidate.direct_return_via_track_layer != candidate.capacitor_side)
+            ):
+                raise ValueError("Selected direct return-via track must use the mounting layer")
             if self.require_same_side and candidate.same_side_verified is not True:
                 raise ValueError(
                     "Selected decoupling capacitors require verified same-side placement"

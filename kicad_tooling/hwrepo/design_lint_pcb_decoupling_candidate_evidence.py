@@ -84,6 +84,7 @@ def project_pcb_decoupling_evidence(
                 {
                     "direct_return_via_tracks": tuple(
                         f"{candidate.reference}: {candidate.direct_return_via_track or 'unavailable'}; "
+                        f"layer {candidate.direct_return_via_track_layer or 'unavailable'}; "
                         f"length squared {candidate.direct_return_via_track_length_squared_nm2} nm^2"
                         for candidate in entry.candidates
                     )

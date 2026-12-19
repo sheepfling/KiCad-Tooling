@@ -4,7 +4,10 @@ from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 
 
 def direct_return_via_tracks(
-    snapshot: PcbConnectivitySnapshot, pad: str, max_length_um: int | None = None
+    snapshot: PcbConnectivitySnapshot,
+    pad: str,
+    max_length_um: int | None = None,
+    mounting_side: str | None = None,
 ) -> dict[str, tuple[str, int]]:
     """Map via identities to a directly contacting track UUID and squared length.
 
@@ -15,6 +18,8 @@ def direct_return_via_tracks(
         return {}
     result: dict[str, tuple[str, int]] = {}
     for track in snapshot.tracks:
+        if mounting_side is not None and track.layer.casefold() != mounting_side.casefold():
+            continue
         if track.geometry_kind == "segment":
             length_squared = sum(
                 (a - b) ** 2 for a, b in zip(track.start_nm, track.end_nm, strict=True)
