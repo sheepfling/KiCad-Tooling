@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_comparison_scope_types import ConnectorComparisonScopes
 from .connector_footprint_peer_anchors import (
     connector_footprint_peer_common_anchor_pin_numbers,
@@ -30,10 +31,8 @@ def connector_footprint_peer_pin_metadata_open_outliers(
     peer_assignment_groups: ConnectorComparisonScopes | None = None,
 ) -> tuple[Candidate, ...]:
     """Review exact partial-open assignments on peers with different pin roles."""
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = casefolded_unique_index(observed.pin_functions)
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
     source = ConnectorFootprintPeerPinScanSource(
         observed=observed,
         declared_references=declared_references,

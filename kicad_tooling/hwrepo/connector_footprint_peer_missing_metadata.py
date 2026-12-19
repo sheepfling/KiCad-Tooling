@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_comparison_scope_types import ConnectorComparisonScopes
 from .connector_footprint_peer_groups import (
     complete_connector_footprint_peer_pin_inventory,
@@ -27,10 +28,11 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
     peer_assignment_groups: ConnectorComparisonScopes | None = None,
 ) -> tuple[Candidate, ...]:
     """Review a split pin when a fitted footprint-alias peer lacks its role metadata."""
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = casefolded_unique_index(observed.pin_functions)
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
+    function_keys = {pin.casefold() for pin in observed.pin_functions}
+    type_keys = {pin.casefold() for pin in observed.pin_electrical_types}
+    ambiguous = (function_keys - functions.keys()) | (type_keys - electrical_types.keys())
     source = ConnectorFootprintPeerPinScanSource(
         observed=observed,
         declared_references=declared_references,
@@ -57,6 +59,8 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
                 reference_key = reference.casefold()
                 displayed_pin = displayed_numbers[reference_key][pin_number.casefold()]
                 pin = f"{reference}.{displayed_pin}"
+                if pin.casefold() in ambiguous:
+                    break
                 function = functions.get(pin.casefold())
                 electrical_type = electrical_types.get(pin.casefold())
                 missing_fields = tuple(
@@ -80,7 +84,7 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
                 )
                 assignments_by_pin[pin] = tuple(sorted(pin_nets.get(pin.casefold(), ())))
 
-            if not missing_by_reference:
+            if len(assignments_by_pin) != len(group.references) or not missing_by_reference:
                 continue
 
             for partition in partition_peer_assignments(

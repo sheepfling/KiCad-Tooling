@@ -47,6 +47,21 @@ RULE_ID: DesignLintRuleId = "connector.footprint_peer_pin_metadata_open_outlier"
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+@pytest.mark.parametrize("reverse", (False, True))
+def test_duplicate_peer_metadata_cannot_establish_open_outlier(field: str, reverse: bool) -> None:
+    source = peer_metadata_divergence_netlist(target_assignments=("UART_RX_NET", None))
+    assert connector_footprint_peer_pin_metadata_open_outliers(source)
+    entries = dict(getattr(source, field))
+    entries["j1.2"] = entries["J1.2"]
+    if reverse:
+        entries = dict(reversed(tuple(entries.items())))
+    assert not connector_footprint_peer_pin_metadata_open_outliers(
+        source.model_copy(update={field: entries})
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_known_metadata_open_peer_is_reviewed() -> None:
     observed = peer_metadata_divergence_netlist(target_assignments=("UART_RX_NET", None))
     report = lint_report(observed)

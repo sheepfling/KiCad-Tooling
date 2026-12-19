@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_footprint_peer_anchors import connector_footprint_peer_common_anchor_pin_numbers
 from .connector_footprint_peer_assignments import (
     connector_footprint_peer_pin_assignments,
@@ -117,13 +118,9 @@ class ConnectorFootprintPeerMetadataEvidence:
     ) -> ConnectorFootprintPeerMetadataEvidence:
         """Capture typed metadata rows from one existing native scan partition."""
         observed = source.observed
-        functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-        electrical_types = {
-            pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-        }
-        symbols = {
-            reference.casefold(): value for reference, value in observed.component_symbols.items()
-        }
+        functions = casefolded_unique_index(observed.pin_functions)
+        electrical_types = casefolded_unique_index(observed.pin_electrical_types)
+        symbols = casefolded_unique_index(observed.component_symbols)
         observations = tuple(
             ConnectorFootprintPeerPinMetadataObservation(
                 reference=pin.rpartition(".")[0],
@@ -193,18 +190,19 @@ def _validate_current_metadata_evidence(
     if observation_references != scope_references or len(scope_references) < 2:
         raise ValueError("Connector peer metadata must retain the exact scoped peer set")
 
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-    }
-    symbols = {
-        reference.casefold(): value for reference, value in observed.component_symbols.items()
-    }
+    functions = casefolded_unique_index(observed.pin_functions)
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    ambiguous = ({pin.casefold() for pin in observed.pin_functions} - functions.keys()) | (
+        {pin.casefold() for pin in observed.pin_electrical_types} - electrical_types.keys()
+    )
     for observation in evidence.observations:
         display_number = inventory.displayed_numbers_by_reference[observation.reference.casefold()][
             pin_number_key
         ]
         expected_pin = f"{observation.reference}.{display_number}"
+        if expected_pin.casefold() in ambiguous:
+            raise ValueError("Connector peer metadata requires unambiguous native records")
         if observation.pin != expected_pin:
             raise ValueError("Connector peer metadata must retain each native display pin")
         if (
