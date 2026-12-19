@@ -35604,3 +35604,9 @@ boundary tests and native parity cover the optional ceiling.
 The pinned native regulator fixture now evaluates separate reviewed headroom,
 junction-temperature and output-load fault policies against the control
 netlist. Each case checks its source-bound result and specific issue.
+
+## LINT-1473 — Exercise native capacitor envelope faults
+
+The pinned regulator-passive lane now applies separate capacitance and ESR
+fault policies to the source-bound control export. Findings must identify the
+corresponding reviewed limit violation.

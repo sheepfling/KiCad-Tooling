@@ -29,6 +29,8 @@ FIXTURES = MappingProxyType(
         "alternate-control": "regulator-required-passive-native/alternate-control.kicad_sch",
         "missing-passive": "regulator-required-passive-native/missing-passive.kicad_sch",
         "wrong-net": "regulator-required-passive-native/wrong-net.kicad_sch",
+        "capacitance-fault": "regulator-required-passive-native/control.kicad_sch",
+        "esr-fault": "regulator-required-passive-native/control.kicad_sch",
     }
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
@@ -37,6 +39,8 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
         "alternate-control": "279638135bc6ea387892159b3c8e65b75d4f62932b323414753e3cd1cdeb018b",
         "missing-passive": "920b189071c13b2fcbf0dc31137d908c9bf38caadef495efea1ef2b0fd6e9a5b",
         "wrong-net": "0468d7a5b636346e0f56e656ece602cce87200f5a07daa7b3b5ebe93445466ea",
+        "capacitance-fault": "10ac24d66c489a3258d3827d571cb2ab826ee76ef5a97070a1e9a87274854c7f",
+        "esr-fault": "10ac24d66c489a3258d3827d571cb2ab826ee76ef5a97070a1e9a87274854c7f",
     }
 )
 EXPECTED_SUBJECTS = MappingProxyType(
@@ -45,6 +49,8 @@ EXPECTED_SUBJECTS = MappingProxyType(
         "alternate-control": None,
         "missing-passive": "U1: required passive topology differs",
         "wrong-net": "U1: required passive topology differs",
+        "capacitance-fault": "U1: required passive topology differs",
+        "esr-fault": "U1: required passive topology differs",
     }
 )
 
@@ -101,6 +107,28 @@ def test_native_regulator_passive_topology_faults_and_control_are_source_bound(
         }
     )
     policy = DesignLintPolicy(regulator_passive_topology_map=mapping)
+    fault_limits = {
+        "capacitance-fault": limits.model_copy(update={"minimum_effective_pf": 90}),
+        "esr-fault": limits.model_copy(update={"maximum_esr_ohms": 0.3}),
+    }
+    case_policies = {
+        case: DesignLintPolicy(
+            regulator_passive_topology_map=mapping.model_copy(
+                update={
+                    "requirements": (
+                        item.model_copy(
+                            update={
+                                "required_passives": (
+                                    passive.model_copy(update={"capacitor_envelope": fault}),
+                                )
+                            }
+                        ),
+                    ),
+                }
+            )
+        )
+        for case, fault in fault_limits.items()
+    }
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     root, _ = synthetic_design_lint_project(
         tmp_path,
@@ -121,6 +149,7 @@ def test_native_regulator_passive_topology_faults_and_control_are_source_bound(
         fixtures=FIXTURES,
         expected_subjects=EXPECTED_SUBJECTS,
         policy=policy,
+        case_policies=case_policies,
     )
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
     native = next(
@@ -141,4 +170,9 @@ def test_native_regulator_passive_topology_faults_and_control_are_source_bound(
     for case in ("missing-passive", "wrong-net"):
         finding = next(item for item in reports[case].findings if item.rule_id == RULE_ID)
         assert finding.mode == "review"
+        assert reports[case].netlist_sha256
+
+    for case, expected in (("capacitance-fault", "effective capacitance"), ("esr-fault", "ESR")):
+        finding = next(item for item in reports[case].findings if item.rule_id == RULE_ID)
+        assert any(expected in detail for detail in finding.evidence["issues"])
         assert reports[case].netlist_sha256
