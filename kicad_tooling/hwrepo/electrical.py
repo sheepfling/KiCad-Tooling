@@ -241,6 +241,10 @@ def grounding_checks(
     results: list[ElectricalCheck] = []
     open_pins = native_open_pins(observed)
     occurrences = netlist_pin_net_assignments(observed)
+    net_name_counts: dict[str, int] = {}
+    for name in observed.nets:
+        key = name.casefold()
+        net_name_counts[key] = net_name_counts.get(key, 0) + 1
     unusable = ambiguous_native_pin_spellings(observed) | {
         pin.casefold()
         for pin, kind in observed.pin_electrical_types.items()
@@ -276,7 +280,13 @@ def grounding_checks(
         )
         covered.update(pin.rsplit(".", 1)[0].casefold() for pin in expected)
         failed = bool(
-            missing or extra or multiple or missing_components or dnp_components or incomplete
+            missing
+            or extra
+            or multiple
+            or missing_components
+            or dnp_components
+            or incomplete
+            or net_name_counts.get(domain.net.casefold(), 0) > 1
         )
         results.append(
             ElectricalCheck(
@@ -286,6 +296,11 @@ def grounding_checks(
                     f"Missing pins={missing}; unexpected pins={extra}; wrong/ambiguous net={multiple}; "
                     f"unknown components={missing_components}; DNP components={dnp_components}; "
                     f"incomplete native inventories={incomplete}"
+                    + (
+                        f"; ambiguous native net name={domain.net}"
+                        if net_name_counts.get(domain.net.casefold(), 0) > 1
+                        else ""
+                    )
                     if failed
                     else f"All {len(expected)} declared ground pins match the exported schematic net."
                 ),
