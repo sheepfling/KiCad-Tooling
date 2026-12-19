@@ -80,3 +80,24 @@ def test_unassigned_and_connector_inputs_are_excluded():
     observed = power_singleton_netlist()
     assert power_input_singletons(observed.model_copy(update={"nets": {}})) == ()
     assert power_input_singletons(observed, ("U1",)) == ()
+
+
+@pytest.mark.parametrize("pin", ("U1.1", "R1.1"))
+def test_no_connect_metadata_cannot_establish_singleton_or_physical_peer(pin):
+    observed = power_singleton_netlist(("R1.1",))
+    altered = observed.model_copy(
+        update={"pin_electrical_types": {**observed.pin_electrical_types, pin: "no_connect"}}
+    )
+    assert power_input_singletons(altered) == ()
+
+
+def test_noninventoried_peer_is_uncertain():
+    observed = power_singleton_netlist(("R1.1",))
+    altered = observed.model_copy(update={"component_pin_numbers": {"U1": ("1",), "R1": ("2",)}})
+    assert power_input_singletons(altered) == ()
+
+
+def test_unreliable_source_does_not_generate_review():
+    observed = power_singleton_netlist(("PWR1.1",))
+    altered = observed.model_copy(update={"nets": {**observed.nets, "OTHER": ("U1.1",)}})
+    assert power_input_singletons(altered) == ()

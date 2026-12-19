@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .connector_identity import connector_candidate_references
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 
@@ -36,6 +37,7 @@ def power_input_singletons(
         for number in numbers
     }
     components = {ref.casefold() for ref in observed.components}
+    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
     assignments = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
     found: list[PowerInputSingleton] = []
@@ -53,6 +55,7 @@ def power_input_singletons(
             or key not in inventory
             or key in open_pins
             or len(nets) != 1
+            or reliable.get(key) != nets[0]
         ):
             continue
         net = next(iter(nets))
@@ -69,7 +72,7 @@ def power_input_singletons(
                 or peer_symbol is None
                 or peer.casefold() not in inventory
                 or peer.casefold() in open_pins
-                or len(assignments.get(peer.casefold(), ())) != 1
+                or reliable.get(peer.casefold()) != net
             ):
                 uncertain = True
             else:

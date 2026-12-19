@@ -35768,3 +35768,10 @@ conflicting pin spellings.
 An opt-in initial-temperature reference checks the reviewed steady thermal
 budget against the transient initial bound. Synthetic controls cover equality,
 insufficient initial temperature, missing budget and unmatched identity.
+
+## LINT-1500 — Require reliable power-input singleton evidence
+
+The singleton review requires a reliable native input assignment and reliable
+physical-peer evidence. Contradictory no-connect or incomplete peer inventory
+leaves the heuristic unassessed. Synthetic controls and pinned native fixtures
+exercise the supported case.
