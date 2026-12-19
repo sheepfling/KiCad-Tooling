@@ -36582,3 +36582,8 @@ coverage are required before the node temperature comparison.
 Optional reviewed ESR temperature bounds must cover the ambient lower bound
 and calculated node upper bound. An uncovered scope suppresses the thermal
 comparison. Native identity and frequency coverage remain prerequisites.
+
+## LINT-1616 — Reconcile signed capacitor ripple voltage
+
+Optional reviewed DC bias and peak excursion bounds must fit the declared
+forward and reverse voltage stresses. RMS current does not determine peaks.

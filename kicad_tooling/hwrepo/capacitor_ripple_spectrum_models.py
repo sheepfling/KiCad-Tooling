@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 
 from .capacitor_ripple_frequency_range import CapacitorRippleFrequencyRange
 from .capacitor_ripple_thermal_models import CapacitorRippleThermal
+from .capacitor_ripple_voltage_models import CapacitorRippleVoltageEnvelope
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
 
 
@@ -45,6 +46,9 @@ class CapacitorRippleSpectrum(StrictModel):
         default=(), exclude_if=lambda value: not value
     )
     thermal: CapacitorRippleThermal | None = Field(default=None, exclude_if=lambda v: v is None)
+    voltage_envelope: CapacitorRippleVoltageEnvelope | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def nonoverlapping_bands(self) -> "CapacitorRippleSpectrum":

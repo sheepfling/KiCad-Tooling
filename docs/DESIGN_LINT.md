@@ -9751,6 +9751,10 @@ Optional `thermal.esr_temperature_scope` records the minimum ambient and the
 minimum and maximum temperatures covered by all band ESR bounds. The thermal
 comparison requires the ambient lower bound and calculated node upper bound to
 fit that scope. Supply the characterization basis.
+Optional `ripple_spectrum.voltage_envelope` bounds signed DC bias and positive
+and negative peak excursions. The resulting forward and reverse peaks must
+fit the declared stress bounds. An absent reverse stress allowance permits
+zero reverse stress only. RMS current alone cannot establish voltage peaks.
 
 For series capacitor members, `capacitance_tolerance_fraction` and
 `capacitance_tolerance_basis` optionally bind the native nominal value to the
