@@ -1,6 +1,7 @@
 """Inspect explicit KiCad project net-class references without evaluating patterns."""
 
 from dataclasses import dataclass
+from typing import Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict
 
@@ -25,6 +26,12 @@ class _Pattern(BaseModel):
     netclass: str
 
 
+class _DefinitionSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+    classes: list[PcbNetclassDefinition] | None = None
+
+
 class _NetSettings(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
     classes: list[PcbNetclassDefinition] | None = None
@@ -32,9 +39,12 @@ class _NetSettings(BaseModel):
     netclass_patterns: list[_Pattern] | None = None
 
 
-class _Project(BaseModel):
+_Settings = TypeVar("_Settings", bound=BaseModel)
+
+
+class _Project(BaseModel, Generic[_Settings]):
     model_config = ConfigDict(extra="ignore", strict=True)
-    net_settings: _NetSettings | None = None
+    net_settings: _Settings | None = None
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -48,12 +58,14 @@ class UndefinedNetclassReference:
 
 def pcb_netclass_definitions(document: str) -> tuple[PcbNetclassDefinition, ...]:
     """Return unique explicit class definitions in stable name order."""
-    settings = parse_model_text(document, _Project).net_settings
-    return _definitions(settings)
+    settings = parse_model_text(document, _Project[_DefinitionSettings]).net_settings
+    return _definitions(None if settings is None else settings.classes)
 
 
-def _definitions(settings: _NetSettings | None) -> tuple[PcbNetclassDefinition, ...]:
-    classes = () if settings is None else tuple(settings.classes or ())
+def _definitions(
+    definitions: list[PcbNetclassDefinition] | None,
+) -> tuple[PcbNetclassDefinition, ...]:
+    classes = tuple(definitions or ())
     names = {item.name for item in classes}
     if len(names) != len(classes) or any(not name.strip() for name in names):
         raise ValueError("Native net-class definitions must have unique nonempty names")
@@ -62,10 +74,10 @@ def _definitions(settings: _NetSettings | None) -> tuple[PcbNetclassDefinition, 
 
 def undefined_netclass_references(document: str) -> tuple[UndefinedNetclassReference, ...]:
     """Find exact missing class names in the explicit project inventory."""
-    settings = parse_model_text(document, _Project).net_settings
+    settings = parse_model_text(document, _Project[_NetSettings]).net_settings
     if settings is None or settings.classes is None:
         return ()
-    names = {item.name for item in _definitions(settings)}
+    names = {item.name for item in _definitions(settings.classes)}
     # KiCad always supplies the Default class even when it is omitted from JSON.
     names.add("Default")
     references: set[UndefinedNetclassReference] = set()
