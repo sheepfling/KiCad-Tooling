@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 
 from .connector_contact_loss import ConnectorContactLossLimit
 from .connector_contact_pulse import ConnectorContactPulseLimit
+from .connector_contact_repetition import ConnectorContactRepetitionLimit
 from .connector_contact_voltage import ConnectorContactVoltageLimit
 from .connector_current_allocation_models import (
     ConnectorCurrentAllocation,
@@ -47,6 +48,13 @@ class ConnectorContactCurrentRequirement(StrictModel):
     voltage_limit: ConnectorContactVoltageLimit | None = None
     loss_limit: ConnectorContactLossLimit | None = None
     pulse_limit: ConnectorContactPulseLimit | None = None
+    repetition_limit: ConnectorContactRepetitionLimit | None = None
+
+    @model_validator(mode="after")
+    def repetition_requires_pulse(self) -> ConnectorContactCurrentRequirement:
+        if self.repetition_limit is not None and self.pulse_limit is None:
+            raise ValueError("Contact repetition requires a reviewed pulse limit")
+        return self
 
     @model_validator(mode="after")
     def distinct_voltage_nets(self) -> ConnectorContactCurrentRequirement:

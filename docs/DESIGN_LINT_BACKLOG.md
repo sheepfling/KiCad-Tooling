@@ -35674,3 +35674,9 @@ inclusive limits and excess loss without assuming current sharing.
 Optional contact pulse requirements compare duration, peak current and rectangular
 I²t against reviewed limits. Native contact identity and assignment are required.
 The check does not establish repetitive-pulse suitability.
+
+## LINT-1484 — Screen periodic connector contact heating
+
+An optional repetition contract checks minimum period and bounded RMS current
+for a reviewed rectangular pulse train, including idle current. Invalid pulse
+or period evidence prevents the RMS comparison.

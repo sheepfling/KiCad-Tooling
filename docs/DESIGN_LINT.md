@@ -12240,3 +12240,12 @@ pulse current and duration against reviewed current, duration and I²t limits.
 The project supplies the limit basis for the exact installed contact. A duration
 outside the reviewed range prevents the current and I²t comparisons. This
 single-pulse screen does not establish repetitive-pulse or temperature suitability.
+
+### Reviewed connector pulse trains
+
+A contact with a `pulse_limit` may also specify `repetition_limit` with
+`minimum_period_s`, `rated_minimum_period_s`, `maximum_idle_current_a`,
+`allowable_rms_current_a`, and `basis`. The check bounds rectangular duty
+and mean-square current using the shortest period and longest pulse. It includes
+between-pulse current and compares against the squared RMS allowance. The
+project must establish that the reviewed rating applies to the pulse train.

@@ -7,6 +7,7 @@ from .connector_contact_group_ratings import contact_group_checks
 from .connector_contact_loss import connector_contact_loss_check
 from .connector_contact_pulse import connector_contact_pulse_checks
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
+from .connector_contact_repetition import connector_contact_repetition_checks
 from .connector_contact_voltage import connector_contact_voltage_check
 from .connector_loaded_contact_checks import loaded_contact_checks
 from .connector_rating_inventory import rating_inventory_issues
@@ -210,6 +211,16 @@ def connector_contact_rating_checks(
                     connector_contact_pulse_checks(
                         contact.pulse_limit,
                         f"{base}/contact-{contact.id}/pulse",
+                        pin,
+                        applicable=identity_ok and assignment_ok,
+                    )
+                )
+            if contact.repetition_limit is not None and contact.pulse_limit is not None:
+                checks.extend(
+                    connector_contact_repetition_checks(
+                        contact.pulse_limit,
+                        contact.repetition_limit,
+                        f"{base}/contact-{contact.id}/repetition",
                         pin,
                         applicable=identity_ok and assignment_ok,
                     )
