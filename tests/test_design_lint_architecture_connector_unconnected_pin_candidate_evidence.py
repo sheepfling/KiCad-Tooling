@@ -30,6 +30,7 @@ def test_connector_open_pin_projector_has_one_focused_owner() -> None:
         and node.name == "project_unconnected_connector_pin_evidence"
         for node in owner_tree.body
     )
+
     assert any(
         isinstance(node, ast.ImportFrom)
         and node.module == "design_lint_types"
@@ -40,6 +41,15 @@ def test_connector_open_pin_projector_has_one_focused_owner() -> None:
         design_lint_connector_pin_candidates.UnconnectedConnectorPinCandidate
         is design_lint_connector_unconnected_pin_candidate_evidence.UnconnectedConnectorPinCandidate
     )
+
+
+def test_connector_open_pin_scan_and_mapped_coordinator_stay_focused() -> None:
+    for name in ("connector_open_pin_scan.py", "connector_mapped_candidates.py"):
+        assert line_count(HWREPO / name) < IMPLEMENTATION_MAX_LINES
+    service = HWREPO / "design_lint_connector_pin_candidates.py"
+    assert line_count(service) < 500
+    scan = (HWREPO / "connector_open_pin_scan.py").read_text(encoding="utf-8")
+    assert "snapshot_netlist" in scan
 
 
 def test_all_four_unconnected_connector_rules_retain_their_scan_record() -> None:
