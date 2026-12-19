@@ -9,6 +9,7 @@ DesignLintRuleId = Literal[
     "schematic.named_single_pin_net",
     "schematic.net_label_typo",
     "schematic.mixed_label_scope",
+    "schematic.hierarchical_label_mismatch",
     "connector.signal_board_side_endpoint_missing",
     "connector.board_side_endpoint_missing",
     "connector.repeated_pin_function",

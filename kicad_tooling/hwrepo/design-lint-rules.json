@@ -2,6 +2,45 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.hierarchical_label_mismatch",
+      "title": "Parent sheet pins differ from child hierarchical labels",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_hierarchical_labels.py#hierarchical_label_mismatches",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Hash-bound parent and child schematic sources and sheet occurrence",
+      "predicate": "Compare the exact sets of parent sheet pin names and child hierarchical label names at each direct sheet occurrence.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Name sets do not establish electrical intent, pin direction compatibility, or actual wiring.",
+        "Duplicate names are collapsed. Global and local labels do not satisfy a hierarchical interface."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_hierarchical_labels.test_mismatched_child_label",
+        "tests.test_schematic_hier_label_boundary_native.test_native_hierarchical_label_boundary",
+        "tests.test_design_lint_mcp_parity_hierarchical_labels.test_hierarchical_labels_have_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_hierarchical_labels.test_matching_child_label",
+        "tests.test_schematic_hier_label_boundary_native.test_native_hierarchical_label_boundary"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_schematic_hierarchical_labels.test_reused_sheet_occurrences"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_HIER_LABEL_BOUNDARY"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_hierarchical_labels.py#hierarchical_label_mismatches",
+        "kicad_tooling/hwrepo/design_lint_hierarchical_labels.py#hierarchical_label_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.mixed_label_scope",
       "title": "Local and global labels share a spelling on one sheet",
       "theme": "schematic",

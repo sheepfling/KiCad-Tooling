@@ -72,6 +72,16 @@ def schematic_property_rule_ids() -> set[str]:
         kicad_version="10.0.5",
     ):
         reached.add("schematic.mixed_label_scope")
+    from tempfile import TemporaryDirectory
+
+    from kicad_tooling.hwrepo.schematic_hierarchical_labels import hierarchical_label_mismatches
+    from tests.test_schematic_hierarchical_labels import _sources
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = _sources(temporary, fault=True)
+        if hierarchical_label_mismatches(temporary, "root.kicad_sch", ".", hashes):
+            reached.add("schematic.hierarchical_label_mismatch")
     return reached
 
 
