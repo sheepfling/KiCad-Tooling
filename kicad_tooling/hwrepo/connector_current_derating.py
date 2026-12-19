@@ -22,7 +22,7 @@ class ConnectorCurrentDerating(StrictModel):
     maximum_operating_temperature_c: FiniteTemperature
     temperature_basis: NonEmptyText
     curve_basis: NonEmptyText
-    thermal_reference: Literal["ambient", "contact"] | None = Field(
+    thermal_reference: Literal["ambient", "contact", "contact-peak"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     points: Annotated[tuple[ConnectorCurrentDeratingPoint, ...], Field(min_length=2)]

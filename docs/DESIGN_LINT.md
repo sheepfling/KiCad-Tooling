@@ -12893,3 +12893,8 @@ An optional `thermal_reference` of `ambient` or `contact` requires the
 contact's thermal limit and loss bound. The reference check compares the
 reviewed ambient or calculated steady-state contact temperature with the
 curve evaluation temperature. Pulse peak temperature needs its own review.
+
+The `contact-peak` thermal reference uses the reviewed single-pulse or
+periodic peak impedance and initial temperature. It requires a pulse thermal
+budget and its applicable scope. An invalid initial or impedance scope leaves
+the peak-reference comparison unevaluated.

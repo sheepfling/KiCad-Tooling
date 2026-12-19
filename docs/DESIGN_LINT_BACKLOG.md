@@ -37589,3 +37589,10 @@ An optional reviewed nonincreasing current curve supports bounded linear
 interpolation without extrapolation. An optional thermal reference binds
 the evaluation temperature to ambient or the steady-state contact estimate.
 Synthetic, native and CLI/MCP controls cover equality, excess and scope.
+
+## LINT-1712 — Link contact derating to peak temperature
+
+A contact current derating curve may reference the reviewed transient peak.
+The link requires applicable pulse or periodic impedance and a valid initial
+temperature. Synthetic controls cover equality and insufficient temperature
+scope.

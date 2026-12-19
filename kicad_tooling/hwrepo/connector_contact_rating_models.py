@@ -85,7 +85,13 @@ class ConnectorContactCurrentRequirement(StrictModel):
     def dependent_limits_require_inputs(self) -> ConnectorContactCurrentRequirement:
         if (
             self.current_derating is not None
-            and self.current_derating.thermal_reference is not None
+            and self.current_derating.thermal_reference == "contact-peak"
+            and (self.pulse_thermal_budget is None)
+        ):
+            raise ValueError("Contact peak derating requires a pulse thermal budget")
+        if (
+            self.current_derating is not None
+            and self.current_derating.thermal_reference in {"ambient", "contact"}
             and (self.thermal_limit is None or self.loss_limit is None)
         ):
             raise ValueError("Contact derating thermal reference requires a thermal limit and loss")
@@ -102,7 +108,7 @@ class ConnectorContactCurrentRequirement(StrictModel):
             )
         if (
             self.current_derating is not None
-            and self.current_derating.thermal_reference is not None
+            and self.current_derating.thermal_reference in {"ambient", "contact"}
             and (self.thermal_limit is None or self.loss_limit is None)
         ):
             raise ValueError("Contact derating thermal reference requires a thermal limit and loss")

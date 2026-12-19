@@ -87,3 +87,31 @@ def test_derating_linked_contact_temperature(temperature: float, expected: str) 
         next(row for row in rows if row.id.endswith("/current-derating/thermal-reference")).status
         == expected
     )
+
+
+@pytest.mark.parametrize(("temperature", "expected"), ((56, "PASS"), (55, "FAIL")))
+def test_derating_linked_peak_temperature(temperature: float, expected: str) -> None:
+    from tests.test_connector_contact_loss import _limit  # pyright: ignore[reportPrivateUsage]
+    from tests.test_connector_contact_pulse import pulse_limit
+    from tests.test_connector_pulse_thermal import thermal_budget
+
+    curve = derating().model_copy(
+        update={
+            "thermal_reference": "contact-peak",
+            "maximum_operating_temperature_c": temperature,
+        }
+    )
+    item = contact().model_copy(
+        update={
+            "current_derating": curve,
+            "loss_limit": _limit(),
+            "pulse_limit": pulse_limit(),
+            "pulse_thermal_budget": thermal_budget(),
+        }
+    )
+    item = type(item).model_validate(item.model_dump())
+    rows = connector_contact_rating_checks(requirement(contacts=(item,)), netlist())
+    assert (
+        next(row for row in rows if row.id.endswith("/current-derating/thermal-reference")).status
+        == expected
+    )
