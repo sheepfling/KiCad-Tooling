@@ -79,17 +79,7 @@ class DesignLintCandidateInputs:
     schematic_property_candidates: tuple[Candidate, ...] = ()
     named_single_pin_enabled: bool = False
     passive_island_enabled: bool = False
-    zero_ohm_rail_bridge_enabled: bool = False
-    capacitor_rail_bridge_enabled: bool = False
-    series_element_rail_bridge_enabled: bool = False
-    low_resistance_ground_bridge_enabled: bool = False
-    low_resistance_rail_bridge_enabled: bool = False
-    diode_forward_rail_bridge_enabled: bool = False
-    inductor_ground_bridge_enabled: bool = False
-    ferrite_ground_bridge_enabled: bool = False
     component_topology_rules: frozenset[DesignLintRuleId] = frozenset()
-    fuse_ground_bridge_enabled: bool = False
-    zero_ohm_ground_bridge_enabled: bool = False
 
     def __post_init__(self) -> None:
         if self.bus.observed is not self.observed and self.bus.observed != self.observed:
