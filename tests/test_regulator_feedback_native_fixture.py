@@ -35,6 +35,9 @@ FIXTURES = MappingProxyType(
         "control": "regulator-feedback-native/control.kicad_sch",
         "value-fault": "regulator-feedback-native/value-fault.kicad_sch",
         "split-feedback-fault": "regulator-feedback-native/split-feedback-fault.kicad_sch",
+        "headroom-fault": "regulator-feedback-native/control.kicad_sch",
+        "thermal-fault": "regulator-feedback-native/control.kicad_sch",
+        "load-fault": "regulator-feedback-native/control.kicad_sch",
     }
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
@@ -42,6 +45,9 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
         "control": "aa5c3ceef8fa31963f8eaa2b5d959091447c2d72a69d1f6605e522d3286dc28d",
         "value-fault": "c01a9f3bae34d84c9f568b92133359ac98d4c1ffdb9629bbaa70b585b607d9c4",
         "split-feedback-fault": "884603ea08c129a8ebd41160df1ffaac0f72daa1080788da16d1cbd3482ba0d5",
+        "headroom-fault": "aa5c3ceef8fa31963f8eaa2b5d959091447c2d72a69d1f6605e522d3286dc28d",
+        "thermal-fault": "aa5c3ceef8fa31963f8eaa2b5d959091447c2d72a69d1f6605e522d3286dc28d",
+        "load-fault": "aa5c3ceef8fa31963f8eaa2b5d959091447c2d72a69d1f6605e522d3286dc28d",
     }
 )
 EXPECTED_SUBJECTS = MappingProxyType(
@@ -49,6 +55,9 @@ EXPECTED_SUBJECTS = MappingProxyType(
         "control": None,
         "value-fault": "U1: mapped feedback divider",
         "split-feedback-fault": "U1: mapped feedback divider",
+        "headroom-fault": "U1: mapped feedback divider",
+        "thermal-fault": "U1: mapped feedback divider",
+        "load-fault": "U1: mapped feedback divider",
     }
 )
 
@@ -154,6 +163,33 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
         }
     )
     policy = DesignLintPolicy(regulator_feedback_map=mapping)
+    active = mapping.regulators[0]
+    assert (
+        active.headroom is not None
+        and active.thermal is not None
+        and active.minimum_load is not None
+    )
+    case_requirements = {
+        "headroom-fault": active.model_copy(
+            update={"headroom": active.headroom.model_copy(update={"minimum_input_v": 5.5})}
+        ),
+        "thermal-fault": active.model_copy(
+            update={"thermal": active.thermal.model_copy(update={"maximum_junction_c": 45})}
+        ),
+        "load-fault": active.model_copy(
+            update={
+                "minimum_load": active.minimum_load.model_copy(
+                    update={"maximum_allowed_output_load_a": 0.05}
+                )
+            }
+        ),
+    }
+    case_policies = {
+        name: DesignLintPolicy(
+            regulator_feedback_map=mapping.model_copy(update={"regulators": (item,)})
+        )
+        for name, item in case_requirements.items()
+    }
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     root, _ = synthetic_design_lint_project(
         tmp_path,
@@ -174,6 +210,7 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
         fixtures=FIXTURES,
         expected_subjects=EXPECTED_SUBJECTS,
         policy=policy,
+        case_policies=case_policies,
     )
 
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
@@ -187,6 +224,9 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
         "regulator-feedback-fixture/control",
         "regulator-feedback-fixture/value-fault",
         "regulator-feedback-fixture/split-feedback-fault",
+        "regulator-feedback-fixture/headroom-fault",
+        "regulator-feedback-fixture/thermal-fault",
+        "regulator-feedback-fixture/load-fault",
     }
     native = results["regulator-feedback-fixture/native-export"]
     assert native["status"] == "PASS"
@@ -228,6 +268,16 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
     assert control_entry.calculated_output_minimum_v is not None
     assert control_entry.calculated_output_maximum_v is not None
     assert control_entry.calculated_output_minimum_v < control_entry.calculated_output_maximum_v
+
+    for case, expected_issue in (
+        ("headroom-fault", "headroom"),
+        ("thermal-fault", "junction temperature"),
+        ("load-fault", "maximum output load"),
+    ):
+        coverage = reports[case].regulator_feedback_coverage
+        assert coverage.netlist_sha256 == reports[case].netlist_sha256
+        assert coverage.entries[0].status == "OUT_OF_RANGE"
+        assert any(expected_issue in issue for issue in coverage.entries[0].issues)
 
     value_coverage = reports["value-fault"].regulator_feedback_coverage
     assert value_coverage.status == "COMPLETE"

@@ -35598,3 +35598,9 @@ the same results after the separation.
 The reviewed load window can include a maximum output-current allowance and
 its basis. The upper endpoint includes the mapped feedback branch. Synthetic
 boundary tests and native parity cover the optional ceiling.
+
+## LINT-1472 — Exercise regulator operating faults in native lanes
+
+The pinned native regulator fixture now evaluates separate reviewed headroom,
+junction-temperature and output-load fault policies against the control
+netlist. Each case checks its source-bound result and specific issue.
