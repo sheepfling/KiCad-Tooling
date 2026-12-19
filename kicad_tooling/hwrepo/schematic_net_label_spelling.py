@@ -8,17 +8,19 @@ NET_LABEL_LETTERS = frozenset(ascii_letters)
 
 
 def net_label_parts(name: str) -> tuple[str, str] | None:
-    scope, _, label = name.rpartition("/")
+    scope, separator, label = name.rpartition("/")
     if (
         len(label) < 5
         or label.casefold().startswith("net-(")
         or is_native_unconnected_net_name(label)
     ):
         return None
-    return scope, label
+    return scope + separator, label
 
 
 def net_label_typo_kind(left: str, right: str) -> str | None:
+    if len(left) != len(right):
+        return None
     differences = [i for i, (a, b) in enumerate(zip(left, right, strict=True)) if a != b]
     if left.casefold() == right.casefold():
         return None

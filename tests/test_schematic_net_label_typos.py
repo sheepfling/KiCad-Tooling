@@ -26,6 +26,7 @@ def test_one_letter_and_transposition_are_reviewed() -> None:
     (
         ("UART_TX1", "UART_TX2"),
         ("/A/DATA_READY", "/B/DATA_REDAY"),
+        ("/DATA_READY", "DATA_REDAY"),
         ("DATA_A", "data_a"),
         ("A1", "B1"),
         ("Net-(U1-Pin)", "Net-(U2-Pin)"),
