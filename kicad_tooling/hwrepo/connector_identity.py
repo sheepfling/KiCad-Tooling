@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_comparison_scope_types import (
     ConnectorComparisonScopes,
     connector_comparison_scopes_by_reference,
@@ -14,7 +15,7 @@ from .connector_comparison_scope_types import (
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_peer_pin_models import SimilarConnectorPinGroup
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
+from .netlist_pin_assignments import ambiguous_native_pins, connected_pin_net_index
 
 _CONNECTOR_REFERENCE = re.compile(r"^(?:J|P|X|CN)[0-9]+$", re.IGNORECASE)
 
@@ -300,14 +301,24 @@ def similar_connector_pin_groups(
         for reference in connector_candidate_references(observed, declared_references)
     }
     pin_nets = connected_pin_net_index(observed)
+    ambiguous_pins = ambiguous_native_pins(observed)
+    functions = casefolded_unique_index(observed.pin_functions)
+    function_keys = {pin.casefold() for pin in observed.pin_functions}
+    symbols_by_reference = casefolded_unique_index(observed.component_symbols)
     grouped: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = {}
     for pin in sorted(set(observed.pin_functions) | set(reviewed_connector_pins)):
         function = observed.pin_functions.get(pin)
         ref = pin.rsplit(".", 1)[0]
         if ref.casefold() not in connector_references or ref.casefold() in unpopulated:
             continue
-        symbol = observed.component_symbols.get(ref)
-        if symbol is None:
+        symbol = symbols_by_reference.get(ref.casefold())
+        if (
+            symbol is None
+            or ref not in observed.component_symbols
+            or pin.casefold() in ambiguous_pins
+            or (function is not None and functions.get(pin.casefold()) != function)
+            or (function is None and pin.casefold() in function_keys)
+        ):
             continue
         mapped = reviewed_connector_pins.get(pin)
         if mapped is not None and mapped.role == "return" and pin_function_is_generic(function):

@@ -1460,6 +1460,7 @@
         "A supply_comparison_group partitions same-voltage-domain mapped supply prompts only when every participating connector has a complete current source-matched group and review basis. Missing, stale, or incomplete scope restores the broad comparison; a group without a mapped voltage-domain supply role makes connector coverage incomplete. Group membership narrows heuristic comparisons only and does not require common power nets or assert that other domains are isolated."
       ],
       "fault_fixtures": [
+        "tests.test_connector_repeated_ambiguous_identity.test_ambiguous_return_cannot_establish_a_comparison",
         "tests.test_connector_repeated_open_evidence.test_native_open_return_cannot_appear_common",
         "tests.test_design_lint_component_power_pins.test_open_findings_include_missing_power_and_separate_returns",
         "tests.test_verify_connector_power_peer_lint.test_open_peer_power_contact_reaches_verify_and_ci",
@@ -1498,6 +1499,7 @@
         "tests.test_connector_peer_candidate_evidence.test_repeated_pin_evidence_rejects_a_group_from_another_netlist"
       ],
       "valid_control_fixtures": [
+        "tests.test_connector_repeated_ambiguous_identity.test_unambiguous_split_and_common_controls",
         "tests.test_connector_repeated_open_evidence.test_common_native_return_is_control",
         "tests.test_design_lint_connector_returns.test_common_return_across_symbols_keeps_shield_separate",
         "tests.test_design_lint_connector_returns.test_compound_return_functions_on_one_common_net_are_a_control",
@@ -1539,6 +1541,7 @@
         "tests.test_connector_peer_candidate_evidence.test_repeated_pin_candidate_retains_scan_and_reviewed_role_context"
       ],
       "metamorphic_fixtures": [
+        "tests.test_connector_repeated_ambiguous_identity.test_ambiguous_return_cannot_establish_a_comparison",
         "tests.test_connector_repeated_open_evidence.test_open_return_order_and_case_are_stable",
         "tests.test_design_lint_connector_returns.test_cross_connector_return_order_preserves_finding_and_commoning_clears_it",
         "tests.test_design_lint_connector_returns.test_compound_return_functions_remain_order_stable",

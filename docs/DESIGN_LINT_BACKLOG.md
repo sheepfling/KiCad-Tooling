@@ -37105,3 +37105,10 @@ PCB connectivity capture and replay accept the validated KiCad 10.0.0 and
 Repeated return-pin review and evidence replay require unique case-folded
 native symbol and pin-function keys. Conflicting spellings cannot select a
 symbol according to insertion order.
+
+## LINT-1639 — Exclude ambiguous repeated connector assignments
+
+Repeated connector role comparisons exclude pins assigned to multiple native
+nets and reject ambiguous symbol or function identities. Synthetic controls
+exercise split and common returns and conflicting evidence in both orders.
+Explicit native opens remain visible as missing assignments.
