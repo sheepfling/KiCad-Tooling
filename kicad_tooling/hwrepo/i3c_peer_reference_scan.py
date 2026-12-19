@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .bus_signal_roles import i3c_signal_identity
+from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .peer_reference_assignments import (
@@ -92,11 +93,8 @@ def scan_i3c_peer_references(observed: NetlistContract) -> I3cPeerReferenceScan:
             if pin.casefold() not in open_pins:
                 pin_nets.setdefault(pin.casefold(), set()).add(net)
 
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    functions = casefolded_unique_index(observed.pin_functions)
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     endpoints: list[I3cPeerEndpoint] = []
     for reference in sorted(observed.components, key=lambda item: (item.casefold(), item)):

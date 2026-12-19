@@ -27,6 +27,19 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.e
 RULE_ID = "bus.can_peer_reference_review"
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+def test_duplicate_native_line_function_cannot_establish_peer_review(reverse: bool) -> None:
+    source = can_peer_reference_netlist()
+    functions = dict(source.pin_functions)
+    functions["u1.1"] = functions["U1.1"]
+    if reverse:
+        functions = dict(reversed(tuple(functions.items())))
+    assert scan_can_peer_references(source).reviews
+    assert not scan_can_peer_references(
+        source.model_copy(update={"pin_functions": functions})
+    ).reviews
+
+
 @pytest.mark.parametrize("pin", ("U1.1", "U1.2", "U1.3"))
 def test_open_pin_cannot_establish_complete_can_peer_review(pin: str) -> None:
     source = can_peer_reference_netlist()

@@ -18,6 +18,17 @@ from tests.reference_pin_role_support import with_unspecified_reference_pins
 RULE_ID = "bus.i3c_peer_reference_review"
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+def test_duplicate_native_line_function_cannot_establish_peer_review(reverse: bool) -> None:
+    source = i3c_peer_netlist()
+    functions = dict(source.pin_functions)
+    functions["u1.1"] = functions["U1.1"]
+    if reverse:
+        functions = dict(reversed(tuple(functions.items())))
+    assert _rule_candidates(source)
+    assert not _rule_candidates(source.model_copy(update={"pin_functions": functions}))
+
+
 @pytest.mark.parametrize("pin", ("U1.1", "U1.2", "U1.3"))
 def test_contradictory_open_pin_cannot_establish_peer_review(pin: str) -> None:
     source = i3c_peer_netlist()

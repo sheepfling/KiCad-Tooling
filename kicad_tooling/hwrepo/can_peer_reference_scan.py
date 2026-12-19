@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .bus_signal_roles import can_function_role
+from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .peer_reference_assignments import (
@@ -75,13 +76,10 @@ def scan_can_peer_references(observed: NetlistContract) -> CanPeerReferenceScan:
         for pin in pins:
             if pin.casefold() not in open_pins:
                 pin_nets.setdefault(pin.casefold(), set()).add(net)
-    pin_functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    pin_numbers = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    pin_functions = casefolded_unique_index(observed.pin_functions)
+    pin_numbers = casefolded_unique_index(observed.component_pin_numbers)
     component_references = {reference.casefold(): reference for reference in observed.components}
-    symbol_references = {reference.casefold() for reference in observed.component_symbols}
+    symbol_references = casefolded_unique_index(observed.component_symbols)
     dnp = {reference.casefold() for reference in observed.dnp_components}
 
     endpoints: list[CanPeerReferenceEndpoint] = []
