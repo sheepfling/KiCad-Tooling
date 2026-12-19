@@ -11,6 +11,8 @@ def validate_cardinality_contracts(
     rules: tuple["PinRelationshipRule", ...],
     roots: Mapping[tuple[str, str], tuple[str, str]],
     named: Mapping[tuple[str, str], list[str]],
+    allowed: Mapping[tuple[str, str], set[str]],
+    excluded: Mapping[tuple[str, str], set[str]],
 ) -> None:
     """Reject bounds contradicted by common roots or explicit separation."""
     for rule in rules:
@@ -21,6 +23,19 @@ def validate_cardinality_contracts(
             raise ValueError(
                 f"Distinct net minimum for {rule.id!r} conflicts with common-net rules"
             )
+        choices = [
+            set(named[root])
+            if named.get(root)
+            else allowed[root] - excluded.get(root, set())
+            if root in allowed
+            else None
+            for root in group
+        ]
+        if (
+            rule.minimum_distinct_nets is not None
+            and maximum_distinct_net_count(choices) < rule.minimum_distinct_nets
+        ):
+            raise ValueError(f"Distinct net minimum for {rule.id!r} conflicts with allowed nets")
         lower = max(1, len({name for root in group for name in named.get(root, ())}))
         for separate in rules:
             if separate.topology != "separate_nets":
@@ -31,3 +46,23 @@ def validate_cardinality_contracts(
             lower = max(lower, len(group & separate_roots))
         if rule.maximum_distinct_nets is not None and lower > rule.maximum_distinct_nets:
             raise ValueError(f"Distinct net maximum for {rule.id!r} conflicts with separate nets")
+
+
+def maximum_distinct_net_count(choices: list[set[str] | None]) -> int:
+    """Count assignable distinct nets using maximum bipartite matching.
+
+    Each unrestricted root can use a fresh net.
+    """
+    finite = [choice for choice in choices if choice is not None]
+    owners: dict[str, int] = {}
+
+    def assign(index: int, visited: set[str]) -> bool:
+        for net in sorted(finite[index] - visited):
+            visited.add(net)
+            owner = owners.get(net)
+            if owner is None or assign(owner, visited):
+                owners[net] = index
+                return True
+        return False
+
+    return len(choices) - len(finite) + sum(assign(i, set()) for i in range(len(finite)))

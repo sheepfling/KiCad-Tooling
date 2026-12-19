@@ -69,7 +69,6 @@ def validate_pin_relationship_closure(
             raise ValueError(
                 f"Common-net pin relationships conflict on exact net names {sorted(names)}"
             )
-    validate_cardinality_contracts(rules, roots, named)
 
     assigned_roots = {
         roots.get(("pin", pin.casefold()), ("pin", pin.casefold()))
@@ -143,6 +142,8 @@ def validate_pin_relationship_closure(
         named_nets = set(named.get(root, ()))
         if not candidates or (named_nets and not named_nets <= candidates):
             raise ValueError("Assigned pin relationships have conflicting allowed nets")
+
+    validate_cardinality_contracts(rules, roots, named, allowed_by_root, excluded_by_root)
 
     for rule in rules:
         if rule.topology != "separate_nets":
