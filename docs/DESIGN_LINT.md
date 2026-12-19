@@ -12161,3 +12161,9 @@ For mapped feedback resistors, optional `voltage_limits` supplies
 and `basis`. Both reviewed resistor tolerances are required. The upper
 resistor voltage includes signed feedback-pin current, and the lower voltage
 equals the feedback reference. The check covers bounded DC working voltage.
+
+Optional `current_limits` supplies signed `upper_minimum_a` and
+`upper_maximum_a`, positive `lower_minimum_a` and `lower_maximum_a`, and
+a reviewed `basis`. Both resistor tolerances are required. The upper branch
+includes signed FB input current. These windows can screen reviewed divider
+loading requirements.

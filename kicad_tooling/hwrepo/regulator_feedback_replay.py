@@ -5,6 +5,7 @@ from decimal import Decimal, DecimalException
 from fractions import Fraction
 from typing import TYPE_CHECKING
 
+from .regulator_divider_current import feedback_branch_current_ranges
 from .regulator_divider_power import feedback_resistor_power_maxima
 from .regulator_divider_voltage import feedback_resistor_voltage_maxima
 from .voltage_divider_math import feedback_exact_voltage_range
@@ -64,6 +65,33 @@ def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
             low < Fraction(str(entry.target_output_minimum_v))
             or high > Fraction(str(entry.target_output_maximum_v))
         ):
+            return False
+        current_limits = entry.current_limits
+        if current_limits is not None:
+            if not tolerances:
+                return False
+            currents = feedback_branch_current_ranges(
+                entry.feedback_reference_minimum_v,
+                entry.feedback_reference_maximum_v,
+                upper,
+                lower,
+                ut,
+                lt,
+                ilo,
+                ihi,
+            )
+            if not all(math.isfinite(float(value)) for value in currents):
+                return False
+            if entry.calculated_branch_current_a != tuple(float(value) for value in currents):
+                return False
+            if entry.status == "COMPLETE" and (
+                currents[0] < Fraction(str(current_limits.upper_minimum_a))
+                or currents[1] > Fraction(str(current_limits.upper_maximum_a))
+                or currents[2] < Fraction(str(current_limits.lower_minimum_a))
+                or currents[3] > Fraction(str(current_limits.lower_maximum_a))
+            ):
+                return False
+        elif entry.calculated_branch_current_a is not None:
             return False
         voltage_limits = entry.voltage_limits
         if voltage_limits is not None:

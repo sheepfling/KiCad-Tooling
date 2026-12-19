@@ -35535,3 +35535,10 @@ Optional reviewed voltage allowances bound the absolute voltage across each
 mapped feedback resistor using reference, tolerance and signed FB-current
 bounds. Reports replay the stress calculation and expose its basis in findings.
 Synthetic and pinned native fixtures cover the calculation.
+
+## LINT-1462 — Screen regulator feedback branch current
+
+Optional reviewed signed upper and positive lower branch-current windows
+check the mapped divider under reference, tolerance and feedback-current
+bounds. Reports replay the four current endpoints. Synthetic fault/control and
+pinned native parity tests cover the calculation.

@@ -101,6 +101,21 @@ def project_regulator_feedback_evidence(
             )
             if value is not None
         )
+    if entry.current_limits is not None:
+        limits_i = entry.current_limits
+        evidence["branch_current_basis"] = (limits_i.basis,)
+        evidence["branch_current_limits_a"] = (
+            f"upper={limits_i.upper_minimum_a:g}–{limits_i.upper_maximum_a:g}",
+            f"lower={limits_i.lower_minimum_a:g}–{limits_i.lower_maximum_a:g}",
+        )
+        evidence["calculated_branch_current_a"] = tuple(
+            f"{role}={value:g}"
+            for role, value in zip(
+                ("upper_min", "upper_max", "lower_min", "lower_max"),
+                entry.calculated_branch_current_a or (),
+                strict=False,
+            )
+        )
     if entry.voltage_limits is not None:
         voltage = entry.voltage_limits
         evidence["voltage_basis"] = (voltage.basis,)

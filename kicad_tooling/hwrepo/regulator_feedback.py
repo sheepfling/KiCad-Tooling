@@ -16,6 +16,7 @@ from .netlist_pin_assignments import (
     netlist_pin_inventory_contains,
     netlist_pin_net_index,
 )
+from .regulator_divider_current import feedback_branch_current_ranges
 from .regulator_divider_power import feedback_resistor_power_maxima
 from .regulator_divider_voltage import feedback_resistor_voltage_maxima
 from .regulator_feedback_models import (
@@ -231,6 +232,7 @@ def _entry(
     calculation_valid = True
     upper_power = lower_power = None
     upper_voltage = lower_voltage = None
+    branch_current = None
     current = requirement.feedback_input_current
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
@@ -345,6 +347,49 @@ def _entry(
                             f"{reference} working voltage exceeds authored target {allowance:g} V × "
                             f"{voltage_limits.maximum_utilization_fraction:g}"
                         )
+        if calculation_valid and requirement.current_limits is not None:
+            limits_i = requirement.current_limits
+            try:
+                exact_currents = feedback_branch_current_ranges(
+                    requirement.minimum_feedback_reference_voltage_v,
+                    requirement.maximum_feedback_reference_voltage_v,
+                    exact_values[requirement.upper_resistor.reference],
+                    exact_values[requirement.lower_resistor.reference],
+                    requirement.upper_resistor.tolerance_percent or 0,
+                    requirement.lower_resistor.tolerance_percent or 0,
+                    current.minimum_a if current else 0,
+                    current.maximum_a if current else 0,
+                )
+                branch_current = (
+                    float(exact_currents[0]),
+                    float(exact_currents[1]),
+                    float(exact_currents[2]),
+                    float(exact_currents[3]),
+                )
+                if not all(math.isfinite(value) for value in branch_current):
+                    raise ValueError("Unsupported feedback branch current")
+            except (OverflowError, ValueError, ZeroDivisionError):
+                branch_current = None
+                calculation_valid = False
+            else:
+                for reference, low, high, minimum, maximum in (
+                    (
+                        requirement.upper_resistor.reference,
+                        *exact_currents[:2],
+                        limits_i.upper_minimum_a,
+                        limits_i.upper_maximum_a,
+                    ),
+                    (
+                        requirement.lower_resistor.reference,
+                        *exact_currents[2:],
+                        limits_i.lower_minimum_a,
+                        limits_i.lower_maximum_a,
+                    ),
+                ):
+                    if low < Fraction(str(minimum)) or high > Fraction(str(maximum)):
+                        issues.append(
+                            f"{reference} branch current exceeds authored target {minimum:g}–{maximum:g} A"
+                        )
         if not calculation_valid:
             issues.append(
                 "Calculated output range is nonpositive or exceeds the supported finite numeric range"
@@ -355,6 +400,7 @@ def _entry(
         "outside authored target" in issue
         or "dissipation exceeds authored target" in issue
         or "working voltage exceeds authored target" in issue
+        or "branch current exceeds authored target" in issue
         for issue in issues
     )
     if (
@@ -380,6 +426,8 @@ def _entry(
         formula=("Vref*(1+Rupper/Rlower)+I_FB*Rupper" if current else "Vref*(1+Rupper/Rlower)"),
         feedback_input_current=current,
         power_limits=requirement.power_limits,
+        current_limits=requirement.current_limits,
+        calculated_branch_current_a=branch_current,
         voltage_limits=requirement.voltage_limits,
         calculated_upper_voltage_maximum_v=upper_voltage,
         calculated_lower_voltage_maximum_v=lower_voltage,
