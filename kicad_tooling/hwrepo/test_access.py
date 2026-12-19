@@ -7,6 +7,7 @@ from math import ceil
 from pathlib import Path
 
 from . import kicad_sexpr as sx
+from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
@@ -406,19 +407,19 @@ def evaluate_test_access_checks(
 ) -> tuple[ElectricalCheck, ...]:
     """Compare required access endpoints with exact component and netlist evidence."""
     reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
-    components = {
-        reference.casefold(): (reference, item) for reference, item in observed.components.items()
-    }
-    symbols = {
-        reference.casefold(): value for reference, value in observed.component_symbols.items()
-    }
+    components = casefolded_unique_index(
+        {reference: (reference, item) for reference, item in observed.components.items()}
+    )
+    symbols = casefolded_unique_index(observed.component_symbols)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     pin_numbers = {
-        reference.casefold(): {number.casefold() for number in numbers}
-        for reference, numbers in observed.component_pin_numbers.items()
+        reference: {number.casefold() for number in numbers}
+        for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
+        if len({number.casefold() for number in numbers}) == len(numbers)
     }
     pin_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
+        pin: value.casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
     pin_nets: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
