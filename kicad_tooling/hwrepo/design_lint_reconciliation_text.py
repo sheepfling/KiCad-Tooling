@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .design_lint_component_identity_models import NativeComponentIdentity
 from .design_lint_connectivity_snapshot_models import (
     DesignLintConnectivityChange,
     DesignLintPinMetadataChange,
@@ -75,6 +76,15 @@ def _pin_metadata_change_lines(item: DesignLintPinMetadataChange) -> list[str]:
     ]
 
 
+def _component_identity_text(item: NativeComponentIdentity | None) -> str:
+    if item is None:
+        return "<component absent>"
+    return (
+        f"value={item.value}, footprint={item.footprint or '<none>'}, "
+        f"part_id={item.part_id or '<none>'}, symbol={item.symbol or '<unavailable>'}, dnp={item.dnp}"
+    )
+
+
 def reconciliation_text(report: DesignLintReconciliationReport) -> str:
     """Render each finding transition with its baseline/current evidence intact."""
     lines = [
@@ -93,6 +103,10 @@ def reconciliation_text(report: DesignLintReconciliationReport) -> str:
         (
             f"Pin-role metadata comparison: {report.pin_metadata_comparison} "
             f"({len(report.pin_metadata_changes)} changed pins)"
+        ),
+        (
+            f"Component identity comparison: {report.component_identity_comparison} "
+            f"({len(report.component_identity_changes)} changed references)"
         ),
     ]
     if report.changed_source_paths:
@@ -121,4 +135,10 @@ def reconciliation_text(report: DesignLintReconciliationReport) -> str:
         lines.extend(_connectivity_change_lines(item))
     for item in report.pin_metadata_changes:
         lines.extend(_pin_metadata_change_lines(item))
+    for component in report.component_identity_changes:
+        lines.append(
+            f"  {component.kind} {component.reference} ({', '.join(component.fields_changed)}): "
+            f"[{_component_identity_text(component.baseline)}] -> "
+            f"[{_component_identity_text(component.current)}]"
+        )
     return "\n".join(lines)

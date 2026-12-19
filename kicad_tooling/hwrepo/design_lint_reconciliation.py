@@ -7,6 +7,8 @@ import json
 from collections import Counter
 from typing import Literal
 
+from .design_lint_component_identity import compare_component_identities
+from .design_lint_component_identity_models import DesignLintComponentIdentityChange
 from .design_lint_connectivity_snapshot import (
     compare_connectivity_snapshots,
     compare_pin_metadata_snapshots,
@@ -29,6 +31,7 @@ _SEPARATELY_COMPARED_FIELDS = frozenset(
         "status",
         "source_hashes",
         "netlist_sha256",
+        "connectivity_snapshot",
         "native_status",
         "native_summary",
         "project_manifest_sha256",
@@ -138,6 +141,10 @@ def reconcile_design_lint_reports(
         "UNAVAILABLE"
     )
     pin_metadata_changes: tuple[DesignLintPinMetadataChange, ...] = ()
+    component_comparison: Literal["COMPLETE", "PARTIAL", "UNAVAILABLE", "INCOMPATIBLE"] = (
+        "UNAVAILABLE"
+    )
+    component_changes: tuple[DesignLintComponentIdentityChange, ...] = ()
     connectivity_issue: str | None = None
     if (
         baseline.status == "BLOCKED"
@@ -149,12 +156,14 @@ def reconcile_design_lint_reports(
     elif baseline.project_id != current.project_id:
         connectivity_comparison = "INCOMPATIBLE"
         pin_metadata_comparison = "INCOMPATIBLE"
+        component_comparison = "INCOMPATIBLE"
     elif (baseline_snapshot.kicad_version, baseline_snapshot.toolchain_image) != (
         current_snapshot.kicad_version,
         current_snapshot.toolchain_image,
     ):
         connectivity_comparison = "INCOMPATIBLE"
         pin_metadata_comparison = "INCOMPATIBLE"
+        component_comparison = "INCOMPATIBLE"
         connectivity_issue = (
             "Baseline and current connectivity snapshots use different exact KiCad versions "
             "or toolchain images"
@@ -185,6 +194,18 @@ def reconcile_design_lint_reports(
             baseline_snapshot,
             current_snapshot,
         )
+        before_components = baseline_snapshot.component_identities
+        after_components = current_snapshot.component_identities
+        if before_components is not None and after_components is not None:
+            component_comparison = (
+                "PARTIAL"
+                if any(
+                    item.symbol is None
+                    for item in (*before_components.values(), *after_components.values())
+                )
+                else "COMPLETE"
+            )
+            component_changes = compare_component_identities(before_components, after_components)
     issues = tuple(
         issue
         for issue in (
@@ -287,6 +308,26 @@ def reconcile_design_lint_reports(
             "Native pin function/electrical-type metadata changed for "
             f"{len(pin_metadata_changes)} pin(s)"
         )
+    if component_comparison == "PARTIAL" and (
+        component_changes
+        or (
+            baseline_snapshot is not None
+            and current_snapshot is not None
+            and baseline_snapshot.component_identities != current_snapshot.component_identities
+        )
+    ):
+        context_changes.append("Component identity comparison lacks native symbol identities")
+    elif component_comparison == "UNAVAILABLE" and (
+        baseline_snapshot is not None
+        and current_snapshot is not None
+        and (baseline_snapshot.component_identities is None)
+        != (current_snapshot.component_identities is None)
+    ):
+        context_changes.append("Component identity comparison unavailable; refresh the baseline")
+    if component_changes:
+        context_changes.append(
+            f"Native component identity changed for {len(component_changes)} reference(s)"
+        )
 
     before_sources = baseline.source_hashes
     after_sources = current.source_hashes
@@ -306,6 +347,7 @@ def reconcile_design_lint_reports(
         or bool(context_changes)
         or bool(connectivity_changes)
         or bool(pin_metadata_changes)
+        or bool(component_changes)
     )
     status: Literal["UNCHANGED", "REVIEW", "BLOCKED"] = (
         "BLOCKED" if issues else "REVIEW" if changed else "UNCHANGED"
@@ -340,6 +382,8 @@ def reconcile_design_lint_reports(
         connectivity_changes=connectivity_changes,
         pin_metadata_comparison=pin_metadata_comparison,
         pin_metadata_changes=pin_metadata_changes,
+        component_identity_comparison=component_comparison,
+        component_identity_changes=component_changes,
         baseline_catalog_sha256=old_catalog,
         current_catalog_sha256=new_catalog,
         baseline_rule_overrides=tuple(

@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .design_lint_component_identity_models import DesignLintComponentIdentityChange
 from .design_lint_connectivity_snapshot_models import (
     DesignLintConnectivityChange,
     DesignLintPinMetadataChange,
@@ -56,7 +57,7 @@ class DesignLintFindingTransition(StrictModel):
 class DesignLintReconciliationReport(StrictModel):
     """Finding deltas with both source-bound reports' evidence preserved."""
 
-    schema_version: Literal["1", "2", "3"] = "3"
+    schema_version: Literal["1", "2", "3", "4"] = "4"
     lane: Literal["DESIGN_LINT_RECONCILIATION"] = "DESIGN_LINT_RECONCILIATION"
     status: Literal["UNCHANGED", "REVIEW", "BLOCKED"]
     build_authorized: Literal[False] = False
@@ -91,6 +92,10 @@ class DesignLintReconciliationReport(StrictModel):
         "UNAVAILABLE"
     )
     pin_metadata_changes: tuple[DesignLintPinMetadataChange, ...] = ()
+    component_identity_comparison: Literal["COMPLETE", "PARTIAL", "UNAVAILABLE", "INCOMPATIBLE"] = (
+        "UNAVAILABLE"
+    )
+    component_identity_changes: tuple[DesignLintComponentIdentityChange, ...] = ()
     baseline_catalog_sha256: Digest | None = None
     current_catalog_sha256: Digest | None = None
     baseline_rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
@@ -120,7 +125,10 @@ class DesignLintReconciliationReport(StrictModel):
         ):
             raise ValueError("Unavailable metadata comparison cannot contain pin changes")
         if self.baseline_project_id != self.current_project_id and (
-            self.status != "BLOCKED" or self.connectivity_changes or self.pin_metadata_changes
+            self.status != "BLOCKED"
+            or self.connectivity_changes
+            or self.pin_metadata_changes
+            or self.component_identity_changes
         ):
             raise ValueError("Cross-project reconciliation must block without pin changes")
         if self.status == "BLOCKED" and self.issue is None:
@@ -133,6 +141,7 @@ class DesignLintReconciliationReport(StrictModel):
             or bool(self.context_changes)
             or bool(self.connectivity_changes)
             or bool(self.pin_metadata_changes)
+            or bool(self.component_identity_changes)
         )
         if self.status == "UNCHANGED" and changed:
             raise ValueError("Unchanged reconciliation cannot contain finding or context changes")
@@ -142,4 +151,11 @@ class DesignLintReconciliationReport(StrictModel):
             raise ValueError("Incompatible connectivity snapshots must block reconciliation")
         if self.pin_metadata_comparison == "INCOMPATIBLE" and self.status != "BLOCKED":
             raise ValueError("Incompatible pin metadata snapshots must block reconciliation")
+        if (
+            self.component_identity_comparison in {"UNAVAILABLE", "INCOMPATIBLE"}
+            and self.component_identity_changes
+        ):
+            raise ValueError("Unavailable component identity comparison cannot contain changes")
+        if self.component_identity_comparison == "INCOMPATIBLE" and self.status != "BLOCKED":
+            raise ValueError("Incompatible component identities must block reconciliation")
         return self

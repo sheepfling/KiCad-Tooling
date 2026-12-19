@@ -180,7 +180,7 @@ def test_pin_function_and_electrical_type_changes_are_reviewed_without_net_chang
     assert "PIN_METADATA_CHANGED J1.9 (function, electrical_type)" in rendered
     serialized = DesignLintReconciliationReport.model_validate_json(report.model_dump_json())
     assert serialized == report
-    assert serialized.schema_version == "3"
+    assert serialized.schema_version == "4"
 
 
 def test_pin_metadata_reconciliation_is_stable_under_mapping_reordering() -> None:

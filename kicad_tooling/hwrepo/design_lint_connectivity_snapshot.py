@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Literal
 
+from .design_lint_component_identity import capture_component_identities
 from .design_lint_connectivity_snapshot_models import (
     DesignLintConnectivityChange,
     DesignLintConnectivitySnapshot,
@@ -111,6 +112,7 @@ def capture_connectivity_snapshot(
         toolchain_image=toolchain_image,
         coverage="PARTIAL" if coverage_issues else "COMPLETE",
         pin_states=pin_states,
+        component_identities=capture_component_identities(observed),
         pin_metadata={
             pin: NativePinMetadata(
                 function=observed.pin_functions.get(pin),

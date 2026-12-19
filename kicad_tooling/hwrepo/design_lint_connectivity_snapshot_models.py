@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .design_lint_component_identity_models import NativeComponentIdentity
 from .model_primitives import (
     Digest,
     Identifier,
@@ -43,7 +44,7 @@ class NativePinMetadata(StrictModel):
 class DesignLintConnectivitySnapshot(StrictModel):
     """Native, project-bound pin assignments and roles suitable for later comparison."""
 
-    schema_version: Literal["1", "2"] = "2"
+    schema_version: Literal["1", "2", "3"] = "3"
     project_id: Identifier
     source_hashes: Mapping[RepositoryPath, Digest]
     netlist_sha256: Digest
@@ -53,6 +54,7 @@ class DesignLintConnectivitySnapshot(StrictModel):
     pin_states: Mapping[Reference, NetlistPinConnectivityState] = Field(default_factory=dict)
     pin_metadata: Mapping[Reference, NativePinMetadata] = Field(default_factory=dict)
     pin_metadata_coverage: Literal["COMPLETE", "PARTIAL", "UNAVAILABLE"] = "UNAVAILABLE"
+    component_identities: Mapping[Reference, NativeComponentIdentity] | None = None
     issue: NonEmptyText | None = None
 
     @model_validator(mode="after")

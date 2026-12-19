@@ -44,12 +44,12 @@ def _refresh_netlist_artifact(root: Path, summary_path: Path, content: str) -> N
 
 
 @pytest.mark.parametrize(
-    ("metadata_change", "blocked_baseline"),
-    ((True, False), (False, False), (False, True)),
-    ids=("pin-metadata", "digest-only", "blocked-baseline"),
+    ("metadata_change", "blocked_baseline", "component_change"),
+    ((True, False, False), (False, False, False), (False, True, False), (False, False, True)),
+    ids=("pin-metadata", "digest-only", "blocked-baseline", "component-identity"),
 )
 def test_design_lint_reconciliation_cli_mcp_parity(
-    tmp_path: Path, metadata_change: bool, blocked_baseline: bool
+    tmp_path: Path, metadata_change: bool, blocked_baseline: bool, component_change: bool
 ) -> None:
     root, native = synthetic_design_lint_project(
         tmp_path,
@@ -77,6 +77,8 @@ def test_design_lint_reconciliation_cli_mcp_parity(
         if metadata_change
         else baseline_netlist + "\n"
     )
+    if component_change:
+        changed_netlist = baseline_netlist.replace("UART controller", "Replacement controller")
     assert changed_netlist != baseline_netlist
     _refresh_netlist_artifact(root, native, changed_netlist)
     cli_process = subprocess.run(
@@ -136,6 +138,9 @@ def test_design_lint_reconciliation_cli_mcp_parity(
     assert cli.pin_metadata_comparison == "COMPLETE"
     assert cli.connectivity_comparison == "COMPLETE"
     assert cli.connectivity_changes == ()
+    assert tuple(
+        (item.reference, item.fields_changed) for item in cli.component_identity_changes
+    ) == ((("U1", ("value",)),) if component_change else ())
     assert tuple((item.pin, item.fields_changed) for item in cli.pin_metadata_changes) == (
         (("J1.4", ("function",)),) if metadata_change else ()
     )
