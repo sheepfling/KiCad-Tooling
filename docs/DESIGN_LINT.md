@@ -12542,3 +12542,9 @@ ratings independently.
 return domain assigned to an explicitly negative native net label. An isolated
 or shifted reference can be intentional. Review the source pinout and reference
 relationship before changing the design.
+
+`connector.mapped_return_function_voltage_mismatch` reviews a source-matched
+return mapped to exact GND or 0V when its native pin function encodes a
+supported nonzero voltage. The assigned net may have an opaque name. The
+default is REVIEW, and project policy can change the disposition. Labels do
+not establish actual voltage or the intended reference.

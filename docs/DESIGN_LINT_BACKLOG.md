@@ -36425,3 +36425,10 @@ project policy boundaries.
 Compare source-matched return contacts with exact GND or 0V domain labels
 against supported negative native net labels. Other return identifiers remain
 unresolved. Native and parity fixtures exercise the bounded review.
+
+## LINT-1591 — Compare mapped zero-reference returns with native pin functions
+
+A fitted return mapped to exact GND or 0V now requests review when its native
+pin function encodes a nonzero supported voltage, including bounded connector
+prefixes. The net may have an opaque label. Unknown domains and functions
+remain unresolved. The review does not establish actual potential.
