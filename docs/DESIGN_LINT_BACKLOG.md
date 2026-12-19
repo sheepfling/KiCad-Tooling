@@ -36558,3 +36558,9 @@ thermal evidence suppresses the comparison.
 Optional reviewed time intervals must cover the complete startup current
 range. The pulse duration must be strictly below the minimum applicable
 pre-arcing time. Declared current envelopes must fit the time screen scope.
+
+## LINT-1612 — Screen negative divider clamp injection
+
+An optional reviewed negative clamp bounds DC current using minimum source
+voltage, maximum signed receiver current and independent resistor tolerances.
+Retained evidence replays the result and the inclusive current limit.

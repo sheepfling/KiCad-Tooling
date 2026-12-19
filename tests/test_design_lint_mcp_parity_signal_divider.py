@@ -28,6 +28,7 @@ from kicad_tooling.hwrepo.models import (
 )
 from kicad_tooling.hwrepo.signal_divider_clamp import SignalDividerUpperClamp
 from kicad_tooling.hwrepo.signal_divider_faults import SignalDividerFaultLimits
+from kicad_tooling.hwrepo.signal_divider_lower_clamp import SignalDividerLowerClamp
 from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerAcquisitionBudget,
     SignalDividerDrivingResistance,
@@ -285,6 +286,38 @@ class _SignalDividerParityCases(McpParityHarness):
             self.assertEqual(clamp_entry.status, "OUT_OF_RANGE")
             self.assertTrue(
                 any("positive-clamp injection exceeds" in issue for issue in clamp_entry.issues)
+            )
+            write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
+
+            lower_map = mapping.model_copy(
+                update={
+                    "dividers": (
+                        mapping.dividers[0].model_copy(
+                            update={
+                                "lower_clamp": SignalDividerLowerClamp(
+                                    clamp_below_reference_v=0.3,
+                                    maximum_injection_a=1e-8,
+                                    basis="Synthetic negative clamp",
+                                ),
+                                "input_current": SignalDividerInputCurrent(
+                                    minimum_a=0, maximum_a=0.001, basis="Synthetic sink"
+                                ),
+                                "minimum_source_voltage_v": 0,
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(signal_divider_map=lower_map)}
+                ),
+            )
+            lower_fault = await compare("REVIEW", 1)
+            assert any(
+                "negative-clamp injection exceeds" in issue.lower()
+                for issue in lower_fault.signal_divider_coverage.entries[0].issues
             )
             write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
 

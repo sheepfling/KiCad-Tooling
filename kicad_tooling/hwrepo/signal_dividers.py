@@ -11,15 +11,14 @@ from fractions import Fraction
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_source_identity import component_identity_issues
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import (
-    netlist_pin_net_index,
-)
+from .netlist_pin_assignments import netlist_pin_net_index
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
 from .signal_divider_acquisition import bounded_divider_acquisition
 from .signal_divider_capacitors import unmodeled_divider_capacitors
 from .signal_divider_clamp import append_divider_clamp_result
 from .signal_divider_faults import SignalDividerFaultResult, bounded_divider_faults
+from .signal_divider_lower_clamp_check import add_lower_clamp
 from .signal_divider_models import (
     SignalDividerCoverageEntry,
     SignalDividerCoverageReport,
@@ -31,10 +30,7 @@ from .signal_divider_pin_evidence import divider_pin_evidence
 from .signal_divider_power import evaluate_divider_power
 from .signal_divider_source_load import bounded_divider_source_load
 from .signal_divider_voltage import evaluate_divider_voltage
-from .voltage_divider_math import (
-    divider_maximum_driving_resistance,
-    loaded_divider_exact_range,
-)
+from .voltage_divider_math import divider_maximum_driving_resistance, loaded_divider_exact_range
 
 
 def evaluate_signal_divider_requirement(
@@ -218,6 +214,7 @@ def evaluate_signal_divider_requirement(
     source_load: tuple[float, float] | None = None
     fault_results: tuple[SignalDividerFaultResult, ...] = ()
     calculated_clamp_current: float | None = None
+    calculated_lower_clamp: float | None = None
     calculated_acquisition_ns: float | None = None
     calculated_driving_maximum: float | None = None
     calculated_loaded_minimum: float | None = None
@@ -379,6 +376,10 @@ def evaluate_signal_divider_requirement(
             requirement, exact_values, tolerance_percents, issues, True
         )
         calculation_valid = calculation_valid and clamp_valid
+        calculated_lower_clamp, lower_valid = add_lower_clamp(
+            requirement, exact_values, tolerance_percents, issues
+        )
+        calculation_valid = calculation_valid and lower_valid
         if (
             requirement.power_limits is not None
             and identity_valid
@@ -457,6 +458,9 @@ def evaluate_signal_divider_requirement(
         fault_limits=requirement.fault_limits,
         fault_results=fault_results,
         upper_clamp=requirement.upper_clamp,
+        lower_clamp=requirement.lower_clamp,
+        calculated_lower_clamp_current_a=calculated_lower_clamp,
+        lower_clamp_resistor_order=resistor_order if requirement.lower_clamp is not None else None,
         calculated_upper_clamp_current_a=calculated_clamp_current,
         calculated_upper_voltage_maximum_v=calculated_upper_voltage,
         calculated_lower_voltage_maximum_v=calculated_lower_voltage,

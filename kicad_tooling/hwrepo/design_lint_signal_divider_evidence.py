@@ -164,6 +164,17 @@ def project_signal_divider_evidence(
             f"{result.fault}: {result.minimum_input_v:g}–{result.maximum_input_v:g}"
             for result in entry.fault_results
         )
+    if entry.lower_clamp is not None:
+        lower = entry.lower_clamp
+        evidence["lower_clamp_basis"] = (lower.basis,)
+        evidence["lower_clamp_limits"] = (
+            f"below reference {lower.clamp_below_reference_v:g} V; maximum injection {lower.maximum_injection_a:g} A",
+        )
+        evidence["lower_clamp_current_a"] = (
+            "unavailable"
+            if entry.calculated_lower_clamp_current_a is None
+            else f"{entry.calculated_lower_clamp_current_a:g}",
+        )
     if entry.upper_clamp is not None:
         clamp = entry.upper_clamp
         evidence["upper_clamp_basis"] = (clamp.basis,)

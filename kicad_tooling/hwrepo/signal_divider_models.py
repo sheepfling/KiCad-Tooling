@@ -25,6 +25,8 @@ from .signal_divider_clamp_replay import retained_clamp_matches
 from .signal_divider_dc_replay import retained_dc_matches
 from .signal_divider_fault_replay import retained_faults_match
 from .signal_divider_faults import SignalDividerFaultLimits, SignalDividerFaultResult
+from .signal_divider_lower_clamp import SignalDividerLowerClamp
+from .signal_divider_lower_clamp_replay import retained_lower_clamp_matches
 from .signal_divider_power import SignalDividerPowerLimits
 from .signal_divider_receiver_models import (
     SignalDividerAcquisitionBudget,
@@ -62,6 +64,15 @@ class SignalDividerCoverageEntry(StrictModel):
     fault_limits: SignalDividerFaultLimits | None = None
     fault_results: tuple[SignalDividerFaultResult, ...] = ()
     upper_clamp: SignalDividerUpperClamp | None = None
+    lower_clamp: SignalDividerLowerClamp | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    calculated_lower_clamp_current_a: NonNegativeMeasure | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    lower_clamp_resistor_order: tuple[Identifier, Identifier] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     calculated_upper_clamp_current_a: NonNegativeMeasure | None = None
     calculated_driving_resistance_maximum_ohms: ElectricalPositive | None = None
     calculated_acquisition_required_ns: ElectricalPositive | None = None
@@ -122,6 +133,20 @@ class SignalDividerCoverageEntry(StrictModel):
             raise ValueError("Complete divider fault coverage requires calculated bounds")
         if self.upper_clamp is None and self.calculated_upper_clamp_current_a is not None:
             raise ValueError("Divider clamp current requires an authored clamp")
+        if self.lower_clamp is None and self.calculated_lower_clamp_current_a is not None:
+            raise ValueError("Divider lower clamp current requires an authored clamp")
+        if self.calculated_lower_clamp_current_a is not None and not retained_lower_clamp_matches(
+            self
+        ):
+            raise ValueError(
+                "Divider lower clamp result must match retained resistance and source evidence"
+            )
+        if (
+            self.status == "COMPLETE"
+            and self.lower_clamp is not None
+            and self.calculated_lower_clamp_current_a is None
+        ):
+            raise ValueError("Complete divider lower clamp coverage requires calculated current")
         if self.calculated_upper_clamp_current_a is not None and not retained_clamp_matches(self):
             raise ValueError(
                 "Divider clamp result must match retained resistance and source evidence"
@@ -345,10 +370,21 @@ class SignalDividerRequirement(StrictModel):
     source_load_limits: SignalDividerSourceLoadLimits | None = None
     fault_limits: SignalDividerFaultLimits | None = None
     upper_clamp: SignalDividerUpperClamp | None = None
+    lower_clamp: SignalDividerLowerClamp | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def mapped_topology_is_unique(self) -> SignalDividerRequirement:
+        if self.lower_clamp is not None and (
+            self.source_resistance is None
+            or self.upper_resistor.maximum_tolerance_percent is None
+            or self.lower_resistor.maximum_tolerance_percent is None
+        ):
+            raise ValueError(
+                "Divider lower clamp screening requires source resistance and both tolerances"
+            )
         if self.source_load_limits is not None and (
             self.source_resistance is None
             or self.upper_resistor.maximum_tolerance_percent is None

@@ -4588,8 +4588,11 @@ maximum DC injection current in amperes, and basis. It requires source
 resistance bounds and both resistor tolerances. The screen bounds positive
 injection at the maximum source voltage using independent resistance bounds
 and the minimum signed receiver current. With no receiver current specified,
-the model assumes zero. It excludes negative clamps, transients, clamp dynamics,
-and supply-rail absorption. Those require separate review.
+the model assumes zero. An optional `lower_clamp` supplies
+`clamp_below_reference_v`, `maximum_injection_a` and a basis. It bounds current
+from the negative clamp using minimum source voltage and maximum signed
+receiver current, with the same resistance requirements. Both screens exclude
+transients, clamp dynamics, and supply-rail absorption. Those require separate review.
 
 An optional `power_limits` object supplies reviewed derated upper and lower
 allowances in watts, a maximum utilization fraction, and a basis. It requires
