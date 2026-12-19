@@ -36674,3 +36674,9 @@ impose additional constraints.
 
 All mapped endpoints and bonds sharing a component reference must declare
 one footprint. Conflicting pad requirements fail contract validation.
+
+## LINT-1633 — Preserve partial return identity declarations
+
+Shared component inventories retain declared symbols when another endpoint
+omits its identity. Connector and test-access comparisons cannot lose a
+previously declared symbol through endpoint ordering.

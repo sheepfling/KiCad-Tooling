@@ -7,6 +7,7 @@ from kicad_tooling.hwrepo.connector_electrical_metadata import (
     validate_connector_electrical_metadata,
 )
 from kicad_tooling.hwrepo.pcb_return_connector_identity import validate_return_connector_identities
+from kicad_tooling.hwrepo.pcb_return_path_models import PcbReturnPathsAnalysis
 from tests.electrical_contract_consistency_support import (
     electrical_analysis_contract,
     grounding_requirement,
@@ -49,3 +50,20 @@ def test_connector_electrical_metadata_rejects_return_conflict() -> None:
     )
     with pytest.raises(ValueError, match="PCB return and connector review conflict"):
         validate_connector_electrical_metadata(contract, (review,))
+
+
+def test_unspecified_later_endpoint_preserves_declared_symbol() -> None:
+    data = identity_spec().model_dump()
+    endpoints = data["domains"][0]["endpoints"]
+    endpoints[1].update(pad="J1.3", schematic_pin="J1.4", schematic_identity=None)
+    returns = PcbReturnPathsAnalysis.model_validate(data)
+    review = ConnectorInterfaceReview(
+        reference="J1",
+        disposition="interface",
+        interface_id="synthetic",
+        pin_map={"1": "1"},
+        basis="Synthetic",
+        expected_symbol="Synthetic:Other",
+    )
+    with pytest.raises(ValueError, match="PCB return and connector review conflict"):
+        validate_return_connector_identities(returns, (review,))
