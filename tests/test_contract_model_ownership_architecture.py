@@ -130,6 +130,7 @@ def test_legacy_registry_and_project_exports_preserve_contract_identity() -> Non
         "pin_functions",
         "pin_electrical_types",
         "component_pin_numbers",
+        "complete_symbol_inventories",
     }
     assert set(CheckEvidence.model_fields) == {
         "status",
