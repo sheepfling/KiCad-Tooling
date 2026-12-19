@@ -35542,3 +35542,9 @@ Optional reviewed signed upper and positive lower branch-current windows
 check the mapped divider under reference, tolerance and feedback-current
 bounds. Reports replay the four current endpoints. Synthetic fault/control and
 pinned native parity tests cover the calculation.
+
+## LINT-1463 — Separate regulator stress evaluation
+
+Move optional current, voltage and power stress evaluation into a focused
+service. The native topology scanner coordinates the service and retains its
+results. Architecture and existing fault/control tests guard the boundary.

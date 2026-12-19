@@ -16,9 +16,7 @@ from .netlist_pin_assignments import (
     netlist_pin_inventory_contains,
     netlist_pin_net_index,
 )
-from .regulator_divider_current import feedback_branch_current_ranges
-from .regulator_divider_power import feedback_resistor_power_maxima
-from .regulator_divider_voltage import feedback_resistor_voltage_maxima
+from .regulator_divider_stress import evaluate_regulator_stress
 from .regulator_feedback_models import (
     RegulatorFeedbackCoverageEntry,
     RegulatorFeedbackCoverageReport,
@@ -230,6 +228,7 @@ def _entry(
     calculated_minimum: float | None = None
     calculated_maximum: float | None = None
     calculation_valid = True
+    upper = lower = None
     upper_power = lower_power = None
     upper_voltage = lower_voltage = None
     branch_current = None
@@ -273,123 +272,20 @@ def _entry(
                         f"{requirement.minimum_target_output_voltage_v:g}–"
                         f"{requirement.maximum_target_output_voltage_v:g} V"
                     )
-        if calculation_valid and requirement.power_limits is not None:
-            limits = requirement.power_limits
+        if calculation_valid and upper is not None and lower is not None:
             try:
-                upper_exact, lower_exact = feedback_resistor_power_maxima(
-                    requirement.minimum_feedback_reference_voltage_v,
-                    requirement.maximum_feedback_reference_voltage_v,
-                    exact_values[requirement.upper_resistor.reference],
-                    exact_values[requirement.lower_resistor.reference],
-                    requirement.upper_resistor.tolerance_percent or 0,
-                    requirement.lower_resistor.tolerance_percent or 0,
-                    current.minimum_a if current else 0,
-                    current.maximum_a if current else 0,
-                )
-                upper_power, lower_power = float(upper_exact), float(lower_exact)
-                if not all(
-                    math.isfinite(value) and value > 0 for value in (upper_power, lower_power)
-                ):
-                    raise ValueError("Unsupported feedback power")
+                stress = evaluate_regulator_stress(requirement, upper, lower)
             except (OverflowError, ValueError, ZeroDivisionError):
-                upper_power = lower_power = None
                 calculation_valid = False
+                calculated_minimum = calculated_maximum = None
+                issues.append("Regulator stress calculation exceeds the supported numeric range")
             else:
-                for reference, power, allowance in (
-                    (requirement.upper_resistor.reference, upper_exact, limits.upper_allowable_w),
-                    (requirement.lower_resistor.reference, lower_exact, limits.lower_allowable_w),
-                ):
-                    if power > Fraction(str(allowance)) * Fraction(
-                        str(limits.maximum_utilization_fraction)
-                    ):
-                        issues.append(
-                            f"{reference} dissipation exceeds authored target {allowance:g} W × "
-                            f"{limits.maximum_utilization_fraction:g}"
-                        )
-        if calculation_valid and requirement.voltage_limits is not None:
-            voltage_limits = requirement.voltage_limits
-            try:
-                upper_exact_v, lower_exact_v = feedback_resistor_voltage_maxima(
-                    requirement.minimum_feedback_reference_voltage_v,
-                    requirement.maximum_feedback_reference_voltage_v,
-                    exact_values[requirement.upper_resistor.reference],
-                    exact_values[requirement.lower_resistor.reference],
-                    requirement.upper_resistor.tolerance_percent or 0,
-                    requirement.lower_resistor.tolerance_percent or 0,
-                    current.minimum_a if current else 0,
-                    current.maximum_a if current else 0,
-                )
-                upper_voltage, lower_voltage = float(upper_exact_v), float(lower_exact_v)
-                if not all(
-                    math.isfinite(value) and value >= 0 for value in (upper_voltage, lower_voltage)
-                ):
-                    raise ValueError("Unsupported feedback voltage stress")
-            except (OverflowError, ValueError, ZeroDivisionError):
-                upper_voltage = lower_voltage = None
-                calculation_valid = False
-            else:
-                for reference, voltage, allowance in (
-                    (
-                        requirement.upper_resistor.reference,
-                        upper_exact_v,
-                        voltage_limits.upper_allowable_v,
-                    ),
-                    (
-                        requirement.lower_resistor.reference,
-                        lower_exact_v,
-                        voltage_limits.lower_allowable_v,
-                    ),
-                ):
-                    if voltage > Fraction(str(allowance)) * Fraction(
-                        str(voltage_limits.maximum_utilization_fraction)
-                    ):
-                        issues.append(
-                            f"{reference} working voltage exceeds authored target {allowance:g} V × "
-                            f"{voltage_limits.maximum_utilization_fraction:g}"
-                        )
-        if calculation_valid and requirement.current_limits is not None:
-            limits_i = requirement.current_limits
-            try:
-                exact_currents = feedback_branch_current_ranges(
-                    requirement.minimum_feedback_reference_voltage_v,
-                    requirement.maximum_feedback_reference_voltage_v,
-                    exact_values[requirement.upper_resistor.reference],
-                    exact_values[requirement.lower_resistor.reference],
-                    requirement.upper_resistor.tolerance_percent or 0,
-                    requirement.lower_resistor.tolerance_percent or 0,
-                    current.minimum_a if current else 0,
-                    current.maximum_a if current else 0,
-                )
-                branch_current = (
-                    float(exact_currents[0]),
-                    float(exact_currents[1]),
-                    float(exact_currents[2]),
-                    float(exact_currents[3]),
-                )
-                if not all(math.isfinite(value) for value in branch_current):
-                    raise ValueError("Unsupported feedback branch current")
-            except (OverflowError, ValueError, ZeroDivisionError):
-                branch_current = None
-                calculation_valid = False
-            else:
-                for reference, low, high, minimum, maximum in (
-                    (
-                        requirement.upper_resistor.reference,
-                        *exact_currents[:2],
-                        limits_i.upper_minimum_a,
-                        limits_i.upper_maximum_a,
-                    ),
-                    (
-                        requirement.lower_resistor.reference,
-                        *exact_currents[2:],
-                        limits_i.lower_minimum_a,
-                        limits_i.lower_maximum_a,
-                    ),
-                ):
-                    if low < Fraction(str(minimum)) or high > Fraction(str(maximum)):
-                        issues.append(
-                            f"{reference} branch current exceeds authored target {minimum:g}–{maximum:g} A"
-                        )
+                if stress.power is not None:
+                    upper_power, lower_power = stress.power
+                if stress.voltage is not None:
+                    upper_voltage, lower_voltage = stress.voltage
+                branch_current = stress.current
+                issues.extend(stress.issues)
         if not calculation_valid:
             issues.append(
                 "Calculated output range is nonpositive or exceeds the supported finite numeric range"
