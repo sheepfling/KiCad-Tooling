@@ -26,6 +26,7 @@ from kicad_tooling.hwrepo.models import (
     ProjectTestContract,
     ValidationSummary,
 )
+from kicad_tooling.hwrepo.signal_divider_clamp import SignalDividerUpperClamp
 from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerAcquisitionBudget,
     SignalDividerDrivingResistance,
@@ -111,6 +112,11 @@ class _SignalDividerParityCases(McpParityHarness):
                 "dividers": (
                     divider.model_copy(
                         update={
+                            "upper_clamp": SignalDividerUpperClamp(
+                                minimum_clamp_v=2.5,
+                                maximum_injection_a=0.001,
+                                basis="Synthetic DC clamp rating",
+                            ),
                             "acquisition_budget": SignalDividerAcquisitionBudget(
                                 maximum_sampling_capacitance_pf=10,
                                 maximum_switch_resistance_ohms=1000,
@@ -175,6 +181,7 @@ class _SignalDividerParityCases(McpParityHarness):
                 control_coverage.entries[0].maximum_tolerance_percent,
                 {"R1": 1.0, "R2": 2.0},
             )
+            self.assertIsNotNone(control_coverage.entries[0].calculated_upper_clamp_current_a)
             self.assertIsNotNone(control_coverage.entries[0].acquisition_budget)
             self.assertIsNotNone(control_coverage.entries[0].driving_resistance)
             self.assertIsNotNone(control_coverage.entries[0].source_resistance)

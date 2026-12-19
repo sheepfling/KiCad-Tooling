@@ -424,6 +424,7 @@ def evaluate_signal_divider_requirement(
     else:
         status = "COMPLETE"
 
+    resistor_order = (requirement.upper_resistor.reference, requirement.lower_resistor.reference)
     return SignalDividerCoverageEntry(
         id=requirement.id,
         receiver_reference=requirement.receiver_reference,
@@ -434,7 +435,7 @@ def evaluate_signal_divider_requirement(
         nominal_resistance_ohms=nominal_values,
         nominal_resistance_decimal_ohms=(
             {reference: str(value) for reference, value in exact_values.items()}
-            if requirement.acquisition_budget is not None
+            if requirement.acquisition_budget is not None or requirement.upper_clamp is not None
             else {}
         ),
         maximum_tolerance_percent=tolerance_percents,
@@ -450,11 +451,10 @@ def evaluate_signal_divider_requirement(
             calculated_driving_maximum if requirement.driving_resistance is not None else None
         ),
         acquisition_budget=requirement.acquisition_budget,
-        acquisition_resistor_order=(
-            (requirement.upper_resistor.reference, requirement.lower_resistor.reference)
-            if requirement.acquisition_budget is not None
-            else None
-        ),
+        acquisition_resistor_order=resistor_order
+        if requirement.acquisition_budget is not None
+        else None,
+        clamp_resistor_order=resistor_order if requirement.upper_clamp is not None else None,
         power_limits=requirement.power_limits,
         calculated_upper_power_maximum_w=calculated_upper_power,
         calculated_lower_power_maximum_w=calculated_lower_power,

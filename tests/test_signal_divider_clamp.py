@@ -62,9 +62,14 @@ def test_clamp_limit_reaches_lint_evidence(limit: float, status: str) -> None:
     ]
     if status == "OUT_OF_RANGE":
         assert findings[0].evidence["upper_clamp_basis"] == ("Synthetic DC clamp rating",)
-    with pytest.raises(ValidationError, match="injection limit"):
+    with pytest.raises(ValidationError, match="retained resistance and source evidence"):
         type(entry).model_validate(
             {**entry.model_dump(), "status": "COMPLETE", "calculated_upper_clamp_current_a": 1}
+        )
+
+    with pytest.raises(ValidationError, match="retained resistance and source evidence"):
+        type(entry).model_validate(
+            {**entry.model_dump(), "nominal_resistance_decimal_ohms": {"R1": "1", "R2": "33000"}}
         )
 
 

@@ -13,6 +13,7 @@ import pytest
 from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
+from kicad_tooling.hwrepo.signal_divider_clamp import SignalDividerUpperClamp
 from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerAcquisitionBudget,
     SignalDividerDrivingResistance,
@@ -86,6 +87,11 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
             "dividers": (
                 divider.model_copy(
                     update={
+                        "upper_clamp": SignalDividerUpperClamp(
+                            minimum_clamp_v=2.5,
+                            maximum_injection_a=0.001,
+                            basis="Synthetic DC clamp rating",
+                        ),
                         "acquisition_budget": SignalDividerAcquisitionBudget(
                             maximum_sampling_capacitance_pf=10,
                             maximum_switch_resistance_ohms=1000,
@@ -196,6 +202,7 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     assert control.entries[0].maximum_tolerance_percent == {"R1": 1.0, "R2": 1.0}
     assert control.entries[0].calculated_driving_resistance_maximum_ohms is not None
     assert control.entries[0].calculated_acquisition_required_ns is not None
+    assert control.entries[0].calculated_upper_clamp_current_a is not None
     assert control.entries[0].source_resistance is not None
     assert control.entries[0].input_current is not None
     assert control.entries[0].input_current.maximum_a == 1e-8

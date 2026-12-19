@@ -21,6 +21,7 @@ from .model_primitives import (
 )
 from .signal_divider_acquisition_replay import retained_acquisition_matches
 from .signal_divider_clamp import SignalDividerUpperClamp
+from .signal_divider_clamp_replay import retained_clamp_matches
 from .signal_divider_power import SignalDividerPowerLimits
 from .signal_divider_voltage import SignalDividerVoltageLimits
 
@@ -111,6 +112,7 @@ class SignalDividerCoverageEntry(StrictModel):
     calculated_driving_resistance_maximum_ohms: ElectricalPositive | None = None
     calculated_acquisition_required_ns: ElectricalPositive | None = None
     acquisition_resistor_order: tuple[Identifier, Identifier] | None = None
+    clamp_resistor_order: tuple[Identifier, Identifier] | None = None
     calculated_upper_power_maximum_w: NonNegativeMeasure | None = None
     calculated_lower_power_maximum_w: NonNegativeMeasure | None = None
     calculated_upper_voltage_maximum_v: NonNegativeMeasure | None = None
@@ -141,6 +143,10 @@ class SignalDividerCoverageEntry(StrictModel):
     def tolerance_evidence_is_paired(self) -> SignalDividerCoverageEntry:
         if self.upper_clamp is None and self.calculated_upper_clamp_current_a is not None:
             raise ValueError("Divider clamp current requires an authored clamp")
+        if self.calculated_upper_clamp_current_a is not None and not retained_clamp_matches(self):
+            raise ValueError(
+                "Divider clamp result must match retained resistance and source evidence"
+            )
         if (
             self.status == "COMPLETE"
             and self.upper_clamp is not None

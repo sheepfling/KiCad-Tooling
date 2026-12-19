@@ -1,10 +1,10 @@
 """Validate retained acquisition calculations using the recorded resistance bounds."""
 
-from decimal import Decimal, DecimalException
 from fractions import Fraction
 from typing import TYPE_CHECKING
 
 from .signal_divider_acquisition import divider_required_acquisition_ns
+from .signal_divider_resistance_evidence import retained_divider_resistances
 from .voltage_divider_math import divider_maximum_driving_resistance
 
 if TYPE_CHECKING:
@@ -14,37 +14,22 @@ if TYPE_CHECKING:
 def retained_acquisition_ns(entry: "SignalDividerCoverageEntry") -> Fraction | None:
     """Recompute the Thevenin acquisition bound from retained decimal evidence."""
     budget, source = entry.acquisition_budget, entry.source_resistance
-    values, tolerances = entry.nominal_resistance_ohms, entry.maximum_tolerance_percent
     order = entry.acquisition_resistor_order
-    if (
-        budget is None
-        or source is None
-        or order is None
-        or len(set(order)) != 2
-        or set(order) != set(values)
-        or set(values) != set(tolerances)
-        or set(values) != set(entry.nominal_resistance_decimal_ohms)
-    ):
+    resistances = retained_divider_resistances(entry, order)
+    if budget is None or source is None or order is None or resistances is None:
         return None
     first, second = order
+    tolerances = entry.maximum_tolerance_percent
     try:
-        exact = {
-            key: Decimal(value) for key, value in entry.nominal_resistance_decimal_ohms.items()
-        }
-        if any(
-            not value.is_finite() or value <= 0 or float(value) != values[key]
-            for key, value in exact.items()
-        ):
-            return None
         driving = divider_maximum_driving_resistance(
-            exact[first],
-            exact[second],
+            resistances[0],
+            resistances[1],
             tolerances[first],
             tolerances[second],
             source.maximum_ohms,
         )
         return divider_required_acquisition_ns(driving, budget)
-    except (DecimalException, OverflowError, ValueError):
+    except (OverflowError, ValueError):
         return None
 
 
