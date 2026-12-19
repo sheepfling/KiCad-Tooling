@@ -60,6 +60,14 @@ def pair_map() -> PcbDifferentialPairRuleMap:
     )
 
 
+def test_pair_contract_preserves_case_distinct_net_names() -> None:
+    data = pair_map().requirements[0].model_dump()
+    pair = PcbDifferentialPairRuleRequirement.model_validate(
+        {**data, "positive_net": "USB_D_A", "negative_net": "USB_D_a"}
+    )
+    assert pair.positive_net != pair.negative_net
+
+
 def rules_text() -> str:
     return (FIXTURES / "control.kicad_dru").read_text(encoding="utf-8")
 

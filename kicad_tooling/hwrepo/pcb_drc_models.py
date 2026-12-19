@@ -137,7 +137,7 @@ class PcbSignalPathRuleMap(StrictModel):
                 for item in self.paths
                 if item.id.casefold() in {path_id.casefold() for path_id in bundle.path_ids}
             )
-            if len({item.net.casefold() for item in members}) != len(members):
+            if len({item.net for item in members}) != len(members):
                 raise ValueError("Signal-path bundle members must use distinct nets")
             if len({item.from_pad.casefold() for item in members}) != len(members) or len(
                 {item.to_pad.casefold() for item in members}
@@ -190,7 +190,7 @@ class PcbDifferentialPairRuleRequirement(StrictModel):
 
     @model_validator(mode="after")
     def complete_pair_requirement(self) -> PcbDifferentialPairRuleRequirement:
-        if self.positive_net.casefold() == self.negative_net.casefold():
+        if self.positive_net == self.negative_net:
             raise ValueError("A differential pair must name two distinct nets")
         if not (
             self.positive_net.startswith(self.pair_selector)
@@ -225,10 +225,7 @@ class PcbDifferentialPairRuleMap(StrictModel):
     def unique_pairs(self) -> PcbDifferentialPairRuleMap:
         if len({item.id.casefold() for item in self.requirements}) != len(self.requirements):
             raise ValueError("Differential-pair rule requirement IDs must be unique")
-        pairs = {
-            (item.positive_net.casefold(), item.negative_net.casefold())
-            for item in self.requirements
-        }
+        pairs = {(item.positive_net, item.negative_net) for item in self.requirements}
         if len(pairs) != len(self.requirements):
             raise ValueError("A differential net pair can only be mapped once")
         return self

@@ -37428,3 +37428,8 @@ the missing fixture field.
 
 Decoupling supply and return roles use exact native net names. The contract
 rejects identical names while allowing distinct case-sensitive net identities.
+
+## LINT-1686 — Preserve DRC contract net identities
+
+Differential-pair and signal-bundle contracts compare native net names
+exactly. Case-distinct names remain separate identities in contract validation.
