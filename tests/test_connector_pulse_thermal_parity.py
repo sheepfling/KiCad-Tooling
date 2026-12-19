@@ -83,3 +83,51 @@ def test_periodic_thermal_matches_cli_and_mcp(parity: ElectricalParityHarness) -
             )
 
     asyncio.run(run())
+
+
+def test_initial_temperature_matches_cli_and_mcp(parity: ElectricalParityHarness) -> None:
+    from kicad_tooling.hwrepo.connector_contact_thermal import ConnectorContactThermalLimit
+    from tests.test_connector_contact_loss import _limit  # pyright: ignore[reportPrivateUsage]
+    from tests.test_connector_contact_pulse import pulse_limit
+    from tests.test_connector_contact_ratings import contact
+
+    assert callable(parity_harness)
+
+    async def run() -> None:
+        parity.configured()
+        for initial, expected in ((51, "PASS"), (50.9, "FAIL")):
+            thermal = ConnectorContactThermalLimit(
+                maximum_ambient_c=50,
+                maximum_contact_temperature_c=100,
+                thermal_resistance_c_per_w=10,
+                basis="Synthetic steady state",
+            )
+            item = contact().model_copy(
+                update={
+                    "loss_limit": _limit(),
+                    "pulse_limit": pulse_limit(),
+                    "thermal_limit": thermal,
+                    "pulse_thermal_budget": thermal_budget().model_copy(
+                        update={
+                            "initial_thermal_reference": "steady-state",
+                            "maximum_initial_temperature_c": initial,
+                            "maximum_contact_temperature_c": 67,
+                        }
+                    ),
+                }
+            )
+            parity.install_netlist_contract(
+                netlist(), {"connector_contact_ratings": requirement(contacts=(item,))}
+            )
+            report, _, code = await parity.analyze_electrical(
+                f"initial-temperature-{expected.lower()}"
+            )
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(
+                    row for row in report.checks if row.id.endswith("/thermal/initial-temperature")
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())

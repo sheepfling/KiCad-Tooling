@@ -37554,3 +37554,8 @@ bound, with paired provenance. Synthetic controls cover equality and excess.
 An optional steady-state initial reference compares the declared initial
 temperature against the DC contact estimate, including reviewed external
 heat. The transient comparison requires a sufficient initial bound.
+
+## LINT-1706 — Verify linked initial temperature across interfaces
+
+CLI/MCP parity tests cover the linked steady-state temperature boundary
+and an insufficient initial bound.
