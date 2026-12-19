@@ -22,6 +22,7 @@ from .pcb_thermal_via_records import (
     PcbThermalViaObservation,
     ThermalPlaneContour,
 )
+from .pcb_via_dimension_feasibility import via_dimension_bounds_feasible
 
 __all__ = [
     "PcbThermalViaCoverageEntry",
@@ -69,6 +70,18 @@ class PcbThermalViaRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_pad_and_stack(self) -> PcbThermalViaRequirement:
+        if not via_dimension_bounds_feasible(
+            minimum_drill_nm=(
+                self.minimum_via_drill_um * 1000 if self.minimum_via_drill_um is not None else None
+            ),
+            maximum_drill_nm=(
+                self.maximum_via_drill_um * 1000 if self.maximum_via_drill_um is not None else None
+            ),
+            maximum_diameter_nm=None,
+            minimum_annular_nm=None,
+            aspect=self.via_aspect_limit,
+        ):
+            raise ValueError("Thermal-via drill bounds cannot satisfy the aspect limit")
         if len({layer.casefold() for layer in self.copper_stack}) != len(self.copper_stack):
             raise ValueError("Thermal-via copper stack cannot repeat a layer")
         validate_copper_stack(self.copper_stack)

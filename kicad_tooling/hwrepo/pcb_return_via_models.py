@@ -9,6 +9,7 @@ from .pcb_copper_stack_models import is_canonical_copper_layer
 from .pcb_via_aspect import PcbViaAspectLimit
 from .pcb_via_bank_current import ViaBankCurrentScope
 from .pcb_via_barrel_screen import PcbViaBarrelScreen
+from .pcb_via_dimension_feasibility import via_dimension_bounds_feasible
 
 
 class PcbReturnViaLimits(StrictModel):
@@ -76,6 +77,15 @@ class PcbReturnViaLimits(StrictModel):
 
     @model_validator(mode="after")
     def require_limit(self) -> "PcbReturnViaLimits":
+        if not via_dimension_bounds_feasible(
+            minimum_drill_nm=self.minimum_drill_nm,
+            maximum_drill_nm=self.maximum_drill_nm,
+            maximum_diameter_nm=self.maximum_diameter_nm,
+            minimum_annular_nm=self.minimum_annular_width_nm,
+            radial_loss_nm=self.maximum_annular_radial_loss_nm or 0,
+            aspect=self.aspect_limit,
+        ):
+            raise ValueError("Return via dimension bounds cannot satisfy annular or aspect limits")
         if self.endpoint_via_loss_count is not None and (
             self.endpoint_via_loss_count < 2 or not self.require_distinct_endpoint_via_allocation
         ):
