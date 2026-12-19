@@ -17,6 +17,7 @@ BOARD_RULE_MAPS = frozenset(
         "pcb_hole_to_hole_clearance_minimum_map",
         "pcb_mask_expansion_map",
         "pcb_microvia_drill_minimum_map",
+        "pcb_microvia_diameter_minimum_map",
         "pcb_paste_aperture_map",
         "pcb_paste_margin_map",
         "pcb_paste_ratio_map",

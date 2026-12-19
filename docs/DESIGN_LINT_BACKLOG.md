@@ -37281,3 +37281,10 @@ The pinned 10.0.0 and 10.0.5 characterization compares the two settings
 independently and checks violation positions. This is a version-specific
 observation pending hosted results. The net-class review compares explicit
 configuration and makes no claim about placed-via DRC enforcement.
+
+## LINT-1664 — Review authored microvia diameter minima
+
+An optional project-authored minimum now reviews missing or lower explicit
+KiCad microvia diameter settings. The comparison establishes configuration
+agreement only. LINT-1663 characterizes native reporting independently.
+Synthetic controls cover boundaries, source binding, policy and CLI/MCP parity.

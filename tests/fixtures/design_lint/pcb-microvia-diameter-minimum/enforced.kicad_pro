@@ -1,0 +1,15 @@
+{
+  "board": {
+    "design_settings": {
+      "rule_severities": {
+        "via_diameter": "error"
+      },
+      "rules": {
+        "min_microvia_diameter": 0.2
+      }
+    }
+  },
+  "meta": {
+    "version": 3
+  }
+}

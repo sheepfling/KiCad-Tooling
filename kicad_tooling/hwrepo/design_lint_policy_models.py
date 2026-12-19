@@ -34,6 +34,7 @@ from .pcb_hole_to_hole_clearance_minimum_models import PcbHoleToHoleClearanceMin
 from .pcb_keepout_models import PcbKeepoutMap
 from .pcb_mask_expansion_models import PcbMaskExpansionMap
 from .pcb_mechanical_edge_models import PcbMechanicalEdgeClearanceMap
+from .pcb_microvia_diameter_minimum_models import PcbMicroviaDiameterMinimumMap
 from .pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
 from .pcb_paste_aperture_models import PcbPasteApertureMap
 from .pcb_paste_margin_models import PcbPasteMarginMap
@@ -166,6 +167,7 @@ class DesignLintPolicy(StrictModel):
     pcb_signal_path_rule_map: PcbSignalPathRuleMap | None = None
     pcb_drill_minimum_map: PcbDrillMinimumMap | None = None
     pcb_microvia_drill_minimum_map: PcbMicroviaDrillMinimumMap | None = None
+    pcb_microvia_diameter_minimum_map: PcbMicroviaDiameterMinimumMap | None = None
     pcb_via_annular_width_map: PcbViaAnnularWidthMap | None = None
     pcb_via_diameter_minimum_map: PcbViaDiameterMinimumMap | None = None
     pcb_keepout_map: PcbKeepoutMap | None = None

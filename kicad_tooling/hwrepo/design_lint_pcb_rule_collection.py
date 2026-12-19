@@ -37,6 +37,7 @@ from .pcb_dru_rule_review import (
 from .pcb_hole_to_hole_clearance_minimum_review import hole_to_hole_clearance_minimum_candidates
 from .pcb_mask_expansion_review import mask_expansion_candidates
 from .pcb_mechanical_edge_clearance import mechanical_edge_rule_coverage_candidates
+from .pcb_microvia_diameter_minimum_review import microvia_diameter_minimum_candidates
 from .pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
 from .pcb_netclass_annular_floor_review import netclass_annular_floor_candidates
 from .pcb_netclass_annulus_review import netclass_annulus_candidates
@@ -160,6 +161,7 @@ def collect_pcb_rule_candidates(
         *silkscreen_text_thickness_minimum_candidates(root, config, policy, source_hashes),
         *plated_hole_drill_minimum_candidates(root, config, policy, source_hashes),
         *microvia_drill_minimum_candidates(root, config, policy, source_hashes),
+        *microvia_diameter_minimum_candidates(root, config, policy, source_hashes),
         *track_preset_floor_candidates(root, config, source_hashes),
         *diff_pair_preset_width_floor_candidates(root, config, source_hashes),
         *diff_pair_preset_gap_floor_candidates(root, config, source_hashes),

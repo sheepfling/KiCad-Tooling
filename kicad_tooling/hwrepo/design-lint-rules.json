@@ -17672,6 +17672,48 @@
       ]
     },
     {
+      "rule_id": "pcb.microvia_diameter_minimum_underconfigured",
+      "title": "Project microvia diameter minimum is underconfigured",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_microvia_diameter_minimum_review.py#microvia_diameter_minimum_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbMicroviaDiameterMinimumMap and source-hashed KiCad project settings",
+      "predicate": "When a project authors a microvia diameter minimum, compare it with the explicit KiCad min_microvia_diameter setting. Review missing or lower settings. This checks configuration only.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 project setting syntax; native diameter reporting is characterized separately"
+      ],
+      "limitations": [
+        "Native DRC enforcement of the microvia diameter floor requires separate version-specific evidence. Placed vias and custom rules are outside this check."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_microvia_diameter_minimum.test_underconfigured_microvia_minimum_is_source_bound_to_explicit_contract",
+        "tests.test_pcb_microvia_diameter_minimum.test_missing_explicit_microvia_minimum_is_reviewed_as_unknown",
+        "tests.test_design_lint_mcp_parity_pcb_microvia_diameter_minimum.test_authored_microvia_diameter_minimum_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_microvia_diameter_minimum.test_matching_or_stricter_microvia_minimum_is_a_valid_control",
+        "tests.test_pcb_microvia_diameter_minimum.test_unreviewed_native_versions_are_rejected",
+        "tests.test_pcb_microvia_diameter_minimum.test_non_pcb_project_is_out_of_scope"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_microvia_diameter_minimum.test_json_key_order_preserves_review_semantics"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_NETCLASS_MICROVIA_DIAMETER"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_microvia_diameter_minimum_models.py#PcbMicroviaDiameterMinimumMap",
+        "kicad_tooling/hwrepo/pcb_microvia_diameter_minimum_review.py#microvia_diameter_minimum_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_microvia_diameter_nm",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#source_bound_pcb_drc_project_settings",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.microvia_drill_minimum_underconfigured",
       "title": "Project-authored microvia minimum below KiCad DRC setting needs review",
       "theme": "pcb",
