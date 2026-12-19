@@ -37170,3 +37170,10 @@ placed-via compliance or fabrication capability.
 Compare positive nominal through-via annuli with the explicit board minimum
 using integer diameter differences. Synthetic controls cover equality,
 half-nanometer boundaries, ordering, and CLI/MCP parity.
+
+## LINT-1648 — Review net-class via diameters below the board floor
+
+Compare positive explicit through-via diameter defaults with the explicit
+board minimum. Synthetic controls cover boundaries, unset values, ordering,
+and CLI/MCP parity. Placed vias and custom-rule precedence remain outside
+this check.

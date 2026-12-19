@@ -38,6 +38,7 @@ from .pcb_mechanical_edge_clearance import mechanical_edge_rule_coverage_candida
 from .pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
 from .pcb_netclass_annular_floor_review import netclass_annular_floor_candidates
 from .pcb_netclass_annulus_review import netclass_annulus_candidates
+from .pcb_netclass_diameter_review import netclass_diameter_candidates
 from .pcb_netclass_drill_review import netclass_drill_candidates
 from .pcb_netclass_reference_review import undefined_netclass_candidates
 from .pcb_netclass_width_review import netclass_width_candidates
@@ -108,6 +109,7 @@ def collect_pcb_rule_candidates(
         *netclass_annulus_candidates(root, config, source_hashes),
         *netclass_drill_candidates(root, config, source_hashes),
         *netclass_annular_floor_candidates(root, config, source_hashes),
+        *netclass_diameter_candidates(root, config, source_hashes),
         *copper_stack_candidates(root, config, policy, source_hashes),
         *board_thickness_candidates(root, config, policy, source_hashes),
         *connection_width_minimum_candidates(root, config, policy, source_hashes),
