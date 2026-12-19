@@ -33,6 +33,17 @@ def test_open_supply_pin_cannot_establish_negative_rail_review() -> None:
     assert not any(item.rule_id == RULE_ID for item in report.findings)
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_supply_function_cannot_establish_negative_rail_review(reverse: bool) -> None:
+    source = supply_pin_on_rail_netlist("-5V")
+    entries = (("U1.1", "VDD"), ("u1.1", "GND"))
+    source = source.model_copy(
+        update={"pin_functions": {"U1.2": "GND", **dict(reversed(entries) if reverse else entries)}}
+    )
+    report = evaluate("synthetic", coach(source), DesignLintPolicy())
+    assert not any(item.rule_id == RULE_ID for item in report.findings)
+
+
 def _report(rail: str):
     observed = supply_pin_on_rail_netlist(rail)
     return evaluate("synthetic-negative-supply-rail", coach(observed), DesignLintPolicy())

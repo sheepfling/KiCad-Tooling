@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import power_function_key
 from .connector_native_supply_roles import native_connector_supply_key
 from .design_lint_power_candidate_evidence import PowerCandidate
@@ -18,9 +19,12 @@ def positive_supply_pins_on_negative_rails(
     """Prompt review for a named supply pin assigned to a bounded negative rail label."""
     dnp = {reference.casefold() for reference in observed.dnp_components}
     nets_by_pin = reliable_native_pin_assignments(observed)
+    functions = casefolded_unique_index(observed.pin_functions)
 
     candidates: list[PowerCandidate] = []
     for pin, function in sorted(observed.pin_functions.items()):
+        if functions.get(pin.casefold()) != function:
+            continue
         reference = pin.rsplit(".", 1)[0]
         if reference.startswith("#") or reference.casefold() in dnp:
             continue
