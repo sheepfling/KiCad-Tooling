@@ -426,6 +426,11 @@ def evaluate_signal_divider_requirement(
         input_net=requirement.input_net,
         reference_net=requirement.reference_net,
         nominal_resistance_ohms=nominal_values,
+        nominal_resistance_decimal_ohms=(
+            {reference: str(value) for reference, value in exact_values.items()}
+            if requirement.acquisition_budget is not None
+            else {}
+        ),
         maximum_tolerance_percent=tolerance_percents,
         tolerance_basis=tolerance_bases,
         calculated_input_minimum_v=calculated_minimum,

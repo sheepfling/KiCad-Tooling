@@ -1,5 +1,6 @@
 """Validate retained acquisition calculations using the recorded resistance bounds."""
 
+from decimal import Decimal, DecimalException
 from typing import TYPE_CHECKING
 
 from .signal_divider_acquisition import divider_required_acquisition_ns
@@ -21,18 +22,27 @@ def retained_acquisition_matches(entry: "SignalDividerCoverageEntry") -> bool:
         or len(set(order)) != 2
         or set(order) != set(values)
         or set(values) != set(tolerances)
+        or set(values) != set(entry.nominal_resistance_decimal_ohms)
     ):
         return False
     first, second = order
     try:
+        exact = {
+            key: Decimal(value) for key, value in entry.nominal_resistance_decimal_ohms.items()
+        }
+        if any(
+            not value.is_finite() or value <= 0 or float(value) != values[key]
+            for key, value in exact.items()
+        ):
+            return False
         driving = divider_maximum_driving_resistance(
-            values[first],
-            values[second],
+            exact[first],
+            exact[second],
             tolerances[first],
             tolerances[second],
             source.maximum_ohms,
         )
         required = divider_required_acquisition_ns(driving, budget)
         return entry.calculated_acquisition_required_ns == float(required)
-    except (OverflowError, ValueError):
+    except (DecimalException, OverflowError, ValueError):
         return False

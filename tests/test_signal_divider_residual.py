@@ -85,6 +85,45 @@ def test_saved_complete_acquisition_requires_a_satisfied_budget() -> None:
         type(entry).model_validate({**entry.model_dump(), "acquisition_resistor_order": None})
 
 
+def test_acquisition_replay_retains_native_decimal_resistance() -> None:
+    observed = signal_divider_netlist()
+    observed = observed.model_copy(
+        update={
+            "components": {
+                **observed.components,
+                "R1": observed.components["R1"].model_copy(
+                    update={"value": "220000.1234567890123456789"}
+                ),
+            }
+        }
+    )
+    mapping = signal_divider_map(tolerance_percents=(1, 2))
+    (divider,) = mapping.dividers
+    divider = divider.model_copy(
+        update={
+            "source_resistance": SignalDividerSourceResistance(
+                minimum_ohms=0, maximum_ohms=1000, basis="Synthetic source"
+            ),
+            "acquisition_budget": budget(),
+        }
+    )
+    report = evaluate(
+        "synthetic-precision",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-precision",
+            observed=observed,
+            netlist_sha256="a" * 64,
+        ),
+        DesignLintPolicy(signal_divider_map=mapping.model_copy(update={"dividers": (divider,)})),
+    )
+    entry = report.signal_divider_coverage.entries[0]
+    assert entry.nominal_resistance_decimal_ohms["R1"] == "220000.1234567890123456789"
+    assert type(entry).model_validate_json(entry.model_dump_json()) == entry
+    with pytest.raises(ValidationError, match="match retained resistance"):
+        type(entry).model_validate({**entry.model_dump(), "nominal_resistance_decimal_ohms": {}})
+
+
 @pytest.mark.parametrize(("available", "expected"), ((3000, "COMPLETE"), (1000, "OUT_OF_RANGE")))
 def test_residual_target_reaches_lint_evidence(available: int, expected: str) -> None:
     mapping = signal_divider_map(tolerance_percents=(1, 2))

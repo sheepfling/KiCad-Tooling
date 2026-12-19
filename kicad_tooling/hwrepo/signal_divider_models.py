@@ -107,6 +107,7 @@ class SignalDividerCoverageEntry(StrictModel):
     calculated_loaded_input_minimum_v: FiniteMeasure | None = None
     calculated_loaded_input_maximum_v: FiniteMeasure | None = None
     nominal_resistance_ohms: Mapping[Identifier, ElectricalPositive] = Field(default_factory=dict)
+    nominal_resistance_decimal_ohms: Mapping[Identifier, NonEmptyText] = Field(default_factory=dict)
     maximum_tolerance_percent: Mapping[Identifier, SignalDividerTolerancePercent] = Field(
         default_factory=dict
     )
