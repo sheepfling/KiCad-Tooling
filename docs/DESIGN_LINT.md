@@ -9476,7 +9476,13 @@ An optional `maximum_parallel_load_a` and `parallel_load_basis` model a
 constant concurrent load. The charging time uses the reduced asymptote
 `Vsource − Rmax Iload`; a target at or above it is unreachable in finite time.
 Positive parallel load cannot be combined with the unloaded resistor stress
-or source delivery models until separate loaded stress bounds are supplied.
+or source delivery models. Optional `rc_charge.loaded_stress` screens resistor
+peaks using a reviewed `maximum_peak_power_w` and `power_basis`. It also
+accepts paired peak current and voltage limits and bases. This screen requires
+a mapped resistor, a reviewed maximum initial voltage, and a declared load.
+It bounds both initial and sustained resistor stress under a constant-current
+load, including reverse initial current. It does not estimate pulse energy or
+source delivery under continuous load.
 The maximum source and reviewed initial voltage must fit the declared forward
 capacitor stress. The discharge initial voltage must also fit that stress.
 Hold-up minimum initial voltages must likewise fit the declared maximum

@@ -36493,3 +36493,10 @@ are also rejected. This preserves the evaluator's exact-match boundary.
 Current-schema reports verify finding modes against active retained project
 rule overrides. A RULE_OFF finding must retain the override's reason.
 Expired overrides continue to restore the catalog mode.
+
+## LINT-1602 — Screen loaded charge resistor peaks
+
+An optional reviewed peak-only contract bounds resistor power, current and
+voltage during constant-current parallel loading. It requires mapped path and
+initial voltage evidence. The sustained endpoint is included in each bound.
+Continuous-load energy and source delivery remain outside this screen.
