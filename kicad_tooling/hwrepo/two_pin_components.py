@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
-from .casefold_mapping_lookup import lookup_unique_casefold
+from .casefold_mapping_lookup import casefolded_unique_index, lookup_unique_casefold
 from .component_role_models import ComponentRoleBinding, ComponentRoleMap
 from .component_roles import resolve_component_role_map
 from .netlist_contract_models import NetlistContract
@@ -161,9 +161,10 @@ def two_pin_component_is_current(component: TwoPinComponentOnSameNet) -> bool:
     )
     if tuple(item.number for item in expected_pins) != ordered_pin_numbers:
         return False
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
+    functions = casefolded_unique_index(observed.pin_functions)
     electrical_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
+        pin: value.casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
     return all(
         functions.get(f"{component.reference}.{item.number}".casefold()) == item.function

@@ -18,7 +18,10 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
-from kicad_tooling.hwrepo.two_pin_components import two_pin_components_on_same_net
+from kicad_tooling.hwrepo.two_pin_components import (
+    two_pin_component_is_current,
+    two_pin_components_on_same_net,
+)
 from kicad_tooling.hwrepo.two_pin_leds import two_pin_led_same_net_candidates
 from tests.design_lint_fixtures.component_roles import custom_led_role_map
 
@@ -107,6 +110,21 @@ def test_ambiguous_native_pin_metadata_invalidates_authored_role(field: str, rev
     result = resolve_component_role_map(observed.model_copy(update={field: entries}), role_map)
     assert not result.by_reference
     assert result.issues
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+def test_mapped_led_observation_rejects_ambiguous_current_metadata(field: str) -> None:
+    observed = custom_led_netlist()
+    role_map = custom_led_role_map()
+    (candidate,) = two_pin_components_on_same_net(observed, role_map)
+    entries = dict(getattr(observed, field))
+    entries["led1.1"] = entries["LED1.1"]
+    changed = observed.model_copy(update={field: entries})
+    assert not two_pin_components_on_same_net(changed, role_map)
+    from dataclasses import replace
+
+    assert not two_pin_component_is_current(replace(candidate, source_netlist=changed))
 
 
 def lint_report(
