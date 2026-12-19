@@ -36,12 +36,17 @@ class GroundingAnalysis(StrictModel):
     def distinct_domains(self) -> GroundingAnalysis:
         names = [domain.net for domain in self.domains]
         pins = [pin for domain in self.domains for pin in domain.pins]
-        if len(set(names)) != len(names) or len({pin.casefold() for pin in pins}) != len(pins):
+        if len({name.casefold() for name in names}) != len(names) or len(
+            {pin.casefold() for pin in pins}
+        ) != len(pins):
             raise ValueError("Ground domains and their pins must be unique")
         if any(
             PurePosixPath(name).is_absolute() for name in (*names, *self.reviewed_return_exceptions)
         ):
             raise ValueError("Use net names without the leading slash, as in the native contract")
-        if set(names) & set(self.reviewed_return_exceptions):
+        exceptions = {name.casefold() for name in self.reviewed_return_exceptions}
+        if len(exceptions) != len(self.reviewed_return_exceptions):
+            raise ValueError("Reviewed return exceptions must have unique net names")
+        if {name.casefold() for name in names} & exceptions:
             raise ValueError("A return net cannot be both a ground domain and an exception")
         return self
