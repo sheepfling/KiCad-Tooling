@@ -12,6 +12,9 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint]
 @pytest.mark.parametrize(
     "compact,decimal,volts",
     [
+        ("0V9", "0.9V", "0.9"),
+        ("1V1", "1.1V", "1.1"),
+        ("2V2", "2.2V", "2.2"),
         ("0V8", "0.8V", "0.8"),
         ("1V0", "1.0V", "1.0"),
         ("1V2", "1.2V", "1.2"),

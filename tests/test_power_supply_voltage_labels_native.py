@@ -36,6 +36,8 @@ def test_native_voltage_label_fault_and_control(tmp_path: Path, version: str) ->
     )
     for index, (function, label, mismatch) in enumerate(
         (
+            ("1V1", "+1.2V", True),
+            ("1V1", "+1.1V", False),
             ("3V3", "+3V3", False),
             ("3V3", "+5V", True),
             ("-5V", "-5V", False),

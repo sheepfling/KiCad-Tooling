@@ -36,6 +36,12 @@ _RAIL_STEMS: Mapping[str, str] = MappingProxyType(
         "vbat": "VBAT",
         "vraw": "VRAW",
         "vreg": "VREG",
+        "0v9": "0V9",
+        "0.9v": "0V9",
+        "1v1": "1V1",
+        "1.1v": "1V1",
+        "2v2": "2V2",
+        "2.2v": "2V2",
         "0v8": "0V8",
         "0.8v": "0V8",
         "1v0": "1V0",
@@ -63,6 +69,9 @@ _RAIL_STEMS: Mapping[str, str] = MappingProxyType(
 
 _EXPLICIT_VOLTAGE_RAIL_VALUES: Mapping[str, Decimal] = MappingProxyType(
     {
+        "0V9": Decimal("0.9"),
+        "1V1": Decimal("1.1"),
+        "2V2": Decimal("2.2"),
         "0V8": Decimal("0.8"),
         "1V0": Decimal("1.0"),
         "1V2": Decimal("1.2"),

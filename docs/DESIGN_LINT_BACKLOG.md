@@ -36364,3 +36364,10 @@ existing role-conflict rule.
 Conflicting case-insensitive native pin-function keys cannot establish a voltage
 label. The connector qualifier scan also skips connector indexing when no
 qualified functions exist. A regression exercises conflicting native spellings.
+
+## LINT-1582 — Recognize additional explicit low-voltage rails
+
+Extend the shared bounded rail vocabulary with 0V9, 1V1 and 2V2 and their
+decimal aliases. Signed forms and numbered rail groups use the same canonical
+keys. The native voltage-label fixture exercises a matching and mismatching
+1V1 assignment. Custom suffixes remain unrecognized.
