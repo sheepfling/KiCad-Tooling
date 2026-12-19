@@ -9755,6 +9755,10 @@ Optional `ripple_spectrum.voltage_envelope` bounds signed DC bias and positive
 and negative peak excursions. The resulting forward and reverse peaks must
 fit the declared stress bounds. An absent reverse stress allowance permits
 zero reverse stress only. RMS current alone cannot establish voltage peaks.
+Optional `ripple_spectrum.endurance` compares required service hours with a
+reviewed minimum endurance rating over a specified temperature range. It
+requires the thermal model and matching operating conditions. No lifetime
+extrapolation is performed.
 
 For series capacitor members, `capacitance_tolerance_fraction` and
 `capacitance_tolerance_basis` optionally bind the native nominal value to the

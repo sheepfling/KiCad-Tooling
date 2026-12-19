@@ -36587,3 +36587,9 @@ comparison. Native identity and frequency coverage remain prerequisites.
 
 Optional reviewed DC bias and peak excursion bounds must fit the declared
 forward and reverse voltage stresses. RMS current does not determine peaks.
+
+## LINT-1617 — Screen capacitor endurance scope
+
+Compare required service hours with a reviewed endurance bound only within
+the rated temperature range and applicable ESR scope. No lifetime extrapolation
+is assumed.

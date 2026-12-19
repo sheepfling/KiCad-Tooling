@@ -10,6 +10,7 @@ from .capacitor_discharge_injected_stress import injected_discharge_stress_check
 from .capacitor_discharge_path import discharge_path_check
 from .capacitor_discharge_stress import discharge_stress_checks
 from .capacitor_discharge_time import discharge_time_check
+from .capacitor_endurance import endurance_checks
 from .capacitor_hold_up_load_path import hold_up_load_path_checks
 from .capacitor_rc_charge import rc_charge_checks
 from .capacitor_rc_charge_path import rc_charge_path_check
@@ -346,6 +347,7 @@ def component_voltage_rating_checks(
             checks.append(spectrum_current)
         checks.extend(ripple_thermal_checks(requirement, base, spectrum_applicable))
         checks.extend(ripple_voltage_checks(requirement, base, spectrum_applicable))
+        checks.extend(endurance_checks(requirement, base, spectrum_applicable))
         loss = ripple_loss_check(requirement, base, identity_ok and pins_ok)
         if loss is not None:
             checks.append(loss)

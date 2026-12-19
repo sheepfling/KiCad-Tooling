@@ -5,6 +5,7 @@ from typing import Annotated
 
 from pydantic import Field, model_validator
 
+from .capacitor_endurance_models import CapacitorEnduranceScope
 from .capacitor_ripple_frequency_range import CapacitorRippleFrequencyRange
 from .capacitor_ripple_thermal_models import CapacitorRippleThermal
 from .capacitor_ripple_voltage_models import CapacitorRippleVoltageEnvelope
@@ -49,6 +50,7 @@ class CapacitorRippleSpectrum(StrictModel):
     voltage_envelope: CapacitorRippleVoltageEnvelope | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    endurance: CapacitorEnduranceScope | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @model_validator(mode="after")
     def nonoverlapping_bands(self) -> "CapacitorRippleSpectrum":
@@ -70,6 +72,8 @@ class CapacitorRippleSpectrum(StrictModel):
             raise ValueError("Band ESR requires a ripple loss allowance")
         if self.thermal is not None and self.allowable_loss_w is None:
             raise ValueError("Ripple thermal screening requires band ESR and a loss allowance")
+        if self.endurance is not None and self.thermal is None:
+            raise ValueError("Ripple endurance requires a reviewed thermal model")
         if (self.allowable_total_current_a_rms is None) != (
             self.total_current_rating_basis is None
         ):
