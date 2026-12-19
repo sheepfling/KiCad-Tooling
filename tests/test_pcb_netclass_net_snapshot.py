@@ -61,3 +61,28 @@ def test_complete_snapshot_with_different_source_is_rejected(tmp_path: Path) -> 
     assert len(netclass_net_candidates(tmp_path, config, hashes, observed, complete)) == 1
     mismatched = complete.model_copy(update={"source_hashes": {project.name: "b" * 64}})
     assert not netclass_net_candidates(tmp_path, config, hashes, observed, mismatched)
+
+
+def test_changed_netlist_cannot_reuse_complete_snapshot(tmp_path: Path) -> None:
+    project = tmp_path / "board.kicad_pro"
+    project.write_text(
+        '{"net_settings":{"netclass_assignments":{"OLD":["Default"]}}}', encoding="utf-8"
+    )
+    hashes = {project.name: digest(project)}
+    config = cast(
+        ProjectConfig,
+        SimpleNamespace(
+            kind=ProjectKind.PCB, project=project.name, project_id="test", kicad_version="10.0.5"
+        ),
+    )
+    original = NetlistContract.model_validate_json(
+        '{"components":{"R1":{"value":"1k","footprint":"Synthetic:R"}},'
+        '"component_symbols":{"R1":"Synthetic:R"},"component_pin_numbers":{"R1":["1"]},'
+        '"complete_symbol_inventories":["R1"],"nets":{"OLD":["R1.1"]}}'
+    )
+    snapshot = capture_connectivity_snapshot(
+        "test", original, hashes, "a" * 64, "10.0.5", "synthetic"
+    )
+    changed = original.model_copy(update={"nets": {"DATA": ("R1.1",)}})
+    with pytest.raises(ValueError, match="differs from its native snapshot"):
+        netclass_net_candidates(tmp_path, config, hashes, changed, snapshot)

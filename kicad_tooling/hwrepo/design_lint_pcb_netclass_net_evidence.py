@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
+from .design_lint_connectivity_snapshot import capture_connectivity_snapshot
 from .design_lint_connectivity_snapshot_models import DesignLintConnectivitySnapshot
 from .design_lint_pcb_settings_candidate import validate_pcb_settings_candidate
 from .design_lint_types import Candidate, CandidateEvidenceProjection
@@ -34,6 +35,16 @@ class NetclassNetScan:
             raise ValueError("Net-class net evidence requires a matching complete native snapshot")
         if not self.observed.components or not self.observed.nets:
             raise ValueError("Net-class net evidence requires a nonempty native inventory")
+        reproduced = capture_connectivity_snapshot(
+            self.snapshot.project_id,
+            self.observed,
+            self.snapshot.source_hashes,
+            self.snapshot.netlist_sha256,
+            self.snapshot.kicad_version,
+            self.snapshot.toolchain_image,
+        )
+        if reproduced != self.snapshot:
+            raise ValueError("Net-class net inventory differs from its native snapshot")
         object.__setattr__(
             self,
             "missing",
