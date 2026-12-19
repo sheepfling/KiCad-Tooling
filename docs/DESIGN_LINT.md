@@ -9579,6 +9579,8 @@ Optional `hold_up_envelope.load_endpoint` and
 native pin on a capacitor net. A failed path suppresses the corresponding
 duration calculation and its series-resistance screen. Load and efficiency
 values remain reviewed operating assumptions.
+An optional paired `return_endpoint` checks the other load pin on the other
+capacitor net. Both endpoints must identify the same fitted component.
 An optional `resistor` binds the exact fitted Device:R part, footprint,
 and pins directly across the capacitor's declared nets. A mismatched path
 fails the path check and makes the duration comparison not applicable.

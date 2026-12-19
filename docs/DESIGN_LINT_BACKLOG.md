@@ -36540,3 +36540,9 @@ Optional constant-current and constant-power load endpoints require fitted
 identity and capacitor-net membership. Failed paths suppress their respective
 duration calculations. Synthetic controls, CLI/MCP parity and pinned native
 exports cover the scoped comparison.
+
+## LINT-1609 — Verify the hold-up load return
+
+An optional paired return endpoint checks the second load pin against the
+other capacitor net. Mismatched identity, duplicate pins and open returns
+are rejected or suppress the duration comparison as appropriate.

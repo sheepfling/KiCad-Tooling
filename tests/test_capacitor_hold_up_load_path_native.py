@@ -78,3 +78,18 @@ def test_native_hold_up_load_path(tmp_path: Path, version: str) -> None:
         )
         for name in ("hold-up-load-path", "constant-power-load-path"):
             assert next(c for c in checks if c.id.endswith("/" + name)).status == expected
+
+    endpoint = PowerPathEndpointRequirement(
+        reference="R2", pin="R2.1", symbol="Device:R", footprint="Synthetic:R", net="VINPUT"
+    )
+    return_pin = endpoint.model_copy(update={"pin": "R2.2", "net": "GND"})
+    paired = hold_up(0.02).model_copy(
+        update={"load_endpoint": endpoint, "return_endpoint": return_pin}
+    )
+    checks = component_voltage_rating_checks(
+        spec.model_copy(
+            update={"requirements": (entry.model_copy(update={"hold_up_envelope": paired}),)}
+        ),
+        observed,
+    )
+    assert next(c for c in checks if c.id.endswith("/hold-up-load-path")).status == "PASS"

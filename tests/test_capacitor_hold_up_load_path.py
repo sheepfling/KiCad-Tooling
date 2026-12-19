@@ -24,6 +24,10 @@ def load_endpoint() -> PowerPathEndpointRequirement:
     )
 
 
+def return_endpoint() -> PowerPathEndpointRequirement:
+    return load_endpoint().model_copy(update={"pin": "J1.2", "net": "GND"})
+
+
 @pytest.mark.parametrize("fault", [False, True])
 def test_hold_up_load_path_controls_duration(fault: bool) -> None:
     endpoint = load_endpoint()
@@ -66,3 +70,29 @@ def test_load_endpoint_requires_endpoint_role() -> None:
         CapacitorHoldUpEnvelope.model_validate(
             {**hold_up(1).model_dump(), "load_endpoint": endpoint}
         )
+
+
+def test_load_return_must_match_native_pin_and_distinct_net() -> None:
+    load, return_pin = load_endpoint(), return_endpoint()
+    envelope = hold_up(0.02).model_copy(
+        update={"load_endpoint": load, "return_endpoint": return_pin}
+    )
+    spec = requirement()
+    entry = spec.requirements[0].model_copy(update={"hold_up_envelope": envelope})
+    observed = source_observation()
+    for native, expected in (
+        (observed, "PASS"),
+        (observed.model_copy(update={"unconnected_nets": {"open": ("J1.2",)}}), "FAIL"),
+    ):
+        checks = component_voltage_rating_checks(
+            spec.model_copy(update={"requirements": (entry,)}), native
+        )
+        assert next(c for c in checks if c.id.endswith("/hold-up-load-path")).status == expected
+        assert next(c for c in checks if c.id.endswith("/hold-up-duration")).status == (
+            "PASS" if expected == "PASS" else "NOT_APPLICABLE"
+        )
+    for invalid in (load, return_pin.model_copy(update={"reference": "J2", "pin": "J2.2"})):
+        with pytest.raises(ValidationError, match="matching load identity"):
+            CapacitorHoldUpEnvelope.model_validate(
+                {**envelope.model_dump(), "return_endpoint": invalid}
+            )

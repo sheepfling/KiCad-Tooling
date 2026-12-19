@@ -22,6 +22,11 @@ def hold_up_load_path_checks(
             issues.append("load endpoint must meet a capacitor net")
         if endpoint.reference.casefold() == requirement.reference.casefold():
             issues.append("load endpoint cannot be the capacitor")
+        if envelope.return_endpoint is not None:
+            return_pin = envelope.return_endpoint
+            issues.extend(power_path_endpoint_issues(return_pin, observed))
+            if return_pin.net not in requirement.nets:
+                issues.append("load return must meet the other capacitor net")
         checks.append(
             ElectricalCheck(
                 id=f"{base}/{name}-load-path",

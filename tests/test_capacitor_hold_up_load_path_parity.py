@@ -6,7 +6,7 @@ import pytest
 
 from tests.electrical_parity_support import ElectricalParityHarness, parity_harness
 from tests.test_capacitor_discharge_injection_source import source_observation
-from tests.test_capacitor_hold_up_load_path import load_endpoint
+from tests.test_capacitor_hold_up_load_path import load_endpoint, return_endpoint
 from tests.test_component_constant_power_hold_up import constant_power
 from tests.test_component_hold_up import hold_up
 from tests.test_component_voltage_ratings import requirement
@@ -30,7 +30,9 @@ def test_hold_up_load_path_parity(parity: ElectricalParityHarness) -> None:
         spec = requirement()
         entry = spec.requirements[0].model_copy(
             update={
-                "hold_up_envelope": hold_up(0.02).model_copy(update={"load_endpoint": endpoint}),
+                "hold_up_envelope": hold_up(0.02).model_copy(
+                    update={"load_endpoint": endpoint, "return_endpoint": return_endpoint()}
+                ),
                 "constant_power_hold_up": constant_power(0.0072).model_copy(
                     update={"load_endpoint": endpoint}
                 ),
