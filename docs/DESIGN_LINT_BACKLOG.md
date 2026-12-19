@@ -36451,3 +36451,9 @@ requests review even on an opaque net. Unrecognized labels remain unresolved.
 Regression tests retain exact finding evidence under REVIEW, BLOCK and OFF,
 and check the inclusive expiry boundary for a fingerprint-specific ignore.
 Other findings can keep the aggregate report in REVIEW when this rule is off.
+
+## LINT-1595 — Retain expired overrides in reconciliation
+
+Reconciliation now records expired rule overrides on both sides and renders
+their reasons and expiry dates. A focused source-bound regression checks the
+transition across the review date. Expiry remains a project-owned decision.

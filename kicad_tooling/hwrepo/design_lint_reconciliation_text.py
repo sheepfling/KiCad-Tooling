@@ -119,6 +119,15 @@ def reconciliation_text(report: DesignLintReconciliationReport) -> str:
         )
     for change in report.context_changes:
         lines.append(f"Context change: {change}")
+    for label, overrides in (
+        ("baseline", report.baseline_expired_rule_overrides),
+        ("current", report.current_expired_rule_overrides),
+    ):
+        for override in overrides:
+            lines.append(
+                f"Expired {label} override: {override.rule_id} "
+                f"({override.mode}, valid through {override.valid_through}) {override.reason}"
+            )
     if report.issue is not None:
         lines.append(f"Issue: {report.issue}")
     if not report.transitions:

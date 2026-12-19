@@ -41,6 +41,7 @@ _SEPARATELY_COMPARED_FIELDS = frozenset(
         "rule_overrides",
         "stale_ignores",
         "expired_ignores",
+        "expired_rule_overrides",
         "review_date",
         "issues",
     }
@@ -256,6 +257,8 @@ def reconcile_design_lint_reports(
         context_changes.append("Native validation evidence changed")
     if baseline.rule_overrides != current.rule_overrides:
         context_changes.append("Project rule overrides changed")
+    if baseline.expired_rule_overrides != current.expired_rule_overrides:
+        context_changes.append("Expired project rule overrides changed")
     if baseline.stale_ignores != current.stale_ignores:
         context_changes.append("Stale exact-ignore records changed")
     if (baseline.review_date, baseline.expired_ignores) != (
@@ -395,6 +398,12 @@ def reconcile_design_lint_reports(
             sorted(baseline.rule_overrides, key=lambda item: item.rule_id)
         ),
         current_rule_overrides=tuple(sorted(current.rule_overrides, key=lambda item: item.rule_id)),
+        baseline_expired_rule_overrides=tuple(
+            sorted(baseline.expired_rule_overrides, key=lambda item: item.rule_id)
+        ),
+        current_expired_rule_overrides=tuple(
+            sorted(current.expired_rule_overrides, key=lambda item: item.rule_id)
+        ),
         baseline_stale_ignores=tuple(
             sorted(baseline.stale_ignores, key=lambda item: (item.rule_id, item.fingerprint))
         ),

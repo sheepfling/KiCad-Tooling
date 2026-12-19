@@ -100,6 +100,8 @@ class DesignLintReconciliationReport(StrictModel):
     current_catalog_sha256: Digest | None = None
     baseline_rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
     current_rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
+    baseline_expired_rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
+    current_expired_rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
     baseline_stale_ignores: tuple[DesignLintIgnore, ...] = ()
     current_stale_ignores: tuple[DesignLintIgnore, ...] = ()
     baseline_findings: tuple[DesignLintFinding, ...] = ()
