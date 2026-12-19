@@ -34,7 +34,7 @@ def copper_hole_clearance_minimum_candidates(
 ) -> tuple[CopperHoleMinimumCandidate, ...]:
     """Review the copper-to-hole clearance floor only when a project authors it."""
     requirement_map = policy.pcb_copper_hole_clearance_minimum_map
-    if requirement_map is None or config.kind is not ProjectKind.PCB:
+    if requirement_map is None or config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
         return ()
     if config.kicad_version not in SUPPORTED_KICAD_VERSIONS:
         raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")
