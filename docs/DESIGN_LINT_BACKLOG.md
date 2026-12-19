@@ -36399,3 +36399,8 @@ and tolerances require independent verification.
 Regression coverage checks blocking, disabling and exact-fingerprint ignores
 for the mapped voltage review. Candidates retain a snapshot of native and
 coverage evidence before validating their report projection.
+
+## LINT-1587 — Share mapped voltage scan evidence
+
+Mapped voltage candidates share one native and coverage snapshot per scan.
+A regression checks shared ownership and rejects rewritten voltage evidence.

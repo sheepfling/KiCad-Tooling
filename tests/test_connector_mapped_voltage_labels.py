@@ -1,12 +1,16 @@
 """Review explicit project supply-domain labels against native net labels."""
 
 import dataclasses
+from decimal import Decimal
 
 import pytest
 
 from kicad_tooling.hwrepo.connector_mapped_voltage_labels import mapped_voltage_label_mismatches
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore, DesignLintRuleOverride
-from kicad_tooling.hwrepo.design_lint_mapped_voltage_labels import mapped_voltage_label_candidates
+from kicad_tooling.hwrepo.design_lint_mapped_voltage_labels import (
+    MappedVoltageLabelCandidate,
+    mapped_voltage_label_candidates,
+)
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from tests.design_lint_fixtures.connector_mapped_signal_sharing import (
     signal_sharing_coverage,
@@ -114,3 +118,22 @@ def test_mapped_voltage_label_policy_is_explicit() -> None:
             assert current.disposition == "IGNORED"
         else:
             assert current.mode == expected
+
+
+def test_mapped_voltage_candidates_share_a_source_snapshot() -> None:
+    observed = signal_sharing_netlist(first_net="+5V", second_net="+12V")
+    coverage = signal_sharing_coverage(
+        observed, roles=("supply", "supply"), voltage_domains=("3V3", "3V3")
+    )
+    candidates = mapped_voltage_label_candidates(observed, coverage)
+    assert len(candidates) == 2
+    first, second = candidates
+    assert isinstance(first, MappedVoltageLabelCandidate)
+    assert isinstance(second, MappedVoltageLabelCandidate)
+    assert first.scan is second.scan
+    assert first.scan.observed is not observed
+    assert first.scan.coverage is not coverage
+    with pytest.raises(ValueError, match="must match current source"):
+        dataclasses.replace(
+            first, source=dataclasses.replace(first.source, net_voltage=Decimal(99))
+        )

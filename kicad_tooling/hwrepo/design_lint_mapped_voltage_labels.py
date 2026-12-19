@@ -1,6 +1,6 @@
 """Bind mapped connector voltage-label comparisons to current source evidence."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .connector_coverage_models import ConnectorCoverageReport
 from .connector_mapped_voltage_labels import (
@@ -33,18 +33,29 @@ def project_mapped_voltage_label(
 
 
 @dataclass(frozen=True, slots=True)
-class MappedVoltageLabelCandidate(Candidate):
+class MappedVoltageLabelScan:
     observed: NetlistContract
     coverage: ConnectorCoverageReport
+    findings: tuple[MappedVoltageLabelMismatch, ...] = field(init=False)
+
+    def __post_init__(self) -> None:
+        observed = snapshot_netlist(self.observed)
+        coverage = self.coverage.model_copy(deep=True)
+        object.__setattr__(self, "observed", observed)
+        object.__setattr__(self, "coverage", coverage)
+        object.__setattr__(self, "findings", mapped_voltage_label_mismatches(observed, coverage))
+
+
+@dataclass(frozen=True, slots=True)
+class MappedVoltageLabelCandidate(Candidate):
+    scan: MappedVoltageLabelScan
     source: MappedVoltageLabelMismatch
 
     def __post_init__(self) -> None:
         Candidate.__post_init__(self)
-        object.__setattr__(self, "observed", snapshot_netlist(self.observed))
-        object.__setattr__(self, "coverage", self.coverage.model_copy(deep=True))
-        projection = project_mapped_voltage_label(self.source, self.coverage)
+        projection = project_mapped_voltage_label(self.source, self.scan.coverage)
         if (
-            self.source not in mapped_voltage_label_mismatches(self.observed, self.coverage)
+            self.source not in self.scan.findings
             or self.rule_id != projection.rule_id
             or self.evidence != projection.evidence
             or self.subject != f"{self.source.contact.component_pin}: mapped voltage label mismatch"
@@ -57,16 +68,16 @@ def mapped_voltage_label_candidates(
 ) -> tuple[Candidate, ...]:
     if coverage is None:
         return ()
+    scan = MappedVoltageLabelScan(observed, coverage)
     return tuple(
         MappedVoltageLabelCandidate(
             RULE_ID,
             f"{source.contact.component_pin}: mapped voltage label mismatch",
             "The reviewed supply domain and native net label encode different nominal voltages. "
             "Review the interface map and rail assignment. Labels do not establish actual voltage.",
-            project_mapped_voltage_label(source, coverage).evidence,
-            observed,
-            coverage,
+            project_mapped_voltage_label(source, scan.coverage).evidence,
+            scan,
             source,
         )
-        for source in mapped_voltage_label_mismatches(observed, coverage)
+        for source in scan.findings
     )
