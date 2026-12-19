@@ -153,3 +153,22 @@ def test_input_order_does_not_change_fingerprint_or_evidence() -> None:
     first, second = findings(lint(observed))[0], findings(lint(reordered))[0]
 
     assert (first.fingerprint, first.evidence) == (second.fingerprint, second.evidence)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_gate_no_connect_and_duplicate_symbol_cannot_establish_direct_drive() -> None:
+    observed = netlist()
+    no_connect = observed.model_copy(
+        update={"pin_electrical_types": {**observed.pin_electrical_types, "Q1.2": "no_connect"}}
+    )
+    duplicate_symbol = observed.model_copy(
+        update={
+            "component_symbols": {
+                **observed.component_symbols,
+                "q1": observed.component_symbols["Q1"],
+            }
+        }
+    )
+    assert findings(lint(observed))
+    for incomplete in (no_connect, duplicate_symbol):
+        assert findings(lint(incomplete)) == ()

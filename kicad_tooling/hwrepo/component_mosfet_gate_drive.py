@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_mosfet_symbols import (
     SUPPORTED_THREE_TERMINAL_MOSFET_SYMBOLS,
     mosfet_terminal_role,
@@ -14,8 +15,8 @@ from .design_lint_mosfet_gate_candidate_evidence import (
     SupportedMosfetGate,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
 
 RULE_ID = MOSFET_GATE_DIRECT_DRIVE_RULE_ID
 
@@ -31,11 +32,9 @@ def mosfets_with_direct_output_gate_drive(
     """
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    open_pins = native_open_pins(observed)
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    assignments = reliable_native_pin_assignments(observed)
     functions = {
         pin.casefold(): function.strip().casefold()
         for pin, function in observed.pin_functions.items()
@@ -43,10 +42,6 @@ def mosfets_with_direct_output_gate_drive(
     native_functions = {
         pin.casefold(): function for pin, function in observed.pin_functions.items()
     }
-    nets_by_pin: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
 
     findings: list[Candidate] = []
     for reference, symbol in sorted(
@@ -57,6 +52,7 @@ def mosfets_with_direct_output_gate_drive(
         if (
             reference_key not in fitted
             or reference_key in dnp
+            or symbols.get(reference_key) != symbol
             or symbol.casefold() not in SUPPORTED_THREE_TERMINAL_MOSFET_SYMBOLS
             or len(pin_numbers) != 3
             or len({number.casefold() for number in pin_numbers}) != 3
@@ -75,10 +71,9 @@ def mosfets_with_direct_output_gate_drive(
             continue
 
         gate_pin = f"{reference}.{roles['gate']}"
-        gate_assignments = nets_by_pin.get(gate_pin.casefold(), ())
-        if len(gate_assignments) != 1 or gate_pin.casefold() in open_pins:
+        gate_net = assignments.get(gate_pin.casefold())
+        if gate_net is None:
             continue
-        gate_net = gate_assignments[0]
         output_peers = fitted_output_pins_on_net(
             observed, gate_net, excluded_references=(reference,)
         )

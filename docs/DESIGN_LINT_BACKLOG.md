@@ -35304,3 +35304,9 @@ inventory and ambiguous type records cannot establish a driver.
 BJT direct-drive and emitter-bias reviews require reliable native base,
 emitter and peer assignments. Ambiguous symbols and explicitly no-connect
 pins cannot establish the reviewed topology.
+
+## LINT-1426 — Validate MOSFET gate topology evidence
+
+Gate drive and source-bias reviews use reliable native assignments for
+terminal and peer evidence. Ambiguous symbols cannot establish device
+identity. Gate evidence replay uses the same assignment boundary.

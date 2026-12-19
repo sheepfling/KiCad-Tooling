@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_mosfet_symbols import (
     SUPPORTED_THREE_TERMINAL_MOSFET_SYMBOLS,
     mosfet_terminal_role,
@@ -15,6 +16,7 @@ from .design_lint_mosfet_gate_candidate_evidence import (
     SupportedMosfetGate,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .resistor_paths import direct_resistors
@@ -28,10 +30,9 @@ def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...
     components = {reference.casefold() for reference in observed.components}
     open_pins = native_open_pins(observed)
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
-    inventories = {
-        reference.casefold(): pin_numbers
-        for reference, pin_numbers in observed.component_pin_numbers.items()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    reliable = reliable_native_pin_assignments(observed)
     functions = {
         pin.casefold(): function.strip().casefold()
         for pin, function in observed.pin_functions.items()
@@ -52,6 +53,7 @@ def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...
         if (
             reference_key not in components
             or reference_key in unpopulated
+            or symbols.get(reference_key) != symbol
             or symbol.casefold() not in SUPPORTED_THREE_TERMINAL_MOSFET_SYMBOLS
         ):
             continue
@@ -71,7 +73,7 @@ def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...
         if gate_pin.casefold() in open_pins and nets_by_pin.get(gate_pin.casefold()):
             continue
         assignments = nets_by_pin.get(gate_pin.casefold(), [])
-        if len(assignments) > 1:
+        if len(assignments) > 1 or (assignments and gate_pin.casefold() not in reliable):
             continue
         assigned_net = assignments[0][0] if assignments else None
         peers = ()
@@ -83,7 +85,7 @@ def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...
                         member
                         for member in observed.nets[net]
                         if member.casefold() != gate_pin.casefold()
-                        and member.casefold() not in open_pins
+                        and reliable.get(member.casefold()) == net
                         and member.rsplit(".", 1)[0].casefold() in components
                         and member.rsplit(".", 1)[0].casefold() not in unpopulated
                     ),
@@ -125,10 +127,9 @@ def mosfet_gates_without_visible_source_bias(observed: NetlistContract) -> tuple
     components = {reference.casefold() for reference in observed.components}
     open_pins = native_open_pins(observed)
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
-    inventories = {
-        reference.casefold(): pin_numbers
-        for reference, pin_numbers in observed.component_pin_numbers.items()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    reliable = reliable_native_pin_assignments(observed)
     functions = {
         pin.casefold(): function.strip().casefold()
         for pin, function in observed.pin_functions.items()
@@ -136,10 +137,6 @@ def mosfet_gates_without_visible_source_bias(observed: NetlistContract) -> tuple
     native_functions = {
         pin.casefold(): function for pin, function in observed.pin_functions.items()
     }
-    nets_by_pin: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
     resistors = direct_resistors(observed)
     resistor_pairs = {
         frozenset((resistor.first_net.casefold(), resistor.second_net.casefold()))
@@ -154,6 +151,7 @@ def mosfet_gates_without_visible_source_bias(observed: NetlistContract) -> tuple
         if (
             reference_key not in components
             or reference_key in unpopulated
+            or symbols.get(reference_key) != symbol
             or symbol.casefold() not in SUPPORTED_THREE_TERMINAL_MOSFET_SYMBOLS
         ):
             continue
@@ -177,11 +175,10 @@ def mosfet_gates_without_visible_source_bias(observed: NetlistContract) -> tuple
         source_pin = f"{reference}.{source_numbers[0]}"
         if gate_pin.casefold() in open_pins or source_pin.casefold() in open_pins:
             continue
-        gate_assignments = nets_by_pin.get(gate_pin.casefold(), ())
-        source_assignments = nets_by_pin.get(source_pin.casefold(), ())
-        if len(gate_assignments) != 1 or len(source_assignments) != 1:
+        gate_net = reliable.get(gate_pin.casefold())
+        source_net = reliable.get(source_pin.casefold())
+        if gate_net is None or source_net is None:
             continue
-        gate_net, source_net = gate_assignments[0], source_assignments[0]
         if gate_net.casefold() == source_net.casefold():
             continue
 
@@ -191,7 +188,7 @@ def mosfet_gates_without_visible_source_bias(observed: NetlistContract) -> tuple
                     member
                     for member in observed.nets.get(gate_net, ())
                     if member.casefold() != gate_pin.casefold()
-                    and member.casefold() not in open_pins
+                    and reliable.get(member.casefold()) == gate_net
                     and "." in member
                     and member.rsplit(".", 1)[0].casefold() in components
                     and member.rsplit(".", 1)[0].casefold() not in unpopulated

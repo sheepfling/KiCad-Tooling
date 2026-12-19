@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_mosfet_symbols import (
     SUPPORTED_THREE_TERMINAL_MOSFET_SYMBOLS,
     mosfet_terminal_role,
@@ -13,6 +14,7 @@ from .component_mosfet_symbols import (
 from .component_pin_types import fitted_output_pins_on_net
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .resistor_paths import DirectResistor, direct_resistors
@@ -42,14 +44,14 @@ def _fitted_net_members(
 ) -> tuple[str, ...]:
     components = {reference.casefold() for reference in observed.components}
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
-    open_pins = native_open_pins(observed)
+    assignments = reliable_native_pin_assignments(observed)
     return tuple(
         sorted(
             (
                 member
                 for member in observed.nets[net]
                 if member.casefold() != pin.casefold()
-                and member.casefold() not in open_pins
+                and assignments.get(member.casefold()) == net
                 and (not require_pin_separator or "." in member)
                 and member.rsplit(".", 1)[0].casefold() in components
                 and member.rsplit(".", 1)[0].casefold() not in unpopulated
@@ -78,20 +80,14 @@ class SupportedMosfetGate:
         }:
             raise ValueError("MOSFET gate source must retain a fitted component")
 
-        symbols = {
-            reference.casefold(): symbol
-            for reference, symbol in self.observed.component_symbols.items()
-        }
+        symbols = casefolded_unique_index(self.observed.component_symbols)
         if (
             symbols.get(self.reference.casefold()) != self.symbol
             or self.symbol.casefold() not in SUPPORTED_THREE_TERMINAL_MOSFET_SYMBOLS
         ):
             raise ValueError("MOSFET gate source must retain an exact supported native symbol")
 
-        inventories = {
-            reference.casefold(): tuple(numbers)
-            for reference, numbers in self.observed.component_pin_numbers.items()
-        }
+        inventories = casefolded_unique_index(self.observed.component_pin_numbers)
         pin_numbers = inventories.get(self.reference.casefold(), ())
         if len(pin_numbers) != 3 or len({number.casefold() for number in pin_numbers}) != 3:
             raise ValueError("MOSFET gate source requires a complete three-pin inventory")
@@ -181,11 +177,10 @@ class MosfetGateWithoutSourceBiasEvidence:
         if mosfet_terminal_role(self.source_function) != "source":
             raise ValueError("MOSFET source function must remain S or Source")
 
-        gate_assignments = _pin_assignments(observed, self.device.gate_pin)
-        source_assignments = _pin_assignments(observed, self.source_pin)
-        if len(gate_assignments) != 1 or gate_assignments[0] != self.gate_net:
+        assignments = reliable_native_pin_assignments(observed)
+        if assignments.get(self.device.gate_pin.casefold()) != self.gate_net:
             raise ValueError("MOSFET gate net must match one current native assignment")
-        if len(source_assignments) != 1 or source_assignments[0] != self.source_net:
+        if assignments.get(self.source_pin.casefold()) != self.source_net:
             raise ValueError("MOSFET source net must match one current native assignment")
         if self.gate_net.casefold() == self.source_net.casefold():
             raise ValueError("MOSFET gate and source must retain distinct native nets")
@@ -241,8 +236,10 @@ class MosfetGateDirectDriveEvidence:
         ):
             raise ValueError("Direct-drive terminal pins must match the current MOSFET roles")
 
-        gate_assignments = _pin_assignments(observed, self.device.gate_pin)
-        if len(gate_assignments) != 1 or gate_assignments[0] != self.gate_net:
+        if (
+            reliable_native_pin_assignments(observed).get(self.device.gate_pin.casefold())
+            != self.gate_net
+        ):
             raise ValueError("Direct-drive gate net must match one current native assignment")
         if self.device.gate_pin.casefold() in native_open_pins(observed):
             raise ValueError("Direct-drive gate must not be explicitly unconnected")
