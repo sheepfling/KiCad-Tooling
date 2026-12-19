@@ -3,6 +3,14 @@
 from pathlib import Path
 
 from .design_lint_finding_models import DesignLintRuleOverride
+from .design_lint_hierarchical_conflicts import (
+    RULE_ID as CONFLICT_RULE,
+)
+from .design_lint_hierarchical_conflicts import (
+    HierarchicalConflictCandidate,
+    HierarchicalConflictIncomplete,
+    hierarchical_conflict_candidates,
+)
 from .design_lint_hierarchical_duplicate_pins import (
     RULE_ID as DUPLICATE_RULE,
 )
@@ -23,6 +31,7 @@ _HIERARCHY_RULES = frozenset(
     {
         "schematic.hierarchical_label_mismatch",
         DUPLICATE_RULE,
+        CONFLICT_RULE,
         GEOMETRY_RULE,
         "schematic.hierarchical_label_shape_mismatch",
     }
@@ -71,7 +80,32 @@ def hierarchical_review_candidates(
         if any(rule.rule_id == GEOMETRY_RULE and rule.mode != "off" for rule in rules)
         else ()
     )
+    conflicts: tuple[Candidate, ...] = ()
+    if any(rule.rule_id == CONFLICT_RULE and rule.mode != "off" for rule in rules):
+        if boundaries is None:
+            conflicts = (
+                HierarchicalConflictCandidate.from_source(
+                    HierarchicalConflictIncomplete(
+                        root_path,
+                        hashes.get(root_path),
+                        version,
+                        issue or "Unsupported exact KiCad version",
+                    )
+                ),
+            )
+        else:
+            try:
+                conflicts = hierarchical_conflict_candidates(boundaries)
+            except ValueError as exc:
+                conflicts = (
+                    HierarchicalConflictCandidate.from_source(
+                        HierarchicalConflictIncomplete(
+                            root_path, hashes.get(root_path), version, str(exc)
+                        )
+                    ),
+                )
     return (
+        *conflicts,
         *geometry,
         *duplicates,
         *hierarchical_label_candidates(

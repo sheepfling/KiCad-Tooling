@@ -116,6 +116,15 @@ def schematic_property_rule_ids() -> set[str]:
         boundaries = hierarchical_boundaries(temporary, "root.kicad_sch", ".", hashes)
         if sheet_pin_wire_near_misses(temporary, "root.kicad_sch", ".", hashes, boundaries):
             reached.add("schematic.sheet_pin_near_wire_endpoint")
+    from kicad_tooling.hwrepo.schematic_hierarchical_labels import conflicting_hierarchical_labels
+    from tests.test_schematic_hierarchical_conflicts import _conflict
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = _conflict(temporary)
+        boundaries = hierarchical_boundaries(temporary, "root.kicad_sch", ".", hashes)
+        if conflicting_hierarchical_labels(boundaries):
+            reached.add("schematic.conflicting_hierarchical_label_shapes")
     return reached
 
 

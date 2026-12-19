@@ -220,3 +220,32 @@ def duplicate_sheet_pin_names(
             if len(pins) > 1:
                 findings.append(HierarchicalDuplicatePin(boundary.interface, name, tuple(pins)))
     return tuple(findings)
+
+
+@dataclass(frozen=True, slots=True)
+class HierarchicalConflictingLabels:
+    boundary: HierarchicalLabelMismatch
+    name: str
+    labels: tuple[HierarchicalLabelAnchor, ...]
+
+
+def conflicting_hierarchical_labels(
+    boundaries: tuple[HierarchicalBoundary, ...],
+) -> tuple[HierarchicalConflictingLabels, ...]:
+    """Review repeated child labels with different declared shapes."""
+    findings: list[HierarchicalConflictingLabels] = []
+    for boundary in boundaries:
+        groups: dict[str, list[HierarchicalLabelAnchor]] = {}
+        for label in boundary.children:
+            groups.setdefault(label.name, []).append(label)
+        for name, labels in sorted(groups.items()):
+            if len({label.shape for label in labels}) > 1:
+                if any(
+                    label.shape not in {"input", "output", "bidirectional", "tri_state", "passive"}
+                    for label in labels
+                ):
+                    raise ValueError("Unsupported hierarchical interface shape")
+                findings.append(
+                    HierarchicalConflictingLabels(boundary.interface, name, tuple(labels))
+                )
+    return tuple(findings)

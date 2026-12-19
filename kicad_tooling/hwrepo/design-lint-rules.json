@@ -2,6 +2,39 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.conflicting_hierarchical_label_shapes",
+      "title": "Repeated child labels declare conflicting shapes",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_hierarchical_labels.py#conflicting_hierarchical_labels",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_hierarchical_conflicts.test_conflict_scan_is_repeatable"
+      ],
+      "evidence_adapter": "Hash-bound child hierarchical label UUIDs and declared shapes",
+      "predicate": "Review repeated exact child hierarchical label names with differing supported shapes within one sheet occurrence.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Repeated labels with matching shapes are excluded. Shape declarations do not establish actual electrical driver behavior."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_hierarchical_conflicts.test_conflicting_child_shapes",
+        "tests.test_design_lint_mcp_parity_hierarchical_conflicts.test_hierarchical_conflicts_have_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_hierarchical_conflicts.test_equal_child_shapes_are_quiet"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_hierarchical_labels.py#conflicting_hierarchical_labels",
+        "kicad_tooling/hwrepo/design_lint_hierarchical_conflicts.py#hierarchical_conflict_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.sheet_pin_near_wire_endpoint",
       "title": "Sheet pin narrowly misses a wire endpoint",
       "theme": "schematic",
