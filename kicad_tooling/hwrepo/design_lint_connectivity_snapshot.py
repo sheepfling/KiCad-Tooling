@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .design_lint_component_identity import capture_component_identities
 from .design_lint_connectivity_snapshot_models import (
     DesignLintConnectivityChange,
@@ -142,16 +143,23 @@ def compare_connectivity_snapshots(
     changes: list[DesignLintConnectivityChange] = []
     # Captured states with no net are explicitly reported open by KiCad.
     # Missing inventory pins have no state and cannot establish a change.
-    shared = baseline.pin_states.keys() & current.pin_states.keys()
+    before_states = casefolded_unique_index(baseline.pin_states)
+    after_states = casefolded_unique_index(current.pin_states)
+    if len(before_states) != len(baseline.pin_states) or len(after_states) != len(
+        current.pin_states
+    ):
+        return ()
+    display = {pin.casefold(): pin for pin in (*baseline.pin_states, *current.pin_states)}
+    shared = before_states.keys() & after_states.keys()
     known = {
         pin
         for pin in shared
-        if (baseline.pin_states[pin].net is not None or baseline.pin_states[pin].explicitly_open)
-        and (current.pin_states[pin].net is not None or current.pin_states[pin].explicitly_open)
+        if (before_states[pin].net is not None or before_states[pin].explicitly_open)
+        and (after_states[pin].net is not None or after_states[pin].explicitly_open)
     }
-    for pin in sorted(baseline.pin_states.keys() | current.pin_states.keys()):
-        before = baseline.pin_states.get(pin)
-        after = current.pin_states.get(pin)
+    for pin in sorted(before_states.keys() | after_states.keys()):
+        before = before_states.get(pin)
+        after = after_states.get(pin)
         if before is None:
             if baseline.coverage != "COMPLETE":
                 continue
@@ -161,6 +169,14 @@ def compare_connectivity_snapshots(
                 continue
             kind = "PIN_REMOVED"
         elif before != after:
+            before_peers = {peer.casefold() for peer in before.peers}
+            after_peers = {peer.casefold() for peer in after.peers}
+            if (
+                before.net == after.net
+                and before.explicitly_open == after.explicitly_open
+                and before_peers == after_peers
+            ):
+                continue
             if before.net is None and after.net is None:
                 # An evidence-quality change alone does not establish rewiring.
                 continue
@@ -176,7 +192,7 @@ def compare_connectivity_snapshots(
                 # A missing pin can remove a peer from a partial inventory.
                 # Compare only peers observed on both sides.
                 net_changed = before.net != after.net
-                peers_changed = (set(before.peers) & known) != (set(after.peers) & known)
+                peers_changed = (before_peers & known) != (after_peers & known)
                 if not net_changed and not peers_changed:
                     continue
             kind = "ASSIGNMENT_CHANGED"
@@ -184,7 +200,7 @@ def compare_connectivity_snapshots(
             continue
         changes.append(
             DesignLintConnectivityChange(
-                pin=pin,
+                pin=display[pin],
                 kind=kind,
                 baseline=before,
                 current=after,
@@ -199,9 +215,16 @@ def compare_pin_metadata_snapshots(
 ) -> tuple[DesignLintPinMetadataChange, ...]:
     """Compare exact native pin-role fields where both snapshots retain them."""
     changes: list[DesignLintPinMetadataChange] = []
-    for pin in sorted(baseline.pin_metadata.keys() & current.pin_metadata.keys()):
-        before = baseline.pin_metadata[pin]
-        after = current.pin_metadata[pin]
+    before_metadata = casefolded_unique_index(baseline.pin_metadata)
+    after_metadata = casefolded_unique_index(current.pin_metadata)
+    if len(before_metadata) != len(baseline.pin_metadata) or len(after_metadata) != len(
+        current.pin_metadata
+    ):
+        return ()
+    display = {pin.casefold(): pin for pin in current.pin_metadata}
+    for pin in sorted(before_metadata.keys() & after_metadata.keys()):
+        before = before_metadata[pin]
+        after = after_metadata[pin]
         complete_pair = (
             baseline.pin_metadata_coverage == current.pin_metadata_coverage == "COMPLETE"
         )
@@ -217,7 +240,7 @@ def compare_pin_metadata_snapshots(
         if changed_fields:
             changes.append(
                 DesignLintPinMetadataChange(
-                    pin=pin,
+                    pin=display[pin],
                     fields_changed=changed_fields,
                     baseline=before,
                     current=after,

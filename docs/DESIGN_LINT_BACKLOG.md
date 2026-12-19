@@ -37126,3 +37126,10 @@ Retained connectivity and pin-metadata snapshots reject duplicate
 case-insensitive pin identities, including partial inventories. Native capture
 continues to report ambiguous input as partial without claiming pin states.
 Synthetic tests cover deserialization and capture.
+
+## LINT-1642 — Compare physical pin identities across reference casing
+
+Revision comparison matches pin identities and peer membership without regard
+to reference casing, while preserving exact net names and role metadata.
+Case-only changes do not appear as added or removed pins. Synthetic controls
+verify real net and role changes remain visible.
