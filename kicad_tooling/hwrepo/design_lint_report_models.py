@@ -41,7 +41,7 @@ from .design_lint_report_relay_coil import validate_relay_coil_findings
 from .design_lint_report_relay_contacts import validate_relay_contact_findings
 from .design_lint_report_relay_diode import validate_relay_diode_findings
 from .design_lint_report_schematic_markers import validate_schematic_marker_findings
-from .design_lint_report_status import validate_finding_status
+from .design_lint_report_status import validate_finding_status, validate_policy_status
 from .design_lint_rule_models import DesignLintRuleCatalog
 from .digital_peer_voltage_models import DigitalPeerVoltageRuleCoverage
 from .external_protection_models import ExternalProtectionCoverageReport
@@ -181,6 +181,10 @@ class DesignLintReport(StrictModel):
         ):
             raise ValueError("Lint policy path and digest must be retained together")
         validate_finding_status(self.status, self.findings)
+        if self.schema_version == "12":
+            validate_policy_status(
+                self.status, self.stale_ignores, self.expired_ignores, self.expired_rule_overrides
+            )
         validate_schematic_marker_findings(self.source_hashes, self.findings)
         validate_source_bound_evidence(
             project_id=self.project_id,

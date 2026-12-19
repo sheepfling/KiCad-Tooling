@@ -36469,3 +36469,9 @@ fingerprint and validity boundary when a finding reopens.
 Reconciliation compares rule overrides and exact ignores in stable key order.
 Reordering equivalent decisions no longer creates a policy-context change.
 A changed project policy file digest still requests review independently.
+
+## LINT-1598 — Reject passing reports with unresolved policy decisions
+
+Current-schema saved reports reject PASS when stale or expired ignores or
+expired rule overrides remain. This matches the evaluator's REVIEW boundary.
+Synthetic validation covers each policy record type.
