@@ -163,9 +163,7 @@ def resolve_switching_loop_trace_edge(
     candidates = {
         item.uuid.casefold(): item
         for item in snapshot.tracks
-        if item.net is not None
-        and item.net.casefold() == (edge.net or "").casefold()
-        and item.layer.casefold() in allowed_layers
+        if item.net is not None and item.net == edge.net and item.layer.casefold() in allowed_layers
     }
     if not candidates:
         return incomplete_route_edge(
@@ -193,7 +191,7 @@ def resolve_switching_loop_trace_edge(
                     )
                 if (
                     neighbor.net is None
-                    or neighbor.net.casefold() != (edge.net or "").casefold()
+                    or neighbor.net != edge.net
                     or neighbor.layer.casefold() not in allowed_layers
                 ):
                     return incomplete_route_edge(
@@ -225,7 +223,7 @@ def resolve_switching_loop_trace_edge(
                     return incomplete_route_edge(
                         index, edge, "Native endpoint refers to an absent via"
                     )
-                if via.net is None or via.net.casefold() != (edge.net or "").casefold():
+                if via.net is None or via.net != edge.net:
                     return incomplete_route_edge(
                         index, edge, "Native endpoint via has a different net"
                     )

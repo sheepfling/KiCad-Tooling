@@ -37392,3 +37392,8 @@ that copper on one net cannot satisfy the other net's width coverage.
 Reference-plane selection, zone coverage and transition aggregation preserve
 case-distinct native net names. Synthetic controls verify that a differently
 named signal or plane cannot satisfy the reviewed scope.
+
+## LINT-1680 — Keep switching-loop net identities exact
+
+Switching-loop pad, track, via and return-plane comparisons preserve native
+net case. A synthetic trace control rejects a case-distinct net.

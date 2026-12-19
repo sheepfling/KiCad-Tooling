@@ -51,7 +51,7 @@ def return_plane_coverage(
                     f"Mapped return-plane pad {expected.pad} uses footprint "
                     f"{observed.footprint!r}; expected {expected.footprint!r}"
                 )
-            if observed.net is None or observed.net.casefold() != requirement.return_net.casefold():
+            if observed.net != requirement.return_net:
                 issues.append(
                     f"Mapped return-plane pad {expected.pad} uses net {observed.net!r}; "
                     f"expected {requirement.return_net!r}"
@@ -63,11 +63,7 @@ def return_plane_coverage(
                 if island.layer.casefold() != requirement.return_plane_layer.casefold():
                     continue
                 zone = zones.get((island.uuid.casefold(), island.layer.casefold()))
-                if (
-                    zone is not None
-                    and zone.net is not None
-                    and (zone.net.casefold() == requirement.return_net.casefold())
-                ):
+                if zone is not None and zone.net is not None and zone.net == requirement.return_net:
                     anchors.add((island.uuid.casefold(), island.island_index))
             any_anchor = any_anchor or bool(anchors)
         common = anchors if common is None else common & anchors

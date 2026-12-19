@@ -105,9 +105,7 @@ class PcbSwitchingLoopRequirement(StrictModel):
         plane_names = [item.pad.casefold() for item in self.return_plane_pads]
         if len(set(plane_names)) != len(plane_names):
             raise ValueError("A switching return-plane mapping cannot repeat a pad")
-        if any(
-            item.net.casefold() != self.return_net.casefold() for item in self.return_plane_pads
-        ):
+        if any(item.net != self.return_net for item in self.return_plane_pads):
             raise ValueError("Every mapped return-plane pad must use the declared return net")
         loop_pads = {item.pad.casefold(): item for item in self.loop_pads}
         if any(loop_pads.get(item.pad.casefold()) != item for item in self.return_plane_pads):
@@ -126,10 +124,7 @@ class PcbSwitchingLoopRequirement(StrictModel):
                 if edge.kind in {"trace", "plane"}:
                     if edge.net is None:
                         raise ValueError("A trace or plane edge needs an exact net")
-                    if (
-                        source.net.casefold() != edge.net.casefold()
-                        or destination.net.casefold() != edge.net.casefold()
-                    ):
+                    if source.net != edge.net or destination.net != edge.net:
                         raise ValueError(
                             "A trace or plane edge must match both endpoint pad net assignments"
                         )

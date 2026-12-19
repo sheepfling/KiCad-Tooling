@@ -29,6 +29,16 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.return_
 RULE = "pcb.switching_loop_geometry"
 
 
+def test_case_distinct_trace_net_cannot_resolve_mapped_edge() -> None:
+    observed = routed_snapshot()
+    first = observed.tracks[0]
+    changed = first.model_copy(update={"net": first.net.lower() if first.net else "other"})
+    assert changed.net != first.net
+    observed = observed.model_copy(update={"tracks": (changed, *observed.tracks[1:])})
+    result = pcb_switching_loop_entries(routed_mapping(), observed)[0]
+    assert result.route_edges[0].status == "INCOMPLETE"
+
+
 def test_route_union_handles_deep_reverse_order_joins() -> None:
     from kicad_tooling.hwrepo.pcb_switching_loop_route_topology import _RouteUnion
 

@@ -62,11 +62,7 @@ def _route_edge_coverage(
             if island.layer.casefold() != plane_layer.casefold():
                 continue
             zone = zones.get((island.uuid.casefold(), island.layer.casefold()))
-            if (
-                zone is not None
-                and zone.net is not None
-                and zone.net.casefold() == plane_net.casefold()
-            ):
+            if zone is not None and zone.net is not None and zone.net == plane_net:
                 result.add((island.uuid.casefold(), island.island_index))
         return result
 
