@@ -2,6 +2,45 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.label_on_wire_interior",
+      "title": "Label overlaps an unsplit wire interior",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_label_interior.py#label_wire_interiors",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_label_interior.test_junction_alone_does_not_split_wire"
+      ],
+      "evidence_adapter": "Hash-bound label and wire source geometry per sheet occurrence",
+      "predicate": "Review label anchors on a strict wire interior without a wire endpoint at the anchor.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "A geometric overlap does not prove intended connectivity. Native ERC may already report the dangling label.",
+        "An explicit junction alone does not split the wire in the tested native fixture."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_label_interior.test_label_on_wire_interior",
+        "tests.test_schematic_label_interior_native.test_native_label_interior",
+        "tests.test_design_lint_mcp_parity_label_interior.test_label_interior_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_label_interior.test_label_endpoint_or_junction_is_quiet",
+        "tests.test_schematic_label_interior_native.test_native_label_interior"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_LABEL_INTERIOR"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_label_interior.py#label_wire_interiors",
+        "kicad_tooling/hwrepo/design_lint_label_interior.py#label_interior_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.sheet_pin_on_wire_interior",
       "title": "Sheet pin overlaps a wire interior",
       "theme": "schematic",

@@ -446,9 +446,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 399 rules are implemented with synthetic regression coverage.
+The following 400 rules are implemented with synthetic regression coverage.
 
 - `schematic.conflicting_hierarchical_label_shapes`
+- `schematic.label_on_wire_interior`
 - `schematic.sheet_pin_on_wire_interior`
 - `schematic.sheet_pin_near_wire_endpoint`
 - `schematic.duplicate_sheet_pin_name`
@@ -484,7 +485,7 @@ The following 399 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 399 active rules.
+The catalog currently contains 400 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4785,7 +4786,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 399 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 400 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -35920,3 +35921,9 @@ shape declarations within a sheet. Matching shapes remain quiet.
 An opt-in source-bound screen identifies sheet pins on a wire interior without an explicit endpoint
 or junction. It reports geometric overlap for review. Native ERC and connectivity must be checked
 independently.
+
+## LINT-1521 — Review labels on wire interiors
+
+The opt-in screen locates labels on wire interiors without a wire endpoint. A native
+junction marker alone did not remove the extra dangling wire endpoint in the synthetic
+fixture. Native ERC may already report the label.

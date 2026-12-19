@@ -139,6 +139,15 @@ def schematic_property_rule_ids() -> set[str]:
 
         if sheet_pin_wire_interiors(tree, hierarchical_boundaries_from_tree(tree)):
             reached.add("schematic.sheet_pin_on_wire_interior")
+    from kicad_tooling.hwrepo.schematic_label_interior import label_wire_interiors
+    from tests.test_schematic_label_interior import label_interior_fixture
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = label_interior_fixture(temporary)
+        tree = verified_schematic_sources(temporary, "root.kicad_sch", ".", hashes)
+        if label_wire_interiors(tree):
+            reached.add("schematic.label_on_wire_interior")
     return reached
 
 

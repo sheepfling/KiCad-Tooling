@@ -1,0 +1,5 @@
+(kicad_sch (version 20231120) (generator "eeschema")
+ (uuid "b0000000-0000-4000-8000-000000000001") (paper "A4") (lib_symbols)
+ (wire (pts (xy 50.8 71.12) (xy 101.6 71.12)) (stroke (width 0) (type default)) (uuid "b0000000-0000-4000-8000-000000000005"))
+ (label "CONTROL_NET" (at 90.17 71.12 0) (effects (font (size 1.27 1.27))) (uuid "b0000000-0000-4000-8000-000000000006"))
+ (sheet_instances (path "/" (page "1"))))
