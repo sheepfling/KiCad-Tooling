@@ -29,10 +29,34 @@ class MixedLabelScopeEvidence:
             raise ValueError("Local and global labels must have distinct source UUIDs")
 
 
-def project_mixed_label_scope(source: MixedLabelScopeEvidence) -> CandidateEvidenceProjection:
+@dataclass(frozen=True, slots=True)
+class MixedLabelScopeIncompleteEvidence:
+    schematic: str
+    expected_schematic_sha256: str | None
+    netlist_sha256: str | None
+    kicad_version: str
+    issue: str
+
+
+def project_mixed_label_scope(
+    source: MixedLabelScopeEvidence | MixedLabelScopeIncompleteEvidence,
+) -> CandidateEvidenceProjection:
+    if isinstance(source, MixedLabelScopeIncompleteEvidence):
+        return CandidateEvidenceProjection(
+            rule_id="schematic.mixed_label_scope",
+            evidence={
+                "scan_state": ("incomplete",),
+                "schematic": (source.schematic,),
+                "expected_schematic_sha256": (source.expected_schematic_sha256 or "<unavailable>",),
+                "netlist_sha256": (source.netlist_sha256 or "<unavailable>",),
+                "kicad_version": (source.kicad_version,),
+                "issue": (source.issue,),
+            },
+        )
     return CandidateEvidenceProjection(
         rule_id="schematic.mixed_label_scope",
         evidence={
+            "scan_state": ("complete",),
             "schematic": (source.schematic,),
             "schematic_sha256": (source.schematic_sha256,),
             "schematic_tree_sha256": (source.tree_sha256,),
@@ -48,11 +72,21 @@ def project_mixed_label_scope(source: MixedLabelScopeEvidence) -> CandidateEvide
 
 @dataclass(frozen=True, slots=True)
 class MixedLabelScopeCandidate(Candidate):
-    source_evidence: MixedLabelScopeEvidence
+    source_evidence: MixedLabelScopeEvidence | MixedLabelScopeIncompleteEvidence
 
     @classmethod
-    def from_source_evidence(cls, source: MixedLabelScopeEvidence) -> "MixedLabelScopeCandidate":
+    def from_source_evidence(
+        cls, source: MixedLabelScopeEvidence | MixedLabelScopeIncompleteEvidence
+    ) -> "MixedLabelScopeCandidate":
         projection = project_mixed_label_scope(source)
+        if isinstance(source, MixedLabelScopeIncompleteEvidence):
+            return cls(
+                rule_id=projection.rule_id,
+                subject=f"{source.schematic}: mixed label scope scan",
+                message="Could not verify mixed label scope. Review the scan issue.",
+                evidence=projection.evidence,
+                source_evidence=source,
+            )
         return cls(
             rule_id=projection.rule_id,
             subject=f"{source.sheet_instance_path}: mixed label scope {source.label}",

@@ -53,16 +53,41 @@ def test_project_opt_in_requires_current_source(tmp_path: Path) -> None:
         tmp_path, "synthetic.kicad_sch", ".", hashes, "b" * 64, "10.0.5", (override,)
     )
     assert finding.rule_id == "schematic.mixed_label_scope"
-    with pytest.raises(ValueError, match="source-bound"):
-        schematic_mixed_label_scope_candidates(
-            tmp_path,
-            "synthetic.kicad_sch",
-            ".",
-            {"synthetic.kicad_sch": "c" * 64},
-            "b" * 64,
-            "10.0.5",
-            (override,),
-        )
+    (incomplete,) = schematic_mixed_label_scope_candidates(
+        tmp_path,
+        "synthetic.kicad_sch",
+        ".",
+        {"synthetic.kicad_sch": "c" * 64},
+        "b" * 64,
+        "10.0.5",
+        (override,),
+    )
+    assert incomplete.evidence["scan_state"] == ("incomplete",)
+    assert "source-bound" in incomplete.evidence["issue"][0]
+    assert incomplete.evidence["expected_schematic_sha256"] == ("c" * 64,)
+
+
+@pytest.mark.parametrize("failure", ["missing", "version", "format"])
+def test_incomplete_scan_remains_visible(tmp_path: Path, failure: str) -> None:
+    source = (FIXTURES / "fault.kicad_sch").read_bytes()
+    if failure == "format":
+        source = source.replace(b"(version 20231120)", b"(version 20990101)", 1)
+    if failure != "missing":
+        (tmp_path / "synthetic.kicad_sch").write_bytes(source)
+    override = DesignLintRuleOverride(
+        rule_id="schematic.mixed_label_scope", mode="block", reason="Synthetic"
+    )
+    (finding,) = schematic_mixed_label_scope_candidates(
+        tmp_path,
+        "synthetic.kicad_sch",
+        ".",
+        {"synthetic.kicad_sch": sha256(source).hexdigest()},
+        None,
+        "11.0.0" if failure == "version" else "10.0.5",
+        (override,),
+    )
+    assert finding.evidence["scan_state"] == ("incomplete",)
+    assert finding.evidence["netlist_sha256"] == ("<unavailable>",)
 
 
 def test_repeated_scan_is_stable() -> None:
