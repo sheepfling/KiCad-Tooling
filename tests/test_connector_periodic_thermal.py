@@ -86,3 +86,24 @@ def test_periodic_requires_repetition_and_temperature_basis() -> None:
     item = _contact()
     with pytest.raises(ValidationError, match="temperature and repetition"):
         type(item).model_validate({**item.model_dump(), "repetition_limit": None})
+
+
+@pytest.mark.parametrize(("off_time", "expected"), ((0.09, "PASS"), (0.091, "FAIL")))
+def test_periodic_minimum_off_time(off_time: float, expected: str) -> None:
+    item = _contact()
+    assert item.periodic_thermal_budget is not None
+    budget = item.periodic_thermal_budget.model_copy(
+        update={"minimum_valid_off_time_s": off_time, "off_time_basis": "Synthetic recovery bound"}
+    )
+    item = item.model_copy(update={"periodic_thermal_budget": budget})
+    checks = connector_contact_rating_checks(requirement(contacts=(item,)), netlist())
+    assert (
+        next(row for row in checks if row.id.endswith("/periodic-thermal/scope")).status == expected
+    )
+
+
+def test_periodic_off_time_requires_basis() -> None:
+    budget = _contact().periodic_thermal_budget
+    assert budget is not None
+    with pytest.raises(ValidationError, match="reviewed minimum and basis"):
+        type(budget).model_validate({**budget.model_dump(), "minimum_valid_off_time_s": 0.01})

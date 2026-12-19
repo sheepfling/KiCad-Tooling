@@ -2,6 +2,8 @@
 
 from fractions import Fraction
 
+from pydantic import Field, model_validator
+
 from .connector_contact_loss import ConnectorContactLossLimit
 from .connector_contact_pulse import ConnectorContactPulseLimit
 from .connector_contact_repetition import ConnectorContactRepetitionLimit
@@ -18,6 +20,18 @@ class ConnectorPeriodicThermalBudget(StrictModel):
     maximum_valid_duration_s: ElectricalPositive
     maximum_peak_impedance_c_per_w: ElectricalPositive
     basis: NonEmptyText
+    minimum_valid_off_time_s: ElectricalPositive | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    off_time_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def off_time_requires_basis(self) -> "ConnectorPeriodicThermalBudget":
+        if (self.minimum_valid_off_time_s is None) != (self.off_time_basis is None):
+            raise ValueError("Periodic contact off-time requires a reviewed minimum and basis")
+        return self
 
 
 def connector_periodic_thermal_checks(
@@ -50,6 +64,10 @@ def connector_periodic_thermal_checks(
         and exact_measure(pulse.maximum_pulse_current_a)
         >= exact_measure(repetition.maximum_idle_current_a)
     )
+    if periodic.minimum_valid_off_time_s is not None:
+        scope_ok = scope_ok and period - duration >= exact_measure(
+            periodic.minimum_valid_off_time_s
+        )
     scope = ElectricalCheck(
         id=scope_id,
         status="PASS" if scope_ok else "FAIL",

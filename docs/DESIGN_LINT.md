@@ -12870,3 +12870,7 @@ For a reviewed periodic pulse train, add `periodic_thermal_budget` with
 and contact-temperature limit come from the thermal budget. The periodic
 impedance must cover the stated train and initial conditions. The screen
 uses peak I²R and the reviewed peak impedance.
+
+The periodic budget may additionally specify `minimum_valid_off_time_s`
+and `off_time_basis` together. The shortest period minus the longest pulse
+must meet this reviewed recovery interval.

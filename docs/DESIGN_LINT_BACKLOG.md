@@ -37542,3 +37542,9 @@ A separately reviewed peak impedance can cover a bounded periodic pulse
 train. The check requires a matching repetition envelope and initial
 temperature basis. Synthetic, native and CLI/MCP controls cover the limit,
 unsupported duration or period, and mismatched contact assignment.
+
+## LINT-1704 — Bound periodic connector recovery time
+
+Periodic contact impedance may require a minimum off-time. The screen
+checks the shortest period minus the longest pulse against the reviewed
+bound, with paired provenance. Synthetic controls cover equality and excess.
