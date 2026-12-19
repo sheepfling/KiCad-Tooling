@@ -12862,3 +12862,11 @@ A rated contact may include `pulse_thermal_budget` with
 reviewed loss and pulse limits. The screen adds I²R times the applicable
 impedance to the initial temperature. Repeated pulses require a separately
 reviewed periodic impedance model and are outside this single-pulse screen.
+
+For a reviewed periodic pulse train, add `periodic_thermal_budget` with
+`minimum_valid_period_s`, `maximum_valid_duration_s`,
+`maximum_peak_impedance_c_per_w`, and `basis`. The contact also requires
+`pulse_thermal_budget` and `repetition_limit`. The initial-temperature bound
+and contact-temperature limit come from the thermal budget. The periodic
+impedance must cover the stated train and initial conditions. The screen
+uses peak I²R and the reviewed peak impedance.

@@ -19,6 +19,7 @@ from .connector_fuse_peak import connector_fuse_peak_check
 from .connector_fuse_withstand import connector_fuse_duration_check, connector_fuse_withstand_check
 from .connector_loaded_contact_checks import loaded_contact_checks
 from .connector_loop_loss import connector_loop_loss_checks
+from .connector_periodic_thermal import connector_periodic_thermal_checks
 from .connector_pulse_thermal import connector_pulse_thermal_checks
 from .connector_rating_inventory import rating_inventory_issues
 from .electrical_report_models import ElectricalCheck
@@ -305,16 +306,30 @@ def connector_contact_rating_checks(
                     checks.append(peak)
             if contact.pulse_thermal_budget is not None:
                 assert contact.loss_limit is not None and contact.pulse_limit is not None
-                checks.extend(
-                    connector_pulse_thermal_checks(
-                        contact.loss_limit,
-                        contact.pulse_limit,
-                        contact.pulse_thermal_budget,
-                        f"{base}/contact-{contact.id}/pulse-thermal",
-                        applicable=identity_ok and assignment_ok,
-                        repeated=contact.repetition_limit is not None,
+                if contact.periodic_thermal_budget is not None:
+                    assert contact.repetition_limit is not None
+                    checks.extend(
+                        connector_periodic_thermal_checks(
+                            contact.loss_limit,
+                            contact.pulse_limit,
+                            contact.repetition_limit,
+                            contact.pulse_thermal_budget,
+                            contact.periodic_thermal_budget,
+                            f"{base}/contact-{contact.id}/periodic-thermal",
+                            applicable=identity_ok and assignment_ok,
+                        )
                     )
-                )
+                else:
+                    checks.extend(
+                        connector_pulse_thermal_checks(
+                            contact.loss_limit,
+                            contact.pulse_limit,
+                            contact.pulse_thermal_budget,
+                            f"{base}/contact-{contact.id}/pulse-thermal",
+                            applicable=identity_ok and assignment_ok,
+                            repeated=contact.repetition_limit is not None,
+                        )
+                    )
             current_id = f"{base}/contact-{contact.id}/utilization"
             if identity_ok and assignment_ok:
                 utilization, passed = rating_utilization(

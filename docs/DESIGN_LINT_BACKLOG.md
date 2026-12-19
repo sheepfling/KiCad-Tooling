@@ -37535,3 +37535,10 @@ An optional reviewed impedance bound and initial temperature support a
 single-pulse I²R temperature-rise comparison. Duration and repetition scope
 must match. Synthetic, native export and CLI/MCP controls cover the temperature
 boundary, missing assignment and unsupported duration.
+
+## LINT-1703 — Screen periodic connector contact temperature
+
+A separately reviewed peak impedance can cover a bounded periodic pulse
+train. The check requires a matching repetition envelope and initial
+temperature basis. Synthetic, native and CLI/MCP controls cover the limit,
+unsupported duration or period, and mismatched contact assignment.

@@ -81,3 +81,64 @@ def test_native_connector_pulse_temperature(tmp_path: Path, version: str) -> Non
             next(row for row in rows if row.id.endswith("/pulse-thermal/temperature")).status
             == expected
         ), rows
+
+
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
+    reason="Requires pinned native KiCad images",
+)
+@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
+def test_native_connector_periodic_temperature(tmp_path: Path, version: str) -> None:
+    from tests.test_connector_periodic_thermal import (
+        _contact,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    source = tmp_path / FIXTURE.name
+    source.write_bytes(FIXTURE.read_bytes())
+    version_command = execute_kicad_cli(
+        image, ("kicad-cli", "version"), tmp_path, home_directory="version"
+    )
+    assert version_command.returncode == 0 and version_command.stdout.strip() == version
+    output = tmp_path / "periodic.xml"
+    command = execute_kicad_cli(
+        image,
+        (
+            "kicad-cli",
+            "sch",
+            "export",
+            "netlist",
+            "--format",
+            "kicadxml",
+            "-o",
+            str(output),
+            str(source),
+        ),
+        tmp_path,
+        home_directory="export",
+    )
+    assert command.returncode == 0, command.model_dump_json(indent=2)
+    observed = read_netlist(output)
+    for maximum, expected in ((72, "PASS"), (71, "FAIL")):
+        item = _contact().model_copy(
+            update={"expected_function": "Pin_1", "expected_net": "OUTPUT"}
+        )
+        assert item.pulse_thermal_budget is not None
+        item = item.model_copy(
+            update={
+                "pulse_thermal_budget": item.pulse_thermal_budget.model_copy(
+                    update={"maximum_contact_temperature_c": maximum}
+                )
+            }
+        )
+        spec = requirement(contacts=(item,))
+        connector = spec.requirements[0].model_copy(
+            update={"expected_part_id": "SYNTHETIC-HEADER-2P-3A"}
+        )
+        rows = connector_contact_rating_checks(
+            spec.model_copy(update={"requirements": (connector,)}), observed
+        )
+        assert (
+            next(row for row in rows if row.id.endswith("/periodic-thermal/temperature")).status
+            == expected
+        ), rows

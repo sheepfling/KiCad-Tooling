@@ -47,3 +47,39 @@ def test_pulse_thermal_matches_cli_and_mcp(parity: ElectricalParityHarness) -> N
             )
 
     asyncio.run(run())
+
+
+def test_periodic_thermal_matches_cli_and_mcp(parity: ElectricalParityHarness) -> None:
+    from tests.test_connector_periodic_thermal import (
+        _contact,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    assert callable(parity_harness)
+
+    async def run() -> None:
+        parity.configured()
+        for maximum, expected in ((72, "PASS"), (71, "FAIL")):
+            item = _contact()
+            assert item.pulse_thermal_budget is not None
+            item = item.model_copy(
+                update={
+                    "pulse_thermal_budget": item.pulse_thermal_budget.model_copy(
+                        update={"maximum_contact_temperature_c": maximum}
+                    )
+                }
+            )
+            parity.install_netlist_contract(
+                netlist(), {"connector_contact_ratings": requirement(contacts=(item,))}
+            )
+            report, _, code = await parity.analyze_electrical(
+                f"periodic-thermal-{expected.lower()}"
+            )
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(
+                    row for row in report.checks if row.id.endswith("/periodic-thermal/temperature")
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())

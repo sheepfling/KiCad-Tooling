@@ -20,6 +20,7 @@ from .connector_current_allocation_models import (
 from .connector_fuse_withstand import ConnectorFuseWithstand
 from .connector_loaded_contact_models import ConnectorLoadedContactPopulation
 from .connector_loop_loss import ConnectorLoopLossLimit
+from .connector_periodic_thermal import ConnectorPeriodicThermalBudget
 from .connector_pulse_thermal import ConnectorPulseThermalBudget
 from .control_input_models import ControlElectricalType
 from .model_primitives import (
@@ -69,12 +70,21 @@ class ConnectorContactCurrentRequirement(StrictModel):
     pulse_thermal_budget: ConnectorPulseThermalBudget | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    periodic_thermal_budget: ConnectorPeriodicThermalBudget | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     repetition_limit: ConnectorContactRepetitionLimit | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
 
     @model_validator(mode="after")
     def dependent_limits_require_inputs(self) -> ConnectorContactCurrentRequirement:
+        if self.periodic_thermal_budget is not None and (
+            self.pulse_thermal_budget is None or self.repetition_limit is None
+        ):
+            raise ValueError(
+                "Periodic contact thermal budget requires temperature and repetition limits"
+            )
         if self.pulse_thermal_budget is not None and (
             self.loss_limit is None or self.pulse_limit is None
         ):
