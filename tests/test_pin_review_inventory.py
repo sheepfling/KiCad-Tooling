@@ -33,12 +33,37 @@ def inventory_spec() -> PinConnectivityAnalysis:
 def test_native_inventory_matches_review(numbers: tuple[str, ...] | None, status: str) -> None:
     observed = NetlistContract(
         components={"J1": ComponentContract(value="Synthetic", footprint="")},
+        component_symbols={"J1": "Synthetic:Port"},
         component_pin_numbers={"J1": numbers} if numbers else {},
         complete_symbol_inventories=("J1",) if numbers else (),
         nets={"RAIL": ("J1.1",)},
     )
     checks = pin_relationship_checks(inventory_spec(), observed)
     assert checks[0].id == "pin-connectivity/inventory/J1" and checks[0].status == status
+
+
+@pytest.mark.parametrize(
+    ("symbols", "complete", "status"),
+    (
+        ({"J1": "Synthetic:Port"}, ("J1",), "PASS"),
+        ({}, ("J1",), "FAIL"),
+        ({"J1": "Synthetic:Port", "j1": "Synthetic:Other"}, ("J1",), "FAIL"),
+        ({"J1": "Synthetic:Port"}, ("J1", "j1"), "FAIL"),
+    ),
+)
+def test_review_requires_unique_native_inventory_provenance(
+    symbols: dict[str, str], complete: tuple[str, ...], status: str
+) -> None:
+    observed = NetlistContract(
+        components={"J1": ComponentContract(value="Synthetic", footprint="")},
+        component_symbols=symbols,
+        component_pin_numbers={"J1": ("1", "2")},
+        complete_symbol_inventories=complete,
+        nets={"RAIL": ("J1.1",)},
+    )
+    checks = pin_relationship_checks(inventory_spec(), observed)
+    assert checks[0].status == status
+    assert checks[-1].status == status
 
 
 def test_inventory_requires_explicit_pin_dispositions() -> None:

@@ -8,7 +8,7 @@ from .pin_complete_inventory import incomplete_symbol_references
 
 def connector_inventory_state_issues(observed: NetlistContract, reference: str) -> tuple[str, ...]:
     """Require each inventoried pin to have an assignment or explicit native open."""
-    if incomplete_symbol_references(observed, (f"{reference}.1",)):
+    if incomplete_symbol_references(observed, (reference,)):
         return ("Native connector symbol inventory is not explicitly complete",)
     numbers = next(
         numbers
