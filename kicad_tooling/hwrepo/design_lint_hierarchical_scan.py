@@ -23,6 +23,8 @@ from .design_lint_hierarchical_duplicate_pins import (
 )
 from .design_lint_hierarchical_labels import hierarchical_label_candidates
 from .design_lint_hierarchical_shapes import hierarchical_shape_candidates
+from .design_lint_label_anchor_collisions import RULE_ID as LABEL_COLLISION_RULE
+from .design_lint_label_anchor_collisions import label_anchor_collision_candidates
 from .design_lint_label_interior import RULE_ID as LABEL_INTERIOR_RULE
 from .design_lint_label_interior import label_interior_candidates
 from .design_lint_no_connect_label import RULE_ID as NO_CONNECT_LABEL_RULE
@@ -53,6 +55,7 @@ _HIERARCHY_RULES = frozenset(
         BUS_ENTRY_RULE,
         NO_CONNECT_RULE,
         NO_CONNECT_LABEL_RULE,
+        LABEL_COLLISION_RULE,
         "schematic.hierarchical_label_shape_mismatch",
     }
 )
@@ -129,6 +132,13 @@ def hierarchical_review_candidates(
     return (
         *conflicts,
         *geometry,
+        *(
+            label_anchor_collision_candidates(
+                root, root_path, hashes, version, tree if boundaries is not None else None
+            )
+            if any(rule.rule_id == LABEL_COLLISION_RULE and rule.mode != "off" for rule in rules)
+            else ()
+        ),
         *(
             no_connect_label_candidates(
                 root, root_path, hashes, version, tree if boundaries is not None else None

@@ -2,6 +2,45 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.label_anchor_name_collision",
+      "title": "Different label names share an anchor",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_label_anchor_collisions.py#label_anchor_collisions",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_label_anchor_collisions.test_separate_label_anchors_are_quiet"
+      ],
+      "evidence_adapter": "Hash-bound source label coordinates and UUIDs per sheet occurrence",
+      "predicate": "Review distinct exact label texts at the same source anchor on a sheet.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Separate anchors can still share a native net through wires. This screen only localizes coincident labels.",
+        "Different names may be intentional aliases. Native ERC can also report multiple net names."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_label_anchor_collisions.test_distinct_labels_at_one_anchor_are_reviewed",
+        "tests.test_schematic_label_anchor_collisions_native.test_native_label_anchor_collision",
+        "tests.test_design_lint_mcp_parity_label_anchor_collisions.test_label_anchor_collisions_have_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_label_anchor_collisions.test_separate_label_anchors_are_quiet",
+        "tests.test_schematic_label_anchor_collisions_native.test_native_label_anchor_collision"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_LABEL_COLLISION"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_label_anchor_collisions.py#label_anchor_collisions",
+        "kicad_tooling/hwrepo/design_lint_label_anchor_collisions.py#label_anchor_collision_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.no_connect_on_label",
       "title": "No-connect marker coincides with a label",
       "theme": "schematic",

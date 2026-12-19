@@ -184,6 +184,15 @@ def schematic_property_rule_ids() -> set[str]:
         tree = verified_schematic_sources(temporary, "root.kicad_sch", ".", hashes)
         if no_connect_label_contacts(tree):
             reached.add("schematic.no_connect_on_label")
+    from kicad_tooling.hwrepo.schematic_label_anchor_collisions import label_anchor_collisions
+    from tests.test_schematic_label_anchor_collisions import label_collision_fixture
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = label_collision_fixture(temporary)
+        tree = verified_schematic_sources(temporary, "root.kicad_sch", ".", hashes)
+        if label_anchor_collisions(tree):
+            reached.add("schematic.label_anchor_name_collision")
     return reached
 
 

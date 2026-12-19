@@ -18,6 +18,7 @@ DesignLintRuleId = Literal[
     "schematic.bus_entry_attachment_missing",
     "schematic.no_connect_on_wire",
     "schematic.no_connect_on_label",
+    "schematic.label_anchor_name_collision",
     "schematic.conflicting_hierarchical_label_shapes",
     "schematic.hierarchical_label_shape_mismatch",
     "connector.signal_board_side_endpoint_missing",
