@@ -1,6 +1,10 @@
 """Integrate placed microvia review into the shared native geometry scan."""
 
 from .design_lint_pcb_coverage_common import PcbGeometrySourceEvidence
+from .design_lint_pcb_placed_microvia_annular import (
+    placed_microvia_annular_candidates,
+    unavailable_placed_microvia_annular_candidate,
+)
 from .design_lint_pcb_placed_microvia_diameter import (
     placed_microvia_diameter_candidates,
     unavailable_placed_microvia_diameter_candidate,
@@ -16,30 +20,13 @@ from .project_models import ProjectKind
 
 def placed_microvia_scan_enabled(kind: ProjectKind, policy: DesignLintPolicy) -> bool:
     """Require an authored map and respect the project rule override."""
-    override = next(
-        (
-            item
-            for item in policy.effective_rules
-            if item.rule_id == "pcb.placed_microvia_diameter_below_minimum"
-        ),
-        None,
-    )
-    drill_override = next(
-        (
-            item
-            for item in policy.effective_rules
-            if item.rule_id == "pcb.placed_microvia_drill_below_minimum"
-        ),
-        None,
-    )
-    return kind is ProjectKind.PCB and (
-        (
-            policy.pcb_placed_microvia_diameter_map is not None
-            and (override is None or override.mode != "off")
-        )
-        or (
-            policy.pcb_placed_microvia_drill_map is not None
-            and (drill_override is None or drill_override.mode != "off")
+    modes = {item.rule_id: item.mode for item in policy.effective_rules}
+    return kind is ProjectKind.PCB and any(
+        requirement is not None and modes.get(rule_id) != "off"
+        for rule_id, requirement in (
+            ("pcb.placed_microvia_diameter_below_minimum", policy.pcb_placed_microvia_diameter_map),
+            ("pcb.placed_microvia_drill_below_minimum", policy.pcb_placed_microvia_drill_map),
+            ("pcb.placed_microvia_annular_below_minimum", policy.pcb_placed_microvia_annular_map),
         )
     )
 
@@ -56,6 +43,9 @@ def scan_placed_microvias(
         candidates += placed_microvia_diameter_candidates(evidence, diameter)
     if drill is not None and modes.get("pcb.placed_microvia_drill_below_minimum") != "off":
         candidates += placed_microvia_drill_candidates(evidence, drill)
+    annular = policy.pcb_placed_microvia_annular_map
+    if annular is not None and modes.get("pcb.placed_microvia_annular_below_minimum") != "off":
+        candidates += placed_microvia_annular_candidates(evidence, annular)
     return candidates
 
 
@@ -75,4 +65,9 @@ def unavailable_placed_microvias(
         and modes.get("pcb.placed_microvia_drill_below_minimum") != "off"
     ):
         candidates += (unavailable_placed_microvia_drill_candidate(board, issue, board_hash),)
+    if (
+        policy.pcb_placed_microvia_annular_map is not None
+        and modes.get("pcb.placed_microvia_annular_below_minimum") != "off"
+    ):
+        candidates += (unavailable_placed_microvia_annular_candidate(board, issue, board_hash),)
     return candidates

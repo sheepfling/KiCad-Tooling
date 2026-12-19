@@ -22,7 +22,7 @@ from .design_lint_pcb_geometry_scan_defaults import (
 from .design_lint_pcb_geometry_scan_models import PcbGeometryScanReports
 from .design_lint_pcb_layout_coverage import layout_coverage_reports
 from .design_lint_pcb_measurement_coverage import measurement_coverage_reports
-from .design_lint_pcb_placed_microvia_diameter_scan import (
+from .design_lint_pcb_placed_microvia_scan import (
     placed_microvia_scan_enabled,
     scan_placed_microvias,
     unavailable_placed_microvias,

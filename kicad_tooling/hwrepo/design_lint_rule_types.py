@@ -403,6 +403,7 @@ DesignLintRuleId = Literal[
     "pcb.touch_pad_reference_clearance",
     "pcb.thermal_via_coverage",
     "pcb.via_under_body",
+    "pcb.placed_microvia_annular_below_minimum",
     "pcb.placed_microvia_diameter_below_minimum",
     "pcb.placed_microvia_drill_below_minimum",
     "pcb.schematic_component_inventory",

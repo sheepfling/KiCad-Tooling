@@ -37309,3 +37309,11 @@ An optional authored minimum checks the nominal drill of each microvia in
 native schema 18 snapshots. Other via kinds and equality remain quiet.
 Synthetic controls cover source binding, ordering, legacy evidence and
 CLI/MCP parity. The drill limit is independent of the copper diameter limit.
+
+## LINT-1668 — Review placed microvia annular widths
+
+An optional authored radial minimum checks every native copper layer against
+the nominal drill. Twice-width integer comparisons preserve half-nanometer
+boundaries. Synthetic and pinned native controls cover equality, fault
+classification and repeatability. CLI/MCP parity and missing-evidence
+handling use the shared geometry scan.

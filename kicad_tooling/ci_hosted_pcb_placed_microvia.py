@@ -8,6 +8,10 @@ from pathlib import Path
 from .ci_hosted_pcb_fixture_support import capture_verified_pcb_snapshot, prepare_pcb_fixture
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.evidence import digest
+from .hwrepo.pcb_placed_microvia_annular import (
+    PcbPlacedMicroviaAnnularMap,
+    undersized_placed_microvia_annuli,
+)
 from .hwrepo.pcb_placed_microvia_diameter import (
     PcbPlacedMicroviaDiameterMap,
     undersized_placed_microvias,
@@ -72,6 +76,12 @@ def placed_microvia_native_lane(root: Path, *, project: str, image: str, log: Ho
             )
             if undersized_placed_microvia_drills(snapshot, requirement) != expected:
                 raise ValueError("Native placed microvia drill classification changed")
+        for minimum, expected in ((350_000, ()), (350_001, (micro,))):
+            requirement = PcbPlacedMicroviaAnnularMap(
+                basis="Synthetic native annulus boundary", minimum_annular_width_nm=minimum
+            )
+            if undersized_placed_microvia_annuli(snapshot, requirement) != expected:
+                raise ValueError("Native placed microvia annulus classification changed")
         if previous is not None and previous != snapshot:
             raise ValueError("Repeated placed microvia snapshots differ")
         previous = snapshot
