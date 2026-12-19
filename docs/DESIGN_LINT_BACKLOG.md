@@ -36385,3 +36385,11 @@ exercise the review without inferring actual rail voltage.
 The shared-label screen includes exact GND and 0V pin functions when a
 negative supply function shares their opaque net. Positive supply and reference
 pairs remain with role-conflict review. Other ground aliases remain unresolved.
+
+## LINT-1585 — Compare mapped connector voltage labels
+
+Compare an explicitly numeric project supply domain with the native net label
+for complete source-matched connector coverage. Arbitrary domain identifiers,
+stale maps, unfitted contacts and unknown net voltages remain unresolved.
+Native, synthetic and CLI/MCP tests cover the review. Actual electrical voltage
+and tolerances require independent verification.
