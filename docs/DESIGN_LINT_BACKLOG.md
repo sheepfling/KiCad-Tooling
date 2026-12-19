@@ -36404,3 +36404,11 @@ coverage evidence before validating their report projection.
 
 Mapped voltage candidates share one native and coverage snapshot per scan.
 A regression checks shared ownership and rejects rewritten voltage evidence.
+
+## LINT-1588 — Compare mapped domains with native pin voltage functions
+
+Review explicit supply-domain and pin-function voltage labels that disagree,
+including bounded interface-prefixed functions. The net may have an opaque
+label. Complete current mapping evidence is required; unknown labels and
+unfitted connectors remain outside the check. Native and parity tests cover
+the synthetic cases.

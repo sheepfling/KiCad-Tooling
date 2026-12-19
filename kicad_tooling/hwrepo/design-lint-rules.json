@@ -8127,6 +8127,43 @@
       "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_return_split_nets.py#mapped_return_contacts_split_nets"
     },
     {
+      "rule_id": "connector.mapped_supply_function_voltage_mismatch",
+      "title": "Mapped supply domain differs from native pin voltage function",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Complete source-matched connector interface catalog and native pin function evidence",
+      "predicate": "Compare explicit numeric supply domains with explicit native pin-function voltage labels, including bounded connector interface prefixes. Require complete current fitted mapped supply contacts.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned native schematic export"
+      ],
+      "limitations": [
+        "Opaque domain and function labels remain unresolved. Label differences do not establish actual voltage or electrical incompatibility."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_mapped_function_voltage.test_mapped_function_voltage_mismatch",
+        "tests.test_connector_mapped_function_voltage_native.test_native_mapped_function_voltage",
+        "tests.test_design_lint_mcp_parity_mapped_function_voltage.test_mapped_function_voltage_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_mapped_function_voltage.test_mapped_function_voltage_controls",
+        "tests.test_connector_mapped_function_voltage_native.test_native_mapped_function_voltage"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_mapped_function_voltage.test_mapped_function_voltage_source_binding"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_MAPPED_FUNCTION_VOLTAGE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_mapped_function_voltage.py#mapped_function_voltage_mismatches",
+        "kicad_tooling/hwrepo/design_lint_mapped_function_voltage.py#mapped_function_voltage_candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_function_voltage.py#mapped_function_voltage_mismatches"
+    },
+    {
       "rule_id": "connector.mapped_supply_voltage_label_mismatch",
       "title": "Mapped supply voltage label differs from native net label",
       "status": "active",

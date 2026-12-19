@@ -200,6 +200,7 @@ DesignLintRuleId = Literal[
     "connector.mapped_signals_split_nets",
     "connector.mapped_supply_contacts_split_nets",
     "connector.mapped_supply_voltage_label_mismatch",
+    "connector.mapped_supply_function_voltage_mismatch",
     "connector.mapped_return_contacts_split_nets",
     "connector.mapped_cross_return_domain_split",
     "connector.mapped_cross_supply_domain_split",
