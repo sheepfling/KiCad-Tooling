@@ -2,6 +2,44 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.object_uuid_collision",
+      "title": "Schematic objects share a UUID",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_object_identity.py#schematic_identity_collisions",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_object_identity.test_distinct_object_uuids_are_quiet"
+      ],
+      "evidence_adapter": "Hash-bound top-level schematic object UUIDs per sheet occurrence",
+      "predicate": "Review UUIDs shared by multiple supported top-level objects in one source sheet.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "This bounded inventory excludes library definitions and nested objects. Native tools may normalize or reject duplicate identities."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_object_identity.test_cross_kind_uuid_collision_is_reviewed",
+        "tests.test_schematic_object_identity_native.test_native_object_identity",
+        "tests.test_design_lint_mcp_parity_object_identity.test_object_identity_have_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_object_identity.test_distinct_object_uuids_are_quiet",
+        "tests.test_schematic_object_identity_native.test_native_object_identity"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_OBJECT_IDENTITY"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_object_identity.py#schematic_identity_collisions",
+        "kicad_tooling/hwrepo/design_lint_object_identity.py#schematic_identity_collision_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.duplicate_no_connect",
       "title": "No-connect markers share a position",
       "theme": "schematic",

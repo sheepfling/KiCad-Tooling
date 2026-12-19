@@ -446,8 +446,9 @@ intended requirement.
 
 ## Existing baseline
 
-The following 409 rules are implemented with synthetic regression coverage.
+The following 410 rules are implemented with synthetic regression coverage.
 
+- `schematic.object_uuid_collision`
 - `schematic.duplicate_no_connect`
 - `schematic.orphan_junction`
 - `schematic.conflicting_hierarchical_label_shapes`
@@ -492,7 +493,7 @@ The following 409 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 409 active rules.
+The catalog currently contains 410 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4795,7 +4796,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 409 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 410 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -35991,3 +35992,8 @@ Synthetic project inspection covers REVIEW, BLOCK, OFF, and exact ignores for
 orphan junction and duplicate no-connect findings. Both rules also exercise
 `verify` and `check_all` with source-bound schematic evidence. These tests
 establish policy propagation for the two rules.
+
+## LINT-1532 — Review source object identity collisions
+
+An opt-in screen identifies repeated UUIDs among supported top-level objects
+within a sheet occurrence. Library definitions and nested objects are excluded.

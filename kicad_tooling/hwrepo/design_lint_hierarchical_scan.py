@@ -33,6 +33,8 @@ from .design_lint_no_connect_label import RULE_ID as NO_CONNECT_LABEL_RULE
 from .design_lint_no_connect_label import no_connect_label_candidates
 from .design_lint_no_connect_wire import RULE_ID as NO_CONNECT_RULE
 from .design_lint_no_connect_wire import no_connect_wire_candidates
+from .design_lint_object_identity import RULE_ID as IDENTITY_RULE
+from .design_lint_object_identity import schematic_identity_collision_candidates
 from .design_lint_orphan_junctions import RULE_ID as JUNCTION_RULE
 from .design_lint_orphan_junctions import orphan_junction_candidates
 from .design_lint_sheet_pin_geometry import RULE_ID as GEOMETRY_RULE
@@ -62,6 +64,7 @@ _HIERARCHY_RULES = frozenset(
         LABEL_COLLISION_RULE,
         JUNCTION_RULE,
         DUPLICATE_NC_RULE,
+        IDENTITY_RULE,
         "schematic.hierarchical_label_shape_mismatch",
     }
 )
@@ -148,6 +151,13 @@ def hierarchical_review_candidates(
                 root, root_path, hashes, version, tree if boundaries is not None else None
             )
             if any(rule.rule_id == DUPLICATE_NC_RULE and rule.mode != "off" for rule in rules)
+            else ()
+        ),
+        *(
+            schematic_identity_collision_candidates(
+                root, root_path, hashes, version, tree if boundaries is not None else None
+            )
+            if any(rule.rule_id == IDENTITY_RULE and rule.mode != "off" for rule in rules)
             else ()
         ),
         *conflicts,

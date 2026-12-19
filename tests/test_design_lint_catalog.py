@@ -120,6 +120,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "schematic.hierarchical_label_mismatch",
             "schematic.duplicate_sheet_pin_name",
             "schematic.label_anchor_name_collision",
+            "schematic.object_uuid_collision",
             "schematic.duplicate_no_connect",
             "schematic.orphan_junction",
             "schematic.no_connect_on_label",

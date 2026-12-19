@@ -1100,7 +1100,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 409 active rules.
+The catalog currently contains 410 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -12436,3 +12436,8 @@ incident wire geometry. Direct pin contacts can be intentional.
 
 `schematic.duplicate_no_connect` is off by default. It reviews distinct markers
 at the same source position. Check the intended open pin.
+
+## Review schematic object identities
+
+`schematic.object_uuid_collision` is off by default. It reviews repeated UUIDs
+among supported top-level objects within each sheet occurrence.
