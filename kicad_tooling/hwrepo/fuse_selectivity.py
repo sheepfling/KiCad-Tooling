@@ -5,6 +5,7 @@ from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .fuse_dc_fault_current import dc_fault_range_covers_source
 from .fuse_rating_scope import fuse_interrupting_scope_matches
+from .fuse_selectivity_clearing import selectivity_clearing_check
 from .fuse_selectivity_curves import selectivity_curve_checks
 from .fuse_upstream_rating_scope import upstream_time_constant_matches
 from .netlist_contract_models import NetlistContract
@@ -24,14 +25,18 @@ def fuse_selectivity_checks(
         return ()
     names = ("fuse-selectivity-path", "fuse-selectivity-scope", "fuse-selectivity-energy")
     if not evidence_matches:
-        return tuple(
-            ElectricalCheck(
-                id=f"{base}/{name}",
-                status="NOT_APPLICABLE",
-                detail="Selectivity was not compared because downstream identity or pins differ.",
+        return (
+            tuple(
+                ElectricalCheck(
+                    id=f"{base}/{name}",
+                    status="NOT_APPLICABLE",
+                    detail="Selectivity was not compared because downstream identity or pins differ.",
+                )
+                for name in names
             )
-            for name in names
-        ) + selectivity_curve_checks(selectivity, base, False)
+            + selectivity_curve_checks(selectivity, base, False)
+            + _clearing_checks(requirement, base, False)
+        )
     issues: list[str] = []
     if selectivity.upstream_reference.casefold() == requirement.reference.casefold():
         issues.append("upstream and downstream fuse references must differ")
@@ -71,45 +76,56 @@ def fuse_selectivity_checks(
         and selectivity.maximum_fault_current_a <= rating.prospective_fault_current_a
     )
     return (
-        ElectricalCheck(
-            id=f"{base}/{names[0]}",
-            status="FAIL" if issues else "PASS",
-            detail=(
-                f"Series fuse path: {'; '.join(issues)}."
-                if issues
-                else f"Mapped series fuse endpoints match. Path basis: {selectivity.path_basis}."
+        (
+            ElectricalCheck(
+                id=f"{base}/{names[0]}",
+                status="FAIL" if issues else "PASS",
+                detail=(
+                    f"Series fuse path: {'; '.join(issues)}."
+                    if issues
+                    else f"Mapped series fuse endpoints match. Path basis: {selectivity.path_basis}."
+                ),
             ),
-        ),
-        ElectricalCheck(
-            id=f"{base}/{names[1]}",
-            status=("PASS" if scope else "FAIL") if not issues else "NOT_APPLICABLE",
-            detail=(
-                f"Fault range {selectivity.minimum_fault_current_a:g}–"
-                f"{selectivity.maximum_fault_current_a:g} A; curve range "
-                f"{selectivity.curve_minimum_current_a:g}–{selectivity.curve_maximum_current_a:g} A. "
-                f"Fault basis: {selectivity.fault_basis}. Interrupting and reviewed upstream "
-                f"DC time-constant scope also apply. Basis: {selectivity.upstream_time_constant_basis}."
-            )
-            if not issues
-            else "Series fuse path does not match.",
-        ),
-        ElectricalCheck(
-            id=f"{base}/{names[2]}",
-            status=(
-                "PASS"
-                if selectivity.maximum_downstream_total_a2s
-                < selectivity.minimum_upstream_pre_arcing_a2s
-                else "FAIL"
-            )
-            if not issues and scope
-            else "NOT_APPLICABLE",
-            detail=(
-                f"Downstream total clearing {selectivity.maximum_downstream_total_a2s:g} A²s "
-                f"must be below upstream pre-arcing {selectivity.minimum_upstream_pre_arcing_a2s:g} A²s. "
-                f"Downstream: {selectivity.downstream_curve_basis}. Upstream: "
-                f"{selectivity.upstream_curve_basis}. Conditions: {selectivity.matching_conditions_basis}."
-            )
-            if not issues and scope
-            else "Path or rating scope does not match.",
-        ),
-    ) + selectivity_curve_checks(selectivity, base, not issues and scope)
+            ElectricalCheck(
+                id=f"{base}/{names[1]}",
+                status=("PASS" if scope else "FAIL") if not issues else "NOT_APPLICABLE",
+                detail=(
+                    f"Fault range {selectivity.minimum_fault_current_a:g}–"
+                    f"{selectivity.maximum_fault_current_a:g} A; curve range "
+                    f"{selectivity.curve_minimum_current_a:g}–{selectivity.curve_maximum_current_a:g} A. "
+                    f"Fault basis: {selectivity.fault_basis}. Interrupting and reviewed upstream "
+                    f"DC time-constant scope also apply. Basis: {selectivity.upstream_time_constant_basis}."
+                )
+                if not issues
+                else "Series fuse path does not match.",
+            ),
+            ElectricalCheck(
+                id=f"{base}/{names[2]}",
+                status=(
+                    "PASS"
+                    if selectivity.maximum_downstream_total_a2s
+                    < selectivity.minimum_upstream_pre_arcing_a2s
+                    else "FAIL"
+                )
+                if not issues and scope
+                else "NOT_APPLICABLE",
+                detail=(
+                    f"Downstream total clearing {selectivity.maximum_downstream_total_a2s:g} A²s "
+                    f"must be below upstream pre-arcing {selectivity.minimum_upstream_pre_arcing_a2s:g} A²s. "
+                    f"Downstream: {selectivity.downstream_curve_basis}. Upstream: "
+                    f"{selectivity.upstream_curve_basis}. Conditions: {selectivity.matching_conditions_basis}."
+                )
+                if not issues and scope
+                else "Path or rating scope does not match.",
+            ),
+        )
+        + selectivity_curve_checks(selectivity, base, not issues and scope)
+        + _clearing_checks(requirement, base, not issues and scope)
+    )
+
+
+def _clearing_checks(
+    requirement: ComponentPowerRatingRequirement, base: str, applicable: bool
+) -> tuple[ElectricalCheck, ...]:
+    check = selectivity_clearing_check(requirement, base, applicable)
+    return (check,) if check is not None else ()

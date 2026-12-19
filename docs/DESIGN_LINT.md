@@ -12304,3 +12304,9 @@ screen to pass. Its bounded resistor search covers only the authored scope.
 Other parallel paths remain part of the reviewed fault-path basis.
 If a fuse declares piecewise clearing-energy bounds, their continuous coverage
 and maximum bound must also pass before contact coordination can pass.
+
+When downstream clearing and selectivity contracts are both configured, the
+clearing range must cover the selectivity range and its total-clearing bound
+must fit the selectivity bound. Configured clearing intervals must also pass.
+This comparison uses the reviewed aggregate bounds and does not establish
+manufacturer-certified selectivity.

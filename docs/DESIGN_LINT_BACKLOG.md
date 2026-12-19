@@ -35744,3 +35744,9 @@ curve, and an excessive interval bound.
 
 Synthetic integration controls verify that a gap or excessive clearing-time
 interval prevents a contact duration pass, including the inclusive limit.
+
+## LINT-1496 — Reconcile downstream clearing and selectivity contracts
+
+When both contracts are supplied, require the downstream clearing evidence to
+cover the selectivity range and agree with its energy bound. Synthetic controls
+cover missing range, contradictory bounds, and an unchanged legacy contract.
