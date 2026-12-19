@@ -12690,6 +12690,15 @@ widths below the explicit board-wide minimum on KiCad 10.0.0 and 10.0.5.
 Routing defaults do not establish actual copper width or effective custom
 rules. Missing or zero widths and missing board minima are unclassified.
 
+### Net-class differential-pair gap
+
+`pcb.netclass_diff_pair_gap_below_minimum` reviews positive explicit
+differential-pair gap defaults below the board-wide minimum copper clearance
+on KiCad 10.0.0 and 10.0.5. Missing or zero defaults and missing minima remain
+unclassified. This configuration comparison does not establish effective
+custom rules, pair impedance or routed geometry. Use the standard rule modes
+and fingerprint-based exceptions for reviewed cases.
+
 ### Net-class via annuli
 
 `pcb.netclass_nonpositive_via_annulus` reviews explicit positive via and

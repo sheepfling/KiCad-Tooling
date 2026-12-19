@@ -37243,3 +37243,10 @@ The explicit net-class assignment review requires a complete connectivity
 snapshot matching the project, version and source hashes. Partial or
 mismatched snapshots cannot establish that a net is absent. Synthetic
 controls exercise both boundaries.
+
+## LINT-1659 — Review differential-pair gap defaults
+
+Compare positive explicit net-class differential-pair gaps with the explicit
+board copper clearance floor. Synthetic controls cover boundaries, ordering,
+independent parsing, source evidence and CLI/MCP parity. Effective custom
+rules, impedance and routed geometry require separate verification.
