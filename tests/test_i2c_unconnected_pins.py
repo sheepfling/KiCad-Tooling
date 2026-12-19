@@ -11,6 +11,7 @@ import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.i2c_unconnected_pins import unconnected_i2c_signal_pins
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
@@ -169,3 +170,12 @@ def test_ordering_is_stable_and_assigning_open_pin_clears_candidate() -> None:
 
     assert (repeated.fingerprint, repeated.evidence) == (original.fingerprint, original.evidence)
     assert not any(item.rule_id == RULE_ID for item in _report(repaired, mode="review").findings)
+
+
+def test_ambiguous_or_no_connect_peer_cannot_establish_active_channel() -> None:
+    source = i2c_unconnected_netlist()
+    net, pins = next(iter(source.nets.items()))
+    repeated = source.model_copy(update={"nets": {**source.nets, net: (*pins, pins[0])}})
+    no_connect = source.model_copy(update={"pin_electrical_types": {pins[0]: "no_connect"}})
+    for incomplete in (repeated, no_connect):
+        assert not unconnected_i2c_signal_pins(incomplete)

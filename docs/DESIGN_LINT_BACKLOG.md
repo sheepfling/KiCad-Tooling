@@ -35370,3 +35370,9 @@ activity. Raw assignments still distinguish ambiguous pins from open pins.
 The normalized serial fixture hashes include complete native symbol inventory
 provenance. Both pinned versions must retain the four complete connector
 inventories as well as the exact source and fault/control assignments.
+
+## LINT-1437 — Validate active two-wire peers
+
+I2C and I3C open-pin reviews require a reliable assigned peer. Repeated or
+no-connect assignments cannot establish an active channel; raw assignments
+remain available to distinguish ambiguity from an unconnected pin.

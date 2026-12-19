@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .bus_signal_roles import i2c_signal_role
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_assignments
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,11 +28,8 @@ def unconnected_i2c_signal_pins(
     is skipped. The function aliases do not establish that the interface is
     required, and an entirely open pair is not evidence that it is used.
     """
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
-
+    assignments = netlist_pin_net_assignments(observed)
+    reliable = reliable_native_pin_assignments(observed)
     component_references = {reference.casefold() for reference in observed.components}
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     component_pin_numbers = {
@@ -59,9 +58,9 @@ def unconnected_i2c_signal_pins(
         if len(sda_pins) != 1 or len(scl_pins) != 1:
             continue
         (sda_pin, sda_function), (scl_pin, scl_function) = sda_pins[0], scl_pins[0]
-        sda_nets = assignments.get(sda_pin.casefold(), set())
-        scl_nets = assignments.get(scl_pin.casefold(), set())
-        if not sda_nets and len(scl_nets) == 1:
+        sda_nets = assignments.get(sda_pin.casefold(), ())
+        scl_nets = assignments.get(scl_pin.casefold(), ())
+        if not sda_nets and scl_pin.casefold() in reliable:
             found.append(
                 UnconnectedI2cSignalPin(
                     pin=sda_pin,
@@ -71,7 +70,7 @@ def unconnected_i2c_signal_pins(
                     paired_net=next(iter(scl_nets)),
                 )
             )
-        elif not scl_nets and len(sda_nets) == 1:
+        elif not scl_nets and sda_pin.casefold() in reliable:
             found.append(
                 UnconnectedI2cSignalPin(
                     pin=scl_pin,

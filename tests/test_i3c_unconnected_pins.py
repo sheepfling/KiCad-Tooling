@@ -161,3 +161,12 @@ def test_ordering_is_stable_and_connecting_open_pin_clears_prompt() -> None:
     repaired = fault.model_copy(update={"nets": {"I3C_SDA": ("U1.1",), "I3C_SCL": ("U1.2",)}})
     assert (first.fingerprint, first.evidence) == (second.fingerprint, second.evidence)
     assert not _findings(_report(repaired))
+
+
+def test_ambiguous_or_no_connect_peer_cannot_establish_active_channel() -> None:
+    source = _fault()
+    net, pins = next(iter(source.nets.items()))
+    repeated = source.model_copy(update={"nets": {**source.nets, net: (*pins, pins[0])}})
+    no_connect = source.model_copy(update={"pin_electrical_types": {pins[0]: "no_connect"}})
+    for incomplete in (repeated, no_connect):
+        assert not unconnected_i3c_signal_pins(incomplete)

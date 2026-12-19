@@ -6,7 +6,9 @@ import re
 from dataclasses import dataclass
 
 from .bus_signal_roles import i3c_signal_identity
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_assignments
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,11 +44,8 @@ def unconnected_i3c_signal_pins(
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
-
+    assignments = netlist_pin_net_assignments(observed)
+    reliable = reliable_native_pin_assignments(observed)
     roles: dict[str, dict[tuple[str | None, str], list[tuple[str, str]]]] = {}
     invalid_inventory: set[str] = set()
     for pin, function in observed.pin_functions.items():
@@ -76,9 +75,9 @@ def unconnected_i3c_signal_pins(
             if len(sda) != 1 or len(scl) != 1:
                 continue
             (sda_pin, sda_function), (scl_pin, scl_function) = sda[0], scl[0]
-            sda_nets = assignments.get(sda_pin.casefold(), set())
-            scl_nets = assignments.get(scl_pin.casefold(), set())
-            if not sda_nets and len(scl_nets) == 1:
+            sda_nets = assignments.get(sda_pin.casefold(), ())
+            scl_nets = assignments.get(scl_pin.casefold(), ())
+            if not sda_nets and scl_pin.casefold() in reliable:
                 found.append(
                     UnconnectedI3cSignalPin(
                         sda_pin,
@@ -90,7 +89,7 @@ def unconnected_i3c_signal_pins(
                         next(iter(scl_nets)),
                     )
                 )
-            elif not scl_nets and len(sda_nets) == 1:
+            elif not scl_nets and sda_pin.casefold() in reliable:
                 found.append(
                     UnconnectedI3cSignalPin(
                         scl_pin,
