@@ -12175,3 +12175,8 @@ The minimum input minus maximum calculated setpoint and maximum dropout must
 meet the required margin. Use dropout bounds for the applicable load and
 temperature. This DC screen does not establish transient regulation or thermal
 adequacy.
+
+The optional `maximum_operating_input_v` and `operating_limit_basis` fields
+on `headroom` check the maximum supply against a reviewed operating ceiling.
+Supply both together. Use an operating limit applicable to the reviewed
+conditions; absolute-maximum ratings require separate assessment.

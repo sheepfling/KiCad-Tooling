@@ -35556,3 +35556,10 @@ required margin check the minimum input against the maximum calculated
 setpoint. The report replays the margin. Missing or mismatched input evidence
 leaves coverage incomplete. Synthetic fault/control and pinned native parity
 tests cover the mapped linear-regulator case.
+
+## LINT-1466 — Screen regulator operating input ceiling
+
+The reviewed headroom requirement can include a maximum operating input
+voltage and its basis. Compare the maximum supply against the operating
+ceiling, separately from dropout margin. Synthetic tests cover the boundary
+and reject a falsely complete report.

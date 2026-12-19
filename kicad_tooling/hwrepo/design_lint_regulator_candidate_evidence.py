@@ -104,6 +104,9 @@ def project_regulator_feedback_evidence(
     if entry.headroom is not None:
         headroom = entry.headroom
         evidence["headroom_basis"] = (headroom.basis,)
+        if headroom.maximum_operating_input_v is not None:
+            evidence["maximum_operating_input_v"] = (f"{headroom.maximum_operating_input_v:g}",)
+            evidence["operating_limit_basis"] = (headroom.operating_limit_basis or "<missing>",)
         evidence["input_supply_v"] = (
             f"{headroom.minimum_input_v:g}–{headroom.maximum_input_v:g} V",
         )

@@ -108,6 +108,8 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
                             input_net="VIN",
                             minimum_input_v=7,
                             maximum_input_v=12,
+                            maximum_operating_input_v=15,
+                            operating_limit_basis="Synthetic operating rating",
                             maximum_dropout_v=0.5,
                             required_margin_v=0.2,
                             basis="Synthetic headroom",

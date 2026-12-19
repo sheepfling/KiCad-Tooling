@@ -71,3 +71,42 @@ def test_headroom_requires_native_input_identity(fault: str) -> None:
     ).entries
     assert entry.status == "INCOMPLETE"
     assert entry.calculated_headroom_margin_v is None
+
+
+@pytest.mark.parametrize(("limit", "status"), ((12, "COMPLETE"), (11, "OUT_OF_RANGE")))
+def test_input_operating_ceiling(limit: float, status: str) -> None:
+    mapping = regulator_feedback_map()
+    item = mapping.regulators[0].model_copy(
+        update={
+            "headroom": headroom(7).model_copy(
+                update={
+                    "maximum_operating_input_v": limit,
+                    "operating_limit_basis": "Synthetic operating rating",
+                }
+            ),
+            "minimum_target_output_voltage_v": 4,
+            "maximum_target_output_voltage_v": 7,
+        }
+    )
+    observed = regulator_netlist()
+    observed = observed.model_copy(
+        update={"pin_functions": {**observed.pin_functions, "U1.3": "VIN"}}
+    )
+    (entry,) = scan_regulator_feedback_map(
+        mapping.model_copy(update={"regulators": (item,)}), observed, "a" * 64
+    ).entries
+    assert entry.status == status
+    assert type(entry).model_validate_json(entry.model_dump_json()) == entry
+    if status == "OUT_OF_RANGE":
+        with pytest.raises(ValidationError, match="retained source evidence"):
+            type(entry).model_validate({**entry.model_dump(), "status": "COMPLETE"})
+
+
+def test_operating_ceiling_requires_basis() -> None:
+    with pytest.raises(ValidationError, match="supplied together"):
+        RegulatorHeadroomRequirement.model_validate(
+            {
+                **headroom(7).model_dump(),
+                "maximum_operating_input_v": 12,
+            }
+        )

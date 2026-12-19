@@ -23,7 +23,7 @@ from .regulator_feedback_models import (
     RegulatorFeedbackMap,
     RegulatorFeedbackRequirement,
 )
-from .regulator_headroom import regulator_headroom_margin
+from .regulator_headroom import regulator_headroom_margin, regulator_input_limit_exceeded
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
     direct_resistors,
@@ -287,7 +287,14 @@ def _entry(
                     if headroom_margin is None or not math.isfinite(headroom_margin):
                         calculation_valid = False
                         calculated_minimum = calculated_maximum = headroom_margin = None
-                    elif exact_margin < Fraction(str(requirement.headroom.required_margin_v)):
+                    if regulator_input_limit_exceeded(requirement.headroom):
+                        issues.append(
+                            "Regulator input voltage exceeds authored target "
+                            f"{requirement.headroom.maximum_operating_input_v:g} V"
+                        )
+                    if headroom_margin is not None and exact_margin < Fraction(
+                        str(requirement.headroom.required_margin_v)
+                    ):
                         issues.append(
                             f"Regulator input headroom {headroom_margin:g} V is below authored target "
                             f"{requirement.headroom.required_margin_v:g} V"
@@ -306,7 +313,7 @@ def _entry(
                 stress = evaluate_regulator_stress(requirement, upper, lower)
             except (OverflowError, ValueError, ZeroDivisionError):
                 calculation_valid = False
-                calculated_minimum = calculated_maximum = None
+                calculated_minimum = calculated_maximum = headroom_margin = None
                 issues.append("Regulator stress calculation exceeds the supported numeric range")
             else:
                 if stress.power is not None:
@@ -327,6 +334,7 @@ def _entry(
         or "working voltage exceeds authored target" in issue
         or "branch current exceeds authored target" in issue
         or "headroom" in issue
+        or "input voltage exceeds authored target" in issue
         for issue in issues
     )
     if (
