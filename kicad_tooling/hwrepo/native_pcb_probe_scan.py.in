@@ -1,5 +1,11 @@
 # Full-board scan: collect native connectivity and serialize a deterministic snapshot.
 
+def validate_stacked_pad_number(existing: str, reference: str) -> None:
+    """Reject distinct native pad numbers that collide in the reference index."""
+    if existing.rpartition(".")[2] != reference.rpartition(".")[2]:
+        raise ValueError(f"PCB pad numbers differ only by case: {existing} and {reference}")
+
+
 def main(
     board_path: Path,
     output_path: Path,
@@ -209,6 +215,7 @@ def main(
             key = reference.casefold()
             existing = pad_rows.get(key)
             if existing is not None:
+                validate_stacked_pad_number(existing["pad"], reference)
                 if any(existing[name] != row[name] for name in ("net", "footprint", "dnp")):
                     raise ValueError(f"Stacked pad {reference} has conflicting native identities")
                 existing["physical_count"] += 1

@@ -34,6 +34,7 @@ class NativeProbeHelpers(TypedDict):
         [FakePadShape, FakeZone, FakeFilledPolygons], tuple[int, ...]
     ]
     native_pcbnew: NativePcbnewProbe
+    validate_stacked_pad_number: Callable[[str, str], None]
 
 
 class FilledZoneIsland(TypedDict):
@@ -280,6 +281,13 @@ def test_ring_canonicalization_ignores_rotation_direction_and_duplicate_points()
     expected = [[0, 0], [0, 2], [3, 2], [3, 0]]
     assert canonical_ring(first) == expected
     assert canonical_ring(rotated_reversed) == expected
+
+
+def test_stacked_pad_number_case_collision_is_rejected() -> None:
+    validate = probe_helpers()["validate_stacked_pad_number"]
+    validate("U1.A", "u1.A")
+    with pytest.raises(ValueError, match="differ only by case"):
+        validate("U1.A", "U1.a")
 
 
 def test_island_contours_keep_native_indexes_and_sort_canonical_holes() -> None:

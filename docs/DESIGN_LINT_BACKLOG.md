@@ -37439,3 +37439,9 @@ exactly. Case-distinct names remain separate identities in contract validation.
 Schematic-to-PCB pad comparisons fold component references while preserving
 pad-number case. A synthetic control verifies that pad A cannot be satisfied
 by pad a. The comparison reports the missing mapped pad.
+
+## LINT-1688 — Reject ambiguous native pad-number collisions
+
+The native PCB probe rejects stacked pad numbers that differ only by case.
+Identical numbers on one reference remain supported. This prevents the
+case-folded connectivity index from silently merging distinct native pads.
