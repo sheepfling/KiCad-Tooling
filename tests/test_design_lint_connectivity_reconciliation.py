@@ -263,6 +263,25 @@ def test_partial_pin_metadata_compares_only_fields_available_on_both_sides() -> 
     )
 
 
+def test_partial_metadata_preserves_a_witnessed_change_when_another_field_is_missing() -> None:
+    source = _netlist_with_pin_metadata()
+    current = source.model_copy(
+        update={
+            "pin_functions": {**source.pin_functions, "J1.9": "RETURN"},
+            "pin_electrical_types": {
+                pin: kind for pin, kind in source.pin_electrical_types.items() if pin != "J1.9"
+            },
+        }
+    )
+    report = reconcile_design_lint_reports(
+        _report(_snapshot(source)), _report(_snapshot(current, source_hash="d" * 64))
+    )
+    assert report.pin_metadata_comparison == "PARTIAL"
+    assert tuple((item.pin, item.fields_changed) for item in report.pin_metadata_changes) == (
+        ("J1.9", ("function",)),
+    )
+
+
 def test_native_net_rename_is_reviewed_as_an_assignment_change() -> None:
     baseline = _report(_snapshot(_netlist(return_net_name="GND")))
     current = _report(

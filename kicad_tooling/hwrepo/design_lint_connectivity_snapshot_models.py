@@ -135,6 +135,15 @@ class DesignLintPinMetadataChange(StrictModel):
             for name in ("function", "electrical_type")
             if getattr(self.baseline, name) != getattr(self.current, name)
         )
-        if expected != self.fields_changed:
-            raise ValueError("Changed fields must match the retained pin metadata")
+        witnessed = tuple(
+            name
+            for name in expected
+            if getattr(self.baseline, name) is not None and getattr(self.current, name) is not None
+        )
+        if tuple(
+            name for name in expected if name in self.fields_changed
+        ) != self.fields_changed or not set(witnessed) <= set(self.fields_changed):
+            raise ValueError(
+                "Changed fields must match the retained pin metadata in canonical order"
+            )
         return self
