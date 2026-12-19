@@ -22,6 +22,7 @@ from .model_primitives import (
 from .signal_divider_acquisition_replay import retained_acquisition_matches
 from .signal_divider_clamp import SignalDividerUpperClamp
 from .signal_divider_clamp_replay import retained_clamp_matches
+from .signal_divider_dc_replay import retained_dc_matches
 from .signal_divider_power import SignalDividerPowerLimits
 from .signal_divider_stress_replay import retained_stress_matches
 from .signal_divider_voltage import SignalDividerVoltageLimits
@@ -115,6 +116,7 @@ class SignalDividerCoverageEntry(StrictModel):
     acquisition_resistor_order: tuple[Identifier, Identifier] | None = None
     clamp_resistor_order: tuple[Identifier, Identifier] | None = None
     stress_resistor_order: tuple[Identifier, Identifier] | None = None
+    dc_resistor_order: tuple[Identifier, Identifier] | None = None
     calculated_upper_power_maximum_w: NonNegativeMeasure | None = None
     calculated_lower_power_maximum_w: NonNegativeMeasure | None = None
     calculated_upper_voltage_maximum_v: NonNegativeMeasure | None = None
@@ -209,6 +211,20 @@ class SignalDividerCoverageEntry(StrictModel):
             raise ValueError(
                 "Loaded signal-divider results require authored current or source resistance"
             )
+        if (
+            self.calculated_loaded_input_minimum_v is not None
+            or self.calculated_driving_resistance_maximum_ohms is not None
+        ) and not retained_dc_matches(self):
+            raise ValueError(
+                "Divider DC results must match retained resistance and source evidence"
+            )
+        if self.status == "COMPLETE" and (
+            (self.source_resistance is not None or self.input_current is not None)
+            and self.calculated_loaded_input_minimum_v is None
+            or self.driving_resistance is not None
+            and self.calculated_driving_resistance_maximum_ohms is None
+        ):
+            raise ValueError("Complete divider DC coverage requires calculated bounds")
         if set(self.maximum_tolerance_percent) != set(self.tolerance_basis):
             raise ValueError("Signal-divider tolerance bounds must have matching source bases")
         if (self.driving_resistance is not None or self.acquisition_budget is not None) and (
@@ -343,6 +359,19 @@ class SignalDividerRequirement(StrictModel):
     voltage_limits: SignalDividerVoltageLimits | None = None
     upper_clamp: SignalDividerUpperClamp | None = None
     basis: NonEmptyText
+
+    def needs_resistance_evidence(self) -> bool:
+        """Return whether a calculation requires replayable resistance values."""
+        return any(
+            (
+                self.source_resistance,
+                self.input_current,
+                self.acquisition_budget,
+                self.upper_clamp,
+                self.power_limits,
+                self.voltage_limits,
+            )
+        )
 
     @model_validator(mode="after")
     def mapped_topology_is_unique(self) -> SignalDividerRequirement:

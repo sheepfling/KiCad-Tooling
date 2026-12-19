@@ -4583,6 +4583,9 @@ and receiver current from the current delivered through the source and upper
 resistor, with a floor of zero. An omitted receiver-current bound is treated
 as zero. Retained decimal resistance values and resistor order allow report
 validation to replay the calculation and its inclusive limit.
+Loaded DC voltage and maximum driving resistance results are also replayed
+against retained source, receiver-current and resistance bounds. Where resistor
+tolerances are omitted for a loaded DC calculation, nominal values are used.
 
 Optional `power_limits` and `voltage_limits` compare each resistor's worst-case
 DC dissipation and absolute working voltage with reviewed allowances and

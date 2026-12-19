@@ -35457,3 +35457,10 @@ Power and working-voltage results are recomputed from retained decimal
 resistances, source bounds, signed receiver current and tolerances. Complete
 coverage requires exact compliance with the authored utilization limits.
 Synthetic tampering tests cover changed values, ordering and limits.
+
+## LINT-1451 — Replay divider DC and driving evidence
+
+Loaded input voltage and driving resistance results are validated against
+retained source, receiver-current and decimal resistance evidence. Complete
+reports must meet the exact authored limits. Synthetic tests cover altered
+results and ideal-resistor compatibility.

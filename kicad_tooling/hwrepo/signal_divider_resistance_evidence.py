@@ -8,7 +8,7 @@ if TYPE_CHECKING:
 
 
 def retained_divider_resistances(
-    entry: "SignalDividerCoverageEntry", order: tuple[str, str] | None
+    entry: "SignalDividerCoverageEntry", order: tuple[str, str] | None, *, allow_ideal: bool = False
 ) -> tuple[Decimal, Decimal] | None:
     """Return ordered exact values when the retained evidence is consistent."""
     values = entry.nominal_resistance_ohms
@@ -16,7 +16,10 @@ def retained_divider_resistances(
         order is None
         or len(set(order)) != 2
         or set(order) != set(values)
-        or set(values) != set(entry.maximum_tolerance_percent)
+        or (
+            set(values) != set(entry.maximum_tolerance_percent)
+            and not (allow_ideal and not entry.maximum_tolerance_percent)
+        )
         or set(values) != set(entry.nominal_resistance_decimal_ohms)
     ):
         return None
