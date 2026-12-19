@@ -37483,3 +37483,9 @@ inclusive limit, excess drop, invalid assignments and inconsistent contracts.
 CLI and MCP regressions cover the inclusive loop-drop limit and an excess.
 Separate contact path segments prevent ambiguous check IDs when contact
 identifiers contain hyphens.
+
+## LINT-1695 — Exercise loop loss with native connector assignments
+
+A pinned native schematic export supplies both contact assignments for
+loop-loss control and excess-limit cases. The test runs in the existing
+native connector fixture lane on supported exact KiCad versions.
