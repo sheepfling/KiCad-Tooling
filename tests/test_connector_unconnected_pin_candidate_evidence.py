@@ -72,7 +72,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.e
         ),
     ],
 )
-def test_connector_pin_candidates_retain_source_and_preserve_wire_fields(
+def test_connector_pin_projections_preserve_wire_fields(
     source: (
         UnconnectedNamedConnectorPin
         | UnconnectedGenericPowerInputConnectorPin
@@ -81,16 +81,9 @@ def test_connector_pin_candidates_retain_source_and_preserve_wire_fields(
     rule_id: str,
     expected_evidence: dict[str, tuple[str, ...]],
 ) -> None:
-    candidate = UnconnectedConnectorPinCandidate.from_source_evidence(
-        source,
-        subject="J1.1: synthetic connector contact",
-        message="Review the approved connector pinout.",
-    )
-
-    assert candidate.source_evidence is source
-    assert candidate.rule_id == rule_id
-    assert candidate.evidence == expected_evidence
-    assert project_unconnected_connector_pin_evidence(source).evidence == expected_evidence
+    projection = project_unconnected_connector_pin_evidence(source)
+    assert projection.rule_id == rule_id
+    assert projection.evidence == expected_evidence
 
 
 def test_connector_pin_projection_rejects_invalid_roles_and_candidate_drift() -> None:
@@ -120,6 +113,8 @@ def test_connector_pin_projection_rejects_invalid_roles_and_candidate_drift() ->
         project_unconnected_connector_pin_evidence(invalid_power_type)
 
     valid_source = UnconnectedNamedConnectorPin(pin="J1.1", function="VDD", category="supply")
+    from tests.design_lint_fixtures.connector_power_cases import named_connector_power_pin_cases
+
     with pytest.raises(ValueError, match="rule must match"):
         UnconnectedConnectorPinCandidate(
             rule_id="connector.unconnected_return_pin",
@@ -127,4 +122,21 @@ def test_connector_pin_projection_rejects_invalid_roles_and_candidate_drift() ->
             message="Review the open pin.",
             evidence={"J1.1": ()},
             source_evidence=valid_source,
+            observed=named_connector_power_pin_cases()["unconnected-named-supply-fault"],
         )
+
+
+def test_connector_candidate_rejects_changed_native_source() -> None:
+    from dataclasses import replace
+
+    from kicad_tooling.hwrepo.connector_return_pins import unconnected_named_connector_pins
+    from tests.design_lint_fixtures.connector_power_cases import named_connector_power_pin_cases
+
+    cases = named_connector_power_pin_cases()
+    observed = cases["unconnected-named-supply-fault"]
+    pin = unconnected_named_connector_pins(observed)[0]
+    candidate = UnconnectedConnectorPinCandidate.from_source_evidence(
+        pin, observed=observed, subject="Synthetic connector", message="Review"
+    )
+    with pytest.raises(ValueError, match="current native source"):
+        replace(candidate, observed=cases["unconnected-named-power-control"])

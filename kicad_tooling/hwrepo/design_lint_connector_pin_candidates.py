@@ -145,6 +145,9 @@ def connector_pin_candidates(
         found.append(
             UnconnectedConnectorPinCandidate.from_source_evidence(
                 pin,
+                observed=observed,
+                declared_connectors=reviewed_connector_references,
+                excluded_pins=named_open_connector_pins,
                 subject=f"{pin.pin}: generic native power-input pin is unassigned",
                 message=(
                     "KiCad's native symbol metadata classifies this generic connector pin as "
@@ -181,6 +184,9 @@ def connector_pin_candidates(
         found.append(
             UnconnectedConnectorPinCandidate.from_source_evidence(
                 pin,
+                observed=observed,
+                declared_connectors=reviewed_connector_references,
+                excluded_pins=named_open_connector_pins,
                 subject=f"{pin.pin}: generic native power-output pin is unassigned",
                 message=(
                     "KiCad's native symbol metadata classifies this generic connector pin as "
@@ -345,6 +351,9 @@ def connector_pin_candidates(
         found.append(
             UnconnectedConnectorPinCandidate.from_source_evidence(
                 pin,
+                observed=observed,
+                declared_connectors=reviewed_connector_references,
+                reviewed_pins=reviewed_connector_pins,
                 subject=f"{pin.pin}: {pin.function}",
                 message=(
                     f"This source-matched project interface maps the connector contact as {description}, "

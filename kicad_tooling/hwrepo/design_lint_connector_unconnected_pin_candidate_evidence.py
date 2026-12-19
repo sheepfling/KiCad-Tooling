@@ -5,12 +5,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_return_pins import (
     UnconnectedGenericPowerInputConnectorPin,
     UnconnectedGenericPowerOutputConnectorPin,
     UnconnectedNamedConnectorPin,
+    unconnected_generic_power_input_connector_pins,
+    unconnected_generic_power_output_connector_pins,
+    unconnected_named_connector_pins,
 )
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .netlist_contract_models import NetlistContract
 
 UnconnectedConnectorPinEvidence: TypeAlias = (
     UnconnectedNamedConnectorPin
@@ -65,6 +70,10 @@ class UnconnectedConnectorPinCandidate(Candidate):
     """Internal connector finding retaining its exact unconnected-pin scan record."""
 
     source_evidence: UnconnectedConnectorPinEvidence
+    observed: NetlistContract
+    declared_connectors: tuple[str, ...] = ()
+    reviewed_pins: ConnectorMappedPinEvidenceByComponentPin | None = None
+    excluded_pins: frozenset[str] = frozenset()
 
     @classmethod
     def from_source_evidence(
@@ -73,6 +82,10 @@ class UnconnectedConnectorPinCandidate(Candidate):
         *,
         subject: str,
         message: str,
+        observed: NetlistContract,
+        declared_connectors: tuple[str, ...] = (),
+        reviewed_pins: ConnectorMappedPinEvidenceByComponentPin | None = None,
+        excluded_pins: frozenset[str] = frozenset(),
     ) -> UnconnectedConnectorPinCandidate:
         projection = project_unconnected_connector_pin_evidence(source_evidence)
         return cls(
@@ -81,6 +94,10 @@ class UnconnectedConnectorPinCandidate(Candidate):
             message=message,
             evidence=projection.evidence,
             source_evidence=source_evidence,
+            observed=observed,
+            declared_connectors=declared_connectors,
+            reviewed_pins=reviewed_pins,
+            excluded_pins=excluded_pins,
         )
 
     def __post_init__(self) -> None:
@@ -90,3 +107,19 @@ class UnconnectedConnectorPinCandidate(Candidate):
             raise ValueError("Connector pin candidate rule must match its source evidence")
         if self.evidence != projection.evidence:
             raise ValueError("Connector pin evidence must match its typed source projection")
+        source = self.source_evidence
+        current: tuple[UnconnectedConnectorPinEvidence, ...]
+        if isinstance(source, UnconnectedNamedConnectorPin):
+            current = unconnected_named_connector_pins(
+                self.observed, self.declared_connectors, self.reviewed_pins
+            )
+        elif isinstance(source, UnconnectedGenericPowerInputConnectorPin):
+            current = unconnected_generic_power_input_connector_pins(
+                self.observed, self.declared_connectors, excluded_pins=self.excluded_pins
+            )
+        else:
+            current = unconnected_generic_power_output_connector_pins(
+                self.observed, self.declared_connectors, excluded_pins=self.excluded_pins
+            )
+        if source not in current:
+            raise ValueError("Connector pin must match the current native source")
