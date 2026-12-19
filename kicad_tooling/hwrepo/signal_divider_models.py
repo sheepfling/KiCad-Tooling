@@ -115,6 +115,21 @@ class SignalDividerCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def tolerance_evidence_is_paired(self) -> SignalDividerCoverageEntry:
+        if (self.calculated_upper_power_maximum_w is None) != (
+            self.calculated_lower_power_maximum_w is None
+        ):
+            raise ValueError("Divider power results must be supplied together")
+        if self.power_limits is None and self.calculated_upper_power_maximum_w is not None:
+            raise ValueError("Divider power results require authored limits")
+        if self.status == "COMPLETE" and (
+            (self.power_limits is not None and self.calculated_upper_power_maximum_w is None)
+            or (self.voltage_limits is not None and self.calculated_upper_voltage_maximum_v is None)
+        ):
+            raise ValueError("Complete divider stress coverage requires calculated bounds")
+        if (self.power_limits is not None or self.voltage_limits is not None) and (
+            self.source_resistance is None or len(self.maximum_tolerance_percent) != 2
+        ):
+            raise ValueError("Divider stress evidence requires source and both tolerances")
         if (self.calculated_upper_voltage_maximum_v is None) != (
             self.calculated_lower_voltage_maximum_v is None
         ):
