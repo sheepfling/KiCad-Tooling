@@ -18,8 +18,6 @@ class _DiffPairPreset(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
 
     width: int | float
-    gap: int | float | None = None
-    via_gap: int | float | None = None
 
 
 class _TrackSettings(BaseModel):
