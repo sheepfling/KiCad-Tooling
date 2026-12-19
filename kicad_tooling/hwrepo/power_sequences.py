@@ -6,7 +6,10 @@ from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import ambiguous_native_pin_spellings, native_open_pins
+from .netlist_pin_assignments import (
+    ambiguous_native_pin_spellings,
+    native_open_pins,
+)
 from .power_sequence_bias import power_good_pullup_issues
 from .power_sequence_models import PowerSequenceMap, PowerSequenceStageRequirement
 from .power_sequence_shared_outputs import shared_power_good_issues
@@ -83,7 +86,8 @@ def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
         sorted(
             net
             for net, pins in observed.nets.items()
-            if any(candidate.casefold() == pin.casefold() for candidate in pins)
+            for candidate in pins
+            if candidate.casefold() == pin.casefold()
         )
     )
 
@@ -153,6 +157,11 @@ def _endpoint_issues(
                 issues.append(f"{endpoint.pin} is absent from the native pin inventory")
                 continue
             actual_nets = _pin_nets(observed, endpoint.pin)
+            if (
+                _lookup(observed.pin_electrical_types, endpoint.pin) or ""
+            ).strip().casefold() == "no_connect":
+                issues.append(f"{endpoint.pin} native electrical type is no_connect")
+                continue
             if endpoint.pin.casefold() in open_pins:
                 issues.append(f"{endpoint.pin} is explicitly unconnected in native evidence")
                 continue

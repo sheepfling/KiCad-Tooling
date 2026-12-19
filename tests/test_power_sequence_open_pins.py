@@ -46,6 +46,20 @@ def test_open_mapped_endpoint_cannot_establish_observed_cycle() -> None:
     assert power_sequence_mismatches(sequence, contradictory)
 
 
+@pytest.mark.parametrize("fault", ("repeated", "no-connect", "other-net"))
+def test_contradictory_native_assignments_cannot_establish_sequence(fault: str) -> None:
+    observed = power_sequence_netlist()
+    sequence = power_sequence_map()
+    if fault == "repeated":
+        updates = {"nets": {**observed.nets, "CONTROL_ON": ("U1.1", "U1.1")}}
+    elif fault == "no-connect":
+        updates = {"pin_electrical_types": {"U1.1": "no_connect"}}
+    else:
+        updates = {"nets": {**observed.nets, "OTHER": ("U1.1",)}}
+    assert not power_sequence_mismatches(sequence, observed)
+    assert power_sequence_mismatches(sequence, observed.model_copy(update=updates))
+
+
 @pytest.mark.parametrize("fault", ("spelling", "duplicate-inventory"))
 def test_ambiguous_native_endpoint_cannot_satisfy_sequence(fault: str) -> None:
     observed = power_sequence_netlist()
