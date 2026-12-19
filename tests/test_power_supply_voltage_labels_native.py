@@ -39,6 +39,7 @@ def test_native_voltage_label_fault_and_control(tmp_path: Path, version: str) ->
         ("3V3", "+5V", True),
         ("-5V", "-5V", False),
         ("-5V", "-12V", True),
+        ("-5V", "+5V", True),
     ):
         source = original.decode().replace('"VDD"', f'"{function}"').replace('"+3V3"', f'"{label}"')
         schematic = tmp_path / f"case-{label}.kicad_sch"

@@ -36332,3 +36332,9 @@ CLI/MCP parity exercise the screen. Actual voltage and tolerance require review.
 Extend the existing label comparison to differing negative nominal voltages.
 Equal aliases and opposite-polarity labels remain controls. Opposite polarity
 has separate review coverage. Native exports exercise both negative cases.
+
+## LINT-1577 — Review negative pin labels on positive rails
+
+Extend the voltage-label comparison to negative pin labels assigned to positive
+rails. Positive pins on negative rails remain covered by the polarity rule.
+The native fixture includes both directions of the negative-pin comparison.

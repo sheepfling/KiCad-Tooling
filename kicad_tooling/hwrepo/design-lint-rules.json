@@ -19633,16 +19633,17 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Native inventoried unique pin assignments and bounded explicit numeric rail labels",
-      "predicate": "Review fitted uniquely assigned native pins whose function and net label each identify a supported same-polarity nominal voltage and whose values differ.",
+      "predicate": "Review fitted uniquely assigned native pins whose function and net label each identify a supported nominal voltage and whose values differ.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned native schematic export"
       ],
       "limitations": [
-        "Labels are review clues and do not establish actual potential, device tolerance or project intent. Generic supply names, opposite-polarity rails, custom labels and ambiguous assignments are outside this check."
+        "Positive pin labels on negative rails are covered by the separate negative-rail rule. Labels are review clues and do not establish actual potential, device tolerance or project intent. Generic supply names, custom labels and ambiguous assignments are outside this check."
       ],
       "fault_fixtures": [
         "tests.test_power_supply_voltage_labels.test_different_positive_labels_request_review",
         "tests.test_power_supply_voltage_labels.test_different_negative_labels_request_review",
+        "tests.test_power_supply_voltage_labels.test_negative_pin_on_positive_rail_requests_review",
         "tests.test_power_supply_voltage_labels_native.test_native_voltage_label_fault_and_control",
         "tests.test_design_lint_mcp_parity_supply_voltage_labels.test_named_supply_voltage_label_mismatch_has_cli_mcp_parity"
       ],
