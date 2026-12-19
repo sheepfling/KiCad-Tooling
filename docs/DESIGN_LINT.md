@@ -11035,8 +11035,10 @@ probe also measures from the target pad center to the nearest fitted,
 mask-layer-assigned pad on the same board side that belongs to a different net
 or has no net. It compares this distance with
 `tip_diameter_mm / 2 + clearance_mm`, rounded upward to the nearest nanometer.
-The measured distance is rounded down to a nanometer so floating-point geometry
-cannot make a marginal placement pass by rounding up.
+The measured copper distance is rounded down to a nanometer and reduced by
+the neighbor's positive resolved solder-mask expansion. Negative expansion
+receives no clearance credit. This conservative bound prevents expanded mask
+openings from making a marginal placement pass.
 For `approach_side: "either"`, at least one exposed side must meet the envelope;
 a fixed side checks only that side. The native probe request and result are
 retained and rechecked against the exact board, requirement, KiCad image, and

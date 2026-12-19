@@ -47,7 +47,7 @@ def access_probe_observations(
     for request in requests:
         endpoint = request["endpoint"]
         side = request["side"]
-        copper_layer, _mask_layer = layer_ids[side]
+        copper_layer, mask_layer = layer_ids[side]
         endpoint_pads = [
             (dnp, pad)
             for reference, dnp, pad in pad_geometry
@@ -93,9 +93,13 @@ def access_probe_observations(
             if shape is None:
                 raise ValueError(f"KiCad returned no effective shape for obstacle {reference}")
             distance = shape.Distance(position)
-            distance_nm = floor(float(distance))
-            if distance_nm < 0:
+            copper_distance_nm = floor(float(distance))
+            if copper_distance_nm < 0:
                 raise ValueError(f"KiCad returned a negative pad distance for {endpoint}")
+            # A positive mask expansion can expose material beyond the copper
+            # boundary. Subtract it conservatively, including for custom pads.
+            expansion_nm = max(0, int(obstacle.GetSolderMaskExpansion(mask_layer)))
+            distance_nm = max(0, copper_distance_nm - expansion_nm)
             candidate = (distance_nm, reference.casefold(), reference, obstacle_net)
             if nearest is None or candidate[:3] < nearest[:3]:
                 nearest = candidate

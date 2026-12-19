@@ -404,7 +404,8 @@ def pcb_probe_envelope_checks(
         limitation = (
             "Target fit is measured only for circular, oval, or rectangular undrilled pad apertures "
             "from KiCad mask-layer bounds; oval and rectangle fit use the smaller native axis. "
-            "Neighbor clearance checks fitted exposed footprint pads from the target pad center; "
+            "Neighbor clearance uses a conservative mask-expansion allowance for fitted exposed "
+            "footprint pads from the target pad center; "
             "custom and other pad shapes, tracks, vias, zone apertures, component bodies, fixtures, covers "
             "and probe reach are not evaluated."
         )

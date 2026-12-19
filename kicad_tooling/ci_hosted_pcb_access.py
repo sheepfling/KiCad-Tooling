@@ -264,7 +264,7 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
         ("j12.1", "front"): (
             "J13.1",
             "TARGET_APERTURE_RECT",
-            9_650_000,
+            9_600_000,
             True,
             "circle",
             800_000,
@@ -280,7 +280,7 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
         ("j14.1", "front"): (
             "J13.1",
             "TARGET_APERTURE_RECT",
-            9_650_000,
+            9_600_000,
             True,
             "unsupported",
             None,
