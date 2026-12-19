@@ -341,6 +341,25 @@ def test_partial_snapshot_still_reports_changes_between_known_pins() -> None:
     assert all(item.kind == "ASSIGNMENT_CHANGED" for item in report.connectivity_changes)
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+def test_partial_snapshot_preserves_explicit_open_pin_changes(reverse: bool) -> None:
+    source = _netlist()
+    opened = source.model_copy(
+        update={
+            "nets": {"DATA": ("J1.2", "U1.3"), "GND": ("U1.2",)},
+            "unconnected_nets": {"unconnected-(J1-Pad9)": ("J1.9",)},
+            "component_pin_numbers": {"J1": ("2", "9")},
+        }
+    )
+    snapshots = (_snapshot(source), _snapshot(opened, source_hash="d" * 64))
+    if reverse:
+        snapshots = snapshots[::-1]
+    report = reconcile_design_lint_reports(*(_report(item) for item in snapshots))
+    assert report.connectivity_comparison == "PARTIAL"
+    assert tuple(item.pin for item in report.connectivity_changes) == ("J1.9", "U1.2")
+    assert all(item.kind == "ASSIGNMENT_CHANGED" for item in report.connectivity_changes)
+
+
 def test_ambiguous_pin_assignment_does_not_create_a_complete_snapshot() -> None:
     observed = _netlist().model_copy(
         update={"nets": {"DATA": ("J1.2", "U1.3"), "GND": ("U1.2",), "OTHER": ("U1.2",)}}

@@ -136,12 +136,9 @@ def compare_connectivity_snapshots(
 ) -> tuple[DesignLintConnectivityChange, ...]:
     """Return stable pin-level differences; a shared net rename remains visible."""
     changes: list[DesignLintConnectivityChange] = []
-    shared = {
-        key
-        for key in baseline.pin_states.keys() & current.pin_states.keys()
-        if not (baseline.coverage == "PARTIAL" and baseline.pin_states[key].net is None)
-        and not (current.coverage == "PARTIAL" and current.pin_states[key].net is None)
-    }
+    # Captured states with no net are explicitly reported open by KiCad.
+    # Missing inventory pins have no state and cannot establish a change.
+    shared = baseline.pin_states.keys() & current.pin_states.keys()
     for pin in sorted(baseline.pin_states.keys() | current.pin_states.keys()):
         before = baseline.pin_states.get(pin)
         after = current.pin_states.get(pin)
