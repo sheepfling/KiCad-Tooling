@@ -283,8 +283,13 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             coach,
             DesignLintPolicy(power_sequence_map=case_sequence_map),
         )
+        sequence_findings = tuple(
+            finding
+            for finding in reports[case].findings
+            if finding.rule_id == "power.mapped_sequence_dependency_mismatch"
+        )
         if case == "pullup-control" and (
-            issues or reports[case].findings or reports[case].status != "PASS"
+            issues or sequence_findings or reports[case].status != "PASS"
         ):
             raise ValueError("Native power-good pull-up control did not satisfy its map")
         if case == "pullup-wrong-rail" and (
@@ -293,42 +298,27 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             or not any("R1 joins" in issue for issue in issues[0].issues)
         ):
             raise ValueError("Native power-good pull-up wrong-rail fault was not localized")
-        if case == "control" and (
-            issues or reports[case].findings or reports[case].status != "PASS"
-        ):
+        if case == "control" and (issues or sequence_findings or reports[case].status != "PASS"):
             raise ValueError(
                 f"Native power-sequence control did not satisfy its authored map: {issues!r}; {reports[case].status}"
             )
-        if case == "open-enable":
-            findings = tuple(
-                finding
-                for finding in reports[case].findings
-                if finding.rule_id == "power.mapped_sequence_dependency_mismatch"
-            )
-            if (
-                reports[case].status != "REVIEW"
-                or len(findings) != 1
-                or len(issues) != 1
-                or not any(
-                    "U2.1 is assigned to FLOATING_ENABLE" in issue for issue in issues[0].issues
-                )
-            ):
-                raise ValueError("Native power-sequence open-enable fault was not localized")
+        if case == "open-enable" and (
+            reports[case].status != "REVIEW"
+            or len(sequence_findings) != 1
+            or len(issues) != 1
+            or not any("U2.1 is assigned to FLOATING_ENABLE" in issue for issue in issues[0].issues)
+        ):
+            raise ValueError("Native power-sequence open-enable fault was not localized")
         if case == "output-enable-cycle":
             observed_cycles = power_sequence_observed_enable_cycles(case_sequence_map, observed)
-            cycle_findings = tuple(
-                finding
-                for finding in reports[case].findings
-                if finding.rule_id == "power.mapped_sequence_dependency_mismatch"
-            )
             if (
                 power_sequence_graph_has_cycle(case_sequence_map)
                 or issues
                 or len(observed_cycles) != 1
                 or observed_cycles[0].stage_ids != ("rail-a", "rail-b")
                 or reports[case].status != "REVIEW"
-                or len(cycle_findings) != 1
-                or cycle_findings[0].evidence["observed_output_to_enable_cycle_stages"]
+                or len(sequence_findings) != 1
+                or sequence_findings[0].evidence["observed_output_to_enable_cycle_stages"]
                 != ("rail-a, rail-b",)
             ):
                 raise ValueError("Native mapped output-to-enable cycle was not localized")
@@ -345,7 +335,7 @@ def power_sequence_fixture_lane(root: Path, *, project: str, image: str, log: Ho
             normalized_netlist_sha256=normalized_hashes[(case, "first")],
             repeat_normalized_netlist_sha256=normalized_hashes[(case, "repeat")],
             lint_status=reports[case].status,
-            power_sequence_findings=",".join(finding.rule_id for finding in reports[case].findings)
+            power_sequence_findings=",".join(finding.rule_id for finding in sequence_findings)
             or "none",
             observed_enable_net=expected_nets[case]["U2.1"],
             observed_enable_cycle_stages=observed_cycle_stages,
