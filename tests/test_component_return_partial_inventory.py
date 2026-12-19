@@ -42,3 +42,20 @@ def test_evidence_rejects_explicitly_open_pin_even_if_assigned():
     assert component_return_pin_net_divergences(contradictory) == ()
     with pytest.raises(ValueError, match="native open pin"):
         replace(evidence, observed=contradictory)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"pin_electrical_types": {"U1.1": "no_connect"}},
+        {"component_pin_numbers": {"U1": ("1",)}},
+        {"pin_functions": {"u1.1": "GND", "U1.2": "AGND"}},
+    ],
+)
+def test_return_split_requires_reliable_native_assignments(changes):
+    source = component_return_pin_domains()
+    evidence = component_return_pin_net_divergences(source)[0].source_evidence
+    altered = source.model_copy(update=changes)
+    assert component_return_pin_net_divergences(altered) == ()
+    with pytest.raises(ValueError):
+        replace(evidence, observed=altered)

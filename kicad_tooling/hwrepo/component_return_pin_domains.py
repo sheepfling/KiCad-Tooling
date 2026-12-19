@@ -10,6 +10,7 @@ from .design_lint_component_return_candidate_evidence import (
     component_return_pin_candidate,
 )
 from .design_lint_rule_types import DesignLintRuleId
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
@@ -32,6 +33,7 @@ def component_return_pin_net_divergences(
     }
     nets_by_pin = netlist_pin_net_index(observed)
     open_pins = native_open_pins(observed)
+    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
 
     grouped: dict[str, list[tuple[str, str, tuple[str, ...]]]] = {}
     for pin, function in observed.pin_functions.items():
@@ -49,7 +51,7 @@ def component_return_pin_net_divergences(
         if pin.casefold() in open_pins:
             continue
         assignments = tuple(sorted(nets_by_pin.get(pin.casefold(), ()), key=str.casefold))
-        if len(assignments) != 1:
+        if len(assignments) != 1 or reliable.get(pin.casefold()) != assignments[0]:
             continue
         grouped.setdefault(reference_key, []).append((pin, function, assignments))
 

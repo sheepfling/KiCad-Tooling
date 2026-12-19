@@ -35775,3 +35775,9 @@ The singleton review requires a reliable native input assignment and reliable
 physical-peer evidence. Contradictory no-connect or incomplete peer inventory
 leaves the heuristic unassessed. Synthetic controls and pinned native fixtures
 exercise the supported case.
+
+## LINT-1501 — Require reliable component return assignments
+
+Split-return review and its retained candidate evidence require reliable native
+pin assignments. Contradictory no-connect metadata, missing inventory and
+conflicting pin spellings cannot establish a split.

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from .connector_identity import connector_candidate_references, is_return_function
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
@@ -55,6 +56,7 @@ class ComponentReturnPinFindingEvidence:
         }
         assignments_by_pin = netlist_pin_net_index(self.observed)
         open_pins = native_open_pins(self.observed)
+        reliable = reliable_native_pin_assignments(self.observed, exact_net_names=True)
 
         if reference_key not in components or reference_key in unpopulated:
             raise ValueError("Component return evidence requires a current fitted component")
@@ -89,8 +91,10 @@ class ComponentReturnPinFindingEvidence:
             )
             if pin.assignments != current_assignments:
                 raise ValueError("Component return-pin nets must match the native source")
-            if len(pin.assignments) != 1:
-                raise ValueError("Component return evidence requires unambiguous pin assignments")
+            if len(pin.assignments) != 1 or reliable.get(pin.pin.casefold()) != pin.assignments[0]:
+                raise ValueError(
+                    "Component return evidence requires reliable native pin assignments"
+                )
 
         if len({pin.assignments[0] for pin in self.pins}) < 2:
             raise ValueError("Component return evidence requires distinct native nets")
