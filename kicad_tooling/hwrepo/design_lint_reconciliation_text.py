@@ -131,6 +131,12 @@ def reconciliation_text(report: DesignLintReconciliationReport) -> str:
     if report.baseline_review_date != report.current_review_date:
         lines.append(f"Review date: {report.baseline_review_date} -> {report.current_review_date}")
     for label, ignores in (
+        ("baseline", report.baseline_policy_ignores),
+        ("current", report.current_policy_ignores),
+    ):
+        if ignores is not None:
+            lines.append(f"Retained {label} exact ignores: {len(ignores)}")
+    for label, ignores in (
         ("baseline", report.baseline_expired_ignores),
         ("current", report.current_expired_ignores),
     ):

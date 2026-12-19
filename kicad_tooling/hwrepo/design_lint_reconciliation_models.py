@@ -17,6 +17,7 @@ from .design_lint_finding_models import (
     DesignLintIgnore,
     DesignLintRuleOverride,
 )
+from .design_lint_report_ignores import validate_retained_ignores
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
 
 
@@ -57,7 +58,7 @@ class DesignLintFindingTransition(StrictModel):
 class DesignLintReconciliationReport(StrictModel):
     """Finding deltas with both source-bound reports' evidence preserved."""
 
-    schema_version: Literal["1", "2", "3", "4"] = "4"
+    schema_version: Literal["1", "2", "3", "4", "5"] = "5"
     lane: Literal["DESIGN_LINT_RECONCILIATION"] = "DESIGN_LINT_RECONCILIATION"
     status: Literal["UNCHANGED", "REVIEW", "BLOCKED"]
     build_authorized: Literal[False] = False
@@ -106,6 +107,8 @@ class DesignLintReconciliationReport(StrictModel):
     current_stale_ignores: tuple[DesignLintIgnore, ...] = ()
     baseline_expired_ignores: tuple[DesignLintIgnore, ...] = ()
     current_expired_ignores: tuple[DesignLintIgnore, ...] = ()
+    baseline_policy_ignores: tuple[DesignLintIgnore, ...] | None = None
+    current_policy_ignores: tuple[DesignLintIgnore, ...] | None = None
     baseline_review_date: str | None = None
     current_review_date: str | None = None
     baseline_findings: tuple[DesignLintFinding, ...] = ()
@@ -118,7 +121,26 @@ class DesignLintReconciliationReport(StrictModel):
 
     @model_validator(mode="after")
     def status_matches_review_evidence(self) -> DesignLintReconciliationReport:
-        if self.schema_version == "4":
+        if self.schema_version == "5":
+            for findings, decisions, stale, expired, day in (
+                (
+                    self.baseline_findings,
+                    self.baseline_policy_ignores,
+                    self.baseline_stale_ignores,
+                    self.baseline_expired_ignores,
+                    self.baseline_review_date,
+                ),
+                (
+                    self.current_findings,
+                    self.current_policy_ignores,
+                    self.current_stale_ignores,
+                    self.current_expired_ignores,
+                    self.current_review_date,
+                ),
+            ):
+                if decisions is not None:
+                    validate_retained_ignores(findings, decisions, stale, expired, day)
+        if self.schema_version in {"4", "5"}:
             if self.status == "UNCHANGED" and (
                 self.current_status != "PASS"
                 or any(item.disposition == "OPEN" for item in self.current_findings)
@@ -144,7 +166,7 @@ class DesignLintReconciliationReport(StrictModel):
             )
             if self.changed_source_paths != expected_paths:
                 raise ValueError("Changed source paths must match retained source hashes")
-        if self.schema_version == "4" and self.status != "BLOCKED":
+        if self.schema_version in {"4", "5"} and self.status != "BLOCKED":
             for label, findings, retained in (
                 (
                     "baseline",

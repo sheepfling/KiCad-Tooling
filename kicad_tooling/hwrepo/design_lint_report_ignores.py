@@ -4,6 +4,10 @@ from .design_lint_finding_models import DesignLintFinding, DesignLintIgnore
 from .design_lint_ignore_expiry import decision_expired
 
 
+def _decision_key(item: DesignLintIgnore) -> tuple[str, str]:
+    return item.rule_id, item.fingerprint
+
+
 def validate_retained_ignores(
     findings: tuple[DesignLintFinding, ...],
     decisions: tuple[DesignLintIgnore, ...] | None,
@@ -22,9 +26,13 @@ def validate_retained_ignores(
     if review_date is None and any(item.valid_through for item in decisions):
         raise ValueError("Expiring retained ignores require a review date")
     observed = {item.fingerprint for item in findings}
-    if stale != tuple(item for item in decisions if item.fingerprint not in observed):
+    if sorted(stale, key=_decision_key) != sorted(
+        (item for item in decisions if item.fingerprint not in observed), key=_decision_key
+    ):
         raise ValueError("Stale ignores must match retained policy decisions")
-    if expired != tuple(item for item in decisions if decision_expired(item, review_date)):
+    if sorted(expired, key=_decision_key) != sorted(
+        (item for item in decisions if decision_expired(item, review_date)), key=_decision_key
+    ):
         raise ValueError("Expired ignores must match retained policy decisions")
     for finding in findings:
         decision = by_key.get(finding.fingerprint)

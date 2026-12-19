@@ -442,6 +442,8 @@ def reconcile_design_lint_reports(
         current_expired_ignores=tuple(
             sorted(current.expired_ignores, key=lambda item: (item.rule_id, item.fingerprint))
         ),
+        baseline_policy_ignores=baseline.policy_ignores,
+        current_policy_ignores=current.policy_ignores,
         baseline_review_date=baseline.review_date,
         current_review_date=current.review_date,
         baseline_findings=_ordered_findings(baseline),
