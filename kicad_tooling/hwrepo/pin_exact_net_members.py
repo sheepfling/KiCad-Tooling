@@ -11,6 +11,7 @@ from .netlist_pin_assignments import (
     contradictory_native_pins,
     netlist_pin_net_assignments,
 )
+from .pin_net_domains import forced_pin_net
 
 if TYPE_CHECKING:
     from .pin_connectivity_models import PinRelationshipRule
@@ -96,7 +97,11 @@ def exact_net_member_issues(
 
 
 def validate_exact_members_closure(
-    rules: tuple["PinRelationshipRule", ...], roots: Mapping[tuple[str, str], tuple[str, str]]
+    rules: tuple["PinRelationshipRule", ...],
+    roots: Mapping[tuple[str, str], tuple[str, str]],
+    named: Mapping[tuple[str, str], list[str]],
+    allowed: Mapping[tuple[str, str], set[str]],
+    excluded: Mapping[tuple[str, str], set[str]],
 ) -> None:
     """Reject exact membership lists excluding guaranteed common-net pins."""
     for rule in rules:
@@ -110,3 +115,17 @@ def validate_exact_members_closure(
             raise ValueError(
                 f"Exact net members for {rule.id!r} exclude required pins {sorted(required - permitted)}"
             )
+        net = forced_pin_net(rule.pins[0], roots, named, allowed, excluded)
+        if net is not None:
+            forced = {
+                pin.casefold()
+                for other in rules
+                for pin in (*other.pins, *other.required_peer_pins, *other.exact_net_members)
+                if other.topology != "unconnected"
+                and forced_pin_net(pin, roots, named, allowed, excluded) == net
+            }
+            if forced - permitted:
+                raise ValueError(
+                    f"Exact net members for {rule.id!r} exclude pins forced onto {net!r}: "
+                    f"{sorted(forced - permitted)}"
+                )
