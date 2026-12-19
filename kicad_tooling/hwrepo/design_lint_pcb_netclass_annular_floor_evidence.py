@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
-from .design_lint_pcb_netclass_candidate import validate_netclass_candidate
+from .design_lint_pcb_settings_candidate import validate_pcb_settings_candidate
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .pcb_drc_project_settings import SourceBoundPcbDrcProjectSettings
 from .pcb_netclass_annular_floor import NetclassAnnulusBelowFloor, netclass_annuli_below_floor
@@ -79,4 +79,6 @@ class NetclassAnnularFloorCandidate(Candidate):
 
     def __post_init__(self) -> None:
         source = self.source_evidence
-        validate_netclass_candidate(self, _projection(source), _subject(source), _message(source))
+        validate_pcb_settings_candidate(
+            self, _projection(source), _subject(source), _message(source)
+        )

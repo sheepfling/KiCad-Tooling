@@ -56,6 +56,7 @@ from .pcb_silkscreen_text_thickness_minimum_review import (
 )
 from .pcb_solder_mask_web_minimum_review import solder_mask_web_minimum_candidates
 from .pcb_thermal_spoke_minimum_review import thermal_spoke_minimum_candidates
+from .pcb_track_preset_floor_review import track_preset_floor_candidates
 from .pcb_track_width_minimum_review import track_width_minimum_candidates
 from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from .pcb_via_diameter_review import via_diameter_minimum_candidates
@@ -146,6 +147,7 @@ def collect_pcb_rule_candidates(
         *silkscreen_text_thickness_minimum_candidates(root, config, policy, source_hashes),
         *plated_hole_drill_minimum_candidates(root, config, policy, source_hashes),
         *microvia_drill_minimum_candidates(root, config, policy, source_hashes),
+        *track_preset_floor_candidates(root, config, source_hashes),
         *track_width_minimum_candidates(root, config, policy, source_hashes),
         *via_annular_width_minimum_candidates(root, config, policy, source_hashes),
         *via_diameter_minimum_candidates(root, config, policy, source_hashes),

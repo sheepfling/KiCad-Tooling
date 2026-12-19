@@ -1,9 +1,9 @@
-"""Shared validation for source-bound PCB net-class candidates."""
+"""Shared validation for source-bound PCB settings candidates."""
 
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 
 
-def validate_netclass_candidate(
+def validate_pcb_settings_candidate(
     candidate: Candidate,
     projection: CandidateEvidenceProjection,
     subject: str,
@@ -16,4 +16,4 @@ def validate_netclass_candidate(
         or candidate.message != message
         or candidate.evidence != projection.evidence
     ):
-        raise ValueError("Net-class candidate fields must match source evidence")
+        raise ValueError("PCB settings candidate fields must match source evidence")

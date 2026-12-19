@@ -37191,3 +37191,9 @@ Compare explicit positive net-class differential-pair widths with the board
 track-width minimum. Synthetic controls cover equality, unset values,
 ordering and CLI/MCP parity. Routed geometry and custom rules remain outside
 this check.
+
+## LINT-1651 — Review track-width presets below the board floor
+
+Compare distinct positive track-width presets with the explicit board
+minimum. Zero presets and absent floors remain unclassified. Synthetic
+controls cover ordering, duplicates, invalid dimensions and CLI/MCP parity.
