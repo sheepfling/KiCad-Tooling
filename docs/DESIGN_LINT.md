@@ -4459,6 +4459,10 @@ model transient or loaded dissipation.
 
 ## Review a mapped signal-input divider
 
+Mapped divider calculations require unique native pin assignments and inventories.
+Repeated occurrences, no-connect pins and contradictory evidence leave the
+calculation incomplete.
+
 `interface.signal_divider_input_range_mismatch` evaluates only entries in the
 project's `design_lint.signal_divider_map`. Each entry names the receiver and
 its native input pin, both resistor identities and terminals, source/tap/

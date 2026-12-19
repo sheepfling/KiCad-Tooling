@@ -12,8 +12,6 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_source_identity import component_identity_issues
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
-    native_open_pins,
-    netlist_pin_inventory_contains,
     netlist_pin_net_index,
 )
 from .resistor_inventory import unparsed_resistors_on_net
@@ -25,6 +23,7 @@ from .signal_divider_models import (
     SignalDividerMap,
     SignalDividerRequirement,
 )
+from .signal_divider_pin_evidence import divider_pin_evidence
 from .signal_divider_power import evaluate_divider_power
 from .voltage_divider_math import (
     divider_acquisition_required_ns,
@@ -77,32 +76,9 @@ def evaluate_signal_divider_requirement(
         requirement.lower_resistor.divider_pin,
         requirement.lower_resistor.outer_pin,
     )
-    pin_evidence = {
-        pin.casefold()
-        for pin in (
-            *observed.pin_functions,
-            *observed.pin_electrical_types,
-            *(item for net_pins in observed.nets.values() for item in net_pins),
-        )
-    }
-    observed_pin_nets: dict[str, tuple[str, ...]] = {}
-    open_pins = native_open_pins(observed)
-    pins_valid = True
-    for pin in mapped_pins:
-        if pin.casefold() in open_pins:
-            issues.append(f"{pin} is explicitly unconnected in native evidence")
-            pins_valid = False
-        inventory = netlist_pin_inventory_contains(observed, pin)
-        if inventory is None:
-            issues.append(f"{pin} has no native component-pin inventory")
-            pins_valid = False
-        elif not inventory:
-            issues.append(f"{pin} is absent from the native component-pin inventory")
-            pins_valid = False
-        if pin.casefold() not in pin_evidence:
-            issues.append(f"{pin} has no native pin evidence")
-            pins_valid = False
-        observed_pin_nets[pin] = tuple(sorted(pins_by_net.get(pin.casefold(), ())))
+    observed_pin_nets, pin_issues = divider_pin_evidence(mapped_pins, observed, pins_by_net)
+    issues.extend(pin_issues)
+    pins_valid = not pin_issues
 
     receiver_function = lookup_unique_casefold(observed.pin_functions, requirement.receiver_pin)
     if receiver_function is None:
