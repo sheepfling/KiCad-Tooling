@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from types import MappingProxyType
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import is_return_function, power_function_key
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
@@ -43,8 +44,9 @@ def named_net_potential(
         positive_symbolic = True
         evidence.add(f"positive supply net label {net_name}")
 
+    functions = casefolded_unique_index(pin_functions)
     for pin in pins:
-        function = pin_functions.get(pin.casefold())
+        function = functions.get(pin.casefold())
         if function is None:
             continue
         value = explicit_voltage_rail_value(function)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeAlias
 
-from .casefold_mapping_lookup import lookup_unique_casefold
+from .casefold_mapping_lookup import casefolded_unique_index, lookup_unique_casefold
 from .component_bjt_symbols import basic_bjt_role_numbers
 from .component_pin_types import fitted_output_pins_on_net
 from .design_lint_rule_types import DesignLintRuleId
@@ -37,7 +37,7 @@ def _bjt_base_pin(
     ):
         raise ValueError("BJT base evidence requires a current fitted native component")
 
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
+    functions = casefolded_unique_index(observed.pin_functions)
     roles = basic_bjt_role_numbers(reference, symbol, inventory, functions)
     if roles is None:
         raise ValueError(
@@ -131,7 +131,7 @@ class BjtBaseBiasEvidence:
         )
         inventory = lookup_unique_casefold(self.observed.component_pin_numbers, self.reference)
         assert inventory is not None
-        functions = {pin.casefold(): value for pin, value in self.observed.pin_functions.items()}
+        functions = casefolded_unique_index(self.observed.pin_functions)
         roles = basic_bjt_role_numbers(self.reference, self.symbol, inventory, functions)
         assert roles is not None
         current_emitter_pin = f"{self.reference}.{roles.emitter}"

@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import pytest
 
+from kicad_tooling.hwrepo.component_rail_potentials import named_net_potential
 from kicad_tooling.hwrepo.component_relay_diode_orientation import (
     relay_diode_candidates,
     reversed_relay_diodes,
@@ -41,6 +42,14 @@ def test_reversed_diode_requests_review():
 
 def test_correct_orientation_is_quiet():
     assert reversed_relay_diodes(relay_diode_netlist(reversed_diode=False)) == ()
+
+
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_pin_role_cannot_establish_named_rail_potential(reverse: bool) -> None:
+    functions = {"U1.1": "+5V", "u1.1": "+5V"}
+    if reverse:
+        functions = dict(reversed(tuple(functions.items())))
+    assert named_net_potential("UNLABELED", ("U1.1",), functions) is None
 
 
 @pytest.mark.parametrize("pin", ("K1.A1", "K1.A2", "D1.1", "D1.2"))

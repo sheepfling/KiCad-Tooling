@@ -30,11 +30,12 @@ class RelayDiodeOrientation:
 def reversed_relay_diodes(observed: NetlistContract) -> tuple[RelayDiodeOrientation, ...]:
     """Find direct supported diodes with anode above cathode on ordered named rails."""
     symbols = casefolded_unique_index(observed.component_symbols)
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
     fitted = {ref.casefold() for ref in observed.components} - {
         ref.casefold() for ref in observed.dnp_components
     }
     assignments = fitted_rail_assignments(observed)
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
+    functions = casefolded_unique_index(observed.pin_functions)
     coils: dict[frozenset[str], list[str]] = {}
     for ref, symbol in observed.component_symbols.items():
         if (
@@ -43,7 +44,7 @@ def reversed_relay_diodes(observed: NetlistContract) -> tuple[RelayDiodeOrientat
             or symbol.casefold() != "relay:relay_spdt"
         ):
             continue
-        numbers = observed.component_pin_numbers.get(ref, ())
+        numbers = inventories.get(ref.casefold(), ())
         if len(numbers) != 5 or set(numbers) != {"A1", "A2", "11", "12", "14"}:
             continue
         a = assignments.get(f"{ref}.A1".casefold(), ())
@@ -54,9 +55,7 @@ def reversed_relay_diodes(observed: NetlistContract) -> tuple[RelayDiodeOrientat
     for ref, symbol in sorted(observed.component_symbols.items()):
         if symbols.get(ref.casefold()) != symbol or ref.casefold() not in fitted:
             continue
-        roles = diode_terminal_numbers(
-            ref, symbol, observed.component_pin_numbers.get(ref, ()), functions
-        )
+        roles = diode_terminal_numbers(ref, symbol, inventories.get(ref.casefold(), ()), functions)
         if roles is None:
             continue
         anode, cathode = f"{ref}.{roles.anode}", f"{ref}.{roles.cathode}"

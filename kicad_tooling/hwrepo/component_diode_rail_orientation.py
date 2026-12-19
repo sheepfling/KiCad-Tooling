@@ -36,15 +36,8 @@ def diodes_with_anode_below_cathode_on_named_rails(
     reliable = reliable_native_pin_assignments(observed)
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
-    functions = {
-        pin.casefold(): function.strip()
-        for pin, function in observed.pin_functions.items()
-        if function.strip()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    functions = casefolded_unique_index(observed.pin_functions)
     nets_by_pin = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
     rail_assignments = fitted_rail_assignments(observed)

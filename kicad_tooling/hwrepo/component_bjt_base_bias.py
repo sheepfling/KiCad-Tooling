@@ -30,11 +30,7 @@ def bjts_without_visible_emitter_bias(observed: NetlistContract) -> tuple[Candid
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     symbols = casefolded_unique_index(observed.component_symbols)
     assignments = reliable_native_pin_assignments(observed)
-    functions = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_functions.items()
-        if value.strip()
-    }
+    functions = casefolded_unique_index(observed.pin_functions)
     net_members: dict[str, tuple[str, tuple[str, ...]]] = {}
     ambiguous_net_keys: set[str] = set()
     for net, pins in observed.nets.items():
