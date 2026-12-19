@@ -136,7 +136,7 @@ def _net_covered_fractions(
     for zone in zones:
         if zone.net is None:
             continue
-        key = zone.net.casefold()
+        key = zone.net
         if key not in zones_by_net:
             zones_by_net[key] = (zone.net, [])
         zones_by_net[key][1].extend(zone.filled_islands)
@@ -182,7 +182,7 @@ def _net_covered_fractions(
                 net=name,
                 zone_uuids=tuple(
                     sorted(
-                        (zone.uuid for zone in zones if zone.net and zone.net.casefold() == key),
+                        (zone.uuid for zone in zones if zone.net == key),
                         key=str.casefold,
                     )
                 ),
@@ -190,7 +190,7 @@ def _net_covered_fractions(
                 covered_fraction_denominator=fraction.denominator,
             )
         )
-    return tuple(sorted(result, key=lambda item: item.net.casefold()))
+    return tuple(sorted(result, key=lambda item: item.net))
 
 
 def _adjacent_layers(copper_layers: tuple[str, ...], signal_layer: str) -> tuple[str, ...]:
@@ -239,7 +239,7 @@ def pcb_reference_plane_entries(
             item
             for item in snapshot.tracks
             if item.net is not None
-            and item.net.casefold() == requirement.signal_net.casefold()
+            and item.net == requirement.signal_net
             and any(
                 item.layer.casefold() == layer.casefold() for layer in requirement.signal_layers
             )
@@ -343,7 +343,7 @@ def pcb_reference_plane_entries(
                     zone
                     for zone in snapshot.zones
                     if zone.net is not None
-                    and zone.net.casefold() == requirement.reference_net.casefold()
+                    and zone.net == requirement.reference_net
                     and zone.layer.casefold() == reference_layer.casefold()
                 )
                 islands = tuple(island for zone in zones for island in zone.filled_islands)

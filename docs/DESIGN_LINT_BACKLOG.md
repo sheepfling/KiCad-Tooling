@@ -37386,3 +37386,9 @@ footprint values and outline evidence. Case-distinct nets remain mismatches.
 Track-width screens now preserve case-distinct net names in selection,
 scope validation and measurement validation. A synthetic control verifies
 that copper on one net cannot satisfy the other net's width coverage.
+
+## LINT-1679 — Keep reference-plane net identities exact
+
+Reference-plane selection, zone coverage and transition aggregation preserve
+case-distinct native net names. Synthetic controls verify that a differently
+named signal or plane cannot satisfy the reviewed scope.

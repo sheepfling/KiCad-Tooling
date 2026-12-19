@@ -35,7 +35,7 @@ class PcbReferencePlaneRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_reference_scope(self) -> PcbReferencePlaneRequirement:
-        if self.signal_net.casefold() == self.reference_net.casefold():
+        if self.signal_net == self.reference_net:
             raise ValueError("PCB signal and reference-plane nets must be distinct")
         if len({item.casefold() for item in self.signal_layers}) != len(self.signal_layers):
             raise ValueError("PCB reference-plane screen cannot repeat a signal layer")
@@ -54,7 +54,7 @@ class PcbReferencePlaneMap(StrictModel):
         if len({item.id.casefold() for item in self.requirements}) != len(self.requirements):
             raise ValueError("PCB reference-plane requirement IDs must be unique")
         scopes = [
-            (item.signal_net.casefold(), layer.casefold())
+            (item.signal_net, layer.casefold())
             for item in self.requirements
             for layer in item.signal_layers
         ]
@@ -150,7 +150,7 @@ class PcbReferencePlaneTransitionTrack(StrictModel):
             raise ValueError("PCB reference-plane transition evidence repeats a track contact")
         if self.track_uuid.casefold() in {item.casefold() for item in self.connected_track_uuids}:
             raise ValueError("PCB reference-plane transition track cannot contact itself")
-        if len({item.net.casefold() for item in self.net_coverages}) != len(self.net_coverages):
+        if len({item.net for item in self.net_coverages}) != len(self.net_coverages):
             raise ValueError("PCB reference-plane transition evidence repeats a net")
         if self.issue is not None and self.net_coverages:
             raise ValueError(

@@ -97,7 +97,7 @@ def _aggregate_coverage_nm(
         if track.segment_length_nm is None:
             continue
         for item in track.net_coverages:
-            key = item.net.casefold()
+            key = item.net
             previous_name, previous_length = coverage.get(key, (item.net, Fraction()))
             length = Fraction(
                 track.segment_length_nm * item.covered_fraction_numerator,
@@ -174,14 +174,12 @@ def pcb_reference_plane_transition_cases(
                 item for item in component if item.issue is not None
             )
             observed = _aggregate_coverage_nm(component)
-            expected = observed.get(
-                entry.reference_net.casefold(), (entry.reference_net, Fraction())
-            )
+            expected = observed.get(entry.reference_net, (entry.reference_net, Fraction()))
             if expected[1] < minimum_nm:
                 continue
             component_ids = tuple(sorted((item.track_uuid for item in component), key=str.casefold))
             for net_key, (alternate_name, alternate_length) in sorted(observed.items()):
-                if net_key == entry.reference_net.casefold() or alternate_length < minimum_nm:
+                if net_key == entry.reference_net or alternate_length < minimum_nm:
                     continue
                 cases.append(
                     PcbReferencePlaneTransitionCase(

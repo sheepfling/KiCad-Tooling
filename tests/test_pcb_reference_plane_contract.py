@@ -33,6 +33,17 @@ pytestmark = [
 
 
 class PcbReferencePlaneContractTests:
+    def test_case_distinct_signal_and_reference_nets_do_not_match(self) -> None:
+        from kicad_tooling.hwrepo.pcb_reference_planes import pcb_reference_plane_entries
+
+        spec = mapping()
+        wrong_signal = pcb_reference_plane_entries(spec, snapshot(track(net="data")))[0]
+        assert wrong_signal.status == "INCOMPLETE"
+        wrong_plane = pcb_reference_plane_entries(
+            spec, snapshot(track(), zones=(zone(ZONE_GND, net="gnd"),))
+        )[0]
+        assert wrong_plane.tracks[0].covered_fraction_numerator == 0
+
     def test_exactly_mapped_fault_is_reviewable_and_control_is_quiet(self) -> None:
         hole = (
             (4_000_000, 4_000_000),
