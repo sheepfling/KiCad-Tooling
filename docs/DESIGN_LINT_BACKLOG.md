@@ -36576,3 +36576,9 @@ The comparison requires matching native fuse identity and reviewed conditions.
 An optional thermal model combines banded ESR losses and other reviewed loss
 with ambient and thermal resistance bounds. Matching identity and frequency
 coverage are required before the node temperature comparison.
+
+## LINT-1615 — Bound capacitor ESR temperature scope
+
+Optional reviewed ESR temperature bounds must cover the ambient lower bound
+and calculated node upper bound. An uncovered scope suppresses the thermal
+comparison. Native identity and frequency coverage remain prerequisites.

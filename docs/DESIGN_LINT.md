@@ -9747,6 +9747,10 @@ limits, thermal resistance, other loss and their reviewed bases. The check
 adds the banded ripple loss to other loss and compares the resulting steady
 node temperature with the limit. ESR and a loss allowance are required.
 Review the thermal node, mounting and temperature-dependent ESR independently.
+Optional `thermal.esr_temperature_scope` records the minimum ambient and the
+minimum and maximum temperatures covered by all band ESR bounds. The thermal
+comparison requires the ambient lower bound and calculated node upper bound to
+fit that scope. Supply the characterization basis.
 
 For series capacitor members, `capacitance_tolerance_fraction` and
 `capacitance_tolerance_basis` optionally bind the native nominal value to the
