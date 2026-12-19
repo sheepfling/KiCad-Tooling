@@ -52,3 +52,43 @@ def test_diversity_accounts_for_each_pins_allowed_domain() -> None:
     )
     with pytest.raises(ValidationError, match="conflicts with allowed nets"):
         PinConnectivityAnalysis(basis="Synthetic", rules=(diversity, restricted, other))
+
+
+def test_maximum_rejects_disjoint_allowed_domains() -> None:
+    pins = ("J1.1", "J2.1", "J3.1")
+    bound = PinRelationshipRule(
+        id="bound", basis="Synthetic", topology="assigned", pins=pins, maximum_distinct_nets=1
+    )
+    first = PinRelationshipRule(
+        id="first", basis="Synthetic", topology="assigned", pins=pins[:2], allowed_nets=("A", "B")
+    )
+    second = PinRelationshipRule(
+        id="second", basis="Synthetic", topology="assigned", pins=pins[2:], allowed_nets=("C", "D")
+    )
+    for rules in ((bound, first, second), (second, first, bound)):
+        with pytest.raises(ValidationError, match="maximum.*conflicts"):
+            PinConnectivityAnalysis(basis="Synthetic", rules=rules)
+    shared = second.model_copy(update={"allowed_nets": ("B", "C")})
+    assert PinConnectivityAnalysis(basis="Synthetic", rules=(bound, first, shared))
+
+
+def test_maximum_accounts_for_excluded_shared_net() -> None:
+    pins = ("J1.1", "J2.1")
+    bound = PinRelationshipRule(
+        id="bound", basis="Synthetic", topology="assigned", pins=pins, maximum_distinct_nets=1
+    )
+    first = PinRelationshipRule(
+        id="first",
+        basis="Synthetic",
+        topology="assigned",
+        pins=pins[:1],
+        allowed_nets=("A", "B"),
+    )
+    exclusion = PinRelationshipRule(
+        id="exclude", basis="Synthetic", topology="assigned", pins=pins[:1], forbidden_nets=("B",)
+    )
+    second = PinRelationshipRule(
+        id="second", basis="Synthetic", topology="assigned", pins=pins[1:], allowed_nets=("B", "C")
+    )
+    with pytest.raises(ValidationError, match="maximum.*conflicts"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=(bound, first, second, exclusion))

@@ -36,7 +36,7 @@ def validate_cardinality_contracts(
             and maximum_distinct_net_count(choices) < rule.minimum_distinct_nets
         ):
             raise ValueError(f"Distinct net minimum for {rule.id!r} conflicts with allowed nets")
-        lower = max(1, len({name for root in group for name in named.get(root, ())}))
+        lower = minimum_guaranteed_distinct_nets(choices)
         for separate in rules:
             if separate.topology != "separate_nets":
                 continue
@@ -45,7 +45,26 @@ def validate_cardinality_contracts(
             }
             lower = max(lower, len(group & separate_roots))
         if rule.maximum_distinct_nets is not None and lower > rule.maximum_distinct_nets:
-            raise ValueError(f"Distinct net maximum for {rule.id!r} conflicts with separate nets")
+            raise ValueError(f"Distinct net maximum for {rule.id!r} conflicts with net constraints")
+
+
+def minimum_guaranteed_distinct_nets(choices: list[set[str] | None]) -> int:
+    """Return a safe lower bound from mutually disjoint allowed domains.
+
+    Unrestricted roots can share any selected net. The greedy selection is
+    conservative when domains overlap and never rejects a feasible contract.
+    """
+    finite = sorted(
+        (choice for choice in choices if choice),
+        key=lambda choice: (len(choice), sorted(choice)),
+    )
+    used: set[str] = set()
+    count = 0
+    for choice in finite:
+        if used.isdisjoint(choice):
+            used.update(choice)
+            count += 1
+    return max(int(bool(choices)), count)
 
 
 def maximum_distinct_net_count(choices: list[set[str] | None]) -> int:
