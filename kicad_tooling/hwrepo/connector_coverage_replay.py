@@ -18,8 +18,8 @@ from .connector_reviewed_pin_metadata import reviewed_pin_metadata_issues
 from .model_primitives import Reference
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
-    ambiguous_native_pins,
-    contradictory_native_pins,
+    native_open_pins,
+    netlist_pin_net_assignments,
 )
 
 
@@ -35,10 +35,11 @@ def source_matched_connector_pin_evidence(
     for net, pins in observed.nets.items():
         for pin in pins:
             nets_by_pin.setdefault(pin, set()).add(net)
-    contradictory = contradictory_native_pins(observed)
-    ambiguous = ambiguous_native_pins(observed)
+    assignments = netlist_pin_net_assignments(observed)
+    contradictory = assignments.keys() & native_open_pins(observed)
+    ambiguous = {pin for pin, nets in assignments.items() if len(set(nets)) > 1}
 
-    identity = connector_native_identity(observed)
+    identity = connector_native_identity(observed, assignments=assignments)
 
     result: dict[Reference, ConnectorMappedPinEvidence] = {}
     for entry in unique_covered_connector_entries(coverage):

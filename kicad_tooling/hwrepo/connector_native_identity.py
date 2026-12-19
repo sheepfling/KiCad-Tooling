@@ -5,7 +5,11 @@ from dataclasses import dataclass
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import ambiguous_native_pin_spellings, netlist_pin_net_assignments
+from .netlist_pin_assignments import (
+    NetlistPinNetAssignmentsByPin,
+    ambiguous_native_pin_spellings,
+    netlist_pin_net_assignments,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,15 +52,18 @@ class ConnectorNativeIdentity:
         return tuple(issues)
 
 
-def connector_native_identity(observed: NetlistContract) -> ConnectorNativeIdentity:
+def connector_native_identity(
+    observed: NetlistContract,
+    *,
+    assignments: NetlistPinNetAssignmentsByPin | None = None,
+) -> ConnectorNativeIdentity:
     """Build source identity indexes once for a connector coverage scan."""
+    by_pin = netlist_pin_net_assignments(observed) if assignments is None else assignments
     return ConnectorNativeIdentity(
         casefolded_unique_index(observed.component_symbols),
         casefolded_unique_index(observed.component_pin_numbers),
         casefolded_unique_index({reference: reference for reference in observed.components}),
         frozenset(reference.casefold() for reference in observed.components),
         ambiguous_native_pin_spellings(observed),
-        frozenset(
-            pin for pin, nets in netlist_pin_net_assignments(observed).items() if len(nets) > 1
-        ),
+        frozenset(pin for pin, nets in by_pin.items() if len(nets) > 1),
     )

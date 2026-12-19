@@ -36432,3 +36432,10 @@ A fitted return mapped to exact GND or 0V now requests review when its native
 pin function encodes a nonzero supported voltage, including bounded connector
 prefixes. The net may have an opaque label. Unknown domains and functions
 remain unresolved. The review does not establish actual potential.
+
+## LINT-1592 — Share native assignment indexing during connector replay
+
+Connector evidence replay and native identity now reuse the same assignment
+index. Duplicate occurrences and ambiguous assignments retain their existing
+rejection behavior. A focused regression checks that the index is built once
+for this replay step. Other coverage checks may still build their own indexes.
