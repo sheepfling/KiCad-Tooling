@@ -8,7 +8,10 @@ from kicad_tooling.hwrepo.connector_footprint_peer_metadata_open import (
 from kicad_tooling.hwrepo.connector_footprint_peer_missing_metadata_open import (
     connector_footprint_peer_pin_missing_metadata_open_outliers,
 )
-from tests.connector_footprint_peer_support import peer_metadata_divergence_netlist
+from kicad_tooling.hwrepo.connector_footprint_peer_pins import (
+    scan_connector_footprint_peer_pin_assignments,
+)
+from tests.connector_footprint_peer_support import peer_metadata_divergence_netlist, peer_netlist
 from tests.design_lint_fixtures.connector_peer_missing_metadata_open import (
     missing_metadata_open_peer_netlist,
 )
@@ -43,3 +46,12 @@ def test_unreliable_anchor_does_not_support_open_peer_review(conflict: str) -> N
             nets["OTHER"] = (pin.lower(),)
             changed = source.model_copy(update={"nets": nets})
         assert not scan(changed)
+
+
+def test_conflicting_anchor_is_unknown_instead_of_open_or_common() -> None:
+    source = peer_netlist(assignments=(("RETURN", "RETURN"), ("DATA_A", "DATA_B")))
+    assert scan_connector_footprint_peer_pin_assignments(source).divergences
+    changed = source.model_copy(update={"nets": {**source.nets, "OTHER": ("J1.1",)}})
+    result = scan_connector_footprint_peer_pin_assignments(changed)
+    assert not result.divergences
+    assert result.ambiguous_assignment_pin_group_count > 0
