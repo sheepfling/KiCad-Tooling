@@ -450,7 +450,6 @@ The following 391 rules are implemented with synthetic regression coverage.
 
 - `schematic.named_single_pin_net`
 - `schematic.net_name_spelling_collision`
-
 - `pcb.zone_hatch_thickness_below_minimum`
 - `pcb.zone_hatch_gap_below_minimum`
 - `pcb.zone_fill_mode_mismatch`

@@ -11,8 +11,8 @@ finding. Tooling owns the rules and report format.
 with one reliably assigned fitted physical pin. Generated names, power
 symbols, unconnected pins and ambiguous assignments are excluded. Test
 points and external connections may legitimately be single-pin nets.
-The rule is off by default. Project policy may select `review` or `block`, or ignore an exact finding
-with a reason. The check does not establish the required external wiring.
+The rule is off by default. Project policy may select `review` or `block`,
+or ignore an exact finding with a reason. The check does not establish the required external wiring.
 
 Run the focused synthetic tests with
 
