@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from .capacitance_values import parse_capacitance_pf
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
+from .regulator_capacitor_envelope import regulator_capacitor_envelope_issues
 from .regulator_passive_models import (
     RegulatorPassiveComponentRequirement,
     RegulatorPassiveTopologyMap,
@@ -106,6 +108,17 @@ def regulator_passive_topology_issues(
                 for passive in passives
                 for message in _component_issues(passive.component, observed)
             }
+            for passive in passives:
+                if passive.capacitor_envelope is not None:
+                    nominal = parse_capacitance_pf(passive.component.value)
+                    if nominal is None:
+                        variant_issue_set.add(f"{passive.role}: unsupported capacitor value")
+                    else:
+                        variant_issue_set.update(
+                            regulator_capacitor_envelope_issues(
+                                passive.capacitor_envelope, nominal, passive.component.reference
+                            )
+                        )
             for reference in all_variant_references - selected_references:
                 if (
                     reference not in dnp_references

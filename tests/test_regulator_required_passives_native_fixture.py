@@ -18,6 +18,7 @@ from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
 )
+from tests.test_regulator_capacitor_envelope import envelope
 from tests.test_regulator_required_passives import RULE_ID, topology_map
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint]
@@ -76,7 +77,30 @@ def test_native_regulator_passive_topology_faults_and_control_are_source_bound(
             hashlib.sha256((fixture_root / relative).read_bytes()).hexdigest()
             == (EXPECTED_SOURCE_HASHES[case])
         )
-    policy = DesignLintPolicy(regulator_passive_topology_map=topology_map(include_alternative=True))
+    mapping = topology_map(include_alternative=True)
+    item = mapping.requirements[0]
+    # The synthetic 100 pF part has an independently authored operating envelope.
+    passive = item.required_passives[0]
+    limits = envelope().model_copy(
+        update={
+            "minimum_effective_pf": 80,
+            "maximum_effective_pf": 110,
+        }
+    )
+    mapping = mapping.model_copy(
+        update={
+            "requirements": (
+                item.model_copy(
+                    update={
+                        "required_passives": (
+                            passive.model_copy(update={"capacitor_envelope": limits}),
+                        )
+                    }
+                ),
+            )
+        }
+    )
+    policy = DesignLintPolicy(regulator_passive_topology_map=mapping)
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     root, _ = synthetic_design_lint_project(
         tmp_path,

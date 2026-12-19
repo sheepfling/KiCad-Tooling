@@ -35571,3 +35571,11 @@ dissipation from mapped input supply and calculated output bounds. It compares
 ambient plus power times board-specific thermal resistance with the authored
 junction ceiling. Reports replay the result. Synthetic and pinned native tests
 cover the calculation.
+
+## LINT-1468 — Screen reviewed regulator capacitor envelopes
+
+A mapped required passive may specify retained capacitance fractions,
+effective capacitance limits and ESR bounds for reviewed operating conditions.
+The topology check compares the parsed nominal capacitance and authored bounds.
+The check does not derive ESR or establish loop stability. Synthetic and native
+fixtures exercise the mapped capacitor.

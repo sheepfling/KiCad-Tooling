@@ -6,7 +6,9 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .capacitance_values import parse_capacitance_pf
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .regulator_capacitor_envelope import RegulatorCapacitorEnvelope
 
 
 class RegulatorPassivePinRequirement(StrictModel):
@@ -41,6 +43,16 @@ class RegulatorRequiredPassive(StrictModel):
 
     role: Identifier
     component: RegulatorPassiveComponentRequirement
+    capacitor_envelope: RegulatorCapacitorEnvelope | None = None
+
+    @model_validator(mode="after")
+    def capacitor_identity(self) -> RegulatorRequiredPassive:
+        if self.capacitor_envelope is not None and (
+            self.component.symbol != "Device:C"
+            or parse_capacitance_pf(self.component.value) is None
+        ):
+            raise ValueError("Capacitor envelope requires an explicit Device:C value")
+        return self
 
 
 class RegulatorPassiveTopologyAlternative(StrictModel):

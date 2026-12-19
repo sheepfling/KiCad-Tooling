@@ -12188,3 +12188,10 @@ uses max(0, Vin_max − Vout_min) × Iload_max + Vin_max × Iq_max and adds
 the resulting temperature rise to ambient. Thermal resistance must represent
 the actual board and cooling conditions. Transients and thermal shutdown
 behavior remain outside this screen.
+
+A regulator required passive can include `capacitor_envelope` for an explicit
+`Device:C` value. Supply minimum and maximum retained fractions, effective
+capacitance limits in pF, reviewed ESR bounds and allowed ESR bounds in ohms,
+and a `basis`. The check compares these bounds for each approved topology.
+Obtain operating-condition data separately. This screen does not establish
+control-loop stability.
