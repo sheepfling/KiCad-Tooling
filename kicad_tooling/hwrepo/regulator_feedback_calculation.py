@@ -29,6 +29,7 @@ class RegulatorCalculation:
     voltage: tuple[float, float] | None = None
     power: tuple[float, float] | None = None
     valid: bool = True
+    out_of_range: bool = False
     issues: tuple[str, ...] = ()
 
 
@@ -47,6 +48,7 @@ def calculate_regulator(
     calculated_minimum: float | None = None
     calculated_maximum: float | None = None
     calculation_valid = True
+    out_of_range = False
     upper = lower = None
     upper_power = lower_power = None
     upper_voltage = lower_voltage = None
@@ -95,6 +97,7 @@ def calculate_regulator(
                         calculation_valid = False
                         calculated_minimum = calculated_maximum = headroom_margin = None
                     if regulator_input_limit_exceeded(requirement.headroom):
+                        out_of_range = True
                         issues.append(
                             "Regulator input voltage exceeds authored target "
                             f"{requirement.headroom.maximum_operating_input_v:g} V"
@@ -102,6 +105,7 @@ def calculate_regulator(
                     if headroom_margin is not None and exact_margin < Fraction(
                         str(requirement.headroom.required_margin_v)
                     ):
+                        out_of_range = True
                         issues.append(
                             f"Regulator input headroom {headroom_margin:g} V is below authored target "
                             f"{requirement.headroom.required_margin_v:g} V"
@@ -132,11 +136,13 @@ def calculate_regulator(
                         )
                     else:
                         if minimum_load_is_insufficient(requirement.minimum_load, load_bounds):
+                            out_of_range = True
                             issues.append(
                                 f"Regulator minimum output load {output_load[0]:g} A is below "
                                 f"authored target {requirement.minimum_load.required_minimum_output_load_a:g} A"
                             )
                         if maximum_load_is_exceeded(requirement.minimum_load, load_bounds):
+                            out_of_range = True
                             issues.append(
                                 f"Regulator maximum output load {output_load[1]:g} A exceeds "
                                 f"authored target {requirement.minimum_load.maximum_allowed_output_load_a:g} A"
@@ -160,6 +166,7 @@ def calculate_regulator(
                     elif regulator_thermal_exceeds(
                         requirement.thermal, requirement.headroom, exact_minimum
                     ):
+                        out_of_range = True
                         issues.append(
                             f"Regulator junction temperature {thermal_bounds[1]:g} °C exceeds "
                             f"authored target {requirement.thermal.maximum_junction_c:g} °C"
@@ -168,6 +175,7 @@ def calculate_regulator(
                     exact_minimum < Fraction(str(requirement.minimum_target_output_voltage_v))
                     or exact_maximum > Fraction(str(requirement.maximum_target_output_voltage_v))
                 ):
+                    out_of_range = True
                     issues.append(
                         f"Calculated output range {calculated_minimum:g}–"
                         f"{calculated_maximum:g} V is outside authored target "
@@ -189,6 +197,7 @@ def calculate_regulator(
                 if stress.voltage is not None:
                     upper_voltage, lower_voltage = stress.voltage
                 branch_current = stress.current
+                out_of_range = out_of_range or bool(stress.issues)
                 issues.extend(stress.issues)
         if not calculation_valid:
             calculated_minimum = calculated_maximum = headroom_margin = None
@@ -208,5 +217,6 @@ def calculate_regulator(
         None if upper_voltage is None or lower_voltage is None else (upper_voltage, lower_voltage),
         None if upper_power is None or lower_power is None else (upper_power, lower_power),
         calculation_valid,
+        out_of_range,
         tuple(issues),
     )

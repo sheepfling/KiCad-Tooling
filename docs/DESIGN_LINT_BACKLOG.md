@@ -35610,3 +35610,9 @@ netlist. Each case checks its source-bound result and specific issue.
 The pinned regulator-passive lane now applies separate capacitance and ESR
 fault policies to the source-bound control export. Findings must identify the
 corresponding reviewed limit violation.
+
+## LINT-1474 — Use explicit regulator calculation outcomes
+
+Regulator calculations now return an explicit out-of-range outcome. Coverage
+status no longer depends on matching diagnostic wording. Existing synthetic
+and native fault/control cases exercise the status transitions.

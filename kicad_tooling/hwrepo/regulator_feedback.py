@@ -177,6 +177,7 @@ def _entry(
     nominal_values: dict[str, float] = {}
     exact_values: dict[str, Decimal] = {}
     values_valid = True
+    value_out_of_range = False
     for resistor in (requirement.upper_resistor, requirement.lower_resistor):
         component = _lookup(observed.components, resistor.reference)
         parsed = None if component is None else resistance_decimal_ohms(component.value)
@@ -194,6 +195,7 @@ def _entry(
             <= parsed
             <= Decimal(str(resistor.maximum_nominal_resistance_ohms))
         ):
+            value_out_of_range = True
             issues.append(
                 f"{resistor.reference} is {parsed} Ω; authored nominal range is "
                 f"{resistor.minimum_nominal_resistance_ohms:g}–"
@@ -257,19 +259,6 @@ def _entry(
     upper_power, lower_power = calculation.power or (None, None)
     calculation_valid = calculation.valid
 
-    value_out_of_range = any("authored nominal range" in issue for issue in issues)
-    output_out_of_range = any(
-        "outside authored target" in issue
-        or "dissipation exceeds authored target" in issue
-        or "working voltage exceeds authored target" in issue
-        or "branch current exceeds authored target" in issue
-        or "headroom" in issue
-        or "input voltage exceeds authored target" in issue
-        or "junction temperature" in issue
-        or "minimum output load" in issue
-        or "maximum output load" in issue
-        for issue in issues
-    )
     if (
         not identity_valid
         or not pins_valid
@@ -278,7 +267,7 @@ def _entry(
         or not calculation_valid
     ):
         status = "INCOMPLETE"
-    elif value_out_of_range or output_out_of_range:
+    elif value_out_of_range or calculation.out_of_range:
         status = "OUT_OF_RANGE"
     else:
         status = "COMPLETE"
