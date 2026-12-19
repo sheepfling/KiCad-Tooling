@@ -21,6 +21,7 @@ from .fuse_interrupting import fuse_interrupting_checks
 from .fuse_selectivity import fuse_selectivity_checks
 from .fuse_startup import fuse_startup_checks
 from .fuse_upstream_bypass import upstream_fuse_bypass_check
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .rating_utilization import rating_utilization, utilization_text
@@ -30,6 +31,7 @@ def component_power_rating_checks(
     spec: ComponentPowerRatingAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare ratings only when exact native component and pin evidence match."""
+    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
     pin_nets = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
 
@@ -114,6 +116,9 @@ def component_power_rating_checks(
             elif actual_nets != (expected_net,):
                 assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
                 detail = f"{pin} is assigned to {assigned}; expected {expected_net}"
+                pin_ok = False
+            elif reliable.get(pin_key) != expected_net:
+                detail = f"{pin} has incomplete or inconsistent native connectivity evidence"
                 pin_ok = False
             else:
                 detail = f"{pin} is assigned to the reviewed net {expected_net}"

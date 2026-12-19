@@ -35755,3 +35755,10 @@ cover missing range, contradictory bounds, and an unchanged legacy contract.
 
 A synthetic two-fuse schematic exercises selectivity and downstream clearing
 consistency against native exports from both pinned KiCad versions.
+
+## LINT-1498 — Require reliable native power-rating pins
+
+Power-rating comparisons now require the shared native pin reliability
+projection in addition to exact net assignments. Synthetic controls cover
+no-connect types, duplicate assignments, inconsistent inventories, and
+conflicting pin spellings.
