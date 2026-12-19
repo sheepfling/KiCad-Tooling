@@ -79,6 +79,9 @@ def test_bond_schematic_and_board_assignment(fault: bool) -> None:
     assert board_checks["pcb-return-paths/pwm-return/bond-net/NT1.2"].status == (
         "FAIL" if fault else "PASS"
     )
+    assert board_checks["pcb-return-paths/pwm-return/bond/NT1"].status == (
+        "FAIL" if fault else "PASS"
+    )
 
 
 def test_partial_bond_map_rejected() -> None:

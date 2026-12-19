@@ -36685,3 +36685,8 @@ previously declared symbol through endpoint ordering.
 
 Direct-power identity comparisons use the same validated return inventory
 as connector and test-access checks, preserving partial declarations.
+
+## LINT-1635 — Gate copper bonds on mapped pad nets
+
+A declared net tie with an incorrect mapped PCB pad net cannot establish
+return connectivity. Synthetic controls check the bond and connectivity results.

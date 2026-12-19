@@ -159,6 +159,7 @@ def pcb_return_path_checks(
             for bond_pad, expected_net in bond.schematic_nets.items():
                 actual_pad = pads.get(bond_pad.casefold())
                 net_matches = actual_pad is not None and actual_pad.net == expected_net
+                passed = passed and net_matches
                 checks.append(
                     ElectricalCheck(
                         id=f"pcb-return-paths/{domain.id}/bond-net/{bond_pad}",
