@@ -2,6 +2,45 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.sheet_pin_on_wire_interior",
+      "title": "Sheet pin overlaps a wire interior",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_sheet_pin_interior.py#sheet_pin_wire_interiors",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_sheet_pin_interior.test_explicit_wire_endpoint_or_junction_is_quiet"
+      ],
+      "evidence_adapter": "Hash-bound sheet pin, wire segment and junction source geometry",
+      "predicate": "Review sheet pins on the strict interior of a wire segment without an explicit wire endpoint or junction at the pin.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Geometric overlap does not establish intended connectivity.",
+        "An explicit junction suppresses this geometry screen without proving electrical connectivity."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_sheet_pin_interior.test_sheet_pin_on_wire_interior",
+        "tests.test_design_lint_mcp_parity_sheet_pin_interior.test_sheet_pin_interior_has_cli_mcp_parity",
+        "tests.test_schematic_sheet_pin_interior_native.test_native_sheet_pin_interior"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_sheet_pin_interior.test_explicit_wire_endpoint_or_junction_is_quiet",
+        "tests.test_schematic_sheet_pin_interior_native.test_native_sheet_pin_interior"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SHEET_PIN_INTERIOR"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_sheet_pin_interior.py#sheet_pin_wire_interiors",
+        "kicad_tooling/hwrepo/design_lint_sheet_pin_interior.py#sheet_pin_interior_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.conflicting_hierarchical_label_shapes",
       "title": "Repeated child labels declare conflicting shapes",
       "theme": "schematic",

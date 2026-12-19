@@ -125,6 +125,20 @@ def schematic_property_rule_ids() -> set[str]:
         boundaries = hierarchical_boundaries(temporary, "root.kicad_sch", ".", hashes)
         if conflicting_hierarchical_labels(boundaries):
             reached.add("schematic.conflicting_hierarchical_label_shapes")
+    from kicad_tooling.hwrepo.schematic_sheet_pin_interior import sheet_pin_wire_interiors
+    from kicad_tooling.hwrepo.schematic_source_tree import verified_schematic_sources
+    from tests.test_schematic_sheet_pin_interior import sheet_pin_interior_fixture
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = sheet_pin_interior_fixture(temporary)
+        tree = verified_schematic_sources(temporary, "root.kicad_sch", ".", hashes)
+        from kicad_tooling.hwrepo.schematic_hierarchical_labels import (
+            hierarchical_boundaries_from_tree,
+        )
+
+        if sheet_pin_wire_interiors(tree, hierarchical_boundaries_from_tree(tree)):
+            reached.add("schematic.sheet_pin_on_wire_interior")
     return reached
 
 

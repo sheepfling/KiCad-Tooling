@@ -23,6 +23,8 @@ from .design_lint_hierarchical_labels import hierarchical_label_candidates
 from .design_lint_hierarchical_shapes import hierarchical_shape_candidates
 from .design_lint_sheet_pin_geometry import RULE_ID as GEOMETRY_RULE
 from .design_lint_sheet_pin_geometry import sheet_pin_geometry_candidates
+from .design_lint_sheet_pin_interior import RULE_ID as INTERIOR_RULE
+from .design_lint_sheet_pin_interior import sheet_pin_interior_candidates
 from .design_lint_types import Candidate
 from .schematic_geometry_models import VerifiedSchematicSourceTree
 from .schematic_hierarchical_labels import HierarchicalBoundary, hierarchical_boundaries_from_tree
@@ -35,6 +37,7 @@ _HIERARCHY_RULES = frozenset(
         DUPLICATE_RULE,
         CONFLICT_RULE,
         GEOMETRY_RULE,
+        INTERIOR_RULE,
         "schematic.hierarchical_label_shape_mismatch",
     }
 )
@@ -111,6 +114,13 @@ def hierarchical_review_candidates(
     return (
         *conflicts,
         *geometry,
+        *(
+            sheet_pin_interior_candidates(
+                root, root_path, project_directory, hashes, version, boundaries, issue, tree
+            )
+            if any(rule.rule_id == INTERIOR_RULE and rule.mode != "off" for rule in rules)
+            else ()
+        ),
         *duplicates,
         *hierarchical_label_candidates(
             root,
