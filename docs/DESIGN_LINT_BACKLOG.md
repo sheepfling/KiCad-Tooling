@@ -36093,3 +36093,12 @@ Complete native symbol inventories are required. DNP, ambiguous assignments,
 custom symbols and unsupported pin types are excluded. Native exports on both
 pinned versions and synthetic fault/control and CLI/MCP tests cover the screen.
 An intentional open remains possible and requires project review.
+
+## LINT-1548 — Review isolated two-terminal passives
+
+A separate default-review rule identifies supported fitted passives with
+neither terminal connected. It shares complete native inventory and assignment
+validation with the one-open rule. Explicit native opens and absent assignments
+remain distinguishable. DNP, ambiguous and incomplete records are excluded.
+Both pinned native versions, synthetic controls and CLI/MCP parity cover the
+bounded screen. Intentional isolation remains a project decision.

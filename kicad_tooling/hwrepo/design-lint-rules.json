@@ -5960,6 +5960,45 @@
       "implementation_owner": "kicad_tooling/hwrepo/component_peer_pin_assignment_outlier.py#scan_generic_component_peer_pin_assignment_outliers"
     },
     {
+      "rule_id": "component.two_pin_passive_isolated",
+      "title": "Both passive terminals are open",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/two_pin_passive_isolated.py#isolated_two_pin_passives",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_two_pin_passive_isolated.test_connected_or_ineligible_passives_are_quiet"
+      ],
+      "evidence_adapter": "Complete native passive inventory and unique pin assignments",
+      "predicate": "Review fitted supported two-terminal passives with neither terminal assigned to a connected native net.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "An intentionally isolated component is possible. DNP, incomplete and ambiguous records are excluded.",
+        "This does not establish PCB copper or assembly state."
+      ],
+      "fault_fixtures": [
+        "tests.test_two_pin_passive_isolated.test_both_open_terminals_are_reviewed",
+        "tests.test_two_pin_passive_isolated_native.test_native_isolated_passive",
+        "tests.test_design_lint_mcp_parity_isolated_passive.test_isolated_passive_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_two_pin_passive_isolated.test_connected_or_ineligible_passives_are_quiet",
+        "tests.test_two_pin_passive_isolated_native.test_native_isolated_passive"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_ISOLATED_PASSIVE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/two_pin_passive_isolated.py#isolated_two_pin_passives",
+        "kicad_tooling/hwrepo/two_pin_passive_inventory.py#passive_terminal_inventory",
+        "kicad_tooling/hwrepo/design_lint_isolated_passive.py#isolated_passive_candidates"
+      ]
+    },
+    {
       "rule_id": "component.two_pin_passive_open",
       "title": "Two-terminal passive has one open terminal",
       "theme": "components",
