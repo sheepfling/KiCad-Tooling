@@ -1,0 +1,85 @@
+"""Compare placed via drills with reviewed depth and aspect limits."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import model_validator
+
+from .model_primitives import NonEmptyText, StrictModel
+from .pcb_connectivity_observations import PcbViaObservation
+from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_via_aspect import PcbViaAspectLimit, via_aspect_satisfied
+
+
+class PcbPlacedViaAspectRequirement(PcbViaAspectLimit):
+    """Reviewed depth and ratio for one exact copper-layer span."""
+
+    start_layer: NonEmptyText
+    end_layer: NonEmptyText
+
+    @model_validator(mode="after")
+    def distinct_layers(self) -> PcbPlacedViaAspectRequirement:
+        if self.start_layer.casefold() == self.end_layer.casefold():
+            raise ValueError("Via aspect span must contain distinct layers")
+        return self
+
+
+class PcbPlacedViaAspectMap(StrictModel):
+    """Project-reviewed limits keyed by exact native via span."""
+
+    schema_version: Literal["1"] = "1"
+    basis: NonEmptyText
+    spans: tuple[PcbPlacedViaAspectRequirement, ...]
+
+    @model_validator(mode="after")
+    def distinct_spans(self) -> PcbPlacedViaAspectMap:
+        keys = [
+            frozenset((item.start_layer.casefold(), item.end_layer.casefold()))
+            for item in self.spans
+        ]
+        if not keys or len(set(keys)) != len(keys):
+            raise ValueError("Via aspect spans must be nonempty and distinct")
+        return self
+
+
+def via_aspect_requirement(
+    via: PcbViaObservation, requirement: PcbPlacedViaAspectMap
+) -> PcbPlacedViaAspectRequirement | None:
+    """Match the native layer span without assuming board thickness."""
+    span = {via.start_layer.casefold(), via.end_layer.casefold()}
+    return next(
+        (
+            item
+            for item in requirement.spans
+            if span == {item.start_layer.casefold(), item.end_layer.casefold()}
+        ),
+        None,
+    )
+
+
+def excessive_placed_via_aspects(
+    snapshot: PcbConnectivitySnapshot, requirement: PcbPlacedViaAspectMap
+) -> tuple[PcbViaObservation, ...]:
+    """Return vias exceeding a reviewed limit for their exact span."""
+    if snapshot.schema_version != "18":
+        raise ValueError("Placed via aspect requires native PCB schema 18")
+    for span in requirement.spans:
+        if (
+            span.start_layer not in snapshot.copper_layers
+            or span.end_layer not in snapshot.copper_layers
+        ):
+            raise ValueError("Via aspect span is absent from the native copper stack")
+    return tuple(
+        sorted(
+            (
+                via
+                for via in snapshot.vias
+                if (limit := via_aspect_requirement(via, requirement)) is not None
+                and not via_aspect_satisfied(
+                    via.drill_nm, limit.drill_depth_um, limit.maximum_ratio_milli
+                )
+            ),
+            key=lambda via: via.id,
+        )
+    )

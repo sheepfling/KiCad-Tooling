@@ -37338,3 +37338,10 @@ parity and missing-evidence handling use the shared geometry scan.
 An authored minimum checks every native copper-layer diameter for selected
 through, blind and buried vias. Equality passes. Synthetic and pinned native
 controls cover selection and boundaries, with shared CLI/MCP routing.
+
+## LINT-1672 — Review placed via drill aspect ratios
+
+Project-authored copper-span depths and maximum ratios screen native drill
+diameters with integer arithmetic. Unmapped spans remain outside scope.
+Synthetic and pinned native controls cover equality and excess, with CLI/MCP
+parity. Actual plating and fabrication tolerances require separate review.

@@ -17,6 +17,10 @@ from .design_lint_pcb_placed_via_annular import (
     placed_via_annular_candidates,
     unavailable_placed_via_annular_candidate,
 )
+from .design_lint_pcb_placed_via_aspect import (
+    placed_via_aspect_candidates,
+    unavailable_placed_via_aspect_candidate,
+)
 from .design_lint_pcb_placed_via_diameter import (
     placed_via_diameter_candidates,
     unavailable_placed_via_diameter_candidate,
@@ -42,6 +46,7 @@ def placed_microvia_scan_enabled(kind: ProjectKind, policy: DesignLintPolicy) ->
             ("pcb.placed_via_annular_below_minimum", policy.pcb_placed_via_annular_map),
             ("pcb.placed_via_drill_below_minimum", policy.pcb_placed_via_drill_map),
             ("pcb.placed_via_diameter_below_minimum", policy.pcb_placed_via_diameter_map),
+            ("pcb.placed_via_aspect_ratio_exceeded", policy.pcb_placed_via_aspect_map),
         )
     )
 
@@ -70,6 +75,9 @@ def scan_placed_microvias(
     diameter = policy.pcb_placed_via_diameter_map
     if diameter is not None and modes.get("pcb.placed_via_diameter_below_minimum") != "off":
         candidates += placed_via_diameter_candidates(evidence, diameter)
+    aspect = policy.pcb_placed_via_aspect_map
+    if aspect is not None and modes.get("pcb.placed_via_aspect_ratio_exceeded") != "off":
+        candidates += placed_via_aspect_candidates(evidence, aspect)
     return candidates
 
 
@@ -109,4 +117,9 @@ def unavailable_placed_microvias(
         and modes.get("pcb.placed_via_diameter_below_minimum") != "off"
     ):
         candidates += (unavailable_placed_via_diameter_candidate(board, issue, board_hash),)
+    if (
+        policy.pcb_placed_via_aspect_map is not None
+        and modes.get("pcb.placed_via_aspect_ratio_exceeded") != "off"
+    ):
+        candidates += (unavailable_placed_via_aspect_candidate(board, issue, board_hash),)
     return candidates

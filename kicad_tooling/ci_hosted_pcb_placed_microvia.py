@@ -21,6 +21,11 @@ from .hwrepo.pcb_placed_microvia_drill import (
     undersized_placed_microvia_drills,
 )
 from .hwrepo.pcb_placed_via_annular import PcbPlacedViaAnnularMap, undersized_placed_via_annuli
+from .hwrepo.pcb_placed_via_aspect import (
+    PcbPlacedViaAspectMap,
+    PcbPlacedViaAspectRequirement,
+    excessive_placed_via_aspects,
+)
 from .hwrepo.pcb_placed_via_diameter import PcbPlacedViaDiameterMap, undersized_placed_via_diameters
 from .hwrepo.pcb_placed_via_drill import PcbPlacedViaDrillMap, undersized_placed_via_drills
 
@@ -112,6 +117,21 @@ def placed_microvia_native_lane(root: Path, *, project: str, image: str, log: Ho
             )
             if undersized_placed_via_diameters(snapshot, diameter_requirement) != expected:
                 raise ValueError("Native placed via diameter classification changed")
+        blind = next(v for v in snapshot.vias if v.kind == "blind")
+        for depth, expected in ((2400, ()), (2401, (blind,))):
+            aspect = PcbPlacedViaAspectMap(
+                basis="Synthetic native aspect boundary",
+                spans=(
+                    PcbPlacedViaAspectRequirement(
+                        start_layer="In2.Cu",
+                        end_layer="B.Cu",
+                        drill_depth_um=depth,
+                        maximum_ratio_milli=8000,
+                    ),
+                ),
+            )
+            if excessive_placed_via_aspects(snapshot, aspect) != expected:
+                raise ValueError("Native placed via aspect classification changed")
         if previous is not None and previous != snapshot:
             raise ValueError("Repeated placed microvia snapshots differ")
         previous = snapshot

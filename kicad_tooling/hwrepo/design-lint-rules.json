@@ -600,6 +600,32 @@
       ]
     },
     {
+      "rule_id": "pcb.placed_via_aspect_ratio_exceeded",
+      "title": "Placed via exceeds the reviewed drill aspect ratio",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_pcb_placed_via_aspect.py#placed_via_aspect_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-bound native via drill and project-authored span depths",
+      "predicate": "For KiCad 10.0.0 and 10.0.5 compare nominal drill depth divided by native drill diameter with the reviewed maximum for each exact copper-layer span.",
+      "supported_kicad_versions": ["10.0.0", "10.0.5"],
+      "limitations": ["Only explicitly mapped spans are checked. Depth is supplied by the project and must reflect the fabrication process. Tolerances are outside this check."],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_PCB_PLACED_MICROVIA"],
+      "fault_fixtures": [
+        "tests.test_pcb_placed_microvia_native.test_native_placed_via_aspect_boundary",
+        "tests.test_pcb_placed_via_aspect.test_aspect_exceeds_reviewed_ratio",
+        "tests.test_design_lint_mcp_parity_pcb_placed_via_aspect.test_placed_via_aspect_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": ["tests.test_pcb_placed_via_aspect.test_equal_and_unmapped_spans_are_quiet"],
+      "metamorphic_fixtures": ["tests.test_pcb_placed_via_aspect.test_aspect_order_is_stable"],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_pcb_placed_via_aspect.py#placed_via_aspect_candidates",
+        "kicad_tooling/hwrepo/pcb_placed_via_aspect.py#excessive_placed_via_aspects"
+      ]
+    },
+    {
       "rule_id": "pcb.placed_via_diameter_below_minimum",
       "title": "Placed via copper diameter is below the project minimum",
       "theme": "pcb",

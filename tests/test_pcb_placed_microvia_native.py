@@ -82,3 +82,8 @@ def test_native_placed_via_drill_boundary(native_placed_via_results: str) -> Non
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_via_diameter_below_minimum")
 def test_native_placed_via_diameter_boundary(native_placed_via_results: str) -> None:
     _assert_native_screen(native_placed_via_results)
+
+
+@pytest.mark.design_lint_rule(rule_id="pcb.placed_via_aspect_ratio_exceeded")
+def test_native_placed_via_aspect_boundary(native_placed_via_results: str) -> None:
+    _assert_native_screen(native_placed_via_results)
