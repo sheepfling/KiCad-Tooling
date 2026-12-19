@@ -36623,3 +36623,8 @@ schematic identity check for mapped PCB returns.
 
 Mapped endpoints on the same component must agree on their reviewed symbol
 and PART_ID. Conflicting declarations fail contract validation.
+
+## LINT-1624 — Validate native return identity exports
+
+Pinned KiCad exports of synthetic connector symbols exercise matching and
+substituted PART_ID values against the mapped return identity check.
