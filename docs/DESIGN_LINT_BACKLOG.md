@@ -37601,3 +37601,9 @@ scope.
 
 Native connector export and CLI/MCP regressions cover the linked peak
 temperature boundary and an insufficient curve evaluation temperature.
+
+## LINT-1714 — Separate connector thermal check coordination
+
+Thermal, repetition and derating checks have a focused coordinator module.
+The contact rating service retains native identity and fuse coordination.
+The focused connector regression slice passed locally.

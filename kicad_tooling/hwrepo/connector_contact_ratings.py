@@ -9,22 +9,13 @@ from .connector_contact_loss import connector_contact_loss_check
 from .connector_contact_pulse import connector_contact_pulse_checks
 from .connector_contact_pulse_loss import connector_pulse_loss_checks
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
-from .connector_contact_repetition import connector_contact_repetition_checks
-from .connector_contact_thermal import (
-    connector_contact_thermal_check,
-    connector_thermal_ambient_coverage,
-)
 from .connector_contact_voltage import connector_contact_voltage_check
-from .connector_current_derating import connector_current_derating_checks
-from .connector_derating_thermal_link import connector_derating_thermal_link
 from .connector_fuse_peak import connector_fuse_peak_check
 from .connector_fuse_withstand import connector_fuse_duration_check, connector_fuse_withstand_check
 from .connector_loaded_contact_checks import loaded_contact_checks
 from .connector_loop_loss import connector_loop_loss_checks
-from .connector_periodic_thermal import connector_periodic_thermal_checks
-from .connector_pulse_thermal import connector_pulse_thermal_checks
 from .connector_rating_inventory import rating_inventory_issues
-from .connector_thermal_initial import connector_initial_temperature_check
+from .connector_thermal_checks import contact_thermal_checks
 from .electrical_report_models import ElectricalCheck
 from .native_pin_evidence import exact_native_pin_assignments
 from .native_pin_identity import native_pin_key
@@ -249,37 +240,6 @@ def connector_contact_rating_checks(
                         <= contact.pulse_limit.rated_pulse_duration_s,
                     )
                 )
-            if contact.repetition_limit is not None and contact.pulse_limit is not None:
-                checks.extend(
-                    connector_contact_repetition_checks(
-                        contact.pulse_limit,
-                        contact.repetition_limit,
-                        f"{base}/contact-{contact.id}/repetition",
-                        pin,
-                        applicable=identity_ok and assignment_ok,
-                    )
-                )
-            if contact.thermal_limit is not None and contact.loss_limit is not None:
-                ambient = connector_thermal_ambient_coverage(
-                    contact.thermal_limit,
-                    requirement.loaded_contact_populations,
-                    contact.id,
-                    f"{base}/contact-{contact.id}/thermal-ambient-coverage",
-                )
-                if ambient is not None:
-                    checks.append(ambient)
-                checks.append(
-                    connector_contact_thermal_check(
-                        contact.loss_limit,
-                        contact.thermal_limit,
-                        contact.maximum_expected_current_a,
-                        f"{base}/contact-{contact.id}/temperature",
-                        pin,
-                        applicable=identity_ok and assignment_ok,
-                        pulse=contact.pulse_limit,
-                        repetition=contact.repetition_limit,
-                    )
-                )
             if contact.fuse_withstand is not None:
                 withstand = connector_fuse_withstand_check(
                     contact.fuse_withstand,
@@ -307,62 +267,11 @@ def connector_contact_rating_checks(
                 )
                 if peak is not None:
                     checks.append(peak)
-            initial = connector_initial_temperature_check(
-                contact,
-                f"{base}/contact-{contact.id}/thermal",
-                applicable=identity_ok and assignment_ok,
+            checks.extend(
+                contact_thermal_checks(
+                    contact, requirement, base, pin, applicable=identity_ok and assignment_ok
+                )
             )
-            if initial is not None:
-                checks.append(initial)
-            if contact.pulse_thermal_budget is not None:
-                assert contact.loss_limit is not None and contact.pulse_limit is not None
-                if contact.periodic_thermal_budget is not None:
-                    assert contact.repetition_limit is not None
-                    checks.extend(
-                        connector_periodic_thermal_checks(
-                            contact.loss_limit,
-                            contact.pulse_limit,
-                            contact.repetition_limit,
-                            contact.pulse_thermal_budget,
-                            contact.periodic_thermal_budget,
-                            f"{base}/contact-{contact.id}/periodic-thermal",
-                            applicable=identity_ok
-                            and assignment_ok
-                            and (initial is None or initial.status == "PASS"),
-                        )
-                    )
-                else:
-                    checks.extend(
-                        connector_pulse_thermal_checks(
-                            contact.loss_limit,
-                            contact.pulse_limit,
-                            contact.pulse_thermal_budget,
-                            f"{base}/contact-{contact.id}/pulse-thermal",
-                            applicable=identity_ok
-                            and assignment_ok
-                            and (initial is None or initial.status == "PASS"),
-                            repeated=contact.repetition_limit is not None,
-                        )
-                    )
-            if contact.current_derating is not None:
-                linked = connector_derating_thermal_link(
-                    contact,
-                    f"{base}/contact-{contact.id}/current-derating",
-                    applicable=identity_ok and assignment_ok,
-                )
-                if linked is not None:
-                    checks.append(linked)
-                checks.extend(
-                    connector_current_derating_checks(
-                        contact.current_derating,
-                        contact.maximum_expected_current_a,
-                        contact.rated_current_a,
-                        contact.derated_allowable_current_a,
-                        contact.maximum_utilization_fraction,
-                        f"{base}/contact-{contact.id}/current-derating",
-                        applicable=identity_ok and assignment_ok,
-                    )
-                )
             current_id = f"{base}/contact-{contact.id}/utilization"
             if identity_ok and assignment_ok:
                 utilization, passed = rating_utilization(
