@@ -11,6 +11,9 @@ from kicad_tooling.hwrepo.pcb_zone_island_area_models import (
 from kicad_tooling.hwrepo.pcb_zone_island_removal_models import (
     PcbZoneIslandRemovalMap,
 )
+from kicad_tooling.hwrepo.pcb_zone_pad_connection_models import PcbZonePadConnectionMap
+from kicad_tooling.hwrepo.pcb_zone_thermal_gap_models import PcbZoneThermalGapMap
+from kicad_tooling.hwrepo.pcb_zone_thermal_width_models import PcbZoneThermalWidthMap
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
 ZONE = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
@@ -36,3 +39,30 @@ def test_area_threshold_requires_compatible_authored_mode() -> None:
         else:
             with pytest.raises(ValidationError, match="requires area-mode"):
                 DesignLintPolicy(pcb_zone_island_area_map=area, pcb_zone_island_removal_map=modes)
+
+
+@pytest.mark.parametrize("mode", ["thermal", "tht_thermal", "solid", "none"])
+def test_thermal_geometry_requires_compatible_connection_mode(mode: str) -> None:
+    connections = PcbZonePadConnectionMap.model_validate(
+        {"requirements": ({"zone_uuid": ZONE, "mode": mode, "basis": "Synthetic"},)}
+    )
+    gaps = PcbZoneThermalGapMap.model_validate(
+        {
+            "requirements": (
+                {"zone_uuid": ZONE.upper(), "minimum_gap_nm": 200_000, "basis": "Synthetic"},
+            )
+        }
+    )
+    widths = PcbZoneThermalWidthMap.model_validate(
+        {"requirements": ({"zone_uuid": ZONE, "minimum_width_nm": 250_000, "basis": "Synthetic"},)}
+    )
+    for field, value in (
+        ("pcb_zone_thermal_gap_map", gaps),
+        ("pcb_zone_thermal_width_map", widths),
+    ):
+        policy = {"pcb_zone_pad_connection_map": connections, field: value}
+        if mode in {"thermal", "tht_thermal"}:
+            assert DesignLintPolicy.model_validate(policy)
+        else:
+            with pytest.raises(ValidationError, match="thermal geometry conflicts"):
+                DesignLintPolicy.model_validate(policy)
