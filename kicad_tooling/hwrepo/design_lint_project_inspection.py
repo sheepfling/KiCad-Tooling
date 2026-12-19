@@ -102,6 +102,8 @@ def inspect_design_lint_request(
         policy = config.design_lint or DesignLintPolicy()
         if config.kind is ProjectKind.PCB_ONLY:
             report = inspect_board_only(root, config, policy, native_summary)
+            if load_config(root, project.config) != config:
+                raise ValueError("Project configuration changed during board-only inspection")
             if digest(manifest_path) != manifest_hash or digest(policy_path) != policy_hash:
                 raise ValueError("Project manifest or lint policy changed during inspection")
             return DesignLintReport.model_validate(
