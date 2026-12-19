@@ -38,6 +38,17 @@ class _DefinitionSettings(BaseModel):
     classes: list[PcbNetclassDefinition] | None = None
 
 
+class _ClearanceDefinition(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    name: str
+    clearance: int | float | None = None
+
+
+class _ClearanceSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    classes: list[_ClearanceDefinition] | None = None
+
+
 class _TrackWidthDefinition(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
     name: str
@@ -155,3 +166,11 @@ def netclass_track_width_defaults(document: str) -> tuple[tuple[str, int | float
     classes = () if settings is None else tuple(settings.classes or ())
     _unique_names(tuple(item.name for item in classes))
     return tuple(sorted((item.name, item.track_width) for item in classes))
+
+
+def netclass_clearance_defaults(document: str) -> tuple[tuple[str, int | float | None], ...]:
+    """Read clearance independently of other class dimensions."""
+    settings = parse_model_text(document, _Project[_ClearanceSettings]).net_settings
+    classes = () if settings is None else tuple(settings.classes or ())
+    _unique_names(tuple(item.name for item in classes))
+    return tuple(sorted((item.name, item.clearance) for item in classes))

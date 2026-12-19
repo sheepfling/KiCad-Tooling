@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from .pcb_drc_measurements import distance_nanometers
 from .pcb_drc_project_settings import configured_minimum_clearance_nm
-from .pcb_netclass_references import pcb_netclass_definitions
+from .pcb_netclass_references import netclass_clearance_defaults
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,10 +20,10 @@ def netclass_clearances_below_floor(document: str) -> tuple[NetclassClearanceBel
     if minimum is None:
         return ()
     result: list[NetclassClearanceBelowFloor] = []
-    for item in pcb_netclass_definitions(document):
-        if item.clearance is None:
+    for name, value in netclass_clearance_defaults(document):
+        if value is None:
             continue
-        clearance = distance_nanometers(item.clearance, f"Net class {item.name} clearance")
+        clearance = distance_nanometers(value, f"Net class {name} clearance")
         if 0 < clearance < minimum:
-            result.append(NetclassClearanceBelowFloor(item.name, clearance, minimum))
+            result.append(NetclassClearanceBelowFloor(name, clearance, minimum))
     return tuple(result)
