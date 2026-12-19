@@ -1,5 +1,7 @@
 """Pad-connected via spans require exact native identity and connectivity."""
 
+from typing import Literal
+
 import pytest
 
 from kicad_tooling.hwrepo.pcb_connectivity_observations import (
@@ -8,7 +10,11 @@ from kicad_tooling.hwrepo.pcb_connectivity_observations import (
     PcbViaObservation,
 )
 from kicad_tooling.hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
-from kicad_tooling.hwrepo.pcb_pad_via_span import PcbPadViaSpan, pad_via_span_observation
+from kicad_tooling.hwrepo.pcb_pad_via_span import (
+    PcbPadViaSpan,
+    PcbPadViaSpanMap,
+    pad_via_span_observation,
+)
 from tests.pcb_placed_microvia_support import synthetic_microvia as _via
 from tests.pcb_placed_microvia_support import synthetic_microvia_snapshot as _snapshot
 
@@ -102,3 +108,62 @@ def test_conflicting_pad_identity_is_rejected() -> None:
     )
     with pytest.raises(ValueError, match="disagree on footprint or net"):
         PcbPadViaSpanMap(basis="Synthetic conflict", requirements=(first, second))
+
+
+def test_policy_can_review_block_disable_and_ignore_missing_transition() -> None:
+    from kicad_tooling.hwrepo.design_lint import evaluate
+    from kicad_tooling.hwrepo.design_lint_finding_models import (
+        DesignLintIgnore,
+        DesignLintRuleOverride,
+    )
+    from kicad_tooling.hwrepo.design_lint_pcb_pad_via_span import pad_via_span_candidates
+    from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+    from kicad_tooling.hwrepo.models import NetlistContract
+    from tests.design_lint_fixtures import coach
+    from tests.pcb_thermal_via_support import source_evidence
+
+    snapshot, _ = _source(False)
+    candidates = pad_via_span_candidates(
+        source_evidence(snapshot),
+        PcbPadViaSpanMap(basis="Synthetic", requirements=(_requirement(),)),
+    )
+
+    def finding(policy: DesignLintPolicy):
+        report = evaluate(
+            "synthetic-pad-via",
+            coach(NetlistContract(components={}, nets={})),
+            policy,
+            pcb_native_drc_candidates=candidates,
+        )
+        return next(
+            item for item in report.findings if item.rule_id == "pcb.pad_via_span_incomplete"
+        )
+
+    default = finding(DesignLintPolicy())
+    assert default.mode == "review" and default.disposition == "OPEN"
+    modes: tuple[tuple[Literal["block", "off"], str], ...] = (
+        ("block", "OPEN"),
+        ("off", "RULE_OFF"),
+    )
+    for mode, disposition in modes:
+        policy = DesignLintPolicy(
+            rules=(
+                DesignLintRuleOverride(
+                    rule_id="pcb.pad_via_span_incomplete", mode=mode, reason="Synthetic policy"
+                ),
+            )
+        )
+        result = finding(policy)
+        assert result.mode == mode and result.disposition == disposition
+    ignored = finding(
+        DesignLintPolicy(
+            ignores=(
+                DesignLintIgnore(
+                    rule_id="pcb.pad_via_span_incomplete",
+                    fingerprint=default.fingerprint,
+                    reason="Synthetic reviewed exception",
+                ),
+            )
+        )
+    )
+    assert ignored.disposition == "IGNORED"
