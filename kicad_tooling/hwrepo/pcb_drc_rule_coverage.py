@@ -147,7 +147,7 @@ def _compare_constraint_bounds(
             rule_names=(match.rule_name,),
             issue=match.severity_issue,
         )
-    if match.severity == "ignore":
+    if match.severity in {"ignore", "exclusion"}:
         return PcbDrcConstraintCoverage(
             constraint=name,
             status="IGNORED",
@@ -156,7 +156,10 @@ def _compare_constraint_bounds(
             observed_min_nm=match.minimum_nm,
             observed_max_nm=match.maximum_nm,
             rule_names=(match.rule_name,),
-            issue=f"Native custom-rule severity is 'ignore' for rule {match.rule_name!r}.",
+            issue=(
+                f"Native custom-rule severity is {match.severity!r} for rule "
+                f"{match.rule_name!r}."
+            ),
         )
     if match.issue is not None:
         return PcbDrcConstraintCoverage(
