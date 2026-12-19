@@ -37570,3 +37570,9 @@ comparison at equality and below the reviewed DC estimate.
 Contact-to-fuse coordination requires the exact native fuse pin number.
 Synthetic controls reject a case-distinct terminal while preserving
 case-insensitive component references.
+
+## LINT-1709 — Fold only fuse component references
+
+The contact-to-fuse terminal comparison folds the component reference while
+preserving the exact pin number. A synthetic control covers a lowercase
+reference on the same terminal.

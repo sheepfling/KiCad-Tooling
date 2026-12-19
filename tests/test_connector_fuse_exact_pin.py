@@ -30,3 +30,15 @@ def test_fuse_terminal_number_case(number: str, expected: str) -> None:
         limit, "FUSED", spec, observed, "withstand", applicable=True
     )
     assert result.status == expected, result
+
+
+def test_fuse_terminal_reference_is_case_insensitive() -> None:
+    result = connector_fuse_withstand_check(
+        withstand().model_copy(update={"fuse_terminal_pin": "f1.2"}),
+        "FUSED",
+        fuse_requirements(),
+        fuse_netlist(),
+        "withstand",
+        applicable=True,
+    )
+    assert result.status == "PASS"

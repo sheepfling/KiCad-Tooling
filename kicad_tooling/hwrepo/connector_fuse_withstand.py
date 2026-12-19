@@ -95,11 +95,12 @@ def connector_fuse_withstand_check(
         return unavailable("Fuse identity, assignment or clearing scope is incomplete or failed.")
     reliable = exact_native_pin_assignments(observed)
     if any(
-        reliable.get(native_pin_key(pin)) != net for pin, net in zip(fuse.pins, fuse.nets, strict=True)
+        reliable.get(native_pin_key(pin)) != net
+        for pin, net in zip(fuse.pins, fuse.nets, strict=True)
     ):
         return unavailable("Native fuse terminal connectivity is incomplete or inconsistent.")
     if not any(
-        pin == limit.fuse_terminal_pin and net == contact_net
+        native_pin_key(pin) == native_pin_key(limit.fuse_terminal_pin) and net == contact_net
         for pin, net in zip(fuse.pins, fuse.nets, strict=True)
     ):
         return unavailable("The reviewed contact net does not meet the specified fuse terminal.")
