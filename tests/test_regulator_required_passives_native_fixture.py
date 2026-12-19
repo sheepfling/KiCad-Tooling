@@ -13,6 +13,7 @@ import pytest
 from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
+from kicad_tooling.hwrepo.regulator_capacitor_envelope import CapacitorWorkingVoltage
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
@@ -31,6 +32,7 @@ FIXTURES = MappingProxyType(
         "wrong-net": "regulator-required-passive-native/wrong-net.kicad_sch",
         "capacitance-fault": "regulator-required-passive-native/control.kicad_sch",
         "esr-fault": "regulator-required-passive-native/control.kicad_sch",
+        "voltage-fault": "regulator-required-passive-native/control.kicad_sch",
     }
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
@@ -41,6 +43,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
         "wrong-net": "0468d7a5b636346e0f56e656ece602cce87200f5a07daa7b3b5ebe93445466ea",
         "capacitance-fault": "10ac24d66c489a3258d3827d571cb2ab826ee76ef5a97070a1e9a87274854c7f",
         "esr-fault": "10ac24d66c489a3258d3827d571cb2ab826ee76ef5a97070a1e9a87274854c7f",
+        "voltage-fault": "10ac24d66c489a3258d3827d571cb2ab826ee76ef5a97070a1e9a87274854c7f",
     }
 )
 EXPECTED_SUBJECTS = MappingProxyType(
@@ -51,6 +54,7 @@ EXPECTED_SUBJECTS = MappingProxyType(
         "wrong-net": "U1: required passive topology differs",
         "capacitance-fault": "U1: required passive topology differs",
         "esr-fault": "U1: required passive topology differs",
+        "voltage-fault": "U1: required passive topology differs",
     }
 )
 
@@ -87,10 +91,17 @@ def test_native_regulator_passive_topology_faults_and_control_are_source_bound(
     item = mapping.requirements[0]
     # The synthetic 100 pF part has an independently authored operating envelope.
     passive = item.required_passives[0]
+    voltage = CapacitorWorkingVoltage(
+        maximum_applied_v=8,
+        allowable_v=10,
+        maximum_utilization_fraction=0.8,
+        basis="Synthetic voltage rating",
+    )
     limits = envelope().model_copy(
         update={
             "minimum_effective_pf": 80,
             "maximum_effective_pf": 110,
+            "working_voltage": voltage,
         }
     )
     mapping = mapping.model_copy(
@@ -108,6 +119,9 @@ def test_native_regulator_passive_topology_faults_and_control_are_source_bound(
     )
     policy = DesignLintPolicy(regulator_passive_topology_map=mapping)
     fault_limits = {
+        "voltage-fault": limits.model_copy(
+            update={"working_voltage": voltage.model_copy(update={"maximum_applied_v": 9})}
+        ),
         "capacitance-fault": limits.model_copy(update={"minimum_effective_pf": 90}),
         "esr-fault": limits.model_copy(update={"maximum_esr_ohms": 0.3}),
     }
@@ -172,7 +186,11 @@ def test_native_regulator_passive_topology_faults_and_control_are_source_bound(
         assert finding.mode == "review"
         assert reports[case].netlist_sha256
 
-    for case, expected in (("capacitance-fault", "effective capacitance"), ("esr-fault", "ESR")):
+    for case, expected in (
+        ("capacitance-fault", "effective capacitance"),
+        ("esr-fault", "ESR"),
+        ("voltage-fault", "working voltage"),
+    ):
         finding = next(item for item in reports[case].findings if item.rule_id == RULE_ID)
         assert any(expected in detail for detail in finding.evidence["issues"])
         assert reports[case].netlist_sha256

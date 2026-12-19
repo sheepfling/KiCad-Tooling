@@ -12216,3 +12216,8 @@ Optional `reverse_bias` requires a mapped `headroom` input. Supply
 `maximum_reverse_voltage_v` and a reviewed `basis`. The screen compares
 the positive output-to-input voltage in the specified off state against the
 allowance. Reverse current and transient behavior require separate review.
+
+A `capacitor_envelope` may include `working_voltage` with
+`maximum_applied_v`, `allowable_v`, `maximum_utilization_fraction` and
+`basis`. The applied voltage must not exceed the derated working rating.
+Use an independently reviewed bound for the relevant operating conditions.

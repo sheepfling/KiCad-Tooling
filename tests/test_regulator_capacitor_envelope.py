@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.regulator_capacitor_envelope import (
+    CapacitorWorkingVoltage,
     RegulatorCapacitorEnvelope,
     regulator_capacitor_envelope_issues,
 )
@@ -76,3 +77,21 @@ def test_envelope_requires_ordered_bounds_and_capacitor_identity() -> None:
                 "component": {**passive.component.model_dump(), "symbol": "Device:R"},
             }
         )
+
+
+@pytest.mark.parametrize(("applied", "violates"), ((8, False), (8.01, True)))
+def test_capacitor_working_voltage_uses_derated_limit(applied: float, violates: bool) -> None:
+    limits = envelope().model_copy(
+        update={
+            "working_voltage": CapacitorWorkingVoltage(
+                maximum_applied_v=applied,
+                allowable_v=10,
+                maximum_utilization_fraction=0.8,
+                basis="Synthetic voltage rating",
+            ),
+        }
+    )
+    issues = regulator_capacitor_envelope_issues(limits, Decimal(100), "C1")
+    assert bool(issues) is violates
+    if violates:
+        assert "working voltage" in issues[0]

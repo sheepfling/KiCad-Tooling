@@ -35641,3 +35641,9 @@ reverse current or establish protection behavior.
 
 The pinned regulator fixture applies an insufficient reverse-voltage allowance
 to the control export and verifies the source-bound finding and issue.
+
+## LINT-1479 — Screen regulator capacitor working voltage
+
+An optional reviewed applied-voltage bound is compared with the capacitor's
+derated working rating. The native passive lane exercises a voltage fault
+alongside the passing control and separate ESR and capacitance faults.
