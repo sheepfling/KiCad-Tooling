@@ -1100,7 +1100,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 407 active rules.
+The catalog currently contains 408 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -12426,3 +12426,8 @@ with label anchors. Native ERC can omit a dangling-marker diagnostic at that loc
 
 `schematic.label_anchor_name_collision` is off by default. It localizes
 different label names at one anchor. Separate anchors can still share a net.
+
+## Review orphan junction markers
+
+`schematic.orphan_junction` is off by default. It reviews junctions without
+incident wire geometry. Direct pin contacts can be intentional.

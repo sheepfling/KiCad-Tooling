@@ -446,8 +446,9 @@ intended requirement.
 
 ## Existing baseline
 
-The following 407 rules are implemented with synthetic regression coverage.
+The following 408 rules are implemented with synthetic regression coverage.
 
+- `schematic.orphan_junction`
 - `schematic.conflicting_hierarchical_label_shapes`
 - `schematic.label_anchor_name_collision`
 - `schematic.no_connect_on_label`
@@ -490,7 +491,7 @@ The following 407 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 407 active rules.
+The catalog currently contains 408 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4793,7 +4794,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 407 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 408 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -35971,3 +35972,9 @@ marker diagnostic at a label anchor. The source screen does not establish intent
 
 Different label texts at one source anchor prompt review. Separate anchors can
 still share a net through wires. Native ERC can report multiple net names.
+
+## LINT-1529 — Review orphan junction markers
+
+An opt-in source-bound screen locates junction markers without incident wire
+geometry. Direct pin contacts can be intentional. This screen does not establish
+electrical connectivity.

@@ -2,6 +2,44 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.orphan_junction",
+      "title": "Junction marker without incident wire",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_orphan_junctions.py#orphan_junctions",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_orphan_junctions.test_junction_on_wire_is_quiet"
+      ],
+      "evidence_adapter": "Hash-bound source junction coordinates and wire geometry per sheet occurrence",
+      "predicate": "Review junction markers without incident wire geometry.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Direct pin contacts may be intentional. A junction alone does not establish connectivity."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_orphan_junctions.test_junction_without_wire_is_reviewed",
+        "tests.test_schematic_orphan_junctions_native.test_native_orphan_junction",
+        "tests.test_design_lint_mcp_parity_orphan_junctions.test_orphan_junctions_have_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_orphan_junctions.test_junction_on_wire_is_quiet",
+        "tests.test_schematic_orphan_junctions_native.test_native_orphan_junction"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_ORPHAN_JUNCTION"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_orphan_junctions.py#orphan_junctions",
+        "kicad_tooling/hwrepo/design_lint_orphan_junctions.py#orphan_junction_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.label_anchor_name_collision",
       "title": "Different label names share an anchor",
       "theme": "schematic",

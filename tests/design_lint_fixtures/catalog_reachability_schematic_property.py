@@ -22,7 +22,19 @@ _NETLIST_SHA256 = "b" * 64
 def schematic_property_rule_ids() -> set[str]:
     """Reach duplicate Value and Footprint rules with synthetic mismatches."""
     root = Path(__file__).resolve().parents[2]
+    from tempfile import TemporaryDirectory
+
+    from kicad_tooling.hwrepo.schematic_orphan_junctions import orphan_junctions
+    from kicad_tooling.hwrepo.schematic_source_tree import verified_schematic_sources
+    from tests.test_schematic_orphan_junctions import junction_fixture
+
     reached: set[str] = set()
+    with TemporaryDirectory() as temporary:
+        directory = Path(temporary)
+        hashes = junction_fixture(directory)
+        tree = verified_schematic_sources(directory, "root.kicad_sch", ".", hashes)
+        if orphan_junctions(tree):
+            reached.add("schematic.orphan_junction")
     for fixture_directory, project_name in _PROPERTY_FIXTURE_DIRECTORIES:
         source_path = (fixture_directory / "fault.kicad_sch").as_posix()
         source_hash = hashlib.sha256((root / source_path).read_bytes()).hexdigest()
