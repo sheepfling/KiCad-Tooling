@@ -12874,3 +12874,9 @@ uses peak I²R and the reviewed peak impedance.
 The periodic budget may additionally specify `minimum_valid_off_time_s`
 and `off_time_basis` together. The shortest period minus the longest pulse
 must meet this reviewed recovery interval.
+
+Set `initial_thermal_reference` to `steady-state` in the pulse budget to
+require its initial temperature bound to cover the contact's reviewed DC
+steady-state estimate. This requires `thermal_limit` and includes its
+optional external heat bound. A failed initial comparison leaves the
+transient temperature unevaluated.

@@ -22,6 +22,7 @@ from .connector_loop_loss import connector_loop_loss_checks
 from .connector_periodic_thermal import connector_periodic_thermal_checks
 from .connector_pulse_thermal import connector_pulse_thermal_checks
 from .connector_rating_inventory import rating_inventory_issues
+from .connector_thermal_initial import connector_initial_temperature_check
 from .electrical_report_models import ElectricalCheck
 from .native_pin_evidence import exact_native_pin_assignments
 from .native_pin_identity import native_pin_key
@@ -304,6 +305,13 @@ def connector_contact_rating_checks(
                 )
                 if peak is not None:
                     checks.append(peak)
+            initial = connector_initial_temperature_check(
+                contact,
+                f"{base}/contact-{contact.id}/thermal",
+                applicable=identity_ok and assignment_ok,
+            )
+            if initial is not None:
+                checks.append(initial)
             if contact.pulse_thermal_budget is not None:
                 assert contact.loss_limit is not None and contact.pulse_limit is not None
                 if contact.periodic_thermal_budget is not None:
@@ -316,7 +324,9 @@ def connector_contact_rating_checks(
                             contact.pulse_thermal_budget,
                             contact.periodic_thermal_budget,
                             f"{base}/contact-{contact.id}/periodic-thermal",
-                            applicable=identity_ok and assignment_ok,
+                            applicable=identity_ok
+                            and assignment_ok
+                            and (initial is None or initial.status == "PASS"),
                         )
                     )
                 else:
@@ -326,7 +336,9 @@ def connector_contact_rating_checks(
                             contact.pulse_limit,
                             contact.pulse_thermal_budget,
                             f"{base}/contact-{contact.id}/pulse-thermal",
-                            applicable=identity_ok and assignment_ok,
+                            applicable=identity_ok
+                            and assignment_ok
+                            and (initial is None or initial.status == "PASS"),
                             repeated=contact.repetition_limit is not None,
                         )
                     )

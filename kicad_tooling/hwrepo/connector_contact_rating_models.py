@@ -79,6 +79,11 @@ class ConnectorContactCurrentRequirement(StrictModel):
 
     @model_validator(mode="after")
     def dependent_limits_require_inputs(self) -> ConnectorContactCurrentRequirement:
+        if self.pulse_thermal_budget is not None and (
+            self.pulse_thermal_budget.initial_thermal_reference is not None
+            and self.thermal_limit is None
+        ):
+            raise ValueError("Steady-state initial temperature requires a contact thermal limit")
         if self.periodic_thermal_budget is not None and (
             self.pulse_thermal_budget is None or self.repetition_limit is None
         ):

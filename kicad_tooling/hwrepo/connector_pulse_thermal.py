@@ -1,6 +1,9 @@
 """Reviewed single-pulse thermal impedance for a connector contact."""
 
 from fractions import Fraction
+from typing import Literal
+
+from pydantic import Field
 
 from .connector_contact_loss import ConnectorContactLossLimit
 from .connector_contact_pulse import ConnectorContactPulseLimit
@@ -19,6 +22,9 @@ class ConnectorPulseThermalBudget(StrictModel):
     maximum_impedance_c_per_w: ElectricalPositive
     initial_temperature_basis: NonEmptyText
     impedance_basis: NonEmptyText
+    initial_thermal_reference: Literal["steady-state"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 def connector_pulse_thermal_checks(

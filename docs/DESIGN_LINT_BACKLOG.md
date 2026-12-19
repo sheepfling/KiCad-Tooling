@@ -37548,3 +37548,9 @@ unsupported duration or period, and mismatched contact assignment.
 Periodic contact impedance may require a minimum off-time. The screen
 checks the shortest period minus the longest pulse against the reviewed
 bound, with paired provenance. Synthetic controls cover equality and excess.
+
+## LINT-1705 — Link connector pulse initial temperature to DC evidence
+
+An optional steady-state initial reference compares the declared initial
+temperature against the DC contact estimate, including reviewed external
+heat. The transient comparison requires a sufficient initial bound.
