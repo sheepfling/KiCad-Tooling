@@ -41,6 +41,24 @@ def test_ambiguous_native_metadata_cannot_establish_peer_function_review(
     )
 
 
+@pytest.mark.parametrize("pin", ("J1.1", "J1.2"))
+@pytest.mark.parametrize("conflict", ("multiple_nets", "no_connect", "open"))
+def test_unreliable_native_assignment_cannot_anchor_metadata_review(
+    pin: str, conflict: str
+) -> None:
+    observed = _source()
+    assert connector_footprint_peer_pin_function_metadata_gaps(observed)
+    if conflict == "multiple_nets":
+        changed = observed.model_copy(update={"nets": {**observed.nets, "OTHER": (pin,)}})
+    elif conflict == "no_connect":
+        changed = observed.model_copy(
+            update={"pin_electrical_types": {**observed.pin_electrical_types, pin: "no_connect"}}
+        )
+    else:
+        changed = observed.model_copy(update={"unconnected_nets": {"open": (pin,)}})
+    assert connector_footprint_peer_pin_function_metadata_gaps(changed) == ()
+
+
 def _findings(
     observed: NetlistContract,
     policy: DesignLintPolicy | None = None,

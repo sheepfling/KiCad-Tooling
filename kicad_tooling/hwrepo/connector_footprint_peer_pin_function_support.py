@@ -11,8 +11,8 @@ from .connector_footprint_peer_groups import (
     complete_connector_footprint_peer_pin_inventory,
 )
 from .connector_identity import native_pin_metadata_is_missing
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,7 +43,7 @@ def connector_footprint_peer_pin_function_rows(
     functions = casefolded_unique_index(observed.pin_functions)
     electrical_types = casefolded_unique_index(observed.pin_electrical_types)
     symbols = casefolded_unique_index(observed.component_symbols)
-    pin_nets = connected_pin_net_index(observed)
+    pin_nets = reliable_native_pin_assignments(observed)
     rows: list[tuple[str, tuple[ConnectorFootprintPeerPinFunctionObservation, ...]]] = []
     for pin_number in inventory.pin_numbers:
         peer_rows: list[ConnectorFootprintPeerPinFunctionObservation] = []
@@ -59,18 +59,14 @@ def connector_footprint_peer_pin_function_rows(
             ):
                 return None
             assert function is not None and electrical_type is not None
+            net = pin_nets.get(pin.casefold())
             peer_rows.append(
                 ConnectorFootprintPeerPinFunctionObservation(
                     reference=reference,
                     pin=pin,
                     function=str(function),
                     electrical_type=str(electrical_type),
-                    nets=tuple(
-                        sorted(
-                            pin_nets.get(pin.casefold(), ()),
-                            key=lambda net: (net.casefold(), net),
-                        )
-                    ),
+                    nets=(net,) if net is not None else (),
                     symbol=symbol,
                 )
             )
