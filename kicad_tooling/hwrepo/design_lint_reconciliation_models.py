@@ -17,6 +17,7 @@ from .design_lint_finding_models import (
     DesignLintIgnore,
     DesignLintRuleOverride,
 )
+from .design_lint_report_fingerprints import validate_finding_fingerprints
 from .design_lint_report_ignores import validate_retained_ignores
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
 
@@ -122,6 +123,9 @@ class DesignLintReconciliationReport(StrictModel):
     @model_validator(mode="after")
     def status_matches_review_evidence(self) -> DesignLintReconciliationReport:
         if self.schema_version == "5":
+            if self.status != "BLOCKED":
+                validate_finding_fingerprints(self.baseline_findings)
+                validate_finding_fingerprints(self.current_findings)
             for findings, decisions, stale, expired, day in (
                 (
                     self.baseline_findings,
