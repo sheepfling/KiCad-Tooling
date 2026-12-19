@@ -349,7 +349,7 @@ def connector_contact_rating_checks(
                     loop,
                     supply.loss_limit.maximum_resistance_ohms,
                     return_contact.loss_limit.maximum_resistance_ohms,
-                    f"{base}/loop-{loop.supply_contact_id}-{loop.return_contact_id}",
+                    f"{base}/loop/{loop.supply_contact_id}/{loop.return_contact_id}",
                     applicable=identity_ok
                     and all(
                         id_.casefold() in valid_contacts

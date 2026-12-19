@@ -53,7 +53,7 @@ def test_loop_limits_and_assignment(fault: str | None, limit: float, expected: s
     item = item.model_copy(update={"loop_loss_limits": (loop,)})
     analysis = analysis.model_copy(update={"requirements": (item,)})
     rows = connector_contact_rating_checks(analysis, netlist(fault=fault))
-    results = {row.id.rsplit("/", 1)[1]: row.status for row in rows if "/loop-" in row.id}
+    results = {row.id.rsplit("/", 1)[1]: row.status for row in rows if "/loop/" in row.id}
     assert results == {"drop": expected, "power": "NOT_APPLICABLE" if fault else "PASS"}
 
 

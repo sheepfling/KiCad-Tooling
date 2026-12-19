@@ -37477,3 +37477,9 @@ and dissipation with independently reviewed limits. Both contacts require
 verified assignments, resistance bounds and sufficient current bounds. The
 project establishes simultaneous loop current. Synthetic controls cover the
 inclusive limit, excess drop, invalid assignments and inconsistent contracts.
+
+## LINT-1694 — Exercise connector loop loss across interfaces
+
+CLI and MCP regressions cover the inclusive loop-drop limit and an excess.
+Separate contact path segments prevent ambiguous check IDs when contact
+identifiers contain hyphens.

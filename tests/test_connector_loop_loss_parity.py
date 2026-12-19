@@ -1,0 +1,40 @@
+"""Connector loop loss uses the same reviewed contract on both surfaces."""
+
+import asyncio
+
+import pytest
+
+from tests.electrical_parity_support import ElectricalParityHarness, parity_harness
+from tests.test_connector_contact_ratings import netlist
+from tests.test_connector_loop_loss import _analysis  # pyright: ignore[reportPrivateUsage]
+
+pytestmark = [
+    pytest.mark.template_checkout,
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.power_lint,
+    pytest.mark.parity_lint,
+    pytest.mark.slow,
+]
+
+
+def test_connector_loop_loss_matches_cli_and_mcp(parity: ElectricalParityHarness) -> None:
+    assert callable(parity_harness)
+
+    async def run() -> None:
+        parity.configured()
+        for limit, expected in ((0.2, "PASS"), (0.19, "FAIL")):
+            analysis = _analysis()
+            connector = analysis.requirements[0]
+            loop = connector.loop_loss_limits[0].model_copy(update={"maximum_loop_drop_v": limit})
+            connector = connector.model_copy(update={"loop_loss_limits": (loop,)})
+            analysis = analysis.model_copy(update={"requirements": (connector,)})
+            parity.install_netlist_contract(netlist(), {"connector_contact_ratings": analysis})
+            report, _, code = await parity.analyze_electrical(f"connector-loop-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            check = next(
+                row for row in report.checks if row.id.endswith("/loop/supply/return/drop")
+            )
+            assert check.status == expected
+
+    asyncio.run(run())
