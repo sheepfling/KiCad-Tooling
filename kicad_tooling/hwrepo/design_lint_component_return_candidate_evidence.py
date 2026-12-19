@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import connector_candidate_references, is_return_function
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
@@ -47,13 +48,8 @@ class ComponentReturnPinFindingEvidence:
         reference_key = self.reference.casefold()
         components = {reference.casefold() for reference in self.observed.components}
         unpopulated = {reference.casefold() for reference in self.observed.dnp_components}
-        symbols = {
-            reference.casefold(): symbol
-            for reference, symbol in self.observed.component_symbols.items()
-        }
-        functions = {
-            pin.casefold(): function for pin, function in self.observed.pin_functions.items()
-        }
+        symbols = casefolded_unique_index(self.observed.component_symbols)
+        functions = casefolded_unique_index(self.observed.pin_functions)
         assignments_by_pin = netlist_pin_net_index(self.observed)
         open_pins = native_open_pins(self.observed)
         reliable = reliable_native_pin_assignments(self.observed, exact_net_names=True)

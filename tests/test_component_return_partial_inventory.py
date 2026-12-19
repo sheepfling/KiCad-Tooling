@@ -17,7 +17,7 @@ pytestmark = [
 
 
 @pytest.mark.parametrize("split", (False, True))
-def test_open_return_does_not_mask_assigned_split(split):
+def test_open_return_does_not_mask_assigned_split(split: bool) -> None:
     original = component_return_pin_domains()
     source = original.model_copy(
         update={
@@ -35,7 +35,7 @@ def test_open_return_does_not_mask_assigned_split(split):
         assert "U1.3" not in candidates[0].evidence
 
 
-def test_evidence_rejects_explicitly_open_pin_even_if_assigned():
+def test_evidence_rejects_explicitly_open_pin_even_if_assigned() -> None:
     source = component_return_pin_domains()
     evidence = component_return_pin_net_divergences(source)[0].source_evidence
     contradictory = source.model_copy(update={"unconnected_nets": {"open": ("u1.1",)}})
@@ -52,10 +52,23 @@ def test_evidence_rejects_explicitly_open_pin_even_if_assigned():
         {"pin_functions": {"u1.1": "GND", "U1.2": "AGND"}},
     ],
 )
-def test_return_split_requires_reliable_native_assignments(changes):
+def test_return_split_requires_reliable_native_assignments(changes: dict[str, object]) -> None:
     source = component_return_pin_domains()
     evidence = component_return_pin_net_divergences(source)[0].source_evidence
     altered = source.model_copy(update=changes)
     assert component_return_pin_net_divergences(altered) == ()
     with pytest.raises(ValueError):
+        replace(evidence, observed=altered)
+
+
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_component_symbols_cannot_establish_return_evidence(reverse: bool) -> None:
+    source = component_return_pin_domains()
+    evidence = component_return_pin_net_divergences(source)[0].source_evidence
+    entries = (("U1", "Lint:MultiReturnComponent"), ("u1", "Lint:Other"))
+    altered = source.model_copy(
+        update={"component_symbols": dict(reversed(entries) if reverse else entries)}
+    )
+    assert component_return_pin_net_divergences(altered) == ()
+    with pytest.raises(ValueError, match="current symbol"):
         replace(evidence, observed=altered)

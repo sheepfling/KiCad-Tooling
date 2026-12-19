@@ -36700,3 +36700,9 @@ connectivity from passing, with a matching control on both KiCad versions.
 
 PCB connectivity capture and replay accept the validated KiCad 10.0.0 and
 10.0.5 profiles. Other versions cannot establish source-matched return evidence.
+
+## LINT-1638 — Reject ambiguous return component symbols
+
+Repeated return-pin review and evidence replay require unique case-folded
+native symbol and pin-function keys. Conflicting spellings cannot select a
+symbol according to insertion order.

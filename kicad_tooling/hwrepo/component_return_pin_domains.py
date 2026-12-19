@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import connector_candidate_references, is_return_function
 from .design_lint_component_return_candidate_evidence import (
     ComponentReturnPinCandidate,
@@ -28,16 +29,19 @@ def component_return_pin_net_divergences(
     }
     component_references = {reference.casefold() for reference in observed.components}
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
+    symbols = casefolded_unique_index(observed.component_symbols)
+    functions = casefolded_unique_index(observed.pin_functions)
     nets_by_pin = netlist_pin_net_index(observed)
     open_pins = native_open_pins(observed)
     reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
 
     grouped: dict[str, list[tuple[str, str, tuple[str, ...]]]] = {}
     for pin, function in observed.pin_functions.items():
-        if "." not in pin or not is_return_function(function):
+        if (
+            "." not in pin
+            or functions.get(pin.casefold()) != function
+            or not is_return_function(function)
+        ):
             continue
         reference = pin.rsplit(".", 1)[0]
         reference_key = reference.casefold()
