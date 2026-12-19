@@ -166,7 +166,7 @@ def pcb_accessibility_checks(
             issues.append(f"{endpoint.pin} has no matching pad on the PCB")
             return tuple(issues), ()
         assigned = [pad for pad in pads if pad.net == expected_net]
-        if not assigned:
+        if len(assigned) != len(pads):
             nets = ", ".join(sorted({pad.net or "unconnected" for pad in pads}))
             issues.append(f"{endpoint.pin} PCB pad is on {nets}; expected {expected_net}")
             return tuple(issues), ()
