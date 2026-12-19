@@ -5,6 +5,36 @@ cannot infer whether matching connector pins should share a net. The project
 repository owns the pinout, electrical requirements, and decisions about each
 finding. Tooling owns the rules and report format.
 
+## Inspect a board-only project
+
+A project with kind `pcb_only` can run the board-rule review lane against a
+native validation summary. The summary must bind the current source inventory,
+exact KiCad version and image, completed all-severity DRC command, and DRC report.
+No schematic netlist is required or inferred.
+
+```sh
+python -I -m kicad_tooling.design_lint --root /path/to/checkout \
+  --project PROJECT_ID --native-summary build/native/PROJECT_ID/summary.json
+```
+
+The lane reviews supported project settings, zone settings, custom DRC rules,
+and native DRC configuration. Other configured maps are reported as blocked
+until their evidence can be evaluated in this lane. A lint `PASS` covers
+these lint checks only. Inspect the separate native status and DRC findings
+before making any release decision. Exact ignores and rule overrides follow
+the same project-owned policy as schematic-backed projects.
+
+Run the focused regressions with
+
+```sh
+python -I -m pytest tests/test_design_lint_board_only_inspection.py \
+  tests/test_design_lint_board_only_policy.py tests/test_design_lint_board_only_controls.py \
+  tests/test_design_lint_board_only_policy_owners.py -m 'design_lint and pcb_lint'
+```
+
+CLI and MCP parity is covered by
+`tests/test_design_lint_board_only_parity.py` under `parity_lint`.
+
 ## Configure component topology screens
 
 The following screens are off by default. Enable a screen in the project-owned
