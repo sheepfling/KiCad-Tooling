@@ -10,6 +10,7 @@ from kicad_tooling.hwrepo.connector_contact_ratings import connector_contact_rat
 from kicad_tooling.hwrepo.connector_loop_loss import (
     ConnectorLoopLossLimit,
     ConnectorLoopVoltageBudget,
+    ConnectorTotalLoopPowerBudget,
 )
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from tests.native_kicad_support import execute_kicad_cli
@@ -88,6 +89,11 @@ def test_native_connector_loop_loss(tmp_path: Path, version: str) -> None:
             maximum_loop_drop_v=limit,
             maximum_loop_power_w=0.2,
             basis="Synthetic loop",
+            total_power_budget=ConnectorTotalLoopPowerBudget(
+                maximum_total_power_w=0.4 if status == "PASS" else 0.39,
+                maximum_external_resistance_ohm=0.2,
+                basis="Synthetic total-loop power budget",
+            ),
             voltage_budget=ConnectorLoopVoltageBudget(
                 minimum_source_voltage_v=5.0,
                 minimum_load_voltage_v=4.8 if status == "PASS" else 4.81,
@@ -104,5 +110,9 @@ def test_native_connector_loop_loss(tmp_path: Path, version: str) -> None:
         ), rows
         assert (
             next(row for row in rows if row.id.endswith("/loop/supply/return/load-voltage")).status
+            == status
+        ), rows
+        assert (
+            next(row for row in rows if row.id.endswith("/loop/supply/return/total-power")).status
             == status
         ), rows

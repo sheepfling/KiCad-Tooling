@@ -37515,3 +37515,10 @@ its reliable assignments. Synthetic controls cover malformed references.
 A reversed supply/return pair represents the same physical contact loop.
 The authored map rejects duplicate pairs in either order to avoid counting
 or reporting the same loop twice. A synthetic contract test covers reversal.
+
+## LINT-1700 — Check total connector loop dissipation
+
+An optional reviewed total-power budget includes both contact resistances
+and an explicit external wiring bound. It compares I²R with the total
+allowance while retaining separate contact-only checks. Synthetic, native
+export and CLI/MCP controls cover equality, excess and invalid assignments.

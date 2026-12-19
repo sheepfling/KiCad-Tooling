@@ -12846,3 +12846,9 @@ The voltage budget can include `maximum_external_loop_resistance_ohm` and
 `external_resistance_basis` together to cover reviewed cable and trace
 resistance. This affects load-terminal voltage. Contact power and drop
 limits continue to cover the two contacts alone.
+
+A loop may also specify `total_power_budget` with
+`maximum_total_power_w`, `maximum_external_resistance_ohm`, and `basis`.
+The check compares I² times the sum of both contact and external resistance
+against the total dissipation allowance. It leaves the contact-only power
+check independent. Use reviewed resistance bounds for the operating conditions.

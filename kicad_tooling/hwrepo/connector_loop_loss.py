@@ -35,6 +35,14 @@ class ConnectorLoopVoltageBudget(StrictModel):
         return self
 
 
+class ConnectorTotalLoopPowerBudget(StrictModel):
+    """Reviewed dissipation limit for contacts and external wiring together."""
+
+    maximum_total_power_w: ElectricalPositive
+    maximum_external_resistance_ohm: NonNegativeMeasure
+    basis: NonEmptyText
+
+
 class ConnectorLoopLossLimit(StrictModel):
     """One simultaneous current through two independently identified contacts."""
 
@@ -45,6 +53,9 @@ class ConnectorLoopLossLimit(StrictModel):
     maximum_loop_power_w: ElectricalPositive
     basis: NonEmptyText
     voltage_budget: ConnectorLoopVoltageBudget | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    total_power_budget: ConnectorTotalLoopPowerBudget | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
 
@@ -65,7 +76,11 @@ def connector_loop_loss_checks(
 ) -> tuple[ElectricalCheck, ...]:
     """Bound total contact drop and dissipation using the reviewed loop current."""
     if not applicable:
-        kinds = ("drop", "power", "load-voltage") if limit.voltage_budget else ("drop", "power")
+        kinds = ["drop", "power"]
+        if limit.voltage_budget:
+            kinds.append("load-voltage")
+        if limit.total_power_budget:
+            kinds.append("total-power")
         return tuple(
             ElectricalCheck(
                 id=f"{base}/{kind}",
@@ -121,6 +136,29 @@ def connector_loop_loss_checks(
                 ),
                 observed=display,
                 unit="V",
+            )
+        )
+    total_budget = limit.total_power_budget
+    if total_budget is not None:
+        total_power = (
+            current
+            * current
+            * (resistance + exact_measure(total_budget.maximum_external_resistance_ohm))
+        )
+        display = finite_fraction_display(total_power)
+        results.append(
+            ElectricalCheck(
+                id=f"{base}/total-power",
+                status="PASS"
+                if total_power <= exact_measure(total_budget.maximum_total_power_w)
+                else "FAIL",
+                detail=(
+                    f"Contact and external wiring dissipation is "
+                    f"{display if display is not None else 'above report range'} W against "
+                    f"{total_budget.maximum_total_power_w:g} W. Basis: {total_budget.basis}."
+                ),
+                observed=display,
+                unit="W",
             )
         )
     return tuple(results)

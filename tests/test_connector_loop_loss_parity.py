@@ -4,7 +4,10 @@ import asyncio
 
 import pytest
 
-from kicad_tooling.hwrepo.connector_loop_loss import ConnectorLoopVoltageBudget
+from kicad_tooling.hwrepo.connector_loop_loss import (
+    ConnectorLoopVoltageBudget,
+    ConnectorTotalLoopPowerBudget,
+)
 from tests.electrical_parity_support import ElectricalParityHarness, parity_harness
 from tests.test_connector_contact_ratings import netlist
 from tests.test_connector_loop_loss import _analysis  # pyright: ignore[reportPrivateUsage]
@@ -30,6 +33,11 @@ def test_connector_loop_loss_matches_cli_and_mcp(parity: ElectricalParityHarness
             loop = connector.loop_loss_limits[0].model_copy(
                 update={
                     "maximum_loop_drop_v": limit,
+                    "total_power_budget": ConnectorTotalLoopPowerBudget(
+                        maximum_total_power_w=0.4 if expected == "PASS" else 0.39,
+                        maximum_external_resistance_ohm=0.2,
+                        basis="Synthetic total-loop budget",
+                    ),
                     "voltage_budget": ConnectorLoopVoltageBudget(
                         minimum_source_voltage_v=5.0,
                         minimum_load_voltage_v=4.8 if expected == "PASS" else 4.81,
@@ -50,5 +58,9 @@ def test_connector_loop_loss_matches_cli_and_mcp(parity: ElectricalParityHarness
                 row for row in report.checks if row.id.endswith("/loop/supply/return/load-voltage")
             )
             assert voltage.status == expected
+            total = next(
+                row for row in report.checks if row.id.endswith("/loop/supply/return/total-power")
+            )
+            assert total.status == expected
 
     asyncio.run(run())
