@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .i2c_addressing import i2c_signal_role
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
@@ -95,11 +96,8 @@ def scan_i2c_peer_references(
             if pin.casefold() not in open_pins:
                 pin_nets.setdefault(pin.casefold(), set()).add(net)
 
-    pin_functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    pin_numbers = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    pin_functions = casefolded_unique_index(observed.pin_functions)
+    pin_numbers = casefolded_unique_index(observed.component_pin_numbers)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     endpoints: list[I2cPeerEndpoint] = []
     for reference in sorted(observed.components, key=lambda item: (item.casefold(), item)):
