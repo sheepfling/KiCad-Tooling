@@ -30,19 +30,28 @@ def test_hierarchy_rules_share_capture(tmp_path: Path, monkeypatch: pytest.Monke
     source = source.replace(b"(sheet_instances", matching_name + b"(sheet_instances")
     child.write_bytes(source)
     hashes["channel.kicad_sch"] = sha256(source).hexdigest()
-    original = scan.hierarchical_boundaries
+    parent = tmp_path / "root.kicad_sch"
+    parent_source = parent.read_bytes().replace(
+        b"(sheet_instances",
+        b'(wire (pts (xy 49.5 60.96) (xy 40 60.96)) (stroke (width 0) (type default)) '
+        b'(uuid "c0000000-0000-4000-8000-000000000010"))\n (sheet_instances',
+    )
+    parent.write_bytes(parent_source)
+    hashes["root.kicad_sch"] = sha256(parent_source).hexdigest()
+    original = scan.verified_schematic_sources
     calls: list[bool] = []
 
     def capture(*args):
         calls.append(True)
         return original(*args)
 
-    monkeypatch.setattr(scan, "hierarchical_boundaries", capture)
+    monkeypatch.setattr(scan, "verified_schematic_sources", capture)
     rules = tuple(
         DesignLintRuleOverride(rule_id=rule, mode="review", reason="Synthetic")
         for rule in (
             "schematic.hierarchical_label_mismatch",
             "schematic.hierarchical_label_shape_mismatch",
+            "schematic.sheet_pin_near_wire_endpoint",
         )
     )
     assert not hierarchical_review_candidates(

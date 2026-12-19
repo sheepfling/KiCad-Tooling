@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .kicad_sexpr import SExprSpan, sexpr_atoms
+from .schematic_geometry_models import VerifiedSchematicSourceTree
 from .schematic_geometry_source import (
     SchematicSourceDocument,
     resolve_schematic_sheet_path,
@@ -148,6 +149,14 @@ def hierarchical_boundaries(
 ) -> tuple[HierarchicalBoundary, ...]:
     """Compare direct parent/child boundaries, preserving reused sheet occurrences."""
     tree = verified_schematic_sources(root, root_path, project_directory, source_hashes)
+    return hierarchical_boundaries_from_tree(tree)
+
+
+def hierarchical_boundaries_from_tree(
+    tree: VerifiedSchematicSourceTree,
+) -> tuple[HierarchicalBoundary, ...]:
+    """Use retained, verified source bytes for every hierarchy occurrence."""
+    project_directory = tree.project_directory
     files = tree.source_files_by_path
     tree_hash = source_tree_sha256(tree.source_hashes)
     findings: list[HierarchicalBoundary] = []

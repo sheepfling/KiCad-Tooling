@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from math import dist
 from pathlib import Path
 
+from .schematic_geometry_models import VerifiedSchematicSourceTree
 from .schematic_geometry_primitives import point_to_segment
 from .schematic_geometry_source import schematic_root
 from .schematic_geometry_types import (
@@ -37,9 +38,17 @@ def sheet_pin_wire_near_misses(
     project_directory: str,
     hashes: SourceHashInventory,
     boundaries: tuple[HierarchicalBoundary, ...],
+    tree: VerifiedSchematicSourceTree | None = None,
 ) -> tuple[SheetPinWireNearMiss, ...]:
     """Review pins close to a wire end while excluding exact segment contacts."""
-    tree = verified_schematic_sources(root, root_path, project_directory, hashes)
+    if tree is None:
+        tree = verified_schematic_sources(root, root_path, project_directory, hashes)
+    elif (
+        tree.root_path != root_path
+        or tree.project_directory != project_directory
+        or any(hashes.get(path) != digest for path, digest in tree.source_hashes.items())
+    ):
+        raise ValueError("Retained hierarchy source does not match the requested inventory")
     files = tree.source_files_by_path
     geometry: dict[str, SchematicWireGeometryResult] = {}
     terminals: dict[str, tuple[tuple[float, float], ...]] = {}

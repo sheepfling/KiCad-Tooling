@@ -24,7 +24,9 @@ from .design_lint_hierarchical_shapes import hierarchical_shape_candidates
 from .design_lint_sheet_pin_geometry import RULE_ID as GEOMETRY_RULE
 from .design_lint_sheet_pin_geometry import sheet_pin_geometry_candidates
 from .design_lint_types import Candidate
-from .schematic_hierarchical_labels import HierarchicalBoundary, hierarchical_boundaries
+from .schematic_geometry_models import VerifiedSchematicSourceTree
+from .schematic_hierarchical_labels import HierarchicalBoundary, hierarchical_boundaries_from_tree
+from .schematic_source_tree import verified_schematic_sources
 from .source_state_models import SourceHashInventory
 
 _HIERARCHY_RULES = frozenset(
@@ -51,10 +53,12 @@ def hierarchical_review_candidates(
     if not any(rule.rule_id in _HIERARCHY_RULES and rule.mode != "off" for rule in rules):
         return ()
     boundaries: tuple[HierarchicalBoundary, ...] | None = None
+    tree: VerifiedSchematicSourceTree | None = None
     issue: str | None = None
     if version in {"10.0.0", "10.0.5"}:
         try:
-            boundaries = hierarchical_boundaries(root, root_path, project_directory, hashes)
+            tree = verified_schematic_sources(root, root_path, project_directory, hashes)
+            boundaries = hierarchical_boundaries_from_tree(tree)
         except (OSError, ValueError, TypeError, KeyError) as exc:
             issue = f"{type(exc).__name__}: {exc}"
     duplicate_enabled = any(rule.rule_id == DUPLICATE_RULE and rule.mode != "off" for rule in rules)
@@ -75,7 +79,7 @@ def hierarchical_review_candidates(
             duplicates = duplicate_sheet_pin_candidates(boundaries)
     geometry = (
         sheet_pin_geometry_candidates(
-            root, root_path, project_directory, hashes, version, boundaries, issue
+            root, root_path, project_directory, hashes, version, boundaries, issue, tree
         )
         if any(rule.rule_id == GEOMETRY_RULE and rule.mode != "off" for rule in rules)
         else ()

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .schematic_geometry_models import VerifiedSchematicSourceTree
 from .schematic_hierarchical_labels import HierarchicalBoundary
 from .schematic_sheet_pin_geometry import SheetPinWireNearMiss, sheet_pin_wire_near_misses
 from .source_state_models import SourceHashInventory
@@ -84,6 +85,7 @@ def sheet_pin_geometry_candidates(
     version: str,
     boundaries: tuple[HierarchicalBoundary, ...] | None,
     issue: str | None,
+    tree: VerifiedSchematicSourceTree | None = None,
 ) -> tuple[Candidate, ...]:
     try:
         if version not in {"10.0.0", "10.0.5"}:
@@ -92,7 +94,9 @@ def sheet_pin_geometry_candidates(
             raise ValueError(issue or "Hierarchy capture unavailable")
         return tuple(
             SheetPinGeometryCandidate.from_source(item)
-            for item in sheet_pin_wire_near_misses(root, root_path, directory, hashes, boundaries)
+            for item in sheet_pin_wire_near_misses(
+                root, root_path, directory, hashes, boundaries, tree
+            )
         )
     except (OSError, ValueError, TypeError, KeyError) as exc:
         return (
