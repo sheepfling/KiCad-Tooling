@@ -48,12 +48,13 @@ from .pcb_silkscreen_clearance_minimum_models import PcbSilkscreenClearanceMinim
 from .pcb_silkscreen_text_height_minimum_models import PcbSilkscreenTextHeightMinimumMap
 from .pcb_silkscreen_text_thickness_minimum_models import PcbSilkscreenTextThicknessMinimumMap
 from .pcb_solder_mask_web_minimum_models import PcbSolderMaskWebMinimumMap
-from .pcb_switching_loop_models import PcbSwitchingLoopMap
-from .pcb_thermal_spoke_minimum_models import PcbThermalSpokeMinimumMap
-from .pcb_thermal_stack_consistency import (
+from .pcb_stack_scope_consistency import (
+    validate_protection_stack_consistency,
     validate_thermal_stack_consistency,
     validate_track_stack_consistency,
 )
+from .pcb_switching_loop_models import PcbSwitchingLoopMap
+from .pcb_thermal_spoke_minimum_models import PcbThermalSpokeMinimumMap
 from .pcb_thermal_via_map_consistency import validate_thermal_via_map_consistency
 from .pcb_thermal_via_models import PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceMap
@@ -187,6 +188,9 @@ class DesignLintPolicy(StrictModel):
         )
         validate_thermal_stack_consistency(self.pcb_copper_stack_map, self.pcb_thermal_via_map)
         validate_track_stack_consistency(self.pcb_copper_stack_map, self.pcb_track_width_map)
+        validate_protection_stack_consistency(
+            self.pcb_copper_stack_map, self.pcb_protection_path_map
+        )
         if len({item.rule_id for item in self.rules}) != len(self.rules):
             raise ValueError("design_lint rule overrides must be unique")
         if len({item.fingerprint for item in self.ignores}) != len(self.ignores):

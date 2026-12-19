@@ -5,6 +5,10 @@ from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.pcb_copper_stack_models import PcbCopperStackMap
+from kicad_tooling.hwrepo.pcb_protection_path_models import (
+    PcbProtectionPathMap,
+    PcbProtectionPathRequirement,
+)
 from kicad_tooling.hwrepo.pcb_track_width_models import PcbTrackWidthMap, PcbTrackWidthRequirement
 from tests.pcb_thermal_via_support import requirement, thermal_map
 
@@ -46,4 +50,33 @@ def test_track_scope_must_use_existing_board_layers() -> None:
     assert DesignLintPolicy(
         pcb_copper_stack_map=stack,
         pcb_track_width_map=PcbTrackWidthMap(basis="Synthetic", requirements=(valid,)),
+    )
+
+
+def test_protection_via_layer_must_exist_on_board() -> None:
+    stack = PcbCopperStackMap(basis="Synthetic", copper_layers=("F.Cu", "B.Cu"))
+    rule = PcbProtectionPathRequirement(
+        id="path",
+        connector_reference="J1",
+        connector_footprint="Synthetic:Connector",
+        connector_signal_pad="J1.1",
+        protection_reference="D1",
+        protection_footprint="Synthetic:Diode",
+        protection_signal_pad="D1.1",
+        protection_reference_pad="D1.2",
+        signal_net="SIG",
+        reference_net="RETURN",
+        minimum_reference_vias=1,
+        reference_via_radius_um=1000,
+        reference_via_layer="In1.Cu",
+    )
+    with pytest.raises(ValidationError, match="outside the board stack"):
+        DesignLintPolicy(
+            pcb_copper_stack_map=stack,
+            pcb_protection_path_map=PcbProtectionPathMap(basis="Synthetic", requirements=(rule,)),
+        )
+    valid = rule.model_copy(update={"reference_via_layer": "B.Cu"})
+    assert DesignLintPolicy(
+        pcb_copper_stack_map=stack,
+        pcb_protection_path_map=PcbProtectionPathMap(basis="Synthetic", requirements=(valid,)),
     )
