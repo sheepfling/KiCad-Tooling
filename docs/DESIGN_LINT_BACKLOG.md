@@ -36651,3 +36651,9 @@ existing one-to-one coordinate matching behavior.
 Drill coordinate matching uses a spatial index and iterative augmenting paths.
 Synthetic controls check negative cell boundaries, maximum cardinality and
 deterministic ordering. Diameter ambiguity retains the same review boundary.
+
+## LINT-1629 — Reconcile return and direct power identities
+
+Shared component references in PCB return and direct power requirements must
+agree on footprint and any declared schematic symbol. This includes mapped
+bonds. Contradictory contracts fail validation before native analysis.

@@ -53,6 +53,7 @@ from .i2c_pullup_models import I2cPullupAnalysis
 from .model_primitives import Digest, Identifier, NonEmptyText, StrictModel
 from .mosfet_stress_models import MosfetStressAnalysis
 from .pcb_return_path_models import PcbReturnPathsAnalysis
+from .pcb_return_power_identity import validate_return_power_identities
 from .pcb_test_access_models import TestAccessAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis
 from .power_relationship_signatures import validate_power_relationship_signatures
@@ -273,4 +274,8 @@ class ElectricalAnalysisContract(StrictModel):
             power_connectivity, PowerConnectivityAnalysis
         ):
             validate_access_power_identities(self.test_access.decisions, power_connectivity)
+        if isinstance(self.pcb_return_paths, PcbReturnPathsAnalysis) and isinstance(
+            power_connectivity, PowerConnectivityAnalysis
+        ):
+            validate_return_power_identities(self.pcb_return_paths, power_connectivity)
         return self
