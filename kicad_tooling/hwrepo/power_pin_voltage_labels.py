@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
+from .connector_voltage_labels import connector_voltage_label_values
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .power_rails import explicit_voltage_rail_value
@@ -24,6 +25,7 @@ def supply_voltage_label_mismatches(
 ) -> tuple[SupplyVoltageLabelMismatch, ...]:
     """Screen explicit labels, leaving positive pins on negative rails to the polarity rule."""
     assignments = reliable_native_pin_assignments(observed, exact_net_names=True)
+    connector_values = connector_voltage_label_values(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     findings: list[SupplyVoltageLabelMismatch] = []
     for pin, function in sorted(observed.pin_functions.items()):
@@ -34,6 +36,8 @@ def supply_voltage_label_mismatches(
         if net is None:
             continue
         pin_voltage = explicit_voltage_rail_value(function)
+        if pin_voltage is None:
+            pin_voltage = connector_values.get(pin.casefold())
         net_voltage = explicit_voltage_rail_value(net)
         if (
             pin_voltage is not None

@@ -10,6 +10,7 @@ from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_supply_voltage_labels import supply_voltage_label_candidates
 from kicad_tooling.hwrepo.power_pin_voltage_labels import supply_voltage_label_mismatches
 from tests.design_lint_fixtures import coach
+from tests.design_lint_fixtures.compound_connector_supply import compound_connector_supply
 from tests.design_lint_fixtures.power_pin_net_roles import supply_pin_on_rail_netlist
 
 RULE = "power.named_supply_voltage_label_mismatch"
@@ -120,3 +121,55 @@ def test_voltage_label_candidate_cannot_be_rewritten() -> None:
     candidate = supply_voltage_label_candidates(source)[0]
     with pytest.raises(ValueError, match="must match its source"):
         dataclasses.replace(candidate, subject="Unrelated pin")
+
+
+def test_compound_connector_voltage_label_requests_review() -> None:
+    source = compound_connector_supply().model_copy(
+        update={
+            "pin_functions": {"J1.1": "USB_3V3", "J1.2": "GND"},
+            "nets": {"+5V": ("J1.1",), "GND": ("J1.2",)},
+        }
+    )
+    finding = next(
+        item
+        for item in evaluate("synthetic", coach(source), DesignLintPolicy()).findings
+        if item.rule_id == RULE
+    )
+    assert finding.evidence["native_function"] == ("USB_3V3",)
+    assert finding.evidence["pin_label_volts"] == ("3.3",)
+
+
+@pytest.mark.parametrize(
+    "function", ("USB_3V3_SENSE", "USB_SHIELD_3V3", "USB_3V3_5V", "CUSTOM_3V3", "USB_VBUS")
+)
+def test_compound_connector_unknown_labels_are_controls(function: str) -> None:
+    source = compound_connector_supply().model_copy(
+        update={
+            "pin_functions": {"J1.1": function, "J1.2": "GND"},
+            "nets": {"+5V": ("J1.1",), "GND": ("J1.2",)},
+        }
+    )
+    assert not supply_voltage_label_mismatches(source)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    (
+        {"complete_symbol_inventories": ()},
+        {"pin_electrical_types": {"J1.1": "input", "J1.2": "passive"}},
+        {"component_symbols": {}},
+        {"dnp_components": ("J1",)},
+    ),
+)
+def test_compound_connector_incomplete_evidence_is_control(changes: dict[str, object]) -> None:
+    source = (
+        compound_connector_supply()
+        .model_copy(
+            update={
+                "pin_functions": {"J1.1": "USB_3V3", "J1.2": "GND"},
+                "nets": {"+5V": ("J1.1",), "GND": ("J1.2",)},
+            }
+        )
+        .model_copy(update=changes)
+    )
+    assert not supply_voltage_label_mismatches(source)

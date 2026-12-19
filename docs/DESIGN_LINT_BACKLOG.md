@@ -36344,3 +36344,10 @@ The native fixture includes both directions of the negative-pin comparison.
 Regression coverage exercises project block, off and exact-fingerprint ignore
 decisions for the voltage-label screen. A rewritten candidate subject is rejected
 when it no longer matches its retained native source.
+
+## LINT-1579 — Compare bounded connector voltage labels
+
+The voltage-label review recognizes exact interface-prefixed numeric functions
+on complete native connector inventories with passive or power pin types.
+Unsupported prefixes, qualifiers, ambiguous tokens and incomplete evidence
+remain outside the screen.
