@@ -37457,3 +37457,9 @@ Test-access schematic and copper evidence require the exact native pin
 number, while component references remain case-insensitive. Native access
 and touch-pad probes use the same identity boundary. Synthetic controls
 cover a case-distinct pin request and the native probe comparison.
+
+## LINT-1691 — Preserve touch-pad identity in retained evidence
+
+Touch-pad clearance evidence matches exact native pad numbers and folds
+component references only. Distinct pad numbers remain distinct authored
+scopes. Synthetic controls cover observation substitution and scope identity.

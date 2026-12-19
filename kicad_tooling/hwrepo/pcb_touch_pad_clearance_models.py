@@ -18,6 +18,7 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .native_pin_identity import native_pin_key
 
 
 class PcbTouchPadClearanceRequirement(StrictModel):
@@ -51,7 +52,7 @@ class PcbTouchPadClearanceMap(StrictModel):
         if len({item.id.casefold() for item in self.requirements}) != len(self.requirements):
             raise ValueError("Touch-pad clearance requirement IDs must be unique")
         identities = {
-            (item.pad.casefold(), item.layer.casefold(), item.reference_net)
+            (native_pin_key(item.pad), item.layer.casefold(), item.reference_net)
             for item in self.requirements
         }
         if len(identities) != len(self.requirements):

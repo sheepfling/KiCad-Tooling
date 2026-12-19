@@ -6,6 +6,7 @@ import hashlib
 
 from .contracts import model_json_bytes
 from .design_lint_types import Candidate
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_net_comparison import schematic_pad_net_assignments
@@ -33,8 +34,7 @@ def touch_pad_clearance_entries(
     for requirement in sorted(authored.requirements, key=lambda item: item.id.casefold()):
         issues: list[str] = []
         observation = observations.get(requirement.id.casefold())
-        reference, _separator, pin_number = requirement.pad.rpartition(".")
-        schematic_net = schematic_nets.get((reference.casefold(), pin_number))
+        schematic_net = schematic_nets.get(native_pin_key(requirement.pad))
         if schematic_net is None:
             issues.append("source-bound native netlist has no assigned schematic net for this pad")
         elif schematic_net != requirement.expected_pad_net:
@@ -49,7 +49,7 @@ def touch_pad_clearance_entries(
             issues.append("native probe omitted this mapped touch-pad requirement")
         else:
             if (
-                observation.pad.casefold() != requirement.pad.casefold()
+                native_pin_key(observation.pad) != native_pin_key(requirement.pad)
                 or observation.expected_pad_net != requirement.expected_pad_net
                 or observation.reference_net != requirement.reference_net
                 or observation.layer.casefold() != requirement.layer.casefold()
