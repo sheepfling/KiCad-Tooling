@@ -139,3 +139,48 @@ def test_target_identity_cannot_be_replaced_or_ambiguous(fault: str) -> None:
         ].status
         == "FAIL"
     )
+
+
+def test_alternatives_cannot_split_copper_and_schematic_access(tmp_path) -> None:
+    from kicad_tooling.hwrepo.test_access_joint import test_access_joint_checks as joint_checks
+
+    spec = _spec()
+    decision = spec.decisions[0]
+    assert decision.mode == "required"
+    first = decision.endpoints[0]
+    second = first.model_copy(update={"reference": "J2", "pin": "J2.9"})
+    spec = spec.model_copy(
+        update={
+            "decisions": (
+                decision.model_copy(update={"selection": "any", "endpoints": (first, second)}),
+            )
+        }
+    )
+    observed = control_netlist()
+    observed = observed.model_copy(
+        update={
+            "components": {**observed.components, "J2": observed.components["J1"]},
+            "component_symbols": {**observed.component_symbols, "J2": "Synthetic:DB9"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "J2": ("9",)},
+            "pin_electrical_types": {**observed.pin_electrical_types, "J2.9": "passive"},
+            "nets": {**observed.nets, "RESET_N": (*observed.nets["RESET_N"], "J2.9")},
+        }
+    )
+    board = tmp_path / "board.kicad_pcb"
+    board.write_text(
+        '(kicad_pcb (version 20250114) (net 1 "RESET_N") '
+        '(footprint "Connector:Dsub-9_Male" (property "Reference" "J1") '
+        '(pad "9" smd rect (layers "F.Cu") (net 1 "RESET_N"))) '
+        '(footprint "Connector:Dsub-9_Male" (property "Reference" "J2") '
+        '(pad "9" smd rect (layers "F.Cu" "F.Mask") (net 1 "RESET_N"))))',
+        encoding="utf-8",
+    )
+    pads = (
+        *_pads("none"),
+        pad("J2.9", "RESET_N", footprint="Connector:Dsub-9_Male"),
+    )
+    snapshot = power_copper_snapshot(pads)
+    assert copper_checks(spec, observed, snapshot, evidence_valid=True)[0].status == "PASS"
+    assert joint_checks(spec, observed, spec.pcb_accessibility, board, snapshot)[0].status == "FAIL"
+    board.write_text(board.read_text().replace('"F.Cu")', '"F.Cu" "F.Mask")'))
+    assert joint_checks(spec, observed, spec.pcb_accessibility, board, snapshot)[0].status == "PASS"
