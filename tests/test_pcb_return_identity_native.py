@@ -9,11 +9,15 @@ import pytest
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from kicad_tooling.hwrepo.pcb_return_identity_models import PcbReturnSchematicIdentity
 from kicad_tooling.hwrepo.pcb_return_path_models import (
+    PcbReturnBondRequirement,
     PcbReturnDomainRequirement,
     PcbReturnEndpointRequirement,
     PcbReturnPathsAnalysis,
 )
 from kicad_tooling.hwrepo.pcb_return_schematic_checks import pcb_return_schematic_checks
+from kicad_tooling.hwrepo.pcb_return_schematic_identity import (
+    return_bond_schematic_identity_check,
+)
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 from tests.test_connector_return_domains_native_fixture_lane import EXPECTED_SOURCE_HASHES
@@ -105,3 +109,15 @@ def test_native_return_identity(tmp_path: Path, version: str, part: str) -> None
     assert checks["pcb-return-paths/return/schematic-identity/J2.7"] == (
         "PASS" if part == "PORT-A" else "FAIL"
     )
+    bond = PcbReturnBondRequirement(
+        reference="J2",
+        footprint="Synthetic:UART",
+        pad_groups=(("J2.7", "J2.9"),),
+        schematic_nets={"J2.7": "RETURN", "J2.9": "OTHER"},
+        schematic_identity=PcbReturnSchematicIdentity(
+            symbol="Lint:PortA", part_id="PORT-A", basis="Synthetic"
+        ),
+    )
+    bond_check = return_bond_schematic_identity_check(bond, observed, "return")
+    assert bond_check is not None
+    assert bond_check.status == ("PASS" if part == "PORT-A" else "FAIL")

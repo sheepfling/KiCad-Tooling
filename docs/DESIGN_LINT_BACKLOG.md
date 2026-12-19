@@ -36634,3 +36634,8 @@ substituted PART_ID values against the mapped return identity check.
 An optional reviewed symbol and PART_ID on a mapped bond gate its schematic
 pin assignments. Same-footprint substitutions cannot pass the identity check.
 Bond identity requires a complete schematic net map and is component-scoped.
+
+## LINT-1626 — Exercise native mapped-bond identity
+
+The pinned native export fixture checks component identity for mapped bonds
+with matching and substituted part IDs on both supported KiCad versions.
