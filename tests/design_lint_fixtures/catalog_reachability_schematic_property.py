@@ -24,11 +24,19 @@ def schematic_property_rule_ids() -> set[str]:
     root = Path(__file__).resolve().parents[2]
     from tempfile import TemporaryDirectory
 
+    from kicad_tooling.hwrepo.schematic_duplicate_no_connects import duplicate_no_connects
     from kicad_tooling.hwrepo.schematic_orphan_junctions import orphan_junctions
     from kicad_tooling.hwrepo.schematic_source_tree import verified_schematic_sources
+    from tests.test_schematic_duplicate_no_connects import duplicate_no_connect_fixture
     from tests.test_schematic_orphan_junctions import junction_fixture
 
     reached: set[str] = set()
+    with TemporaryDirectory() as temporary:
+        directory = Path(temporary)
+        hashes = duplicate_no_connect_fixture(directory)
+        tree = verified_schematic_sources(directory, "root.kicad_sch", ".", hashes)
+        if duplicate_no_connects(tree):
+            reached.add("schematic.duplicate_no_connect")
     with TemporaryDirectory() as temporary:
         directory = Path(temporary)
         hashes = junction_fixture(directory)

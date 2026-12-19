@@ -4,6 +4,8 @@ from pathlib import Path
 
 from .design_lint_bus_entry_attachment import RULE_ID as BUS_ENTRY_RULE
 from .design_lint_bus_entry_attachment import bus_entry_attachment_candidates
+from .design_lint_duplicate_no_connects import RULE_ID as DUPLICATE_NC_RULE
+from .design_lint_duplicate_no_connects import duplicate_no_connect_candidates
 from .design_lint_finding_models import DesignLintRuleOverride
 from .design_lint_hierarchical_conflicts import (
     RULE_ID as CONFLICT_RULE,
@@ -59,6 +61,7 @@ _HIERARCHY_RULES = frozenset(
         NO_CONNECT_LABEL_RULE,
         LABEL_COLLISION_RULE,
         JUNCTION_RULE,
+        DUPLICATE_NC_RULE,
         "schematic.hierarchical_label_shape_mismatch",
     }
 )
@@ -138,6 +141,13 @@ def hierarchical_review_candidates(
                 root, root_path, hashes, version, tree if boundaries is not None else None
             )
             if any(rule.rule_id == JUNCTION_RULE and rule.mode != "off" for rule in rules)
+            else ()
+        ),
+        *(
+            duplicate_no_connect_candidates(
+                root, root_path, hashes, version, tree if boundaries is not None else None
+            )
+            if any(rule.rule_id == DUPLICATE_NC_RULE and rule.mode != "off" for rule in rules)
             else ()
         ),
         *conflicts,
