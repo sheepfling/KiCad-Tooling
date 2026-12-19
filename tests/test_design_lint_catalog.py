@@ -131,6 +131,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "component.low_resistance_rail_bridge",
             "component.low_resistance_ground_bridge",
             "component.zero_ohm_ground_bridge",
+            "component.opposed_series_diodes",
             "component.antiparallel_diodes",
             "component.opposed_polarized_capacitors",
             "component.parallel_fuses",

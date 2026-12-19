@@ -136,6 +136,7 @@ DesignLintRuleId = Literal[
     "component.zero_ohm_rail_bridge",
     "component.zero_ohm_ground_bridge",
     "component.fuse_zero_ohm_bypass",
+    "component.opposed_series_diodes",
     "component.antiparallel_diodes",
     "component.opposed_polarized_capacitors",
     "component.parallel_fuses",

@@ -426,6 +426,7 @@ def prepare_evaluation(
         diode_forward_rail_bridge_enabled=("component.diode_forward_rail_bridge" in overrides),
         inductor_ground_bridge_enabled=("component.inductor_ground_bridge" in overrides),
         ferrite_ground_bridge_enabled=("component.ferrite_ground_bridge" in overrides),
+        opposed_series_diodes_enabled=("component.opposed_series_diodes" in overrides),
         antiparallel_diodes_enabled=("component.antiparallel_diodes" in overrides),
         opposed_capacitors_enabled=("component.opposed_polarized_capacitors" in overrides),
         parallel_fuses_enabled=("component.parallel_fuses" in overrides),

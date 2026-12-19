@@ -6036,6 +6036,43 @@
       ]
     },
     {
+      "rule_id": "component.opposed_series_diodes",
+      "title": "Diodes share a like-terminal series junction",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_opposed_series_diodes.py#opposed_series_diodes",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_opposed_series_diodes.test_ineligible_series_topologies_are_quiet"
+      ],
+      "evidence_adapter": "Complete native diode inventories, A/K functions and private two-pin junction",
+      "predicate": "Review fitted supported diodes sharing like terminals at a private junction with distinct outer nets.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "Opposed series diodes can intentionally provide bidirectional blocking. Topology alone does not establish voltage or suitability."
+      ],
+      "fault_fixtures": [
+        "tests.test_opposed_series_diodes.test_opposed_series_diodes_are_reviewed",
+        "tests.test_opposed_series_diodes_native.test_native_opposed_series_diodes",
+        "tests.test_design_lint_mcp_parity_opposed_series_diodes.test_opposed_series_diodes_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_opposed_series_diodes.test_ineligible_series_topologies_are_quiet",
+        "tests.test_opposed_series_diodes_native.test_native_opposed_series_diodes"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_OPPOSED_SERIES_DIODES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_opposed_series_diodes.py#opposed_series_diodes",
+        "kicad_tooling/hwrepo/design_lint_opposed_series_diodes.py#opposed_series_diode_candidates"
+      ]
+    },
+    {
       "rule_id": "component.antiparallel_diodes",
       "title": "Diodes span the same nets in opposite directions",
       "theme": "components",

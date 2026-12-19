@@ -45,6 +45,7 @@ from .design_lint_mapped_coverage_candidates import (
 )
 from .design_lint_mapped_topology_results import MappedTopologyFindingCounts
 from .design_lint_opposed_polarized_capacitors import opposed_capacitor_candidates
+from .design_lint_opposed_series_diodes import opposed_series_diode_candidates
 from .design_lint_parallel_fuses import parallel_fuse_candidates
 from .design_lint_passive_islands import passive_island_candidates
 from .design_lint_pcb_board_only_candidates import pcb_board_only_footprint_candidates
@@ -236,6 +237,8 @@ def scan_candidate_result(
         found.extend(inductor_ground_bridge_candidates(observed))
     if inputs.ferrite_ground_bridge_enabled:
         found.extend(ferrite_ground_bridge_candidates(observed))
+    if inputs.opposed_series_diodes_enabled:
+        found.extend(opposed_series_diode_candidates(observed))
     if inputs.antiparallel_diodes_enabled:
         found.extend(antiparallel_diode_candidates(observed))
     if inputs.opposed_capacitors_enabled:

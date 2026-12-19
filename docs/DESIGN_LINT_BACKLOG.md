@@ -36257,3 +36257,11 @@ assignments across the same two distinct nets. Aligned, DNP, open, ambiguous
 and unsupported controls are excluded. Both pinned native exports and CLI/MCP
 parity cover the screen. Intentional clamps and signal protection can use this
 topology. Actual voltage, current and suitability require independent review.
+
+## LINT-1568 — Review opposed series diodes
+
+An opt-in screen identifies supported fitted diodes sharing like A/K terminals
+at a private two-pin junction with distinct outer nets. Aligned, branched,
+unfitted, shorted, open and ambiguous controls are excluded. Both pinned native
+exports and CLI/MCP parity cover the screen. Bidirectional blocking may be
+intentional. The topology does not establish operating voltage or suitability.
