@@ -146,6 +146,7 @@ def unconnected_named_power_input_connector_pins(
     symbols_by_reference = casefolded_unique_index(observed.component_symbols)
     inventories_by_reference = casefolded_unique_index(observed.component_pin_numbers)
     functions_by_pin = casefolded_unique_index(observed.pin_functions)
+    types_by_pin = casefolded_unique_index(observed.pin_electrical_types)
 
     for pin, electrical_type in sorted(observed.pin_electrical_types.items()):
         reference, separator, pin_number = pin.rpartition(".")
@@ -155,6 +156,7 @@ def unconnected_named_power_input_connector_pins(
         function = functions_by_pin.get(pin.casefold())
         if (
             not separator
+            or types_by_pin.get(pin.casefold()) != electrical_type
             or electrical_type.strip().casefold() != "power_in"
             or reference_key not in connector_references
             or reference_key in dnp_references

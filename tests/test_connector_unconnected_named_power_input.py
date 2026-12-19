@@ -76,6 +76,19 @@ def test_explicitly_open_input_is_reviewed_despite_net_assignment() -> None:
     assert len(unconnected_named_power_input_candidates(contradictory)) == 1
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+def test_duplicate_power_type_cannot_establish_open_input(reverse: bool) -> None:
+    source = named_power_input_netlist(function="USB_VBUS")
+    types = dict(source.pin_electrical_types)
+    types["j1.1"] = types["J1.1"]
+    if reverse:
+        types = dict(reversed(tuple(types.items())))
+    assert unconnected_named_power_input_candidates(source)
+    assert not unconnected_named_power_input_candidates(
+        source.model_copy(update={"pin_electrical_types": types})
+    )
+
+
 @pytest.mark.parametrize(
     "source",
     (
