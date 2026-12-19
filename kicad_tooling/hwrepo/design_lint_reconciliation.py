@@ -172,6 +172,11 @@ def reconcile_design_lint_reports(
         connectivity_comparison = (
             "COMPLETE"
             if baseline_snapshot.coverage == current_snapshot.coverage == "COMPLETE"
+            and all(
+                state.net is not None or state.explicitly_open
+                for snapshot in (baseline_snapshot, current_snapshot)
+                for state in snapshot.pin_states.values()
+            )
             else "PARTIAL"
         )
         connectivity_changes = compare_connectivity_snapshots(

@@ -7,6 +7,8 @@ from kicad_tooling.hwrepo.design_lint_connectivity_snapshot_models import (
     DesignLintConnectivitySnapshot,
     NetlistPinConnectivityState,
 )
+from kicad_tooling.hwrepo.design_lint_reconciliation import reconcile_design_lint_reports
+from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
 
@@ -104,3 +106,29 @@ def test_explicit_open_is_retained_in_saved_snapshot() -> None:
 def test_assigned_pin_cannot_claim_explicit_open_evidence() -> None:
     with pytest.raises(ValueError, match="explicitly open"):
         NetlistPinConnectivityState(net="GND", explicitly_open=True)
+
+
+def test_complete_snapshot_requires_known_pin_states() -> None:
+    partial = _snapshot({"J1.1": NetlistPinConnectivityState()}, partial=True)
+    data = partial.model_dump()
+    data.update(coverage="COMPLETE", issue=None)
+    with pytest.raises(ValueError, match="assigned or explicitly open"):
+        DesignLintConnectivitySnapshot.model_validate(data)
+    data["pin_states"] = {"J1.1": {"explicitly_open": True}}
+    assert DesignLintConnectivitySnapshot.model_validate(data).coverage == "COMPLETE"
+
+
+def test_legacy_complete_snapshot_can_still_be_loaded() -> None:
+    partial = _snapshot({"J1.1": NetlistPinConnectivityState()}, partial=True)
+    data = partial.model_dump()
+    data.update(schema_version="3", coverage="COMPLETE", issue=None)
+    legacy = DesignLintConnectivitySnapshot.model_validate(data)
+    assert legacy.schema_version == "3"
+    report = DesignLintReport(
+        status="PASS",
+        project_id=legacy.project_id,
+        source_hashes=legacy.source_hashes,
+        netlist_sha256=legacy.netlist_sha256,
+        connectivity_snapshot=legacy,
+    )
+    assert reconcile_design_lint_reports(report, report).connectivity_comparison == "PARTIAL"

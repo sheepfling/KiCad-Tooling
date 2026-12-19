@@ -164,11 +164,15 @@ def compare_connectivity_snapshots(
             if before.net is None and after.net is None:
                 # An evidence-quality change alone does not establish rewiring.
                 continue
-            if baseline.coverage == "PARTIAL" or current.coverage == "PARTIAL":
-                if (before.net is None and not before.explicitly_open) or (
-                    after.net is None and not after.explicitly_open
-                ):
-                    continue
+            if (before.net is None and not before.explicitly_open) or (
+                after.net is None and not after.explicitly_open
+            ):
+                continue
+            if (
+                baseline.coverage == "PARTIAL"
+                or current.coverage == "PARTIAL"
+                or len(known) != len(shared)
+            ):
                 # A missing pin can remove a peer from a partial inventory.
                 # Compare only peers observed on both sides.
                 net_changed = before.net != after.net

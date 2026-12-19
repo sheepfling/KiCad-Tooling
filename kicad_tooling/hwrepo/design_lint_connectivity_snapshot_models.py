@@ -47,7 +47,7 @@ class NativePinMetadata(StrictModel):
 class DesignLintConnectivitySnapshot(StrictModel):
     """Native, project-bound pin assignments and roles suitable for later comparison."""
 
-    schema_version: Literal["1", "2", "3"] = "3"
+    schema_version: Literal["1", "2", "3", "4"] = "4"
     project_id: Identifier
     source_hashes: Mapping[RepositoryPath, Digest]
     netlist_sha256: Digest
@@ -68,6 +68,15 @@ class DesignLintConnectivitySnapshot(StrictModel):
             raise ValueError("A complete connectivity snapshot must inventory at least one pin")
         if self.coverage == "COMPLETE" and self.issue is not None:
             raise ValueError("A complete connectivity snapshot cannot have an issue")
+        if (
+            self.schema_version == "4"
+            and self.coverage == "COMPLETE"
+            and any(
+                state.net is None and not state.explicitly_open
+                for state in self.pin_states.values()
+            )
+        ):
+            raise ValueError("Complete connectivity requires assigned or explicitly open pins")
         if self.coverage == "PARTIAL" and self.issue is None:
             raise ValueError("A partial connectivity snapshot must explain its evidence gap")
         for pin, state in self.pin_states.items():

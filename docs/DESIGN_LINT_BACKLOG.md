@@ -36043,3 +36043,9 @@ together. A missing half cannot establish the policy used for a review.
 
 Current-format saved reconciliation cannot claim UNCHANGED when the current
 report is nonpassing or retains open findings.
+
+## LINT-1541 — Require known states in complete connectivity snapshots
+
+Current snapshots require each inventoried pin to have a net or explicit native
+open evidence before claiming complete coverage. Legacy snapshots remain
+readable and unknown states do not establish rewiring.
