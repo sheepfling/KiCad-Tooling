@@ -135,3 +135,16 @@ def test_collision_requires_complete_name_group() -> None:
     )
     with pytest.raises(ValueError, match="complete native name group"):
         NetNameCollisionEvidence(NetNameCollisionScan(observed), ("RETURN", "return"))
+
+
+def test_collision_free_scan_does_not_copy_native_inventory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import kicad_tooling.hwrepo.schematic_net_name_collisions as module
+
+    def unexpected_snapshot(*args: object, **kwargs: object) -> None:
+        raise AssertionError("No source snapshot is needed without a collision")
+
+    monkeypatch.setattr(module, "NetNameCollisionScan", unexpected_snapshot)
+    observed = net_name_collision_fixture().model_copy(update={"nets": {"DATA": ("U1.1",)}})
+    assert schematic_net_name_collision_candidates(observed) == ()
