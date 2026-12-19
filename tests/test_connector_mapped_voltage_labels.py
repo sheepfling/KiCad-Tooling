@@ -5,7 +5,9 @@ import dataclasses
 import pytest
 
 from kicad_tooling.hwrepo.connector_mapped_voltage_labels import mapped_voltage_label_mismatches
+from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore, DesignLintRuleOverride
 from kicad_tooling.hwrepo.design_lint_mapped_voltage_labels import mapped_voltage_label_candidates
+from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from tests.design_lint_fixtures.connector_mapped_signal_sharing import (
     signal_sharing_coverage,
     signal_sharing_netlist,
@@ -66,3 +68,49 @@ def test_mapped_voltage_label_source_is_bound() -> None:
     candidate = mapped_voltage_label_candidates(observed, coverage)[0]
     with pytest.raises(ValueError, match="must match current source"):
         dataclasses.replace(candidate, subject="unrelated")
+
+
+def test_mapped_voltage_label_policy_is_explicit() -> None:
+    observed, coverage = _case("+5V", "3V3")
+    report, _ = signal_sharing_report(observed, coverage=coverage)
+    finding = next(item for item in report.findings if item.rule_id == RULE)
+    for policy, expected in (
+        (
+            DesignLintPolicy(
+                rules=(
+                    DesignLintRuleOverride(
+                        rule_id=RULE, mode="block", reason="Reviewed synthetic requirement"
+                    ),
+                )
+            ),
+            "block",
+        ),
+        (
+            DesignLintPolicy(
+                rules=(
+                    DesignLintRuleOverride(
+                        rule_id=RULE, mode="off", reason="Not applicable to this project"
+                    ),
+                )
+            ),
+            "off",
+        ),
+        (
+            DesignLintPolicy(
+                ignores=(
+                    DesignLintIgnore(
+                        rule_id=RULE,
+                        fingerprint=finding.fingerprint,
+                        reason="Reviewed synthetic exception",
+                    ),
+                )
+            ),
+            "ignored",
+        ),
+    ):
+        result, _ = signal_sharing_report(observed, coverage=coverage, policy=policy)
+        current = next(item for item in result.findings if item.rule_id == RULE)
+        if expected == "ignored":
+            assert current.disposition == "IGNORED"
+        else:
+            assert current.mode == expected

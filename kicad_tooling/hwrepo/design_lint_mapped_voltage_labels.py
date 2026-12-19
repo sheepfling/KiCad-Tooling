@@ -9,6 +9,7 @@ from .connector_mapped_voltage_labels import (
 )
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
+from .netlist_snapshot import snapshot_netlist
 
 RULE_ID = "connector.mapped_supply_voltage_label_mismatch"
 
@@ -39,6 +40,8 @@ class MappedVoltageLabelCandidate(Candidate):
 
     def __post_init__(self) -> None:
         Candidate.__post_init__(self)
+        object.__setattr__(self, "observed", snapshot_netlist(self.observed))
+        object.__setattr__(self, "coverage", self.coverage.model_copy(deep=True))
         projection = project_mapped_voltage_label(self.source, self.coverage)
         if (
             self.source not in mapped_voltage_label_mismatches(self.observed, self.coverage)

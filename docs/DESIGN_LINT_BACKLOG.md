@@ -36393,3 +36393,9 @@ for complete source-matched connector coverage. Arbitrary domain identifiers,
 stale maps, unfitted contacts and unknown net voltages remain unresolved.
 Native, synthetic and CLI/MCP tests cover the review. Actual electrical voltage
 and tolerances require independent verification.
+
+## LINT-1586 — Exercise mapped voltage policy decisions
+
+Regression coverage checks blocking, disabling and exact-fingerprint ignores
+for the mapped voltage review. Candidates retain a snapshot of native and
+coverage evidence before validating their report projection.
