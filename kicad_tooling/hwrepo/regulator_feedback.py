@@ -24,6 +24,7 @@ from .regulator_feedback_models import (
     RegulatorFeedbackRequirement,
 )
 from .regulator_headroom import regulator_headroom_margin, regulator_input_limit_exceeded
+from .regulator_minimum_load import minimum_load_is_insufficient, regulator_output_load_bounds
 from .regulator_thermal import regulator_thermal_bounds, regulator_thermal_exceeds
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
@@ -249,6 +250,7 @@ def _entry(
     branch_current = None
     headroom_margin = None
     thermal_bounds = None
+    output_load = None
     current = requirement.feedback_input_current
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
@@ -301,6 +303,36 @@ def _entry(
                             f"Regulator input headroom {headroom_margin:g} V is below authored target "
                             f"{requirement.headroom.required_margin_v:g} V"
                         )
+                if requirement.minimum_load is not None:
+                    try:
+                        load_bounds = regulator_output_load_bounds(
+                            requirement.minimum_load,
+                            requirement.minimum_feedback_reference_voltage_v,
+                            requirement.maximum_feedback_reference_voltage_v,
+                            upper,
+                            lower,
+                            upper_tolerance or 0,
+                            lower_tolerance or 0,
+                            current.minimum_a if current else 0,
+                            current.maximum_a if current else 0,
+                        )
+                        output_load = (float(load_bounds[0]), float(load_bounds[1]))
+                        if not all(math.isfinite(value) for value in output_load):
+                            raise ValueError("Unsupported regulator output load")
+                    except (OverflowError, ValueError, ZeroDivisionError):
+                        calculation_valid = False
+                        calculated_minimum = calculated_maximum = headroom_margin = output_load = (
+                            None
+                        )
+                        issues.append(
+                            "Regulator output-load calculation exceeds the supported range"
+                        )
+                    else:
+                        if minimum_load_is_insufficient(requirement.minimum_load, load_bounds):
+                            issues.append(
+                                f"Regulator minimum output load {output_load[0]:g} A is below "
+                                f"authored target {requirement.minimum_load.required_minimum_output_load_a:g} A"
+                            )
                 if requirement.thermal is not None and requirement.headroom is not None:
                     try:
                         power, junction = regulator_thermal_bounds(
@@ -339,7 +371,9 @@ def _entry(
                 stress = evaluate_regulator_stress(requirement, upper, lower)
             except (OverflowError, ValueError, ZeroDivisionError):
                 calculation_valid = False
-                calculated_minimum = calculated_maximum = headroom_margin = thermal_bounds = None
+                calculated_minimum = calculated_maximum = headroom_margin = thermal_bounds = (
+                    output_load
+                ) = None
                 issues.append("Regulator stress calculation exceeds the supported numeric range")
             else:
                 if stress.power is not None:
@@ -349,6 +383,9 @@ def _entry(
                 branch_current = stress.current
                 issues.extend(stress.issues)
         if not calculation_valid:
+            calculated_minimum = calculated_maximum = headroom_margin = None
+            thermal_bounds = output_load = branch_current = None
+            upper_power = lower_power = upper_voltage = lower_voltage = None
             issues.append(
                 "Calculated output range is nonpositive or exceeds the supported finite numeric range"
             )
@@ -362,6 +399,7 @@ def _entry(
         or "headroom" in issue
         or "input voltage exceeds authored target" in issue
         or "junction temperature" in issue
+        or "minimum output load" in issue
         for issue in issues
     )
     if (
@@ -385,6 +423,8 @@ def _entry(
         reference_net=requirement.reference_net,
         feedback_net=feedback_net,
         formula=("Vref*(1+Rupper/Rlower)+I_FB*Rupper" if current else "Vref*(1+Rupper/Rlower)"),
+        minimum_load=requirement.minimum_load,
+        calculated_output_load_a=output_load,
         thermal=requirement.thermal,
         calculated_thermal_bounds=thermal_bounds,
         headroom=requirement.headroom,

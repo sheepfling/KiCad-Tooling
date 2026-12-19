@@ -12195,3 +12195,9 @@ capacitance limits in pF, reviewed ESR bounds and allowed ESR bounds in ohms,
 and a `basis`. The check compares these bounds for each approved topology.
 Obtain operating-condition data separately. This screen does not establish
 control-loop stability.
+
+Optional `minimum_load` specifies external load bounds, a required minimum
+output load and a reviewed `basis`. Both resistor tolerances are required.
+The calculation adds the signed upper feedback branch current to external
+load. Exclude the divider from the authored external load to avoid double
+counting. This check assumes the mapped conventional DC topology.

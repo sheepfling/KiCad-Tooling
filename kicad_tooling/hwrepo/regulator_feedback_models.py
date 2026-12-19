@@ -24,6 +24,7 @@ from .regulator_divider_power import RegulatorDividerPowerLimits
 from .regulator_divider_voltage import RegulatorDividerVoltageLimits
 from .regulator_feedback_replay import retained_regulator_matches
 from .regulator_headroom import RegulatorHeadroomRequirement
+from .regulator_minimum_load import RegulatorMinimumLoadRequirement
 from .regulator_thermal import RegulatorThermalRequirement
 
 
@@ -55,6 +56,8 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
     )
     headroom: RegulatorHeadroomRequirement | None = None
     calculated_headroom_margin_v: FiniteMeasure | None = None
+    minimum_load: RegulatorMinimumLoadRequirement | None = None
+    calculated_output_load_a: tuple[FiniteMeasure, FiniteMeasure] | None = None
     thermal: RegulatorThermalRequirement | None = None
     calculated_thermal_bounds: tuple[NonNegativeMeasure, FiniteMeasure] | None = None
     feedback_input_current: FeedbackInputCurrentBounds | None = None
@@ -87,6 +90,8 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def replay_calculations(self) -> RegulatorFeedbackCoverageEntry:
+        if self.minimum_load is None and self.calculated_output_load_a is not None:
+            raise ValueError("Regulator output load results require an authored requirement")
         if self.thermal is not None and self.headroom is None:
             raise ValueError("Regulator thermal screening requires reviewed input bounds")
         if self.thermal is None and self.calculated_thermal_bounds is not None:
@@ -113,7 +118,8 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
         elif self.status == "COMPLETE":
             raise ValueError("Complete regulator coverage requires calculated output bounds")
         elif (
-            self.calculated_headroom_margin_v is not None
+            self.calculated_output_load_a is not None
+            or self.calculated_headroom_margin_v is not None
             or self.calculated_thermal_bounds is not None
             or self.calculated_upper_power_maximum_w is not None
             or self.calculated_upper_voltage_maximum_v is not None
@@ -206,6 +212,7 @@ class RegulatorFeedbackRequirement(StrictModel):
     minimum_target_output_voltage_v: ElectricalPositive
     maximum_target_output_voltage_v: ElectricalPositive
     headroom: RegulatorHeadroomRequirement | None = None
+    minimum_load: RegulatorMinimumLoadRequirement | None = None
     thermal: RegulatorThermalRequirement | None = None
     feedback_input_current: FeedbackInputCurrentBounds | None = None
     power_limits: RegulatorDividerPowerLimits | None = None
@@ -219,8 +226,9 @@ class RegulatorFeedbackRequirement(StrictModel):
             self.power_limits is not None
             or self.voltage_limits is not None
             or self.current_limits is not None
+            or self.minimum_load is not None
         ) and self.upper_resistor.tolerance_percent is None:
-            raise ValueError("Regulator power limits require reviewed resistor tolerances")
+            raise ValueError("Regulator limits require reviewed resistor tolerances")
         if self.thermal is not None and self.headroom is None:
             raise ValueError("Regulator thermal screening requires reviewed input bounds")
         if self.headroom is not None:

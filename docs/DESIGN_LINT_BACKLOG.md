@@ -35579,3 +35579,10 @@ effective capacitance limits and ESR bounds for reviewed operating conditions.
 The topology check compares the parsed nominal capacitance and authored bounds.
 The check does not derive ESR or establish loop stability. Synthetic and native
 fixtures exercise the mapped capacitor.
+
+## LINT-1469 — Screen regulator minimum output load
+
+An optional reviewed external-load range and minimum output load include the
+mapped feedback divider's signed upper branch current. The report replays the
+bounds and rejects an unsupported complete result. Synthetic and native tests
+cover the calculation.

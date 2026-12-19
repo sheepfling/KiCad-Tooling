@@ -101,6 +101,18 @@ def project_regulator_feedback_evidence(
             )
             if value is not None
         )
+    if entry.minimum_load is not None:
+        load = entry.minimum_load
+        evidence["minimum_load_basis"] = (load.basis,)
+        evidence["external_load_a"] = (
+            f"{load.minimum_external_load_a:g}–{load.maximum_external_load_a:g}",
+        )
+        evidence["required_minimum_output_load_a"] = (f"{load.required_minimum_output_load_a:g}",)
+        evidence["calculated_output_load_a"] = (
+            ("unavailable",)
+            if entry.calculated_output_load_a is None
+            else tuple(f"{value:g}" for value in entry.calculated_output_load_a)
+        )
     if entry.thermal is not None:
         thermal = entry.thermal
         evidence["thermal_basis"] = (thermal.basis,)
