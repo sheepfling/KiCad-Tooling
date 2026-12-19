@@ -5,6 +5,62 @@ cannot infer whether matching connector pins should share a net. The project
 repository owns the pinout, electrical requirements, and decisions about each
 finding. Tooling owns the rules and report format.
 
+## Configure component topology screens
+
+The following screens are off by default. Enable a screen in the project-owned
+design-lint policy when its topology is relevant. Use `review` to collect
+findings, `block` when the project has reviewed a requirement for the check,
+and `off` to record an explicit decision. Each decision requires a reason.
+An exact fingerprint ignore applies to one observed finding. Changed evidence
+can produce a new fingerprint and reopen review.
+
+For example, a project can enable a fuse bypass screen with
+
+```json
+{
+  "schema_version": "1",
+  "rules": [
+    {
+      "rule_id": "component.fuse_zero_ohm_bypass",
+      "mode": "review",
+      "reason": "Review fitted links across protection devices"
+    }
+  ]
+}
+```
+
+| Rule                                     | Review prompt                                                  |
+| ---------------------------------------- | -------------------------------------------------------------- |
+| `component.capacitor_rail_bridge`        | Capacitor across distinct voltage labels                       |
+| `component.series_element_rail_bridge`   | Series element across distinct voltage labels                  |
+| `component.low_resistance_ground_bridge` | Low resistance between voltage and ground                      |
+| `component.low_resistance_rail_bridge`   | Low resistance between distinct voltage labels                 |
+| `component.diode_forward_rail_bridge`    | Diode forward-oriented across labelled potentials              |
+| `component.inductor_ground_bridge`       | Inductor between voltage and ground                            |
+| `component.ferrite_ground_bridge`        | Ferrite between voltage and ground                             |
+| `component.fuse_ground_bridge`           | Fuse between voltage and ground                                |
+| `component.zero_ohm_ground_bridge`       | Zero-ohm link between voltage and ground                       |
+| `component.zero_ohm_rail_bridge`         | Zero-ohm link between distinct voltage labels                  |
+| `component.fuse_zero_ohm_bypass`         | Zero-ohm link directly across a fuse                           |
+| `component.fuse_low_resistance_bypass`   | Low-value resistor directly across a fuse                      |
+| `component.parallel_fuses`               | Fitted fuses sharing both nets                                 |
+| `component.antiparallel_diodes`          | Diodes oppositely oriented across the same nets                |
+| `component.opposed_series_diodes`        | Diodes sharing like terminals at a private junction            |
+| `component.opposed_polarized_capacitors` | Polarized capacitors facing opposite ways across the same nets |
+
+These screens use bounded symbol, population and native connectivity evidence.
+Voltage labels and resistance thresholds are screening clues. Intentional
+protection, filtering, and bidirectional circuits can match. Review the
+schematic, component ratings and operating conditions before blocking a rule.
+The screens do not establish PCB copper continuity or manufacturing approval.
+
+For focused regression testing, run
+
+```sh
+.venv/bin/python -I -m pytest tests/test_component_topology_dispatch.py \
+  tests/test_component_topology_policy.py -m 'design_lint and component_lint'
+```
+
 ## Review local and global label scope
 
 `schematic.mixed_label_scope` is off by default. Enable `review` to
