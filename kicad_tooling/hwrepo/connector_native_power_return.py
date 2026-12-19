@@ -31,6 +31,7 @@ def native_power_return_sharing(
     complete = {ref.casefold() for ref in observed.complete_symbol_inventories}
     symbols = casefolded_unique_index(observed.component_symbols)
     types = casefolded_unique_index(observed.pin_electrical_types)
+    functions = casefolded_unique_index(observed.pin_functions)
     assignments = reliable_native_pin_assignments(observed, exact_net_names=True)
     groups: dict[str, dict[str, list[tuple[str, str]]]] = defaultdict(
         lambda: {"supply": [], "return": []}
@@ -45,6 +46,7 @@ def native_power_return_sharing(
             or key in dnp
             or key not in complete
             or not symbols.get(key)
+            or functions.get(pin.casefold()) != function
             or types.get(pin.casefold(), "").casefold() not in {"passive", "power_in", "power_out"}
             or net is None
         ):

@@ -42,6 +42,21 @@ def test_native_supply_return_collision_is_reviewed() -> None:
     assert any(f.rule_id == RULE for f in evaluate("synthetic", coach(source), policy).findings)
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_function_cannot_establish_power_return_roles(reverse: bool) -> None:
+    source = power_return_fixture()
+    entries = (("J1.2", "VBUS"), ("j1.2", "GND"))
+    source = source.model_copy(
+        update={
+            "pin_functions": {
+                **{key: value for key, value in source.pin_functions.items() if key != "J1.2"},
+                **dict(reversed(entries) if reverse else entries),
+            }
+        }
+    )
+    assert not native_power_return_sharing(source)
+
+
 @pytest.mark.parametrize("case", ("separate", "dnp", "open", "ambiguous", "shield"))
 def test_native_power_return_controls(case: str) -> None:
     source = power_return_fixture()
