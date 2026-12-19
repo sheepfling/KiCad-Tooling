@@ -36015,3 +36015,10 @@ without establishing that a reviewer approved the source.
 
 A saved PASS report cannot contain an OPEN finding in either review or block
 mode. Ignored and disabled findings remain visible in passing reports.
+
+## LINT-1536 — Distinguish explicit open pins from unknown snapshot evidence
+
+Connectivity snapshots retain whether KiCad explicitly reported a pin open.
+Partial comparisons report assigned-to-open changes when that evidence is
+available. Older snapshots with an unknown assignment cannot establish a
+disconnect. An evidence upgrade alone does not establish rewiring.

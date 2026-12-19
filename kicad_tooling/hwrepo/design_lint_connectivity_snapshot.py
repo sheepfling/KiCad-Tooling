@@ -161,6 +161,9 @@ def compare_connectivity_snapshots(
                 continue
             kind = "PIN_REMOVED"
         elif before != after:
+            if before.net is None and after.net is None:
+                # An evidence-quality change alone does not establish rewiring.
+                continue
             if baseline.coverage == "PARTIAL" or current.coverage == "PARTIAL":
                 if (before.net is None and not before.explicitly_open) or (
                     after.net is None and not after.explicitly_open
