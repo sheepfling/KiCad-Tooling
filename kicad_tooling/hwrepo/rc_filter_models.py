@@ -21,6 +21,7 @@ from .model_primitives import (
 )
 from .rc_capacitor_voltage import RcCapacitorVoltageLimit
 from .rc_fault_resistor_stress import RcFaultResistorLimits
+from .rc_fault_source_current import RcFaultSourceCurrentLimits
 from .rc_filter_fault_replay import retained_rc_faults_match
 from .rc_filter_faults import RcFaultLimits, RcFaultResult
 from .rc_passband import RcPassbandRequirement
@@ -70,6 +71,9 @@ class RcFilterCoverageEntry(StrictModel):
     tolerance_basis: NonEmptyText | None = None
     terminations: RcFilterTerminations | None = None
     receiver_load: RcReceiverLoad | None = None
+    fault_source_current_limits: RcFaultSourceCurrentLimits | None = None
+    fault_source_current_minimum_a: float | None = None
+    fault_source_current_maximum_a: float | None = None
     fault_resistor_limits: RcFaultResistorLimits | None = None
     fault_resistor_voltage_maximum_v: NonNegativeMeasure | None = None
     fault_resistor_power_maximum_w: NonNegativeMeasure | None = None
@@ -112,6 +116,16 @@ class RcFilterCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def gain_requires_tolerances(self) -> RcFilterCoverageEntry:
+        if (self.fault_source_current_minimum_a is None) != (
+            self.fault_source_current_maximum_a is None
+        ):
+            raise ValueError("RC fault source current bounds must be supplied together")
+        if (
+            self.status == "COMPLETE"
+            and self.fault_source_current_limits is not None
+            and self.fault_source_current_minimum_a is None
+        ):
+            raise ValueError("Complete RC fault source current requires calculated bounds")
         if (self.fault_resistor_voltage_maximum_v is None) != (
             self.fault_resistor_power_maximum_w is None
         ):
@@ -206,6 +220,7 @@ class RcFilterRequirement(StrictModel):
     tolerance_basis: NonEmptyText | None = None
     terminations: RcFilterTerminations | None = None
     receiver_load: RcReceiverLoad | None = None
+    fault_source_current_limits: RcFaultSourceCurrentLimits | None = None
     fault_resistor_limits: RcFaultResistorLimits | None = None
     fault_limits: RcFaultLimits | None = None
     passband: RcPassbandRequirement | None = None
@@ -220,6 +235,8 @@ class RcFilterRequirement(StrictModel):
 
     @model_validator(mode="after")
     def complete_first_order_map(self) -> RcFilterRequirement:
+        if self.fault_source_current_limits is not None and self.fault_limits is None:
+            raise ValueError("RC fault source current requires fault voltage limits")
         if self.fault_resistor_limits is not None and self.fault_limits is None:
             raise ValueError("RC fault resistor stress requires fault voltage limits")
         if self.fault_limits is not None and (

@@ -17,6 +17,7 @@ from kicad_tooling.hwrepo.models import (
 )
 from kicad_tooling.hwrepo.rc_capacitor_voltage import RcCapacitorVoltageLimit
 from kicad_tooling.hwrepo.rc_fault_resistor_stress import RcFaultResistorLimits
+from kicad_tooling.hwrepo.rc_fault_source_current import RcFaultSourceCurrentLimits
 from kicad_tooling.hwrepo.rc_filter_faults import RcFaultLimits
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_passband import RcPassbandRequirement
@@ -108,6 +109,9 @@ class _DesignLintMcpParityRcCases(McpParityHarness):
                 "filters": (
                     filter_requirement.model_copy(
                         update={
+                            "fault_source_current_limits": RcFaultSourceCurrentLimits(
+                                minimum_a=0, maximum_a=0.01, basis="Synthetic source fault limit"
+                            ),
                             "fault_resistor_limits": RcFaultResistorLimits(
                                 maximum_voltage_v=5,
                                 maximum_power_w=0.1,
@@ -204,6 +208,9 @@ class _DesignLintMcpParityRcCases(McpParityHarness):
                 complete.rc_filter_coverage.entries[0].calculated_corner_minimum_hz
             )
             self.assertIsNotNone(complete.rc_filter_coverage.entries[0].loaded_corner_minimum_hz)
+            self.assertIsNotNone(
+                complete.rc_filter_coverage.entries[0].fault_source_current_maximum_a
+            )
             self.assertEqual(
                 complete.rc_filter_coverage.entries[0].fault_resistor_voltage_maximum_v, 3.3
             )

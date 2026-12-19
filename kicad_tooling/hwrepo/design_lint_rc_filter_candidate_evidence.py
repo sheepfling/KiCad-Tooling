@@ -163,6 +163,19 @@ def project_rc_filter_evidence(
             if entry.calculated_settling_maximum_ns is None
             else f"{entry.calculated_settling_maximum_ns:g}",
         )
+    if entry.fault_source_current_limits is not None:
+        current = entry.fault_source_current_limits
+        evidence["fault_source_current_basis"] = (current.basis,)
+        evidence["fault_source_current_window_a"] = (
+            f"{current.minimum_a:g}–{current.maximum_a:g}",
+        )
+        if (
+            entry.fault_source_current_minimum_a is not None
+            and entry.fault_source_current_maximum_a is not None
+        ):
+            evidence["fault_source_current_a"] = (
+                f"{entry.fault_source_current_minimum_a:g}–{entry.fault_source_current_maximum_a:g}",
+            )
     if entry.fault_resistor_limits is not None:
         stress = entry.fault_resistor_limits
         evidence["fault_resistor_basis"] = (stress.basis,)

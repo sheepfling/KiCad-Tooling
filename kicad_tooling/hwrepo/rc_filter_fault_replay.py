@@ -4,6 +4,7 @@ from fractions import Fraction
 from typing import TYPE_CHECKING
 
 from .rc_fault_resistor_stress import rc_fault_resistor_issues, rc_fault_resistor_stress
+from .rc_fault_source_current import rc_fault_source_current_bounds, rc_fault_source_current_issue
 from .rc_filter_faults import rc_fault_dc_bounds
 
 if TYPE_CHECKING:
@@ -37,6 +38,20 @@ def retained_rc_faults_match(entry: "RcFilterCoverageEntry") -> bool:
                 or high > Fraction(str(limits.maximum_output_v))
             ):
                 return False
+        current_limits = entry.fault_source_current_limits
+        if current_limits is not None:
+            current = rc_fault_source_current_bounds(exact, tolerance, term, limits)
+            if (
+                entry.fault_source_current_minimum_a,
+                entry.fault_source_current_maximum_a,
+            ) != tuple(float(value) for value in current):
+                return False
+            if entry.status == "COMPLETE" and rc_fault_source_current_issue(
+                current, current_limits
+            ):
+                return False
+        elif entry.fault_source_current_minimum_a is not None:
+            return False
         stress_limits = entry.fault_resistor_limits
         if stress_limits is not None:
             voltage, power = rc_fault_resistor_stress(exact, tolerance, term, limits)

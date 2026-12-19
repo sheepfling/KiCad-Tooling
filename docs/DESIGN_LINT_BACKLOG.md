@@ -35499,3 +35499,10 @@ Reviewed fault resistor voltage and power limits use the source resistance,
 load and resistor tolerance to bound the four ideal DC faults. Results
 replay against retained evidence. Synthetic and native parity tests
 cover the limits.
+
+## LINT-1457 — Bound RC fault source current
+
+A reviewed signed source-current window checks the four ideal single faults,
+including a shorted capacitor. Retained bounds replay from the source and
+load terminations and resistor tolerance. Synthetic controls cover reverse
+current and limit violations.

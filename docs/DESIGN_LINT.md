@@ -4736,6 +4736,9 @@ Optional `fault_resistor_limits` checks worst-case resistor voltage and
 power across those ideal faults using reviewed derated allowances. A
 capacitor short can apply the source voltage across the series resistor.
 The reported bounds replay from retained resistance and termination evidence.
+Optional `fault_source_current_limits` bounds signed current delivered by
+the source across the four single faults. It requires `fault_limits` and
+uses the same reviewed source/load bounds. Current into the filter is positive.
 
 The `filter.rc_corner_mismatch` rule runs only when the project supplies
 `design_lint.rc_filter_map`. The project names each resistor and capacitor,

@@ -12,6 +12,7 @@ from .decimal_calculation import calculation_context
 from .netlist_contract_models import ComponentContract, NetlistContract
 from .rc_capacitor_voltage import evaluate_rc_capacitor_voltage
 from .rc_fault_resistor_stress import rc_fault_resistor_issues, rc_fault_resistor_stress
+from .rc_fault_source_current import rc_fault_source_current_bounds, rc_fault_source_current_issue
 from .rc_filter_branches import rc_pin_nets, unlisted_rc_components
 from .rc_filter_components import rc_filter_component_issues
 from .rc_filter_faults import evaluate_rc_faults
@@ -346,6 +347,27 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     )
     if fault_issue:
         (range_issues if fault_valid else structural_issues).append(fault_issue)
+    fault_current = None
+    if requirement.fault_source_current_limits is not None and fault_results:
+        try:
+            assert exact_resistance is not None
+            assert requirement.resistor_tolerance_percent is not None
+            assert requirement.terminations is not None
+            assert requirement.fault_limits is not None
+            exact_current = rc_fault_source_current_bounds(
+                Fraction(exact_resistance),
+                requirement.resistor_tolerance_percent,
+                requirement.terminations,
+                requirement.fault_limits,
+            )
+            fault_current = tuple(float(value) for value in exact_current)
+            issue = rc_fault_source_current_issue(
+                exact_current, requirement.fault_source_current_limits
+            )
+            if issue:
+                range_issues.append(issue)
+        except (ValueError, OverflowError):
+            structural_issues.append("RC fault source current exceeds supported numeric range")
     fault_voltage = fault_power = None
     if requirement.fault_resistor_limits is not None and fault_results:
         try:
@@ -384,6 +406,9 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         tolerance_basis=requirement.tolerance_basis,
         terminations=requirement.terminations,
         receiver_load=requirement.receiver_load,
+        fault_source_current_limits=requirement.fault_source_current_limits,
+        fault_source_current_minimum_a=None if fault_current is None else fault_current[0],
+        fault_source_current_maximum_a=None if fault_current is None else fault_current[1],
         fault_resistor_limits=requirement.fault_resistor_limits,
         fault_resistor_voltage_maximum_v=fault_voltage,
         fault_resistor_power_maximum_w=fault_power,

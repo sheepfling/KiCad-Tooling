@@ -15,6 +15,7 @@ from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.rc_capacitor_voltage import RcCapacitorVoltageLimit
 from kicad_tooling.hwrepo.rc_fault_resistor_stress import RcFaultResistorLimits
+from kicad_tooling.hwrepo.rc_fault_source_current import RcFaultSourceCurrentLimits
 from kicad_tooling.hwrepo.rc_filter_faults import RcFaultLimits
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_passband import RcPassbandRequirement
@@ -102,6 +103,9 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
             "filters": (
                 item.model_copy(
                     update={
+                        "fault_source_current_limits": RcFaultSourceCurrentLimits(
+                            minimum_a=0, maximum_a=0.01, basis="Synthetic source fault limit"
+                        ),
                         "fault_resistor_limits": RcFaultResistorLimits(
                             maximum_voltage_v=5,
                             maximum_power_w=0.1,
@@ -248,6 +252,7 @@ def test_native_rc_filter_faults_and_control_are_source_bound(
         "C1.1": ("FILTER_OUT",),
         "C1.2": ("GND",),
     }
+    assert entry.fault_source_current_maximum_a is not None
     assert entry.fault_resistor_voltage_maximum_v == 3.3
     assert len(entry.fault_results) == 4
     assert entry.calculated_passband_gain_minimum is not None
