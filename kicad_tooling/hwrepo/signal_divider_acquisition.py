@@ -19,13 +19,22 @@ def divider_required_acquisition_ns(
     caller supplies a reviewed worst-case step and error.
     """
     constants = Fraction(str(budget.required_time_constants))
-    if budget.maximum_input_step_v is not None and budget.maximum_residual_error_v is not None:
+    if budget.maximum_input_step_v is not None and (
+        budget.maximum_residual_error_v is not None or budget.adc_resolution_bits is not None
+    ):
         with localcontext() as context:
             context.prec = 50
             context.rounding = ROUND_CEILING
-            ratio = Decimal(str(budget.maximum_input_step_v)) / Decimal(
-                str(budget.maximum_residual_error_v)
-            )
+            if budget.adc_resolution_bits is not None and budget.adc_full_scale_v is not None:
+                ratio = (
+                    Decimal(str(budget.maximum_input_step_v))
+                    * (2 ** (budget.adc_resolution_bits + 1))
+                    / Decimal(str(budget.adc_full_scale_v))
+                )
+            else:
+                ratio = Decimal(str(budget.maximum_input_step_v)) / Decimal(
+                    str(budget.maximum_residual_error_v)
+                )
             if ratio > 1:
                 constants = max(constants, Fraction(ratio.ln().next_plus()))
     return divider_acquisition_required_ns(

@@ -4447,6 +4447,9 @@ Optionally supply both `maximum_input_step_v` and `maximum_residual_error_v`.
 The checker uses the stricter of the authored `k` and `ln(step / residual)`
 for a positive residual target. The logarithm is conservatively rounded at
 50-digit precision. The values describe a reviewed single-pole step response.
+Alternatively, supply `maximum_input_step_v`, `adc_resolution_bits` and
+`adc_full_scale_v` to use a half-LSB residual target of full scale divided by
+`2 ** (bits + 1)`. Choose one residual target per budget.
 A recognized fitted two pin capacitor touching the tap makes the estimate
 incomplete. This single pole estimate excludes charge kickback and amplifier
 dynamics. See [TI SBAA256B][sar-settling] for an example of the

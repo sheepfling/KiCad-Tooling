@@ -70,11 +70,21 @@ class SignalDividerAcquisitionBudget(StrictModel):
     available_acquisition_ns: ElectricalPositive
     maximum_input_step_v: ElectricalPositive | None = None
     maximum_residual_error_v: ElectricalPositive | None = None
+    adc_resolution_bits: Annotated[int, Field(ge=1, le=32)] | None = None
+    adc_full_scale_v: ElectricalPositive | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def paired_error_budget(self) -> SignalDividerAcquisitionBudget:
-        if (self.maximum_input_step_v is None) != (self.maximum_residual_error_v is None):
+        if (self.adc_resolution_bits is None) != (self.adc_full_scale_v is None):
+            raise ValueError("ADC resolution and full scale must be supplied together")
+        if self.adc_resolution_bits is not None and self.maximum_residual_error_v is not None:
+            raise ValueError("Choose an explicit residual or an ADC half-LSB target")
+        if self.adc_resolution_bits is not None and self.maximum_input_step_v is None:
+            raise ValueError("ADC half-LSB acquisition requires a maximum input step")
+        if (self.maximum_input_step_v is not None) != (
+            self.maximum_residual_error_v is not None or self.adc_resolution_bits is not None
+        ):
             raise ValueError("Acquisition step and residual error must be supplied together")
         return self
 

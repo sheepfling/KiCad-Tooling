@@ -129,6 +129,13 @@ def project_signal_divider_evidence(
             evidence["acquisition_residual_target"] = (
                 f"step={budget.maximum_input_step_v:g} V; residual={budget.maximum_residual_error_v:g} V",
             )
+        if budget.adc_resolution_bits is not None and budget.adc_full_scale_v is not None:
+            evidence["acquisition_residual_target"] = (
+                (
+                    f"step={budget.maximum_input_step_v:g} V; half LSB of "
+                    f"{budget.adc_resolution_bits}-bit {budget.adc_full_scale_v:g} V full scale"
+                ),
+            )
         evidence["required_acquisition_ns"] = (
             "unavailable"
             if entry.calculated_acquisition_required_ns is None
