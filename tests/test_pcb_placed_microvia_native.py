@@ -84,3 +84,15 @@ def test_native_placed_via_drill_boundary(tmp_path: Path, version: str) -> None:
     placed_microvia_native_lane(
         root, project="controller", image=image, log=HostedLog(root, version)
     )
+
+
+@pytest.mark.design_lint_rule(rule_id="pcb.placed_via_diameter_below_minimum")
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+def test_native_placed_via_diameter_boundary(tmp_path: Path, version: str) -> None:
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    root, _ = synthetic_design_lint_project(
+        tmp_path, DesignLintPolicy(), kicad_version=version, image=image
+    )
+    placed_microvia_native_lane(
+        root, project="controller", image=image, log=HostedLog(root, version)
+    )

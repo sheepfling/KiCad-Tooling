@@ -45,6 +45,7 @@ from .pcb_placed_microvia_annular import PcbPlacedMicroviaAnnularMap
 from .pcb_placed_microvia_diameter import PcbPlacedMicroviaDiameterMap
 from .pcb_placed_microvia_drill import PcbPlacedMicroviaDrillMap
 from .pcb_placed_via_annular import PcbPlacedViaAnnularMap
+from .pcb_placed_via_diameter import PcbPlacedViaDiameterMap
 from .pcb_placed_via_drill import PcbPlacedViaDrillMap
 from .pcb_protection_path_models import PcbProtectionPathMap
 from .pcb_reference_plane_models import PcbReferencePlaneMap
@@ -180,6 +181,7 @@ class DesignLintPolicy(StrictModel):
     pcb_rf_module_antenna_map: PcbRfModuleAntennaMap | None = None
     pcb_touch_pad_clearance_map: PcbTouchPadClearanceMap | None = None
     pcb_thermal_via_map: PcbThermalViaMap | None = None
+    pcb_placed_via_diameter_map: PcbPlacedViaDiameterMap | None = None
     pcb_placed_via_drill_map: PcbPlacedViaDrillMap | None = None
     pcb_placed_via_annular_map: PcbPlacedViaAnnularMap | None = None
     pcb_placed_microvia_annular_map: PcbPlacedMicroviaAnnularMap | None = None

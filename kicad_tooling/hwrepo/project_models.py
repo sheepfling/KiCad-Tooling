@@ -235,7 +235,8 @@ class ProjectConfig(StrictModel):
             self.kind is ProjectKind.PCB_ONLY
             and self.design_lint is not None
             and (
-                self.design_lint.pcb_placed_via_drill_map is not None
+                self.design_lint.pcb_placed_via_diameter_map is not None
+                or self.design_lint.pcb_placed_via_drill_map is not None
                 or self.design_lint.pcb_placed_via_annular_map is not None
                 or self.design_lint.pcb_placed_microvia_annular_map is not None
                 or self.design_lint.pcb_placed_microvia_diameter_map is not None
@@ -336,7 +337,8 @@ class ProjectTestContract(StrictModel):
             self.validation.kind is ProjectKind.PCB_ONLY
             and self.design_lint is not None
             and (
-                self.design_lint.pcb_placed_via_drill_map is not None
+                self.design_lint.pcb_placed_via_diameter_map is not None
+                or self.design_lint.pcb_placed_via_drill_map is not None
                 or self.design_lint.pcb_placed_via_annular_map is not None
                 or self.design_lint.pcb_placed_microvia_annular_map is not None
                 or self.design_lint.pcb_placed_microvia_diameter_map is not None

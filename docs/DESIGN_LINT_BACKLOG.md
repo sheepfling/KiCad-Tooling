@@ -37332,3 +37332,9 @@ An authored minimum applies to explicitly selected through, blind and buried
 via kinds. Microvias retain their separate limit. Synthetic and pinned
 native controls cover boundaries, selection and repeatability. CLI/MCP
 parity and missing-evidence handling use the shared geometry scan.
+
+## LINT-1671 — Review selected placed via copper diameters
+
+An authored minimum checks every native copper-layer diameter for selected
+through, blind and buried vias. Equality passes. Synthetic and pinned native
+controls cover selection and boundaries, with shared CLI/MCP routing.
