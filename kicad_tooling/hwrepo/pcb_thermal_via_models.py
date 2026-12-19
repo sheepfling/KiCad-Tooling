@@ -90,6 +90,12 @@ class PcbThermalViaRequirement(StrictModel):
             raise ValueError("Common thermal plane islands require mapped peer pads")
         if self.minimum_radius_um is not None and self.minimum_radius_um > self.radius_um:
             raise ValueError("Thermal-via minimum radius cannot exceed the outer radius")
+        if (
+            self.minimum_connected_through_vias > 1
+            and self.minimum_via_spacing_um is not None
+            and self.minimum_via_spacing_um > 2 * self.radius_um
+        ):
+            raise ValueError("Thermal-via spacing exceeds the search diameter")
         if self.pad.count(".") != 1 or not self.pad.casefold().startswith(
             f"{self.reference}.".casefold()
         ):

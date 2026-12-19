@@ -19,3 +19,10 @@ def test_thermal_via_stack_requires_canonical_layer_order(stack: tuple[str, ...]
 
 def test_thermal_via_accepts_canonical_four_layer_stack() -> None:
     assert requirement(copper_stack=("F.Cu", "In1.Cu", "In2.Cu", "B.Cu"))
+
+
+def test_thermal_via_spacing_cannot_exceed_search_diameter() -> None:
+    data = requirement(radius_um=1000).model_dump()
+    with pytest.raises(ValidationError, match="search diameter"):
+        type(requirement()).model_validate({**data, "minimum_via_spacing_um": 2001})
+    assert type(requirement()).model_validate({**data, "minimum_via_spacing_um": 2000})
