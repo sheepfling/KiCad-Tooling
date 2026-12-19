@@ -37272,3 +37272,12 @@ Compare explicit positive net-class differential-pair via gaps with the
 explicit board copper clearance floor. Synthetic controls cover equality,
 unset values, ordering and CLI/MCP parity. Router overrides, custom rules
 and actual via placement require separate verification.
+
+## LINT-1663 — Characterize native microvia diameter reporting
+
+A synthetic local KiCad 10.0.6 run reported through-span vias against the
+through-via floor but did not report the microvia against the microvia floor.
+The pinned 10.0.0 and 10.0.5 characterization compares the two settings
+independently and checks violation positions. This is a version-specific
+observation pending hosted results. The net-class review compares explicit
+configuration and makes no claim about placed-via DRC enforcement.

@@ -442,7 +442,9 @@
       "limitations": [
         "Missing or zero diameter defaults and missing floors are unclassified. Custom rules and placed microvias are not evaluated."
       ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_PCB_NETCLASS_MICROVIA_DIAMETER"],
       "fault_fixtures": [
+        "tests.test_pcb_netclass_microvia_diameter_native.test_native_microvia_diameter_floor",
         "tests.test_pcb_netclass_microvia_diameter.test_diameter_below_floor_is_reviewed",
         "tests.test_design_lint_mcp_parity_pcb_netclass_microvia_diameter.test_netclass_microvia_diameter_matches_cli_and_mcp"
       ],
