@@ -65,3 +65,23 @@ def test_unreliable_or_nonphysical_evidence_is_quiet(updates: dict) -> None:
     assert not schematic_named_single_pin_net_candidates(
         singleton_fixture().model_copy(update=updates)
     )
+
+
+def test_singleton_evidence_rejects_changed_source_and_projection() -> None:
+    from dataclasses import replace
+
+    from kicad_tooling.hwrepo.schematic_named_single_pin_evidence import (
+        NamedSinglePinCandidate,
+        NamedSinglePinEvidence,
+    )
+    from kicad_tooling.hwrepo.schematic_named_single_pin_scan import NamedSinglePinScan
+
+    observed = singleton_fixture()
+    (candidate,) = schematic_named_single_pin_net_candidates(observed)
+    assert isinstance(candidate, NamedSinglePinCandidate)
+    observed.nets["DATA"] = ("U1.1",)
+    assert candidate.source_evidence.scan.observed.nets["DATA"] == ("J1.1",)
+    with pytest.raises(ValueError, match="native evidence"):
+        replace(candidate, evidence={"net": ("DATA",), "pin": ("U1.1",)})
+    with pytest.raises(ValueError, match="native scan"):
+        NamedSinglePinEvidence(NamedSinglePinScan(observed), "DATA", "J1.1", "Synthetic:Connector")
