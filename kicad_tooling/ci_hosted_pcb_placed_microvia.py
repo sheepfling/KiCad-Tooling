@@ -12,6 +12,10 @@ from .hwrepo.pcb_placed_microvia_diameter import (
     PcbPlacedMicroviaDiameterMap,
     undersized_placed_microvias,
 )
+from .hwrepo.pcb_placed_microvia_drill import (
+    PcbPlacedMicroviaDrillMap,
+    undersized_placed_microvia_drills,
+)
 
 _FIXTURE_SHA256 = "868c86c0550b18cf051cf60353632d3ccba97af03e15818a0c45bfe4eb9ee08f"
 
@@ -60,6 +64,14 @@ def placed_microvia_native_lane(root: Path, *, project: str, image: str, log: Ho
             )
             if undersized_placed_microvias(snapshot, requirement) != expected:
                 raise ValueError("Native placed microvia boundary classification changed")
+        if micro.drill_nm != 100_000:
+            raise ValueError("Native microvia drill differs from fixture")
+        for minimum, expected in ((100_000, ()), (100_001, (micro,))):
+            requirement = PcbPlacedMicroviaDrillMap(
+                basis="Synthetic native drill boundary", minimum_drill_nm=minimum
+            )
+            if undersized_placed_microvia_drills(snapshot, requirement) != expected:
+                raise ValueError("Native placed microvia drill classification changed")
         if previous is not None and previous != snapshot:
             raise ValueError("Repeated placed microvia snapshots differ")
         previous = snapshot
