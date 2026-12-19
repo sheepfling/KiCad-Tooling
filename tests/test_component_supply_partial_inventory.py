@@ -78,3 +78,19 @@ def test_generic_open_requires_unambiguous_inventory_and_metadata():
         {"nets": {"A": ("U1.1",)}, "unconnected_nets": {"open": ("U1.1",)}},
     ):
         assert not unconnected_generic_power_input_component_pins(source.model_copy(update=changes))
+
+
+@pytest.mark.design_lint_rule(rule_id="component.unconnected_power_input")
+def test_generic_open_rejects_ambiguous_type_or_inventory():
+    from kicad_tooling.hwrepo.component_pin_patterns import (
+        unconnected_generic_power_input_component_pins,
+    )
+    from tests.design_lint_fixtures import generic_component_power_input_netlist
+
+    source = generic_component_power_input_netlist()
+    for changes in (
+        {"pin_electrical_types": {"U1.1": "power_in", "u1.1": "power_out"}},
+        {"component_pin_numbers": {"U1": ("1", "1", "2")}},
+        {"component_symbols": {"U1": "Synthetic:A", "u1": "Synthetic:B"}},
+    ):
+        assert not unconnected_generic_power_input_component_pins(source.model_copy(update=changes))

@@ -62,9 +62,7 @@ def _unconnected_generic_power_component_pins(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
+    symbols = casefolded_unique_index(observed.component_symbols)
     component_references = {reference.casefold() for reference in observed.components}
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
     connected = {pin.casefold() for pins in observed.nets.values() for pin in pins}
@@ -73,6 +71,7 @@ def _unconnected_generic_power_component_pins(
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     contradictory = contradictory_native_pins(observed)
     function_keys = {pin.casefold() for pin in observed.pin_functions}
+    types = casefolded_unique_index(observed.pin_electrical_types)
     results: list[_UnconnectedGenericPowerComponentPin] = []
     for pin, electrical_type in observed.pin_electrical_types.items():
         pin_key = pin.casefold()
@@ -81,6 +80,7 @@ def _unconnected_generic_power_component_pins(
         symbol = symbols.get(reference_key)
         if (
             "." not in pin
+            or types.get(pin_key) != electrical_type
             or electrical_type.strip().casefold() != expected_electrical_type.casefold()
             or reference_key not in component_references
             or reference_key in connector_references
@@ -88,6 +88,8 @@ def _unconnected_generic_power_component_pins(
             or pin_key in connected
             or pin_key in contradictory
             or reference_key not in inventories
+            or len({n.casefold() for n in inventories.get(reference_key, ())})
+            != len(inventories.get(reference_key, ()))
             or pin_key.rpartition(".")[2]
             not in {n.casefold() for n in inventories.get(reference_key, ())}
             or (pin_key in function_keys and pin_key not in functions)
