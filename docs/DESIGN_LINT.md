@@ -12497,3 +12497,43 @@ at the same source position. Check the intended open pin.
 
 `schematic.object_uuid_collision` is off by default. It reviews repeated UUIDs
 among supported top-level objects within each sheet occurrence.
+
+## Review explicit supply voltage labels
+
+The following rules request review by default. The labels provide nominal
+voltage clues. They do not establish measured voltage, device tolerance, or
+a required electrical connection.
+
+| Rule                                                | Comparison                                                       |
+| --------------------------------------------------- | ---------------------------------------------------------------- |
+| `power.named_supply_voltage_label_mismatch`         | Native pin function against its assigned net label               |
+| `power.shared_net_distinct_voltage_labels`          | Native power-pin functions on the same opaque net                |
+| `connector.mapped_supply_voltage_label_mismatch`    | Reviewed connector supply domain against the native net label    |
+| `connector.mapped_supply_function_voltage_mismatch` | Reviewed connector supply domain against the native pin function |
+
+The parser accepts a bounded set of explicit numeric labels such as `3V3`,
+`3.3V`, and `1V1`. Generic names such as `VCC` and domain identifiers such as
+`logic-3v3` remain unresolved. Exact `GND` and `0V` can establish a reference
+label in the supported comparisons. Connector-domain checks require complete,
+current, source-matched interface coverage and fitted contacts.
+
+For a reviewed project requirement, configure a rule in the project-owned
+design-lint policy, for example
+
+```json
+{
+  "schema_version": "1",
+  "rules": [
+    {
+      "rule_id": "connector.mapped_supply_voltage_label_mismatch",
+      "mode": "block",
+      "reason": "Reviewed connector supply labels must match the approved pinout"
+    }
+  ]
+}
+```
+
+Use `review` for advisory findings and `off` for an inapplicable rule. An
+exact fingerprint ignore records a reason for one finding. Changed source
+evidence can reopen review. Confirm the actual pinout, rail and component
+ratings independently.

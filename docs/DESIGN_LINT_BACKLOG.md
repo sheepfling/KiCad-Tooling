@@ -36412,3 +36412,10 @@ including bounded interface-prefixed functions. The net may have an opaque
 label. Complete current mapping evidence is required; unknown labels and
 unfitted connectors remain outside the check. Native and parity tests cover
 the synthetic cases.
+
+## LINT-1589 — Index mapped voltage evidence
+
+Mapped voltage scans index findings by component pin for constant-time
+candidate validation. Both comparison paths share the same source snapshot
+within each scan. The user guide documents the four label checks and their
+project policy boundaries.

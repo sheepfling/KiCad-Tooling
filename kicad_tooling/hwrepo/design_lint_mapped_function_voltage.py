@@ -1,6 +1,8 @@
 """Bind mapped connector voltage-label comparisons to current source evidence."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 
 from .connector_coverage_models import ConnectorCoverageReport
 from .connector_mapped_function_voltage import (
@@ -39,12 +41,21 @@ class MappedFunctionVoltageScan:
     coverage: ConnectorCoverageReport
     findings: tuple[MappedFunctionVoltageMismatch, ...] = field(init=False)
 
+    by_pin: Mapping[str, MappedFunctionVoltageMismatch] = field(init=False)
+
     def __post_init__(self) -> None:
         observed = snapshot_netlist(self.observed)
         coverage = self.coverage.model_copy(deep=True)
         object.__setattr__(self, "observed", observed)
         object.__setattr__(self, "coverage", coverage)
-        object.__setattr__(self, "findings", mapped_function_voltage_mismatches(observed, coverage))
+        findings = mapped_function_voltage_mismatches(observed, coverage)
+
+        object.__setattr__(self, "findings", findings)
+        object.__setattr__(
+            self,
+            "by_pin",
+            MappingProxyType({item.contact.component_pin: item for item in findings}),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,7 +67,7 @@ class MappedFunctionVoltageCandidate(Candidate):
         Candidate.__post_init__(self)
         projection = project_mapped_function_voltage(self.source, self.scan.coverage)
         if (
-            self.source not in self.scan.findings
+            self.scan.by_pin.get(self.source.contact.component_pin) != self.source
             or self.rule_id != projection.rule_id
             or self.evidence != projection.evidence
             or self.subject
