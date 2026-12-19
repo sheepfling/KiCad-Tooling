@@ -171,3 +171,17 @@ def test_named_supply_with_conflicting_type_is_reviewed(kind: str) -> None:
     )
     finding = next(item for item in report.findings if item.rule_id == RULE)
     assert ("conflicts" in finding.evidence["coverage_reason"][0]) == (kind == "passive")
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+def test_mapped_supply_absent_from_complete_inventory_is_reviewed() -> None:
+    observed = ic_decoupling_supply_netlist("EN")
+    observed = observed.model_copy(
+        update={"component_pin_numbers": {**observed.component_pin_numbers, "U1": ("2",)}}
+    )
+    report = evaluate(
+        "synthetic", coach(observed), DesignLintPolicy(ic_decoupling_map=ic_decoupling_map())
+    )
+    finding = next(item for item in report.findings if item.rule_id == RULE)
+    assert finding.evidence["power_pin"] == ("U1.1",)
+    assert "absent" in finding.evidence["coverage_reason"][0]

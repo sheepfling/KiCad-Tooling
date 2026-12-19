@@ -23,6 +23,15 @@ class UnmappedIcSupplyPin:
     is_device: bool = False
 
 
+def _named_supply(function: str | None) -> bool:
+    if function is None:
+        return False
+    return (
+        power_function_key(function) is not None
+        or power_function_key(re.sub(r"[0-9]+$", "", function)) is not None
+    )
+
+
 def unmapped_ic_decoupling_pins(
     observed: NetlistContract, mapping: IcDecouplingMap | None
 ) -> tuple[UnmappedIcSupplyPin, ...]:
@@ -76,6 +85,20 @@ def unmapped_ic_decoupling_pins(
                 )
             )
             continue
+        inventory_numbers = {number.casefold() for number in inventory}
+        for item in mapping.requirements:
+            if (
+                item.ic_reference.casefold() == reference.casefold()
+                and item.power_pin.rpartition(".")[2].casefold() not in inventory_numbers
+            ):
+                found.append(
+                    UnmappedIcSupplyPin(
+                        reference,
+                        item.power_pin,
+                        "missing",
+                        "Mapped supply pin is absent from native inventory",
+                    )
+                )
         for number in sorted(inventory, key=str.casefold):
             pin = f"{reference}.{number}"
             if pin.casefold() in mapped:
@@ -83,10 +106,7 @@ def unmapped_ic_decoupling_pins(
             kind = lookup_unique_casefold(observed.pin_electrical_types, pin)
             function = lookup_unique_casefold(observed.pin_functions, pin)
             if kind is None:
-                if function is not None and (
-                    power_function_key(function) is not None
-                    or power_function_key(re.sub(r"[0-9]+$", "", function)) is not None
-                ):
+                if function is not None and _named_supply(function):
                     found.append(
                         UnmappedIcSupplyPin(
                             reference,
@@ -97,10 +117,7 @@ def unmapped_ic_decoupling_pins(
                     )
                 continue
             if kind.casefold() != "power_in":
-                if function is not None and (
-                    power_function_key(function) is not None
-                    or power_function_key(re.sub(r"[0-9]+$", "", function)) is not None
-                ):
+                if function is not None and _named_supply(function):
                     found.append(
                         UnmappedIcSupplyPin(
                             reference,
@@ -133,8 +150,7 @@ def unmapped_ic_decoupling_pins(
                 )
                 continue
             # Numbered supply functions such as VDD1 retain their base role.
-            base = re.sub(r"[0-9]+$", "", function)
-            if power_function_key(function) is None and power_function_key(base) is None:
+            if not _named_supply(function):
                 continue
             found.append(UnmappedIcSupplyPin(reference, pin, function))
     if mapping.review_all_ics:
