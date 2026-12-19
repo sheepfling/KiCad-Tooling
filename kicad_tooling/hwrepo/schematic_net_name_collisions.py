@@ -5,6 +5,11 @@ from __future__ import annotations
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 from .netlist_pins import is_native_unconnected_net_name
+from .netlist_snapshot import snapshot_netlist
+from .schematic_net_name_collision_evidence import (
+    NetNameCollisionCandidate,
+    NetNameCollisionEvidence,
+)
 
 
 def schematic_net_name_collision_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
@@ -13,21 +18,13 @@ def schematic_net_name_collision_candidates(observed: NetlistContract) -> tuple[
     for name in observed.nets:
         if not is_native_unconnected_net_name(name) and name.strip():
             groups.setdefault(name.strip().casefold(), []).append(name)
-    candidates: list[Candidate] = []
-    for key, names in sorted(groups.items()):
-        if len(names) < 2:
-            continue
-        ordered = tuple(sorted(names))
-        candidates.append(
-            Candidate(
-                rule_id="schematic.net_name_spelling_collision",
-                subject=f"net name spelling: {key}",
-                message=(
-                    "Distinct native electrical nets have names that differ only in case or "
-                    "surrounding whitespace. Review whether the separation is intentional. "
-                    "The names alone do not establish that the nets should be joined."
-                ),
-                evidence={f"net:{name}": tuple(sorted(observed.nets[name])) for name in ordered},
-            )
-        )
-    return tuple(candidates)
+    collisions = tuple(
+        tuple(sorted(names)) for _, names in sorted(groups.items()) if len(names) > 1
+    )
+    if not collisions:
+        return ()
+    snapshot = snapshot_netlist(observed)
+    return tuple(
+        NetNameCollisionCandidate.from_source_evidence(NetNameCollisionEvidence(snapshot, names))
+        for names in collisions
+    )
