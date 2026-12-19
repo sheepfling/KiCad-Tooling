@@ -13,6 +13,8 @@ from . import ci_hosted_named_return_fixture_sources as named_return_fixtures
 
 CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
     {
+        "global-local-name-fault": "8f7470ace814fb009a81d746415f66d4ca49b1b529b065949871fe877fd1dd8d",
+        "global-local-name-control": "d28cfc162c48f6f549b6e7b70724cf6cb9a20c2c8470621a5bf3fa994e6e5da6",
         "net-label-typo-fault": "f29e44933b792be7854264fa93effeacc08c3ce0dd20ccb7cec0a67b05bf1098",
         "net-label-typo-control": "ceace1a4c35f5c5c7e0d056bc8dab142b72de9198447396dc9e21fbd98761c57",
         "named-single-pin-generated": "926c116ed3f2f37f92e52c3c36062dde28ea7ae3dc66b9e54125bcc9d94cdbfc",

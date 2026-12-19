@@ -35861,3 +35861,10 @@ An opt-in check screens same-scope labels for one alphabetic substitution
 or an adjacent alphabetic transposition. Numeric differences, generated names
 and case-only differences are excluded. Synthetic native fault and control
 fixtures exercise the bounded comparison. Similar names can be intentional.
+
+## LINT-1513 — Establish the root-sheet label export boundary
+
+Pinned native exports merge a root-sheet local label and a global label
+with the same spelling into one net. The distinct-label control exports
+two nets. A netlist-only rule cannot recover the two original label types.
+Any future review of this case needs source schematic label evidence.
