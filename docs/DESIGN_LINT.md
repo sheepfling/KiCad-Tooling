@@ -12719,3 +12719,70 @@ require separate checks.
 via annuli with the explicit board minimum. Nonpositive annuli have their own
 rule. The comparison uses twice the radial width to preserve half-nanometer
 boundaries. Placed vias and custom rules require separate checks.
+
+## Review placed via fabrication dimensions
+
+The placed-via checks use source-bound native PCB schema 18 evidence.
+Configure only reviewed limits. For example, the following synthetic project
+selects through and blind vias for a nominal copper-diameter screen.
+
+```json
+{
+  "design_lint": {
+    "pcb_placed_via_diameter_map": {
+      "basis": "Synthetic fabrication capability",
+      "kinds": ["through", "blind"],
+      "minimum_diameter_nm": 600000
+    },
+    "pcb_placed_via_drill_map": {
+      "basis": "Synthetic drill capability",
+      "kinds": ["through"],
+      "minimum_drill_nm": 300000
+    },
+    "pcb_placed_via_annular_map": {
+      "basis": "Synthetic radial copper minimum",
+      "kinds": ["through"],
+      "minimum_annular_width_nm": 150000
+    },
+    "pcb_placed_via_aspect_map": {
+      "basis": "Synthetic reviewed drilling process",
+      "spans": [
+        {
+          "start_layer": "F.Cu",
+          "end_layer": "B.Cu",
+          "drill_depth_um": 1600,
+          "maximum_ratio_milli": 8000
+        }
+      ]
+    },
+    "pcb_placed_microvia_diameter_map": {
+      "basis": "Synthetic laser copper minimum",
+      "minimum_diameter_nm": 400000
+    },
+    "pcb_placed_microvia_drill_map": {
+      "basis": "Synthetic laser drill minimum",
+      "minimum_drill_nm": 100000
+    },
+    "pcb_placed_microvia_annular_map": {
+      "basis": "Synthetic laser radial copper minimum",
+      "minimum_annular_width_nm": 100000
+    }
+  }
+}
+```
+
+The non-microvia dimension maps require a nonempty selection from through,
+blind and buried vias. Microvia dimensions have separate maps. Copper and
+annular checks inspect every layer in the via span. Annular width is half
+the difference between copper and drill diameters, with subtraction performed
+before division. Equality passes. Aspect limits use the exact authored layer
+span and depth. Unmapped spans are outside the screen. Supply process-specific
+depths and limits from the fabricator.
+
+These checks use nominal dimensions and default to review. Project rule
+overrides can select blocking or disable a check. Missing native evidence
+leaves the configured review incomplete. The checks do not establish plating
+quality, manufacturing tolerances, current capacity or physical continuity.
+
+Select a focused test with the corresponding `design_lint_rule` marker.
+The pinned native fixture switch is `KICAD_RUN_NATIVE_PCB_PLACED_MICROVIA=1`.
