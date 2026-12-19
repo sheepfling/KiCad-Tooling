@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .control_input_inventory import control_input_family
 from .design_lint_gpio_control_voltage_candidate_evidence import (
     GpioControlInputVoltageCandidate,
@@ -30,10 +31,10 @@ def gpio_to_control_input_voltage_candidates(
     """Flag direct GPIO-to-control links with differing explicit supply labels."""
     assignments = pin_assignment_index(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
+    functions = casefolded_unique_index(observed.pin_functions)
     electrical_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
+        pin: value.strip().casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
     rails: dict[str, VoltageNamedRail | None] = {}
     by_net: dict[str, tuple[str, ...]] = {

@@ -105,6 +105,23 @@ def test_gpio_candidate_retains_and_revalidates_typed_source_evidence() -> None:
         replace(finding, evidence={"signal_net": ("STALE_SIGNAL",)})
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+def test_ambiguous_gpio_metadata_cannot_establish_voltage_evidence(
+    reverse: bool, field: str
+) -> None:
+    source = gpio_control_voltage_netlist()
+    finding = gpio_to_control_input_voltage_candidates(source)[0]
+    original = getattr(source, field)["U1.1"]
+    entries = (("U1.1", original), ("u1.1", "unknown"))
+    values = {key: value for key, value in getattr(source, field).items() if key != "U1.1"}
+    values.update(dict(reversed(entries) if reverse else entries))
+    altered = source.model_copy(update={field: values})
+    assert not gpio_to_control_input_voltage_candidates(altered)
+    with pytest.raises(ValueError, match="current native pin"):
+        replace(finding.source_evidence, observed=altered)
+
+
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 @pytest.mark.parametrize(
     "source",

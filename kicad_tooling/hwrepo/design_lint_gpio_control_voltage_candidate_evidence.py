@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .control_input_inventory import control_input_family
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
@@ -61,12 +62,10 @@ class GpioControlInputVoltageEvidence:
 
         assignments = pin_assignment_index(self.observed)
         dnp = {reference.casefold() for reference in self.observed.dnp_components}
-        functions = {
-            pin.casefold(): function for pin, function in self.observed.pin_functions.items()
-        }
+        functions = casefolded_unique_index(self.observed.pin_functions)
         electrical_types = {
-            pin.casefold(): value.strip().casefold()
-            for pin, value in self.observed.pin_electrical_types.items()
+            pin: value.strip().casefold()
+            for pin, value in casefolded_unique_index(self.observed.pin_electrical_types).items()
         }
 
         endpoints = (
