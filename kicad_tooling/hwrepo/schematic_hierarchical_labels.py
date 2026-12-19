@@ -48,6 +48,13 @@ class HierarchicalShapeMismatch:
     child: tuple[HierarchicalLabelAnchor, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class HierarchicalBoundary:
+    interface: HierarchicalLabelMismatch
+    parents: tuple[HierarchicalLabelAnchor, ...]
+    children: tuple[HierarchicalLabelAnchor, ...]
+
+
 def _document(source: bytes) -> SchematicSourceDocument:
     document = schematic_root(source)
     if schematic_scalar(document.text, document.root, "version") != SUPPORTED_SCHEMATIC_VERSION:
@@ -84,12 +91,18 @@ def hierarchical_label_mismatches(
     project_directory: str,
     source_hashes: SourceHashInventory,
 ) -> tuple[HierarchicalLabelMismatch, ...]:
+    return label_mismatches_from_boundaries(
+        hierarchical_boundaries(root, root_path, project_directory, source_hashes)
+    )
+
+
+def label_mismatches_from_boundaries(
+    boundaries: tuple[HierarchicalBoundary, ...],
+) -> tuple[HierarchicalLabelMismatch, ...]:
     return tuple(
-        boundary
-        for boundary, _parents, _children in _hierarchical_boundaries(
-            root, root_path, project_directory, source_hashes
-        )
-        if boundary.parent_only or boundary.child_only
+        item.interface
+        for item in boundaries
+        if item.interface.parent_only or item.interface.child_only
     )
 
 
@@ -100,10 +113,17 @@ def hierarchical_shape_mismatches(
     source_hashes: SourceHashInventory,
 ) -> tuple[HierarchicalShapeMismatch, ...]:
     """Compare declared shapes only for names present on both sides."""
+    return shape_mismatches_from_boundaries(
+        hierarchical_boundaries(root, root_path, project_directory, source_hashes)
+    )
+
+
+def shape_mismatches_from_boundaries(
+    boundaries: tuple[HierarchicalBoundary, ...],
+) -> tuple[HierarchicalShapeMismatch, ...]:
     findings: list[HierarchicalShapeMismatch] = []
-    for boundary, parents, children in _hierarchical_boundaries(
-        root, root_path, project_directory, source_hashes
-    ):
+    for item in boundaries:
+        boundary, parents, children = item.interface, item.parents, item.children
         if any(
             item.shape not in {"input", "output", "bidirectional", "tri_state", "passive"}
             for item in (*parents, *children)
@@ -117,30 +137,17 @@ def hierarchical_shape_mismatches(
     return tuple(findings)
 
 
-def _hierarchical_boundaries(
+def hierarchical_boundaries(
     root: Path,
     root_path: str,
     project_directory: str,
     source_hashes: SourceHashInventory,
-) -> tuple[
-    tuple[
-        HierarchicalLabelMismatch,
-        tuple[HierarchicalLabelAnchor, ...],
-        tuple[HierarchicalLabelAnchor, ...],
-    ],
-    ...,
-]:
+) -> tuple[HierarchicalBoundary, ...]:
     """Compare direct parent/child boundaries, preserving reused sheet occurrences."""
     tree = verified_schematic_sources(root, root_path, project_directory, source_hashes)
     files = tree.source_files_by_path
     tree_hash = source_tree_sha256(tree.source_hashes)
-    findings: list[
-        tuple[
-            HierarchicalLabelMismatch,
-            tuple[HierarchicalLabelAnchor, ...],
-            tuple[HierarchicalLabelAnchor, ...],
-        ]
-    ] = []
+    findings: list[HierarchicalBoundary] = []
     parsed: dict[str, SchematicSourceDocument] = {}
     for binding in schematic_instance_bindings(tree):
         parent = files[binding.source_path]
@@ -169,7 +176,7 @@ def _hierarchical_boundaries(
             pins = frozenset(anchor.name for anchor in pin_anchors)
             labels = frozenset(anchor.name for anchor in label_anchors)
             findings.append(
-                (
+                HierarchicalBoundary(
                     HierarchicalLabelMismatch(
                         binding.source_path,
                         parent.source_sha256,
@@ -187,4 +194,4 @@ def _hierarchical_boundaries(
                     label_anchors,
                 )
             )
-    return tuple(sorted(findings, key=lambda item: item[0].sheet_instance_path))
+    return tuple(sorted(findings, key=lambda item: item.interface.sheet_instance_path))

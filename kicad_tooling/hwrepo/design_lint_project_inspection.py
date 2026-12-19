@@ -16,8 +16,7 @@ from .design_lint_connector_coverage import (
 )
 from .design_lint_evaluation_types import DesignLintEvaluationRequest
 from .design_lint_evaluator import evaluate_request
-from .design_lint_hierarchical_labels import hierarchical_label_candidates
-from .design_lint_hierarchical_shapes import hierarchical_shape_candidates
+from .design_lint_hierarchical_scan import hierarchical_review_candidates
 from .design_lint_inspection_models import DesignLintInspectionRequest
 from .design_lint_pcb_coverage_policy import PcbMappedCoverageInputs
 from .design_lint_pcb_geometry_coverage_policy import PcbInputCoverageInputs
@@ -165,20 +164,12 @@ def inspect_design_lint_request(
             config.kicad_version,
             policy.effective_rules,
         )
-        hierarchical_candidates = hierarchical_label_candidates(
+        hierarchical_candidates = hierarchical_review_candidates(
             root,
             Path(config.project).with_suffix(".kicad_sch").as_posix(),
             Path(config.project).parent.as_posix() or ".",
             coach.source_hashes,
             coach.netlist_sha256,
-            config.kicad_version,
-            policy.effective_rules,
-        )
-        shape_candidates = hierarchical_shape_candidates(
-            root,
-            Path(config.project).with_suffix(".kicad_sch").as_posix(),
-            Path(config.project).parent.as_posix() or ".",
-            coach.source_hashes,
             config.kicad_version,
             policy.effective_rules,
         )
@@ -312,7 +303,6 @@ def inspect_design_lint_request(
                     *label_scope_candidates,
                     *erc_settings_candidates,
                     *hierarchical_candidates,
-                    *shape_candidates,
                 ),
             )
         )

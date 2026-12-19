@@ -5,7 +5,12 @@ from pathlib import Path
 
 from .design_lint_finding_models import DesignLintRuleOverride
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .schematic_hierarchical_labels import HierarchicalLabelMismatch, hierarchical_label_mismatches
+from .schematic_hierarchical_labels import (
+    HierarchicalBoundary,
+    HierarchicalLabelMismatch,
+    hierarchical_label_mismatches,
+    label_mismatches_from_boundaries,
+)
 from .source_state_models import SourceHashInventory
 
 RULE_ID = "schematic.hierarchical_label_mismatch"
@@ -86,17 +91,23 @@ def hierarchical_label_candidates(
     netlist_sha256: str | None,
     version: str,
     rules: tuple[DesignLintRuleOverride, ...],
+    boundaries: tuple[HierarchicalBoundary, ...] | None = None,
+    scan_issue: str | None = None,
 ) -> tuple[Candidate, ...]:
     override = next((item for item in rules if item.rule_id == RULE_ID), None)
     if override is None or override.mode == "off":
         return ()
     try:
+        if scan_issue is not None:
+            raise ValueError(scan_issue)
         if version not in {"10.0.0", "10.0.5"}:
             raise ValueError("Unsupported exact KiCad version for hierarchical label review")
-        return tuple(
-            HierarchicalLabelCandidate.from_source(source)
-            for source in hierarchical_label_mismatches(root, root_path, project_directory, hashes)
+        findings = (
+            label_mismatches_from_boundaries(boundaries)
+            if boundaries is not None
+            else hierarchical_label_mismatches(root, root_path, project_directory, hashes)
         )
+        return tuple(HierarchicalLabelCandidate.from_source(source) for source in findings)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         return (
             HierarchicalLabelCandidate.from_source(

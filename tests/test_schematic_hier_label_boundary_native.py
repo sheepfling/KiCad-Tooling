@@ -15,6 +15,7 @@ from tests.test_schematic_hierarchical_labels import _sources
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.schematic_lint,
+    pytest.mark.schematic_hierarchy_lint,
     pytest.mark.native_kicad,
     pytest.mark.slow,
     pytest.mark.design_lint_rule(rule_id="schematic.hierarchical_label_mismatch"),
