@@ -6,27 +6,18 @@ import hashlib
 from pathlib import Path
 
 import tests.component_peer_pin_support as _component_peer_pin_support
-import tests.component_peer_power_input_support as _component_peer_power_input_support
 import tests.design_lint_fixtures as _tests_design_lint_fixtures
 import tests.design_lint_fixtures.can_line_named_rail as _can_line_named_rail_fixtures
-import tests.design_lint_fixtures.catalog_reachability_generic_peer_power as _generic_peer_power
-import tests.design_lint_fixtures.component_peer_pin_all_open as _component_peer_pin_all_open
-import tests.design_lint_fixtures.component_return_domains as _component_return_domains
 import tests.design_lint_fixtures.connector_mapped_supply_return_net as _mapped_supply_return_net
 import tests.design_lint_fixtures.connector_return_domains as _connector_return_domains
-import tests.design_lint_fixtures.connector_return_supply as _connector_return_supply_fixtures
 import tests.design_lint_fixtures.connector_role_sharing_reachability as _connector_role_sharing_reachability
 import tests.design_lint_fixtures.gpio_control_voltage as _gpio_control_voltage_fixtures
 import tests.design_lint_fixtures.i2c_addresses as _tests_i2c_address_fixtures
-import tests.design_lint_fixtures.i2c_signal_label as _i2c_signal_label_fixtures
 import tests.design_lint_fixtures.i3c_same_net as _i3c_same_net_fixtures
 import tests.design_lint_fixtures.i3c_signal_named_rail as _i3c_signal_named_rail_fixtures
 import tests.design_lint_fixtures.ic_decoupling as _ic_decoupling_fixtures
 import tests.design_lint_fixtures.mosfet_gate_source_bias as _mosfet_gate_source_bias_fixtures
 import tests.design_lint_fixtures.mosfet_terminal_same_net as _mosfet_terminal_same_net_fixtures
-import tests.design_lint_fixtures.power_input_paths as _power_input_paths
-import tests.design_lint_fixtures.power_pin_net_roles as _power_pin_net_roles
-import tests.design_lint_fixtures.repeated_signal_pin_functions as _repeated_signal_pin_fixtures
 import tests.design_lint_fixtures.rs485_line_named_rail as _rs485_line_named_rail_fixtures
 import tests.design_lint_fixtures.rs485_peer_assignment as _rs485_peer_assignment_fixtures
 import tests.design_lint_fixtures.usb_c_cc_endpoint_pairing as _usb_c_cc_endpoint_pairing_fixtures
@@ -38,11 +29,9 @@ import tests.design_lint_fixtures.usb_c_sbu_same_net as _usb_c_sbu_same_net_fixt
 import tests.design_lint_fixtures.usb_c_superspeed_lanes as _usb_c_superspeed_lane_fixtures
 import tests.external_protection_support as _external_protection_support
 import tests.rs485_peer_reference_support as _rs485_peer_reference_support
-import tests.test_can_excess_termination as _tests_test_can_excess_termination
 import tests.test_connector_peer_comparison_scope_singleton as _tests_test_scope_singleton
 import tests.test_connector_return_distribution as _tests_test_connector_return_distribution
 import tests.test_crystal_networks as _tests_test_crystal_networks
-import tests.test_led_output_heuristics as _tests_test_led_output_heuristics
 import tests.test_mosfet_gate_connectivity as _tests_test_mosfet_gate_connectivity
 import tests.test_open_drain_heuristics as _tests_test_open_drain_heuristics
 import tests.test_power_paths as _tests_test_power_paths
@@ -52,16 +41,12 @@ import tests.test_signal_divider_contract as _tests_test_signal_divider_contract
 import tests.test_stm32_pin_map as _tests_test_stm32_pin_map
 import tests.test_usb_c_ports as _tests_test_usb_c_ports
 import tests.usb_data_path_support as _usb_data_path_support
-import tests.usb_peer_reference_support as _usb_peer_reference_support
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_return_domain_candidates import return_domain_candidates
 from kicad_tooling.hwrepo.external_protection import evaluate as evaluate_external_protection
 from kicad_tooling.hwrepo.i2c_addressing import scan_i2c_address_map
 from kicad_tooling.hwrepo.i2c_pullup_heuristics import i2c_pullup_heuristic_coverage
-from kicad_tooling.hwrepo.models import (
-    NetlistContract,
-)
 from kicad_tooling.hwrepo.rs485_peer_reference_scan import scan_rs485_peer_references
 from kicad_tooling.hwrepo.serial_participants import SerialPeerRosterContext
 from kicad_tooling.hwrepo.stm32_pin_map import parse_cubemx_ioc, stm32_pin_map_mismatches
@@ -81,6 +66,7 @@ from tests.design_lint_fixtures.catalog_reachability_connector import (
     mapped_named_return_rule_ids,
     mapped_named_supply_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_netlists import catalog_netlist_cases
 from tests.design_lint_fixtures.catalog_reachability_pcb import pcb_rule_ids
 from tests.design_lint_fixtures.catalog_reachability_pcb_drc_minimums import (
     pcb_drc_minimum_rule_ids,
@@ -118,73 +104,7 @@ from tests.serial_participant_support import serial_netlist as serial_participan
 
 
 def reachable_active_rule_ids() -> set[str]:
-    component_pins = NetlistContract(
-        components={},
-        nets={"DATA": ("J1.2",)},
-        component_symbols={"J1": "Synthetic:Port"},
-        pin_functions={"J1.1": "VCC", "J1.2": "TX", "J1.3": "GND"},
-    )
-    unroled_return_labels = NetlistContract(
-        components={},
-        nets={"USB_GND": ("J1.7",), "SERIAL_RETURN": ("J2.7",)},
-        component_symbols={"J1": "Synthetic:DB9-A", "J2": "Synthetic:DB9-B"},
-        pin_functions={"J1.7": "7", "J2.7": "7"},
-    )
-    numbered_power_rails = NetlistContract(
-        components={},
-        nets={"+5V_1": ("J1.1",), "5V-2": ("J2.1",)},
-        component_symbols={"J1": "Synthetic:PowerIn", "J2": "Synthetic:PowerOut"},
-        pin_functions={"J1.1": "1", "J2.1": "1"},
-    )
-    no_can_assignments = _tests_design_lint_fixtures.can_netlist().model_copy(update={"nets": {}})
-    cases = (
-        _tests_design_lint_fixtures.observed(),
-        _tests_design_lint_fixtures.generic_connector_power_input_netlist(),
-        _tests_design_lint_fixtures.generic_connector_power_output_netlist(),
-        *_generic_peer_power.generic_peer_power_netlists(),
-        _tests_design_lint_fixtures.connector_capacitor_only_netlist(),
-        _power_input_paths.source_path_netlist(wrong_rail=True),
-        _component_peer_pin_all_open.generic_component_peer_netlist(),
-        _component_peer_pin_all_open.generic_component_peer_mixed_netlist(),
-        _component_peer_pin_support.peer_component_pin_netlist(
-            references=("U1", "U2", "U3"),
-            pin_nets=("DATA_A", "DATA_A", "DATA_B"),
-            default_symbol="Synthetic:GenericPeer",
-            pin_electrical_types=("passive", "passive", "passive"),
-            pin_function="Pin_2",
-        ),
-        unroled_return_labels,
-        numbered_power_rails,
-        _connector_return_supply_fixtures.return_pin_positive_rail_netlist(),
-        component_pins,
-        _tests_design_lint_fixtures.unconnected_component_power_pins(),
-        _tests_design_lint_fixtures.ic_power_decoupling_fixture(),
-        _tests_design_lint_fixtures.led_rail_bridge_netlist(),
-        _tests_test_led_output_heuristics.output_led_netlist(),
-        _tests_design_lint_fixtures.repeated_component_supply_pins(),
-        _component_return_domains.component_return_pin_domains(),
-        _usb_data_path_support.usb_inline_component_netlist(),
-        _repeated_signal_pin_fixtures.repeated_signal_pin_component(),
-        _repeated_signal_pin_fixtures.repeated_signal_pin_with_unassigned_member(),
-        _repeated_signal_pin_fixtures.repeated_signal_pin_split_assignments_with_open_member(),
-        _tests_design_lint_fixtures.peer_component_power_pins(),
-        _component_peer_power_input_support.generic_peer_power_input_netlist(),
-        _component_peer_power_input_support.named_peer_power_input_netlist(),
-        _component_peer_power_input_support.named_peer_power_input_netlist(
-            assignments=("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B")
-        ),
-        _component_peer_power_input_support.named_peer_power_input_netlist(
-            assignments=(None, None)
-        ),
-        *_power_pin_net_roles.catalog_reachability_netlists(),
-        no_can_assignments,
-        _i2c_signal_label_fixtures.i2c_signal_same_net_netlist(),
-        _tests_design_lint_fixtures.can_peer_netlist(divergent_peer=True),
-        _tests_test_can_excess_termination._can_netlist_with_direct_terminators(
-            ("108R", "120R", "132R")
-        ),
-        _usb_peer_reference_support.usb_peer_netlist(),
-    )
+    cases = catalog_netlist_cases()
     emitted = {item.rule_id for source in cases for item in candidates(source)}
     emitted.update(additional_pcb_settings_rule_ids())
     emitted.update(

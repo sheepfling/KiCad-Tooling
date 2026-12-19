@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pins import is_native_unconnected_net_name
@@ -19,9 +20,7 @@ class NamedSinglePinScan:
         observed = snapshot_netlist(self.observed)
         reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
         dnp = {reference.casefold() for reference in observed.dnp_components}
-        symbols = {
-            reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-        }
+        symbols = casefolded_unique_index(observed.component_symbols)
         members: dict[str, tuple[str, str]] = {}
         for net, pins in sorted(observed.nets.items()):
             name = net.rsplit("/", 1)[-1].strip().casefold()

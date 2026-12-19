@@ -69,6 +69,20 @@ def test_unreliable_or_nonphysical_evidence_is_quiet(updates: dict) -> None:
     )
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_symbol_cannot_establish_singleton_evidence(reverse: bool) -> None:
+    from dataclasses import replace
+
+    entries = (("J1", "Synthetic:Connector"), ("j1", "power:GND"))
+    (candidate,) = schematic_named_single_pin_net_candidates(singleton_fixture())
+    source = singleton_fixture().model_copy(
+        update={"component_symbols": dict(reversed(entries) if reverse else entries)}
+    )
+    assert not schematic_named_single_pin_net_candidates(source)
+    with pytest.raises(ValueError, match="native scan"):
+        replace(candidate.source_evidence, scan=type(candidate.source_evidence.scan)(source))
+
+
 def test_singleton_evidence_rejects_changed_source_and_projection() -> None:
     from dataclasses import replace
 
