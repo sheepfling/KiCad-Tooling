@@ -12,11 +12,35 @@ from kicad_tooling.hwrepo.design_lint_connectivity_snapshot_models import (
     NetlistPinConnectivityState,
 )
 from kicad_tooling.hwrepo.design_lint_reconciliation import reconcile_design_lint_reports
+from kicad_tooling.hwrepo.design_lint_reconciliation_models import DesignLintReconciliationReport
 from kicad_tooling.hwrepo.design_lint_reconciliation_text import reconciliation_text
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.models import DesignLintFinding
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
+
+
+@pytest.mark.parametrize("side", ("baseline", "current"))
+def test_saved_reconciliation_requires_complete_finding_transitions(side: str) -> None:
+    finding = _finding("1" * 64)
+    report = reconcile_design_lint_reports(
+        _report(findings=(finding,)), _report(findings=(finding,))
+    )
+    data = report.model_dump()
+    data[f"{side}_findings"] = ()
+    with pytest.raises(ValueError, match=f"retain all {side} findings"):
+        DesignLintReconciliationReport.model_validate(data)
+
+
+def test_saved_reconciliation_rejects_duplicate_transitions() -> None:
+    finding = _finding("1" * 64)
+    report = reconcile_design_lint_reports(
+        _report(findings=(finding,)), _report(findings=(finding,))
+    )
+    data = report.model_dump()
+    data["transitions"] *= 2
+    with pytest.raises(ValueError, match="retain all baseline findings|unique fingerprints"):
+        DesignLintReconciliationReport.model_validate(data)
 
 
 def _finding(

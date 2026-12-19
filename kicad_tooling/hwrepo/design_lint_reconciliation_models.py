@@ -112,6 +112,27 @@ class DesignLintReconciliationReport(StrictModel):
 
     @model_validator(mode="after")
     def status_matches_review_evidence(self) -> DesignLintReconciliationReport:
+        if self.schema_version == "4" and self.status != "BLOCKED":
+            for label, findings, retained in (
+                (
+                    "baseline",
+                    self.baseline_findings,
+                    tuple(row.baseline for row in self.transitions if row.baseline is not None),
+                ),
+                (
+                    "current",
+                    self.current_findings,
+                    tuple(row.current for row in self.transitions if row.current is not None),
+                ),
+            ):
+                if len({item.fingerprint for item in findings}) != len(findings):
+                    raise ValueError(f"Reconciled {label} findings must have unique fingerprints")
+                if sorted(findings, key=lambda item: item.fingerprint) != sorted(
+                    retained, key=lambda item: item.fingerprint
+                ):
+                    raise ValueError(f"Reconciliation transitions must retain all {label} findings")
+            if len({row.fingerprint for row in self.transitions}) != len(self.transitions):
+                raise ValueError("Reconciliation transitions must have unique fingerprints")
         if self.status == "BLOCKED" and self.transitions:
             raise ValueError("Blocked reconciliation cannot classify finding transitions")
         if (

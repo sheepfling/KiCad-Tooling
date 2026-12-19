@@ -36022,3 +36022,9 @@ Connectivity snapshots retain whether KiCad explicitly reported a pin open.
 Partial comparisons report assigned-to-open changes when that evidence is
 available. Older snapshots with an unknown assignment cannot establish a
 disconnect. An evidence upgrade alone does not establish rewiring.
+
+## LINT-1537 — Validate saved reconciliation finding coverage
+
+Current-format nonblocked reconciliation reports require unique finding
+fingerprints and transitions that retain every baseline and current finding.
+Blocked reports can retain duplicate raw findings for investigation.
