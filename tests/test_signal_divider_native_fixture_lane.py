@@ -226,6 +226,42 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     assert power_entry.calculated_upper_voltage_maximum_v is not None
     assert power_entry.calculated_lower_voltage_maximum_v is not None
 
+    voltage_map = power_policy.signal_divider_map
+    assert voltage_map is not None
+    voltage_fault_policy = DesignLintPolicy(
+        signal_divider_map=voltage_map.model_copy(
+            update={
+                "dividers": (
+                    voltage_map.dividers[0].model_copy(
+                        update={
+                            "voltage_limits": SignalDividerVoltageLimits(
+                                upper_allowable_v=1,
+                                lower_allowable_v=50,
+                                maximum_utilization_fraction=0.8,
+                                basis="Synthetic upper voltage fault",
+                            )
+                        }
+                    ),
+                )
+            }
+        )
+    )
+    voltage_fault = evaluate(
+        "synthetic-native-voltage-fault",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-native-voltage-fault",
+            observed=read_netlist(export),
+            netlist_sha256=control.netlist_sha256,
+        ),
+        voltage_fault_policy,
+    )
+    assert voltage_fault.signal_divider_coverage.entries[0].status == "OUT_OF_RANGE"
+    assert any(
+        "R1 working voltage exceeds" in issue
+        for issue in voltage_fault.signal_divider_coverage.entries[0].issues
+    )
+
     value_fault = reports["value-fault"].signal_divider_coverage.entries[0]
     assert value_fault.status == "OUT_OF_RANGE"
     assert value_fault.nominal_resistance_ohms == {"R1": 180000.0, "R2": 33000.0}

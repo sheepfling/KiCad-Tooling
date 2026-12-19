@@ -34,12 +34,18 @@ def test_signal_divider_sources_and_regression_suites_stay_reviewable() -> None:
     paths = (
         "kicad_tooling/hwrepo/signal_dividers.py",
         "kicad_tooling/hwrepo/signal_divider_models.py",
+        "kicad_tooling/hwrepo/signal_divider_voltage.py",
+        "kicad_tooling/hwrepo/signal_divider_power.py",
+        "kicad_tooling/hwrepo/signal_divider_pin_evidence.py",
+        "kicad_tooling/hwrepo/signal_divider_peer_loads.py",
         "kicad_tooling/hwrepo/design_lint_signal_divider_candidates.py",
         "kicad_tooling/hwrepo/design_lint_signal_divider_evidence.py",
         "kicad_tooling/hwrepo/voltage_divider_math.py",
         "kicad_tooling/hwrepo/component_source_identity.py",
         "tests/design_lint_fixtures/signal_divider.py",
         "tests/test_signal_divider_contract.py",
+        "tests/test_signal_divider_voltage.py",
+        "tests/test_signal_divider_power.py",
         "tests/test_signal_divider_native_fixture_lane.py",
         "tests/test_design_lint_mcp_parity_signal_divider.py",
     )
