@@ -53,6 +53,7 @@ from .design_lint_component_unconnected_pin_candidate_evidence import (
 )
 from .design_lint_led_candidate_evidence import LedTopologyCandidate
 from .design_lint_led_current_candidates import led_current_range_candidates
+from .design_lint_open_passive import open_passive_candidates
 from .design_lint_two_pin_candidate_evidence import (
     TwoPinComponentFindingEvidence,
     TwoPinSameNetCandidate,
@@ -165,6 +166,7 @@ def scan_component_candidates(
     led_current_map = inputs.led_current_map
     reviewed_connector_references = inputs.reviewed_connector_references
     found: list[Candidate] = []
+    found.extend(open_passive_candidates(observed))
     found.extend(mosfet_gates_without_peer(observed))
     found.extend(mosfet_gates_without_visible_source_bias(observed))
     found.extend(mosfets_with_direct_output_gate_drive(observed))

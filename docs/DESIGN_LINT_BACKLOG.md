@@ -36084,3 +36084,12 @@ An opt-in source screen groups distinct junction UUIDs at the same exact
 coordinate within each sheet occurrence. The native fixture runs on both pinned
 versions. Coincidence is an editing review cue and does not establish an
 electrical fault or a connected wire.
+
+## LINT-1547 — Review open two-terminal passives
+
+The default review screen identifies a supported fitted two-terminal passive
+with one uniquely assigned passive pin and one open or unassigned pin.
+Complete native symbol inventories are required. DNP, ambiguous assignments,
+custom symbols and unsupported pin types are excluded. Native exports on both
+pinned versions and synthetic fault/control and CLI/MCP tests cover the screen.
+An intentional open remains possible and requires project review.
