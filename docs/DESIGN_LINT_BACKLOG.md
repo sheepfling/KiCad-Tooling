@@ -35698,3 +35698,8 @@ verified native contact assignment and an explicit temperature ceiling.
 A contact thermal model must cover the maximum ambient of every reviewed
 loaded-contact population containing that contact. Synthetic controls exercise
 the inclusive boundary and unrelated populations.
+
+## LINT-1488 — Preserve unused contact contract serialization
+
+Omit unconfigured optional contact limits from serialized contracts so existing
+project representations remain stable. Configured limits still round-trip.

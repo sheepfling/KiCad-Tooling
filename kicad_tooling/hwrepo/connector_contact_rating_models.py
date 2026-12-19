@@ -48,14 +48,24 @@ class ConnectorContactCurrentRequirement(StrictModel):
     derating_basis: NonEmptyText
     load_basis: NonEmptyText
     voltage_limit: ConnectorContactVoltageLimit | None = None
-    loss_limit: ConnectorContactLossLimit | None = None
-    thermal_limit: ConnectorContactThermalLimit | None = None
-    pulse_limit: ConnectorContactPulseLimit | None = None
-    pulse_loss_limit: ConnectorPulseLossLimit | None = None
-    repetition_limit: ConnectorContactRepetitionLimit | None = None
+    loss_limit: ConnectorContactLossLimit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    thermal_limit: ConnectorContactThermalLimit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    pulse_limit: ConnectorContactPulseLimit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    pulse_loss_limit: ConnectorPulseLossLimit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    repetition_limit: ConnectorContactRepetitionLimit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
-    def repetition_requires_pulse(self) -> ConnectorContactCurrentRequirement:
+    def dependent_limits_require_inputs(self) -> ConnectorContactCurrentRequirement:
         if self.thermal_limit is not None and self.loss_limit is None:
             raise ValueError("Contact thermal check requires a reviewed resistance limit")
         if self.pulse_loss_limit is not None and self.pulse_limit is None:
