@@ -37216,3 +37216,9 @@ Compare twice the nominal radial annulus with twice the explicit board
 minimum using integer dimensions. Nonpositive annuli use the separate rule.
 Synthetic controls cover equality, half-nanometer boundaries, ordering and
 CLI/MCP parity.
+
+## LINT-1655 — Guard routing preset evidence against source drift
+
+A shared synthetic regression exercises all four preset reviews against
+forged candidate fields and changed project files. The reviews retain
+source hashes and reject stale evidence.
