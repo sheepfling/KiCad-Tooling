@@ -36593,3 +36593,8 @@ forward and reverse voltage stresses. RMS current does not determine peaks.
 Compare required service hours with a reviewed endurance bound only within
 the rated temperature range and applicable ESR scope. No lifetime extrapolation
 is assumed.
+
+## LINT-1618 — Bound endurance operating voltage
+
+An optional reviewed voltage limit bounds the applicability of the capacitor
+endurance rating. Service-hour comparison is suppressed outside that scope.

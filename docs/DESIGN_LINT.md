@@ -9759,6 +9759,9 @@ Optional `ripple_spectrum.endurance` compares required service hours with a
 reviewed minimum endurance rating over a specified temperature range. It
 requires the thermal model and matching operating conditions. No lifetime
 extrapolation is performed.
+An optional `endurance.maximum_rated_voltage_v` and `voltage_scope_basis`
+bound the forward voltage covered by the endurance rating. Service-hour
+comparison requires the declared voltage to fit that scope.
 
 For series capacitor members, `capacitance_tolerance_fraction` and
 `capacitance_tolerance_basis` optionally bind the native nominal value to the
