@@ -85,7 +85,7 @@ def silkscreen_clearance_minimum_candidates(
 ) -> tuple[PcbSilkscreenClearanceCandidate, ...]:
     """Review authored board-wide silk clearance against bound custom DRC rules."""
     requirement = policy.pcb_silkscreen_clearance_minimum_map
-    if requirement is None or config.kind is not ProjectKind.PCB:
+    if requirement is None or config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
         return ()
     if config.kicad_version not in SUPPORTED_KICAD_VERSIONS:
         raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")

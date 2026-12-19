@@ -136,7 +136,7 @@ def mechanical_edge_rule_coverage_candidates(
 ) -> tuple[PcbMechanicalEdgeClearanceCandidate, ...]:
     """Emit REVIEW candidates when exact courtyard-to-board-edge DRC rules are absent."""
     requirements = policy.pcb_mechanical_edge_clearance_map
-    if requirements is None or config.kind is not ProjectKind.PCB:
+    if requirements is None or config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
         return ()
     mode = next(
         (item.mode for item in policy.effective_rules if item.rule_id == RULE_ID),

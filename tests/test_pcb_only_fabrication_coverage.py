@@ -8,6 +8,8 @@ import pytest
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.pcb_board_thickness_models import PcbBoardThicknessMap
 from kicad_tooling.hwrepo.pcb_board_thickness_review import board_thickness_candidates
+from kicad_tooling.hwrepo.pcb_copper_stack_models import PcbCopperStackMap
+from kicad_tooling.hwrepo.pcb_copper_stack_review import copper_stack_candidates
 from kicad_tooling.hwrepo.pcb_paste_aperture_models import (
     PcbPasteApertureMap,
     PcbPasteApertureRequirement,
@@ -54,6 +56,19 @@ def test_board_thickness_applies_to_board_only(tmp_path: Path) -> None:
         )
     )
     assert board_thickness_candidates(root, config, policy, hashes)
+
+
+def test_copper_stack_applies_to_board_only(tmp_path: Path) -> None:
+    board = (FIXTURES / "pcb-copper-stack/two.kicad_pcb").read_text(encoding="utf-8")
+    root, _, _, config, hashes = synthetic_pcb_board_settings_project(
+        tmp_path, board, kind=ProjectKind.PCB_ONLY
+    )
+    policy = DesignLintPolicy(
+        pcb_copper_stack_map=PcbCopperStackMap(
+            basis="Synthetic layer requirement", copper_layers=("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
+        )
+    )
+    assert copper_stack_candidates(root, config, policy, hashes)
 
 
 def test_paste_aperture_applies_to_board_only(tmp_path: Path) -> None:
