@@ -60,7 +60,6 @@ def validate_pin_relationship_closure(
             pending.extend(edges[current] - roots.keys())
 
     named: dict[tuple[str, str], list[str]] = defaultdict(list)
-    validate_fanout_contracts(rules, roots)
     for (kind, name), root in roots.items():
         if kind == "net":
             named[root].append(name)
@@ -143,6 +142,7 @@ def validate_pin_relationship_closure(
         if not candidates or (named_nets and not named_nets <= candidates):
             raise ValueError("Assigned pin relationships have conflicting allowed nets")
 
+    validate_fanout_contracts(rules, roots, named, allowed_by_root, excluded_by_root)
     validate_exact_members_closure(rules, roots, named, allowed_by_root, excluded_by_root)
     validate_forced_peer_isolation(rules, roots, named, allowed_by_root, excluded_by_root)
     validate_cardinality_contracts(rules, roots, named, allowed_by_root, excluded_by_root)
