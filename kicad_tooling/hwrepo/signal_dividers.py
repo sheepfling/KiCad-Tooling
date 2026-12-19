@@ -16,7 +16,7 @@ from .netlist_pin_assignments import (
 )
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
-from .signal_divider_acquisition import divider_required_acquisition_ns
+from .signal_divider_acquisition import bounded_divider_acquisition
 from .signal_divider_capacitors import unmodeled_divider_capacitors
 from .signal_divider_clamp import append_divider_clamp_result
 from .signal_divider_models import (
@@ -361,24 +361,12 @@ def evaluate_signal_divider_requirement(
                         f"exceeds authored target {requirement.driving_resistance.maximum_ohms:g} Ω"
                     )
                 if requirement.acquisition_budget is not None:
-                    budget = requirement.acquisition_budget
-                    try:
-                        required = divider_required_acquisition_ns(driving_exact, budget)
-                        calculated_acquisition_ns = float(required)
-                        if (
-                            not math.isfinite(calculated_acquisition_ns)
-                            or calculated_acquisition_ns <= 0
-                        ):
-                            raise ValueError("Unsupported acquisition time")
-                    except (OverflowError, ValueError):
-                        calculation_valid = False
-                        calculated_acquisition_ns = None
-                    else:
-                        if required > Fraction(str(budget.available_acquisition_ns)):
-                            issues.append(
-                                f"Calculated acquisition requirement {calculated_acquisition_ns:g} ns "
-                                f"exceeds authored target {budget.available_acquisition_ns:g} ns"
-                            )
+                    calculated_acquisition_ns, acquisition_issue, acquisition_valid = (
+                        bounded_divider_acquisition(driving_exact, requirement.acquisition_budget)
+                    )
+                    calculation_valid = calculation_valid and acquisition_valid
+                    if acquisition_issue is not None:
+                        issues.append(acquisition_issue)
         calculated_clamp_current, clamp_valid = append_divider_clamp_result(
             requirement, exact_values, tolerance_percents, issues, True
         )
@@ -424,6 +412,14 @@ def evaluate_signal_divider_requirement(
     else:
         status = "COMPLETE"
 
+    retain_resistances = any(
+        (
+            requirement.acquisition_budget,
+            requirement.upper_clamp,
+            requirement.power_limits,
+            requirement.voltage_limits,
+        )
+    )
     resistor_order = (requirement.upper_resistor.reference, requirement.lower_resistor.reference)
     return SignalDividerCoverageEntry(
         id=requirement.id,
@@ -435,7 +431,7 @@ def evaluate_signal_divider_requirement(
         nominal_resistance_ohms=nominal_values,
         nominal_resistance_decimal_ohms=(
             {reference: str(value) for reference, value in exact_values.items()}
-            if requirement.acquisition_budget is not None or requirement.upper_clamp is not None
+            if retain_resistances
             else {}
         ),
         maximum_tolerance_percent=tolerance_percents,
@@ -451,10 +447,11 @@ def evaluate_signal_divider_requirement(
             calculated_driving_maximum if requirement.driving_resistance is not None else None
         ),
         acquisition_budget=requirement.acquisition_budget,
-        acquisition_resistor_order=resistor_order
-        if requirement.acquisition_budget is not None
-        else None,
+        acquisition_resistor_order=resistor_order if requirement.acquisition_budget else None,
         clamp_resistor_order=resistor_order if requirement.upper_clamp is not None else None,
+        stress_resistor_order=resistor_order
+        if requirement.power_limits or requirement.voltage_limits
+        else None,
         power_limits=requirement.power_limits,
         calculated_upper_power_maximum_w=calculated_upper_power,
         calculated_lower_power_maximum_w=calculated_lower_power,

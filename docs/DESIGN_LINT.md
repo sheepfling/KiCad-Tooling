@@ -4584,6 +4584,13 @@ resistor, with a floor of zero. An omitted receiver-current bound is treated
 as zero. Retained decimal resistance values and resistor order allow report
 validation to replay the calculation and its inclusive limit.
 
+Optional `power_limits` and `voltage_limits` compare each resistor's worst-case
+DC dissipation and absolute working voltage with reviewed allowances and
+utilization. Both require source resistance and resistor tolerance bounds.
+Report validation replays these calculations from retained decimal resistance,
+source and signed receiver-current evidence. Changed results or limits cannot
+establish complete coverage.
+
 This screen assumes an ideal clamp at the reviewed voltage. It does not
 establish clamp behavior, supply rail absorption, transient energy, negative
 injection, or compliance with combined device injection limits. Review those

@@ -35450,3 +35450,10 @@ and resistor order for replay. Synthetic controls cover signed receiver
 current, a limit violation, and tampered evidence. Native and CLI/MCP lanes
 exercise the mapped check. Transient and negative injection remain outside
 this screen.
+
+## LINT-1450 — Replay mapped divider stress bounds
+
+Power and working-voltage results are recomputed from retained decimal
+resistances, source bounds, signed receiver current and tolerances. Complete
+coverage requires exact compliance with the authored utilization limits.
+Synthetic tampering tests cover changed values, ordering and limits.

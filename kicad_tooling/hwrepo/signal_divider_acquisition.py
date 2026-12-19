@@ -1,5 +1,6 @@
 """Single-pole acquisition bounds with an optional residual-voltage target."""
 
+import math
 from decimal import ROUND_CEILING, Decimal, localcontext
 from fractions import Fraction
 from typing import TYPE_CHECKING
@@ -43,3 +44,26 @@ def divider_required_acquisition_ns(
         budget.maximum_sampling_capacitance_pf,
         constants,
     )
+
+
+def bounded_divider_acquisition(
+    driving_exact: Fraction, budget: "SignalDividerAcquisitionBudget"
+) -> tuple[float | None, str | None, bool]:
+    """Return a finite acquisition bound and any reviewed-budget violation."""
+    try:
+        required = divider_required_acquisition_ns(driving_exact, budget)
+        displayed = float(required)
+        if not math.isfinite(displayed) or displayed <= 0:
+            raise ValueError("Unsupported acquisition time")
+    except (OverflowError, ValueError):
+        return None, None, False
+    if required > Fraction(str(budget.available_acquisition_ns)):
+        return (
+            displayed,
+            (
+                f"Calculated acquisition requirement {displayed:g} ns "
+                f"exceeds authored target {budget.available_acquisition_ns:g} ns"
+            ),
+            True,
+        )
+    return displayed, None, True

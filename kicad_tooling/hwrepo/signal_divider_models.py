@@ -23,6 +23,7 @@ from .signal_divider_acquisition_replay import retained_acquisition_matches
 from .signal_divider_clamp import SignalDividerUpperClamp
 from .signal_divider_clamp_replay import retained_clamp_matches
 from .signal_divider_power import SignalDividerPowerLimits
+from .signal_divider_stress_replay import retained_stress_matches
 from .signal_divider_voltage import SignalDividerVoltageLimits
 
 SignalDividerTolerancePercent = Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)]
@@ -113,6 +114,7 @@ class SignalDividerCoverageEntry(StrictModel):
     calculated_acquisition_required_ns: ElectricalPositive | None = None
     acquisition_resistor_order: tuple[Identifier, Identifier] | None = None
     clamp_resistor_order: tuple[Identifier, Identifier] | None = None
+    stress_resistor_order: tuple[Identifier, Identifier] | None = None
     calculated_upper_power_maximum_w: NonNegativeMeasure | None = None
     calculated_lower_power_maximum_w: NonNegativeMeasure | None = None
     calculated_upper_voltage_maximum_v: NonNegativeMeasure | None = None
@@ -175,6 +177,13 @@ class SignalDividerCoverageEntry(StrictModel):
             self.calculated_lower_voltage_maximum_v is None
         ):
             raise ValueError("Divider voltage results must be supplied together")
+        if (
+            self.calculated_upper_power_maximum_w is not None
+            or self.calculated_upper_voltage_maximum_v is not None
+        ) and not retained_stress_matches(self):
+            raise ValueError(
+                "Divider stress results must match retained resistance and source evidence"
+            )
         if self.voltage_limits is None and self.calculated_upper_voltage_maximum_v is not None:
             raise ValueError("Divider voltage results require authored limits")
         if self.unmodeled_tap_peers and (
