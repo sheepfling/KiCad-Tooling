@@ -37209,3 +37209,10 @@ duplicates, ordering, invalid dimensions and CLI/MCP parity.
 Compare positive explicit via preset diameters and drills with their
 matching board minima. Synthetic controls cover boundaries, duplicate
 presets, ordering and CLI/MCP parity. Placed vias require separate checks.
+
+## LINT-1654 — Review positive via preset annuli below the board floor
+
+Compare twice the nominal radial annulus with twice the explicit board
+minimum using integer dimensions. Nonpositive annuli use the separate rule.
+Synthetic controls cover equality, half-nanometer boundaries, ordering and
+CLI/MCP parity.

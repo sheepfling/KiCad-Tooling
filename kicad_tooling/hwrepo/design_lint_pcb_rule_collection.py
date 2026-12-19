@@ -60,6 +60,7 @@ from .pcb_track_preset_floor_review import track_preset_floor_candidates
 from .pcb_track_width_minimum_review import track_width_minimum_candidates
 from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from .pcb_via_diameter_review import via_diameter_minimum_candidates
+from .pcb_via_preset_annular_floor_review import via_preset_annular_floor_candidates
 from .pcb_via_preset_annulus_review import via_preset_annulus_candidates
 from .pcb_via_preset_floor_review import via_preset_floor_candidates
 from .pcb_zone_clearance_review import zone_clearance_candidates
@@ -154,6 +155,7 @@ def collect_pcb_rule_candidates(
         *via_annular_width_minimum_candidates(root, config, policy, source_hashes),
         *via_preset_annulus_candidates(root, config, source_hashes),
         *via_preset_floor_candidates(root, config, source_hashes),
+        *via_preset_annular_floor_candidates(root, config, source_hashes),
         *via_diameter_minimum_candidates(root, config, policy, source_hashes),
         *ignored_core_native_drc_check_candidates(root, config, source_hashes),
         *ignored_dfm_native_drc_check_candidates(root, config, source_hashes),

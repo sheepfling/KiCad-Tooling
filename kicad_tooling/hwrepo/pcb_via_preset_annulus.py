@@ -2,8 +2,7 @@
 
 from dataclasses import dataclass
 
-from .pcb_drc_measurements import distance_nanometers
-from .pcb_routing_presets import explicit_via_presets
+from .pcb_via_preset_dimensions import via_preset_dimensions
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -14,15 +13,7 @@ class NonpositiveViaPreset:
 
 def nonpositive_via_presets(document: str) -> tuple[NonpositiveViaPreset, ...]:
     """Return distinct positive dimension pairs whose diameter is at most the drill."""
-    pairs = {
-        (
-            distance_nanometers(diameter, "Via preset diameter"),
-            distance_nanometers(drill, "Via preset drill"),
-        )
-        for diameter, drill in explicit_via_presets(document)
-    }
+    pairs = via_preset_dimensions(document)
     return tuple(
-        NonpositiveViaPreset(diameter, drill)
-        for diameter, drill in sorted(pairs)
-        if 0 < diameter <= drill
+        NonpositiveViaPreset(diameter, drill) for diameter, drill in pairs if 0 < diameter <= drill
     )
