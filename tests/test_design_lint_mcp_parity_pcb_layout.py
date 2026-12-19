@@ -277,7 +277,7 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
             normalize_per_run_pcb_geometry_paths(mcp_result),
         )
         self.assertEqual(mcp.status, "REVIEW", mcp.issues)
-        self.assertEqual(mcp.pcb_decoupling.status, "COMPLETE")
+        self.assertEqual(mcp.pcb_decoupling.status, "COMPLETE", repr(mcp.pcb_decoupling))
         self.assertEqual(mcp.pcb_protection_path.status, "COMPLETE")
         self.assertEqual(
             mcp.pcb_protection_path.entries[0].connector_to_protection_distance_nm,

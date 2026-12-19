@@ -51,6 +51,7 @@ snapshot = {
                 else []
             ),
             "positions_nm": [list(position)],
+            "physical_count": 1,
         }
         for reference, net, footprint, connected, position in rows
     ],

@@ -37416,3 +37416,10 @@ consistent with the existing exclusion coverage policy.
 The native touch-pad probe selects filled zones by exact net name.
 Project scopes preserve case-distinct reference nets. The pinned native
 fixture requests a case-distinct missing reference as a negative control.
+
+## LINT-1684 — Repair PCB layout parity fixture evidence
+
+The shared synthetic native snapshot now records one physical pad per
+center. This restores the single-center decoupling screen in CLI/MCP
+parity tests. Hosted acceptance for the earlier track-width tag exposed
+the missing fixture field.
