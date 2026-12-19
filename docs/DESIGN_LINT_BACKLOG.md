@@ -35800,3 +35800,9 @@ between fitted physical peers and DNP or power-symbol peers.
 Repeated supply split review uses only reliable native assignments. Ambiguous
 nets, missing inventory and conflicting pin spellings cannot establish a split.
 An independently open member remains covered by the open-pin rule.
+
+## LINT-1505 — Require consistent open component pin inventory
+
+Open supply, return and generic power review require an inventoried native pin.
+A pin reported both assigned and open, or with ambiguous function metadata,
+cannot establish an open finding. Synthetic fixtures now include the inventory.

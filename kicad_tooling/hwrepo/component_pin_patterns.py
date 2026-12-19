@@ -17,7 +17,11 @@ from .connector_identity import (
 )
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
+from .netlist_pin_assignments import (
+    contradictory_native_pins,
+    native_open_pins,
+    netlist_pin_net_index,
+)
 
 UnconnectedNamedComponentPinCategory = Literal["supply", "return"]
 GenericComponentPowerElectricalType = Literal["power_in", "power_out"]
@@ -65,7 +69,10 @@ def _unconnected_generic_power_component_pins(
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
     connected = {pin.casefold() for pins in observed.nets.values() for pin in pins}
     connected.difference_update(native_open_pins(observed))
-    functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
+    functions = casefolded_unique_index(observed.pin_functions)
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    contradictory = contradictory_native_pins(observed)
+    function_keys = {pin.casefold() for pin in observed.pin_functions}
     results: list[_UnconnectedGenericPowerComponentPin] = []
     for pin, electrical_type in observed.pin_electrical_types.items():
         pin_key = pin.casefold()
@@ -79,6 +86,11 @@ def _unconnected_generic_power_component_pins(
             or reference_key in connector_references
             or reference_key in unpopulated
             or pin_key in connected
+            or pin_key in contradictory
+            or reference_key not in inventories
+            or pin_key.rpartition(".")[2]
+            not in {n.casefold() for n in inventories.get(reference_key, ())}
+            or (pin_key in function_keys and pin_key not in functions)
             or not pin_function_is_generic(functions.get(pin_key))
             or symbol is None
         ):
@@ -152,6 +164,9 @@ def unconnected_named_component_pins(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
+    contradictory = contradictory_native_pins(observed)
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    functions = casefolded_unique_index(observed.pin_functions)
     fitted_references = {reference.casefold() for reference in observed.components} - {
         reference.casefold() for reference in observed.dnp_components
     }
@@ -162,6 +177,10 @@ def unconnected_named_component_pins(
             reference.casefold() not in fitted_references
             or reference.casefold() in connector_references
             or pin.casefold() in connected
+            or pin.casefold() in contradictory
+            or functions.get(pin.casefold()) != function
+            or pin.rpartition(".")[2].casefold()
+            not in {n.casefold() for n in inventories.get(reference.casefold(), ())}
         ):
             continue
         category: UnconnectedNamedComponentPinCategory | None = (

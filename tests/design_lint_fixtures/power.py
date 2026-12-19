@@ -114,6 +114,7 @@ def unconnected_component_power_pins(connected: bool = False) -> NetlistContract
         nets=nets,
         component_symbols={"U1": "Synthetic:Logic"},
         pin_functions={"U1.1": "VDD", "U1.2": "GND", "U1.3": "DATA"},
+        component_pin_numbers={"U1": ("1", "2", "3")},
     )
 
 

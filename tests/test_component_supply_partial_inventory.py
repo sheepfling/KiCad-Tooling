@@ -48,3 +48,33 @@ def test_dnp_named_power_pins_do_not_generate_open_findings():
 def test_supply_split_requires_reliable_native_assignments(changes):
     source = repeated_component_supply_pins().model_copy(update=changes)
     assert component_supply_pins_on_different_nets(source) == ()
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"unconnected_nets": {"open": ("U1.1",)}},
+        {"component_pin_numbers": {"U1": ("2",)}},
+        {"pin_functions": {"U1.1": "VDD", "u1.1": "VDD"}},
+    ],
+)
+def test_open_supply_requires_consistent_native_pin_evidence(changes):
+    source = repeated_component_supply_pins(second_pin_assigned=False).model_copy(update=changes)
+    assert not any(pin.pin.casefold() == "u1.1" for pin in unconnected_named_component_pins(source))
+
+
+@pytest.mark.design_lint_rule(rule_id="component.unconnected_power_input")
+def test_generic_open_requires_unambiguous_inventory_and_metadata():
+    from kicad_tooling.hwrepo.component_pin_patterns import (
+        unconnected_generic_power_input_component_pins,
+    )
+    from tests.design_lint_fixtures import generic_component_power_input_netlist
+
+    source = generic_component_power_input_netlist()
+    assert len(unconnected_generic_power_input_component_pins(source)) == 1
+    for changes in (
+        {"component_pin_numbers": {"U1": ("2",)}},
+        {"pin_functions": {"U1.1": "1", "u1.1": "1"}},
+        {"nets": {"A": ("U1.1",)}, "unconnected_nets": {"open": ("U1.1",)}},
+    ):
+        assert not unconnected_generic_power_input_component_pins(source.model_copy(update=changes))
