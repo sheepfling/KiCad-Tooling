@@ -174,3 +174,22 @@ def test_candidate_order_and_fingerprint_are_mapping_order_stable() -> None:
 def test_shield_open_requires_unambiguous_native_metadata(changes):
     source = component_shield_pin_netlist().model_copy(update=changes)
     assert RULE_ID not in {item.rule_id for item in _report(source).findings}
+
+
+def test_shield_candidate_rejects_changed_native_source():
+    from dataclasses import replace
+
+    from kicad_tooling.hwrepo.component_unconnected_shield_pins import (
+        unconnected_component_shield_pins,
+    )
+    from kicad_tooling.hwrepo.design_lint_component_shield_candidate_evidence import (
+        ComponentShieldPinCandidate,
+    )
+
+    observed = component_shield_pin_netlist()
+    pin = unconnected_component_shield_pins(observed)[0]
+    candidate = ComponentShieldPinCandidate.from_source_evidence(
+        pin, observed=observed, subject="U1.1: SHIELD", message="Synthetic review"
+    )
+    with pytest.raises(ValueError, match="current native source"):
+        replace(candidate, observed=component_shield_pin_netlist(connected=True))

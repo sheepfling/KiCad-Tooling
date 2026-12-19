@@ -321,6 +321,9 @@ def scan_component_candidates(
         found.append(
             ComponentShieldPinCandidate.from_source_evidence(
                 pin,
+                observed=observed,
+                declared_connectors=reviewed_connector_references,
+                peer_outputs=inputs.peer_unconnected_power_output_pins,
                 subject=f"{pin.pin}: {pin.function}",
                 message=(
                     "This component has an unassigned native pin explicitly labelled as a shield, "
