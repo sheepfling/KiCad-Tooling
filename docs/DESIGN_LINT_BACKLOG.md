@@ -36128,3 +36128,11 @@ distinct explicit numeric voltage labels. Equal nominal labels, nonzero
 resistors and unrecognized labels are excluded. Native exports on both pinned
 versions and CLI/MCP parity cover the bounded screen. A link can be intentional,
 so review the actual rail potentials and population options.
+
+## LINT-1552 — Review zero-ohm links to ground
+
+An opt-in screen identifies fitted supported zero-ohm resistors between an
+explicit nonzero voltage label and the exact ground labels GND or 0V.
+Both pinned native exports, synthetic controls and CLI/MCP parity cover the
+screen. A deliberate strap or assembly option can be valid. Review the
+population and actual potentials before treating the finding as a defect.

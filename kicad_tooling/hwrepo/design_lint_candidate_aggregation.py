@@ -56,6 +56,7 @@ from .design_lint_schematic_geometry import schematic_geometry_candidates
 from .design_lint_stm32_candidates import stm32_candidates
 from .design_lint_types import Candidate
 from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
+from .design_lint_zero_ohm_ground_bridges import zero_ohm_ground_bridge_candidates
 from .design_lint_zero_ohm_rail_bridges import zero_ohm_rail_bridge_candidates
 from .i2c_address_inputs import I2cAddressCandidateInput
 from .i2c_pullup_inputs import I2cPullupSnifferInput
@@ -208,6 +209,8 @@ def scan_candidate_result(
     found: list[Candidate] = []
     found.extend(schematic_net_name_collision_candidates(observed))
     found.extend(schematic_net_label_typo_candidates(observed))
+    if inputs.zero_ohm_ground_bridge_enabled:
+        found.extend(zero_ohm_ground_bridge_candidates(observed))
     if inputs.zero_ohm_rail_bridge_enabled:
         found.extend(zero_ohm_rail_bridge_candidates(observed))
     if inputs.passive_island_enabled:

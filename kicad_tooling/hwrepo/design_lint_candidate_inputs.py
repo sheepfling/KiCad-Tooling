@@ -79,6 +79,7 @@ class DesignLintCandidateInputs:
     named_single_pin_enabled: bool = False
     passive_island_enabled: bool = False
     zero_ohm_rail_bridge_enabled: bool = False
+    zero_ohm_ground_bridge_enabled: bool = False
 
     def __post_init__(self) -> None:
         if self.bus.observed is not self.observed and self.bus.observed != self.observed:

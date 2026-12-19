@@ -128,6 +128,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "schematic.orphan_label",
             "component.two_pin_passive_island",
             "component.zero_ohm_rail_bridge",
+            "component.zero_ohm_ground_bridge",
             "schematic.degenerate_segment",
             "schematic.no_connect_on_label",
             "schematic.no_connect_on_wire",
