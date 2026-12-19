@@ -157,3 +157,17 @@ def test_pin_coverage_requires_complete_native_inventory(complete: bool) -> None
     assert len(findings) == int(not complete)
     if findings:
         assert "inventory" in findings[0].evidence["coverage_reason"][0]
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+@pytest.mark.parametrize("kind", ("power_in", "passive"))
+def test_named_supply_with_conflicting_type_is_reviewed(kind: str) -> None:
+    observed = ic_decoupling_supply_netlist("VDD2")
+    observed = observed.model_copy(
+        update={"pin_electrical_types": {**observed.pin_electrical_types, "U1.2": kind}}
+    )
+    report = evaluate(
+        "synthetic", coach(observed), DesignLintPolicy(ic_decoupling_map=ic_decoupling_map())
+    )
+    finding = next(item for item in report.findings if item.rule_id == RULE)
+    assert ("conflicts" in finding.evidence["coverage_reason"][0]) == (kind == "passive")

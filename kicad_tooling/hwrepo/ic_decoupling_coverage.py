@@ -97,6 +97,18 @@ def unmapped_ic_decoupling_pins(
                     )
                 continue
             if kind.casefold() != "power_in":
+                if function is not None and (
+                    power_function_key(function) is not None
+                    or power_function_key(re.sub(r"[0-9]+$", "", function)) is not None
+                ):
+                    found.append(
+                        UnmappedIcSupplyPin(
+                            reference,
+                            pin,
+                            function,
+                            "Supply function conflicts with native electrical type",
+                        )
+                    )
                 continue
             if function is None or not function.strip() or function == "~":
                 found.append(
