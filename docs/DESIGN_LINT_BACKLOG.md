@@ -36552,3 +36552,9 @@ are rejected or suppress the duration comparison as appropriate.
 An optional component-peak reference compares the curve evaluation temperature
 with the scoped single-pulse or periodic thermal peak. Missing or inapplicable
 thermal evidence suppresses the comparison.
+
+## LINT-1611 — Screen fuse startup time-current margins
+
+Optional reviewed time intervals must cover the complete startup current
+range. The pulse duration must be strictly below the minimum applicable
+pre-arcing time. Declared current envelopes must fit the time screen scope.

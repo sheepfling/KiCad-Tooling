@@ -11782,6 +11782,11 @@ Optional `fuse_interrupting.startup` screens startup pulse I²t against a
 minimum pre-arcing bound. Supply the pulse and rating durations and bases,
 including matched waveform and temperature conditions. The pulse must be
 strictly below the bound. Repeated pulses and ageing require separate review.
+Optional `startup.time_curve` supplies a reviewed maximum current and closed
+intervals of minimum pre-arcing time, with matching-condition and current bases.
+Intervals must cover zero through the maximum current. Startup duration must
+be strictly below every applicable time bound. A declared current envelope
+must also fit the curve and pulse-duration scope.
 
 Optional `fuse_interrupting.clearing_time` compares maximum total clearing
 time with the protected circuit's allowable fault duration. Supply the fault
