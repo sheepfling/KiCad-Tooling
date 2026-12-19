@@ -18,6 +18,7 @@ from .connector_footprint_peer_open_outliers import (
     is_named_passive_return,
     is_passive_return_open,
 )
+from .connector_footprint_peer_pin_assignments import peer_pin_assignments
 from .connector_footprint_peer_pin_types import (
     SIGNAL_ELECTRICAL_TYPES,
     ConnectorFootprintPeerPinAllOpen,
@@ -165,17 +166,9 @@ def scan_connector_footprint_peer_pin_assignments(
             generic_all_open_assignments: list[tuple[str, dict[str, tuple[str, ...]]]] = []
             named_all_open_assignments: list[tuple[str, dict[str, tuple[str, ...]]]] = []
             for pin_number in pin_numbers:
-                assignments = {
-                    f"{reference}.{display_pin_numbers[reference.casefold()][pin_number.casefold()]}": tuple(
-                        sorted(
-                            pin_nets.get(
-                                f"{reference}.{display_pin_numbers[reference.casefold()][pin_number.casefold()]}".casefold(),
-                                (),
-                            )
-                        )
-                    )
-                    for reference in scope_references
-                }
+                assignments = peer_pin_assignments(
+                    scope_references, pin_number, display_pin_numbers, pin_nets
+                )
                 evaluated_pin_group_count += 1
                 # An unreliable assignment is unknown evidence, never an open pin.
                 if any(pin.casefold() in unreliable_pins for pin in assignments):

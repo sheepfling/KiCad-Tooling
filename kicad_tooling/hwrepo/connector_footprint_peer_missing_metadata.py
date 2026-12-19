@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_comparison_scope_types import ConnectorComparisonScopes
+from .connector_footprint_peer_anchors import (
+    connector_footprint_peer_common_anchor_pin_numbers,
+)
 from .connector_footprint_peer_groups import (
     complete_connector_footprint_peer_pin_inventory,
     connector_footprint_peer_candidate_groups,
@@ -16,7 +19,7 @@ from .design_lint_connector_footprint_peer_metadata_evidence import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
-from .native_pin_evidence import unreliable_assigned_native_pins
+from .native_pin_evidence import reliable_native_pin_assignments, unreliable_assigned_native_pins
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import connected_pin_net_index
 
@@ -41,6 +44,7 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
     )
     pin_nets = connected_pin_net_index(observed)
     unreliable_pins = unreliable_assigned_native_pins(observed)
+    reliable_nets = reliable_native_pin_assignments(observed)
 
     candidates: list[Candidate] = []
     for group in connector_footprint_peer_candidate_groups(
@@ -118,29 +122,9 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
                 if not scope_missing:
                     continue
 
-                anchors: list[str] = []
-                for anchor_number in pin_numbers:
-                    if anchor_number.casefold() == pin_number.casefold():
-                        continue
-                    anchor_assignments = tuple(
-                        tuple(
-                            sorted(
-                                pin_nets.get(
-                                    (
-                                        f"{reference}.{displayed_numbers[reference.casefold()][anchor_number.casefold()]}"
-                                    ).casefold(),
-                                    (),
-                                )
-                            )
-                        )
-                        for reference in scope_references
-                    )
-                    if (
-                        anchor_assignments
-                        and all(len(nets) == 1 for nets in anchor_assignments)
-                        and len({nets[0] for nets in anchor_assignments}) == 1
-                    ):
-                        anchors.append(anchor_number)
+                anchors = connector_footprint_peer_common_anchor_pin_numbers(
+                    pin_numbers, pin_number, scope_references, displayed_numbers, reliable_nets
+                )
                 if not anchors:
                     continue
 
