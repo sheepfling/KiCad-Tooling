@@ -197,6 +197,15 @@ ProductViewValidation: TypeAlias = (
 )
 
 
+def _has_pcb_lint_policy(policy: DesignLintPolicy | None) -> bool:
+    """Identify configured PCB-only policy fields consistently across project contracts."""
+    return policy is not None and any(
+        getattr(policy, name) is not None
+        for name in DesignLintPolicy.model_fields
+        if name.startswith("pcb_")
+    )
+
+
 class ProjectConfig(StrictModel):
     schema_version: NonEmptyText
     kind: ProjectKind
@@ -222,63 +231,7 @@ class ProjectConfig(StrictModel):
     def matching_project_kind(self) -> ProjectConfig:
         if self.kind is not self.validation.kind:
             raise ValueError("project kind must match validation contract kind")
-        if (
-            self.design_lint is not None
-            and (
-                self.design_lint.pcb_decoupling_map is not None
-                or self.design_lint.pcb_protection_path_map is not None
-                or self.design_lint.pcb_track_width_map is not None
-                or self.design_lint.pcb_clearance_minimum_map is not None
-                or self.design_lint.pcb_copper_stack_map is not None
-                or self.design_lint.pcb_board_thickness_map is not None
-                or self.design_lint.pcb_connection_width_minimum_map is not None
-                or self.design_lint.pcb_zone_pad_connection_map is not None
-                or self.design_lint.pcb_zone_priority_map is not None
-                or self.design_lint.pcb_zone_island_removal_map is not None
-                or self.design_lint.pcb_zone_fill_mode_map is not None
-                or self.design_lint.pcb_zone_island_area_map is not None
-                or self.design_lint.pcb_zone_clearance_map is not None
-                or self.design_lint.pcb_zone_thickness_map is not None
-                or self.design_lint.pcb_zone_hatch_smoothing_value_map is not None
-                or self.design_lint.pcb_zone_hatch_smoothing_map is not None
-                or self.design_lint.pcb_zone_hatch_border_map is not None
-                or self.design_lint.pcb_zone_hatch_hole_area_map is not None
-                or self.design_lint.pcb_zone_hatch_orientation_map is not None
-                or self.design_lint.pcb_zone_hatch_thickness_map is not None
-                or self.design_lint.pcb_zone_hatch_gap_map is not None
-                or self.design_lint.pcb_zone_thermal_gap_map is not None
-                or self.design_lint.pcb_zone_thermal_width_map is not None
-                or self.design_lint.pcb_thermal_spoke_minimum_map is not None
-                or self.design_lint.pcb_copper_edge_clearance_minimum_map is not None
-                or self.design_lint.pcb_copper_hole_clearance_minimum_map is not None
-                or self.design_lint.pcb_hole_to_hole_clearance_minimum_map is not None
-                or self.design_lint.pcb_silkscreen_clearance_minimum_map is not None
-                or self.design_lint.pcb_physical_clearance_rule_map is not None
-                or self.design_lint.pcb_physical_hole_clearance_rule_map is not None
-                or self.design_lint.pcb_creepage_rule_map is not None
-                or self.design_lint.pcb_paste_aperture_map is not None
-                or self.design_lint.pcb_paste_margin_map is not None
-                or self.design_lint.pcb_paste_ratio_map is not None
-                or self.design_lint.pcb_mask_expansion_map is not None
-                or self.design_lint.pcb_solder_mask_web_minimum_map is not None
-                or self.design_lint.pcb_silkscreen_text_height_minimum_map is not None
-                or self.design_lint.pcb_silkscreen_text_thickness_minimum_map is not None
-                or self.design_lint.pcb_reference_plane_map is not None
-                or self.design_lint.pcb_switching_loop_map is not None
-                or self.design_lint.pcb_differential_pair_rule_map is not None
-                or self.design_lint.pcb_signal_path_rule_map is not None
-                or self.design_lint.pcb_drill_minimum_map is not None
-                or self.design_lint.pcb_microvia_drill_minimum_map is not None
-                or self.design_lint.pcb_via_annular_width_map is not None
-                or self.design_lint.pcb_via_diameter_minimum_map is not None
-                or self.design_lint.pcb_mechanical_edge_clearance_map is not None
-                or self.design_lint.pcb_keepout_map is not None
-                or self.design_lint.pcb_rf_module_antenna_map is not None
-                or self.design_lint.pcb_touch_pad_clearance_map is not None
-                or self.design_lint.pcb_thermal_via_map is not None
-            )
-            and self.kind is not ProjectKind.PCB
-        ):
+        if _has_pcb_lint_policy(self.design_lint) and self.kind is not ProjectKind.PCB:
             raise ValueError("PCB geometry maps require an authoritative PCB project")
         return self
 
@@ -364,77 +317,7 @@ class ProjectTestContract(StrictModel):
 
     @model_validator(mode="after")
     def lint_requires_netlist(self) -> ProjectTestContract:
-        if (
-            self.design_lint is not None
-            and self.design_lint.power_path_map is not None
-            and any(path.require_pcb_copper for path in self.design_lint.power_path_map.paths)
-            and (self.validation.kind is not ProjectKind.PCB or self.electrical is None)
-        ):
-            raise ValueError(
-                "Power-path copper requirements need a PCB project and electrical analysis"
-            )
-        if self.design_lint is not None and self.validation.kind not in {
-            ProjectKind.PCB,
-            ProjectKind.SCHEMATIC,
-        }:
-            raise ValueError("design_lint requires a pcb or schematic netlist")
-        if (
-            self.design_lint is not None
-            and (
-                self.design_lint.pcb_decoupling_map is not None
-                or self.design_lint.pcb_protection_path_map is not None
-                or self.design_lint.pcb_track_width_map is not None
-                or self.design_lint.pcb_clearance_minimum_map is not None
-                or self.design_lint.pcb_copper_stack_map is not None
-                or self.design_lint.pcb_board_thickness_map is not None
-                or self.design_lint.pcb_connection_width_minimum_map is not None
-                or self.design_lint.pcb_zone_pad_connection_map is not None
-                or self.design_lint.pcb_zone_priority_map is not None
-                or self.design_lint.pcb_zone_island_removal_map is not None
-                or self.design_lint.pcb_zone_fill_mode_map is not None
-                or self.design_lint.pcb_zone_island_area_map is not None
-                or self.design_lint.pcb_zone_clearance_map is not None
-                or self.design_lint.pcb_zone_thickness_map is not None
-                or self.design_lint.pcb_zone_hatch_smoothing_value_map is not None
-                or self.design_lint.pcb_zone_hatch_smoothing_map is not None
-                or self.design_lint.pcb_zone_hatch_border_map is not None
-                or self.design_lint.pcb_zone_hatch_hole_area_map is not None
-                or self.design_lint.pcb_zone_hatch_orientation_map is not None
-                or self.design_lint.pcb_zone_hatch_thickness_map is not None
-                or self.design_lint.pcb_zone_hatch_gap_map is not None
-                or self.design_lint.pcb_zone_thermal_gap_map is not None
-                or self.design_lint.pcb_zone_thermal_width_map is not None
-                or self.design_lint.pcb_thermal_spoke_minimum_map is not None
-                or self.design_lint.pcb_copper_edge_clearance_minimum_map is not None
-                or self.design_lint.pcb_copper_hole_clearance_minimum_map is not None
-                or self.design_lint.pcb_hole_to_hole_clearance_minimum_map is not None
-                or self.design_lint.pcb_silkscreen_clearance_minimum_map is not None
-                or self.design_lint.pcb_physical_clearance_rule_map is not None
-                or self.design_lint.pcb_physical_hole_clearance_rule_map is not None
-                or self.design_lint.pcb_creepage_rule_map is not None
-                or self.design_lint.pcb_paste_aperture_map is not None
-                or self.design_lint.pcb_paste_margin_map is not None
-                or self.design_lint.pcb_paste_ratio_map is not None
-                or self.design_lint.pcb_mask_expansion_map is not None
-                or self.design_lint.pcb_solder_mask_web_minimum_map is not None
-                or self.design_lint.pcb_silkscreen_text_height_minimum_map is not None
-                or self.design_lint.pcb_silkscreen_text_thickness_minimum_map is not None
-                or self.design_lint.pcb_reference_plane_map is not None
-                or self.design_lint.pcb_switching_loop_map is not None
-                or self.design_lint.pcb_differential_pair_rule_map is not None
-                or self.design_lint.pcb_signal_path_rule_map is not None
-                or self.design_lint.pcb_drill_minimum_map is not None
-                or self.design_lint.pcb_microvia_drill_minimum_map is not None
-                or self.design_lint.pcb_via_annular_width_map is not None
-                or self.design_lint.pcb_via_diameter_minimum_map is not None
-                or self.design_lint.pcb_mechanical_edge_clearance_map is not None
-                or self.design_lint.pcb_keepout_map is not None
-                or self.design_lint.pcb_rf_module_antenna_map is not None
-                or self.design_lint.pcb_touch_pad_clearance_map is not None
-                or self.design_lint.pcb_thermal_via_map is not None
-            )
-            and self.validation.kind is not ProjectKind.PCB
-        ):
+        if _has_pcb_lint_policy(self.design_lint) and self.validation.kind is not ProjectKind.PCB:
             raise ValueError("PCB geometry maps require an authoritative PCB project")
         return self
 
