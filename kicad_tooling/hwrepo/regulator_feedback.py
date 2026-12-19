@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 from decimal import Decimal
-from fractions import Fraction
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_source_identity import component_identity_issues
@@ -16,22 +14,18 @@ from .netlist_pin_assignments import (
     netlist_pin_inventory_contains,
     netlist_pin_net_index,
 )
-from .regulator_divider_stress import evaluate_regulator_stress
+from .regulator_feedback_calculation import RegulatorCalculation, calculate_regulator
 from .regulator_feedback_models import (
     RegulatorFeedbackCoverageEntry,
     RegulatorFeedbackCoverageReport,
     RegulatorFeedbackMap,
     RegulatorFeedbackRequirement,
 )
-from .regulator_headroom import regulator_headroom_margin, regulator_input_limit_exceeded
-from .regulator_minimum_load import minimum_load_is_insufficient, regulator_output_load_bounds
-from .regulator_thermal import regulator_thermal_bounds, regulator_thermal_exceeds
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
     direct_resistors,
     resistance_decimal_ohms,
 )
-from .voltage_divider_math import feedback_exact_voltage_range
 
 
 def _entry(
@@ -186,7 +180,7 @@ def _entry(
     for resistor in (requirement.upper_resistor, requirement.lower_resistor):
         component = _lookup(observed.components, resistor.reference)
         parsed = None if component is None else resistance_decimal_ohms(component.value)
-        if parsed is None or not math.isfinite(parsed) or parsed <= 0:
+        if parsed is None or not parsed.is_finite() or parsed <= 0:
             issues.append(
                 f"{resistor.reference} value {getattr(component, 'value', '<missing>')} "
                 "is not a supported positive nominal resistance"
@@ -241,154 +235,27 @@ def _entry(
         )
         nets_valid = False
 
-    calculated_minimum: float | None = None
-    calculated_maximum: float | None = None
-    calculation_valid = True
-    upper = lower = None
-    upper_power = lower_power = None
-    upper_voltage = lower_voltage = None
-    branch_current = None
-    headroom_margin = None
-    thermal_bounds = None
-    output_load = None
+    calculation = (
+        calculate_regulator(requirement, exact_values)
+        if identity_valid
+        and pins_valid
+        and nets_valid
+        and values_valid
+        and len(nominal_values) == 2
+        else RegulatorCalculation(valid=False)
+    )
+    issues.extend(calculation.issues)
     current = requirement.feedback_input_current
-    if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
-        try:
-            upper = exact_values[requirement.upper_resistor.reference]
-            lower = exact_values[requirement.lower_resistor.reference]
-            upper_tolerance = requirement.upper_resistor.tolerance_percent
-            lower_tolerance = requirement.lower_resistor.tolerance_percent
-            exact_minimum, exact_maximum = feedback_exact_voltage_range(
-                requirement.minimum_feedback_reference_voltage_v,
-                requirement.maximum_feedback_reference_voltage_v,
-                upper,
-                lower,
-                upper_tolerance or 0,
-                lower_tolerance or 0,
-                current.minimum_a if current else 0,
-                current.maximum_a if current else 0,
-            )
-            minimum, maximum = float(exact_minimum), float(exact_maximum)
-        except (OverflowError, ValueError):
-            calculation_valid = False
-        else:
-            if (
-                not math.isfinite(minimum)
-                or not math.isfinite(maximum)
-                or minimum <= 0
-                or maximum <= 0
-            ):
-                calculation_valid = False
-            else:
-                calculated_minimum = minimum
-                calculated_maximum = maximum
-                if requirement.headroom is not None:
-                    exact_margin = regulator_headroom_margin(requirement.headroom, exact_maximum)
-                    try:
-                        headroom_margin = float(exact_margin)
-                    except OverflowError:
-                        headroom_margin = None
-                    if headroom_margin is None or not math.isfinite(headroom_margin):
-                        calculation_valid = False
-                        calculated_minimum = calculated_maximum = headroom_margin = None
-                    if regulator_input_limit_exceeded(requirement.headroom):
-                        issues.append(
-                            "Regulator input voltage exceeds authored target "
-                            f"{requirement.headroom.maximum_operating_input_v:g} V"
-                        )
-                    if headroom_margin is not None and exact_margin < Fraction(
-                        str(requirement.headroom.required_margin_v)
-                    ):
-                        issues.append(
-                            f"Regulator input headroom {headroom_margin:g} V is below authored target "
-                            f"{requirement.headroom.required_margin_v:g} V"
-                        )
-                if requirement.minimum_load is not None:
-                    try:
-                        load_bounds = regulator_output_load_bounds(
-                            requirement.minimum_load,
-                            requirement.minimum_feedback_reference_voltage_v,
-                            requirement.maximum_feedback_reference_voltage_v,
-                            upper,
-                            lower,
-                            upper_tolerance or 0,
-                            lower_tolerance or 0,
-                            current.minimum_a if current else 0,
-                            current.maximum_a if current else 0,
-                        )
-                        output_load = (float(load_bounds[0]), float(load_bounds[1]))
-                        if not all(math.isfinite(value) for value in output_load):
-                            raise ValueError("Unsupported regulator output load")
-                    except (OverflowError, ValueError, ZeroDivisionError):
-                        calculation_valid = False
-                        calculated_minimum = calculated_maximum = headroom_margin = output_load = (
-                            None
-                        )
-                        issues.append(
-                            "Regulator output-load calculation exceeds the supported range"
-                        )
-                    else:
-                        if minimum_load_is_insufficient(requirement.minimum_load, load_bounds):
-                            issues.append(
-                                f"Regulator minimum output load {output_load[0]:g} A is below "
-                                f"authored target {requirement.minimum_load.required_minimum_output_load_a:g} A"
-                            )
-                if requirement.thermal is not None and requirement.headroom is not None:
-                    try:
-                        power, junction = regulator_thermal_bounds(
-                            requirement.thermal, requirement.headroom, exact_minimum
-                        )
-                        thermal_bounds = (float(power), float(junction))
-                    except (OverflowError, ValueError):
-                        thermal_bounds = None
-                    if thermal_bounds is None or not all(math.isfinite(v) for v in thermal_bounds):
-                        calculation_valid = False
-                        calculated_minimum = calculated_maximum = headroom_margin = (
-                            thermal_bounds
-                        ) = None
-                        issues.append(
-                            "Regulator thermal calculation exceeds the supported numeric range"
-                        )
-                    elif regulator_thermal_exceeds(
-                        requirement.thermal, requirement.headroom, exact_minimum
-                    ):
-                        issues.append(
-                            f"Regulator junction temperature {thermal_bounds[1]:g} °C exceeds "
-                            f"authored target {requirement.thermal.maximum_junction_c:g} °C"
-                        )
-                if calculated_minimum is not None and (
-                    exact_minimum < Fraction(str(requirement.minimum_target_output_voltage_v))
-                    or exact_maximum > Fraction(str(requirement.maximum_target_output_voltage_v))
-                ):
-                    issues.append(
-                        f"Calculated output range {calculated_minimum:g}–"
-                        f"{calculated_maximum:g} V is outside authored target "
-                        f"{requirement.minimum_target_output_voltage_v:g}–"
-                        f"{requirement.maximum_target_output_voltage_v:g} V"
-                    )
-        if calculation_valid and upper is not None and lower is not None:
-            try:
-                stress = evaluate_regulator_stress(requirement, upper, lower)
-            except (OverflowError, ValueError, ZeroDivisionError):
-                calculation_valid = False
-                calculated_minimum = calculated_maximum = headroom_margin = thermal_bounds = (
-                    output_load
-                ) = None
-                issues.append("Regulator stress calculation exceeds the supported numeric range")
-            else:
-                if stress.power is not None:
-                    upper_power, lower_power = stress.power
-                if stress.voltage is not None:
-                    upper_voltage, lower_voltage = stress.voltage
-                branch_current = stress.current
-                issues.extend(stress.issues)
-        if not calculation_valid:
-            calculated_minimum = calculated_maximum = headroom_margin = None
-            thermal_bounds = output_load = branch_current = None
-            upper_power = lower_power = upper_voltage = lower_voltage = None
-            issues.append(
-                "Calculated output range is nonpositive or exceeds the supported finite numeric range"
-            )
+    calculated_minimum, calculated_maximum = calculation.minimum, calculation.maximum
+    headroom_margin, thermal_bounds, output_load = (
+        calculation.headroom,
+        calculation.thermal,
+        calculation.load,
+    )
+    branch_current = calculation.current
+    upper_voltage, lower_voltage = calculation.voltage or (None, None)
+    upper_power, lower_power = calculation.power or (None, None)
+    calculation_valid = calculation.valid
 
     value_out_of_range = any("authored nominal range" in issue for issue in issues)
     output_out_of_range = any(

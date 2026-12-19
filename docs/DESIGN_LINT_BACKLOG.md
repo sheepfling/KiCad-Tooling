@@ -35586,3 +35586,9 @@ An optional reviewed external-load range and minimum output load include the
 mapped feedback divider's signed upper branch current. The report replays the
 bounds and rejects an unsupported complete result. Synthetic and native tests
 cover the calculation.
+
+## LINT-1470 — Separate regulator calculation orchestration
+
+The native topology scanner delegates setpoint and optional operating-limit
+calculations to a focused service. Existing synthetic and native cases verify
+the same results after the separation.

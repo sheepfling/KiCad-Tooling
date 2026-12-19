@@ -17,7 +17,12 @@ def test_regulator_stress_owner_is_separate_from_scan() -> None:
     imports = {
         node.module for node in ast.walk(ast.parse(scanner)) if isinstance(node, ast.ImportFrom)
     }
-    assert "regulator_divider_stress" in imports
+    assert "regulator_feedback_calculation" in imports
+    calculation = (root / "regulator_feedback_calculation.py").read_text(encoding="utf-8")
+    assert len(calculation.splitlines()) < 500
+    assert "regulator_divider_stress" in {
+        node.module for node in ast.walk(ast.parse(calculation)) if isinstance(node, ast.ImportFrom)
+    }
     assert (
         not {"regulator_divider_current", "regulator_divider_power", "regulator_divider_voltage"}
         & imports
