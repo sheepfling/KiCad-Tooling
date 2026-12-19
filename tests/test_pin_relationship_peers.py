@@ -308,3 +308,31 @@ def test_peer_requires_unique_native_symbol_identity(symbols: dict[str, str]) ->
         PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
     )
     assert check.status == "FAIL"
+
+
+@pytest.mark.parametrize("case", ("repeated", "no_connect"))
+def test_invalid_peer_cannot_satisfy_component_minimum(case: str) -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
+        },
+        component_symbols={"J1": "Synthetic:Port", "U1": "Synthetic:Part"},
+        component_pin_numbers={"J1": ("1",), "U1": ("1",)},
+        nets={"RAIL": ("J1.1", "U1.1")},
+    )
+    rule = PinRelationshipRule(
+        id="source",
+        basis="Synthetic",
+        topology="assigned",
+        pins=("J1.1",),
+        minimum_peer_components=1,
+    )
+    spec = PinConnectivityAnalysis(basis="Synthetic", rules=(rule,))
+    assert pin_relationship_checks(spec, observed)[0].status == "PASS"
+    if case == "repeated":
+        observed = observed.model_copy(update={"nets": {"RAIL": ("J1.1", "U1.1", "U1.1")}})
+    else:
+        observed = observed.model_copy(update={"pin_electrical_types": {"U1.1": "no_connect"}})
+    result = pin_relationship_checks(spec, observed)[0]
+    assert result.status == "FAIL"
+    assert "insufficient peers" in result.detail

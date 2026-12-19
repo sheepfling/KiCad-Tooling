@@ -9,6 +9,7 @@ from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     ambiguous_native_pins,
     contradictory_native_pins,
+    netlist_pin_net_assignments,
 )
 
 if TYPE_CHECKING:
@@ -76,7 +77,12 @@ def exact_net_member_issues(
     conflicts = (actual | expected) & (
         contradictory_native_pins(observed)
         | ambiguous_native_pins(observed)
-        | ambiguous_native_pins(observed)
+        | {pin for pin, nets in netlist_pin_net_assignments(observed).items() if len(nets) != 1}
+        | {
+            pin.casefold()
+            for pin, kind in observed.pin_electrical_types.items()
+            if kind.strip().casefold() == "no_connect"
+        }
         | ambiguous_native_pin_spellings(observed)
     )
     if actual != expected or conflicts or unknown:

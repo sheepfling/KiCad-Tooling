@@ -35382,3 +35382,9 @@ remain available to distinguish ambiguity from an unconnected pin.
 Blocking pin-connectivity requirements reject repeated native occurrences
 and assigned no-connect pins. A required common net cannot pass by
 collapsing duplicate occurrences into a set.
+
+## LINT-1439 — Validate authored peer and exact-member evidence
+
+Peer minima and exact net membership exclude repeated or no-connect native
+pins. Contradictory native records cannot satisfy an authored peer count or
+an exact membership contract.

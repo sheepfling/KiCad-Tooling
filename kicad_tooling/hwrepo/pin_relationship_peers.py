@@ -7,6 +7,7 @@ from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     connected_pin_net_index,
+    netlist_pin_net_assignments,
 )
 
 
@@ -72,7 +73,16 @@ def fitted_peer_net_index(observed: NetlistContract) -> dict[str, set[tuple[str,
             inventories[ref] = {n.casefold() for n in rows[0]}
         else:
             invalid.add(ref)
-    ambiguous = ambiguous_native_pin_spellings(observed)
+    occurrences = netlist_pin_net_assignments(observed)
+    ambiguous = (
+        ambiguous_native_pin_spellings(observed)
+        | {pin for pin, nets in occurrences.items() if len(nets) != 1}
+        | {
+            pin.casefold()
+            for pin, kind in observed.pin_electrical_types.items()
+            if kind.strip().casefold() == "no_connect"
+        }
+    )
     peers: dict[str, set[tuple[str, str]]] = {}
     for pin, nets in connected_pin_net_index(observed).items():
         reference, _, number = pin.rpartition(".")
