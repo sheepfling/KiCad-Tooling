@@ -35407,3 +35407,37 @@ Ground-domain checks reject repeated pin occurrences, conflicting spellings,
 explicit no-connect pins and case-ambiguous native net names. Ground contracts
 also reject case-colliding domain names and reviewed exceptions. Complete
 symbol inventory remains opt-in for ground domains.
+
+## LINT-1443 — Validate direct power rail identities
+
+Direct power contracts reject case-colliding rail names, and native rail
+evidence with conflicting names cannot satisfy an endpoint requirement.
+
+## LINT-1444 — Reject contradictory sequencing assignments
+
+Mapped power sequencing rejects repeated native pin occurrences and assigned
+no-connect pins. Exact case-sensitive net identities remain supported.
+
+## LINT-1445 — Bound digital voltage evidence
+
+Digital peer scans and authored voltage checks use reliable native pin
+assignments. Supply-label inference requires complete symbol inventories and
+rejects positive rail labels contradicted by return-pin functions. The shared
+inference also serves GPIO, open-drain and I2C review. These remain review clues.
+
+## LINT-1446 — Validate resistor bridge evidence
+
+Resistor path discovery, incomplete bridge coverage and tolerance replay reject
+contradictory native terminal records. Unknown branches cannot establish a
+passing resistance screen.
+
+## LINT-1447 — Validate PCB return schematic evidence
+
+Mapped return checks reject repeated, no-connect and conflicting native pin
+records. Synthetic isolation controls preserve witnessed shared-net failures
+while withholding conclusions for missing endpoints and unverified bonds.
+
+## LINT-1448 — Require evidence for open forbidden peers
+
+An unassigned forbidden pin requires a complete native symbol inventory.
+Repeated or no-connect assigned records cannot establish isolation.
