@@ -203,19 +203,19 @@ class ConnectorContactRatingRequirement(StrictModel):
 
     @model_validator(mode="after")
     def exact_connector_pin_inventory(self) -> ConnectorContactRatingRequirement:
-        if len({pin.casefold() for pin in self.native_pin_numbers}) != len(self.native_pin_numbers):
+        if len(set(self.native_pin_numbers)) != len(self.native_pin_numbers):
             raise ValueError("Connector contact rating pin inventory must be unique")
         if len({contact.id.casefold() for contact in self.contacts}) != len(self.contacts):
             raise ValueError("Connector contact rating IDs must be unique per connector")
-        contact_pins = [contact.pin_number.casefold() for contact in self.contacts]
+        contact_pins = [contact.pin_number for contact in self.contacts]
         if len(set(contact_pins)) != len(contact_pins):
             raise ValueError("A connector pin may have only one contact current requirement")
-        inventory = {pin.casefold() for pin in self.native_pin_numbers}
+        inventory = set(self.native_pin_numbers)
         for contact in self.contacts:
             limit = contact.voltage_limit
             if limit is not None and (
-                limit.reference_pin_number.casefold() not in inventory
-                or limit.reference_pin_number.casefold() == contact.pin_number.casefold()
+                limit.reference_pin_number not in inventory
+                or limit.reference_pin_number == contact.pin_number
             ):
                 raise ValueError(
                     "Contact voltage reference must be a distinct native connector pin"

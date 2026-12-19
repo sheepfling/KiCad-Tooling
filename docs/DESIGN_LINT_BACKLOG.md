@@ -37463,3 +37463,9 @@ cover a case-distinct pin request and the native probe comparison.
 Touch-pad clearance evidence matches exact native pad numbers and folds
 component references only. Distinct pad numbers remain distinct authored
 scopes. Synthetic controls cover observation substitution and scope identity.
+
+## LINT-1692 — Preserve rated connector contact pin numbers
+
+Rated connector inventories and native assignment evidence preserve pin-number
+case. A differently cased contact cannot satisfy a current or voltage check.
+Synthetic controls cover exact and case-distinct contact requests.

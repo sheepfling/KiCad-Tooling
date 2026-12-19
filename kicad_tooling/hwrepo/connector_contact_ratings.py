@@ -20,7 +20,8 @@ from .connector_fuse_withstand import connector_fuse_duration_check, connector_f
 from .connector_loaded_contact_checks import loaded_contact_checks
 from .connector_rating_inventory import rating_inventory_issues
 from .electrical_report_models import ElectricalCheck
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_pin_evidence import exact_native_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .pin_relationship_functions import pin_electrical_type_issues
@@ -34,7 +35,7 @@ def connector_contact_rating_checks(
 ) -> tuple[ElectricalCheck, ...]:
     """Check contact current only when native identity and pin mapping match."""
     pin_nets = netlist_pin_net_assignments(observed)
-    reliable = reliable_native_pin_assignments(observed)
+    reliable = exact_native_pin_assignments(observed)
     open_pins = native_open_pins(observed)
 
     pin_functions = {
@@ -51,7 +52,7 @@ def connector_contact_rating_checks(
     components = casefolded_unique_index(observed.components)
     symbols = casefolded_unique_index(observed.component_symbols)
     pin_numbers = {
-        reference: {number.casefold() for number in numbers}
+        reference: set(numbers)
         for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
         if len({number.casefold() for number in numbers}) == len(numbers)
     }
@@ -83,7 +84,7 @@ def connector_contact_rating_checks(
                     f"PART_ID is {component.part_id or 'missing'}; "
                     f"expected {requirement.expected_part_id}"
                 )
-            expected_numbers = {pin.casefold() for pin in requirement.native_pin_numbers}
+            expected_numbers = set(requirement.native_pin_numbers)
             actual_numbers = pin_numbers.get(reference_key)
             if actual_numbers != expected_numbers:
                 identity_issues.append(
@@ -126,7 +127,7 @@ def connector_contact_rating_checks(
                     pin_electrical_type_issues(observed, {pin: contact.expected_electrical_type})
                 )
             actual_nets = pin_nets.get(pin_key, ())
-            if reliable.get(pin_key) != contact.expected_net:
+            if reliable.get(native_pin_key(pin)) != contact.expected_net:
                 assignment_issues.append(
                     f"{pin} native connectivity evidence is incomplete or inconsistent"
                 )
@@ -162,7 +163,10 @@ def connector_contact_rating_checks(
                 reference_function = contact.voltage_limit.expected_reference_function
                 reference_issues: list[str] = []
                 reference_pin_key = reference_pin.casefold()
-                if reliable.get(reference_pin_key) != contact.voltage_limit.expected_reference_net:
+                if (
+                    reliable.get(native_pin_key(reference_pin))
+                    != contact.voltage_limit.expected_reference_net
+                ):
                     reference_issues.append(
                         f"{reference_pin} native connectivity evidence is incomplete or inconsistent"
                     )

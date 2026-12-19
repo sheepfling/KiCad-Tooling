@@ -1,6 +1,6 @@
 """Check native evidence against a rated connector's declared inventory."""
 
-from .connector_footprint_peer_groups import observed_connector_pin_numbers
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings
 
@@ -10,8 +10,21 @@ def rating_inventory_issues(
 ) -> tuple[str, ...]:
     """Reject extra native states or metadata and conflicting pin spellings."""
     ref = reference.casefold()
-    found = observed_connector_pin_numbers(observed).get(ref, set())
-    extra = sorted(found - {number.casefold() for number in numbers})
+    pins = (
+        *(
+            f"{component}.{number}"
+            for component, values in observed.component_pin_numbers.items()
+            for number in values
+        ),
+        *observed.pin_functions,
+        *observed.pin_electrical_types,
+        *(pin for values in observed.nets.values() for pin in values),
+        *(pin for values in observed.unconnected_nets.values() for pin in values),
+    )
+    found = {
+        number for pin in pins for component, number in (native_pin_key(pin),) if component == ref
+    }
+    extra = sorted(found - numbers)
     ambiguous = sorted(
         pin for pin in ambiguous_native_pin_spellings(observed) if pin.rpartition(".")[0] == ref
     )
