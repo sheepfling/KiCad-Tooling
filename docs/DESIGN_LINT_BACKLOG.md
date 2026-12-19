@@ -36136,3 +36136,11 @@ explicit nonzero voltage label and the exact ground labels GND or 0V.
 Both pinned native exports, synthetic controls and CLI/MCP parity cover the
 screen. A deliberate strap or assembly option can be valid. Review the
 population and actual potentials before treating the finding as a defect.
+
+## LINT-1553 — Review fuse links to ground
+
+An opt-in screen identifies fitted supported fuses and polyfuses between an
+explicit nonzero voltage label and GND or 0V. Both pinned native exports,
+synthetic controls and CLI/MCP parity cover the screen. A shunt protection
+circuit may intentionally use this topology. Review the circuit before
+classifying it as a defect.

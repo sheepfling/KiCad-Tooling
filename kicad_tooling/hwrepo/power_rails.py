@@ -121,6 +121,13 @@ def explicit_voltage_rail_value(name: str) -> Decimal | None:
     return None if magnitude is None else sign * magnitude
 
 
+def explicit_ground_or_voltage_value(name: str) -> Decimal | None:
+    """Read exact GND/0V or a recognized numeric rail label for review."""
+    if name.strip().casefold() in {"gnd", "0v"}:
+        return Decimal(0)
+    return explicit_voltage_rail_value(name)
+
+
 def negative_voltage_rail_key(name: str) -> str | None:
     """Return a narrow key for an explicitly negative rail label.
 
