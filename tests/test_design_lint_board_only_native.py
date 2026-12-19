@@ -38,7 +38,12 @@ pytestmark = [
 
 
 @pytest.mark.parametrize("version,image", tuple(PINNED_NATIVE_KICAD_IMAGES.items()))
-def test_board_only_native_drc(tmp_path: Path, version: str, image: str) -> None:
+@pytest.mark.parametrize(
+    ("settings", "expected"), (("underconfigured", "REVIEW"), ("boundary", "PASS"))
+)
+def test_board_only_native_drc(
+    tmp_path: Path, version: str, image: str, settings: str, expected: str
+) -> None:
     config, _, native, *_ = source_bound_fixture(tmp_path)
     fixture = Path(__file__).parent / "fixtures/design_lint/pcb-clearance-minimum"
     project = tmp_path / config.project
@@ -50,7 +55,10 @@ def test_board_only_native_drc(tmp_path: Path, version: str, image: str) -> None
         "370b099723780a86eaf7046902e1829feb1748b754051c38c77ff180ebd7966b"
     )
     shutil.copyfile(fixture / "board.kicad_pcb", board)
-    shutil.copyfile(fixture / "underconfigured.kicad_pro", project)
+    assert digest(fixture / "boundary.kicad_pro") == (
+        "73b8130b5814ae6340aa75f7fea8f84dec91efe11e4a9881e7f4e02ccda68776"
+    )
+    shutil.copyfile(fixture / f"{settings}.kicad_pro", project)
     project.with_suffix(".kicad_dru").unlink()
     drc = native / "drc.json"
     argv = (
@@ -132,7 +140,10 @@ def test_board_only_native_drc(tmp_path: Path, version: str, image: str) -> None
         ),
         native,
     )
-    assert report.status == "REVIEW"
+    assert report.status == expected
     assert report.board_only_evidence is not None
     assert report.board_only_evidence.kicad_version == version
-    assert report.findings[0].rule_id == "pcb.clearance_minimum_underconfigured"
+    if expected == "REVIEW":
+        assert report.findings[0].rule_id == "pcb.clearance_minimum_underconfigured"
+    else:
+        assert not report.findings
