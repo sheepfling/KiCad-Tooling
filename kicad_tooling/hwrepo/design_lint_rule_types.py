@@ -140,6 +140,7 @@ DesignLintRuleId = Literal[
     "component.inductor_ground_bridge",
     "component.diode_forward_rail_bridge",
     "component.low_resistance_rail_bridge",
+    "component.low_resistance_ground_bridge",
     "component.series_element_rail_bridge",
     "component.capacitor_rail_bridge",
     "component.two_pin_diode_same_net",

@@ -129,6 +129,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "component.two_pin_passive_island",
             "component.zero_ohm_rail_bridge",
             "component.low_resistance_rail_bridge",
+            "component.low_resistance_ground_bridge",
             "component.zero_ohm_ground_bridge",
             "component.fuse_ground_bridge",
             "component.ferrite_ground_bridge",
