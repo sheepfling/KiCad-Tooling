@@ -61,7 +61,7 @@ def resolve_finding_dispositions(
                     override.reason
                     if disposition == "RULE_OFF" and override is not None
                     else ignored.reason
-                    if ignored is not None
+                    if disposition == "IGNORED" and ignored is not None
                     else None
                 ),
             )
