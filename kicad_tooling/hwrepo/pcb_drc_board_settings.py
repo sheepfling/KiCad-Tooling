@@ -22,6 +22,10 @@ class SourceBoundPcbBoardSettings:
     kicad_version: str
     document: str
 
+    def __post_init__(self) -> None:
+        if digest_bytes(self.document.encode("utf-8")) != self.source_sha256:
+            raise ValueError("PCB settings document differs from its source digest")
+
 
 def source_bound_pcb_board_settings(
     root: Path,

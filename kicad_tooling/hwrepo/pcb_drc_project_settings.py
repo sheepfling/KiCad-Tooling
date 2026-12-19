@@ -111,6 +111,10 @@ class SourceBoundPcbDrcProjectSettings:
     kicad_version: str
     document: str
 
+    def __post_init__(self) -> None:
+        if digest_bytes(self.document.encode("utf-8")) != self.source_sha256:
+            raise ValueError("PCB DRC project document differs from its source digest")
+
 
 class _PcbDesignSettingsMeta(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
