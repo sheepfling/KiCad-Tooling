@@ -21,7 +21,7 @@ pytestmark = [
 ]
 
 
-def _case(net: str, domain: str):
+def voltage_case(net: str, domain: str):
     observed = signal_sharing_netlist(first_net=net, second_net="OTHER")
     coverage = signal_sharing_coverage(
         observed, roles=("return", "signal"), voltage_domains=(domain, "unknown")
@@ -31,7 +31,7 @@ def _case(net: str, domain: str):
 
 @pytest.mark.parametrize("domain", ("GND", "0V"))
 def test_negative_rail_on_zero_reference_requests_review(domain: str) -> None:
-    observed, coverage = _case("-5V", domain)
+    observed, coverage = voltage_case("-5V", domain)
     report, _ = signal_sharing_report(observed, coverage=coverage)
     finding = next(item for item in report.findings if item.rule_id == RULE)
     assert finding.evidence["component_pin"] == ("J1.1",)
@@ -48,12 +48,12 @@ def test_negative_rail_on_zero_reference_requests_review(domain: str) -> None:
     ),
 )
 def test_unresolved_or_matching_returns_are_controls(net: str, domain: str) -> None:
-    observed, coverage = _case(net, domain)
+    observed, coverage = voltage_case(net, domain)
     assert not mapped_return_voltage_mismatches(observed, coverage)
 
 
 def test_return_voltage_evidence_is_bound() -> None:
-    observed, coverage = _case("-5V", "GND")
+    observed, coverage = voltage_case("-5V", "GND")
     assert not mapped_return_voltage_mismatches(observed, None)
     assert not mapped_return_voltage_mismatches(
         observed, coverage.model_copy(update={"status": "INCOMPLETE"})

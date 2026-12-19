@@ -19,7 +19,9 @@ REACHABILITY_CASES = tuple(pytest.param(item.rule_id, id=item.rule_id) for item 
 def active_rule_reachability() -> frozenset[str]:
     reached = frozenset(reachable_active_rule_ids())
     active = {item.rule_id for item in ACTIVE_RULES}
-    assert reached == active
+    assert reached == active, (
+        f"missing={sorted(active - reached)}, stale={sorted(reached - active)}"
+    )
     return reached
 
 

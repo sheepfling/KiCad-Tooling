@@ -27,7 +27,7 @@ pytestmark = [
 ]
 
 
-def _case(net: str, domain: str):
+def voltage_case(net: str, domain: str):
     observed = signal_sharing_netlist(first_net=net, second_net="OTHER")
     coverage = signal_sharing_coverage(
         observed, roles=("supply", "signal"), voltage_domains=(domain, "unknown")
@@ -36,7 +36,7 @@ def _case(net: str, domain: str):
 
 
 def test_mapped_supply_voltage_mismatch_requests_review() -> None:
-    observed, coverage = _case("+5V", "3V3")
+    observed, coverage = voltage_case("+5V", "3V3")
     report, _ = signal_sharing_report(observed, coverage=coverage)
     finding = next(item for item in report.findings if item.rule_id == RULE)
     assert finding.evidence["component_pin"] == ("J1.1",)
@@ -50,12 +50,12 @@ def test_mapped_supply_voltage_mismatch_requests_review() -> None:
     (("+3.3V", "3V3"), ("RAIL", "3V3"), ("+5V", "external-5v"), ("GND", "VCC")),
 )
 def test_matching_or_unresolved_labels_are_controls(net: str, domain: str) -> None:
-    observed, coverage = _case(net, domain)
+    observed, coverage = voltage_case(net, domain)
     assert not mapped_voltage_label_mismatches(observed, coverage)
 
 
 def test_stale_incomplete_and_unfitted_maps_are_controls() -> None:
-    observed, coverage = _case("+5V", "3V3")
+    observed, coverage = voltage_case("+5V", "3V3")
     assert not mapped_voltage_label_mismatches(observed, None)
     assert not mapped_voltage_label_mismatches(
         observed, coverage.model_copy(update={"status": "INCOMPLETE"})
@@ -68,14 +68,14 @@ def test_stale_incomplete_and_unfitted_maps_are_controls() -> None:
 
 
 def test_mapped_voltage_label_source_is_bound() -> None:
-    observed, coverage = _case("+5V", "3V3")
+    observed, coverage = voltage_case("+5V", "3V3")
     candidate = mapped_voltage_label_candidates(observed, coverage)[0]
     with pytest.raises(ValueError, match="must match current source"):
         dataclasses.replace(candidate, subject="unrelated")
 
 
 def test_mapped_voltage_label_policy_is_explicit() -> None:
-    observed, coverage = _case("+5V", "3V3")
+    observed, coverage = voltage_case("+5V", "3V3")
     report, _ = signal_sharing_report(observed, coverage=coverage)
     finding = next(item for item in report.findings if item.rule_id == RULE)
     for policy, expected in (

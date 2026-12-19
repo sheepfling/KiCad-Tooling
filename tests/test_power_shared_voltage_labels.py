@@ -20,7 +20,7 @@ pytestmark = [
 ]
 
 
-def _source(second: str = "5V"):
+def shared_voltage_source(second: str = "5V"):
     return power_output_netlist().model_copy(
         update={
             "pin_functions": {"U1.1": "3V3", "U2.1": second},
@@ -30,7 +30,7 @@ def _source(second: str = "5V"):
 
 
 def test_distinct_labels_on_opaque_net_request_review() -> None:
-    report = evaluate("synthetic", coach(_source()), DesignLintPolicy())
+    report = evaluate("synthetic", coach(shared_voltage_source()), DesignLintPolicy())
     finding = next(item for item in report.findings if item.rule_id == RULE)
     assert finding.evidence == {
         "net": ("RAIL",),
@@ -40,11 +40,11 @@ def test_distinct_labels_on_opaque_net_request_review() -> None:
 
 @pytest.mark.parametrize("second", ("3.3V", "VDD", "5V_AUX"))
 def test_matching_and_unknown_labels_are_controls(second: str) -> None:
-    assert not shared_supply_voltage_labels(_source(second))
+    assert not shared_supply_voltage_labels(shared_voltage_source(second))
 
 
 def test_separate_unfitted_and_ambiguous_contacts_are_controls() -> None:
-    source = _source()
+    source = shared_voltage_source()
     for changes in (
         {"nets": {"A": ("U1.1",), "B": ("U2.1",)}},
         {"dnp_components": ("U2",)},
@@ -56,7 +56,7 @@ def test_separate_unfitted_and_ambiguous_contacts_are_controls() -> None:
 
 
 def test_shared_label_source_and_order_are_stable() -> None:
-    source = _source()
+    source = shared_voltage_source()
     reordered = source.model_copy(update={"nets": {"RAIL": ("U2.1", "U1.1")}})
     assert shared_supply_voltage_labels(source) == shared_supply_voltage_labels(reordered)
     candidate = shared_voltage_label_candidates(source)[0]
@@ -65,7 +65,7 @@ def test_shared_label_source_and_order_are_stable() -> None:
 
 
 def test_negative_supply_and_reference_on_opaque_net_request_review() -> None:
-    source = _source("GND").model_copy(
+    source = shared_voltage_source("GND").model_copy(
         update={
             "pin_functions": {"U1.1": "-5V", "U2.1": "GND"},
         }
@@ -76,4 +76,4 @@ def test_negative_supply_and_reference_on_opaque_net_request_review() -> None:
 
 @pytest.mark.parametrize("second", ("GND", "0V", "AGND"))
 def test_positive_supply_reference_remains_with_role_conflict(second: str) -> None:
-    assert not shared_supply_voltage_labels(_source(second))
+    assert not shared_supply_voltage_labels(shared_voltage_source(second))

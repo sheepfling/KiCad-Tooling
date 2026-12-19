@@ -60,7 +60,7 @@ def i2c_netlist_with_pullup_rails(
         "SCL_BUS": ("U1.2",),
     }
     number = 1
-    for line, bus_net, rails in (
+    for _line, bus_net, rails in (
         ("SDA", "SDA_BUS", sda_rails),
         ("SCL", "SCL_BUS", scl_rails),
     ):
@@ -135,6 +135,10 @@ def can_netlist(termination: str | None = None) -> NetlistContract:
         nets=nets,
         component_symbols=symbols,
         pin_functions=pin_functions,
+        component_pin_numbers={
+            "U1": ("1", "2"),
+            **({"R1": ("1", "2")} if termination is not None else {}),
+        },
     )
 
 
@@ -228,7 +232,7 @@ def spi_active_low_select_netlist(
     pin_electrical_types = {
         "U2.1": select_electrical_type,
     }
-    component_pin_numbers = {
+    component_pin_numbers: dict[str, tuple[str, ...]] = {
         "U1": ("1", "2", "3"),
         "U2": ("1", "2", "3"),
     }

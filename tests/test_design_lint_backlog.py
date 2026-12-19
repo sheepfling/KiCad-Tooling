@@ -11,7 +11,7 @@ from kicad_tooling.hwrepo.design_lint import rule_catalog
 
 BACKLOG = Path(__file__).resolve().parents[1] / "docs" / "DESIGN_LINT_BACKLOG.md"
 SUMMARY = "The following "
-BASELINE_END = "\nThis baseline catches"
+BASELINE_END = "\nTheir actual recognition limits"
 
 
 @pytest.mark.design_lint

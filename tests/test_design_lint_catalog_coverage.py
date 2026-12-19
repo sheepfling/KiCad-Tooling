@@ -26,7 +26,7 @@ def test_backlog_baseline_ids_match_the_active_catalog() -> None:
     if count_match is None:
         pytest.fail("Backlog must state the active rule count")
     expected_count = int(count_match.group(1))
-    baseline = backlog[count_match.end() :].split("This baseline catches", 1)[0]
+    baseline = backlog[count_match.end() :].split("Their actual recognition limits", 1)[0]
     documented_ids = re.findall(r"^- `([^`]+)`$", baseline, flags=re.MULTILINE)
     active_ids = [item.rule_id for item in rule_catalog().rules if item.status == "active"]
 

@@ -29,7 +29,7 @@ pytestmark = [
 ]
 
 
-def _case(function: str, domain: str):
+def voltage_case(function: str, domain: str):
     observed = signal_sharing_netlist(
         first_net="OPAQUE", second_net="OTHER", first_function=function
     )
@@ -46,7 +46,7 @@ def _case(function: str, domain: str):
 
 
 def test_mapped_return_function_voltage_mismatch() -> None:
-    observed, coverage = _case("USB_5V", "GND")
+    observed, coverage = voltage_case("USB_5V", "GND")
     report, _ = signal_sharing_report(observed, coverage=coverage)
     finding = next(item for item in report.findings if item.rule_id == RULE)
     assert finding.evidence["native_function"] == ("USB_5V",)
@@ -65,12 +65,12 @@ def test_mapped_return_function_voltage_mismatch() -> None:
     ),
 )
 def test_mapped_return_function_voltage_controls(function: str, domain: str) -> None:
-    observed, coverage = _case(function, domain)
+    observed, coverage = voltage_case(function, domain)
     assert not mapped_return_function_voltage_mismatches(observed, coverage)
 
 
 def test_mapped_return_function_voltage_source_binding() -> None:
-    observed, coverage = _case("5V", "0V")
+    observed, coverage = voltage_case("5V", "0V")
     candidate = mapped_return_function_voltage_candidates(observed, coverage)[0]
     assert isinstance(candidate, MappedReturnFunctionVoltageCandidate)
     with pytest.raises(ValueError, match="must match current source"):
@@ -85,7 +85,7 @@ def test_mapped_return_function_voltage_source_binding() -> None:
 
 @pytest.mark.parametrize("function", ("-5V", "+5V"))
 def test_nonzero_return_function_on_opaque_net(function: str) -> None:
-    observed, coverage = _case(function, "0V")
+    observed, coverage = voltage_case(function, "0V")
     findings = mapped_return_function_voltage_mismatches(observed, coverage)
     assert len(findings) == 1
     assert findings[0].contact.nets == ("OPAQUE",)
@@ -96,7 +96,7 @@ def test_nonzero_return_function_on_opaque_net(function: str) -> None:
     (("review", "OPEN", "REVIEW"), ("block", "OPEN", "FAIL"), ("off", "RULE_OFF", "REVIEW")),
 )
 def test_mapped_return_function_voltage_policy(mode, disposition, status) -> None:
-    observed, coverage = _case("5V", "GND")
+    observed, coverage = voltage_case("5V", "GND")
     policy = DesignLintPolicy(
         rules=(DesignLintRuleOverride(rule_id=RULE, mode=mode, reason="Synthetic review"),)
     )
@@ -106,7 +106,7 @@ def test_mapped_return_function_voltage_policy(mode, disposition, status) -> Non
 
 
 def test_mapped_return_function_voltage_ignore_expires() -> None:
-    observed, coverage = _case("5V", "GND")
+    observed, coverage = voltage_case("5V", "GND")
     report, _ = signal_sharing_report(observed, coverage=coverage)
     finding = next(item for item in report.findings if item.rule_id == RULE)
     ignore = DesignLintIgnore(

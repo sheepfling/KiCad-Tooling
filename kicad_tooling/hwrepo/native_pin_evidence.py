@@ -1,5 +1,6 @@
 """Shared validity index for native pin connectivity evidence."""
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
@@ -14,15 +15,16 @@ def reliable_native_pin_assignments(
     """Return unique, inventoried assignments for fitted or unfitted components.
 
     Callers decide whether population matters. Explicit no-connect pins and
-    conflicting spellings or assignments cannot establish connectivity.
+    conflicting spellings, electrical types, or assignments cannot establish connectivity.
     """
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
     unusable = (
         native_open_pins(observed)
         | ambiguous_native_pin_spellings(observed)
         | {
             pin.casefold()
             for pin, kind in observed.pin_electrical_types.items()
-            if kind.casefold() == "no_connect"
+            if pin.casefold() not in electrical_types or kind.casefold() == "no_connect"
         }
     )
     component_counts: dict[str, int] = {}

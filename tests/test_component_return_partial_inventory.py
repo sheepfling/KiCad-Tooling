@@ -72,3 +72,19 @@ def test_ambiguous_component_symbols_cannot_establish_return_evidence(reverse: b
     assert component_return_pin_net_divergences(altered) == ()
     with pytest.raises(ValueError, match="current symbol"):
         replace(evidence, observed=altered)
+
+
+@pytest.mark.parametrize("reverse", (False, True))
+@pytest.mark.parametrize("other_type", ("power_in", "no_connect"))
+def test_ambiguous_electrical_types_cannot_establish_return_evidence(
+    reverse: bool, other_type: str
+) -> None:
+    source = component_return_pin_domains()
+    evidence = component_return_pin_net_divergences(source)[0].source_evidence
+    entries = (("U1.1", "passive"), ("u1.1", other_type))
+    altered = source.model_copy(
+        update={"pin_electrical_types": dict(reversed(entries) if reverse else entries)}
+    )
+    assert component_return_pin_net_divergences(altered) == ()
+    with pytest.raises(ValueError, match="reliable native pin assignments"):
+        replace(evidence, observed=altered)

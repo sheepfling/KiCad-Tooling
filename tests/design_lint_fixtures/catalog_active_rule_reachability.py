@@ -88,6 +88,7 @@ from tests.design_lint_fixtures.catalog_reachability_pcb_drc_minimums import (
 from tests.design_lint_fixtures.catalog_reachability_pcb_settings_extra import (
     additional_pcb_settings_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_recent import recent_rule_ids
 from tests.design_lint_fixtures.catalog_reachability_reviewed_domains import (
     reviewed_domain_rule_ids,
 )
@@ -96,6 +97,7 @@ from tests.design_lint_fixtures.catalog_reachability_schematic_property import (
     schematic_property_rule_ids,
 )
 from tests.design_lint_fixtures.catalog_reachability_settings import settings_rule_ids
+from tests.design_lint_fixtures.catalog_reachability_topologies import topology_rule_ids
 from tests.design_lint_fixtures.component_catalog_reachability import (
     reachable_component_rule_ids,
 )
@@ -286,6 +288,8 @@ def reachable_active_rule_ids() -> set[str]:
         )
     )
     emitted.update(component_join_rule_ids())
+    emitted.update(topology_rule_ids())
+    emitted.update(recent_rule_ids())
     emitted.update(settings_rule_ids())
     emitted.update(pcb_rule_ids())
     emitted.update(pcb_drc_minimum_rule_ids())
