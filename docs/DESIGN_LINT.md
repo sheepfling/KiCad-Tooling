@@ -4574,8 +4574,23 @@ unloaded. When source resistance
 is supplied, add it to the upper resistor before calculating the loaded
 interval. The check does not model reactive source impedance, separate
 protection leakage, transients, analog accuracy, or PCB copper connectivity.
-An ERC-clean schematic export cannot verify the physical return
-path. The tooling-owned synthetic fault/control cases do not represent a
+For an optional positive DC clamp screen, supply `upper_clamp` with
+`minimum_clamp_v`, `maximum_injection_a`, and a reviewed `basis`.
+Source resistance bounds and both resistor tolerance bounds are required.
+The calculation evaluates independent resistance corners at maximum source
+voltage and minimum receiver current. It subtracts the lower-resistor current
+and receiver current from the current delivered through the source and upper
+resistor, with a floor of zero. An omitted receiver-current bound is treated
+as zero. Retained decimal resistance values and resistor order allow report
+validation to replay the calculation and its inclusive limit.
+
+This screen assumes an ideal clamp at the reviewed voltage. It does not
+establish clamp behavior, supply rail absorption, transient energy, negative
+injection, or compliance with combined device injection limits. Review those
+separately using the applicable device specifications.
+
+An ERC-clean schematic export cannot verify the physical return path.
+The tooling-owned synthetic fault/control cases do not represent a
 product board. The native fixtures repeat with digest-pinned KiCad 10.0.0 and
 10.0.5; the CLI and MCP reports use the same typed service.
 The [synthetic native fixture README](../tests/fixtures/design_lint/signal-divider-native/README.md)

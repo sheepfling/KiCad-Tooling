@@ -188,6 +188,35 @@ class _SignalDividerParityCases(McpParityHarness):
             self.assertIsNotNone(control_coverage.entries[0].calculated_tolerance_input_minimum_v)
             self.assertIsNotNone(control_coverage.entries[0].calculated_loaded_input_minimum_v)
 
+            clamp = mapping.dividers[0].upper_clamp
+            assert clamp is not None
+            clamp_fault_map = mapping.model_copy(
+                update={
+                    "dividers": (
+                        mapping.dividers[0].model_copy(
+                            update={
+                                "upper_clamp": clamp.model_copy(
+                                    update={"maximum_injection_a": 1e-5}
+                                )
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(signal_divider_map=clamp_fault_map)}
+                ),
+            )
+            clamp_fault = await compare("REVIEW", 1)
+            clamp_entry = clamp_fault.signal_divider_coverage.entries[0]
+            self.assertEqual(clamp_entry.status, "OUT_OF_RANGE")
+            self.assertTrue(
+                any("positive-clamp injection exceeds" in issue for issue in clamp_entry.issues)
+            )
+            write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
+
             write_netlist(top_value="180k")
             mismatch = await compare("REVIEW", 1)
             entry = mismatch.signal_divider_coverage.entries[0]

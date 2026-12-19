@@ -229,6 +229,34 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
         ),
         power_policy,
     )
+    clamp = power_divider.upper_clamp
+    assert clamp is not None
+    clamp_fault_policy = DesignLintPolicy(
+        signal_divider_map=mapping.model_copy(
+            update={
+                "dividers": (
+                    power_divider.model_copy(
+                        update={
+                            "upper_clamp": clamp.model_copy(update={"maximum_injection_a": 1e-5})
+                        }
+                    ),
+                )
+            }
+        )
+    )
+    clamp_fault = evaluate(
+        "synthetic-native-clamp-fault",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-native-clamp-fault",
+            observed=read_netlist(export),
+            netlist_sha256=control.netlist_sha256,
+        ),
+        clamp_fault_policy,
+    ).signal_divider_coverage.entries[0]
+    assert clamp_fault.status == "OUT_OF_RANGE"
+    assert any("positive-clamp injection exceeds" in issue for issue in clamp_fault.issues)
+
     power_entry = power_report.signal_divider_coverage.entries[0]
     assert power_entry.status == "COMPLETE"
     assert power_entry.calculated_upper_power_maximum_w is not None

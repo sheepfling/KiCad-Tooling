@@ -35441,3 +35441,12 @@ while withholding conclusions for missing endpoints and unverified bonds.
 
 An unassigned forbidden pin requires a complete native symbol inventory.
 Repeated or no-connect assigned records cannot establish isolation.
+
+## LINT-1449 — Replay mapped divider clamp bounds
+
+Optional positive DC clamp screening requires reviewed source resistance and
+both resistor tolerances. Reports retain exact decimal resistance evidence
+and resistor order for replay. Synthetic controls cover signed receiver
+current, a limit violation, and tampered evidence. Native and CLI/MCP lanes
+exercise the mapped check. Transient and negative injection remain outside
+this screen.
