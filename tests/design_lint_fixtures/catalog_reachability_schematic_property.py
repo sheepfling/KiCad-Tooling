@@ -93,6 +93,19 @@ def schematic_property_rule_ids() -> set[str]:
         hashes["channel.kicad_sch"] = sha256(source).hexdigest()
         if hierarchical_shape_mismatches(temporary, "root.kicad_sch", ".", hashes):
             reached.add("schematic.hierarchical_label_shape_mismatch")
+    from kicad_tooling.hwrepo.schematic_hierarchical_labels import (
+        duplicate_sheet_pin_names,
+        hierarchical_boundaries,
+    )
+    from tests.test_schematic_duplicate_sheet_pins import _duplicate
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = _duplicate(temporary)
+        if duplicate_sheet_pin_names(
+            hierarchical_boundaries(temporary, "root.kicad_sch", ".", hashes)
+        ):
+            reached.add("schematic.duplicate_sheet_pin_name")
     return reached
 
 

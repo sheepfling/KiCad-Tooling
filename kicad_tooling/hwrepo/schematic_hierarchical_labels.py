@@ -195,3 +195,25 @@ def hierarchical_boundaries(
                 )
             )
     return tuple(sorted(findings, key=lambda item: item.interface.sheet_instance_path))
+
+
+@dataclass(frozen=True, slots=True)
+class HierarchicalDuplicatePin:
+    boundary: HierarchicalLabelMismatch
+    name: str
+    pins: tuple[HierarchicalLabelAnchor, ...]
+
+
+def duplicate_sheet_pin_names(
+    boundaries: tuple[HierarchicalBoundary, ...],
+) -> tuple[HierarchicalDuplicatePin, ...]:
+    """Find repeated exact parent pin names within a single sheet symbol."""
+    findings: list[HierarchicalDuplicatePin] = []
+    for boundary in boundaries:
+        by_name: dict[str, list[HierarchicalLabelAnchor]] = {}
+        for pin in boundary.parents:
+            by_name.setdefault(pin.name, []).append(pin)
+        for name, pins in sorted(by_name.items()):
+            if len(pins) > 1:
+                findings.append(HierarchicalDuplicatePin(boundary.interface, name, tuple(pins)))
+    return tuple(findings)

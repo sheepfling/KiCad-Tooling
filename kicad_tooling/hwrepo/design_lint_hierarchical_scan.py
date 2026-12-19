@@ -3,6 +3,14 @@
 from pathlib import Path
 
 from .design_lint_finding_models import DesignLintRuleOverride
+from .design_lint_hierarchical_duplicate_pins import (
+    RULE_ID as DUPLICATE_RULE,
+)
+from .design_lint_hierarchical_duplicate_pins import (
+    DuplicateSheetPinIncomplete,
+    DuplicateSheetPinIncompleteCandidate,
+    duplicate_sheet_pin_candidates,
+)
 from .design_lint_hierarchical_labels import hierarchical_label_candidates
 from .design_lint_hierarchical_shapes import hierarchical_shape_candidates
 from .design_lint_types import Candidate
@@ -12,6 +20,7 @@ from .source_state_models import SourceHashInventory
 _HIERARCHY_RULES = frozenset(
     {
         "schematic.hierarchical_label_mismatch",
+        DUPLICATE_RULE,
         "schematic.hierarchical_label_shape_mismatch",
     }
 )
@@ -36,7 +45,24 @@ def hierarchical_review_candidates(
             boundaries = hierarchical_boundaries(root, root_path, project_directory, hashes)
         except (OSError, ValueError, TypeError, KeyError) as exc:
             issue = f"{type(exc).__name__}: {exc}"
+    duplicate_enabled = any(rule.rule_id == DUPLICATE_RULE and rule.mode != "off" for rule in rules)
+    duplicates: tuple[Candidate, ...] = ()
+    if duplicate_enabled:
+        if boundaries is None:
+            duplicates = (
+                DuplicateSheetPinIncompleteCandidate.from_source(
+                    DuplicateSheetPinIncomplete(
+                        root_path,
+                        hashes.get(root_path),
+                        version,
+                        issue or "Unsupported exact KiCad version",
+                    )
+                ),
+            )
+        else:
+            duplicates = duplicate_sheet_pin_candidates(boundaries)
     return (
+        *duplicates,
         *hierarchical_label_candidates(
             root,
             root_path,
