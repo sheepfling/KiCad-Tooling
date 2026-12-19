@@ -254,3 +254,35 @@ def test_duration_check_handles_missing_fuse_even_with_verified_flag():
         limit, fuse_requirements(), fuse_netlist(), "duration", withstand_verified=True
     )
     assert result is not None and result.status == "FAIL"
+
+
+@pytest.mark.parametrize(
+    "maximum_current,clearing_time,expected",
+    [(400, 0.1, "FAIL"), (500, 0.1, "PASS"), (500, 0.11, "FAIL")],
+)
+def test_contact_duration_requires_complete_time_curve(maximum_current, clearing_time, expected):
+    from kicad_tooling.hwrepo.connector_fuse_withstand import connector_fuse_duration_check
+    from kicad_tooling.hwrepo.fuse_clearing_time_models import FuseClearingTimeInterval
+
+    spec = timed_fuse_requirements()
+    fuse = spec.requirements[0]
+    rating = fuse.fuse_interrupting
+    assert rating is not None and rating.clearing_time is not None
+    interval = FuseClearingTimeInterval(
+        minimum_current_a=100,
+        maximum_current_a=maximum_current,
+        maximum_total_clearing_time_s=clearing_time,
+        basis="Synthetic time interval",
+    )
+    timing = rating.clearing_time.model_copy(update={"curve_intervals": (interval,)})
+    updated = fuse.model_copy(
+        update={"fuse_interrupting": rating.model_copy(update={"clearing_time": timing})}
+    )
+    spec = spec.model_copy(update={"requirements": (updated,)})
+    limit = withstand().model_copy(
+        update={"maximum_contact_fault_duration_s": 0.1, "duration_basis": "Synthetic limit"}
+    )
+    result = connector_fuse_duration_check(
+        limit, spec, fuse_netlist(), "duration", withstand_verified=True
+    )
+    assert result is not None and result.status == expected

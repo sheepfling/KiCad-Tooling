@@ -35739,3 +35739,8 @@ The bounded resistor screen does not establish absence of every parallel path.
 When piecewise clearing bounds are supplied, contact coordination requires their
 coverage and bound checks to pass. Synthetic controls cover a gap, a complete
 curve, and an excessive interval bound.
+
+## LINT-1495 — Exercise contact duration against piecewise time bounds
+
+Synthetic integration controls verify that a gap or excessive clearing-time
+interval prevents a contact duration pass, including the inclusive limit.
