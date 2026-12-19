@@ -85,3 +85,20 @@ def test_pad_via_order_is_stable() -> None:
     assert pad_via_span_observation(snapshot, _requirement()) == pad_via_span_observation(
         snapshot, _requirement()
     )
+
+
+def test_conflicting_pad_identity_is_rejected() -> None:
+    from kicad_tooling.hwrepo.pcb_pad_via_span import PcbPadViaSpanMap
+
+    first = _requirement()
+    second = first.model_copy(
+        update={
+            "id": "second",
+            "kind": "buried",
+            "start_layer": "In1.Cu",
+            "end_layer": "In2.Cu",
+            "net": "OTHER",
+        }
+    )
+    with pytest.raises(ValueError, match="disagree on footprint or net"):
+        PcbPadViaSpanMap(basis="Synthetic conflict", requirements=(first, second))

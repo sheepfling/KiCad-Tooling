@@ -44,6 +44,12 @@ class PcbPadViaSpanMap(StrictModel):
         }
         if len(ids) != len(self.requirements) or len(scopes) != len(self.requirements):
             raise ValueError("Pad via span IDs and scopes must be unique")
+        identities: dict[str, tuple[str, str]] = {}
+        for item in self.requirements:
+            identity = (item.footprint, item.net)
+            previous = identities.setdefault(item.pad.casefold(), identity)
+            if previous != identity:
+                raise ValueError("Pad via span requirements disagree on footprint or net")
         return self
 
 

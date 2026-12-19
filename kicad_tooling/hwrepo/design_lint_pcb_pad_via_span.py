@@ -57,6 +57,7 @@ def _projection(source: PadViaSpanEvidence) -> CandidateEvidenceProjection:
     from .evidence import digest_bytes
 
     evidence, req = source.scan.source, source.requirement
+    pads = tuple(p for p in evidence.snapshot.pads if p.pad.casefold() == req.pad.casefold())
     return CandidateEvidenceProjection(
         rule_id=RULE_ID,
         evidence={
@@ -75,6 +76,10 @@ def _projection(source: PadViaSpanEvidence) -> CandidateEvidenceProjection:
             "pad": (req.pad,),
             "footprint": (req.footprint,),
             "identity_valid": (str(source.identity_valid).lower(),),
+            "observed_pad_identity": tuple(
+                f"{p.pad}|{p.footprint}|{p.net or '<unassigned>'}|{'DNP' if p.dnp else 'fitted'}"
+                for p in pads
+            ),
             "span": (req.kind, req.start_layer, req.end_layer),
             "minimum_count": (str(req.minimum_count),),
             "observed_via_ids": tuple(v.id for v in source.observed),
@@ -88,7 +93,10 @@ def _subject(source: PadViaSpanEvidence) -> str:
 
 def _message(source: PadViaSpanEvidence) -> str:
     if not source.identity_valid:
-        return f"Native pad identity for {source.requirement.pad} could not be verified. Review the mapped via transition."
+        return (
+            f"Native pad identity for {source.requirement.pad} could not be verified. "
+            "Review the mapped footprint, net and fitted state."
+        )
     return (
         f"Native pad connectivity has {len(source.observed)} matching via centers for "
         f"{source.requirement.id}; the project requires {source.requirement.minimum_count}. "
