@@ -36240,3 +36240,12 @@ both distinct native nets, including reversed terminal order. Separate nets,
 DNP parts and incomplete assignments are excluded. Both pinned native exports
 and CLI/MCP parity cover the screen. Parallel protection may be intentional.
 Current sharing and interruption behavior require independent review.
+
+## LINT-1566 — Review opposed polarized capacitors
+
+An opt-in screen identifies supported fitted polarized capacitors across
+the same two distinct native nets with opposite positive-terminal assignments.
+Aligned, DNP, open, ambiguous and unsupported controls are excluded. Both pinned
+native exports and CLI/MCP parity cover the screen. This topology can be
+intentional for particular technologies or operating conditions. Actual voltage
+and component suitability require independent review.

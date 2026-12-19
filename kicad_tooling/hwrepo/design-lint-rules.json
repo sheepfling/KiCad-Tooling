@@ -6036,6 +6036,43 @@
       ]
     },
     {
+      "rule_id": "component.opposed_polarized_capacitors",
+      "title": "Polarized capacitors span the same nets in opposite directions",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_opposed_polarized_capacitors.py#opposed_polarized_capacitors",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_opposed_polarized_capacitors.test_aligned_and_ineligible_controls_are_quiet"
+      ],
+      "evidence_adapter": "Complete native polarized-capacitor inventories and unique terminal assignments",
+      "predicate": "Review fitted supported polarized capacitors with opposite positive and negative terminal assignments across the same two distinct native nets.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "Opposed capacitors may be intentional for particular technologies or operating conditions. No actual voltage or component suitability is established."
+      ],
+      "fault_fixtures": [
+        "tests.test_opposed_polarized_capacitors.test_opposed_capacitors_are_reviewed",
+        "tests.test_opposed_polarized_capacitors_native.test_native_opposed_polarized_capacitors",
+        "tests.test_design_lint_mcp_parity_opposed_polarized_capacitors.test_opposed_capacitors_have_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_opposed_polarized_capacitors.test_aligned_and_ineligible_controls_are_quiet",
+        "tests.test_opposed_polarized_capacitors_native.test_native_opposed_polarized_capacitors"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_OPPOSED_POLARIZED_CAPACITORS"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_opposed_polarized_capacitors.py#opposed_polarized_capacitors",
+        "kicad_tooling/hwrepo/design_lint_opposed_polarized_capacitors.py#opposed_capacitor_candidates"
+      ]
+    },
+    {
       "rule_id": "component.parallel_fuses",
       "title": "Fitted fuses directly share both nets",
       "theme": "components",
