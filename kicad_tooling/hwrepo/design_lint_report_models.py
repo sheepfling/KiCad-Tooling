@@ -14,6 +14,7 @@ from .connector_peer_pin_models import ConnectorPeerPinHeuristicCoverage
 from .connector_return_distribution_models import ConnectorReturnDistributionCoverageReport
 from .control_input_models import ControlInputBiasHeuristicCoverage
 from .crystal_network_models import CrystalNetworkCoverageReport
+from .design_lint_board_only_evidence import BoardOnlyLintEvidence
 from .design_lint_connectivity_snapshot_models import DesignLintConnectivitySnapshot
 from .design_lint_finding_models import (
     DesignLintFinding,
@@ -87,9 +88,9 @@ from .usb_peer_reference_models import UsbPeerReferenceCoverageReport
 class DesignLintReport(StrictModel):
     """Source-bound heuristic findings; neither a pinout nor electrical approval."""
 
-    schema_version: Literal["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"] = (
-        "13"
-    )
+    schema_version: Literal[
+        "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"
+    ] = "13"
     lane: Literal["DESIGN_LINT"] = "DESIGN_LINT"
     status: Literal["PASS", "REVIEW", "FAIL", "BLOCKED"]
     project_id: Identifier
@@ -98,6 +99,7 @@ class DesignLintReport(StrictModel):
     source_hashes: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
     netlist_sha256: Digest | None = None
     connectivity_snapshot: DesignLintConnectivitySnapshot | None = None
+    board_only_evidence: BoardOnlyLintEvidence | None = None
     native_summary: str | None = None
     native_status: Literal["PASS", "FAIL"] | None = None
     rule_catalog: DesignLintRuleCatalog | None = None
@@ -187,12 +189,23 @@ class DesignLintReport(StrictModel):
 
     @model_validator(mode="after")
     def findings_are_catalogued(self) -> DesignLintReport:
-        if self.schema_version in {"12", "13"} and (self.policy_path is None) != (
+        if self.board_only_evidence is not None:
+            if self.schema_version != "14":
+                raise ValueError("Board-only evidence requires report schema 14")
+            if self.netlist_sha256 is not None or self.connectivity_snapshot is not None:
+                raise ValueError("Board-only evidence cannot claim schematic connectivity")
+            self.board_only_evidence.validate_sources(self.source_hashes)
+            if self.native_status is None or (
+                self.native_status == "PASS"
+                and self.board_only_evidence.native_drc_status != "PASS"
+            ):
+                raise ValueError("Board-only native status differs from DRC evidence")
+        if self.schema_version in {"12", "13", "14"} and (self.policy_path is None) != (
             self.policy_sha256 is None
         ):
             raise ValueError("Lint policy path and digest must be retained together")
         validate_finding_status(self.status, self.findings)
-        if self.schema_version in {"12", "13"}:
+        if self.schema_version in {"12", "13", "14"}:
             validate_policy_status(
                 self.status, self.stale_ignores, self.expired_ignores, self.expired_rule_overrides
             )
@@ -207,7 +220,7 @@ class DesignLintReport(StrictModel):
                 self.findings,
                 self.rule_overrides,
                 self.review_date,
-                self.rule_catalog if self.schema_version == "13" else None,
+                self.rule_catalog if self.schema_version in {"13", "14"} else None,
             )
         validate_schematic_marker_findings(self.source_hashes, self.findings)
         validate_source_bound_evidence(
@@ -308,9 +321,9 @@ class DesignLintReport(StrictModel):
             rule_catalog=self.rule_catalog,
             findings=self.findings,
         )
-        if self.schema_version in {"12", "13"}:
+        if self.schema_version in {"12", "13", "14"}:
             validate_finding_fingerprints(self.findings)
-        if self.schema_version == "13":
+        if self.schema_version in {"13", "14"}:
             validate_retained_ignores(
                 self.findings,
                 self.policy_ignores,

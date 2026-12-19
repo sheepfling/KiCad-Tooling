@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Literal
 
 from .contracts import read_model
+from .design_lint_board_only_evidence import BoardOnlyLintEvidence
 from .design_lint_board_only_policy import unsupported_board_only_policy
 from .design_lint_catalog import rule_catalog
 from .design_lint_finding_disposition import resolve_candidate_dispositions
@@ -63,11 +64,28 @@ def inspect_board_only(
     summary = read_model(evidence.summary_file, ValidationSummary)
     verify_source_bound_drc_unchanged(root, config, source_hashes, evidence)
     return DesignLintReport(
+        schema_version="14",
         status=status,
         project_id=config.project_id,
         source_hashes=source_hashes,
         native_summary=str(evidence.summary_file),
         native_status=summary.status,
+        board_only_evidence=BoardOnlyLintEvidence(
+            project_path=evidence.project_path,
+            project_sha256=evidence.project_sha256,
+            board_path=evidence.board_path,
+            board_sha256=evidence.board_sha256,
+            rules_path=evidence.rules_path,
+            rules_sha256=evidence.rules_sha256,
+            summary_path=evidence.native_summary_path,
+            summary_sha256=evidence.native_summary_sha256,
+            drc_path=evidence.native_drc_path,
+            drc_sha256=evidence.native_drc_sha256,
+            command_sha256=evidence.command_sha256,
+            kicad_version=config.kicad_version,
+            toolchain_image=config.image,
+            native_drc_status="PASS" if summary.checks["drc"].status == "PASS" else "FAIL",
+        ),
         rule_catalog=catalog,
         findings=disposition.findings,
         stale_ignores=stale,
