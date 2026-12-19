@@ -26,7 +26,7 @@ def verify_component_repeated_signal_pin_cases(ctx: ConnectorReturnFixtureContex
     expected_subject = "U1 (Lint:RepeatedSignalPins): repeated READY signal pins use separate nets"
     if (
         fault.status != "REVIEW"
-        or {(item.rule_id, item.subject) for item in fault.findings}
+        or {(item.rule_id, item.subject) for item in fault.findings if item.mode != "off"}
         != {(COMPONENT_REPEATED_SIGNAL_PIN_RULE_ID, expected_subject)}
         or observed_fault.component_symbols != {"U1": "Lint:RepeatedSignalPins"}
         or observed_fault.component_pin_numbers != {"U1": ("1", "2", "3", "4")}
@@ -39,7 +39,9 @@ def verify_component_repeated_signal_pin_cases(ctx: ConnectorReturnFixtureContex
     ):
         raise ValueError("Repeated signal-pin fault lost its native lint evidence")
 
-    finding = fault.findings[0]
+    finding = next(
+        item for item in fault.findings if item.rule_id == COMPONENT_REPEATED_SIGNAL_PIN_RULE_ID
+    )
     if finding.evidence != {
         "U1.1": ("SIGNAL_A",),
         "U1.2": ("SIGNAL_B",),
@@ -53,7 +55,7 @@ def verify_component_repeated_signal_pin_cases(ctx: ConnectorReturnFixtureContex
     observed_control = ctx.observed_contracts[COMPONENT_REPEATED_SIGNAL_PIN_CONTROL, "first"]
     if (
         control.status != "PASS"
-        or control.findings
+        or any(item.mode != "off" for item in control.findings)
         or observed_control.nets != {"SIGNAL_A": ("U1.1", "U1.2"), "STATUS": ("U1.3",)}
         or observed_control.pin_functions != observed_fault.pin_functions
         or observed_control.pin_electrical_types != observed_fault.pin_electrical_types

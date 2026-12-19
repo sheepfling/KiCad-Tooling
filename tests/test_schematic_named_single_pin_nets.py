@@ -87,3 +87,10 @@ def test_singleton_evidence_rejects_changed_source_and_projection() -> None:
         replace(candidate, evidence={"net": ("DATA",), "pin": ("U1.1",)})
     with pytest.raises(ValueError, match="native scan"):
         NamedSinglePinEvidence(NamedSinglePinScan(observed), "DATA", "J1.1", "Synthetic:Connector")
+
+
+def test_singleton_review_requires_an_explicit_project_decision() -> None:
+    from tests.test_two_pin_passives import lint_report
+
+    report = lint_report(singleton_fixture())
+    assert not any(item.rule_id == "schematic.named_single_pin_net" for item in report.findings)

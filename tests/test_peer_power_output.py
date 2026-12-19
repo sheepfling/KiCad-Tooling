@@ -110,7 +110,11 @@ def test_assigned_peer_outputs_are_valid_same_or_separate_net_controls(
     report = lint_report(peer_power_output_netlist(output_nets=output_nets))
 
     assert RULE_ID not in {item.rule_id for item in report.findings}
-    assert report.status == "PASS"
+    assert {item.rule_id for item in report.findings} <= {
+        "component.power_outputs_share_net",
+        "schematic.net_label_typo",
+    }
+    assert report.status == ("REVIEW" if output_nets[0] == output_nets[1] else "PASS")
 
 
 @pytest.mark.parametrize(

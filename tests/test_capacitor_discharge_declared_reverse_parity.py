@@ -22,7 +22,7 @@ def test_discharge_reverse_matches_cli_and_mcp(parity: ElectricalParityHarness) 
 
     async def run() -> None:
         parity.configured()
-        for declared, expected in ((4, "PASS"), (3.9, "FAIL")):
+        for declared, expected in ((2.67, "PASS"), (2.66, "FAIL")):
             spec, observed = discharge_stack(4)
             upper, lower = spec.requirements
             upper = upper.model_copy(update={"maximum_expected_reverse_voltage_v": declared})

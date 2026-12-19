@@ -36102,3 +36102,12 @@ validation with the one-open rule. Explicit native opens and absent assignments
 remain distinguishable. DNP, ambiguous and incomplete records are excluded.
 Both pinned native versions, synthetic controls and CLI/MCP parity cover the
 bounded screen. Intentional isolation remains a project decision.
+
+## LINT-1549 — Restore opt-in singleton boundaries and refresh regression controls
+
+Named singleton scans run only when explicitly configured. An explicit off
+override retains the matching RULE_OFF evidence. Default projects avoid the
+extra singleton scan. Update native snapshot fixture expectations to schema 4
+and reconcile independent default-review findings in component controls.
+Capacitor declared-stress boundary tests now use the correlated precharge and
+discharge bounds. These changes preserve the separate ideal-series checks.

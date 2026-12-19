@@ -21,7 +21,7 @@ def verify_component_named_return_pin_cases(ctx: ConnectorReturnFixtureContext) 
     observed_fault = ctx.observed_contracts["unconnected-named-component-return-fault", "first"]
     if (
         fault.status != "REVIEW"
-        or {(item.rule_id, item.subject) for item in fault.findings}
+        or {(item.rule_id, item.subject) for item in fault.findings if item.mode != "off"}
         != {("component.unconnected_return_pin", "U1.2: GND")}
         or observed_fault.component_symbols != {"U1": "Lint:PowerRoleComponent"}
         or observed_fault.pin_functions != {"U1.1": "VDD", "U1.2": "GND"}
@@ -33,7 +33,7 @@ def verify_component_named_return_pin_cases(ctx: ConnectorReturnFixtureContext) 
     observed_control = ctx.observed_contracts["unconnected-named-component-power-control", "first"]
     if (
         control.status != "PASS"
-        or control.findings
+        or any(item.mode != "off" for item in control.findings)
         or observed_control.pin_functions != {"U1.1": "VDD", "U1.2": "GND"}
         or observed_control.nets.get("+3V3") != ("U1.1",)
         or observed_control.nets.get("GND") != ("U1.2",)
@@ -44,7 +44,7 @@ def verify_component_named_return_pin_cases(ctx: ConnectorReturnFixtureContext) 
     observed_split = ctx.observed_contracts["split-named-component-return-fault", "first"]
     if (
         split.status != "REVIEW"
-        or {(item.rule_id, item.subject) for item in split.findings}
+        or {(item.rule_id, item.subject) for item in split.findings if item.mode != "off"}
         != {
             (
                 "component.repeated_return_pin_function",
@@ -61,7 +61,7 @@ def verify_component_named_return_pin_cases(ctx: ConnectorReturnFixtureContext) 
     observed_common = ctx.observed_contracts["common-named-component-return-control", "first"]
     if (
         common.status != "PASS"
-        or common.findings
+        or any(item.mode != "off" for item in common.findings)
         or observed_common.nets.get("RETURN") != ("U1.1", "U1.2")
         or observed_common.pin_functions != {"U1.1": "GND", "U1.2": "AGND"}
     ):

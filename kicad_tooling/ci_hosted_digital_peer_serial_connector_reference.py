@@ -77,7 +77,7 @@ def verify_serial_connector_reference_cases(
         snapshot = _connectivity_snapshot(ctx, case, "first")
         repeated_snapshot = _connectivity_snapshot(ctx, case, "repeat")
         if (
-            snapshot.schema_version != "2"
+            snapshot.schema_version != "4"
             or snapshot.coverage != "COMPLETE"
             or snapshot.pin_metadata_coverage != "COMPLETE"
             or dict(snapshot.pin_metadata) != expected_pin_metadata

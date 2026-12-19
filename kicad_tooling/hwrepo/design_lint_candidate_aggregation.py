@@ -206,7 +206,8 @@ def scan_candidate_result(
     found: list[Candidate] = []
     found.extend(schematic_net_name_collision_candidates(observed))
     found.extend(schematic_net_label_typo_candidates(observed))
-    found.extend(schematic_named_single_pin_net_candidates(observed))
+    if inputs.named_single_pin_enabled:
+        found.extend(schematic_named_single_pin_net_candidates(observed))
     peer_pin_scans = peer_pin_assignment_scans or component_peer_pin_assignment_scans(
         observed,
         reviewed_connector_references,
