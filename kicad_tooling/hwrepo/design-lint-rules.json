@@ -5960,6 +5960,44 @@
       "implementation_owner": "kicad_tooling/hwrepo/component_peer_pin_assignment_outlier.py#scan_generic_component_peer_pin_assignment_outliers"
     },
     {
+      "rule_id": "component.zero_ohm_rail_bridge",
+      "title": "Zero-ohm link spans different voltage-labelled rails",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/zero_ohm_rail_bridges.py#zero_ohm_rail_bridges",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_zero_ohm_rail_bridges.test_other_resistors_or_labels_are_quiet"
+      ],
+      "evidence_adapter": "Complete native resistor inventory, value and unique net assignments",
+      "predicate": "Review fitted zero-ohm resistors bridging distinct explicit numeric voltage labels.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "Voltage labels and nominal resistor value do not establish actual potential or assembly intent.",
+        "Only exact supported resistor symbols and parseable zero-ohm values are considered."
+      ],
+      "fault_fixtures": [
+        "tests.test_zero_ohm_rail_bridges.test_zero_ohm_different_rails_are_reviewed",
+        "tests.test_zero_ohm_rail_bridges_native.test_native_zero_ohm_rail_bridge",
+        "tests.test_design_lint_mcp_parity_zero_ohm_rail_bridge.test_zero_ohm_rail_bridge_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_zero_ohm_rail_bridges.test_other_resistors_or_labels_are_quiet",
+        "tests.test_zero_ohm_rail_bridges_native.test_native_zero_ohm_rail_bridge"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_ZERO_OHM_RAIL_BRIDGE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/zero_ohm_rail_bridges.py#zero_ohm_rail_bridges",
+        "kicad_tooling/hwrepo/design_lint_zero_ohm_rail_bridges.py#zero_ohm_rail_bridge_candidates"
+      ]
+    },
+    {
       "rule_id": "component.two_pin_passive_island",
       "title": "Passive terminals occupy separate singleton nets",
       "theme": "components",

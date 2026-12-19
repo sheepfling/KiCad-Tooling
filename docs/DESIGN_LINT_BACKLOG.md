@@ -36120,3 +36120,11 @@ names are included. A shared net, additional member, open pin, DNP component,
 or incomplete inventory excludes the finding. Native fault/control exports on
 both pinned versions and CLI/MCP parity cover the bounded screen. A standalone
 part can be intentional, and the check does not establish copper continuity.
+
+## LINT-1551 — Review zero-ohm links between voltage-labelled rails
+
+An opt-in screen identifies fitted supported zero-ohm resistors spanning
+distinct explicit numeric voltage labels. Equal nominal labels, nonzero
+resistors and unrecognized labels are excluded. Native exports on both pinned
+versions and CLI/MCP parity cover the bounded screen. A link can be intentional,
+so review the actual rail potentials and population options.
