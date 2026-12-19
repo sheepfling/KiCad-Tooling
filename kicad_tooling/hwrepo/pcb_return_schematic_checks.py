@@ -9,6 +9,7 @@ from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     native_open_pins,
     netlist_pin_inventory_contains,
+    netlist_pin_net_assignments,
     netlist_pin_net_index,
 )
 from .pcb_return_path_models import PcbReturnEndpointRequirement, PcbReturnPathsAnalysis
@@ -40,6 +41,8 @@ def pcb_return_schematic_checks(
     components = casefolded_unique_index(observed.components)
     dnp = {ref.casefold() for ref in observed.dnp_components}
     assignments = netlist_pin_net_index(observed)
+    occurrences = netlist_pin_net_assignments(observed)
+    types = casefolded_unique_index(observed.pin_electrical_types)
     complete = {reference.casefold() for reference in observed.complete_symbol_inventories}
     open_pins = native_open_pins(observed)
     ambiguous = ambiguous_native_pin_spellings(observed)
@@ -83,6 +86,8 @@ def pcb_return_schematic_checks(
                 or reference in dnp
                 or key in open_pins
                 or key in ambiguous
+                or len(occurrences.get(key, ())) > 1
+                or (types.get(key) or "").strip().casefold() == "no_connect"
                 or bool(nets - {endpoint.net})
                 or (not incomplete and (inventory is not True or not nets))
             )

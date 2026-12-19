@@ -63,6 +63,9 @@ def _observed(**updates: object) -> NetlistContract:
         ({"component_pin_numbers": {"J1": ("2",)}}, "FAIL"),
         ({"unconnected_nets": {"unconnected-(J2-2)": ("J2.2",)}}, "FAIL"),
         ({"nets": {"RETURN": ("J1.2", "J2.2"), "OTHER": ("J2.2",)}}, "FAIL"),
+        ({"nets": {"RETURN": ("J1.2", "J2.2", "J2.2")}}, "FAIL"),
+        ({"pin_electrical_types": {"J2.2": "no_connect"}}, "FAIL"),
+        ({"pin_functions": {"j2.2": "RETURN"}}, "FAIL"),
     ),
 )
 def test_mapped_return_assignments(updates: dict[str, object], expected: str) -> None:
