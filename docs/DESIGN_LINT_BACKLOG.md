@@ -36224,3 +36224,11 @@ is supported. DNP, incomplete evidence and separate nets are excluded.
 Both pinned native exports and CLI/MCP parity cover the screen. An intentional
 assembly bypass is possible. Indirect paths and protection performance require
 separate review.
+
+## LINT-1564 — Review a low-value resistor across a fuse
+
+An opt-in screen identifies a fitted supported fuse and resistor above zero
+and at most 10 ohms directly spanning the same two distinct native nets.
+Zero-ohm links remain in their own rule. Both pinned native exports and
+CLI/MCP parity cover the screen. The cutoff is a review heuristic and does
+not establish protection performance or indirect bypass paths.

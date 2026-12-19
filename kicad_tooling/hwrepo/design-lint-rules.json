@@ -6036,6 +6036,43 @@
       ]
     },
     {
+      "rule_id": "component.fuse_low_resistance_bypass",
+      "title": "Low-value link directly spans a fuse",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_fuse_low_resistance_bypass.py#fuse_low_resistance_bypasses",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_fuse_low_resistance_bypass.test_separate_or_ineligible_links_are_quiet"
+      ],
+      "evidence_adapter": "Complete fitted two-terminal native fuse and resistor inventories, values and unique assignments",
+      "predicate": "Review a fitted supported fuse and fitted resistor above zero and at most 10 ohms directly spanning the same two distinct native nets.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "A low-value parallel resistor may be intentional. Its resistance alone does not establish protection performance. This screen does not establish protection or physical population, and excludes indirect paths."
+      ],
+      "fault_fixtures": [
+        "tests.test_fuse_low_resistance_bypass.test_direct_bypass_is_reviewed",
+        "tests.test_fuse_low_resistance_bypass_native.test_native_fuse_low_resistance_bypass",
+        "tests.test_design_lint_mcp_parity_fuse_low_resistance_bypass.test_fuse_low_resistance_bypass_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_fuse_low_resistance_bypass.test_separate_or_ineligible_links_are_quiet",
+        "tests.test_fuse_low_resistance_bypass_native.test_native_fuse_low_resistance_bypass"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_FUSE_LOW_RESISTANCE_BYPASS"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_fuse_low_resistance_bypass.py#fuse_low_resistance_bypasses",
+        "kicad_tooling/hwrepo/design_lint_fuse_low_resistance_bypass.py#fuse_low_resistance_bypass_candidates"
+      ]
+    },
+    {
       "rule_id": "component.fuse_zero_ohm_bypass",
       "title": "Zero-ohm link directly spans a fuse",
       "theme": "components",
