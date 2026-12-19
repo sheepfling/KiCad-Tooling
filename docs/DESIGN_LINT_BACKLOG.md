@@ -37203,3 +37203,9 @@ controls cover ordering, duplicates, invalid dimensions and CLI/MCP parity.
 Review explicit positive diameter/drill pairs when diameter is no larger
 than drill. Zero dimensions remain unclassified. Synthetic controls cover
 duplicates, ordering, invalid dimensions and CLI/MCP parity.
+
+## LINT-1653 — Review via preset dimensions below board floors
+
+Compare positive explicit via preset diameters and drills with their
+matching board minima. Synthetic controls cover boundaries, duplicate
+presets, ordering and CLI/MCP parity. Placed vias require separate checks.
