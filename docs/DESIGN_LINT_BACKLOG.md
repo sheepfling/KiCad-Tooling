@@ -446,7 +446,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 389 rules are implemented with synthetic regression coverage.
+The following 391 rules are implemented with synthetic regression coverage.
+
+- `schematic.named_single_pin_net`
+- `schematic.net_name_spelling_collision`
 
 - `pcb.zone_hatch_thickness_below_minimum`
 - `pcb.zone_hatch_gap_below_minimum`
@@ -474,7 +477,7 @@ The following 389 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 389 active rules.
+The catalog currently contains 391 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4775,7 +4778,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 389 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 391 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -35843,3 +35846,11 @@ Implemented a review-only heuristic for distinct names that normalize to the
 same spelling after case folding and trimming. Synthetic native exports cover
 a collision and a distinct-name control. Project policy can block, disable,
 or ignore an exact finding. The rule cannot determine electrical intent.
+
+## LINT-1511 — Review named single-pin nets
+
+Review explicitly named native nets with one reliable fitted physical pin.
+Generated net names, power symbols, DNP components and ambiguous assignments
+are excluded. Synthetic native fault/control exports cover the distinction
+between a singleton and a two-pin net. External connections and test points
+may legitimately be single-pin nets.

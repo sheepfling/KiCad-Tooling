@@ -2,6 +2,39 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.named_single_pin_net",
+      "title": "Named native net has one fitted physical pin",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_named_single_pin_nets.py#schematic_named_single_pin_net_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Native netlist names, fitted component symbols and reliable pin assignments",
+      "predicate": "Review explicitly named native nets with one reliable fitted physical pin, excluding generated names and power symbols.",
+      "supported_kicad_versions": ["10.0.0", "10.0.5"],
+      "limitations": [
+        "A test point, external connection or intentional stub may legitimately have one pin. Review the intended connection.",
+        "Generated net names, unconnected pins, DNP components, power symbols and ambiguous assignments are excluded. The check does not establish PCB copper continuity."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_named_single_pin_nets.test_named_singleton_requires_review",
+        "tests.test_schematic_named_single_pin_native.test_native_named_single_pin_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_named_single_pin_nets.test_connected_control_and_order_are_stable",
+        "tests.test_schematic_named_single_pin_native.test_native_named_single_pin_fault_and_control"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_schematic_named_single_pin_nets.test_connected_control_and_order_are_stable"
+      ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_NAMED_SINGLE_PIN_FIXTURES"],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_named_single_pin_nets.py#schematic_named_single_pin_net_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result"
+      ]
+    },
+    {
       "rule_id": "schematic.net_name_spelling_collision",
       "title": "Distinct native net names have equivalent spelling",
       "theme": "schematic",

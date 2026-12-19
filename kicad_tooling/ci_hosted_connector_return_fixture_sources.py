@@ -20,6 +20,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = source_hashes.CONNECTOR_RETURN_FIXTURE_
 def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
     """Return the named, tooling-owned connector fixture sources."""
     return {
+        "named-single-pin-fault": fixture_root / "schematic-named-single-pin/fault.kicad_sch",
+        "named-single-pin-control": fixture_root / "schematic-named-single-pin/control.kicad_sch",
         "net-name-collision-fault": fixture_root / "schematic-net-name-collision/fault.kicad_sch",
         "net-name-collision-control": fixture_root
         / "schematic-net-name-collision/control.kicad_sch",

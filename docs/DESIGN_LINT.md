@@ -5,6 +5,25 @@ cannot infer whether matching connector pins should share a net. The project
 repository owns the pinout, electrical requirements, and decisions about each
 finding. Tooling owns the rules and report format.
 
+## Review named single-pin nets
+
+`schematic.named_single_pin_net` prompts for an explicitly named native net
+with one reliably assigned fitted physical pin. Generated names, power
+symbols, unconnected pins and ambiguous assignments are excluded. Test
+points and external connections may legitimately be single-pin nets.
+The rule is off by default. Project policy may select `review` or `block`, or ignore an exact finding
+with a reason. The check does not establish the required external wiring.
+
+Run the focused synthetic tests with
+
+```sh
+.venv/bin/python -I -m pytest tests/test_schematic_named_single_pin_nets.py \
+  -m 'design_lint and schematic_lint'
+```
+
+The pinned native lane uses `KICAD_RUN_NATIVE_NAMED_SINGLE_PIN_FIXTURES=1`
+with `tests/test_schematic_named_single_pin_native.py`.
+
 ## Review nearly identical net names
 
 `schematic.net_name_spelling_collision` reports distinct native electrical
@@ -1066,7 +1085,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 389 active rules.
+The catalog currently contains 391 active rules.
 
 ### Review separate return domains across different connector interfaces
 
