@@ -109,3 +109,49 @@ def test_any_access_requires_probe_on_same_endpoint(tmp_path: Path, probe_matche
     assert joint_checks(spec, observed, spec.pcb_accessibility, board, snapshot)[0].status == (
         "PASS" if probe_matches else "FAIL"
     )
+
+
+def test_native_joint_check_defers_probe_but_requires_same_endpoint(tmp_path: Path) -> None:
+    from tests.test_test_access import probe_access_requirement
+
+    spec = probe_access_requirement(approach_side="front")
+    decision = spec.decisions[0]
+    assert decision.mode == "required"
+    first = decision.endpoints[0]
+    second = first.model_copy(update={"reference": "J2", "pin": "J2.9"})
+    decision = decision.model_copy(update={"selection": "any", "endpoints": (first, second)})
+    spec = spec.model_copy(update={"decisions": (decision,)})
+    observed = control_netlist()
+    observed = observed.model_copy(
+        update={
+            "components": {**observed.components, "J2": observed.components["J1"]},
+            "component_symbols": {**observed.component_symbols, "J2": first.symbol},
+            "component_pin_numbers": {**observed.component_pin_numbers, "J2": ("9",)},
+            "pin_electrical_types": {**observed.pin_electrical_types, "J2.9": "passive"},
+            "nets": {**observed.nets, "RESET_N": (*observed.nets["RESET_N"], "J2.9")},
+            "dnp_components": ("J2",),
+        }
+    )
+    board = tmp_path / "board.kicad_pcb"
+    board.write_text(
+        '(kicad_pcb (version 20250114) (net 1 "RESET_N") '
+        '(footprint "Connector:Dsub-9_Male" (property "Reference" "J1") '
+        '(pad "9" smd rect (layers "F.Cu") (net 1 "RESET_N"))) '
+        '(footprint "Connector:Dsub-9_Male" (property "Reference" "J2") '
+        '(pad "9" smd rect (layers "F.Cu" "F.Mask") (net 1 "RESET_N"))))',
+        encoding="utf-8",
+    )
+    assert (
+        joint_checks(spec, observed, spec.pcb_accessibility, board, None, check_probe=False)[
+            0
+        ].status
+        == "FAIL"
+    )
+    board.write_text(board.read_text().replace('"F.Cu")', '"F.Cu" "F.Mask")'))
+    assert (
+        joint_checks(spec, observed, spec.pcb_accessibility, board, None, check_probe=False)[
+            0
+        ].status
+        == "PASS"
+    )
+    assert joint_checks(spec, observed, spec.pcb_accessibility, board, None)[0].status == "FAIL"

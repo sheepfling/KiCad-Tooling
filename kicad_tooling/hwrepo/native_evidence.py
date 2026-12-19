@@ -27,7 +27,11 @@ from .release_contract_models import EvidenceFile
 from .rs485_heuristics import rs485_checks
 from .selection import resolve_project
 from .source_state_models import SourceState
-from .test_access import evaluate_test_access_checks, pcb_accessibility_checks
+from .test_access import (
+    evaluate_test_access_checks,
+    pcb_accessibility_checks,
+)
+from .test_access_joint import test_access_joint_checks
 
 ElectricalAnalysisState: TypeAlias = (
     electrical_contracts.AnalysisNotApplicable | electrical_contracts.AnalysisPending
@@ -189,6 +193,21 @@ def verify_native(
                         )
                     ):
                         raise ValueError("Retained PCB pad access fails current requirements")
+                    # Probe envelopes are replayed by electrical evidence.
+                    if any(
+                        row.status != "PASS"
+                        for row in test_access_joint_checks(
+                            test_access,
+                            netlist,
+                            pcb_accessibility,
+                            board_path,
+                            None,
+                            check_probe=False,
+                        )
+                    ):
+                        raise ValueError(
+                            "Retained test access alternatives fail joint requirements"
+                        )
                 elif isinstance(pcb_accessibility, electrical_contracts.AnalysisPending):
                     raise ValueError("Current PCB test-access requirements remain pending")  # noqa: TRY004
             if isinstance(test_access, electrical_contracts.AnalysisPending) or test_access is None:

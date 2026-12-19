@@ -19,6 +19,8 @@ def test_access_joint_checks(
     board: PcbAccessAnalysis,
     board_path: Path,
     snapshot: PcbConnectivitySnapshot | None,
+    *,
+    check_probe: bool = True,
 ) -> tuple[ElectricalCheck, ...]:
     """Require the same endpoint to satisfy all available stages for an any-of decision."""
     checks: list[ElectricalCheck] = []
@@ -37,7 +39,7 @@ def test_access_joint_checks(
                 *evaluate_test_access_checks(scoped, observed),
                 *pcb_accessibility_checks(scoped, board, board_path),
             )
-            if endpoint.probe_envelope is not None:
+            if check_probe and endpoint.probe_envelope is not None:
                 if snapshot is None:
                     continue
                 scoped_snapshot = snapshot.model_copy(
