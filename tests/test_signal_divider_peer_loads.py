@@ -18,7 +18,7 @@ pytestmark = [
     (
         ("input", False, "INCOMPLETE"),
         (None, False, "INCOMPLETE"),
-        ("passive", False, "COMPLETE"),
+        ("passive", False, "INCOMPLETE"),
         ("input", True, "COMPLETE"),
     ),
 )

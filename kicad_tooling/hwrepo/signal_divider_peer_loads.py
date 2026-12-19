@@ -16,8 +16,8 @@ def unmodeled_divider_peers(
 ) -> tuple[str, ...]:
     """Identify fitted tap peers with active or unknown electrical types.
 
-    Passive resistor and capacitor branches have separate checks. Passive
-    connectors and test points do not establish a load by themselves.
+    Recognized capacitors are handled by the acquisition screen when enabled.
+    Other passive pins can represent external or nonlinear loads.
     """
     mapped = {
         pin.casefold()
@@ -40,9 +40,11 @@ def unmodeled_divider_peers(
             continue
         kind = types.get(pin)
         symbol = symbols.get(pin.rpartition(".")[0])
-        if kind is None and symbol is not None and is_capacitor_symbol(symbol):
-            # Capacitor branches are handled by the acquisition-model check.
+        if (
+            symbol is not None
+            and is_capacitor_symbol(symbol)
+            and (kind is None or kind.casefold() == "passive")
+        ):
             continue
-        if kind is None or kind.casefold() != "passive":
-            peers.append(pin)
+        peers.append(pin)
     return tuple(sorted(peers))
