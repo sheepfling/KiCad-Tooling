@@ -36301,3 +36301,13 @@ functions, fitted-status exclusions and assigned contacts remain outside this
 extension. Both pinned native exports and CLI/MCP parity cover the fault and
 assigned control. A name supplies a review clue and does not establish a
 required pinout or voltage.
+
+## LINT-1573 — Review compound connector supplies on return nets
+
+The existing power pin role-conflict rule now recognizes bounded compound
+connector supply functions on fully inventoried passive, power-input and
+power-output contacts. It compares the assigned native net with independent
+return-role evidence. Incomplete, ambiguous, unfitted and signal/sense
+contacts remain outside this extension. Both pinned native versions and
+CLI/MCP parity cover synthetic fault and control cases. The finding requests
+review of the pinout and rail intent.

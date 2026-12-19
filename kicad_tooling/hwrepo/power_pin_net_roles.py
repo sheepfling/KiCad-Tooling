@@ -7,6 +7,7 @@ from .connector_identity import (
     is_return_function,
     power_function_key,
 )
+from .connector_native_supply_roles import native_connector_supply_key
 from .design_lint_power_candidate_evidence import PowerCandidate
 from .design_lint_power_pin_role_evidence import (
     NamedPowerPinNetRoleConflictEvidence,
@@ -47,6 +48,10 @@ def named_power_pin_net_role_conflicts(
         if reference.startswith("#") or reference.casefold() in dnp:
             continue
         supply_key = power_function_key(function)
+        if supply_key is None:
+            supply_key = native_connector_supply_key(
+                observed, pin, function, reviewed_connector_references
+            )
         is_return = is_return_function(function)
         if is_return and reference.casefold() in connectors:
             # The connector-specific rule also honors complete project interface maps.

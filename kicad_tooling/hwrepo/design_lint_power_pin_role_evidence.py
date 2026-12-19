@@ -10,6 +10,7 @@ from .connector_identity import (
     is_return_function,
     power_function_key,
 )
+from .connector_native_supply_roles import native_connector_supply_key
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .power_output_inventory import fitted_power_outputs_by_net
@@ -156,7 +157,9 @@ class NamedPowerPinNetRoleConflictEvidence:
             function=self.function,
         )
         _require_unique_pin_net(self.observed, pin=self.pin, net=self.net)
-        supply_key = power_function_key(self.function)
+        supply_key = power_function_key(self.function) or native_connector_supply_key(
+            self.observed, self.pin, self.function, self.reviewed_connector_references
+        )
         is_return = is_return_function(self.function)
         if supply_key is None and not is_return:
             raise ValueError("Power-role evidence requires a recognized native pin role")
@@ -179,7 +182,9 @@ class NamedPowerPinNetRoleConflictEvidence:
     @property
     def pin_role(self) -> str:
         """Return the bounded role string used by the existing report projection."""
-        supply_key = power_function_key(self.function)
+        supply_key = power_function_key(self.function) or native_connector_supply_key(
+            self.observed, self.pin, self.function, self.reviewed_connector_references
+        )
         return f"positive_supply:{supply_key}" if supply_key is not None else "return"
 
 

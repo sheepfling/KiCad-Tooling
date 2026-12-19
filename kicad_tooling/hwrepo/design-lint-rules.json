@@ -19563,7 +19563,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each fitted pin with exactly one exported net and a native function recognized by power_function_key or is_return_function, emit a review candidate when a recognized positive-supply function is assigned to a return-like net, or when a recognized return function is assigned to a positive-supply net. Net labels recognized as one role take precedence over attached pin functions; peer-pin evidence is used only when the net name is unrecognized, and the candidate pin never classifies its own net. Connector return pins remain with the connector-specific rule.",
+      "predicate": "For each fitted pin with exactly one exported net and a recognized native supply or return function, emit a review candidate when a supply function is assigned to a return-like net, or a return function to a positive-supply net. Bounded compound connector supply functions require complete native symbol inventory and a passive, power_in or power_out type. Net labels take precedence over peer functions; the candidate pin never classifies its own net. Connector return pins remain with the connector-specific rule.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -19573,6 +19573,9 @@
         "Pin function and net-name evidence do not prove electrical potential, project intent, a required connection, physical population, or PCB copper continuity. This rule is REVIEW by default; a project may apply its normal rule override or exact-fingerprint ignore lifecycle."
       ],
       "fault_fixtures": [
+        "tests.test_compound_supply_net_role.test_compound_connector_supply_on_return_is_reviewed",
+        "tests.test_design_lint_mcp_parity_compound_supply_role.test_compound_supply_role_cli_mcp_parity",
+        "tests.test_compound_supply_net_role_native.test_native_compound_supply_role_fault_and_control",
         "tests.test_power_pin_net_roles.test_positive_supply_pin_on_return_net_is_reviewed_with_role_evidence",
         "tests.test_power_pin_net_roles.test_return_label_precedence_prevents_duplicate_peer_role_finding",
         "tests.test_power_pin_net_roles.test_net_role_can_come_from_a_peer_pin_function_without_a_named_rail",
@@ -19585,6 +19588,9 @@
         "tests.test_power_pin_net_role_native_fixture_lane.test_return_pin_on_positive_rail_fault_and_control_export_repeatably"
       ],
       "valid_control_fixtures": [
+        "tests.test_compound_supply_net_role.test_compound_supply_role_controls",
+        "tests.test_design_lint_mcp_parity_compound_supply_role.test_compound_supply_role_cli_mcp_parity",
+        "tests.test_compound_supply_net_role_native.test_native_compound_supply_role_fault_and_control",
         "tests.test_power_pin_net_roles.test_common_negative_unrecognized_open_and_dnp_cases_are_controls",
         "tests.test_power_pin_net_roles.test_multi_assigned_pin_and_self_role_do_not_create_conflict_evidence",
         "tests.test_power_pin_net_roles.test_positive_supply_connector_pin_on_positive_rail_is_a_valid_control",
@@ -19599,9 +19605,11 @@
         "tests.test_power_pin_net_roles.test_peer_pin_role_evidence_is_order_stable"
       ],
       "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_COMPOUND_SUPPLY_ROLE",
         "KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_native_supply_roles.py#native_connector_supply_key",
         "kicad_tooling/hwrepo/power_pin_net_roles.py#named_power_pin_net_role_conflicts",
         "kicad_tooling/hwrepo/connector_identity.py#power_function_key",
         "kicad_tooling/hwrepo/connector_identity.py#is_return_function",
