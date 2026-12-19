@@ -1,11 +1,16 @@
 """Review near-identical native net names without joining electrical nets."""
 
+from typing import Literal
+
 import pytest
 
+from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.models import DesignLintPolicy, DesignLintRuleOverride
 from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
 from kicad_tooling.hwrepo.schematic_net_name_collisions import (
     schematic_net_name_collision_candidates,
 )
+from tests.design_lint_fixtures import coach
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.schematic_lint]
 
@@ -44,3 +49,26 @@ def test_collision_order_is_stable() -> None:
     assert schematic_net_name_collision_candidates(observed) == (
         schematic_net_name_collision_candidates(observed.model_copy(update={"nets": reversed_nets}))
     )
+
+
+@pytest.mark.parametrize("mode,status", (("review", "REVIEW"), ("block", "FAIL"), ("off", "PASS")))
+def test_collision_policy_is_project_configurable(
+    mode: Literal["review", "block", "off"], status: str
+) -> None:
+    policy = DesignLintPolicy(
+        rules=(
+            DesignLintRuleOverride(
+                rule_id="schematic.net_name_spelling_collision",
+                mode=mode,
+                reason="Synthetic project naming policy",
+            ),
+        )
+    )
+    report = evaluate("synthetic-net-names", coach(net_name_collision_fixture()), policy)
+    finding = next(
+        item for item in report.findings if item.rule_id == "schematic.net_name_spelling_collision"
+    )
+    assert finding.mode == mode
+    assert finding.disposition == ("RULE_OFF" if mode == "off" else "OPEN")
+    if mode != "off":
+        assert report.status == status
