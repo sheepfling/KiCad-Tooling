@@ -25,6 +25,22 @@ pytestmark = [
 ]
 
 
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_native_metadata_cannot_establish_peer_function_review(
+    field: str, reverse: bool
+) -> None:
+    observed = _source()
+    assert connector_footprint_peer_pin_function_metadata_gaps(observed)
+    entries = dict(getattr(observed, field))
+    entries["j2.2"] = entries["J2.2"]
+    if reverse:
+        entries = dict(reversed(tuple(entries.items())))
+    assert not connector_footprint_peer_pin_function_metadata_gaps(
+        observed.model_copy(update={field: entries})
+    )
+
+
 def _findings(
     observed: NetlistContract,
     policy: DesignLintPolicy | None = None,

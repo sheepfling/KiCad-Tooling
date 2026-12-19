@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_footprint_peer_groups import (
     ConnectorFootprintPeerGroup,
     complete_connector_footprint_peer_pin_inventory,
@@ -39,13 +40,9 @@ def connector_footprint_peer_pin_function_rows(
     inventory = complete_connector_footprint_peer_pin_inventory(observed, group.references)
     if inventory is None:
         return None
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-    }
-    symbols = {
-        reference.casefold(): value for reference, value in observed.component_symbols.items()
-    }
+    functions = casefolded_unique_index(observed.pin_functions)
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
+    symbols = casefolded_unique_index(observed.component_symbols)
     pin_nets = connected_pin_net_index(observed)
     rows: list[tuple[str, tuple[ConnectorFootprintPeerPinFunctionObservation, ...]]] = []
     for pin_number in inventory.pin_numbers:
