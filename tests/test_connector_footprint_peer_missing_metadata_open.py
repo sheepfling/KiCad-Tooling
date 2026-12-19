@@ -10,6 +10,9 @@ import pytest
 from mcp import Client
 
 from kicad_tooling.hwrepo.connector_comparison_scope_types import ConnectorComparisonScope
+from kicad_tooling.hwrepo.connector_footprint_peer_missing_metadata_open import (
+    connector_footprint_peer_pin_missing_metadata_open_outliers,
+)
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.design_lint_rule_types import DesignLintRuleId
@@ -38,6 +41,21 @@ from tests.synthetic_design_lint_project import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.interface_lint]
 
 RULE_ID: DesignLintRuleId = "connector.footprint_peer_pin_missing_metadata_open_outlier"
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_native_records_are_not_missing_metadata(field: str, reverse: bool) -> None:
+    source = missing_metadata_open_peer_netlist()
+    assert connector_footprint_peer_pin_missing_metadata_open_outliers(source)
+    entries = dict(getattr(source, field))
+    entries["j1.1"] = entries["J1.1"]
+    if reverse:
+        entries = dict(reversed(tuple(entries.items())))
+    assert not connector_footprint_peer_pin_missing_metadata_open_outliers(
+        source.model_copy(update={field: entries})
+    )
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
