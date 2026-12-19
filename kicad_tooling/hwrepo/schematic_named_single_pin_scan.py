@@ -24,7 +24,7 @@ class NamedSinglePinScan:
         }
         members: dict[str, tuple[str, str]] = {}
         for net, pins in sorted(observed.nets.items()):
-            name = net.strip().casefold()
+            name = net.rsplit("/", 1)[-1].strip().casefold()
             if (
                 len(pins) != 1
                 or not name

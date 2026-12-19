@@ -2,13 +2,18 @@
 
 from .ci_hosted_connector_return_context import ConnectorReturnFixtureContext
 
-NAMED_SINGLE_PIN_CASES = ("named-single-pin-fault", "named-single-pin-control")
+NAMED_SINGLE_PIN_CASES = (
+    "named-single-pin-fault",
+    "named-single-pin-control",
+    "named-single-pin-generated",
+)
 
 
 def verify_named_single_pin_cases(ctx: ConnectorReturnFixtureContext) -> None:
     for case, expected in (
         (NAMED_SINGLE_PIN_CASES[0], {"DATA", "OTHER"}),
         (NAMED_SINGLE_PIN_CASES[1], set()),
+        (NAMED_SINGLE_PIN_CASES[2], set()),
     ):
         for run in ("first", "repeat"):
             report = ctx.reports[case, run]

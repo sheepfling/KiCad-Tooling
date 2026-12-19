@@ -31,7 +31,9 @@ def test_named_singleton_requires_review() -> None:
     }
 
 
-@pytest.mark.parametrize("net", ("Net-(J1-Pin_1)", "unconnected-(J1-Pad1)"))
+@pytest.mark.parametrize(
+    "net", ("Net-(J1-Pin_1)", "/Sheet/Net-(J1-Pin_1)", "unconnected-(J1-Pad1)")
+)
 def test_generated_names_are_quiet(net: str) -> None:
     observed = singleton_fixture().model_copy(update={"nets": {net: ("J1.1",)}})
     assert not schematic_named_single_pin_net_candidates(observed)
