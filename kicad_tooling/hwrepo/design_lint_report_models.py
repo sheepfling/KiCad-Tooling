@@ -203,7 +203,12 @@ class DesignLintReport(StrictModel):
                 self.rule_overrides,
             )
             validate_stale_ignore_evidence(self.findings, self.stale_ignores)
-            validate_finding_override_evidence(self.findings, self.rule_overrides, self.review_date)
+            validate_finding_override_evidence(
+                self.findings,
+                self.rule_overrides,
+                self.review_date,
+                self.rule_catalog if self.schema_version == "13" else None,
+            )
         validate_schematic_marker_findings(self.source_hashes, self.findings)
         validate_source_bound_evidence(
             project_id=self.project_id,

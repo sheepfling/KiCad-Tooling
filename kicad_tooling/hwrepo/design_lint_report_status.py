@@ -2,6 +2,7 @@
 
 from .design_lint_finding_models import DesignLintFinding, DesignLintIgnore, DesignLintRuleOverride
 from .design_lint_ignore_expiry import decision_expired, validate_review_day
+from .design_lint_rule_models import DesignLintRuleCatalog
 
 
 def validate_finding_status(status: str, findings: tuple[DesignLintFinding, ...]) -> None:
@@ -56,11 +57,19 @@ def validate_finding_override_evidence(
     findings: tuple[DesignLintFinding, ...],
     rules: tuple[DesignLintRuleOverride, ...],
     review_date: str | None,
+    catalog: DesignLintRuleCatalog | None = None,
 ) -> None:
     """Check finding modes against active, explicitly retained project decisions."""
     active = {item.rule_id: item for item in rules if not decision_expired(item, review_date)}
+    defaults = {item.rule_id: item.default_mode for item in catalog.rules} if catalog else {}
     for finding in findings:
         override = active.get(finding.rule_id)
+        if (
+            override is None
+            and finding.rule_id in defaults
+            and finding.mode != defaults[finding.rule_id]
+        ):
+            raise ValueError("Finding mode must match the catalog or an active rule override")
         if override is not None and (
             finding.mode != override.mode
             or (finding.disposition == "RULE_OFF" and finding.reason != override.reason)

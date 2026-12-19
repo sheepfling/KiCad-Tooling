@@ -16,7 +16,7 @@ from kicad_tooling.hwrepo.design_lint_reconciliation import reconcile_design_lin
 from kicad_tooling.hwrepo.design_lint_reconciliation_models import DesignLintReconciliationReport
 from kicad_tooling.hwrepo.design_lint_reconciliation_text import reconciliation_text
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
-from kicad_tooling.hwrepo.models import DesignLintFinding, DesignLintIgnore
+from kicad_tooling.hwrepo.models import DesignLintFinding, DesignLintIgnore, DesignLintRuleOverride
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
 
@@ -136,6 +136,11 @@ def _report(
         connectivity_snapshot=snapshot,
         rule_catalog=rule_catalog() if catalog else None,
         findings=findings,
+        rule_overrides=tuple(
+            DesignLintRuleOverride(rule_id=item.rule_id, mode="off", reason=item.reason)
+            for item in findings
+            if item.disposition == "RULE_OFF" and item.reason is not None
+        ),
         policy_ignores=tuple(
             DesignLintIgnore(rule_id=item.rule_id, fingerprint=item.fingerprint, reason=item.reason)
             for item in findings
@@ -161,6 +166,14 @@ def test_reconciliation_preserves_persistent_new_removed_and_reclassified_findin
         "4" * 64,
         disposition="RULE_OFF",
         reason="Rule intentionally disabled for this project",
+    )
+    added = added.model_copy(
+        update={
+            "rule_id": "connector.peer_pin_assignment_outlier",
+            "fingerprint": design_lint_fingerprint(
+                "connector.peer_pin_assignment_outlier", added.subject, added.evidence
+            ),
+        }
     )
     baseline = _report(findings=(removed, persistent, reclassified_before))
     current = _report(
