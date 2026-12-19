@@ -32,3 +32,24 @@ def test_ambiguous_return_cannot_establish_a_comparison(conflict: str, reverse: 
 def test_unambiguous_split_and_common_controls() -> None:
     assert len(similar_connector_pin_groups(cross_symbol_returns())) == 1
     assert not similar_connector_pin_groups(cross_symbol_returns(common=True))
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("conflict", ["repeated_node", "type_alias", "no_connect"])
+def test_unreliable_native_contact_cannot_establish_a_comparison(
+    conflict: str, reverse: bool
+) -> None:
+    source = cross_symbol_returns()
+    if conflict == "repeated_node":
+        field = "nets"
+        values = {**source.nets, "SERIAL_RETURN": ("J2.7", "J2.7")}
+    else:
+        field = "pin_electrical_types"
+        values = (
+            {"J2.7": "no_connect"}
+            if conflict == "no_connect"
+            else {"J2.7": "passive", "j2.7": "power_in"}
+        )
+    if reverse:
+        values = dict(reversed(tuple(values.items())))
+    assert not similar_connector_pin_groups(source.model_copy(update={field: values}))

@@ -37112,3 +37112,10 @@ Repeated connector role comparisons exclude pins assigned to multiple native
 nets and reject ambiguous symbol or function identities. Synthetic controls
 exercise split and common returns and conflicting evidence in both orders.
 Explicit native opens remain visible as missing assignments.
+
+## LINT-1640 — Reject unreliable repeated connector nodes
+
+Repeated connector comparisons also exclude repeated native node occurrences,
+ambiguous electrical-type keys and explicit no-connect types. These records
+cannot establish a comparable assigned contact. Synthetic ordering controls
+cover each case.

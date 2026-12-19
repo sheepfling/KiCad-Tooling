@@ -15,7 +15,7 @@ from .connector_comparison_scope_types import (
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_peer_pin_models import SimilarConnectorPinGroup
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import ambiguous_native_pins, connected_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index, netlist_pin_net_assignments
 
 _CONNECTOR_REFERENCE = re.compile(r"^(?:J|P|X|CN)[0-9]+$", re.IGNORECASE)
 
@@ -301,9 +301,15 @@ def similar_connector_pin_groups(
         for reference in connector_candidate_references(observed, declared_references)
     }
     pin_nets = connected_pin_net_index(observed)
-    ambiguous_pins = ambiguous_native_pins(observed)
+    ambiguous_pins = {
+        pin
+        for pin, assignments in netlist_pin_net_assignments(observed).items()
+        if len(assignments) > 1
+    }
     functions = casefolded_unique_index(observed.pin_functions)
     function_keys = {pin.casefold() for pin in observed.pin_functions}
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
+    type_keys = {pin.casefold() for pin in observed.pin_electrical_types}
     symbols_by_reference = casefolded_unique_index(observed.component_symbols)
     grouped: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = {}
     for pin in sorted(set(observed.pin_functions) | set(reviewed_connector_pins)):
@@ -318,6 +324,8 @@ def similar_connector_pin_groups(
             or pin.casefold() in ambiguous_pins
             or (function is not None and functions.get(pin.casefold()) != function)
             or (function is None and pin.casefold() in function_keys)
+            or (pin.casefold() in type_keys and pin.casefold() not in electrical_types)
+            or electrical_types.get(pin.casefold(), "").strip().casefold() == "no_connect"
         ):
             continue
         mapped = reviewed_connector_pins.get(pin)
