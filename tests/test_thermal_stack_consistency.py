@@ -9,6 +9,7 @@ from kicad_tooling.hwrepo.pcb_protection_path_models import (
     PcbProtectionPathMap,
     PcbProtectionPathRequirement,
 )
+from kicad_tooling.hwrepo.pcb_return_via_models import PcbReturnViaLimits
 from kicad_tooling.hwrepo.pcb_track_width_models import PcbTrackWidthMap, PcbTrackWidthRequirement
 from tests.pcb_thermal_via_support import requirement, thermal_map
 
@@ -79,4 +80,21 @@ def test_protection_via_layer_must_exist_on_board() -> None:
     assert DesignLintPolicy(
         pcb_copper_stack_map=stack,
         pcb_protection_path_map=PcbProtectionPathMap(basis="Synthetic", requirements=(valid,)),
+    )
+
+
+@pytest.mark.parametrize(
+    "kind,span",
+    (("through", ("F.Cu", "In1.Cu")), ("blind", ("F.Cu", "B.Cu")), ("buried", ("F.Cu", "In1.Cu"))),
+)
+def test_return_via_kind_must_match_span(kind: str, span: tuple[str, str]) -> None:
+    with pytest.raises(ValidationError, match="kind conflicts"):
+        PcbReturnViaLimits.model_validate(
+            {"basis": "Synthetic", "kind": kind, "layer_span": span, "minimum_count": 1}
+        )
+
+
+def test_return_via_kind_accepts_valid_span() -> None:
+    assert PcbReturnViaLimits(
+        basis="Synthetic", kind="through", layer_span=("B.Cu", "F.Cu"), minimum_count=1
     )

@@ -164,6 +164,17 @@ class PcbReturnViaLimits(StrictModel):
             or not all(is_canonical_copper_layer(layer) for layer in self.layer_span)
         ):
             raise ValueError("Return via layer span requires two distinct canonical copper layers")
+        if self.layer_span is not None and self.kind is not None:
+            outer = len(set(self.layer_span) & {"F.Cu", "B.Cu"})
+            if (
+                self.kind == "through"
+                and outer != 2
+                or self.kind == "blind"
+                and outer != 1
+                or self.kind == "buried"
+                and outer != 0
+            ):
+                raise ValueError("Return via kind conflicts with its copper layer span")
         if all(
             value is None
             for value in (
