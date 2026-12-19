@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .design_lint_board_only_evidence import BoardOnlyLintEvidence
 from .design_lint_component_identity_models import DesignLintComponentIdentityChange
 from .design_lint_connectivity_snapshot_models import (
     DesignLintConnectivityChange,
@@ -59,7 +60,7 @@ class DesignLintFindingTransition(StrictModel):
 class DesignLintReconciliationReport(StrictModel):
     """Finding deltas with both source-bound reports' evidence preserved."""
 
-    schema_version: Literal["1", "2", "3", "4", "5"] = "5"
+    schema_version: Literal["1", "2", "3", "4", "5", "6"] = "5"
     lane: Literal["DESIGN_LINT_RECONCILIATION"] = "DESIGN_LINT_RECONCILIATION"
     status: Literal["UNCHANGED", "REVIEW", "BLOCKED"]
     build_authorized: Literal[False] = False
@@ -82,6 +83,8 @@ class DesignLintReconciliationReport(StrictModel):
     baseline_source_hashes: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
     current_source_hashes: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
     changed_source_paths: tuple[RepositoryPath, ...] = ()
+    baseline_board_only_evidence: BoardOnlyLintEvidence | None = None
+    current_board_only_evidence: BoardOnlyLintEvidence | None = None
     baseline_netlist_sha256: Digest | None = None
     current_netlist_sha256: Digest | None = None
     baseline_connectivity_sha256: Digest | None = None
@@ -122,7 +125,30 @@ class DesignLintReconciliationReport(StrictModel):
 
     @model_validator(mode="after")
     def status_matches_review_evidence(self) -> DesignLintReconciliationReport:
-        if self.schema_version == "5":
+        if self.baseline_board_only_evidence or self.current_board_only_evidence:
+            if self.schema_version != "6":
+                raise ValueError("Board-only reconciliation evidence requires schema 6")
+            for evidence, sources, netlist in (
+                (
+                    self.baseline_board_only_evidence,
+                    self.baseline_source_hashes,
+                    self.baseline_netlist_sha256,
+                ),
+                (
+                    self.current_board_only_evidence,
+                    self.current_source_hashes,
+                    self.current_netlist_sha256,
+                ),
+            ):
+                if evidence is not None:
+                    evidence.validate_sources(sources)
+                    if netlist is not None:
+                        raise ValueError("Board-only reconciliation cannot claim a netlist")
+            if self.status != "BLOCKED" and not (
+                self.baseline_board_only_evidence and self.current_board_only_evidence
+            ):
+                raise ValueError("Board-only reconciliation requires evidence on both sides")
+        if self.schema_version in {"5", "6"}:
             if self.status != "BLOCKED":
                 validate_finding_fingerprints(self.baseline_findings)
                 validate_finding_fingerprints(self.current_findings)
@@ -144,7 +170,7 @@ class DesignLintReconciliationReport(StrictModel):
             ):
                 if decisions is not None:
                     validate_retained_ignores(findings, decisions, stale, expired, day)
-        if self.schema_version in {"4", "5"}:
+        if self.schema_version in {"4", "5", "6"}:
             if self.status == "UNCHANGED" and (
                 self.current_status != "PASS"
                 or any(item.disposition == "OPEN" for item in self.current_findings)
@@ -170,7 +196,7 @@ class DesignLintReconciliationReport(StrictModel):
             )
             if self.changed_source_paths != expected_paths:
                 raise ValueError("Changed source paths must match retained source hashes")
-        if self.schema_version in {"4", "5"} and self.status != "BLOCKED":
+        if self.schema_version in {"4", "5", "6"} and self.status != "BLOCKED":
             for label, findings, retained in (
                 (
                     "baseline",

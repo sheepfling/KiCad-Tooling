@@ -34,6 +34,7 @@ _SEPARATELY_COMPARED_FIELDS = frozenset(
         "status",
         "source_hashes",
         "netlist_sha256",
+        "board_only_evidence",
         "connectivity_snapshot",
         "native_status",
         "native_summary",
@@ -114,8 +115,8 @@ def _input_issue(report: DesignLintReport, label: str) -> str | None:
         return f"{label} design-lint report is BLOCKED"
     if not report.source_hashes:
         return f"{label} report has no source hashes"
-    if report.netlist_sha256 is None:
-        return f"{label} report has no native netlist hash"
+    if report.netlist_sha256 is None and report.board_only_evidence is None:
+        return f"{label} report has no native netlist or board-only evidence"
     if report.rule_catalog is None:
         return f"{label} report has no rule catalog digest"
     duplicates = [
@@ -231,6 +232,17 @@ def reconcile_design_lint_reports(
     )
     if baseline.project_id != current.project_id:
         issues += ("Baseline and current reports belong to different project IDs",)
+    old_board = baseline.board_only_evidence
+    new_board = current.board_only_evidence
+    if (old_board is None) != (new_board is None):
+        issues += ("Baseline and current reports use different evidence lanes",)
+    elif (
+        old_board is not None
+        and new_board is not None
+        and (old_board.kicad_version, old_board.toolchain_image)
+        != (new_board.kicad_version, new_board.toolchain_image)
+    ):
+        issues += ("Board-only reports use different exact KiCad versions or toolchain images",)
     # A blocked or unbound report may not contain a complete finding list.
     # Keep the raw rows, but do not infer additions or removals from that list.
     transitions = () if issues else _finding_transitions(baseline, current)
@@ -293,7 +305,10 @@ def reconcile_design_lint_reports(
     )
     if changed_evidence_fields:
         context_changes.append("Report evidence changed: " + ", ".join(changed_evidence_fields))
-    if connectivity_comparison == "UNAVAILABLE":
+    if old_board is not None and new_board is not None:
+        if old_board != new_board:
+            context_changes.append("Board-only native evidence changed")
+    elif connectivity_comparison == "UNAVAILABLE":
         missing: list[str] = []
         if baseline_snapshot is None:
             missing.append("baseline")
@@ -388,6 +403,9 @@ def reconcile_design_lint_reports(
     )
     issue = "; ".join(issues) if issues else None
     return DesignLintReconciliationReport(
+        schema_version="6" if old_board is not None or new_board is not None else "5",
+        baseline_board_only_evidence=old_board,
+        current_board_only_evidence=new_board,
         status=status,
         baseline_project_id=baseline.project_id,
         current_project_id=current.project_id,
