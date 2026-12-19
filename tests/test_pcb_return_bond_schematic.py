@@ -179,10 +179,10 @@ def test_isolation_respects_required_bond_contact(
         (
             pad("J1.7", "A", connected=("J1.7", "NT1.1")),
             pad("NT1.1", "A", footprint=NET_TIE, connected=("J1.7", "NT1.1")),
-            pad("J2.7", "B", connected=("J2.7", "NT1.2", "J3.7", "J4.7")),
-            pad("NT1.2", "B", footprint=NET_TIE, connected=("J2.7", "NT1.2", "J3.7", "J4.7")),
-            pad("J3.7", "B", connected=("J2.7", "NT1.2", "J3.7", "J4.7")),
-            pad("J4.7", "B", connected=("J2.7", "NT1.2", "J3.7", "J4.7")),
+            pad("J2.7", "B"),
+            pad("NT1.2", "B", footprint=NET_TIE, connected=("NT1.2", "J3.7", "J4.7")),
+            pad("J3.7", "B", connected=("NT1.2", "J3.7", "J4.7")),
+            pad("J4.7", "B", connected=("NT1.2", "J3.7", "J4.7")),
         ),
         ties=(
             PcbNetTieObservation(
