@@ -35654,3 +35654,10 @@ Native component lanes export each distinct source path twice and evaluate
 each case's policy separately against those exports. This avoids redundant
 Docker work for reviewed policy variants while preserving per-case results,
 source hashes and repeatability checks.
+
+## LINT-1481 — Replay regulator topology roles
+
+Retain the six authored regulator and divider pin roles in the coverage
+entry. Calculation replay checks role ownership and the observed output,
+feedback and reference net assignments. Synthetic tampering tests cover
+missing roles and changed net assignments.

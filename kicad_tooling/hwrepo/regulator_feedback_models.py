@@ -23,6 +23,7 @@ from .regulator_divider_current import RegulatorDividerCurrentLimits
 from .regulator_divider_power import RegulatorDividerPowerLimits
 from .regulator_divider_voltage import RegulatorDividerVoltageLimits
 from .regulator_feedback_replay import retained_regulator_matches
+from .regulator_feedback_topology import RegulatorFeedbackPins
 from .regulator_headroom import RegulatorHeadroomRequirement
 from .regulator_minimum_load import RegulatorMinimumLoadRequirement
 from .regulator_reverse_bias import RegulatorReverseBiasRequirement
@@ -81,6 +82,7 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
     nominal_resistance_ohms: Mapping[Identifier, ElectricalPositive] = Field(default_factory=dict)
     nominal_resistance_decimal_ohms: Mapping[Identifier, NonEmptyText] = Field(default_factory=dict)
     resistor_order: tuple[Identifier, Identifier] | None = None
+    mapped_pins: RegulatorFeedbackPins | None = None
     resistor_tolerance_percent: Mapping[Identifier, ElectricalPositive] = Field(
         default_factory=dict
     )

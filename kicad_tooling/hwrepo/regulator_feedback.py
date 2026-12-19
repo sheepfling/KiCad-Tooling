@@ -21,6 +21,7 @@ from .regulator_feedback_models import (
     RegulatorFeedbackMap,
     RegulatorFeedbackRequirement,
 )
+from .regulator_feedback_topology import RegulatorFeedbackPins
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
     direct_resistors,
@@ -304,6 +305,14 @@ def _entry(
         nominal_resistance_ohms=nominal_values,
         nominal_resistance_decimal_ohms={key: str(value) for key, value in exact_values.items()},
         resistor_order=(requirement.upper_resistor.reference, requirement.lower_resistor.reference),
+        mapped_pins=RegulatorFeedbackPins(
+            output=requirement.output_pin,
+            feedback=requirement.feedback_pin,
+            upper_rail=requirement.upper_resistor.rail_pin,
+            upper_feedback=requirement.upper_resistor.feedback_pin,
+            lower_feedback=requirement.lower_resistor.feedback_pin,
+            lower_reference=requirement.lower_resistor.rail_pin,
+        ),
         resistor_tolerance_percent={
             item.reference: item.tolerance_percent
             for item in (requirement.upper_resistor, requirement.lower_resistor)

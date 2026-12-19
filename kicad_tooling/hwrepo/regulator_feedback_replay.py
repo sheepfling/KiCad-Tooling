@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from .regulator_divider_current import feedback_branch_current_ranges
 from .regulator_divider_power import feedback_resistor_power_maxima
 from .regulator_divider_voltage import feedback_resistor_voltage_maxima
+from .regulator_feedback_topology import retained_regulator_topology_matches
 from .regulator_headroom import regulator_headroom_margin, regulator_input_limit_exceeded
 from .regulator_minimum_load import (
     maximum_load_is_exceeded,
@@ -36,6 +37,16 @@ def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
         or (tolerances and set(tolerances) != set(order))
         or set(tolerances) != set(entry.resistor_tolerance_basis)
         or any(not 0 < value < 100 for value in tolerances.values())
+    ):
+        return False
+    if entry.mapped_pins is None or not retained_regulator_topology_matches(
+        entry.mapped_pins,
+        dict(entry.pin_nets),
+        entry.regulator_reference,
+        order,
+        entry.output_net,
+        entry.reference_net,
+        entry.feedback_net,
     ):
         return False
     current = entry.feedback_input_current

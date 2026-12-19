@@ -63,3 +63,18 @@ def test_regulator_nominal_results_also_require_replay_evidence() -> None:
     assert entry.calculated_output_minimum_v is not None
     with pytest.raises(ValidationError, match="retained source evidence"):
         type(entry).model_validate({**entry.model_dump(), "nominal_resistance_decimal_ohms": {}})
+
+
+def test_regulator_replay_binds_each_topology_role() -> None:
+    (entry,) = scan_regulator_feedback_map(
+        regulator_feedback_map(), regulator_netlist(), "a" * 64
+    ).entries
+    for changes in (
+        {"pin_nets": {**entry.pin_nets, "R1.1": ("OTHER",)}},
+        {"output_net": "OTHER"},
+        {"reference_net": "OTHER"},
+        {"feedback_net": "OTHER"},
+        {"mapped_pins": None},
+    ):
+        with pytest.raises(ValidationError, match="retained source evidence"):
+            type(entry).model_validate({**entry.model_dump(), **changes})
