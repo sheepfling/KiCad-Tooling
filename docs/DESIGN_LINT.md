@@ -5,6 +5,31 @@ cannot infer whether matching connector pins should share a net. The project
 repository owns the pinout, electrical requirements, and decisions about each
 finding. Tooling owns the rules and report format.
 
+## Review nearly identical net names
+
+`schematic.net_name_spelling_collision` reports distinct native electrical
+net names that differ only by case or surrounding whitespace. Generated
+unconnected-pin names are excluded. The finding lists each original name
+and its pins so a reviewer can check whether the separation is intentional.
+
+The default is `REVIEW`. Project policy can set the rule to `block` or
+`off`, or ignore an individual finding by its fingerprint with a reason.
+A changed pin membership changes the evidence and reopens the finding.
+The rule does not establish that the nets should be joined. Use an
+independently authored connectivity contract when that relationship is known.
+
+Synthetic fault and control schematics exercise the native export on the
+pinned KiCad versions. To run the focused deterministic regressions, use
+
+```sh
+.venv/bin/python -I -m pytest tests/test_schematic_net_name_collisions.py \
+  -m 'design_lint and schematic_lint'
+```
+
+The native lane uses `KICAD_RUN_NATIVE_NET_NAME_COLLISION_FIXTURES=1` with
+`tests/test_schematic_net_name_collision_native.py`. It requires the
+corresponding exact KiCad toolchain.
+
 ## Check project-authored thermal-pad via coverage
 
 `pcb.thermal_via_coverage` compares a project's explicit requirement for an

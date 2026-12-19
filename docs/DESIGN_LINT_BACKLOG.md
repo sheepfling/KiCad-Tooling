@@ -35836,3 +35836,10 @@ Mapped connector findings are collected by a dedicated coordinator in their
 existing report order. The repository-wide module-size guard and a focused
 architecture regression protect the boundary. Native connector fixture lanes
 exercise the supported exports on the pinned toolchains.
+
+## LINT-1510 — Review native net-name spelling collisions
+
+Implemented a review-only heuristic for distinct names that normalize to the
+same spelling after case folding and trimming. Synthetic native exports cover
+a collision and a distinct-name control. Project policy can block, disable,
+or ignore an exact finding. The rule cannot determine electrical intent.
