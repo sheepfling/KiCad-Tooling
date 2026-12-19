@@ -276,3 +276,8 @@ def test_native_pad_via_span_boundary(native_placed_via_results: PlacedViaNative
         snapshot, requirement.model_copy(update={"minimum_count": 2})
     )
     assert valid and len(connected) == 1
+    for limit, expected_count in ((5_000_000, 1), (4_999_999, 0)):
+        _, nearby, valid = pad_via_span_observation(
+            snapshot, requirement.model_copy(update={"maximum_center_distance_nm": limit})
+        )
+        assert valid and len(nearby) == expected_count

@@ -82,6 +82,11 @@ def _projection(source: PadViaSpanEvidence) -> CandidateEvidenceProjection:
             ),
             "span": (req.kind, req.start_layer, req.end_layer),
             "minimum_count": (str(req.minimum_count),),
+            "maximum_center_distance_nm": (
+                str(req.maximum_center_distance_nm)
+                if req.maximum_center_distance_nm is not None
+                else "unbounded",
+            ),
             "observed_via_ids": tuple(v.id for v in source.observed),
         },
     )
@@ -95,10 +100,15 @@ def _message(source: PadViaSpanEvidence) -> str:
     if not source.identity_valid:
         return (
             f"Native pad identity for {source.requirement.pad} could not be verified. "
-            "Review the mapped footprint, net and fitted state."
+            "Review the mapped footprint, net, fitted state and any required unique pad center."
         )
+    distance = (
+        f" within {source.requirement.maximum_center_distance_nm} nm of the pad center"
+        if source.requirement.maximum_center_distance_nm is not None
+        else ""
+    )
     return (
-        f"Native pad connectivity has {len(source.observed)} matching via centers for "
+        f"Native pad connectivity has {len(source.observed)} matching via centers{distance} for "
         f"{source.requirement.id}; the project requires {source.requirement.minimum_count}. "
         "Review the mapped layer transition."
     )

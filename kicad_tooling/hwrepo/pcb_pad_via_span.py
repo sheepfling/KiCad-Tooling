@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from .model_primitives import NonEmptyText, Reference, StrictModel
+from .model_primitives import NonEmptyText, PositiveCount, Reference, StrictModel
 from .pcb_connectivity_observations import PcbPadConnectivityObservation, PcbViaObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_required_via_span import (
@@ -20,6 +20,7 @@ class PcbPadViaSpan(PcbRequiredViaSpan):
 
     pad: Reference
     footprint: NonEmptyText
+    maximum_center_distance_nm: PositiveCount | None = None
 
     @model_validator(mode="after")
     def pad_reference(self) -> PcbPadViaSpan:
@@ -64,8 +65,18 @@ def pad_via_span_observation(
         and not pad.dnp
         and pad.footprint == requirement.footprint
         and pad.net == requirement.net
+        and (
+            requirement.maximum_center_distance_nm is None
+            or (pad.physical_count == 1 and len(pad.positions_nm) == 1)
+        )
     )
     connected = required_via_span_members(
         snapshot, requirement, pad.connected_vias if pad is not None and valid else ()
     )
+    if valid and pad is not None and requirement.maximum_center_distance_nm is not None:
+        x, y = pad.positions_nm[0]
+        limit = requirement.maximum_center_distance_nm
+        connected = tuple(
+            via for via in connected if (via.x_nm - x) ** 2 + (via.y_nm - y) ** 2 <= limit**2
+        )
     return pad, connected, valid

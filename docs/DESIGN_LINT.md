@@ -12820,3 +12820,7 @@ For a pad-specific requirement, use `pcb_pad_via_span_map` with the same
 requirement fields and add `pad` and `footprint` to each entry. The native
 pad must match the fitted footprint and net. Only via centers in its native
 copper component count. The connection may run through other copper.
+An optional positive `maximum_center_distance_nm` restricts the count to
+via centers within that straight-line distance of the unique physical pad
+center. The boundary is inclusive. Multiple physical pad centers leave the
+distance requirement unverified. This distance does not measure routed length.

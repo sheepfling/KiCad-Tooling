@@ -37360,3 +37360,11 @@ copper-connected via centers on an authored kind and layer span. Unconnected
 vias on the same net do not count. Synthetic and pinned controls cover identity
 and count boundaries. This does not establish current capacity or fabricated
 continuity.
+
+## LINT-1675 — Bound connected via distance from a mapped pad
+
+The pad-via requirement optionally limits straight-line center distance.
+Only copper-connected vias within the inclusive limit count. Multiple
+physical pad centers leave a distance-bound requirement unverified.
+Synthetic and pinned native controls cover the boundary. Routed length
+and electrical performance remain separate requirements.

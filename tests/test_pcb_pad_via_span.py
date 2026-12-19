@@ -93,6 +93,29 @@ def test_pad_via_order_is_stable() -> None:
     )
 
 
+def test_connected_via_distance_includes_boundary() -> None:
+    snapshot, via = _source(True)
+    pad = snapshot.pads[0].model_copy(update={"positions_nm": ((-9, 0),)})
+    snapshot = snapshot.model_copy(update={"pads": (pad,)})
+    distance = abs(via.x_nm - snapshot.pads[0].positions_nm[0][0])
+    assert distance > 1
+    for limit, expected in ((distance, (via,)), (distance - 1, ())):
+        req = _requirement().model_copy(update={"maximum_center_distance_nm": limit})
+        _, vias, valid = pad_via_span_observation(snapshot, req)
+        assert valid and vias == expected
+
+
+def test_distance_requires_one_physical_pad_center() -> None:
+    snapshot, _ = _source(True)
+    pad = snapshot.pads[0].model_copy(
+        update={"physical_count": 2, "positions_nm": ((1, 0), (2, 0))}
+    )
+    snapshot = snapshot.model_copy(update={"pads": (pad,)})
+    req = _requirement().model_copy(update={"maximum_center_distance_nm": 10})
+    _, vias, valid = pad_via_span_observation(snapshot, req)
+    assert not valid and vias == ()
+
+
 def test_missing_pad_does_not_hide_invalid_span_or_schema() -> None:
     snapshot, _ = _source(True)
     missing = _requirement().model_copy(update={"pad": "J2.1", "end_layer": "In2.Cu"})
