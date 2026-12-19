@@ -23,7 +23,18 @@ pytestmark = [
 
 @pytest.mark.parametrize(
     "fault",
-    ("none", "board", "version", "image", "probe", "request", "command", "zones", "schema"),
+    (
+        "none",
+        "board",
+        "missing-board",
+        "version",
+        "image",
+        "probe",
+        "request",
+        "command",
+        "zones",
+        "schema",
+    ),
 )
 def test_probe_evidence_requires_current_source_and_tool(tmp_path: Path, fault: str) -> None:
     config = selected_config(reference_root(), "controller")
@@ -101,4 +112,6 @@ def test_probe_evidence_requires_current_source_and_tool(tmp_path: Path, fault: 
         snapshot=snapshot,
         access_probe_requests_sha256=request_hash,
     )
+    if fault == "missing-board":
+        board.unlink()
     assert matches(evidence, config, board, requests) is (fault == "none")

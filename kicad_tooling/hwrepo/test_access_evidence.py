@@ -24,7 +24,8 @@ def test_access_evidence_matches(
     request_hash = hashlib.sha256(model_json_bytes(requests)).hexdigest()
     try:
         image = pinned_image(config.image)
-    except ValueError:
+        board_hash = digest(board_path)
+    except (OSError, ValueError):
         return False
     snapshot = evidence.snapshot
     return (
@@ -33,7 +34,7 @@ def test_access_evidence_matches(
         and evidence.snapshot.access_probe_requests_sha256 == request_hash
         and native_pcb_command_matches(evidence.command, config, access_probes=True)
         and int(snapshot.schema_version) >= 4
-        and snapshot.board_sha256 == digest(board_path)
+        and snapshot.board_sha256 == board_hash
         and snapshot.kicad_version == config.kicad_version
         and config.kicad_version.startswith("10.")
         and snapshot.image == image
