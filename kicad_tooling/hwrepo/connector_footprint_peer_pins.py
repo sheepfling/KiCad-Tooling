@@ -35,9 +35,9 @@ from .connector_identity import (
     partition_peer_assignments,
     pin_function_is_generic,
 )
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_pin_evidence import unreliable_assigned_native_pins
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index, netlist_pin_net_index
+from .netlist_pin_assignments import connected_pin_net_index
 
 
 def scan_connector_footprint_peer_pin_assignments(
@@ -62,8 +62,7 @@ def scan_connector_footprint_peer_pin_assignments(
     functions = casefolded_unique_index(observed.pin_functions)
     electrical_types = casefolded_unique_index(observed.pin_electrical_types)
     pin_nets = connected_pin_net_index(observed)
-    reliable_nets = reliable_native_pin_assignments(observed)
-    assigned_pins = netlist_pin_net_index(observed).keys()
+    unreliable_pins = unreliable_assigned_native_pins(observed)
     candidate_groups = connector_footprint_peer_candidate_groups(observed, declared_references)
     incomplete_inventory_count = 0
     incomplete_metadata_count = 0
@@ -179,10 +178,7 @@ def scan_connector_footprint_peer_pin_assignments(
                 }
                 evaluated_pin_group_count += 1
                 # An unreliable assignment is unknown evidence, never an open pin.
-                if any(
-                    pin.casefold() in assigned_pins and pin.casefold() not in reliable_nets
-                    for pin in assignments
-                ):
+                if any(pin.casefold() in unreliable_pins for pin in assignments):
                     ambiguous_assignment_pin_group_count += 1
                     continue
                 signatures = tuple(assignments.values())

@@ -24,7 +24,7 @@ from .connector_identity import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_pin_evidence import reliable_native_pin_assignments, unreliable_assigned_native_pins
 from .netlist_pin_assignments import connected_pin_net_index
 
 ConnectorFootprintPeerMetadataKind: TypeAlias = Literal[
@@ -187,6 +187,9 @@ def _validate_current_metadata_evidence(
         raise ValueError("Connector peer metadata scope must match the current authored peer group")
 
     scope_references = _scope_references(evidence.scope)
+    unreliable = unreliable_assigned_native_pins(observed)
+    if any(pin.casefold() in unreliable for pin in evidence.scope.assignments_by_pin):
+        raise ValueError("Connector peer metadata requires reliable native assignments")
     observation_references = tuple(item.reference for item in evidence.observations)
     if observation_references != scope_references or len(scope_references) < 2:
         raise ValueError("Connector peer metadata must retain the exact scoped peer set")

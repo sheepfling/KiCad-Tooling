@@ -20,7 +20,7 @@ from .connector_footprint_peer_pin_types import (
     ConnectorFootprintPeerPinScan,
 )
 from .connector_identity import native_pin_metadata_is_missing, pin_function_is_generic
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_pin_evidence import reliable_native_pin_assignments, unreliable_assigned_native_pins
 from .netlist_pin_assignments import connected_pin_net_index
 
 
@@ -154,6 +154,7 @@ def validate_current_unanchored_peer_contacts(
             raise ValueError("Unanchored peer metadata must still match across aliases")
 
     pin_nets = connected_pin_net_index(observed)
+    unreliable = unreliable_assigned_native_pins(observed)
     for item in items:
         scope_matches = (
             item.peer_assignment_group is None
@@ -180,6 +181,8 @@ def validate_current_unanchored_peer_contacts(
             expected_assignments[pin] = connector_footprint_peer_pin_assignments(pin_nets, pin)
         if dict(item.assignments) != expected_assignments:
             raise ValueError("Unanchored peer assignments must match the current netlist")
+        if any(pin.casefold() in unreliable for pin in expected_assignments):
+            raise ValueError("Unanchored peers require reliable native assignments")
         target_pin = (
             f"{references[0]}."
             f"{inventory.displayed_numbers_by_reference[references[0].casefold()][item.pin_number.casefold()]}"

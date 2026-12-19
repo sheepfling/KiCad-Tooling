@@ -55,3 +55,11 @@ def test_conflicting_anchor_is_unknown_instead_of_open_or_common() -> None:
     result = scan_connector_footprint_peer_pin_assignments(changed)
     assert not result.divergences
     assert result.ambiguous_assignment_pin_group_count > 0
+
+
+def test_contradictory_target_is_not_reported_as_an_open_peer() -> None:
+    source = peer_metadata_divergence_netlist(target_assignments=("UART_RX_NET", None))
+    scan = connector_footprint_peer_pin_metadata_open_outliers
+    assert scan(source)
+    changed = source.model_copy(update={"unconnected_nets": {"open": ("J1.2",)}})
+    assert not scan(changed)

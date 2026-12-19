@@ -6,6 +6,7 @@ from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     native_open_pins,
     netlist_pin_net_assignments,
+    netlist_pin_net_index,
 )
 
 
@@ -68,3 +69,11 @@ def reliable_native_pin_assignments(
         ):
             result[pin] = nets[0]
     return result
+
+
+def unreliable_assigned_native_pins(observed: NetlistContract) -> frozenset[str]:
+    """Identify assigned pins whose evidence cannot establish connectivity or an open."""
+    return (
+        frozenset(netlist_pin_net_index(observed))
+        - reliable_native_pin_assignments(observed).keys()
+    )

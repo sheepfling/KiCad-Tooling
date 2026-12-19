@@ -16,6 +16,7 @@ from .design_lint_connector_footprint_peer_metadata_evidence import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
+from .native_pin_evidence import unreliable_assigned_native_pins
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import connected_pin_net_index
 
@@ -39,6 +40,7 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
         peer_assignment_groups=peer_assignment_groups,
     )
     pin_nets = connected_pin_net_index(observed)
+    unreliable_pins = unreliable_assigned_native_pins(observed)
 
     candidates: list[Candidate] = []
     for group in connector_footprint_peer_candidate_groups(
@@ -91,6 +93,8 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
                 assignments_by_pin,
                 peer_assignment_groups,
             ):
+                if any(pin.casefold() in unreliable_pins for pin in partition.assignments_by_pin):
+                    continue
                 peer_group = partition.peer_assignment_group
                 scoped_assignments = partition.assignments_by_pin
                 if len(scoped_assignments) < 2 or any(
