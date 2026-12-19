@@ -123,6 +123,10 @@ def project_signal_divider_evidence(
             ),
         )
         evidence["acquisition_basis"] = (budget.basis,)
+        if budget.maximum_input_step_v is not None and budget.maximum_residual_error_v is not None:
+            evidence["acquisition_residual_target"] = (
+                f"step={budget.maximum_input_step_v:g} V; residual={budget.maximum_residual_error_v:g} V",
+            )
         evidence["required_acquisition_ns"] = (
             "unavailable"
             if entry.calculated_acquisition_required_ns is None

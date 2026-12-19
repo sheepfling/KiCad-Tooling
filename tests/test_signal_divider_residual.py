@@ -1,0 +1,89 @@
+"""Reviewed residual-voltage targets constrain divider acquisition screening."""
+
+from fractions import Fraction
+from math import log
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.models import ContractCoachReport, DesignLintPolicy
+from kicad_tooling.hwrepo.signal_divider_acquisition import divider_required_acquisition_ns
+from kicad_tooling.hwrepo.signal_divider_models import (
+    SignalDividerAcquisitionBudget,
+    SignalDividerSourceResistance,
+)
+from tests.design_lint_fixtures.signal_divider import signal_divider_map, signal_divider_netlist
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.interface_lint,
+    pytest.mark.design_lint_rule(rule_id="interface.signal_divider_input_range_mismatch"),
+]
+
+
+def budget() -> SignalDividerAcquisitionBudget:
+    return SignalDividerAcquisitionBudget(
+        maximum_sampling_capacitance_pf=10,
+        maximum_switch_resistance_ohms=1000,
+        required_time_constants=1,
+        available_acquisition_ns=3000,
+        maximum_input_step_v=3.3,
+        maximum_residual_error_v=0.0004,
+        basis="Synthetic ADC step and residual limits",
+    )
+
+
+def test_residual_target_uses_stricter_than_authored_time_constants() -> None:
+    required = divider_required_acquisition_ns(Fraction(10000), budget())
+    assert float(required) == pytest.approx(110 * log(3.3 / 0.0004))
+    stricter = budget().model_copy(update={"required_time_constants": 20})
+    assert divider_required_acquisition_ns(Fraction(10000), stricter) == 2200
+
+
+def test_residual_target_requires_paired_positive_values() -> None:
+    for changes in (
+        {"maximum_input_step_v": None},
+        {"maximum_residual_error_v": None},
+        {"maximum_residual_error_v": 0},
+    ):
+        with pytest.raises(ValidationError):
+            SignalDividerAcquisitionBudget.model_validate({**budget().model_dump(), **changes})
+
+
+@pytest.mark.parametrize(("available", "expected"), ((3000, "COMPLETE"), (1000, "OUT_OF_RANGE")))
+def test_residual_target_reaches_lint_evidence(available: int, expected: str) -> None:
+    mapping = signal_divider_map(tolerance_percents=(1, 2))
+    (divider,) = mapping.dividers
+    divider = divider.model_copy(
+        update={
+            "source_resistance": SignalDividerSourceResistance(
+                minimum_ohms=0, maximum_ohms=1000, basis="Synthetic source"
+            ),
+            "acquisition_budget": budget().model_copy(
+                update={"available_acquisition_ns": available}
+            ),
+        }
+    )
+    report = evaluate(
+        "synthetic-residual",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-residual",
+            observed=signal_divider_netlist(),
+            netlist_sha256="a" * 64,
+        ),
+        DesignLintPolicy(signal_divider_map=mapping.model_copy(update={"dividers": (divider,)})),
+    )
+    assert report.signal_divider_coverage.entries[0].status == expected
+    findings = [
+        item
+        for item in report.findings
+        if item.rule_id == "interface.signal_divider_input_range_mismatch"
+    ]
+    if expected == "OUT_OF_RANGE":
+        assert findings[0].evidence["acquisition_residual_target"] == (
+            "step=3.3 V; residual=0.0004 V",
+        )
+    else:
+        assert not findings

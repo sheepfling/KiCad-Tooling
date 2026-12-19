@@ -67,7 +67,15 @@ class SignalDividerAcquisitionBudget(StrictModel):
     maximum_switch_resistance_ohms: NonNegativeMeasure
     required_time_constants: ElectricalPositive
     available_acquisition_ns: ElectricalPositive
+    maximum_input_step_v: ElectricalPositive | None = None
+    maximum_residual_error_v: ElectricalPositive | None = None
     basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def paired_error_budget(self) -> SignalDividerAcquisitionBudget:
+        if (self.maximum_input_step_v is None) != (self.maximum_residual_error_v is None):
+            raise ValueError("Acquisition step and residual error must be supplied together")
+        return self
 
 
 class SignalDividerCoverageEntry(StrictModel):

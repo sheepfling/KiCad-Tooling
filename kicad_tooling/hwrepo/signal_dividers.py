@@ -16,6 +16,7 @@ from .netlist_pin_assignments import (
 )
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import direct_resistors, resistance_decimal_ohms
+from .signal_divider_acquisition import divider_required_acquisition_ns
 from .signal_divider_capacitors import unmodeled_divider_capacitors
 from .signal_divider_models import (
     SignalDividerCoverageEntry,
@@ -28,7 +29,6 @@ from .signal_divider_pin_evidence import divider_pin_evidence
 from .signal_divider_power import evaluate_divider_power
 from .signal_divider_voltage import evaluate_divider_voltage
 from .voltage_divider_math import (
-    divider_acquisition_required_ns,
     divider_maximum_driving_resistance,
     loaded_divider_exact_range,
 )
@@ -361,12 +361,7 @@ def evaluate_signal_divider_requirement(
                 if requirement.acquisition_budget is not None:
                     budget = requirement.acquisition_budget
                     try:
-                        required = divider_acquisition_required_ns(
-                            driving_exact,
-                            budget.maximum_switch_resistance_ohms,
-                            budget.maximum_sampling_capacitance_pf,
-                            budget.required_time_constants,
-                        )
+                        required = divider_required_acquisition_ns(driving_exact, budget)
                         calculated_acquisition_ns = float(required)
                         if (
                             not math.isfinite(calculated_acquisition_ns)

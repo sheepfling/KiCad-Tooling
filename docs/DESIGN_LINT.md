@@ -4443,6 +4443,10 @@ maximum switch resistance in ohms, required time constants, available time in
 ns, and a reviewed basis. It requires source resistance and both resistor
 tolerance bounds. The checker
 compares `(Rthevenin + Rswitch) * Csample * k` with the available time.
+Optionally supply both `maximum_input_step_v` and `maximum_residual_error_v`.
+The checker uses the stricter of the authored `k` and `ln(step / residual)`
+for a positive residual target. The logarithm is conservatively rounded at
+50-digit precision. The values describe a reviewed single-pole step response.
 A recognized fitted two pin capacitor touching the tap makes the estimate
 incomplete. This single pole estimate excludes charge kickback and amplifier
 dynamics. See [TI SBAA256B][sar-settling] for an example of the

@@ -144,7 +144,7 @@ def divider_acquisition_required_ns(
     driving_ohms: Fraction,
     switch_ohms: float,
     capacitance_pf: float,
-    time_constants: float,
+    time_constants: float | Fraction,
 ) -> Fraction:
     """Bound a single pole acquisition time in ns using reviewed parameters."""
     values = (switch_ohms, capacitance_pf, time_constants)
