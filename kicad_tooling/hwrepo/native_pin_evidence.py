@@ -35,6 +35,10 @@ def reliable_native_pin_assignments(observed: NetlistContract) -> dict[str, str]
         inventories[key] = (
             folded if key not in inventories and len(folded) == len(numbers) else None
         )
+    net_counts: dict[str, int] = {}
+    for net in observed.nets:
+        key = net.casefold()
+        net_counts[key] = net_counts.get(key, 0) + 1
     assignments = netlist_pin_net_assignments(observed)
     inconsistent = {
         reference
@@ -56,6 +60,7 @@ def reliable_native_pin_assignments(observed: NetlistContract) -> dict[str, str]
             and inventory is not None
             and number in inventory
             and len(nets) == 1
+            and net_counts[nets[0].casefold()] == 1
         ):
             result[pin] = nets[0]
     return result

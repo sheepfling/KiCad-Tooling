@@ -35310,3 +35310,9 @@ pins cannot establish the reviewed topology.
 Gate drive and source-bias reviews use reliable native assignments for
 terminal and peer evidence. Ambiguous symbols cannot establish device
 identity. Gate evidence replay uses the same assignment boundary.
+
+## LINT-1427 — Reject case-ambiguous native net identities
+
+The shared reliable-pin index excludes assignments to native nets whose
+names collide under case folding. Reordering the source records cannot
+select one of the ambiguous net identities.
