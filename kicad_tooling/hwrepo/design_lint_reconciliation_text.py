@@ -109,6 +109,15 @@ def reconciliation_text(report: DesignLintReconciliationReport) -> str:
             f"({len(report.component_identity_changes)} changed references)"
         ),
     ]
+    for label, evidence in (
+        ("baseline", report.baseline_board_only_evidence),
+        ("current", report.current_board_only_evidence),
+    ):
+        if evidence is not None:
+            lines.append(
+                f"{label.capitalize()} board-only DRC: {evidence.drc_sha256}; "
+                f"KiCad {evidence.kicad_version}; receipt {evidence.summary_sha256}"
+            )
     if report.changed_source_paths:
         lines.extend(f"  Source changed: {path}" for path in report.changed_source_paths)
     if report.baseline_netlist_sha256 != report.current_netlist_sha256:

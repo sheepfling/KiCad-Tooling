@@ -16,6 +16,16 @@ def text_report(report: DesignLintReport) -> str:
         f"Native summary: {report.native_summary or 'unavailable'}",
         f"Validation summary status: {report.native_status or 'unavailable'}",
     ]
+    if report.board_only_evidence is not None:
+        evidence = report.board_only_evidence
+        lines.extend(
+            (
+                f"Board-only source: {evidence.board_path} ({evidence.board_sha256})",
+                f"Native DRC: {evidence.drc_path} ({evidence.drc_sha256}); {evidence.native_drc_status}",
+                f"Native receipt: {evidence.summary_path} ({evidence.summary_sha256})",
+                f"KiCad: {evidence.kicad_version}; image: {evidence.toolchain_image}",
+            )
+        )
     if report.status == "BLOCKED" and not report.findings:
         lines.append("Findings: unavailable or incomplete because evaluation is blocked")
     if report.project_manifest_sha256:
