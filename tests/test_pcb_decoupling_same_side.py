@@ -2,28 +2,14 @@
 
 import pytest
 
-from kicad_tooling.hwrepo.pcb_connectivity_observations import PcbFootprintPlacementObservation
 from kicad_tooling.hwrepo.pcb_decoupling import pcb_decoupling_entries
-from tests.pcb_decoupling_support import CAP, IC, mapping, requirement, snapshot
+from tests.pcb_decoupling_support import CAP, IC, mapping, placement, requirement, snapshot
 
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.pcb_lint,
     pytest.mark.design_lint_rule(rule_id="pcb.decoupling_proximity"),
 ]
-
-
-def placement(reference: str, footprint: str, side: str) -> PcbFootprintPlacementObservation:
-    return PcbFootprintPlacementObservation.model_validate(
-        {
-            "reference": reference,
-            "footprint": footprint,
-            "dnp": False,
-            "position_nm": (0, 0),
-            "orientation_microdegrees": 0,
-            "side": side,
-        }
-    )
 
 
 @pytest.mark.parametrize(

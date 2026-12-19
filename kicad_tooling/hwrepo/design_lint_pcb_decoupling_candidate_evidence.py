@@ -68,7 +68,22 @@ def project_pcb_decoupling_evidence(
                         for candidate in entry.candidates
                     )
                 }
-                if entry.require_same_side
+                if entry.require_same_side or entry.require_return_via_mounting_side
+                else {}
+            ),
+            **(
+                {
+                    "return_via_mounting_side": tuple(
+                        f"{candidate.reference}: "
+                        + (
+                            "–".join(candidate.nearest_return_via_span)
+                            if candidate.nearest_return_via_span
+                            else "unavailable"
+                        )
+                        for candidate in entry.candidates
+                    )
+                }
+                if entry.require_return_via_mounting_side
                 else {}
             ),
             **(

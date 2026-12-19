@@ -150,6 +150,16 @@ def decoupling_placement_fixture_lane(
             )
             if side_fault[0].status != "INCOMPLETE":
                 raise ValueError("Missing native footprint sides cannot satisfy placement")
+            via_side = requirement.model_copy(update={"require_return_via_mounting_side": True})
+            via_map = PcbDecouplingMap(basis=placement_map.basis, requirements=(via_side,))
+            via_control = pcb_decoupling_entries(via_map, snapshot)[0]
+            if (
+                via_control.status != "COMPLETE"
+                or via_control.candidates[0].nearest_return_via_span is None
+                or "F.Cu" not in via_control.candidates[0].nearest_return_via_span
+                or pcb_decoupling_entries(via_map, missing_placements)[0].status != "INCOMPLETE"
+            ):
+                raise ValueError("Native return-via mounting-side evidence changed")
             tight_return = requirement.model_copy(update={"max_return_pad_distance_um": 999})
             return_fault = pcb_decoupling_entries(
                 PcbDecouplingMap(basis=placement_map.basis, requirements=(tight_return,)), snapshot

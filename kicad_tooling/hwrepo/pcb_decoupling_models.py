@@ -72,9 +72,12 @@ class PcbDecouplingRequirement(StrictModel):
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"
     require_same_side: bool = False
+    require_return_via_mounting_side: bool = False
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
+        if self.require_return_via_mounting_side and self.max_return_via_distance_um is None:
+            raise ValueError("Return-via mounting side requires a maximum via distance")
         if (
             self.min_bank_return_via_spacing_um is not None
             and self.min_distinct_bank_return_vias is None
@@ -198,10 +201,13 @@ class PcbDecouplingCandidateObservation(StrictModel):
     same_side_verified: bool | None = None
     ic_side: Literal["F.Cu", "B.Cu"] | None = None
     capacitor_side: Literal["F.Cu", "B.Cu"] | None = None
+    nearest_return_via_span: tuple[NonEmptyText, NonEmptyText] | None = None
     issues: tuple[NonEmptyText, ...] = ()
 
     @model_validator(mode="after")
     def complete_distance(self) -> PcbDecouplingCandidateObservation:
+        if self.nearest_return_via_span is not None and self.nearest_return_via_id is None:
+            raise ValueError("A retained via span requires a measured return via")
         if self.same_side_verified is not None and self.same_side_verified != (
             self.ic_side is not None and self.ic_side == self.capacitor_side
         ):
@@ -266,6 +272,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"
     require_same_side: bool = False
+    require_return_via_mounting_side: bool = False
     selection: Literal["any", "all", "minimum"]
     minimum_capacitors: PositiveCount | None = None
     candidates: tuple[PcbDecouplingCandidateObservation, ...]
@@ -285,6 +292,13 @@ class PcbDecouplingCoverageEntry(StrictModel):
             raise ValueError("Selected decoupling capacitors must be eligible candidates")
         for reference in selected:
             candidate = candidates[reference]
+            if self.require_return_via_mounting_side and (
+                candidate.capacitor_side is None
+                or candidate.nearest_return_via_span is None
+                or candidate.capacitor_side.casefold()
+                not in {layer.casefold() for layer in candidate.nearest_return_via_span}
+            ):
+                raise ValueError("Selected decoupling return via must reach the mounting side")
             if self.require_same_side and candidate.same_side_verified is not True:
                 raise ValueError(
                     "Selected decoupling capacitors require verified same-side placement"

@@ -118,6 +118,17 @@ def pcb_decoupling_entries(
             )
             distance_squared = measured
             distance_nm = None if distance_squared is None else isqrt(distance_squared)
+            ic_side, capacitor_side = (
+                decoupling_placement_sides(
+                    snapshot,
+                    requirement.ic_reference,
+                    requirement.ic_footprint,
+                    candidate.reference,
+                    candidate.footprint,
+                )
+                if requirement.require_same_side or requirement.require_return_via_mounting_side
+                else (None, None)
+            )
             connected_via_count, nearest_via_id, return_via_distance_squared, nearby_vias = (
                 nearest_connected_via(
                     cap_return,
@@ -125,8 +136,14 @@ def pcb_decoupling_entries(
                     return_via_threshold_nm,
                     requirement.return_via_kinds,
                     requirement.return_via_spans,
+                    capacitor_side if requirement.require_return_via_mounting_side else None,
                 )
             )
+            if requirement.require_return_via_mounting_side and capacitor_side is None:
+                nearest_via_id, return_via_distance_squared, nearby_vias = None, None, ()
+                issues.append(
+                    "Return-via mounting side requires matching fitted native footprint evidence"
+                )
             return_via_distance_nm = (
                 None if return_via_distance_squared is None else isqrt(return_via_distance_squared)
             )
@@ -211,17 +228,6 @@ def pcb_decoupling_entries(
             geometrically_mapped = distance_squared is not None and (
                 requirement.pad_distance_mode != "single" or return_pad_distance_squared is not None
             )
-            ic_side, capacitor_side = (
-                decoupling_placement_sides(
-                    snapshot,
-                    requirement.ic_reference,
-                    requirement.ic_footprint,
-                    candidate.reference,
-                    candidate.footprint,
-                )
-                if requirement.require_same_side
-                else (None, None)
-            )
             side_issues = (
                 decoupling_same_side_issues(
                     requirement.ic_reference, candidate.reference, ic_side, capacitor_side
@@ -283,6 +289,11 @@ def pcb_decoupling_entries(
                 same_side_verified=(not side_issues) if requirement.require_same_side else None,
                 ic_side=ic_side,
                 capacitor_side=capacitor_side,
+                nearest_return_via_span=(
+                    (vias[nearest_via_id].start_layer, vias[nearest_via_id].end_layer)
+                    if nearest_via_id is not None and requirement.require_return_via_mounting_side
+                    else None
+                ),
                 issues=tuple(issues),
             )
             observations.append(
@@ -436,6 +447,7 @@ def pcb_decoupling_entries(
                 max_combined_pad_distance_um=requirement.max_combined_pad_distance_um,
                 pad_distance_mode=requirement.pad_distance_mode,
                 require_same_side=requirement.require_same_side,
+                require_return_via_mounting_side=requirement.require_return_via_mounting_side,
                 selection=requirement.selection,
                 minimum_capacitors=requirement.minimum_capacitors,
                 candidates=tuple(observations),

@@ -7489,6 +7489,12 @@ placements are required. Missing placement evidence or opposite sides leave
 the candidate ineligible. This option defaults to false and does not establish
 loop inductance or electrical performance. The retained candidate records the
 observed IC and capacitor sides for this comparison.
+Set `require_return_via_mounting_side` with `max_return_via_distance_um` to
+restrict the measured return vias to native-connected vias whose endpoint layers
+include the capacitor's mounting side. Kind and span filters still apply.
+Missing matching footprint placement or a via that only spans internal layers
+cannot satisfy this requirement. The default is false. This checks layer access
+and center distance, and leaves routed loop quality for review.
 
 Native snapshots with unrefilled zones cannot establish decoupling connectivity.
 Use `selection: minimum` with `minimum_capacitors` to require a specified number
