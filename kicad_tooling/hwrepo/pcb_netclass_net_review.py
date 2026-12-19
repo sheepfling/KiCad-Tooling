@@ -27,6 +27,7 @@ def netclass_net_candidates(
         or not observed.nets
         or snapshot.coverage != "COMPLETE"
         or snapshot.kicad_version != config.kicad_version
+        or snapshot.toolchain_image != config.image
         or snapshot.project_id != config.project_id
         or dict(snapshot.source_hashes) != dict(source_hashes)
     ):

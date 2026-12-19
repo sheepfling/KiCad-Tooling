@@ -24,7 +24,11 @@ def test_partial_or_mismatched_snapshot_cannot_establish_absence(tmp_path: Path)
     config = cast(
         ProjectConfig,
         SimpleNamespace(
-            kind=ProjectKind.PCB, project=project.name, project_id="test", kicad_version="10.0.5"
+            kind=ProjectKind.PCB,
+            project=project.name,
+            project_id="test",
+            kicad_version="10.0.5",
+            image="synthetic",
         ),
     )
     observed = NetlistContract.model_validate_json(
@@ -46,7 +50,11 @@ def test_complete_snapshot_with_different_source_is_rejected(tmp_path: Path) -> 
     config = cast(
         ProjectConfig,
         SimpleNamespace(
-            kind=ProjectKind.PCB, project=project.name, project_id="test", kicad_version="10.0.5"
+            kind=ProjectKind.PCB,
+            project=project.name,
+            project_id="test",
+            kicad_version="10.0.5",
+            image="synthetic",
         ),
     )
     observed = NetlistContract.model_validate_json(
@@ -61,6 +69,8 @@ def test_complete_snapshot_with_different_source_is_rejected(tmp_path: Path) -> 
     assert len(netclass_net_candidates(tmp_path, config, hashes, observed, complete)) == 1
     mismatched = complete.model_copy(update={"source_hashes": {project.name: "b" * 64}})
     assert not netclass_net_candidates(tmp_path, config, hashes, observed, mismatched)
+    wrong_toolchain = complete.model_copy(update={"toolchain_image": "other"})
+    assert not netclass_net_candidates(tmp_path, config, hashes, observed, wrong_toolchain)
 
 
 def test_changed_netlist_cannot_reuse_complete_snapshot(tmp_path: Path) -> None:
@@ -72,7 +82,11 @@ def test_changed_netlist_cannot_reuse_complete_snapshot(tmp_path: Path) -> None:
     config = cast(
         ProjectConfig,
         SimpleNamespace(
-            kind=ProjectKind.PCB, project=project.name, project_id="test", kicad_version="10.0.5"
+            kind=ProjectKind.PCB,
+            project=project.name,
+            project_id="test",
+            kicad_version="10.0.5",
+            image="synthetic",
         ),
     )
     original = NetlistContract.model_validate_json(

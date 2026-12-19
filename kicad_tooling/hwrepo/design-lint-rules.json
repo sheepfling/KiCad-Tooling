@@ -17,7 +17,7 @@
         "10.0.5"
       ],
       "limitations": [
-        "PCB-only nets, renamed nets and intentionally retained assignments can be legitimate. Patterns and effective class resolution are not evaluated. Empty native net inventories are unclassified."
+        "PCB-only nets, renamed nets and intentionally retained assignments can be legitimate. Patterns and effective class resolution are not evaluated. Incomplete snapshots, mismatched toolchain images and empty native net inventories are unclassified."
       ],
       "fault_fixtures": [
         "tests.test_pcb_netclass_net_inventory.test_missing_assignment_net_is_reviewed",
