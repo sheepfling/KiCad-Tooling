@@ -37489,3 +37489,10 @@ identifiers contain hyphens.
 A pinned native schematic export supplies both contact assignments for
 loop-loss control and excess-limit cases. The test runs in the existing
 native connector fixture lane on supported exact KiCad versions.
+
+## LINT-1696 — Check minimum voltage after connector loop loss
+
+An optional reviewed source/load voltage budget compares the minimum
+source voltage minus both contact drops with the required load voltage.
+Synthetic, native export and CLI/MCP controls cover the inclusive boundary
+and an excessive required voltage. Other wiring losses remain outside scope.

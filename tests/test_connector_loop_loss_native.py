@@ -7,7 +7,10 @@ import pytest
 
 from kicad_tooling.hwrepo.connector_contact_loss import ConnectorContactLossLimit
 from kicad_tooling.hwrepo.connector_contact_ratings import connector_contact_rating_checks
-from kicad_tooling.hwrepo.connector_loop_loss import ConnectorLoopLossLimit
+from kicad_tooling.hwrepo.connector_loop_loss import (
+    ConnectorLoopLossLimit,
+    ConnectorLoopVoltageBudget,
+)
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
@@ -85,6 +88,11 @@ def test_native_connector_loop_loss(tmp_path: Path, version: str) -> None:
             maximum_loop_drop_v=limit,
             maximum_loop_power_w=0.2,
             basis="Synthetic loop",
+            voltage_budget=ConnectorLoopVoltageBudget(
+                minimum_source_voltage_v=5.0,
+                minimum_load_voltage_v=4.8 if status == "PASS" else 4.81,
+                basis="Synthetic source and load voltage limits",
+            ),
         )
         spec = analysis.model_copy(
             update={"requirements": (connector.model_copy(update={"loop_loss_limits": (loop,)}),)}
@@ -92,5 +100,9 @@ def test_native_connector_loop_loss(tmp_path: Path, version: str) -> None:
         rows = connector_contact_rating_checks(spec, observed)
         assert (
             next(row for row in rows if row.id.endswith("/loop/supply/return/drop")).status
+            == status
+        ), rows
+        assert (
+            next(row for row in rows if row.id.endswith("/loop/supply/return/load-voltage")).status
             == status
         ), rows

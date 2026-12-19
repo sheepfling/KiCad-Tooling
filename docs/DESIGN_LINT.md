@@ -12836,3 +12836,8 @@ project establishes that the same current flows through both contacts at the
 reviewed operating point. The check compares I × (R_supply + R_return) and
 I² × (R_supply + R_return). Both native assignments must match. Cable loss,
 parallel sharing, and transient behavior remain outside this calculation.
+
+An optional `voltage_budget` on each loop supplies
+`minimum_source_voltage_v`, `minimum_load_voltage_v`, and `basis`. The
+conservative load voltage is the minimum source voltage minus the combined
+contact drop. Other wiring and source losses require separate budgets.
