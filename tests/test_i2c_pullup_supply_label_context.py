@@ -27,6 +27,7 @@ def _netlist_with_rail_labels(supply_rail: str, pullup_rail: str) -> NetlistCont
         update={
             "nets": nets,
             "component_pin_numbers": {**base.component_pin_numbers, "U1": ("1", "2", "3")},
+            "complete_symbol_inventories": ("U1",),
             "pin_functions": {**base.pin_functions, "U1.3": "VDD"},
             "pin_electrical_types": {
                 "U1.1": "bidirectional",

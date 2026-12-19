@@ -13,7 +13,9 @@ from tests.test_digital_peer_voltages import observed, requirement
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
 
 
-@pytest.mark.parametrize("fault", ("duplicate-number", "duplicate-reference", "open-return"))
+@pytest.mark.parametrize(
+    "fault", ("duplicate-number", "duplicate-reference", "open-return", "incomplete")
+)
 def test_supply_requires_unique_complete_native_inventory(fault):
     source = spi_peer_voltage_netlist()
     assert unambiguous_voltage_named_supply("U1", source, pin_assignment_index(source))
@@ -35,6 +37,8 @@ def test_supply_requires_unique_complete_native_inventory(fault):
                 }
             }
         )
+    elif fault == "incomplete":
+        source = source.model_copy(update={"complete_symbol_inventories": ()})
     else:
         source = source.model_copy(update={"unconnected_nets": {"open": ("U1.9",)}})
     assert unambiguous_voltage_named_supply("U1", source, pin_assignment_index(source)) is None

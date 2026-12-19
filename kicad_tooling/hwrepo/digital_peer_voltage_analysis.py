@@ -16,6 +16,7 @@ from .digital_peer_voltage_types import (
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import connected_pin_net_index
+from .pin_complete_inventory import incomplete_symbol_references
 from .return_nets import is_return_like_net_name
 from .serial_participants import serial_function_role_and_channel
 
@@ -109,6 +110,8 @@ def unambiguous_voltage_named_supply(
     assignments: DigitalPeerPinAssignmentIndex,
 ) -> VoltageNamedRail | None:
     """Require complete native pin types and exactly one assigned positive rail."""
+    if incomplete_symbol_references(observed, (reference,)):
+        return None
     pin_numbers = lookup_unique_casefold(observed.component_pin_numbers, reference)
     if not pin_numbers or len({number.casefold() for number in pin_numbers}) != len(pin_numbers):
         return None

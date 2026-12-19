@@ -58,6 +58,7 @@ def gpio_control_voltage_netlist(
             "U1": ("1", "2", "3"),
             "U2": ("1", "2", "3", "4") if extra_input_supply else ("1", "2", "3"),
         },
+        complete_symbol_inventories=("U1", "U2"),
         pin_functions=pin_functions,
         pin_electrical_types=pin_types,
         dnp_components=dnp,

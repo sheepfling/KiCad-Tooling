@@ -130,6 +130,7 @@ def spi_peer_voltage_netlist(
         pin_functions=pin_functions,
         pin_electrical_types=pin_electrical_types,
         component_pin_numbers=component_pin_numbers,
+        complete_symbol_inventories=tuple(component_pin_numbers),
     )
 
 
@@ -252,6 +253,7 @@ def serial_peer_voltage_netlist(
         pin_functions=pin_functions,
         pin_electrical_types=pin_types,
         component_pin_numbers={"U1": ("1", "8", "9"), "U2": u2_numbers},
+        complete_symbol_inventories=("U1", "U2"),
     )
 
 
@@ -310,6 +312,7 @@ def serial_peer_voltage_translator_netlist() -> NetlistContract:
             "U2": ("1", "8", "9"),
             "U3": ("1", "2", "3", "4", "5"),
         },
+        complete_symbol_inventories=("U1", "U2", "U3"),
     )
 
 

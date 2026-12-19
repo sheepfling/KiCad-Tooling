@@ -75,6 +75,7 @@ def open_drain_control_voltage_netlist(
         nets=nets,
         component_symbols=component_symbols,
         component_pin_numbers=component_pin_numbers,
+        complete_symbol_inventories=tuple(component_pin_numbers),
         pin_functions=pin_functions,
         pin_electrical_types=pin_types,
         dnp_components=("R1",) if resistor_dnp else (),

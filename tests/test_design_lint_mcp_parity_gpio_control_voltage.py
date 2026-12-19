@@ -41,6 +41,7 @@ def _gpio_control_netlist(output_rail: str, input_rail: str) -> NetlistContract:
         },
         component_symbols={"U1": "Synthetic:GpioController", "U2": "Synthetic:ControlReceiver"},
         component_pin_numbers={"U1": ("1", "2", "3"), "U2": ("1", "2", "3")},
+        complete_symbol_inventories=("U1", "U2"),
         pin_functions={
             "U1.1": "GPIO0",
             "U1.2": "VDD",
