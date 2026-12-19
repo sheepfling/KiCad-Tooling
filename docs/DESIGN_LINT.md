@@ -12298,3 +12298,7 @@ actually passes through this fuse, including any parallel paths.
 The contact fuse contract may also specify `maximum_contact_fault_duration_s`
 and `duration_basis` together. The fuse must then provide reviewed total-clearing
 time covering the contact fault range. The time bound must fit the contact limit.
+
+Connector fuse coordination also requires a configured fuse resistive-bypass
+screen to pass. Its bounded resistor search covers only the authored scope.
+Other parallel paths remain part of the reviewed fault-path basis.

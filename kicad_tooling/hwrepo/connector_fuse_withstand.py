@@ -64,6 +64,8 @@ def connector_fuse_withstand_check(
     rating = fuse.fuse_interrupting
     if rating is None or rating.clearing is None:
         return unavailable("The referenced fuse has no reviewed total-clearing bound.")
+    if rating.bypass is None:
+        return unavailable("A reviewed fuse bypass screen is required for contact coordination.")
     # Evaluate the existing native identity, interrupting and clearing scope checks.
     checks = component_power_rating_checks(
         fuse_requirements.model_copy(update={"requirements": (fuse,)}), observed
@@ -77,6 +79,7 @@ def connector_fuse_withstand_check(
         "fuse-interrupting-current",
         "fuse-clearing-scope",
         "fuse-clearing-withstand",
+        "fuse-resistive-bypass",
     )
     by_id = {row.id: row.status for row in checks}
     if any(by_id.get(prefix + name) != "PASS" for name in required):

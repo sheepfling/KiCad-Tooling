@@ -35727,3 +35727,9 @@ The project must establish the fault path, including parallel paths.
 
 An optional contact fault-duration limit requires a reviewed fuse clearing-time
 bound over the same fault range. Missing or failed scope blocks the comparison.
+
+## LINT-1493 — Require fuse bypass screening for contact coordination
+
+Contact withstand coordination requires a passing reviewed fuse bypass screen.
+Synthetic tests distinguish a fitted resistor bridge and missing screening.
+The bounded resistor screen does not establish absence of every parallel path.

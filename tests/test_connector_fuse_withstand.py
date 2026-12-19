@@ -13,7 +13,12 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.p
 
 
 def fuse_requirements():
-    return fuse_spec(fuse_rating().model_copy(update={"clearing": clearing()}))
+    from kicad_tooling.hwrepo.fuse_bypass_models import FuseBypassScreen
+
+    bypass = FuseBypassScreen(
+        maximum_parts=1, maximum_resistance_ohm=1, basis="Synthetic reviewed bypass scope"
+    )
+    return fuse_spec(fuse_rating().model_copy(update={"clearing": clearing(), "bypass": bypass}))
 
 
 def withstand():
@@ -165,3 +170,43 @@ def test_contact_duration_requires_fuse_time_scope():
         limit, fuse_requirements(), fuse_netlist(), "duration", withstand_verified=True
     )
     assert result is not None and result.status == "FAIL"
+
+
+def test_contact_coordination_rejects_missing_or_bypassed_fuse():
+    from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract
+
+    spec = fuse_requirements()
+    fuse = spec.requirements[0]
+    rating = fuse.fuse_interrupting
+    assert rating is not None
+    missing = spec.model_copy(
+        update={
+            "requirements": (
+                fuse.model_copy(
+                    update={"fuse_interrupting": rating.model_copy(update={"bypass": None})}
+                ),
+            )
+        }
+    )
+    assert (
+        connector_fuse_withstand_check(
+            withstand(), "FUSED", missing, fuse_netlist(), "withstand", applicable=True
+        ).status
+        == "FAIL"
+    )
+    observed = fuse_netlist()
+    bridged = observed.model_copy(
+        update={
+            "components": {
+                **observed.components,
+                "R1": ComponentContract(value="0R1", footprint="R:Test"),
+            },
+            "component_symbols": {**observed.component_symbols, "R1": "Device:R"},
+            "component_pin_numbers": {**observed.component_pin_numbers, "R1": ("1", "2")},
+            "nets": {"VIN": ("F1.1", "R1.1"), "FUSED": ("F1.2", "R1.2")},
+        }
+    )
+    result = connector_fuse_withstand_check(
+        withstand(), "FUSED", spec, bridged, "withstand", applicable=True
+    )
+    assert result.status == "FAIL"
