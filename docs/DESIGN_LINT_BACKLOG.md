@@ -37184,3 +37184,10 @@ Compare positive explicit net-class clearances with the explicit board
 minimum. Synthetic controls cover boundaries, unset values, ordering, and
 CLI/MCP parity. Effective class priorities, custom rules and routed copper
 remain outside this check.
+
+## LINT-1650 — Review differential-pair widths below the board floor
+
+Compare explicit positive net-class differential-pair widths with the board
+track-width minimum. Synthetic controls cover equality, unset values,
+ordering and CLI/MCP parity. Routed geometry and custom rules remain outside
+this check.

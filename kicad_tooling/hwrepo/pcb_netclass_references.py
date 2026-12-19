@@ -12,6 +12,7 @@ class PcbNetclassDefinition(BaseModel):
     name: str
     track_width: int | float | None = None
     clearance: int | float | None = None
+    diff_pair_width: int | float | None = None
     via_diameter: int | float | None = None
     via_drill: int | float | None = None
     microvia_diameter: int | float | None = None
