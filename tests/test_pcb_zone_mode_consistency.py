@@ -66,3 +66,33 @@ def test_thermal_geometry_requires_compatible_connection_mode(mode: str) -> None
         else:
             with pytest.raises(ValidationError, match="thermal geometry conflicts"):
                 DesignLintPolicy.model_validate(policy)
+
+
+@pytest.mark.parametrize(
+    ("field", "setting"),
+    [
+        ("pcb_zone_hatch_border_map", {"algorithm": "min_thickness"}),
+        ("pcb_zone_hatch_gap_map", {"minimum_gap_nm": 200_000}),
+        ("pcb_zone_hatch_hole_area_map", {"minimum_area_nm2": 100_000}),
+        ("pcb_zone_hatch_orientation_map", {"orientation_udeg": 90_000_000}),
+        ("pcb_zone_hatch_smoothing_map", {"level": 2}),
+        ("pcb_zone_hatch_smoothing_value_map", {"value_ppm": 500_000}),
+        ("pcb_zone_hatch_thickness_map", {"minimum_thickness_nm": 200_000}),
+    ],
+)
+def test_hatch_requirements_cannot_target_polygon_zones(
+    field: str, setting: dict[str, object]
+) -> None:
+    requirement = {"zone_uuid": ZONE, "basis": "Synthetic", **setting}
+    for mode in ("hatch", "polygons"):
+        policy = {
+            "pcb_zone_fill_mode_map": {
+                "requirements": ({"zone_uuid": ZONE.upper(), "mode": mode, "basis": "Synthetic"},)
+            },
+            field: {"requirements": (requirement,)},
+        }
+        if mode == "hatch":
+            assert DesignLintPolicy.model_validate(policy)
+        else:
+            with pytest.raises(ValidationError, match="require hatch fill mode"):
+                DesignLintPolicy.model_validate(policy)
