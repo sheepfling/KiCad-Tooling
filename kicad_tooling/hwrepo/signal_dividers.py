@@ -439,6 +439,11 @@ def evaluate_signal_divider_requirement(
             calculated_driving_maximum if requirement.driving_resistance is not None else None
         ),
         acquisition_budget=requirement.acquisition_budget,
+        acquisition_resistor_order=(
+            (requirement.upper_resistor.reference, requirement.lower_resistor.reference)
+            if requirement.acquisition_budget is not None
+            else None
+        ),
         power_limits=requirement.power_limits,
         calculated_upper_power_maximum_w=calculated_upper_power,
         calculated_lower_power_maximum_w=calculated_lower_power,

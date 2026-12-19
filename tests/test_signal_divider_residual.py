@@ -51,6 +51,40 @@ def test_residual_target_requires_paired_positive_values() -> None:
             SignalDividerAcquisitionBudget.model_validate({**budget().model_dump(), **changes})
 
 
+def test_saved_complete_acquisition_requires_a_satisfied_budget() -> None:
+    mapping = signal_divider_map(tolerance_percents=(1, 2))
+    (divider,) = mapping.dividers
+    divider = divider.model_copy(
+        update={
+            "source_resistance": SignalDividerSourceResistance(
+                minimum_ohms=0, maximum_ohms=1000, basis="Synthetic source"
+            ),
+            "acquisition_budget": budget(),
+        }
+    )
+    report = evaluate(
+        "synthetic-residual",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-residual",
+            observed=signal_divider_netlist(),
+            netlist_sha256="a" * 64,
+        ),
+        DesignLintPolicy(signal_divider_map=mapping.model_copy(update={"dividers": (divider,)})),
+    )
+    entry = report.signal_divider_coverage.entries[0]
+    assert entry.status == "COMPLETE"
+    for value in (None, 3001):
+        with pytest.raises(ValidationError, match="authored time budget"):
+            type(entry).model_validate(
+                {**entry.model_dump(), "calculated_acquisition_required_ns": value}
+            )
+    with pytest.raises(ValidationError, match="match retained resistance"):
+        type(entry).model_validate({**entry.model_dump(), "calculated_acquisition_required_ns": 1})
+    with pytest.raises(ValidationError, match="match retained resistance"):
+        type(entry).model_validate({**entry.model_dump(), "acquisition_resistor_order": None})
+
+
 @pytest.mark.parametrize(("available", "expected"), ((3000, "COMPLETE"), (1000, "OUT_OF_RANGE")))
 def test_residual_target_reaches_lint_evidence(available: int, expected: str) -> None:
     mapping = signal_divider_map(tolerance_percents=(1, 2))

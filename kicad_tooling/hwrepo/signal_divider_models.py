@@ -19,6 +19,7 @@ from .model_primitives import (
     ResistorReference,
     StrictModel,
 )
+from .signal_divider_acquisition_replay import retained_acquisition_matches
 from .signal_divider_power import SignalDividerPowerLimits
 from .signal_divider_voltage import SignalDividerVoltageLimits
 
@@ -96,6 +97,7 @@ class SignalDividerCoverageEntry(StrictModel):
     voltage_limits: SignalDividerVoltageLimits | None = None
     calculated_driving_resistance_maximum_ohms: ElectricalPositive | None = None
     calculated_acquisition_required_ns: ElectricalPositive | None = None
+    acquisition_resistor_order: tuple[Identifier, Identifier] | None = None
     calculated_upper_power_maximum_w: NonNegativeMeasure | None = None
     calculated_lower_power_maximum_w: NonNegativeMeasure | None = None
     calculated_upper_voltage_maximum_v: NonNegativeMeasure | None = None
@@ -182,6 +184,22 @@ class SignalDividerCoverageEntry(StrictModel):
             raise ValueError("Driving resistance results require an authored limit")
         if self.acquisition_budget is None and self.calculated_acquisition_required_ns is not None:
             raise ValueError("Acquisition results require an authored budget")
+        if (
+            self.status == "COMPLETE"
+            and self.acquisition_budget is not None
+            and (
+                self.calculated_acquisition_required_ns is None
+                or self.calculated_acquisition_required_ns
+                > self.acquisition_budget.available_acquisition_ns
+            )
+        ):
+            raise ValueError("Complete divider acquisition must meet the authored time budget")
+        if self.calculated_acquisition_required_ns is not None and not retained_acquisition_matches(
+            self
+        ):
+            raise ValueError(
+                "Divider acquisition result must match retained resistance and budget evidence"
+            )
         if not self.maximum_tolerance_percent and (
             self.calculated_tolerance_input_minimum_v is not None
             or self.calculated_tolerance_input_maximum_v is not None
