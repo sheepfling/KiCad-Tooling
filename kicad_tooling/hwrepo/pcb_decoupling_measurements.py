@@ -37,6 +37,7 @@ def nearest_connected_via(
     kinds: tuple[PcbDecouplingViaKind, ...] | None,
     spans: tuple[tuple[str, str], ...] | None,
     mounting_side: str | None = None,
+    allowed_vias: set[str] | None = None,
 ) -> tuple[int, str | None, int | None, tuple[str, ...]]:
     if pad is None:
         return 0, None, None, ()
@@ -48,7 +49,9 @@ def nearest_connected_via(
             via_id,
         )
         for via_id in pad.connected_vias
-        if (via := vias.get(via_id)) is not None and via_in_scope(via, kinds, spans, mounting_side)
+        if (allowed_vias is None or via_id in allowed_vias)
+        and (via := vias.get(via_id)) is not None
+        and via_in_scope(via, kinds, spans, mounting_side)
     ]
     if not measurements:
         return len(pad.connected_vias), None, None, ()

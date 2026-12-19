@@ -18,6 +18,7 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .pcb_connectivity_observations import PcbTrackUuid
 from .pcb_decoupling_distance import placement_limits_satisfied
 from .pcb_via_center_spacing import via_center_spacing_satisfied
 
@@ -73,9 +74,12 @@ class PcbDecouplingRequirement(StrictModel):
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"
     require_same_side: bool = False
     require_return_via_mounting_side: bool = False
+    require_direct_return_via_track: bool = False
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
+        if self.require_direct_return_via_track and self.max_return_via_distance_um is None:
+            raise ValueError("Direct return-via track requires a maximum via distance")
         if self.require_return_via_mounting_side and self.max_return_via_distance_um is None:
             raise ValueError("Return-via mounting side requires a maximum via distance")
         if (
@@ -202,10 +206,13 @@ class PcbDecouplingCandidateObservation(StrictModel):
     ic_side: Literal["F.Cu", "B.Cu"] | None = None
     capacitor_side: Literal["F.Cu", "B.Cu"] | None = None
     nearest_return_via_span: tuple[NonEmptyText, NonEmptyText] | None = None
+    direct_return_via_track: PcbTrackUuid | None = None
     issues: tuple[NonEmptyText, ...] = ()
 
     @model_validator(mode="after")
     def complete_distance(self) -> PcbDecouplingCandidateObservation:
+        if self.direct_return_via_track is not None and self.nearest_return_via_id is None:
+            raise ValueError("A direct return-via track requires a measured return via")
         if self.nearest_return_via_span is not None and self.nearest_return_via_id is None:
             raise ValueError("A retained via span requires a measured return via")
         if self.same_side_verified is not None and self.same_side_verified != (
@@ -273,6 +280,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"
     require_same_side: bool = False
     require_return_via_mounting_side: bool = False
+    require_direct_return_via_track: bool = False
     selection: Literal["any", "all", "minimum"]
     minimum_capacitors: PositiveCount | None = None
     candidates: tuple[PcbDecouplingCandidateObservation, ...]
@@ -292,6 +300,8 @@ class PcbDecouplingCoverageEntry(StrictModel):
             raise ValueError("Selected decoupling capacitors must be eligible candidates")
         for reference in selected:
             candidate = candidates[reference]
+            if self.require_direct_return_via_track and candidate.direct_return_via_track is None:
+                raise ValueError("Selected decoupling return via requires a direct native track")
             if self.require_return_via_mounting_side and (
                 candidate.capacitor_side is None
                 or candidate.nearest_return_via_span is None

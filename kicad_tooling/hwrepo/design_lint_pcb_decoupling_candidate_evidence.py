@@ -73,6 +73,16 @@ def project_pcb_decoupling_evidence(
             ),
             **(
                 {
+                    "direct_return_via_tracks": tuple(
+                        f"{candidate.reference}: {candidate.direct_return_via_track or 'unavailable'}"
+                        for candidate in entry.candidates
+                    )
+                }
+                if entry.require_direct_return_via_track
+                else {}
+            ),
+            **(
+                {
                     "return_via_mounting_side": tuple(
                         f"{candidate.reference}: "
                         + (

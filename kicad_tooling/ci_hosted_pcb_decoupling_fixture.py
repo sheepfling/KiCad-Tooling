@@ -264,6 +264,37 @@ def decoupling_placement_fixture_lane(
                 raise ValueError("Repeated native pad centers changed for identical board inputs")
 
         fixture_text = source.read_text(encoding="utf-8")
+        direct_requirement = requirement.model_copy(
+            update={"require_direct_return_via_track": True}
+        )
+        direct_map = PcbDecouplingMap(basis=placement_map.basis, requirements=(direct_requirement,))
+        if pcb_decoupling_entries(direct_map, snapshot)[0].status != "INCOMPLETE":
+            raise ValueError("An interior pad/via contact cannot establish a direct track")
+        original_track = '(segment (start 10 11) (end 25 11) (width 0.25) (layer "F.Cu") (net 2)'
+        if fixture_text.count(original_track) != 1:
+            raise ValueError("Native direct-via fixture requires one return track")
+        split_tracks = (
+            '(segment (start 10 11) (end 11 11) (width 0.25) (layer "F.Cu") (net 2)'
+            ' (uuid "00000000-0000-0000-0000-000000000007"))\n'
+            '  (segment (start 11 11) (end 12 11) (width 0.25) (layer "F.Cu") (net 2)'
+            ' (uuid "00000000-0000-0000-0000-000000000008"))\n'
+            '  (segment (start 12 11) (end 25 11) (width 0.25) (layer "F.Cu") (net 2)'
+        )
+        board.write_text(fixture_text.replace(original_track, split_tracks, 1), encoding="utf-8")
+        direct_snapshot = capture_verified_pcb_snapshot(
+            context,
+            fixture_config,
+            context.scratch / "direct-via-track",
+            expected_board_sha256=digest(board),
+            purpose="PCB direct return-via track fixture",
+            require_outer_copper=True,
+        )
+        direct_entry = pcb_decoupling_entries(direct_map, direct_snapshot)[0]
+        if (
+            direct_entry.status != "COMPLETE"
+            or not direct_entry.candidates[0].direct_return_via_track
+        ):
+            raise ValueError("Native direct return-via track control changed")
         marker = '(property "Reference" "C1")'
         if fixture_text.count(marker) != 1:
             raise ValueError("Native stacked-pad fixture requires one C1 reference")

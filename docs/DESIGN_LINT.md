@@ -7495,6 +7495,11 @@ include the capacitor's mounting side. Kind and span filters still apply.
 Missing matching footprint placement or a via that only spans internal layers
 cannot satisfy this requirement. The default is false. This checks layer access
 and center distance, and leaves routed loop quality for review.
+Set `require_direct_return_via_track` with a maximum via distance to require
+one native track with the capacitor return pad and eligible via at opposite
+endpoints. The retained track UUID identifies the contact. Interior contacts,
+zone-only paths and multi-track paths do not satisfy this screen. It defaults
+to false and does not measure routed inductance.
 
 Native snapshots with unrefilled zones cannot establish decoupling connectivity.
 Use `selection: minimum` with `minimum_capacitors` to require a specified number
