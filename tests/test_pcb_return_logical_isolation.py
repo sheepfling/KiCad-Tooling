@@ -37,7 +37,7 @@ def test_logical_net_separation_is_independent_of_copper(shared: bool) -> None:
     )
 
 
-def test_wrong_endpoint_assignment_withholds_logical_isolation() -> None:
+def test_wrong_endpoint_assignment_preserves_witnessed_collision() -> None:
     requirement = PcbReturnPathsAnalysis(
         basis="Synthetic isolated returns",
         domains=(
@@ -46,7 +46,10 @@ def test_wrong_endpoint_assignment_withholds_logical_isolation() -> None:
         ),
     )
     evidence = snapshot((pad("J1.7", "A"), pad("J2.7", "A"), pad("J3.7", "B"), pad("J4.7", "A")))
+    logical = checks_for(requirement, evidence)["pcb-return-paths/logical-isolation/a/b"]
+    assert logical.status == "FAIL" and "A" in logical.detail
+    incomplete = snapshot((pad("J1.7", "A"), pad("J2.7", "A"), pad("J3.7", "B")))
     assert (
-        checks_for(requirement, evidence)["pcb-return-paths/logical-isolation/a/b"].status
+        checks_for(requirement, incomplete)["pcb-return-paths/logical-isolation/a/b"].status
         == "NOT_RUN"
     )
