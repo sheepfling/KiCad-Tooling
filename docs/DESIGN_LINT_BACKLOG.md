@@ -36481,3 +36481,9 @@ Synthetic validation covers each policy record type.
 Current-schema lint reports require expired decisions to have a review date
 past their validity. Expired rule records must match the complete set of
 expired retained overrides. This rejects fabricated or omitted expiry records.
+
+## LINT-1600 — Validate stale ignore evidence
+
+A current-schema saved report cannot mark an exact ignore stale when its
+fingerprint is present in the retained findings. Duplicate stale fingerprints
+are also rejected. This preserves the evaluator's exact-match boundary.

@@ -45,6 +45,7 @@ from .design_lint_report_status import (
     validate_expired_policy_evidence,
     validate_finding_status,
     validate_policy_status,
+    validate_stale_ignore_evidence,
 )
 from .design_lint_rule_models import DesignLintRuleCatalog
 from .digital_peer_voltage_models import DigitalPeerVoltageRuleCoverage
@@ -195,6 +196,7 @@ class DesignLintReport(StrictModel):
                 self.expired_rule_overrides,
                 self.rule_overrides,
             )
+            validate_stale_ignore_evidence(self.findings, self.stale_ignores)
         validate_schematic_marker_findings(self.source_hashes, self.findings)
         validate_source_bound_evidence(
             project_id=self.project_id,

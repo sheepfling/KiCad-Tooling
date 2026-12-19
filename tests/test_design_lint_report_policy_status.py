@@ -69,3 +69,15 @@ def test_expired_override_must_match_retained_decision() -> None:
     data["expired_rule_overrides"] = ()
     with pytest.raises(ValueError, match="match unique retained"):
         DesignLintReport.model_validate(data)
+
+
+def test_stale_ignore_cannot_name_a_retained_finding() -> None:
+    report = evaluate("synthetic-i2c-addresses", coach(i2c_netlist(pullups=())), DesignLintPolicy())
+    finding = next(item for item in report.findings if item.rule_id == "bus.i2c_missing_pullup")
+    ignore = DesignLintIgnore(
+        rule_id=finding.rule_id, fingerprint=finding.fingerprint, reason="Synthetic"
+    )
+    data = report.model_dump()
+    data["stale_ignores"] = (ignore.model_dump(),)
+    with pytest.raises(ValueError, match="absent from findings"):
+        DesignLintReport.model_validate(data)

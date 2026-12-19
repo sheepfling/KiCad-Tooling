@@ -39,3 +39,14 @@ def validate_expired_policy_evidence(
         or {item.rule_id: item for item in expired_rules} != expected_expired
     ):
         raise ValueError("Expired rule overrides must match unique retained rule overrides")
+
+
+def validate_stale_ignore_evidence(
+    findings: tuple[DesignLintFinding, ...], stale: tuple[DesignLintIgnore, ...]
+) -> None:
+    """A stale exact ignore cannot refer to a finding retained in the same report."""
+    fingerprints = {item.fingerprint for item in findings}
+    if len({item.fingerprint for item in stale}) != len(stale) or any(
+        item.fingerprint in fingerprints for item in stale
+    ):
+        raise ValueError("Stale ignores must have unique fingerprints absent from findings")
