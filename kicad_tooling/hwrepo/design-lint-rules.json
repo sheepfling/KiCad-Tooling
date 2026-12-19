@@ -24,11 +24,15 @@
         "Only wire endpoints are compared. Other electrical objects and off-sheet wiring are outside this screen."
       ],
       "fault_fixtures": [
-        "tests.test_schematic_sheet_pin_geometry.test_sheet_pin_near_wire_endpoint"
+        "tests.test_schematic_sheet_pin_geometry.test_sheet_pin_near_wire_endpoint",
+        "tests.test_schematic_sheet_pin_geometry_native.test_native_sheet_pin_wire_contact",
+        "tests.test_design_lint_mcp_parity_sheet_pin_geometry.test_sheet_pin_geometry_has_cli_mcp_parity"
       ],
       "valid_control_fixtures": [
-        "tests.test_schematic_sheet_pin_geometry.test_touching_sheet_pin_is_quiet"
+        "tests.test_schematic_sheet_pin_geometry.test_touching_sheet_pin_is_quiet",
+        "tests.test_schematic_sheet_pin_geometry_native.test_native_sheet_pin_wire_contact"
       ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_SHEET_PIN_GEOMETRY"],
       "implementation_refs": [
         "kicad_tooling/hwrepo/schematic_sheet_pin_geometry.py#sheet_pin_wire_near_misses",
         "kicad_tooling/hwrepo/design_lint_sheet_pin_geometry.py#sheet_pin_geometry_candidates"
