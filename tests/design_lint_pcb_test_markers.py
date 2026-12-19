@@ -10,7 +10,6 @@ PCB_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_mcp_parity_pcb_diff_pair_preset_gap.py",
         "tests/test_pcb_netclass_gap_boundaries.py",
         "tests/test_pcb_netclass_diff_pair_gap.py",
-        "tests/test_design_lint_mcp_parity_pcb_netclass_diff_pair_gap.py",
         "tests/test_pcb_netclass_net_native.py",
         "tests/test_electrical_test_access_parity.py",
         "tests/test_electrical_test_access_evidence.py",
