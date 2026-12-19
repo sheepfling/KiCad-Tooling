@@ -42,3 +42,17 @@ def test_typo_order_is_stable() -> None:
     assert schematic_net_label_typo_candidates(source) == schematic_net_label_typo_candidates(
         reverse
     )
+
+
+def test_typo_evidence_is_immutable_and_rejects_changed_projection() -> None:
+    from dataclasses import replace
+
+    from kicad_tooling.hwrepo.schematic_net_label_typo_evidence import NetLabelTypoCandidate
+
+    observed = _source("DATA_READY", "DATA_REDAY")
+    (candidate,) = schematic_net_label_typo_candidates(observed)
+    assert isinstance(candidate, NetLabelTypoCandidate)
+    observed.nets["DATA_READY"] = ("U3.1",)
+    assert candidate.source_evidence.source.observed.nets["DATA_READY"] == ("U1.1",)
+    with pytest.raises(ValueError, match="native evidence"):
+        replace(candidate, evidence={"net:DATA_READY": ("U3.1",)})
