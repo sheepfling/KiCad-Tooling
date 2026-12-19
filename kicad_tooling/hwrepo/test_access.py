@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import kicad_sexpr as sx
 from .electrical_report_models import ElectricalCheck
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_observations import PcbAccessProbeObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
@@ -390,6 +391,7 @@ def evaluate_test_access_checks(
     spec: TestAccessAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare required access endpoints with exact component and netlist evidence."""
+    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
     components = {
         reference.casefold(): (reference, item) for reference, item in observed.components.items()
     }
@@ -444,6 +446,8 @@ def evaluate_test_access_checks(
         if actual_nets != {expected_net}:
             assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
             issues.append(f"{endpoint.pin} is assigned to {assigned}; expected {expected_net}")
+        elif reliable.get(pin_key) != expected_net:
+            issues.append(f"{endpoint.pin} native assignment is ambiguous or unverified")
         actual_type = pin_types.get(pin_key)
         if actual_type != endpoint.electrical_type.casefold():
             issues.append(
