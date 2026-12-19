@@ -117,6 +117,7 @@ DesignLintRuleId = Literal[
     "power.open_drain_alert_input_pullup_voltage_review",
     "power.named_supply_pin_on_negative_rail",
     "power.named_supply_voltage_label_mismatch",
+    "power.shared_net_distinct_voltage_labels",
     "power.return_like_net_has_native_power_output",
     "component.peer_power_pin_assignment_divergence",
     "component.peer_power_input_assignment_divergence",

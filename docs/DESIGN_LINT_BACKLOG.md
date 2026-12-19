@@ -36371,3 +36371,11 @@ Extend the shared bounded rail vocabulary with 0V9, 1V1 and 2V2 and their
 decimal aliases. Signed forms and numbered rail groups use the same canonical
 keys. The native voltage-label fixture exercises a matching and mismatching
 1V1 assignment. Custom suffixes remain unrecognized.
+
+## LINT-1583 — Compare voltage labels on opaque shared nets
+
+Review fitted native power contacts with distinct explicit voltage function
+labels on one opaque net. Explicitly named voltage and reference nets remain
+with the pin-to-net screen. Unknown labels, matching aliases, ambiguous
+assignments and DNP contacts are controls. Synthetic, native and parity tests
+exercise the review without inferring actual rail voltage.

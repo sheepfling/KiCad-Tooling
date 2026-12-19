@@ -25,6 +25,7 @@ from .design_lint_power_decoupling import ic_decoupling_candidates
 from .design_lint_power_ic_decoupling_coverage import ic_decoupling_coverage_candidates
 from .design_lint_power_inputs import PowerCandidateInputs
 from .design_lint_power_regulator_passives import regulator_required_passive_candidates
+from .design_lint_shared_voltage_labels import shared_voltage_label_candidates
 from .design_lint_supply_voltage_labels import supply_voltage_label_candidates
 from .design_lint_types import Candidate
 from .ic_decoupling_models import IcDecouplingMap
@@ -119,6 +120,7 @@ def scan_power_candidates(
     found.extend(ic_decoupling_coverage_candidates(observed, ic_decoupling_map))
     found.extend(positive_supply_pins_on_negative_rails(observed, reviewed_connector_references))
     found.extend(supply_voltage_label_candidates(observed))
+    found.extend(shared_voltage_label_candidates(observed))
     found.extend(return_like_net_power_output_candidates(observed))
     found.extend(open_drain_control_pullup_voltage_candidates(observed))
     found.extend(open_drain_alert_input_pullup_voltage_candidates(observed))
