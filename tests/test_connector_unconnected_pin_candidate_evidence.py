@@ -140,3 +140,71 @@ def test_connector_candidate_rejects_changed_native_source() -> None:
     )
     with pytest.raises(ValueError, match="current native source"):
         replace(candidate, observed=cases["unconnected-named-power-control"])
+
+
+def test_mapped_connector_candidate_requires_current_role_evidence() -> None:
+    from dataclasses import replace
+
+    from kicad_tooling.hwrepo.connector_coverage_models import ConnectorMappedPinEvidence
+    from kicad_tooling.hwrepo.connector_return_pins import unconnected_named_connector_pins
+    from tests.design_lint_fixtures import generic_connector_power_input_netlist
+
+    observed = generic_connector_power_input_netlist(references=("J1",), function="1")
+    reviewed = {
+        "J1.1": ConnectorMappedPinEvidence(
+            interface_pin_number="1",
+            interface_signal="RETURN",
+            component_pin="J1.1",
+            role="return",
+            symbol_function="1",
+        )
+    }
+    pin = unconnected_named_connector_pins(observed, ("J1",), reviewed)[0]
+    candidate = UnconnectedConnectorPinCandidate.from_source_evidence(
+        pin,
+        observed=observed,
+        declared_connectors=("J1",),
+        reviewed_pins=reviewed,
+        subject="Synthetic mapped connector",
+        message="Review",
+    )
+    with pytest.raises(ValueError, match="current native source"):
+        replace(candidate, reviewed_pins={})
+    with pytest.raises(ValueError, match="current native source"):
+        replace(
+            candidate,
+            reviewed_pins={
+                "J1.1": reviewed["J1.1"].model_copy(update={"unconnected_reason": "Reviewed open"})
+            },
+        )
+
+
+@pytest.mark.parametrize("kind", ("input", "output"))
+def test_generic_connector_candidate_rejects_excluded_pin(kind: str) -> None:
+    from dataclasses import replace
+
+    from kicad_tooling.hwrepo.connector_return_pins import (
+        unconnected_generic_power_input_connector_pins,
+        unconnected_generic_power_output_connector_pins,
+    )
+    from tests.design_lint_fixtures import (
+        generic_connector_power_input_netlist,
+        generic_connector_power_output_netlist,
+    )
+
+    observed = (
+        generic_connector_power_input_netlist(references=("J1",))
+        if kind == "input"
+        else generic_connector_power_output_netlist(references=("J1",))
+    )
+    scan = (
+        unconnected_generic_power_input_connector_pins
+        if kind == "input"
+        else unconnected_generic_power_output_connector_pins
+    )
+    pin = scan(observed)[0]
+    candidate = UnconnectedConnectorPinCandidate.from_source_evidence(
+        pin, observed=observed, subject="Synthetic connector", message="Review"
+    )
+    with pytest.raises(ValueError, match="current native source"):
+        replace(candidate, excluded_pins=frozenset((pin.pin,)))
