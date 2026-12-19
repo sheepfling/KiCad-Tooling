@@ -69,6 +69,17 @@ def test_saved_lint_requires_paired_policy_evidence(field: str) -> None:
         DesignLintReport.model_validate(data)
 
 
+def test_saved_reconciliation_cannot_claim_unchanged_for_open_findings() -> None:
+    report = reconcile_design_lint_reports(
+        _report(findings=(_finding("1" * 64),)), _report(findings=(_finding("1" * 64),))
+    )
+    data = report.model_dump()
+    data["status"] = "UNCHANGED"
+    data["context_changes"] = ()
+    with pytest.raises(ValueError, match="passing current report without open findings"):
+        DesignLintReconciliationReport.model_validate(data)
+
+
 def _finding(
     fingerprint: str,
     *,

@@ -36038,3 +36038,8 @@ the exact difference between retained source hash inventories.
 
 Current lint and reconciliation reports retain policy paths and digests
 together. A missing half cannot establish the policy used for a review.
+
+## LINT-1540 — Reject unchanged reconciliation with open findings
+
+Current-format saved reconciliation cannot claim UNCHANGED when the current
+report is nonpassing or retains open findings.

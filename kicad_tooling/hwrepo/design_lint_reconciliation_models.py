@@ -113,6 +113,13 @@ class DesignLintReconciliationReport(StrictModel):
     @model_validator(mode="after")
     def status_matches_review_evidence(self) -> DesignLintReconciliationReport:
         if self.schema_version == "4":
+            if self.status == "UNCHANGED" and (
+                self.current_status != "PASS"
+                or any(item.disposition == "OPEN" for item in self.current_findings)
+            ):
+                raise ValueError(
+                    "Unchanged reconciliation requires a passing current report without open findings"
+                )
             for path, digest in (
                 (self.baseline_policy_path, self.baseline_policy_sha256),
                 (self.current_policy_path, self.current_policy_sha256),
