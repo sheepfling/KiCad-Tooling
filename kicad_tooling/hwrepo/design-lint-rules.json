@@ -2,6 +2,45 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.no_connect_on_label",
+      "title": "No-connect marker coincides with a label",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_no_connect_label.py#no_connect_label_contacts",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_no_connect_label.test_free_marker_is_quiet"
+      ],
+      "evidence_adapter": "Hash-bound no-connect markers and label anchors per sheet occurrence",
+      "predicate": "Review no-connect markers coincident with local, global or hierarchical label anchors.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "A label and marker coincidence does not establish intended pin connectivity.",
+        "Native ERC can omit the dangling no-connect diagnostic when a label occupies the same position."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_no_connect_label.test_no_connect_on_label_is_reviewed",
+        "tests.test_schematic_no_connect_label_native.test_native_no_connect_label",
+        "tests.test_design_lint_mcp_parity_no_connect_label.test_no_connect_label_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_no_connect_label.test_free_marker_is_quiet",
+        "tests.test_schematic_no_connect_label_native.test_native_no_connect_label"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_NO_CONNECT_LABEL"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_no_connect_label.py#no_connect_label_contacts",
+        "kicad_tooling/hwrepo/design_lint_no_connect_label.py#no_connect_label_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.no_connect_on_wire",
       "title": "No-connect marker lies on a wire",
       "theme": "schematic",

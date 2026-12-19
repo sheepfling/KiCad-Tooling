@@ -175,6 +175,15 @@ def schematic_property_rule_ids() -> set[str]:
         tree = verified_schematic_sources(temporary, "root.kicad_sch", ".", hashes)
         if no_connect_wire_contacts(tree):
             reached.add("schematic.no_connect_on_wire")
+    from kicad_tooling.hwrepo.schematic_no_connect_label import no_connect_label_contacts
+    from tests.test_schematic_no_connect_label import no_connect_label_fixture
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = no_connect_label_fixture(temporary)
+        tree = verified_schematic_sources(temporary, "root.kicad_sch", ".", hashes)
+        if no_connect_label_contacts(tree):
+            reached.add("schematic.no_connect_on_label")
     return reached
 
 
