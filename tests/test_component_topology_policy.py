@@ -13,6 +13,7 @@ from tests.design_lint_fixtures import coach
 from tests.test_antiparallel_diodes import antiparallel_fixture
 from tests.test_fuse_zero_ohm_bypass import bypass_fixture
 from tests.test_opposed_polarized_capacitors import opposed_fixture
+from tests.test_opposed_series_diodes import series_fixture
 from tests.test_parallel_fuses import parallel_fuse_fixture
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint]
@@ -26,6 +27,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint]
         ("component.parallel_fuses", parallel_fuse_fixture()),
         ("component.opposed_polarized_capacitors", opposed_fixture()),
         ("component.antiparallel_diodes", antiparallel_fixture()),
+        ("component.opposed_series_diodes", series_fixture()),
     ],
 )
 def test_topology_decisions_are_scoped_to_rule_and_evidence(

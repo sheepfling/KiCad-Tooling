@@ -36,6 +36,7 @@ from .design_lint_missing_evidence import (
     DesignLintMissingEvidenceInput,
     missing_evidence_report,
 )
+from .design_lint_optional_component_topologies import selected_component_topology_rules
 from .design_lint_pcb_coverage_policy import (
     normalize_pcb_mapped_coverage_policy,
 )
@@ -426,12 +427,7 @@ def prepare_evaluation(
         diode_forward_rail_bridge_enabled=("component.diode_forward_rail_bridge" in overrides),
         inductor_ground_bridge_enabled=("component.inductor_ground_bridge" in overrides),
         ferrite_ground_bridge_enabled=("component.ferrite_ground_bridge" in overrides),
-        opposed_series_diodes_enabled=("component.opposed_series_diodes" in overrides),
-        antiparallel_diodes_enabled=("component.antiparallel_diodes" in overrides),
-        opposed_capacitors_enabled=("component.opposed_polarized_capacitors" in overrides),
-        parallel_fuses_enabled=("component.parallel_fuses" in overrides),
-        fuse_low_resistance_bypass_enabled=("component.fuse_low_resistance_bypass" in overrides),
-        fuse_zero_ohm_bypass_enabled=("component.fuse_zero_ohm_bypass" in overrides),
+        component_topology_rules=selected_component_topology_rules(overrides),
         fuse_ground_bridge_enabled=("component.fuse_ground_bridge" in overrides),
         zero_ohm_ground_bridge_enabled=("component.zero_ohm_ground_bridge" in overrides),
         zero_ohm_rail_bridge_enabled=("component.zero_ohm_rail_bridge" in overrides),

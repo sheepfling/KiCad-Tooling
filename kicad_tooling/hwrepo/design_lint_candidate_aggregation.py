@@ -9,7 +9,6 @@ from typing_extensions import Unpack
 
 from .component_peer_pin_candidate_types import ComponentPeerCandidateInputs
 from .component_peer_pin_evaluation import component_peer_pin_assignment_scans
-from .design_lint_antiparallel_diodes import antiparallel_diode_candidates
 from .design_lint_bus_candidates import scan_bus_candidates
 from .design_lint_bus_inputs import BusCandidateInputs
 from .design_lint_candidate_inputs import (
@@ -34,8 +33,6 @@ from .design_lint_diode_forward_rail_bridges import diode_forward_rail_bridge_ca
 from .design_lint_ferrite_ground_bridges import ferrite_ground_bridge_candidates
 from .design_lint_fingerprint import design_lint_fingerprint
 from .design_lint_fuse_ground_bridges import fuse_ground_bridge_candidates
-from .design_lint_fuse_low_resistance_bypass import fuse_low_resistance_bypass_candidates
-from .design_lint_fuse_zero_ohm_bypass import fuse_zero_ohm_bypass_candidates
 from .design_lint_inductor_ground_bridges import inductor_ground_bridge_candidates
 from .design_lint_low_resistance_ground_bridges import low_resistance_ground_bridge_candidates
 from .design_lint_low_resistance_rail_bridges import low_resistance_rail_bridge_candidates
@@ -44,9 +41,7 @@ from .design_lint_mapped_coverage_candidates import (
     scan_mapped_coverage_candidates,
 )
 from .design_lint_mapped_topology_results import MappedTopologyFindingCounts
-from .design_lint_opposed_polarized_capacitors import opposed_capacitor_candidates
-from .design_lint_opposed_series_diodes import opposed_series_diode_candidates
-from .design_lint_parallel_fuses import parallel_fuse_candidates
+from .design_lint_optional_component_topologies import optional_component_topology_candidates
 from .design_lint_passive_islands import passive_island_candidates
 from .design_lint_pcb_board_only_candidates import pcb_board_only_footprint_candidates
 from .design_lint_pcb_component_inventory_candidates import (
@@ -237,18 +232,7 @@ def scan_candidate_result(
         found.extend(inductor_ground_bridge_candidates(observed))
     if inputs.ferrite_ground_bridge_enabled:
         found.extend(ferrite_ground_bridge_candidates(observed))
-    if inputs.opposed_series_diodes_enabled:
-        found.extend(opposed_series_diode_candidates(observed))
-    if inputs.antiparallel_diodes_enabled:
-        found.extend(antiparallel_diode_candidates(observed))
-    if inputs.opposed_capacitors_enabled:
-        found.extend(opposed_capacitor_candidates(observed))
-    if inputs.parallel_fuses_enabled:
-        found.extend(parallel_fuse_candidates(observed))
-    if inputs.fuse_low_resistance_bypass_enabled:
-        found.extend(fuse_low_resistance_bypass_candidates(observed))
-    if inputs.fuse_zero_ohm_bypass_enabled:
-        found.extend(fuse_zero_ohm_bypass_candidates(observed))
+    found.extend(optional_component_topology_candidates(observed, inputs.component_topology_rules))
     if inputs.fuse_ground_bridge_enabled:
         found.extend(fuse_ground_bridge_candidates(observed))
     if inputs.zero_ohm_ground_bridge_enabled:

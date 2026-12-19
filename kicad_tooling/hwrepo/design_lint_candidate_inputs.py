@@ -16,6 +16,7 @@ from .design_lint_pcb_inputs import PcbCandidateInputs
 from .design_lint_peer_inputs import PeerCandidateInputs
 from .design_lint_power_inputs import PowerCandidateInputs
 from .design_lint_rule_models import DesignLintRuleCatalog
+from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
 from .external_protection_models import ExternalProtectionCoverageReport
@@ -86,12 +87,7 @@ class DesignLintCandidateInputs:
     diode_forward_rail_bridge_enabled: bool = False
     inductor_ground_bridge_enabled: bool = False
     ferrite_ground_bridge_enabled: bool = False
-    fuse_zero_ohm_bypass_enabled: bool = False
-    opposed_series_diodes_enabled: bool = False
-    antiparallel_diodes_enabled: bool = False
-    opposed_capacitors_enabled: bool = False
-    parallel_fuses_enabled: bool = False
-    fuse_low_resistance_bypass_enabled: bool = False
+    component_topology_rules: frozenset[DesignLintRuleId] = frozenset()
     fuse_ground_bridge_enabled: bool = False
     zero_ohm_ground_bridge_enabled: bool = False
 
