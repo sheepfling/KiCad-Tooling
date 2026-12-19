@@ -13,6 +13,7 @@ from .digital_peer_voltage_types import (
     DigitalPeerPinAssignmentIndex,
     VoltageNamedRail,
 )
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import connected_pin_net_index
 from .return_nets import is_return_like_net_name
@@ -79,13 +80,16 @@ def pin_assignment_index(
     observed: NetlistContract,
 ) -> DigitalPeerPinAssignmentIndex:
     pin_nets = connected_pin_net_index(observed)
+    reliable = reliable_native_pin_assignments(observed)
     references = casefolded_unique_index(
         {reference: reference for reference in observed.components}
     )
     symbols = casefolded_unique_index(observed.component_symbols)
     return DigitalPeerPinAssignmentIndex(
         net_names_by_pin_key={
-            pin_key: frozenset(net_names) for pin_key, net_names in pin_nets.items()
+            pin_key: frozenset(net_names)
+            for pin_key, net_names in pin_nets.items()
+            if pin_key in reliable
         },
         canonical_references_by_key=references,
         symbols_by_reference_key=symbols,

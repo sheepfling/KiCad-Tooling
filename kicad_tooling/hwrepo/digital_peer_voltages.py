@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .digital_peer_voltage_models import DigitalPeerPinRequirement, DigitalPeerVoltageAnalysis
 from .electrical_report_models import ElectricalCheck
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
 from .serial_heuristics import logic_direction_check
 
 
@@ -13,7 +14,7 @@ def digital_peer_voltage_checks(
     spec: DigitalPeerVoltageAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare mapped output/input limits only when native topology matches."""
-    pin_nets = connected_pin_net_index(observed)
+    pin_nets = reliable_native_pin_assignments(observed)
 
     known_pins = {
         f"{reference}.{number}".casefold()
@@ -22,12 +23,8 @@ def digital_peer_voltage_checks(
     }
     known_pins.update(pin.casefold() for pin in observed.pin_functions)
     known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
-    components = {
-        reference.casefold(): component for reference, component in observed.components.items()
-    }
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
+    components = casefolded_unique_index(observed.components)
+    symbols = casefolded_unique_index(observed.component_symbols)
     dnp = {reference.casefold() for reference in observed.dnp_components}
 
     def identity_issue(endpoint: DigitalPeerPinRequirement) -> str | None:
@@ -48,9 +45,9 @@ def digital_peer_voltage_checks(
         key = endpoint.pin.casefold()
         if key not in known_pins:
             return f"{endpoint.pin} is absent from the native symbol pin inventory"
-        actual = pin_nets.get(key, set())
-        if actual != {endpoint.net}:
-            assigned = ", ".join(sorted(actual)) if actual else "unconnected"
+        actual = pin_nets.get(key)
+        if actual != endpoint.net:
+            assigned = actual or "unconnected or ambiguous"
             return f"{endpoint.pin} is assigned to {assigned}; expected {endpoint.net}"
         return None
 
