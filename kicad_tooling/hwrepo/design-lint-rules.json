@@ -2,6 +2,43 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.net_name_spelling_collision",
+      "title": "Distinct native net names have equivalent spelling",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_net_name_collisions.py#schematic_net_name_collision_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Native schematic netlist electrical net names and member pins",
+      "predicate": "Review distinct electrical net names whose case-folded, whitespace-trimmed spellings match.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Names alone do not establish intended connectivity. Hierarchical names remain distinct unless their entire spelling matches after normalization.",
+        "Native unconnected sentinel nets are excluded. The check does not detect different names for equivalent intended domains or prove copper continuity."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_net_name_collisions.test_distinct_case_only_net_names_require_review",
+        "tests.test_schematic_net_name_collision_native.test_native_net_name_collision_fault_and_control",
+        "tests.test_design_lint_mcp_parity_net_name_collision.test_net_name_collision_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_net_name_collisions.test_distinct_names_and_native_open_sentinels_are_quiet",
+        "tests.test_schematic_net_name_collision_native.test_native_net_name_collision_fault_and_control"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_schematic_net_name_collisions.test_collision_order_is_stable"
+      ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_NET_NAME_COLLISION_FIXTURES"],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_net_name_collisions.py#schematic_net_name_collision_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result"
+      ]
+    },
+    {
       "rule_id": "schematic.core_pin_conflict_relaxed",
       "title": "Core ERC pin conflicts are relaxed",
       "theme": "schematic",
@@ -4213,7 +4250,7 @@
       "fault_fixtures": [
         "tests.test_design_lint_component_power_pins.test_repeated_component_supply_pins_on_different_nets_need_review",
         "tests.test_component_supply_partial_inventory.test_open_pin_does_not_mask_assigned_supply_split",
-        "tests.test_design_lint_component_power_pins.test_ambiguous_component_supply_assignment_is_reported",
+        "tests.test_design_lint_component_power_pins.test_ambiguous_component_supply_assignment_is_not_a_split",
         "tests.test_component_repeated_supply_pin_native_fixture_lane.test_native_repeated_supply_pin_fault_and_control_are_focused_and_repeatable",
         "tests.test_verify_component_repeated_supply_pin_function.test_project_gate_reviews_split_same_function_supply_pins"
       ],
@@ -14103,7 +14140,7 @@
         "tests.test_connector_return_distribution.test_connected_return_must_match_authored_net",
         "tests.test_verify_connector_return_distribution.test_allowed_return_net_reaches_project_gates",
         "tests.test_verify_connector_return_distribution.test_connected_return_minimum_reaches_project_gates",
-        "tests.test_design_lint_mcp_parity_connector_returns.test_connector_return_distribution_map_parity",
+        "tests.test_connector_distribution_parity.test_connector_distribution_cli_mcp_parity",
         "tests.test_connector_return_distribution.test_ambiguous_return_assignment_does_not_count_as_connected",
         "tests.test_connector_return_distribution.test_authored_connected_return_minimum",
         "tests.test_connector_return_distribution.test_rounded_display_ratio_cannot_override_required_return_count",
@@ -14131,7 +14168,7 @@
         "tests.test_connector_return_distribution.test_connected_return_must_match_authored_net",
         "tests.test_verify_connector_return_distribution.test_allowed_return_net_reaches_project_gates",
         "tests.test_verify_connector_return_distribution.test_connected_return_minimum_reaches_project_gates",
-        "tests.test_design_lint_mcp_parity_connector_returns.test_connector_return_distribution_map_parity",
+        "tests.test_connector_distribution_parity.test_connector_distribution_cli_mcp_parity",
         "tests.test_connector_return_distribution.test_ambiguous_return_assignment_does_not_count_as_connected",
         "tests.test_connector_return_distribution.test_authored_connected_return_minimum",
         "tests.test_connector_return_distribution.test_rounded_display_ratio_cannot_override_required_return_count",

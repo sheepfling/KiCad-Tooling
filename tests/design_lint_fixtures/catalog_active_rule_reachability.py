@@ -92,6 +92,7 @@ from tests.design_lint_fixtures.catalog_reachability_reviewed_domains import (
     reviewed_domain_rule_ids,
 )
 from tests.design_lint_fixtures.catalog_reachability_schematic_property import (
+    schematic_name_collision_rule_ids,
     schematic_property_rule_ids,
 )
 from tests.design_lint_fixtures.catalog_reachability_settings import settings_rule_ids
@@ -188,7 +189,7 @@ def reachable_active_rule_ids() -> set[str]:
         item.rule_id
         for item in return_domain_candidates(_connector_return_domains.connector_return_domains())
     )
-    emitted.update(connector_peer_rule_ids())
+    emitted.update(connector_peer_rule_ids() | schematic_name_collision_rule_ids())
     emitted.update(mapped_named_supply_rule_ids())
     emitted.update(mapped_named_return_rule_ids())
     emitted.update(mapped_cross_return_rule_ids())

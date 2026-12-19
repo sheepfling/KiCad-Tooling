@@ -59,6 +59,7 @@ from .i2c_address_inputs import I2cAddressCandidateInput
 from .i2c_pullup_inputs import I2cPullupSnifferInput
 from .netlist_contract_models import NetlistContract
 from .peer_reference_candidate_keys import PeerReferenceCandidateKeys
+from .schematic_net_name_collisions import schematic_net_name_collision_candidates
 
 
 def fingerprint(item: Candidate) -> str:
@@ -201,6 +202,7 @@ def scan_candidate_result(
     usb_data_path = inputs.usb_data_path
     spi_roster = inputs.bus.spi_roster
     found: list[Candidate] = []
+    found.extend(schematic_net_name_collision_candidates(observed))
     peer_pin_scans = peer_pin_assignment_scans or component_peer_pin_assignment_scans(
         observed,
         reviewed_connector_references,

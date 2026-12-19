@@ -27,6 +27,7 @@ from tests.design_lint_fixtures.connector_named_power_aliases import (
     named_connector_power_alias_netlist,
 )
 from tests.design_lint_fixtures.connector_peer_pin_all_open import generic_open_peer_netlist
+from tests.design_lint_fixtures.connector_power_cases import named_connector_power_pin_cases
 
 
 def connector_peer_rule_ids() -> set[str]:
@@ -85,6 +86,19 @@ def connector_peer_rule_ids() -> set[str]:
             target_types=("power_in", "passive"),
         ),
         named_return_divergence_netlist(),
+        named_connector_power_pin_cases()["unconnected-named-return-fault"],
+        footprint_peer_support.named_passive_contact_open_netlist(function="SIGNAL_GND"),
+        footprint_peer_support.named_passive_contact_open_netlist(
+            function="SIGNAL_GND", target_assignments=(None, None)
+        ),
+        footprint_peer_support.named_passive_contact_open_netlist(
+            function="SIGNAL_GND", anchor_assignments=("ANCHOR_A", "ANCHOR_B")
+        ),
+        footprint_peer_support.named_passive_contact_open_netlist(
+            function="SIGNAL_GND",
+            target_assignments=(None, None),
+            anchor_assignments=("ANCHOR_A", "ANCHOR_B"),
+        ),
         generic_open_peer_netlist(),
         inventory_variance_netlist(),
         lint_fixtures.peer_connector_pin_assignments(("PORT_A", "PORT_B")),

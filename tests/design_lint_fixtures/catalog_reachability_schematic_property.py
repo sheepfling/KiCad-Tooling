@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from kicad_tooling.hwrepo.design_lint import candidates
 from kicad_tooling.hwrepo.design_lint_schematic_property_candidates import (
     schematic_property_integrity_candidates,
 )
@@ -55,3 +56,11 @@ def schematic_property_rule_ids() -> set[str]:
         )
         reached.update(candidate.rule_id for candidate in candidates)
     return reached
+
+
+def schematic_name_collision_rule_ids() -> set[str]:
+    """Reach the schematic name collision rule using a synthetic netlist."""
+    from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
+
+    source = NetlistContract(components={}, nets={"RETURN": ("U1.1",), "return": ("U2.1",)})
+    return {item.rule_id for item in candidates(source)}
