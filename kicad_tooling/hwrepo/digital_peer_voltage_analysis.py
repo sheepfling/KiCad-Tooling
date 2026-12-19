@@ -118,7 +118,6 @@ def unambiguous_voltage_named_supply(
 
     types = casefolded_unique_index(observed.pin_electrical_types)
     functions = casefolded_unique_index(observed.pin_functions)
-    reliable = reliable_native_pin_assignments(observed)
     if any(f"{reference}.{number}".casefold() not in types for number in pin_numbers):
         return None
 
@@ -129,8 +128,6 @@ def unambiguous_voltage_named_supply(
         if (types.get(pin.casefold()) or "").casefold() != "power_in":
             continue
         found_power_input = True
-        if pin.casefold() not in reliable:
-            return None
         nets = assignments.net_names_by_pin_key.get(pin.casefold(), frozenset())
         if len(nets) != 1:
             return None
