@@ -35485,3 +35485,10 @@ An optional signed source-current window checks the demand on a reviewed
 sensor or reference. Source impedance, resistor tolerances and receiver
 current bounds participate in the calculation. Reports replay the bounds.
 Synthetic controls and pinned native/parity tests cover limit violations.
+
+## LINT-1455 — Screen single RC filter faults
+
+An optional reviewed DC voltage window evaluates resistor and capacitor
+opens and shorts with source and load bounds. The report retains exact
+resistance evidence for replay. Synthetic and native parity fixtures cover
+the supported first-order topology.

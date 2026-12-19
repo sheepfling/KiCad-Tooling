@@ -4726,6 +4726,13 @@ the interior peak at half the maximum source voltage when applicable.
 
 ## Review a mapped first-order RC filter
 
+An optional `fault_limits` specifies input voltage bounds, output voltage
+bounds and a reviewed basis for single-component DC faults. It requires
+source/load terminations and resistor tolerance. The screen evaluates ideal
+resistor open/short and capacitor open/short cases and retains each output
+interval for replay. Capacitor behavior is DC idealized, and transient
+response, leakage and fault currents require separate review.
+
 The `filter.rc_corner_mismatch` rule runs only when the project supplies
 `design_lint.rc_filter_map`. The project names each resistor and capacitor,
 their symbols, footprints, pins, input, filtered, and reference nets, acceptable

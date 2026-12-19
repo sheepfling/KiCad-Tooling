@@ -16,6 +16,7 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from kicad_tooling.hwrepo.rc_capacitor_voltage import RcCapacitorVoltageLimit
+from kicad_tooling.hwrepo.rc_filter_faults import RcFaultLimits
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_passband import RcPassbandRequirement
 from kicad_tooling.hwrepo.rc_resistor_power import RcResistorPowerLimit
@@ -106,6 +107,13 @@ class _DesignLintMcpParityRcCases(McpParityHarness):
                 "filters": (
                     filter_requirement.model_copy(
                         update={
+                            "fault_limits": RcFaultLimits(
+                                input_minimum_v=0,
+                                input_maximum_v=3.3,
+                                minimum_output_v=0,
+                                maximum_output_v=3.3,
+                                basis="Synthetic fault window",
+                            ),
                             "resistor_tolerance_percent": 1.0,
                             "capacitor_tolerance_percent": 1.0,
                             "tolerance_basis": "Synthetic RC limits",
@@ -189,6 +197,7 @@ class _DesignLintMcpParityRcCases(McpParityHarness):
                 complete.rc_filter_coverage.entries[0].calculated_corner_minimum_hz
             )
             self.assertIsNotNone(complete.rc_filter_coverage.entries[0].loaded_corner_minimum_hz)
+            self.assertEqual(len(complete.rc_filter_coverage.entries[0].fault_results), 4)
             self.assertIsNotNone(complete.rc_filter_coverage.entries[0].loaded_dc_gain_minimum)
             self.assertAlmostEqual(
                 complete.rc_filter_coverage.entries[0].calculated_corner_hz or 0,
@@ -199,6 +208,36 @@ class _DesignLintMcpParityRcCases(McpParityHarness):
             self.assertIsNotNone(
                 complete.rc_filter_coverage.entries[0].calculated_resistor_power_maximum_w
             )
+            fault_limits = mapping.filters[0].fault_limits
+            assert fault_limits is not None
+            fault_map = mapping.model_copy(
+                update={
+                    "filters": (
+                        mapping.filters[0].model_copy(
+                            update={
+                                "fault_limits": fault_limits.model_copy(
+                                    update={"maximum_output_v": 1}
+                                )
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(rc_filter_map=fault_map)}
+                ),
+            )
+            fault_report = await compare("REVIEW", 1)
+            self.assertTrue(
+                any(
+                    "capacitor_open" in issue
+                    for issue in fault_report.rc_filter_coverage.entries[0].issues
+                )
+            )
+            write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
+
             limited = mapping.model_copy(
                 update={
                     "filters": (

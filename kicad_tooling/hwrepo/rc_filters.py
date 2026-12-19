@@ -13,6 +13,7 @@ from .netlist_contract_models import ComponentContract, NetlistContract
 from .rc_capacitor_voltage import evaluate_rc_capacitor_voltage
 from .rc_filter_branches import rc_pin_nets, unlisted_rc_components
 from .rc_filter_components import rc_filter_component_issues
+from .rc_filter_faults import evaluate_rc_faults
 from .rc_filter_models import (
     RcFilterCoverageEntry,
     RcFilterCoverageReport,
@@ -337,6 +338,13 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     )
     if passband_issue:
         (range_issues if passband_valid else structural_issues).append(passband_issue)
+    fault_results, fault_issue, fault_valid = evaluate_rc_faults(
+        requirement,
+        None if exact_resistance is None else Fraction(exact_resistance),
+        bool(structural_issues),
+    )
+    if fault_issue:
+        (range_issues if fault_valid else structural_issues).append(fault_issue)
     status = "INCOMPLETE" if structural_issues else "OUT_OF_RANGE" if range_issues else "COMPLETE"
     return RcFilterCoverageEntry(
         id=requirement.id,
@@ -356,6 +364,9 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         tolerance_basis=requirement.tolerance_basis,
         terminations=requirement.terminations,
         receiver_load=requirement.receiver_load,
+        fault_limits=requirement.fault_limits,
+        fault_results=fault_results,
+        fault_resistance_decimal_ohms=str(exact_resistance) if fault_results else None,
         loaded_corner_minimum_hz=loaded_minimum,
         loaded_corner_maximum_hz=loaded_maximum,
         passband=requirement.passband,

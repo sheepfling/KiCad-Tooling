@@ -163,6 +163,16 @@ def project_rc_filter_evidence(
             if entry.calculated_settling_maximum_ns is None
             else f"{entry.calculated_settling_maximum_ns:g}",
         )
+    if entry.fault_limits is not None:
+        limits = entry.fault_limits
+        evidence["fault_basis"] = (limits.basis,)
+        evidence["fault_output_window_v"] = (
+            f"{limits.minimum_output_v:g}–{limits.maximum_output_v:g}",
+        )
+        evidence["fault_results_v"] = tuple(
+            f"{result.fault}: {result.minimum_output_v:g}–{result.maximum_output_v:g}"
+            for result in entry.fault_results
+        )
     if entry.capacitor_voltage_limit is not None:
         voltage_limit = entry.capacitor_voltage_limit
         evidence["capacitor_voltage_basis"] = (voltage_limit.basis,)

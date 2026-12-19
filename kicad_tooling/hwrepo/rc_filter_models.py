@@ -20,6 +20,8 @@ from .model_primitives import (
     StrictModel,
 )
 from .rc_capacitor_voltage import RcCapacitorVoltageLimit
+from .rc_filter_fault_replay import retained_rc_faults_match
+from .rc_filter_faults import RcFaultLimits, RcFaultResult
 from .rc_passband import RcPassbandRequirement
 from .rc_receiver_load import RcReceiverLoad
 from .rc_resistor_power import RcResistorPowerLimit
@@ -67,6 +69,9 @@ class RcFilterCoverageEntry(StrictModel):
     tolerance_basis: NonEmptyText | None = None
     terminations: RcFilterTerminations | None = None
     receiver_load: RcReceiverLoad | None = None
+    fault_limits: RcFaultLimits | None = None
+    fault_results: tuple[RcFaultResult, ...] = ()
+    fault_resistance_decimal_ohms: NonEmptyText | None = None
     loaded_corner_minimum_hz: ElectricalPositive | None = None
     loaded_corner_maximum_hz: ElectricalPositive | None = None
     passband: RcPassbandRequirement | None = None
@@ -103,6 +108,10 @@ class RcFilterCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def gain_requires_tolerances(self) -> RcFilterCoverageEntry:
+        if self.fault_results and not retained_rc_faults_match(self):
+            raise ValueError("RC fault results must match retained source evidence")
+        if self.status == "COMPLETE" and self.fault_limits is not None and not self.fault_results:
+            raise ValueError("Complete RC fault coverage requires calculated bounds")
         if self.minimum_dc_gain is not None and (
             self.resistor_tolerance_percent is None
             or self.capacitor_tolerance_percent is None
@@ -181,6 +190,7 @@ class RcFilterRequirement(StrictModel):
     tolerance_basis: NonEmptyText | None = None
     terminations: RcFilterTerminations | None = None
     receiver_load: RcReceiverLoad | None = None
+    fault_limits: RcFaultLimits | None = None
     passband: RcPassbandRequirement | None = None
     stopband: RcStopbandRequirement | None = None
     settling_budget: RcSettlingBudget | None = None
@@ -193,6 +203,10 @@ class RcFilterRequirement(StrictModel):
 
     @model_validator(mode="after")
     def complete_first_order_map(self) -> RcFilterRequirement:
+        if self.fault_limits is not None and (
+            self.terminations is None or self.resistor_tolerance_percent is None
+        ):
+            raise ValueError("RC fault screen requires terminations and resistor tolerance")
         if self.receiver_load is not None and (
             self.terminations is None
             or self.receiver_load.reference.casefold()
