@@ -36033,3 +36033,8 @@ Blocked reports can retain duplicate raw findings for investigation.
 
 Current-format reconciliation reports require the changed path list to match
 the exact difference between retained source hash inventories.
+
+## LINT-1539 — Require paired policy evidence
+
+Current lint and reconciliation reports retain policy paths and digests
+together. A missing half cannot establish the policy used for a review.

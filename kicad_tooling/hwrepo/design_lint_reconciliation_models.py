@@ -113,6 +113,14 @@ class DesignLintReconciliationReport(StrictModel):
     @model_validator(mode="after")
     def status_matches_review_evidence(self) -> DesignLintReconciliationReport:
         if self.schema_version == "4":
+            for path, digest in (
+                (self.baseline_policy_path, self.baseline_policy_sha256),
+                (self.current_policy_path, self.current_policy_sha256),
+            ):
+                if (path is None) != (digest is None):
+                    raise ValueError(
+                        "Reconciliation policy path and digest must be retained together"
+                    )
             expected_paths = tuple(
                 sorted(
                     path

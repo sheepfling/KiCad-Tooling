@@ -176,6 +176,10 @@ class DesignLintReport(StrictModel):
 
     @model_validator(mode="after")
     def findings_are_catalogued(self) -> DesignLintReport:
+        if self.schema_version == "12" and (self.policy_path is None) != (
+            self.policy_sha256 is None
+        ):
+            raise ValueError("Lint policy path and digest must be retained together")
         validate_finding_status(self.status, self.findings)
         validate_schematic_marker_findings(self.source_hashes, self.findings)
         validate_source_bound_evidence(

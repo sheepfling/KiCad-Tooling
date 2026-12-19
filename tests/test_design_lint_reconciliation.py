@@ -52,6 +52,23 @@ def test_saved_reconciliation_requires_exact_changed_source_paths(paths: tuple[s
         DesignLintReconciliationReport.model_validate(data)
 
 
+@pytest.mark.parametrize("field", ("policy_path", "policy_sha256"))
+def test_saved_reconciliation_requires_paired_policy_evidence(field: str) -> None:
+    report = reconcile_design_lint_reports(_report(), _report())
+    data = report.model_dump()
+    data[f"baseline_{field}"] = "policy.json" if field == "policy_path" else "d" * 64
+    with pytest.raises(ValueError, match="policy path and digest"):
+        DesignLintReconciliationReport.model_validate(data)
+
+
+@pytest.mark.parametrize("field", ("policy_path", "policy_sha256"))
+def test_saved_lint_requires_paired_policy_evidence(field: str) -> None:
+    data = _report().model_dump()
+    data[field] = "policy.json" if field == "policy_path" else "d" * 64
+    with pytest.raises(ValueError, match="policy path and digest"):
+        DesignLintReport.model_validate(data)
+
+
 def _finding(
     fingerprint: str,
     *,
