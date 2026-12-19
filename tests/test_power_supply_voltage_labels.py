@@ -46,3 +46,19 @@ def test_unreliable_assignments_are_controls(options: dict[str, bool]) -> None:
 def test_correcting_assignment_clears_review() -> None:
     assert supply_voltage_label_mismatches(supply_pin_on_rail_netlist("+5V", function="3V3"))
     assert not supply_voltage_label_mismatches(supply_pin_on_rail_netlist("+3.3V", function="3V3"))
+
+
+def test_different_negative_labels_request_review() -> None:
+    source = supply_pin_on_rail_netlist("-12V", function="-5V")
+    finding = next(
+        item
+        for item in evaluate("synthetic", coach(source), DesignLintPolicy()).findings
+        if item.rule_id == RULE
+    )
+    assert finding.evidence["pin_label_volts"] == ("-5",)
+    assert finding.evidence["net_label_volts"] == ("-12",)
+
+
+@pytest.mark.parametrize(("function", "net"), (("-5V", "-5.0V"), ("-5V", "+5V"), ("VEE", "-12V")))
+def test_negative_label_controls(function: str, net: str) -> None:
+    assert not supply_voltage_label_mismatches(supply_pin_on_rail_netlist(net, function=function))

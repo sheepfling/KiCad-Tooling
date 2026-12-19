@@ -10,7 +10,7 @@ from .power_rails import explicit_voltage_rail_value
 
 @dataclass(frozen=True, slots=True, order=True)
 class SupplyVoltageLabelMismatch:
-    """One uniquely assigned pin with differing positive voltage labels."""
+    """One uniquely assigned pin with differing same-polarity voltage labels."""
 
     pin: str
     function: str
@@ -38,8 +38,7 @@ def supply_voltage_label_mismatches(
         if (
             pin_voltage is not None
             and net_voltage is not None
-            and pin_voltage > 0
-            and net_voltage > 0
+            and pin_voltage * net_voltage > 0
             and pin_voltage != net_voltage
         ):
             findings.append(

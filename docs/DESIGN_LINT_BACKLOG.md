@@ -36326,3 +36326,9 @@ Compare supported positive nominal voltage labels on uniquely assigned fitted
 pins and their nets. Matching aliases and symbolic, negative, open or ambiguous
 assignments remain outside this review. Native exports, synthetic controls and
 CLI/MCP parity exercise the screen. Actual voltage and tolerance require review.
+
+## LINT-1576 — Compare negative supply voltage labels
+
+Extend the existing label comparison to differing negative nominal voltages.
+Equal aliases and opposite-polarity labels remain controls. Opposite polarity
+has separate review coverage. Native exports exercise both negative cases.

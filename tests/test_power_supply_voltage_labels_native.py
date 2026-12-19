@@ -34,8 +34,13 @@ def test_native_voltage_label_fault_and_control(tmp_path: Path, version: str) ->
     assert hashlib.sha256(original).hexdigest() == (
         "b62f8049a7e7b9d271073694f521715c94fedf77cb9fff7b38256b5705cab225"
     )
-    for label in ("+3V3", "+5V"):
-        source = original.decode().replace('"VDD"', '"3V3"').replace('"+3V3"', f'"{label}"')
+    for function, label, mismatch in (
+        ("3V3", "+3V3", False),
+        ("3V3", "+5V", True),
+        ("-5V", "-5V", False),
+        ("-5V", "-12V", True),
+    ):
+        source = original.decode().replace('"VDD"', f'"{function}"').replace('"+3V3"', f'"{label}"')
         schematic = tmp_path / f"case-{label}.kicad_sch"
         schematic.write_text(source)
         output = tmp_path / f"case-{label}.xml"
@@ -57,7 +62,7 @@ def test_native_voltage_label_fault_and_control(tmp_path: Path, version: str) ->
         )
         assert result.returncode == 0, result.model_dump_json(indent=2)
         observed = read_netlist(output)
-        assert observed.pin_functions["U1.1"] == "3V3"
+        assert observed.pin_functions["U1.1"] == function
         report = evaluate(
             "synthetic",
             coach(observed, hashlib.sha256(output.read_bytes()).hexdigest()),
@@ -68,4 +73,4 @@ def test_native_voltage_label_fault_and_control(tmp_path: Path, version: str) ->
             for item in report.findings
             if item.rule_id == "power.named_supply_voltage_label_mismatch"
         ]
-        assert len(findings) == int(label == "+5V")
+        assert len(findings) == int(mismatch)
