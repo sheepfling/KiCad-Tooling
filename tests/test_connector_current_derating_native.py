@@ -71,3 +71,67 @@ def test_native_current_derating(tmp_path: Path, version: str) -> None:
             next(row for row in rows if row.id.endswith("/current-derating/current")).status
             == expected
         ), rows
+
+
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
+    reason="Requires pinned native KiCad images",
+)
+@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
+def test_native_peak_derating_reference(tmp_path: Path, version: str) -> None:
+    from tests.test_connector_contact_loss import _limit  # pyright: ignore[reportPrivateUsage]
+    from tests.test_connector_contact_pulse import pulse_limit
+    from tests.test_connector_pulse_thermal import thermal_budget
+
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    source = tmp_path / FIXTURE.name
+    source.write_bytes(FIXTURE.read_bytes())
+    command = execute_kicad_cli(image, ("kicad-cli", "version"), tmp_path, home_directory="version")
+    assert command.returncode == 0 and command.stdout.strip() == version
+    output = tmp_path / "peak.xml"
+    command = execute_kicad_cli(
+        image,
+        (
+            "kicad-cli",
+            "sch",
+            "export",
+            "netlist",
+            "--format",
+            "kicadxml",
+            "-o",
+            str(output),
+            str(source),
+        ),
+        tmp_path,
+        home_directory="export",
+    )
+    assert command.returncode == 0, command.model_dump_json(indent=2)
+    observed = read_netlist(output)
+    for temperature, expected in ((56, "PASS"), (55, "FAIL")):
+        curve = derating().model_copy(
+            update={
+                "thermal_reference": "contact-peak",
+                "maximum_operating_temperature_c": temperature,
+            }
+        )
+        item = contact(expected_function="Pin_1", expected_net="OUTPUT").model_copy(
+            update={
+                "current_derating": curve,
+                "loss_limit": _limit(),
+                "pulse_limit": pulse_limit(),
+                "pulse_thermal_budget": thermal_budget(),
+            }
+        )
+        spec = requirement(contacts=(item,))
+        connector = spec.requirements[0].model_copy(
+            update={"expected_part_id": "SYNTHETIC-HEADER-2P-3A"}
+        )
+        rows = connector_contact_rating_checks(
+            spec.model_copy(update={"requirements": (connector,)}), observed
+        )
+        assert (
+            next(
+                row for row in rows if row.id.endswith("/current-derating/thermal-reference")
+            ).status
+            == expected
+        ), rows

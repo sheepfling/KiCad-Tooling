@@ -37596,3 +37596,8 @@ A contact current derating curve may reference the reviewed transient peak.
 The link requires applicable pulse or periodic impedance and a valid initial
 temperature. Synthetic controls cover equality and insufficient temperature
 scope.
+
+## LINT-1713 — Exercise peak derating reference across surfaces
+
+Native connector export and CLI/MCP regressions cover the linked peak
+temperature boundary and an insufficient curve evaluation temperature.
