@@ -41,6 +41,8 @@ def test_same_side_requires_matching_native_placements(
     entry = pcb_decoupling_entries(mapping(req), observed)[0]
     assert entry.status == expected
     assert entry.candidates[0].same_side_verified == (expected == "COMPLETE")
+    assert entry.candidates[0].ic_side == "F.Cu"
+    assert entry.candidates[0].capacitor_side == (side if footprint == CAP else None)
     assert pcb_decoupling_entries(mapping(requirement()), observed)[0].status == "COMPLETE"
 
 
@@ -62,3 +64,13 @@ def test_missing_placement_evidence_cannot_satisfy_same_side() -> None:
                 ),
             }
         )
+
+
+def test_retained_side_result_must_match_native_sides() -> None:
+    observed = snapshot().model_copy(
+        update={"footprints": (placement("U1", IC, "F.Cu"), placement("C1", CAP, "F.Cu"))}
+    )
+    req = requirement().model_copy(update={"require_same_side": True})
+    candidate = pcb_decoupling_entries(mapping(req), observed)[0].candidates[0]
+    with pytest.raises(ValueError, match="retained native sides"):
+        type(candidate).model_validate({**candidate.model_dump(), "capacitor_side": "B.Cu"})

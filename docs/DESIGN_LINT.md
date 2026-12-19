@@ -7487,7 +7487,8 @@ Set `require_same_side` on a PCB decoupling requirement to require the
 capacitor and IC on the same native copper side. Matching fitted footprint
 placements are required. Missing placement evidence or opposite sides leave
 the candidate ineligible. This option defaults to false and does not establish
-loop inductance or electrical performance.
+loop inductance or electrical performance. The retained candidate records the
+observed IC and capacitor sides for this comparison.
 
 Native snapshots with unrefilled zones cannot establish decoupling connectivity.
 Use `selection: minimum` with `minimum_capacitors` to require a specified number

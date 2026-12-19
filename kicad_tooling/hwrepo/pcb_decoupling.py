@@ -2,83 +2,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from math import isqrt
-from typing import Literal
 
-from .pcb_connectivity_observations import (
-    PcbPadConnectivityObservation,
-    PcbViaObservation,
-)
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_decoupling_distance import placement_limits_satisfied
 from .pcb_decoupling_limit_review import capacitor_limit_issues
+from .pcb_decoupling_measurements import nearest_connected_via, pad_center_distance_squared
 from .pcb_decoupling_models import (
     PcbDecouplingCandidateObservation,
     PcbDecouplingCoverageEntry,
     PcbDecouplingMap,
-    PcbDecouplingViaKind,
 )
-from .pcb_decoupling_side import decoupling_same_side_issues
+from .pcb_decoupling_side import decoupling_placement_sides, decoupling_same_side_issues
 from .pcb_decoupling_via_scope import via_in_scope
 from .pcb_pad_review import pcb_pad_endpoint_issues
 from .pcb_pad_union_find import PcbPadUnionFind
 from .pcb_via_center_spacing import via_center_spacing_satisfied
-
-
-def _pad_center_distance_squared(
-    first: PcbPadConnectivityObservation | None,
-    second: PcbPadConnectivityObservation | None,
-    mode: Literal["nearest", "farthest", "single"] = "nearest",
-) -> int | None:
-    if first is None or second is None or not first.positions_nm or not second.positions_nm:
-        return None
-    if mode == "single" and (
-        len(first.positions_nm) != 1
-        or len(second.positions_nm) != 1
-        or first.physical_count != 1
-        or second.physical_count != 1
-    ):
-        return None
-    distances = (
-        (x1 - x2) ** 2 + (y1 - y2) ** 2
-        for x1, y1 in first.positions_nm
-        for x2, y2 in second.positions_nm
-    )
-    return min(distances) if mode == "nearest" else max(distances)
-
-
-def _nearest_connected_via(
-    pad: PcbPadConnectivityObservation | None,
-    vias: Mapping[str, PcbViaObservation],
-    limit_nm: int | None,
-    kinds: tuple[PcbDecouplingViaKind, ...] | None,
-    spans: tuple[tuple[str, str], ...] | None,
-) -> tuple[int, str | None, int | None, tuple[str, ...]]:
-    if pad is None:
-        return 0, None, None, ()
-    if len(pad.positions_nm) != 1 or pad.physical_count != 1:
-        return len(pad.connected_vias), None, None, ()
-    measurements = [
-        (
-            min((x - via.x_nm) ** 2 + (y - via.y_nm) ** 2 for x, y in pad.positions_nm),
-            via_id,
-        )
-        for via_id in pad.connected_vias
-        if (via := vias.get(via_id)) is not None and via_in_scope(via, kinds, spans)
-    ]
-    if not measurements:
-        return len(pad.connected_vias), None, None, ()
-    distance_squared, via_id = min(measurements)
-    by_center: dict[tuple[int, int], str] = {}
-    for distance, identity in measurements:
-        if limit_nm is None or distance > limit_nm**2:
-            continue
-        via = vias[identity]
-        center = (via.x_nm, via.y_nm)
-        by_center[center] = min(identity, by_center.get(center, identity))
-    nearby = tuple(sorted(by_center.values()))
-    return len(pad.connected_vias), via_id, distance_squared, nearby
 
 
 def pcb_decoupling_entries(
@@ -168,10 +107,10 @@ def pcb_decoupling_entries(
                 issues.append(
                     f"Return path {requirement.return_pad} to {candidate.return_pad} is not connected"
                 )
-            measured = _pad_center_distance_squared(
+            measured = pad_center_distance_squared(
                 ic_supply, cap_supply, requirement.pad_distance_mode
             )
-            return_pad_distance_squared = _pad_center_distance_squared(
+            return_pad_distance_squared = pad_center_distance_squared(
                 ic_return, cap_return, requirement.pad_distance_mode
             )
             return_pad_distance_nm = (
@@ -180,7 +119,7 @@ def pcb_decoupling_entries(
             distance_squared = measured
             distance_nm = None if distance_squared is None else isqrt(distance_squared)
             connected_via_count, nearest_via_id, return_via_distance_squared, nearby_vias = (
-                _nearest_connected_via(
+                nearest_connected_via(
                     cap_return,
                     vias,
                     return_via_threshold_nm,
@@ -272,13 +211,20 @@ def pcb_decoupling_entries(
             geometrically_mapped = distance_squared is not None and (
                 requirement.pad_distance_mode != "single" or return_pad_distance_squared is not None
             )
-            side_issues = (
-                decoupling_same_side_issues(
+            ic_side, capacitor_side = (
+                decoupling_placement_sides(
                     snapshot,
                     requirement.ic_reference,
                     requirement.ic_footprint,
                     candidate.reference,
                     candidate.footprint,
+                )
+                if requirement.require_same_side
+                else (None, None)
+            )
+            side_issues = (
+                decoupling_same_side_issues(
+                    requirement.ic_reference, candidate.reference, ic_side, capacitor_side
                 )
                 if requirement.require_same_side
                 else ()
@@ -335,6 +281,8 @@ def pcb_decoupling_entries(
                 return_via_distance_squared_nm2=return_via_distance_squared,
                 eligible=eligible,
                 same_side_verified=(not side_issues) if requirement.require_same_side else None,
+                ic_side=ic_side,
+                capacitor_side=capacitor_side,
                 issues=tuple(issues),
             )
             observations.append(

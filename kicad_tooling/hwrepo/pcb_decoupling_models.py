@@ -196,10 +196,16 @@ class PcbDecouplingCandidateObservation(StrictModel):
     return_via_distance_squared_nm2: NonNegativeCount | None = None
     eligible: bool
     same_side_verified: bool | None = None
+    ic_side: Literal["F.Cu", "B.Cu"] | None = None
+    capacitor_side: Literal["F.Cu", "B.Cu"] | None = None
     issues: tuple[NonEmptyText, ...] = ()
 
     @model_validator(mode="after")
     def complete_distance(self) -> PcbDecouplingCandidateObservation:
+        if self.same_side_verified is not None and self.same_side_verified != (
+            self.ic_side is not None and self.ic_side == self.capacitor_side
+        ):
+            raise ValueError("Decoupling same-side result must agree with retained native sides")
         if self.nearby_return_via_centers_nm and (
             len(self.nearby_return_via_centers_nm) != len(self.nearby_return_via_ids)
         ):

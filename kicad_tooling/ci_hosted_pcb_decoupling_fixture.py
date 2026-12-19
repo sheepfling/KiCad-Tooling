@@ -139,6 +139,8 @@ def decoupling_placement_fixture_lane(
             if (
                 side_entries[0].status != "COMPLETE"
                 or not side_entries[0].candidates[0].same_side_verified
+                or side_entries[0].candidates[0].ic_side != "F.Cu"
+                or side_entries[0].candidates[0].capacitor_side != "F.Cu"
             ):
                 raise ValueError("Native same-side decoupling control changed")
             missing_placements = snapshot.model_copy(update={"footprints": ()})

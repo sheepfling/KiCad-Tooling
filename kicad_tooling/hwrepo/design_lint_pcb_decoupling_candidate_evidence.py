@@ -61,6 +61,17 @@ def project_pcb_decoupling_evidence(
             ),
             **({"require_same_side": ("true",)} if entry.require_same_side else {}),
             **(
+                {
+                    "placement_sides": tuple(
+                        f"{candidate.reference}: IC {candidate.ic_side or 'unavailable'}, "
+                        f"capacitor {candidate.capacitor_side or 'unavailable'}"
+                        for candidate in entry.candidates
+                    )
+                }
+                if entry.require_same_side
+                else {}
+            ),
+            **(
                 {"pad_distance_mode": (entry.pad_distance_mode,)}
                 if entry.pad_distance_mode != "nearest"
                 else {}
