@@ -21,7 +21,9 @@ pytestmark = [
 ]
 
 
-def test_connector_fuse_evidence_replays(electrical_evidence_workspace: ElectricalEvidenceWorkspace):
+def test_connector_fuse_evidence_replays(
+    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
+):
     item = contact(expected_net="FUSED").model_copy(update={"fuse_withstand": withstand()})
     result = electrical_evidence_workspace.run_native_requirement(
         contract_field="connector_contact_ratings",
