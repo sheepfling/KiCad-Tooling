@@ -112,11 +112,15 @@ def _unconnected_named_pin_candidate(
     pin: UnconnectedNamedComponentPin,
     *,
     description: UnconnectedNamedComponentPinCategory,
+    observed: NetlistContract,
+    declared_connectors: tuple[str, ...],
 ) -> Candidate:
     if pin.category != description:
         raise ValueError("Named component pin description must match its scanner category")
     return UnconnectedComponentPinCandidate.from_source_evidence(
         pin,
+        observed=observed,
+        declared_connectors=declared_connectors,
         subject=f"{pin.pin}: {pin.function}",
         message=(
             f"This component's named {description} pin has no valid net assignment. "
@@ -304,6 +308,8 @@ def scan_component_candidates(
                 _unconnected_named_pin_candidate(
                     pin,
                     description="supply",
+                    observed=observed,
+                    declared_connectors=reviewed_connector_references,
                 )
             )
     for pin in unconnected_component_return_pins(observed, reviewed_connector_references):
@@ -311,6 +317,8 @@ def scan_component_candidates(
             _unconnected_named_pin_candidate(
                 pin,
                 description="return",
+                observed=observed,
+                declared_connectors=reviewed_connector_references,
             )
         )
     for pin in unconnected_component_shield_pins(

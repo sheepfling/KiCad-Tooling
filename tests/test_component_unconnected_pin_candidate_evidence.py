@@ -30,7 +30,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.e
 
 
 @pytest.mark.parametrize("kind", ("input", "output", "named"))
-def test_explicit_open_pin_remains_reviewable_with_contradictory_assignment(kind: str) -> None:
+def test_contradictory_native_assignments_do_not_establish_open_pin(kind: str) -> None:
     if kind == "named":
         source = named_component_supply_pin_cases()["unconnected-named-component-power-control"]
         scan = unconnected_named_component_pins
@@ -42,7 +42,7 @@ def test_explicit_open_pin_remains_reviewable_with_contradictory_assignment(kind
         scan = unconnected_generic_power_output_component_pins
     contradictory = source.model_copy(update={"unconnected_nets": {"open": ("u1.1",)}})
     assert not scan(source)
-    assert tuple(item.pin for item in scan(contradictory)) == ("U1.1",)
+    assert not scan(contradictory)
 
 
 @pytest.mark.parametrize(
@@ -57,12 +57,13 @@ def test_named_pin_candidates_retain_source_and_preserve_open_pin_evidence(
     rule_id: str,
 ) -> None:
     source = UnconnectedNamedComponentPin(
-        pin="U1.3",
+        pin="U1.1" if category == "supply" else "U1.2",
         function="VDD" if category == "supply" else "GND",
         category=category,
     )
     candidate = UnconnectedComponentPinCandidate.from_source_evidence(
         source,
+        observed=unconnected_component_power_pins(),
         subject=f"{source.pin}: {source.function}",
         message=(
             f"This component's named {category} pin has no net assignment. "
@@ -72,8 +73,8 @@ def test_named_pin_candidates_retain_source_and_preserve_open_pin_evidence(
 
     assert candidate.source_evidence is source
     assert candidate.rule_id == rule_id
-    assert candidate.evidence == {"U1.3": ()}
-    assert project_unconnected_component_pin_evidence(source).evidence == {"U1.3": ()}
+    assert candidate.evidence == {source.pin: ()}
+    assert project_unconnected_component_pin_evidence(source).evidence == {source.pin: ()}
 
 
 @pytest.mark.parametrize(
@@ -96,7 +97,7 @@ def test_named_pin_candidates_retain_source_and_preserve_open_pin_evidence(
         ),
         (
             UnconnectedGenericPowerOutputComponentPin(
-                pin="U1.2",
+                pin="U1.1",
                 symbol="Synthetic:GenericPowerOutputComponent",
                 function=None,
                 electrical_type="power_out",
@@ -105,7 +106,7 @@ def test_named_pin_candidates_retain_source_and_preserve_open_pin_evidence(
             {
                 "symbol": ("Synthetic:GenericPowerOutputComponent",),
                 "pin_electrical_type": ("power_out",),
-                "U1.2": (),
+                "U1.1": (),
             },
         ),
     ],
@@ -117,6 +118,11 @@ def test_generic_power_pin_candidates_preserve_optional_function_evidence(
 ) -> None:
     candidate = UnconnectedComponentPinCandidate.from_source_evidence(
         source,
+        observed=(
+            generic_component_power_input_netlist()
+            if isinstance(source, UnconnectedGenericPowerInputComponentPin)
+            else generic_component_power_output_netlist(function=None)
+        ),
         subject=f"{source.pin}: generic native power pin is unassigned",
         message="Review whether this pin is intentionally open.",
     )
@@ -127,7 +133,8 @@ def test_generic_power_pin_candidates_preserve_optional_function_evidence(
 
 
 def test_candidate_rejects_rule_or_wire_evidence_that_disagrees_with_source() -> None:
-    source = UnconnectedNamedComponentPin(pin="U1.3", function="VDD", category="supply")
+    source = UnconnectedNamedComponentPin(pin="U1.1", function="VDD", category="supply")
+    observed = unconnected_component_power_pins()
 
     with pytest.raises(ValueError, match="source evidence"):
         UnconnectedComponentPinCandidate(
@@ -136,6 +143,7 @@ def test_candidate_rejects_rule_or_wire_evidence_that_disagrees_with_source() ->
             message="Review the open pin.",
             evidence={"U1.3": ()},
             source_evidence=source,
+            observed=observed,
         )
     with pytest.raises(ValueError, match="typed projection"):
         UnconnectedComponentPinCandidate(
@@ -144,7 +152,31 @@ def test_candidate_rejects_rule_or_wire_evidence_that_disagrees_with_source() ->
             message="Review the open pin.",
             evidence={"U1.4": ()},
             source_evidence=source,
+            observed=observed,
         )
+
+
+@pytest.mark.parametrize("kind", ("named", "input", "output"))
+def test_candidate_rejects_changed_native_source(kind: str) -> None:
+    from dataclasses import replace
+
+    if kind == "named":
+        observed = unconnected_component_power_pins()
+        connected = unconnected_component_power_pins(connected=True)
+        source = unconnected_named_component_pins(observed)[0]
+    elif kind == "input":
+        observed = generic_component_power_input_netlist()
+        connected = generic_component_power_input_netlist(connected=True)
+        source = unconnected_generic_power_input_component_pins(observed)[0]
+    else:
+        observed = generic_component_power_output_netlist()
+        connected = generic_component_power_output_netlist(connected=True)
+        source = unconnected_generic_power_output_component_pins(observed)[0]
+    candidate = UnconnectedComponentPinCandidate.from_source_evidence(
+        source, observed=observed, subject="Synthetic pin", message="Review"
+    )
+    with pytest.raises(ValueError, match="current native source"):
+        replace(candidate, observed=connected)
 
 
 def test_aggregate_candidates_retain_all_four_unconnected_pin_source_types() -> None:

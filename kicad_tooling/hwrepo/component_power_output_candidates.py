@@ -27,6 +27,9 @@ def unconnected_power_output_candidates(
         findings.append(
             UnconnectedComponentPinCandidate.from_source_evidence(
                 pin,
+                observed=observed,
+                declared_connectors=declared_connector_references,
+                peer_outputs=peer_unconnected_pins,
                 subject=f"{pin.pin}: generic native power-output pin is unassigned",
                 message=(
                     "KiCad's native symbol metadata classifies this generic component pin as "

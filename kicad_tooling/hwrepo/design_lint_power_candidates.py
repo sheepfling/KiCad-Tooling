@@ -242,6 +242,8 @@ def scan_power_candidates(
         found.append(
             UnconnectedComponentPinCandidate.from_source_evidence(
                 pin,
+                observed=observed,
+                declared_connectors=reviewed_connector_references,
                 subject=f"{pin.pin}: generic native power-input pin is unassigned",
                 message=(
                     "KiCad's native symbol metadata classifies this generic component pin as "
