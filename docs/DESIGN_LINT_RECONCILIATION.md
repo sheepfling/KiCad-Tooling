@@ -58,6 +58,15 @@ comparison. Different exact KiCad versions or toolchain images block the
 comparison. These snapshots record prior source state for regression review;
 they do not specify required wiring or replace a project-authored contract.
 
+Snapshot schema 3 also retains each component's native value, footprint,
+`PART_ID`, library symbol and DNP state. Reconciliation schema 4 lists added,
+removed and changed references with both records, including replacements or
+population changes that leave the netlist connectivity unchanged. Missing
+symbol identities make the comparison partial and cannot establish a symbol
+change. Older snapshots without component records require a refreshed baseline.
+These fields describe the native export, and do not establish part equivalence
+or authorize a substitution.
+
 Connector checks share one bounded candidate set: numeric `J`, `P`, `X`, or
 `CN` references, symbols in KiCad's standard `Connector` libraries, and exact
 references in the project's reviewed interface map. This identity is shared by
