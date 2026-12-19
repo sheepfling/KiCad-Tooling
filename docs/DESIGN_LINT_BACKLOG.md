@@ -36518,3 +36518,7 @@ binds the resistance range to the mapped part. Energy remains outside scope.
 The discharge path checks the native nominal and tolerance against the
 injected-stress minimum resistance. Contract validation rejects nominal ranges
 that cannot satisfy both the stress and discharge-time bounds.
+
+The synthetic discharge-bypass schematic also verifies injected peak limits
+against native netlist exports on KiCad 10.0.0 and 10.0.5. Both versions
+passed the focused native lane. The component selection passed 2,890 tests.
