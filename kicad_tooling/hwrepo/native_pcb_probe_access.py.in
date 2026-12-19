@@ -39,7 +39,9 @@ def access_probe_observations(
         ):
             return "unsupported", None
         mask_expansion_nm = int(pad.GetSolderMaskExpansion(mask_layer))
-        fit_diameter_nm += 2 * mask_expansion_nm
+        # The exposed conductive area is the intersection of copper and mask
+        # opening. Positive expansion cannot enlarge the conductive target.
+        fit_diameter_nm = min(fit_diameter_nm, fit_diameter_nm + 2 * mask_expansion_nm)
         if fit_diameter_nm <= 0:
             return "unsupported", None
         return shape_name, fit_diameter_nm

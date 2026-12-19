@@ -11026,8 +11026,10 @@ pass electrical policy.
 An endpoint may add `probe_envelope` with a reviewed `tip_diameter_mm` and
 `clearance_mm`. For circular, oval, and rectangular undrilled target pads, the
 pinned KiCad 10 geometry probe combines pad dimensions with KiCad's resolved
-solder-mask expansion. It uses the smaller native axis for oval and rectangle
-pads as a conservative inscribed-circle diameter and requires that diameter to
+solder-mask expansion. The fit diameter is bounded by both copper and mask
+opening. Positive mask expansion cannot enlarge the conductive target. It uses
+the smaller native axis for oval and rectangle pads as a conservative
+inscribed-circle diameter and requires that diameter to
 fit `tip_diameter_mm + 2 * clearance_mm`. Custom, other unsupported shapes, and
 drilled pads are reported as unproven with `NOT_RUN` for this configured fit
 check. A measured undersize aperture or clearance violation reports `FAIL`. The
