@@ -36338,3 +36338,9 @@ has separate review coverage. Native exports exercise both negative cases.
 Extend the voltage-label comparison to negative pin labels assigned to positive
 rails. Positive pins on negative rails remain covered by the polarity rule.
 The native fixture includes both directions of the negative-pin comparison.
+
+## LINT-1578 — Verify voltage label review policy and source binding
+
+Regression coverage exercises project block, off and exact-fingerprint ignore
+decisions for the voltage-label screen. A rewritten candidate subject is rejected
+when it no longer matches its retained native source.

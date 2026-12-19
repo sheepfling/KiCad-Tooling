@@ -1,9 +1,13 @@
 """Review explicit native supply voltage label mismatches."""
 
+import dataclasses
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore, DesignLintRuleOverride
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.design_lint_supply_voltage_labels import supply_voltage_label_candidates
 from kicad_tooling.hwrepo.power_pin_voltage_labels import supply_voltage_label_mismatches
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.power_pin_net_roles import supply_pin_on_rail_netlist
@@ -73,3 +77,46 @@ def test_negative_pin_on_positive_rail_requests_review() -> None:
     )
     assert finding.evidence["pin_label_volts"] == ("-5",)
     assert finding.evidence["net_label_volts"] == ("5",)
+
+
+def test_voltage_label_review_supports_project_policy_and_exact_ignore() -> None:
+    source = supply_pin_on_rail_netlist("+5V", function="3V3")
+    baseline = evaluate("synthetic", coach(source), DesignLintPolicy())
+    finding = next(item for item in baseline.findings if item.rule_id == RULE)
+    blocked = evaluate(
+        "synthetic",
+        coach(source),
+        DesignLintPolicy(
+            rules=(DesignLintRuleOverride(rule_id=RULE, mode="block", reason="Approved gate"),)
+        ),
+    )
+    disabled = evaluate(
+        "synthetic",
+        coach(source),
+        DesignLintPolicy(
+            rules=(DesignLintRuleOverride(rule_id=RULE, mode="off", reason="Inapplicable"),)
+        ),
+    )
+    ignored = evaluate(
+        "synthetic",
+        coach(source),
+        DesignLintPolicy(
+            ignores=(
+                DesignLintIgnore(
+                    rule_id=RULE,
+                    fingerprint=finding.fingerprint,
+                    reason="Reviewed synthetic exception",
+                ),
+            )
+        ),
+    )
+    assert blocked.status == "FAIL"
+    assert disabled.status == ignored.status == "PASS"
+    assert next(item for item in ignored.findings if item.rule_id == RULE).disposition == "IGNORED"
+
+
+def test_voltage_label_candidate_cannot_be_rewritten() -> None:
+    source = supply_pin_on_rail_netlist("+5V", function="3V3")
+    candidate = supply_voltage_label_candidates(source)[0]
+    with pytest.raises(ValueError, match="must match its source"):
+        dataclasses.replace(candidate, subject="Unrelated pin")
