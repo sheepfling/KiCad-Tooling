@@ -101,3 +101,26 @@ def test_bond_footprint_agrees_with_direct_power(conflict: bool) -> None:
             validate_return_power_identities(returns, power)
     else:
         validate_return_power_identities(returns, power)
+
+
+def test_unspecified_symbol_does_not_hide_direct_power_conflict() -> None:
+    from tests.test_pcb_return_schematic_identity import identity_spec
+
+    power = power_connectivity_requirement()
+    source = power.rails[0].source_groups[0].endpoints[0]
+    data = identity_spec().model_dump()
+    endpoints = data["domains"][0]["endpoints"]
+    endpoints[0].update(
+        pad=f"{source.reference}.1",
+        schematic_pin=f"{source.reference}.1",
+        footprint=source.footprint,
+    )
+    endpoints[1].update(
+        pad=f"{source.reference}.2",
+        schematic_pin=f"{source.reference}.2",
+        footprint=source.footprint,
+        schematic_identity=None,
+    )
+    returns = PcbReturnPathsAnalysis.model_validate(data)
+    with pytest.raises(ValueError, match="PCB return and direct power conflict"):
+        validate_return_power_identities(returns, power)

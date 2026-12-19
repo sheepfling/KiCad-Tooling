@@ -36680,3 +36680,8 @@ one footprint. Conflicting pad requirements fail contract validation.
 Shared component inventories retain declared symbols when another endpoint
 omits its identity. Connector and test-access comparisons cannot lose a
 previously declared symbol through endpoint ordering.
+
+## LINT-1634 — Apply retained return symbols to power comparisons
+
+Direct-power identity comparisons use the same validated return inventory
+as connector and test-access checks, preserving partial declarations.
