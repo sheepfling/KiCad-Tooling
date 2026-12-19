@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from .design_lint_bus_entry_attachment import RULE_ID as BUS_ENTRY_RULE
+from .design_lint_bus_entry_attachment import bus_entry_attachment_candidates
 from .design_lint_finding_models import DesignLintRuleOverride
 from .design_lint_hierarchical_conflicts import (
     RULE_ID as CONFLICT_RULE,
@@ -44,6 +46,7 @@ _HIERARCHY_RULES = frozenset(
         INTERIOR_RULE,
         LABEL_INTERIOR_RULE,
         WIRE_OVERLAP_RULE,
+        BUS_ENTRY_RULE,
         "schematic.hierarchical_label_shape_mismatch",
     }
 )
@@ -120,6 +123,13 @@ def hierarchical_review_candidates(
     return (
         *conflicts,
         *geometry,
+        *(
+            bus_entry_attachment_candidates(
+                root, root_path, hashes, version, tree if boundaries is not None else None
+            )
+            if any(rule.rule_id == BUS_ENTRY_RULE and rule.mode != "off" for rule in rules)
+            else ()
+        ),
         *(
             wire_overlap_candidates(
                 root, root_path, hashes, version, tree if boundaries is not None else None

@@ -46,11 +46,11 @@ class SchematicLabelAnchorResult:
     unsupported_reasons: tuple[str, ...]
 
 
-def wire_geometry(source: str, root: _Span) -> SchematicWireGeometryResult:
+def wire_geometry(source: str, root: _Span, *, kind: str = "wire") -> SchematicWireGeometryResult:
     ends: list[WireEnd] = []
     segments: list[WireSegment] = []
     unsupported: list[str] = []
-    for wire in schematic_nodes(source, root, "wire"):
+    for wire in schematic_nodes(source, root, kind):
         uuids = schematic_nodes(source, wire, "uuid")
         points_sections = schematic_nodes(source, wire, "pts")
         if len(uuids) != 1 or len(points_sections) != 1:

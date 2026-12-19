@@ -1100,7 +1100,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 401 active rules.
+The catalog currently contains 402 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -12393,3 +12393,9 @@ may also report a dangling label.
 
 `schematic.collinear_wire_overlap` is off by default. It locates overlapping
 orthogonal wire objects for review. Endpoint-only joins are excluded.
+
+## Review bus-entry attachments
+
+`schematic.bus_entry_attachment_missing` is off by default. It checks that one
+entry endpoint touches a bus segment and the other a wire endpoint. Review
+bus membership and native ERC separately.

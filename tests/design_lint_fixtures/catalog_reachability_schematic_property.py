@@ -157,6 +157,15 @@ def schematic_property_rule_ids() -> set[str]:
         tree = verified_schematic_sources(temporary, "root.kicad_sch", ".", hashes)
         if wire_overlap_findings(tree):
             reached.add("schematic.collinear_wire_overlap")
+    from kicad_tooling.hwrepo.schematic_bus_entry_geometry import unattached_bus_entries
+    from tests.test_schematic_bus_entry_attachment import bus_entry_fixture
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = bus_entry_fixture(temporary, missing="wire")
+        tree = verified_schematic_sources(temporary, "root.kicad_sch", ".", hashes)
+        if unattached_bus_entries(tree):
+            reached.add("schematic.bus_entry_attachment_missing")
     return reached
 
 

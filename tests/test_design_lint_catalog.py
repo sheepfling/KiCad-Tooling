@@ -129,6 +129,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "schematic.mixed_label_scope",
             "schematic.hierarchical_label_mismatch",
             "schematic.duplicate_sheet_pin_name",
+            "schematic.bus_entry_attachment_missing",
             "schematic.collinear_wire_overlap",
             "schematic.label_on_wire_interior",
             "schematic.sheet_pin_on_wire_interior",
