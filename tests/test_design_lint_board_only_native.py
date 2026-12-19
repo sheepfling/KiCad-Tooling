@@ -43,6 +43,12 @@ def test_board_only_native_drc(tmp_path: Path, version: str, image: str) -> None
     fixture = Path(__file__).parent / "fixtures/design_lint/pcb-clearance-minimum"
     project = tmp_path / config.project
     board = project.with_suffix(".kicad_pcb")
+    assert digest(fixture / "board.kicad_pcb") == (
+        "8ba5afc40c761f012088fa32183c27193bacf89227fc43586d95e5ab6c3c407b"
+    )
+    assert digest(fixture / "underconfigured.kicad_pro") == (
+        "370b099723780a86eaf7046902e1829feb1748b754051c38c77ff180ebd7966b"
+    )
     shutil.copyfile(fixture / "board.kicad_pcb", board)
     shutil.copyfile(fixture / "underconfigured.kicad_pro", project)
     project.with_suffix(".kicad_dru").unlink()
@@ -64,7 +70,14 @@ def test_board_only_native_drc(tmp_path: Path, version: str, image: str) -> None
     assert command.error is None and command.returncode in {0, 5}, command.stderr
     payload = json.loads(drc.read_text())
     assert payload["kicad_version"] == version
-    ignored = tuple(row["key"] for row in payload["ignored_checks"])
+    ignored = (
+        "footprint_filters_mismatch",
+        "footprint_type_mismatch",
+        "missing_courtyard",
+        "track_not_centered_on_via",
+        "tuning_profile_track_geometries",
+    )
+    assert tuple(sorted(row["key"] for row in payload["ignored_checks"])) == ignored
     config = config.model_copy(
         update={
             "kind": ProjectKind.PCB_ONLY,
