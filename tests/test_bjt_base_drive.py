@@ -72,6 +72,18 @@ def test_native_pin_functions_map_the_base_independent_of_pin_number() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_bjt_terminal_function_cannot_establish_drive(reverse: bool) -> None:
+    observed = bjt_base_drive_netlist()
+    functions = dict(observed.pin_functions)
+    functions["q1.1"] = functions["Q1.1"]
+    if reverse:
+        functions = dict(reversed(tuple(functions.items())))
+    assert findings(lint(observed))
+    assert not findings(lint(observed.model_copy(update={"pin_functions": functions})))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_native_power_output_pin_type_is_also_output_capable() -> None:
     finding = findings(lint(bjt_base_drive_netlist(driver_type="power_out")))[0]
 

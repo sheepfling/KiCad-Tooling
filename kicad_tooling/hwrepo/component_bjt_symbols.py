@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal, TypeAlias
 
+from .casefold_mapping_lookup import casefolded_unique_index
+
 BjtTerminalRole: TypeAlias = Literal["base", "collector", "emitter"]
 
 
@@ -52,10 +54,11 @@ def basic_bjt_role_numbers(
     ):
         return None
 
-    functions = {pin.casefold(): value.strip().casefold() for pin, value in pin_functions.items()}
+    functions = casefolded_unique_index(pin_functions)
     roles: dict[BjtTerminalRole, str] = {}
     for number in numbers:
-        role = _FUNCTION_ROLES.get(functions.get(f"{reference}.{number}".casefold(), ""))
+        function = functions.get(f"{reference}.{number}".casefold(), "")
+        role = _FUNCTION_ROLES.get(function.strip().casefold())
         if role is None:
             continue
         if role in roles:

@@ -31,11 +31,7 @@ def bjts_with_direct_output_base_drive(
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     symbols = casefolded_unique_index(observed.component_symbols)
     assignments = reliable_native_pin_assignments(observed)
-    functions = {
-        pin.casefold(): function.strip().casefold()
-        for pin, function in observed.pin_functions.items()
-        if function.strip()
-    }
+    functions = casefolded_unique_index(observed.pin_functions)
 
     findings: list[Candidate] = []
     for reference, symbol in sorted(

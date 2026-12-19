@@ -164,6 +164,18 @@ def test_native_pin_functions_define_anode_and_cathode_not_pin_numbers() -> None
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_diode_terminal_function_cannot_establish_orientation(reverse: bool) -> None:
+    source = netlist()
+    functions = dict(source.pin_functions)
+    functions["d1.1"] = functions["D1.1"]
+    if reverse:
+        functions = dict(reversed(tuple(functions.items())))
+    assert diode_findings(lint(source))
+    assert not diode_findings(lint(source.model_copy(update={"pin_functions": functions})))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 @pytest.mark.parametrize(
     ("symbol", "pin_numbers", "pin_functions", "dnp"),
     (

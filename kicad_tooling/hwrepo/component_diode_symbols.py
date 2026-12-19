@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from .casefold_mapping_lookup import casefolded_unique_index
+
 SUPPORTED_TWO_TERMINAL_DIODE_SYMBOLS = frozenset({"device:d", "device:d_schottky"})
 
 
@@ -31,13 +33,11 @@ def diode_terminal_numbers(
     ):
         return None
 
-    functions = {
-        pin.casefold(): function.strip().casefold() for pin, function in pin_functions.items()
-    }
+    functions = casefolded_unique_index(pin_functions)
     anode: str | None = None
     cathode: str | None = None
     for number in numbers:
-        role = functions.get(f"{reference}.{number}".casefold())
+        role = functions.get(f"{reference}.{number}".casefold(), "").strip().casefold()
         if role == "a":
             if anode is not None:
                 return None

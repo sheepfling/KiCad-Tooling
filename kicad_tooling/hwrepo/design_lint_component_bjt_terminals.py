@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_bjt_symbols import BjtPinRoleNumbers, basic_bjt_role_numbers
 from .design_lint_component_terminal_candidate_evidence import (
     ComponentTerminalCandidate,
@@ -21,15 +22,9 @@ def _fitted_bjt_role_mappings(
 ) -> Iterator[tuple[str, str, BjtPinRoleNumbers, Mapping[str, list[str]]]]:
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
-    functions = {
-        pin.casefold(): function.strip().casefold()
-        for pin, function in observed.pin_functions.items()
-        if function.strip()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    functions = casefolded_unique_index(observed.pin_functions)
+    symbols = casefolded_unique_index(observed.component_symbols)
     nets_by_pin: dict[str, list[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
@@ -39,7 +34,11 @@ def _fitted_bjt_role_mappings(
         observed.component_symbols.items(), key=lambda item: (item[0].casefold(), item[0])
     ):
         reference_key = reference.casefold()
-        if reference_key not in fitted or reference_key in dnp:
+        if (
+            reference_key not in fitted
+            or reference_key in dnp
+            or symbols.get(reference_key) != symbol
+        ):
             continue
         roles = basic_bjt_role_numbers(
             reference,
