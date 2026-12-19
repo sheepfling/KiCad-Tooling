@@ -104,6 +104,9 @@ def project_regulator_feedback_evidence(
     if entry.minimum_load is not None:
         load = entry.minimum_load
         evidence["minimum_load_basis"] = (load.basis,)
+        if load.maximum_allowed_output_load_a is not None:
+            evidence["maximum_allowed_output_load_a"] = (f"{load.maximum_allowed_output_load_a:g}",)
+            evidence["maximum_load_basis"] = (load.maximum_load_basis or "<missing>",)
         evidence["external_load_a"] = (
             f"{load.minimum_external_load_a:g}–{load.maximum_external_load_a:g}",
         )

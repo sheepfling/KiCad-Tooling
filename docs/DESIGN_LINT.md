@@ -12201,3 +12201,7 @@ output load and a reviewed `basis`. Both resistor tolerances are required.
 The calculation adds the signed upper feedback branch current to external
 load. Exclude the divider from the authored external load to avoid double
 counting. This check assumes the mapped conventional DC topology.
+
+The `minimum_load` requirement also accepts `maximum_allowed_output_load_a`
+and `maximum_load_basis` together. The upper calculated output-load endpoint
+must remain within this reviewed allowance.

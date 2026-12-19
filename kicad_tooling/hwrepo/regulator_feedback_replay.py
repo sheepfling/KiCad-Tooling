@@ -9,7 +9,11 @@ from .regulator_divider_current import feedback_branch_current_ranges
 from .regulator_divider_power import feedback_resistor_power_maxima
 from .regulator_divider_voltage import feedback_resistor_voltage_maxima
 from .regulator_headroom import regulator_headroom_margin, regulator_input_limit_exceeded
-from .regulator_minimum_load import minimum_load_is_insufficient, regulator_output_load_bounds
+from .regulator_minimum_load import (
+    maximum_load_is_exceeded,
+    minimum_load_is_insufficient,
+    regulator_output_load_bounds,
+)
 from .regulator_thermal import regulator_thermal_bounds
 from .voltage_divider_math import feedback_exact_voltage_range
 
@@ -100,8 +104,9 @@ def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
                 return False
             if entry.calculated_output_load_a != tuple(float(value) for value in load):
                 return False
-            if entry.status == "COMPLETE" and minimum_load_is_insufficient(
-                entry.minimum_load, load
+            if entry.status == "COMPLETE" and (
+                minimum_load_is_insufficient(entry.minimum_load, load)
+                or maximum_load_is_exceeded(entry.minimum_load, load)
             ):
                 return False
         elif entry.calculated_output_load_a is not None:

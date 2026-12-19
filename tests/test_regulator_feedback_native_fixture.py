@@ -108,6 +108,8 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
                             minimum_external_load_a=0,
                             maximum_external_load_a=0.1,
                             required_minimum_output_load_a=1e-6,
+                            maximum_allowed_output_load_a=0.2,
+                            maximum_load_basis="Synthetic output rating",
                             basis="Synthetic minimum load",
                         ),
                         "thermal": RegulatorThermalRequirement(

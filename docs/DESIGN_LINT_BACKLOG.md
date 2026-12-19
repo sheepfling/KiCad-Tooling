@@ -35592,3 +35592,9 @@ cover the calculation.
 The native topology scanner delegates setpoint and optional operating-limit
 calculations to a focused service. Existing synthetic and native cases verify
 the same results after the separation.
+
+## LINT-1471 — Screen maximum regulator output load
+
+The reviewed load window can include a maximum output-current allowance and
+its basis. The upper endpoint includes the mapped feedback branch. Synthetic
+boundary tests and native parity cover the optional ceiling.

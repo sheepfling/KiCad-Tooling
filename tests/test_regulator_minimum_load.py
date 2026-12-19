@@ -68,3 +68,42 @@ def test_minimum_load_requires_tolerances() -> None:
     item = regulator_feedback_map().regulators[0]
     with pytest.raises(ValidationError, match="require reviewed resistor tolerances"):
         type(item).model_validate({**item.model_dump(), "minimum_load": load_requirement(0.001)})
+
+
+@pytest.mark.parametrize(("limit", "status"), ((0.2, "COMPLETE"), (0.05, "OUT_OF_RANGE")))
+def test_maximum_output_load(limit: float, status: str) -> None:
+    mapping = regulator_feedback_map()
+    item = mapping.regulators[0]
+    load = load_requirement(1e-6).model_copy(
+        update={
+            "maximum_allowed_output_load_a": limit,
+            "maximum_load_basis": "Synthetic output rating",
+        }
+    )
+    item = item.model_copy(
+        update={
+            "upper_resistor": item.upper_resistor.model_copy(
+                update={"tolerance_percent": 1, "tolerance_basis": "Synthetic upper"}
+            ),
+            "lower_resistor": item.lower_resistor.model_copy(
+                update={"tolerance_percent": 1, "tolerance_basis": "Synthetic lower"}
+            ),
+            "minimum_load": load,
+            "minimum_target_output_voltage_v": 4,
+            "maximum_target_output_voltage_v": 7,
+        }
+    )
+    (entry,) = scan_regulator_feedback_map(
+        mapping.model_copy(update={"regulators": (item,)}), regulator_netlist(), "a" * 64
+    ).entries
+    assert entry.status == status
+    assert type(entry).model_validate_json(entry.model_dump_json()) == entry
+    if status == "OUT_OF_RANGE":
+        with pytest.raises(ValidationError, match="retained source evidence"):
+            type(entry).model_validate({**entry.model_dump(), "status": "COMPLETE"})
+
+
+def test_maximum_load_requires_basis() -> None:
+    load = load_requirement(0.001)
+    with pytest.raises(ValidationError, match="supplied together"):
+        type(load).model_validate({**load.model_dump(), "maximum_allowed_output_load_a": 0.1})

@@ -267,6 +267,7 @@ def _entry(
         or "input voltage exceeds authored target" in issue
         or "junction temperature" in issue
         or "minimum output load" in issue
+        or "maximum output load" in issue
         for issue in issues
     )
     if (

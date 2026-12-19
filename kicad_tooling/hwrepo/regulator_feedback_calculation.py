@@ -9,7 +9,11 @@ from fractions import Fraction
 from .regulator_divider_stress import evaluate_regulator_stress
 from .regulator_feedback_models import RegulatorFeedbackRequirement
 from .regulator_headroom import regulator_headroom_margin, regulator_input_limit_exceeded
-from .regulator_minimum_load import minimum_load_is_insufficient, regulator_output_load_bounds
+from .regulator_minimum_load import (
+    maximum_load_is_exceeded,
+    minimum_load_is_insufficient,
+    regulator_output_load_bounds,
+)
 from .regulator_thermal import regulator_thermal_bounds, regulator_thermal_exceeds
 from .voltage_divider_math import feedback_exact_voltage_range
 
@@ -131,6 +135,11 @@ def calculate_regulator(
                             issues.append(
                                 f"Regulator minimum output load {output_load[0]:g} A is below "
                                 f"authored target {requirement.minimum_load.required_minimum_output_load_a:g} A"
+                            )
+                        if maximum_load_is_exceeded(requirement.minimum_load, load_bounds):
+                            issues.append(
+                                f"Regulator maximum output load {output_load[1]:g} A exceeds "
+                                f"authored target {requirement.minimum_load.maximum_allowed_output_load_a:g} A"
                             )
                 if requirement.thermal is not None and requirement.headroom is not None:
                     try:
