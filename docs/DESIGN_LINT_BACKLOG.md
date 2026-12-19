@@ -36645,3 +36645,9 @@ with matching and substituted part IDs on both supported KiCad versions.
 Fabrication drill comparison requests review when nearby coordinate candidates
 carry different diameter evidence. Equivalent-diameter candidates retain the
 existing one-to-one coordinate matching behavior.
+
+## LINT-1628 — Bound fabrication drill matching work
+
+Drill coordinate matching uses a spatial index and iterative augmenting paths.
+Synthetic controls check negative cell boundaries, maximum cardinality and
+deterministic ordering. Diameter ambiguity retains the same review boundary.

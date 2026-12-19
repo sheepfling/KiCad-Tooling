@@ -12,6 +12,7 @@ from .fabrication_evidence_capture import (
     capture_fabrication_inputs,
 )
 from .release_drill_match_ambiguity import ambiguous_drill_diameters
+from .release_drill_matching import match_drill_locations
 from .release_excellon import excellon_file_kind, parse_excellon_drills
 from .release_fabrication_models import FabricationDrillFinding, FabricationDrillReview
 from .release_ipcd356 import parse_ipcd356
@@ -129,11 +130,11 @@ def review_plated_drill_locations(
             netlist_unplated_count=len(netlist_unplated),
         )
 
-    missing_plated, unexpected_plated, matched_plated = _compare_locations(
-        netlist_plated, plated_drill_hits
+    missing_plated, unexpected_plated, matched_plated = match_drill_locations(
+        netlist_plated, plated_drill_hits, _TOLERANCE_NM
     )
-    missing_unplated, unexpected_unplated, matched_unplated = _compare_locations(
-        netlist_unplated, unplated_drill_hits
+    missing_unplated, unexpected_unplated, matched_unplated = match_drill_locations(
+        netlist_unplated, unplated_drill_hits, _TOLERANCE_NM
     )
     if netlist_unplated and not unplated_files:
         missing_unplated_evidence = True
@@ -280,50 +281,6 @@ def _record_d356_diameter(
             )
         raise ValueError(f"IPC-D-356 drill records repeat one location at line {line_number}")
     locations[point] = diameter_nm
-
-
-def _assign_nearby_drill(
-    point: tuple[int, int],
-    drill_hits: set[tuple[int, int]],
-    matched_drills: dict[tuple[int, int], tuple[int, int]],
-    visited: set[tuple[int, int]],
-) -> bool:
-    """Find a stable one-to-one coordinate match within the quantization tolerance."""
-    candidates = sorted(
-        (
-            hit
-            for hit in drill_hits
-            if (point[0] - hit[0]) ** 2 + (point[1] - hit[1]) ** 2 <= _TOLERANCE_NM**2
-        ),
-        key=lambda hit: ((point[0] - hit[0]) ** 2 + (point[1] - hit[1]) ** 2, hit),
-    )
-    for hit in candidates:
-        if hit in visited:
-            continue
-        visited.add(hit)
-        previous = matched_drills.get(hit)
-        if previous is None or _assign_nearby_drill(previous, drill_hits, matched_drills, visited):
-            matched_drills[hit] = point
-            return True
-    return False
-
-
-def _compare_locations(
-    netlist_points: dict[_Point, int], drill_hits: dict[_Point, _ExcellonTool]
-) -> tuple[tuple[_Point, ...], tuple[_Point, ...], tuple[tuple[_Point, _Point], ...]]:
-    drill_points = set(drill_hits)
-    matched_drills: dict[_Point, _Point] = {}
-    missing: list[_Point] = []
-    for point in sorted(netlist_points):
-        if not _assign_nearby_drill(point, drill_points, matched_drills, set()):
-            missing.append(point)
-    unexpected = tuple(sorted(drill_points - set(matched_drills)))
-    matches = tuple(
-        sorted(
-            (netlist_point, drill_point) for drill_point, netlist_point in matched_drills.items()
-        )
-    )
-    return tuple(missing), unexpected, matches
 
 
 def _merge_drill_hits(
