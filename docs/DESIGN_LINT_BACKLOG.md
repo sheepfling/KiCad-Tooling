@@ -35492,3 +35492,10 @@ An optional reviewed DC voltage window evaluates resistor and capacitor
 opens and shorts with source and load bounds. The report retains exact
 resistance evidence for replay. Synthetic and native parity fixtures cover
 the supported first-order topology.
+
+## LINT-1456 — Bound RC resistor stress under single faults
+
+Reviewed fault resistor voltage and power limits use the source resistance,
+load and resistor tolerance to bound the four ideal DC faults. Results
+replay against retained evidence. Synthetic and native parity tests
+cover the limits.

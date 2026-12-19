@@ -16,6 +16,7 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from kicad_tooling.hwrepo.rc_capacitor_voltage import RcCapacitorVoltageLimit
+from kicad_tooling.hwrepo.rc_fault_resistor_stress import RcFaultResistorLimits
 from kicad_tooling.hwrepo.rc_filter_faults import RcFaultLimits
 from kicad_tooling.hwrepo.rc_filter_models import RcFilterTerminations
 from kicad_tooling.hwrepo.rc_passband import RcPassbandRequirement
@@ -107,6 +108,12 @@ class _DesignLintMcpParityRcCases(McpParityHarness):
                 "filters": (
                     filter_requirement.model_copy(
                         update={
+                            "fault_resistor_limits": RcFaultResistorLimits(
+                                maximum_voltage_v=5,
+                                maximum_power_w=0.1,
+                                maximum_utilization_fraction=1,
+                                basis="Synthetic fault stress",
+                            ),
                             "fault_limits": RcFaultLimits(
                                 input_minimum_v=0,
                                 input_maximum_v=3.3,
@@ -197,6 +204,9 @@ class _DesignLintMcpParityRcCases(McpParityHarness):
                 complete.rc_filter_coverage.entries[0].calculated_corner_minimum_hz
             )
             self.assertIsNotNone(complete.rc_filter_coverage.entries[0].loaded_corner_minimum_hz)
+            self.assertEqual(
+                complete.rc_filter_coverage.entries[0].fault_resistor_voltage_maximum_v, 3.3
+            )
             self.assertEqual(len(complete.rc_filter_coverage.entries[0].fault_results), 4)
             self.assertIsNotNone(complete.rc_filter_coverage.entries[0].loaded_dc_gain_minimum)
             self.assertAlmostEqual(

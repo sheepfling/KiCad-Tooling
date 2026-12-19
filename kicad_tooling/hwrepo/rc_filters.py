@@ -11,6 +11,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .decimal_calculation import calculation_context
 from .netlist_contract_models import ComponentContract, NetlistContract
 from .rc_capacitor_voltage import evaluate_rc_capacitor_voltage
+from .rc_fault_resistor_stress import rc_fault_resistor_issues, rc_fault_resistor_stress
 from .rc_filter_branches import rc_pin_nets, unlisted_rc_components
 from .rc_filter_components import rc_filter_component_issues
 from .rc_filter_faults import evaluate_rc_faults
@@ -345,6 +346,25 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
     )
     if fault_issue:
         (range_issues if fault_valid else structural_issues).append(fault_issue)
+    fault_voltage = fault_power = None
+    if requirement.fault_resistor_limits is not None and fault_results:
+        try:
+            assert exact_resistance is not None
+            assert requirement.resistor_tolerance_percent is not None
+            assert requirement.terminations is not None
+            assert requirement.fault_limits is not None
+            voltage, power = rc_fault_resistor_stress(
+                Fraction(exact_resistance),
+                requirement.resistor_tolerance_percent,
+                requirement.terminations,
+                requirement.fault_limits,
+            )
+            fault_voltage, fault_power = float(voltage), float(power)
+            range_issues.extend(
+                rc_fault_resistor_issues(voltage, power, requirement.fault_resistor_limits)
+            )
+        except (ValueError, OverflowError):
+            structural_issues.append("RC fault resistor stress exceeds supported numeric range")
     status = "INCOMPLETE" if structural_issues else "OUT_OF_RANGE" if range_issues else "COMPLETE"
     return RcFilterCoverageEntry(
         id=requirement.id,
@@ -364,6 +384,9 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         tolerance_basis=requirement.tolerance_basis,
         terminations=requirement.terminations,
         receiver_load=requirement.receiver_load,
+        fault_resistor_limits=requirement.fault_resistor_limits,
+        fault_resistor_voltage_maximum_v=fault_voltage,
+        fault_resistor_power_maximum_w=fault_power,
         fault_limits=requirement.fault_limits,
         fault_results=fault_results,
         fault_resistance_decimal_ohms=str(exact_resistance) if fault_results else None,

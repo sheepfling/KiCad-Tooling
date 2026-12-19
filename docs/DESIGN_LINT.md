@@ -4732,6 +4732,10 @@ source/load terminations and resistor tolerance. The screen evaluates ideal
 resistor open/short and capacitor open/short cases and retains each output
 interval for replay. Capacitor behavior is DC idealized, and transient
 response, leakage and fault currents require separate review.
+Optional `fault_resistor_limits` checks worst-case resistor voltage and
+power across those ideal faults using reviewed derated allowances. A
+capacitor short can apply the source voltage across the series resistor.
+The reported bounds replay from retained resistance and termination evidence.
 
 The `filter.rc_corner_mismatch` rule runs only when the project supplies
 `design_lint.rc_filter_map`. The project names each resistor and capacitor,

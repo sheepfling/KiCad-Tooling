@@ -163,6 +163,22 @@ def project_rc_filter_evidence(
             if entry.calculated_settling_maximum_ns is None
             else f"{entry.calculated_settling_maximum_ns:g}",
         )
+    if entry.fault_resistor_limits is not None:
+        stress = entry.fault_resistor_limits
+        evidence["fault_resistor_basis"] = (stress.basis,)
+        evidence["fault_resistor_limits"] = (
+            (
+                f"{stress.maximum_voltage_v:g} V; {stress.maximum_power_w:g} W; "
+                f"utilization {stress.maximum_utilization_fraction:g}"
+            ),
+        )
+        if (
+            entry.fault_resistor_voltage_maximum_v is not None
+            and entry.fault_resistor_power_maximum_w is not None
+        ):
+            evidence["fault_resistor_stress"] = (
+                f"{entry.fault_resistor_voltage_maximum_v:g} V; {entry.fault_resistor_power_maximum_w:g} W",
+            )
     if entry.fault_limits is not None:
         limits = entry.fault_limits
         evidence["fault_basis"] = (limits.basis,)
