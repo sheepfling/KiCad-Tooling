@@ -11,6 +11,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_references import is_integrated_circuit_reference
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .rs485_data_functions import explicit_rs485_transceiver_identity, rs485_data_pin_role
 from .rs485_line_functions import rs485_bus_line_label_role, rs485_bus_line_role
@@ -361,6 +362,9 @@ class SerialTxRxLabelRoleMismatchEvidence:
             casefold_assignment=True,
         ):
             raise ValueError("Serial label evidence must match its current native pin and net")
+
+        if reliable_native_pin_assignments(self.observed).get(self.pin.casefold()) != self.net:
+            raise ValueError("Serial label evidence requires a reliable native pin assignment")
 
         reference_key = self.reference.casefold()
         pin_reference, separator, pin_number = self.pin.rpartition(".")

@@ -9,6 +9,7 @@ from .design_lint_signal_label_role_candidate_evidence import (
     SignalLabelRoleMismatchCandidate,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .serial_participants import serial_function_role_and_channel
 
@@ -19,10 +20,7 @@ def serial_tx_rx_label_mismatch_candidates(
     observed: NetlistContract,
 ) -> tuple[Candidate, ...]:
     """Review fitted IC pins assigned to an explicitly opposite UART/USART label."""
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    reliable = reliable_native_pin_assignments(observed)
 
     functions_by_pin: dict[str, list[tuple[str, str]]] = {}
     for pin, function in observed.pin_functions.items():
@@ -51,10 +49,9 @@ def serial_tx_rx_label_mismatch_candidates(
         if inventory is None or number.casefold() not in {item.casefold() for item in inventory}:
             continue
 
-        assigned_nets = nets_by_pin.get(folded_pin, set())
-        if len(assigned_nets) != 1:
+        net = reliable.get(folded_pin)
+        if net is None:
             continue
-        net = next(iter(assigned_nets))
         net_role = serial_function_role_and_channel(net)
         if (
             net_role is None

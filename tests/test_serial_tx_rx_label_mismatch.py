@@ -159,3 +159,16 @@ def test_findings_are_order_stable_and_correction_clears_them() -> None:
 
     assert _findings(_report(reordered)) == _findings(_report(source))
     assert not serial_tx_rx_label_mismatch_candidates(serial_tx_rx_label_netlist(crossed=False))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_and_no_connect_serial_pins_cannot_establish_label_mismatch() -> None:
+    observed = serial_tx_rx_label_netlist()
+    net, pins = next(iter(observed.nets.items()))
+    repeated = observed.model_copy(update={"nets": {**observed.nets, net: (*pins, pins[0])}})
+    no_connect = observed.model_copy(update={"pin_electrical_types": {pins[0]: "no_connect"}})
+    for incomplete in (repeated, no_connect):
+        assert all(
+            item.subject.split(":")[0] != pins[0]
+            for item in serial_tx_rx_label_mismatch_candidates(incomplete)
+        )

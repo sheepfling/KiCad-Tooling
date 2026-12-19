@@ -35347,3 +35347,9 @@ shared select.
 Serial TX/RX same-net scanning and replay require unique inventoried native
 assignments. Repeated pins, missing inventories and no-connect types cannot
 establish a loopback review.
+
+## LINT-1433 — Validate serial label assignments
+
+Serial label-mismatch scans and evidence require reliable native pin
+assignments. Repeated occurrences and no-connect pins cannot establish a
+label contradiction.
