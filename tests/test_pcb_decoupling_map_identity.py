@@ -31,6 +31,17 @@ def test_shared_capacitor_requires_consistent_net_and_footprint() -> None:
             type(valid).model_validate({**valid.model_dump(), "requirements": (first, changed)})
 
 
+def test_decoupling_roles_use_exact_net_names() -> None:
+    first = requirement()
+    model = type(first)
+    distinct = model.model_validate(
+        {**first.model_dump(), "supply_net": "RAIL", "return_net": "rail"}
+    )
+    assert distinct.supply_net != distinct.return_net
+    with pytest.raises(ValidationError, match="must differ"):
+        model.model_validate({**first.model_dump(), "supply_net": "RAIL", "return_net": "RAIL"})
+
+
 def test_ic_cannot_be_its_own_or_another_ics_capacitor() -> None:
     first = requirement()
     cap = first.capacitors[0].model_copy(

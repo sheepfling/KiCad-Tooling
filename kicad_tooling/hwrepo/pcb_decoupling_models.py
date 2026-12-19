@@ -141,7 +141,7 @@ class PcbDecouplingRequirement(StrictModel):
             raise ValueError("Decoupling IC pads must belong to the declared component")
         if self.supply_pad.casefold() == self.return_pad.casefold():
             raise ValueError("Decoupling IC supply and return pads must differ")
-        if self.supply_net.casefold() == self.return_net.casefold():
+        if self.supply_net == self.return_net:
             raise ValueError("Decoupling supply and return nets must differ")
         if len({item.reference.casefold() for item in self.capacitors}) != len(self.capacitors):
             raise ValueError("A decoupling requirement cannot repeat a capacitor reference")

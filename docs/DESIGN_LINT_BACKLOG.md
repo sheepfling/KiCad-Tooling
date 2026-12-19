@@ -37423,3 +37423,8 @@ The shared synthetic native snapshot now records one physical pad per
 center. This restores the single-center decoupling screen in CLI/MCP
 parity tests. Hosted acceptance for the earlier track-width tag exposed
 the missing fixture field.
+
+## LINT-1685 — Preserve decoupling role net names
+
+Decoupling supply and return roles use exact native net names. The contract
+rejects identical names while allowing distinct case-sensitive net identities.
