@@ -62,5 +62,5 @@ def test_retained_pair_rejects_a_new_open_report() -> None:
     contradictory = source.observed.model_copy(
         update={"unconnected_nets": {"open": (source.sda.pin,)}}
     )
-    with pytest.raises(ValueError, match="explicitly unconnected"):
+    with pytest.raises(ValueError, match="both exact current assignments"):
         replace(source, observed=contradictory)

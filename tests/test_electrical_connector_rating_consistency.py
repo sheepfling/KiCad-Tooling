@@ -56,8 +56,13 @@ def contact_ratings(*assignments: tuple[str, str, str]) -> ConnectorContactRatin
         ConnectorContactRatingRequirement(
             id=f"{reference.casefold()}-contacts",
             reference=reference,
-            expected_symbol="Synthetic:Connector",
-            expected_footprint="Synthetic:Connector_2Pin",
+            expected_symbol="Synthetic:PowerInput"
+            if reference in {"J40", "J41"}
+            else "Synthetic:Connector",
+            expected_footprint={
+                "J40": "Connector_BarrelJack:BarrelJack_Horizontal",
+                "J41": "Connector_Generic:Conn_01x02",
+            }.get(reference, "Synthetic:Connector_2Pin"),
             expected_part_id=f"SYN-{reference}",
             native_pin_numbers=tuple(contact.pin_number for contact in contacts),
             contacts=tuple(contacts),

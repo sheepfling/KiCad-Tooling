@@ -177,7 +177,11 @@ def return_case_contracts() -> dict[str, NetlistContract]:
             },
         ),
         "four-db9-neutral-fault": NetlistContract(
-            components={},
+            components={
+                f"J{ref}": ComponentContract(value="Synthetic DB9", footprint="")
+                for ref in range(1, 5)
+            },
+            complete_symbol_inventories=("J1", "J2", "J3", "J4"),
             nets={
                 **{
                     f"NET_{chr(64 + reference)}": (
@@ -203,7 +207,11 @@ def return_case_contracts() -> dict[str, NetlistContract]:
             },
         ),
         "four-db9-neutral-control": NetlistContract(
-            components={},
+            components={
+                f"J{ref}": ComponentContract(value="Synthetic DB9", footprint="")
+                for ref in range(1, 5)
+            },
+            complete_symbol_inventories=("J1", "J2", "J3", "J4"),
             nets={
                 "NET_COMMON": tuple(
                     f"J{reference}.{pin}" for reference in range(1, 5) for pin in (7, 9)

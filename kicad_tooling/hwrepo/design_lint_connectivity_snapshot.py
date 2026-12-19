@@ -102,7 +102,9 @@ def capture_connectivity_snapshot(
         for pin in sorted(observed_pins):
             net_name = pin_nets.get(pin)
             peers = tuple(sorted(net_members[net_name] - {pin})) if net_name is not None else ()
-            pin_states[pin] = NetlistPinConnectivityState(net=net_name, peers=peers)
+            pin_states[pin] = NetlistPinConnectivityState(
+                net=net_name, peers=peers, explicitly_open=pin in unconnected_pins
+            )
 
     return DesignLintConnectivitySnapshot(
         project_id=project_id,
@@ -141,6 +143,12 @@ def compare_connectivity_snapshots(
     # Captured states with no net are explicitly reported open by KiCad.
     # Missing inventory pins have no state and cannot establish a change.
     shared = baseline.pin_states.keys() & current.pin_states.keys()
+    known = {
+        pin
+        for pin in shared
+        if (baseline.pin_states[pin].net is not None or baseline.pin_states[pin].explicitly_open)
+        and (current.pin_states[pin].net is not None or current.pin_states[pin].explicitly_open)
+    }
     for pin in sorted(baseline.pin_states.keys() | current.pin_states.keys()):
         before = baseline.pin_states.get(pin)
         after = current.pin_states.get(pin)
@@ -154,12 +162,14 @@ def compare_connectivity_snapshots(
             kind = "PIN_REMOVED"
         elif before != after:
             if baseline.coverage == "PARTIAL" or current.coverage == "PARTIAL":
+                if (before.net is None and not before.explicitly_open) or (
+                    after.net is None and not after.explicitly_open
+                ):
+                    continue
                 # A missing pin can remove a peer from a partial inventory.
                 # Compare only peers observed on both sides.
-                net_changed = before.net != after.net and pin in shared
-                peers_changed = pin in shared and (set(before.peers) & shared) != (
-                    set(after.peers) & shared
-                )
+                net_changed = before.net != after.net
+                peers_changed = (set(before.peers) & known) != (set(after.peers) & known)
                 if not net_changed and not peers_changed:
                     continue
             kind = "ASSIGNMENT_CHANGED"

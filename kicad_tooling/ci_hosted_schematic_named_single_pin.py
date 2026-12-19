@@ -10,11 +10,12 @@ NAMED_SINGLE_PIN_CASES = (
 
 
 def verify_named_single_pin_cases(ctx: ConnectorReturnFixtureContext) -> None:
-    for case, expected in (
+    cases: tuple[tuple[str, set[str]], ...] = (
         (NAMED_SINGLE_PIN_CASES[0], {"DATA", "OTHER"}),
         (NAMED_SINGLE_PIN_CASES[1], set()),
         (NAMED_SINGLE_PIN_CASES[2], set()),
-    ):
+    )
+    for case, expected in cases:
         for run in ("first", "repeat"):
             report = ctx.reports[case, run]
             findings = [

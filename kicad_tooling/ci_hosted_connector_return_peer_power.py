@@ -8,7 +8,9 @@ from .ci_hosted_connector_return_context import ConnectorReturnFixtureContext
 def verify_peer_power_inputs(ctx: ConnectorReturnFixtureContext):
     """Verify power-domain expectations across peer connectors."""
     peer_power_fault = ctx.reports["peer-power-fault", "first"]
-    peer_power_findings = {finding.rule_id: finding for finding in peer_power_fault.findings}
+    peer_power_findings = {
+        finding.rule_id: finding for finding in peer_power_fault.findings if finding.mode != "off"
+    }
     if (
         peer_power_fault.status != "REVIEW"
         or set(peer_power_findings)

@@ -53,7 +53,7 @@ def verify_footprint_alias_named_signal_output(
             assigned_pins = {pin for pins in observed.nets.values() for pin in pins}
             unconnected_pins = {pin for pins in observed.unconnected_nets.values() for pin in pins}
             if (
-                len(report.findings) != 1
+                sum(item.mode != "off" for item in report.findings) != 1
                 or len(findings) != 1
                 or "J1.1" not in assigned_pins
                 or "J2.1" in assigned_pins
@@ -76,7 +76,7 @@ def verify_footprint_alias_named_signal_output(
                     "Native named signal-output fault lost exact pin or coverage evidence"
                 )
         elif (
-            report.findings
+            any(item.mode != "off" for item in report.findings)
             or findings
             or alias.open_outlier_finding_count != 0
             or net_pins.get("UART_TX") != {"J1.1", "J2.1"}

@@ -24,9 +24,12 @@ class NetlistPinConnectivityState(StrictModel):
 
     net: NetName | None = None
     peers: tuple[Reference, ...] = ()
+    explicitly_open: bool = Field(default=False, exclude_if=lambda value: not value)
 
     @model_validator(mode="after")
     def peers_are_canonical(self) -> NetlistPinConnectivityState:
+        if self.explicitly_open and self.net is not None:
+            raise ValueError("An explicitly open pin cannot have a net assignment")
         if self.net is None and self.peers:
             raise ValueError("An unassigned pin cannot have connected peers")
         if tuple(sorted(set(self.peers))) != self.peers:

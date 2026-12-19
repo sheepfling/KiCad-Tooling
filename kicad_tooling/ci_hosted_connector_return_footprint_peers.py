@@ -32,7 +32,7 @@ def verify_footprint_alias_peer_assignments(
         parts = tuple(observed.components[reference] for reference in ("J1", "J2"))
         if (
             report.status != expected_status
-            or len(report.findings) != expected_finding_count
+            or sum(item.mode != "off" for item in report.findings) != expected_finding_count
             or len(findings) != expected_finding_count
             or coverage is None
             or coverage.netlist_sha256 != ctx.netlist_hashes[case, "first"]
@@ -102,7 +102,7 @@ def verify_footprint_alias_peer_open_outlier(
         unconnected_pins = {pin for pins in observed.unconnected_nets.values() for pin in pins}
         if (
             report.status != expected_status
-            or len(report.findings) != expected_finding_count
+            or sum(item.mode != "off" for item in report.findings) != expected_finding_count
             or len(findings) != expected_finding_count
             or coverage is None
             or coverage.netlist_sha256 != ctx.netlist_hashes[case, "first"]
@@ -163,7 +163,7 @@ def verify_footprint_alias_peer_open_outlier(
     )
     if (
         report.status != "REVIEW"
-        or len(report.findings) != 1
+        or sum(item.mode != "off" for item in report.findings) != 1
         or len(findings) != 1
         or coverage is None
         or coverage.netlist_sha256 != ctx.netlist_hashes[case, "first"]
@@ -208,7 +208,7 @@ def verify_footprint_alias_peer_open_outlier(
     coverage = report.connector_peer_pin_coverage
     if (
         report.status != "PASS"
-        or report.findings
+        or any(item.mode != "off" for item in report.findings)
         or coverage is None
         or coverage.netlist_sha256 != ctx.netlist_hashes[case, "first"]
         or coverage.footprint_alias_coverage.open_outlier_finding_count != 0
@@ -230,7 +230,7 @@ def verify_footprint_alias_peer_open_outlier(
     )
     if (
         report.status != "REVIEW"
-        or len(report.findings) != 1
+        or sum(item.mode != "off" for item in report.findings) != 1
         or len(findings) != 1
         or coverage is None
         or coverage.netlist_sha256 != ctx.netlist_hashes[case, "first"]
@@ -275,7 +275,7 @@ def verify_footprint_alias_peer_open_outlier(
     coverage = report.connector_peer_pin_coverage
     if (
         report.status != "PASS"
-        or report.findings
+        or any(item.mode != "off" for item in report.findings)
         or coverage is None
         or coverage.netlist_sha256 != ctx.netlist_hashes[case, "first"]
         or coverage.footprint_alias_coverage.open_outlier_finding_count != 0
@@ -297,7 +297,7 @@ def verify_footprint_alias_peer_open_outlier(
     )
     if (
         report.status != "REVIEW"
-        or len(report.findings) != 1
+        or sum(item.mode != "off" for item in report.findings) != 1
         or len(findings) != 1
         or coverage is None
         or coverage.netlist_sha256 != ctx.netlist_hashes[case, "first"]
@@ -342,7 +342,7 @@ def verify_footprint_alias_peer_open_outlier(
     coverage = report.connector_peer_pin_coverage
     if (
         report.status != "PASS"
-        or report.findings
+        or any(item.mode != "off" for item in report.findings)
         or coverage is None
         or coverage.netlist_sha256 != ctx.netlist_hashes[case, "first"]
         or coverage.footprint_alias_coverage.open_outlier_finding_count != 0

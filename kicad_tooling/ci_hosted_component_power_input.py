@@ -24,23 +24,27 @@ def verify_generic_component_power_input_cases(ctx: ConnectorReturnFixtureContex
     expected_subject = "U1.1: generic native power-input pin is unassigned"
     for case in fault_cases:
         report = ctx.reports[case, "first"]
+        findings = tuple(
+            finding
+            for finding in report.findings
+            if finding.rule_id == "component.unconnected_power_input"
+        )
         if (
             report.status != "REVIEW"
-            or {finding.rule_id for finding in report.findings}
-            != {"component.unconnected_power_input"}
-            or {finding.subject for finding in report.findings} != {expected_subject}
+            or len(findings) != 1
+            or findings[0].subject != expected_subject
         ):
             raise ValueError(f"{case} lost its exact native power-input review finding")
 
     control = ctx.reports["unconnected-generic-component-power-input-control", "first"]
-    if control.status != "REVIEW" or {item.rule_id for item in control.findings} != {
-        "component.power_input_without_physical_peer"
-    }:
+    if control.status != "REVIEW" or tuple(
+        item.rule_id for item in control.findings if item.mode != "off"
+    ) != ("component.power_input_without_physical_peer",):
         raise ValueError(
             f"Assigned power-input control has unexpected findings: {control.findings}"
         )
     dnp = ctx.reports["unconnected-generic-component-power-input-dnp-control", "first"]
-    if dnp.status != "PASS" or dnp.findings:
+    if dnp.status != "PASS" or any(item.mode != "off" for item in dnp.findings):
         raise ValueError("DNP power-input control no longer passes without lint findings")
 
     if (

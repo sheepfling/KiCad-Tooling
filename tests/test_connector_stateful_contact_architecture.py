@@ -51,7 +51,9 @@ def test_stateful_contact_rule_and_shared_pin_index_have_bounded_owners() -> Non
 
 def test_native_pin_assignment_index_has_two_theme_consumers() -> None:
     helper_module = "netlist_pin_assignments"
-    assert _imports_module(HWREPO / "connector_stateful_contacts.py", helper_module)
+    assert _imports_module(
+        HWREPO / "design_lint_connector_stateful_contact_candidate_evidence.py", helper_module
+    )
     assert _imports_module(
         HWREPO / "connector_stateful_contacts.py",
         "design_lint_connector_stateful_contact_candidate_evidence",

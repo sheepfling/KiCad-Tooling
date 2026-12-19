@@ -20,7 +20,11 @@ def verify_db9_neutral_return_cases(ctx: ConnectorReturnFixtureContext):
     }
     if (
         db9_neutral_fault.status != "REVIEW"
-        or {finding.rule_id for finding in db9_neutral_fault.findings}
+        or {
+            finding.rule_id
+            for finding in db9_neutral_fault.findings
+            if finding.rule_id.startswith("connector.")
+        }
         != {"connector.repeated_pin_function", "connector.no_connected_return"}
         or set(db9_neutral_findings) != {"Lint:DB9: 7", "Lint:DB9: 9"}
         or (

@@ -99,11 +99,12 @@ def test_candidate_retains_and_validates_its_exact_netlist_pair() -> None:
 def test_candidate_source_treats_case_variant_net_names_as_distinct() -> None:
     observed = same_net_serial_netlist()
     (candidate,) = serial_tx_rx_same_net_candidates(observed)
+    assert isinstance(candidate, SerialTxRxSameNetCandidate)
     nets = dict(observed.nets)
     del nets["UART1_DATA"]
     nets["UART1_DATA"] = ("U1.1",)
     nets["uart1_data"] = ("U1.2",)
     split_nets = observed.model_copy(update={"nets": nets})
 
-    with pytest.raises(ValueError, match="both current native assignments"):
+    with pytest.raises(ValueError, match="one current assigned pin per role"):
         replace(candidate.source_evidence, observed=split_nets)

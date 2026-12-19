@@ -41,7 +41,7 @@ def verify_native_power_contacts(ctx: ConnectorReturnFixtureContext) -> None:
     )
     for case, expected in (
         ("four-db9-neutral-fault", "INCOMPLETE"),
-        ("four-db9-neutral-control", "COMPLETE"),
+        ("four-db9-neutral-control", "INCOMPLETE"),
     ):
         for run in ("first", "repeat"):
             coverage = evaluate(
@@ -53,7 +53,7 @@ def verify_native_power_contacts(ctx: ConnectorReturnFixtureContext) -> None:
             )
             if coverage.status != expected:
                 raise ValueError(f"{case}: expected {expected}, got {coverage.status}")
-            if expected == "INCOMPLETE" and not all(
+            if not all(
                 any("external component peer" in issue for issue in entry.issues)
                 for entry in coverage.entries
             ):

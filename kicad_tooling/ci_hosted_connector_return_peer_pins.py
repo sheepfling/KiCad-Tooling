@@ -111,7 +111,7 @@ def verify_peer_pin_assignments(ctx: ConnectorReturnFixtureContext) -> dict[str,
         if expected_count:
             finding = findings[0]
             if (
-                {item.rule_id for item in report.findings}
+                {item.rule_id for item in report.findings if item.mode != "off"}
                 != {"connector.generic_peer_pin_all_open"}
                 or observed.nets != {"+5V": ("J1.1", "J2.1")}
                 or finding.evidence.get("J1.2") != ()
@@ -155,7 +155,7 @@ def verify_peer_pin_assignments(ctx: ConnectorReturnFixtureContext) -> dict[str,
         if expected_count:
             finding = findings[0]
             if (
-                {item.rule_id for item in report.findings}
+                {item.rule_id for item in report.findings if item.mode != "off"}
                 != {"connector.generic_peer_pin_all_open"}
                 or observed.nets != {"+5V": ("J1.1", "J2.1")}
                 or finding.evidence.get("J1.2") != ()
@@ -215,7 +215,7 @@ def verify_peer_pin_assignments(ctx: ConnectorReturnFixtureContext) -> dict[str,
                     f"Native {case} changed pin {pin_number} electrical type {electrical_type}"
                 )
         if expected_count:
-            if {item.rule_id for item in report.findings} != {
+            if {item.rule_id for item in report.findings if item.mode != "off"} != {
                 "connector.generic_peer_pin_all_open"
             } or set(findings_by_pin) != set(signal_types):
                 raise ValueError(f"Native {case} did not report each supported signal type once")
@@ -245,7 +245,9 @@ def verify_peer_pin_assignments(ctx: ConnectorReturnFixtureContext) -> dict[str,
             ensure_ascii=False,
         )
     part_id_fault = ctx.reports["peer-pin-part-id-open-fault", "first"]
-    part_id_fault_findings = {item.rule_id: item for item in part_id_fault.findings}
+    part_id_fault_findings = {
+        item.rule_id: item for item in part_id_fault.findings if item.mode != "off"
+    }
     if (
         part_id_fault.status != "REVIEW"
         or set(part_id_fault_findings) != {"connector.peer_pin_assignment_outlier"}
@@ -270,10 +272,14 @@ def verify_peer_pin_assignments(ctx: ConnectorReturnFixtureContext) -> dict[str,
     ):
         raise ValueError("Native PART_ID connector alias fault lost its exact open-pin evidence")
     part_id_control = ctx.reports["peer-pin-part-id-common-control", "first"]
-    if part_id_control.status != "PASS" or part_id_control.findings:
+    if part_id_control.status != "PASS" or any(
+        item.mode != "off" for item in part_id_control.findings
+    ):
         raise ValueError("Native PART_ID connector alias control no longer passes cleanly")
     part_id_split_fault = ctx.reports["peer-pin-part-id-split-fault", "first"]
-    part_id_split_findings = {item.rule_id: item for item in part_id_split_fault.findings}
+    part_id_split_findings = {
+        item.rule_id: item for item in part_id_split_fault.findings if item.mode != "off"
+    }
     part_id_split_observed = ctx.observed_contracts["peer-pin-part-id-split-fault", "first"]
     if (
         part_id_split_fault.status != "REVIEW"
@@ -345,7 +351,9 @@ def verify_peer_pin_assignments(ctx: ConnectorReturnFixtureContext) -> dict[str,
             ensure_ascii=False,
         )
     two_peer_fault = ctx.reports["two-peer-open-fault", "first"]
-    two_peer_findings = {finding.rule_id: finding for finding in two_peer_fault.findings}
+    two_peer_findings = {
+        finding.rule_id: finding for finding in two_peer_fault.findings if finding.mode != "off"
+    }
     if (
         two_peer_fault.status != "REVIEW"
         or set(two_peer_findings) != {"connector.peer_pin_assignment_outlier"}
@@ -365,7 +373,9 @@ def verify_peer_pin_assignments(ctx: ConnectorReturnFixtureContext) -> dict[str,
         raise ValueError("Two-peer open contact lost its exact native pin-assignment evidence")
     two_peer_no_connect_fault = ctx.reports["two-peer-no-connect-fault", "first"]
     no_connect_findings = {
-        finding.rule_id: finding for finding in two_peer_no_connect_fault.findings
+        finding.rule_id: finding
+        for finding in two_peer_no_connect_fault.findings
+        if finding.mode != "off"
     }
     no_connect_observed = ctx.observed_contracts["two-peer-no-connect-fault", "first"]
     no_connect_pins = {
@@ -391,7 +401,7 @@ def verify_peer_pin_assignments(ctx: ConnectorReturnFixtureContext) -> dict[str,
     two_peer_control = ctx.reports["two-peer-common-control", "first"]
     if (
         two_peer_control.status != "PASS"
-        or two_peer_control.findings
+        or any(item.mode != "off" for item in two_peer_control.findings)
         or ctx.observed_contracts["two-peer-common-control", "first"].nets
         != {"+5V": ("J1.1", "J2.1"), "GND": ("J1.2", "J2.2")}
     ):

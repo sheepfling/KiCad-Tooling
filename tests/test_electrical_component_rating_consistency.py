@@ -6,7 +6,10 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
-from kicad_tooling.hwrepo.component_rating_models import ComponentVoltageRatingAnalysis
+from kicad_tooling.hwrepo.component_rating_models import (
+    ComponentPowerRatingAnalysis,
+    ComponentVoltageRatingAnalysis,
+)
 from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
 from tests.electrical_contract_consistency_support import (
     component_power_ratings,
@@ -34,15 +37,16 @@ def test_component_rating_pin_nets_cannot_conflict_with_grounding(rating_kind: s
         if rating_kind == "voltage"
         else component_power_ratings(component_power_requirement("R50", ("SIGNAL", "RETURN")))
     )
-    rating_argument = (
-        {"component_voltage_ratings": rating}
-        if rating_kind == "voltage"
-        else {"component_power_ratings": rating}
-    )
-
     with pytest.raises(ValidationError) as error:
         electrical_analysis_contract(
-            grounding_requirement(("OTHER_RETURN", ("R50.2",))), None, **rating_argument
+            grounding_requirement(("OTHER_RETURN", ("R50.2",))),
+            None,
+            component_voltage_ratings=rating
+            if isinstance(rating, ComponentVoltageRatingAnalysis)
+            else None,
+            component_power_ratings=rating
+            if isinstance(rating, ComponentPowerRatingAnalysis)
+            else None,
         )
 
     message = str(error.value)
@@ -57,22 +61,35 @@ def test_component_rating_pin_nets_cannot_conflict_with_mandatory_power_endpoint
     rating_kind: str,
 ) -> None:
     rating = (
-        component_voltage_ratings(component_voltage_requirement("U40", ("OTHER", "RETURN")))
+        component_voltage_ratings(
+            component_voltage_requirement("U40", ("OTHER", "RETURN")).model_copy(
+                update={
+                    "expected_symbol": "Synthetic:PowerRegulator",
+                    "expected_footprint": "Package_SO:SOIC-8",
+                }
+            )
+        )
         if rating_kind == "voltage"
-        else component_power_ratings(component_power_requirement("U40", ("OTHER", "RETURN")))
+        else component_power_ratings(
+            component_power_requirement("U40", ("OTHER", "RETURN")).model_copy(
+                update={
+                    "expected_symbol": "Synthetic:PowerRegulator",
+                    "expected_footprint": "Package_SO:SOIC-8",
+                }
+            )
+        )
     )
-    rating_argument = (
-        {"component_voltage_ratings": rating}
-        if rating_kind == "voltage"
-        else {"component_power_ratings": rating}
-    )
-
     with pytest.raises(ValidationError) as error:
         electrical_analysis_contract(
             grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             power_connectivity_requirement(),
-            **rating_argument,
+            component_voltage_ratings=rating
+            if isinstance(rating, ComponentVoltageRatingAnalysis)
+            else None,
+            component_power_ratings=rating
+            if isinstance(rating, ComponentPowerRatingAnalysis)
+            else None,
         )
 
     message = str(error.value)
@@ -100,7 +117,12 @@ def test_any_power_source_group_accepts_a_viable_rating_alternative() -> None:
         None,
         power_connectivity_requirement(source_selection="any"),
         component_voltage_ratings=component_voltage_ratings(
-            component_voltage_requirement("J40", ("OTHER", "RETURN"))
+            component_voltage_requirement("J40", ("OTHER", "RETURN")).model_copy(
+                update={
+                    "expected_symbol": "Synthetic:PowerInput",
+                    "expected_footprint": "Connector_BarrelJack:BarrelJack_Horizontal",
+                }
+            )
         ),
     )
 
@@ -114,8 +136,18 @@ def test_any_power_source_group_is_rejected_when_all_rating_alternatives_conflic
             None,
             power_connectivity_requirement(source_selection="any"),
             component_power_ratings=component_power_ratings(
-                component_power_requirement("J40", ("OTHER", "RETURN")),
-                component_power_requirement("J41", ("OTHER", "RETURN")),
+                component_power_requirement("J40", ("OTHER", "RETURN")).model_copy(
+                    update={
+                        "expected_symbol": "Synthetic:PowerInput",
+                        "expected_footprint": "Connector_BarrelJack:BarrelJack_Horizontal",
+                    }
+                ),
+                component_power_requirement("J41", ("OTHER", "RETURN")).model_copy(
+                    update={
+                        "expected_symbol": "Synthetic:PowerInput",
+                        "expected_footprint": "Connector_Generic:Conn_01x02",
+                    }
+                ),
             ),
         )
 

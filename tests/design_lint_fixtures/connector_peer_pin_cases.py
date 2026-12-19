@@ -242,6 +242,8 @@ def peer_pin_case_contracts() -> dict[str, NetlistContract]:
                 "5V-2": ("J2.1",),
                 "GND": ("J1.2", "J2.2", "J3.2"),
             },
+            unconnected_nets={"unconnected-(J3-Pin_1-Pad1)": ("J3.1",)},
+            complete_symbol_inventories=("J1", "J2", "J3"),
             component_pin_numbers={f"J{reference}": ("1", "2") for reference in range(1, 4)},
             component_symbols={f"J{reference}": "Lint:PeerPowerPort" for reference in range(1, 4)},
             pin_functions={
@@ -250,6 +252,7 @@ def peer_pin_case_contracts() -> dict[str, NetlistContract]:
             },
         ),
         "peer-power-control": NetlistContract(
+            complete_symbol_inventories=("J1", "J2", "J3"),
             components={
                 f"J{reference}": ComponentContract(value="Synthetic power port", footprint="")
                 for reference in range(1, 4)

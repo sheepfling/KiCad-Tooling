@@ -78,7 +78,14 @@ def test_optional_power_sources_must_have_one_compatible_alternative() -> None:
 
 
 def test_optional_sources_respect_ratings_without_pin_relationships() -> None:
-    ratings = component_voltage_ratings(component_voltage_requirement("J40", ("OTHER", "RETURN")))
+    ratings = component_voltage_ratings(
+        component_voltage_requirement("J40", ("OTHER", "RETURN")).model_copy(
+            update={
+                "expected_symbol": "Synthetic:PowerInput",
+                "expected_footprint": "Connector_BarrelJack:BarrelJack_Horizontal",
+            }
+        )
+    )
     contract = electrical_analysis_contract(
         grounding_requirement(("RETURN", ("J99.1",))),
         None,
@@ -86,7 +93,14 @@ def test_optional_sources_respect_ratings_without_pin_relationships() -> None:
         component_voltage_ratings=ratings,
     )
     assert contract.power_connectivity is not None
-    blocked = component_voltage_ratings(component_voltage_requirement("J41", ("OTHER", "RETURN")))
+    blocked = component_voltage_ratings(
+        component_voltage_requirement("J41", ("OTHER", "RETURN")).model_copy(
+            update={
+                "expected_symbol": "Synthetic:PowerInput",
+                "expected_footprint": "Connector_Generic:Conn_01x02",
+            }
+        )
+    )
     with pytest.raises(ValidationError, match="no compatible endpoint combination"):
         electrical_analysis_contract(
             grounding_requirement(("OTHER", ("J40.1",))),
