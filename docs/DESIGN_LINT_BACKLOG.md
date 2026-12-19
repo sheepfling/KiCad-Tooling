@@ -37496,3 +37496,10 @@ An optional reviewed source/load voltage budget compares the minimum
 source voltage minus both contact drops with the required load voltage.
 Synthetic, native export and CLI/MCP controls cover the inclusive boundary
 and an excessive required voltage. Other wiring losses remain outside scope.
+
+## LINT-1697 — Include reviewed external loop resistance
+
+The connector load-voltage budget optionally includes a sourced upper bound
+for external cable and trace resistance. Synthetic controls verify the
+additional drop and reject a bound without its basis. Contact-only loss
+limits retain their original scope.

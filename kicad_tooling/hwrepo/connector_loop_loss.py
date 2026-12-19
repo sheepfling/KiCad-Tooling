@@ -3,7 +3,13 @@
 from pydantic import Field, model_validator
 
 from .electrical_report_models import ElectricalCheck
-from .model_primitives import ElectricalPositive, Identifier, NonEmptyText, StrictModel
+from .model_primitives import (
+    ElectricalPositive,
+    Identifier,
+    NonEmptyText,
+    NonNegativeMeasure,
+    StrictModel,
+)
 from .rating_utilization import exact_measure, finite_fraction_display
 
 
@@ -13,6 +19,20 @@ class ConnectorLoopVoltageBudget(StrictModel):
     minimum_source_voltage_v: ElectricalPositive
     minimum_load_voltage_v: ElectricalPositive
     basis: NonEmptyText
+    maximum_external_loop_resistance_ohm: NonNegativeMeasure | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    external_resistance_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def resistance_requires_basis(self) -> "ConnectorLoopVoltageBudget":
+        if (self.maximum_external_loop_resistance_ohm is None) != (
+            self.external_resistance_basis is None
+        ):
+            raise ValueError("External loop resistance requires a reviewed bound and basis")
+        return self
 
 
 class ConnectorLoopLossLimit(StrictModel):
@@ -77,7 +97,10 @@ def connector_loop_loss_checks(
         )
     budget = limit.voltage_budget
     if budget is not None:
-        load_voltage = exact_measure(budget.minimum_source_voltage_v) - current * resistance
+        external = exact_measure(budget.maximum_external_loop_resistance_ohm or 0)
+        load_voltage = exact_measure(budget.minimum_source_voltage_v) - current * (
+            resistance + external
+        )
         display = finite_fraction_display(load_voltage)
         results.append(
             ElectricalCheck(
@@ -86,9 +109,15 @@ def connector_loop_loss_checks(
                 if load_voltage >= exact_measure(budget.minimum_load_voltage_v)
                 else "FAIL",
                 detail=(
-                    f"Conservative load voltage after both contact drops is "
+                    f"Conservative load voltage after the reviewed loop drops is "
                     f"{display if display is not None else 'outside report range'} V; "
                     f"required minimum {budget.minimum_load_voltage_v:g} V. Basis: {budget.basis}."
+                    + (
+                        f" External loop resistance: {budget.maximum_external_loop_resistance_ohm:g} Ω "
+                        f"({budget.external_resistance_basis})."
+                        if budget.maximum_external_loop_resistance_ohm is not None
+                        else " External wiring resistance is excluded."
+                    )
                 ),
                 observed=display,
                 unit="V",

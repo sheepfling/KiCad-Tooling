@@ -30,3 +30,35 @@ def test_load_voltage_budget(minimum: float, fault: str | None, expected: str) -
     assert check.status == expected
     if fault is None:
         assert check.observed == 4.8
+
+
+def test_external_loop_resistance_affects_only_terminal_voltage() -> None:
+    analysis = _analysis()
+    connector = analysis.requirements[0]
+    budget = ConnectorLoopVoltageBudget(
+        minimum_source_voltage_v=5.0,
+        minimum_load_voltage_v=4.7,
+        basis="Synthetic terminal budget",
+        maximum_external_loop_resistance_ohm=0.2,
+        external_resistance_basis="Synthetic cable and trace maximum resistance",
+    )
+    loop = connector.loop_loss_limits[0].model_copy(update={"voltage_budget": budget})
+    connector = connector.model_copy(update={"loop_loss_limits": (loop,)})
+    analysis = analysis.model_copy(update={"requirements": (connector,)})
+    rows = connector_contact_rating_checks(analysis, netlist())
+    assert next(row for row in rows if row.id.endswith("/loop/supply/return/drop")).status == "PASS"
+    voltage = next(row for row in rows if row.id.endswith("/loop/supply/return/load-voltage"))
+    assert voltage.status == "FAIL"
+    assert voltage.observed == 4.6
+
+
+def test_external_loop_resistance_requires_basis() -> None:
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="reviewed bound and basis"):
+        ConnectorLoopVoltageBudget(
+            minimum_source_voltage_v=5.0,
+            minimum_load_voltage_v=4.7,
+            basis="Synthetic terminal budget",
+            maximum_external_loop_resistance_ohm=0.2,
+        )

@@ -12841,3 +12841,8 @@ An optional `voltage_budget` on each loop supplies
 `minimum_source_voltage_v`, `minimum_load_voltage_v`, and `basis`. The
 conservative load voltage is the minimum source voltage minus the combined
 contact drop. Other wiring and source losses require separate budgets.
+
+The voltage budget can include `maximum_external_loop_resistance_ohm` and
+`external_resistance_basis` together to cover reviewed cable and trace
+resistance. This affects load-terminal voltage. Contact power and drop
+limits continue to cover the two contacts alone.
