@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 
+from .capacitor_ripple_loss import ripple_band_loss
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import (
@@ -25,14 +26,7 @@ def ripple_spectrum_check(
             status="NOT_APPLICABLE",
             detail="Ripple spectrum was not compared because native evidence or frequency coverage differs.",
         )
-    loss = sum(
-        (
-            exact_measure(band.maximum_current_a_rms) ** 2 * exact_measure(band.maximum_esr_ohm)
-            for band in spectrum.bands
-            if band.maximum_esr_ohm is not None
-        ),
-        Fraction(0),
-    )
+    loss = ripple_band_loss(spectrum)
     utilization, passed = fractional_rating_utilization(
         loss, spectrum.allowable_loss_w, requirement.maximum_utilization_fraction
     )

@@ -19,6 +19,7 @@ from .capacitor_rc_loaded_stress import loaded_charge_stress_checks
 from .capacitor_rc_source_checks import charge_source_limit_checks
 from .capacitor_ripple_frequency_coverage import ripple_frequency_coverage_check
 from .capacitor_ripple_spectrum import ripple_spectrum_check, ripple_spectrum_current_check
+from .capacitor_ripple_thermal import ripple_thermal_check
 from .capacitor_series_sharing import series_sharing_checks
 from .capacitor_stored_charge import stored_charge_check
 from .capacitor_stored_energy import stored_energy_check
@@ -342,6 +343,9 @@ def component_voltage_rating_checks(
         spectrum_current = ripple_spectrum_current_check(requirement, base, spectrum_applicable)
         if spectrum_current is not None:
             checks.append(spectrum_current)
+        thermal = ripple_thermal_check(requirement, base, spectrum_applicable)
+        if thermal is not None:
+            checks.append(thermal)
         loss = ripple_loss_check(requirement, base, identity_ok and pins_ok)
         if loss is not None:
             checks.append(loss)

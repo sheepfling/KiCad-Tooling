@@ -9742,6 +9742,11 @@ Optionally supply `required_frequency_hz` and `frequency_inventory_basis` to
 check that every independently reviewed frequency falls within a modeled band.
 Band endpoints are inclusive. This inventory check does not establish that the
 frequency list or band RMS bounds cover the full waveform.
+An optional `ripple_spectrum.thermal` supplies the ambient and node temperature
+limits, thermal resistance, other loss and their reviewed bases. The check
+adds the banded ripple loss to other loss and compares the resulting steady
+node temperature with the limit. ESR and a loss allowance are required.
+Review the thermal node, mounting and temperature-dependent ESR independently.
 
 For series capacitor members, `capacitance_tolerance_fraction` and
 `capacitance_tolerance_basis` optionally bind the native nominal value to the

@@ -36570,3 +36570,9 @@ Retained evidence replays the result and the inclusive current limit.
 An optional burst rating checks pulse count, duration and repetition scope
 before comparing accumulated startup I²t with the strict pre-arcing bound.
 The comparison requires matching native fuse identity and reviewed conditions.
+
+## LINT-1614 — Screen capacitor ripple thermal limits
+
+An optional thermal model combines banded ESR losses and other reviewed loss
+with ambient and thermal resistance bounds. Matching identity and frequency
+coverage are required before the node temperature comparison.
