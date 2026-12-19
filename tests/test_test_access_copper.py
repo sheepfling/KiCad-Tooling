@@ -28,7 +28,11 @@ def _spec():
     decision = spec.decisions[0]
     assert decision.mode == "required"
     endpoint = decision.endpoints[0].model_copy(
-        update={"copper_target": CopperTarget(pin="U1.1", footprint="Package_QFN:QFN-16")}
+        update={
+            "copper_target": CopperTarget(
+                pin="U1.1", symbol="Synthetic:Controller", footprint="Package_QFN:QFN-16"
+            )
+        }
     )
     from kicad_tooling.hwrepo.pcb_test_access_models import PcbAccessAnalysis
 
@@ -102,9 +106,36 @@ def test_target_requires_distinct_exact_pin(fault: Literal["same", "malformed"])
             type(endpoint).model_validate(
                 {
                     **endpoint.model_dump(),
-                    "copper_target": {"pin": "J1.9", "footprint": "Synthetic:FP"},
+                    "copper_target": {
+                        "pin": "J1.9",
+                        "symbol": "Synthetic:Symbol",
+                        "footprint": "Synthetic:FP",
+                    },
                 }
             )
     else:
         with pytest.raises(ValidationError, match="exact reference.pin"):
-            CopperTarget(pin="U1", footprint="Synthetic:FP")
+            CopperTarget(pin="U1", symbol="Synthetic:Symbol", footprint="Synthetic:FP")
+
+
+@pytest.mark.parametrize("fault", ("symbol", "ambiguous-symbol", "ambiguous-component"))
+def test_target_identity_cannot_be_replaced_or_ambiguous(fault: str) -> None:
+    observed = control_netlist()
+    if fault == "symbol":
+        observed = observed.model_copy(
+            update={"component_symbols": {**observed.component_symbols, "U1": "Synthetic:Other"}}
+        )
+    elif fault == "ambiguous-symbol":
+        observed = observed.model_copy(
+            update={"component_symbols": {**observed.component_symbols, "u1": "Synthetic:Other"}}
+        )
+    else:
+        observed = observed.model_copy(
+            update={"components": {**observed.components, "u1": observed.components["U1"]}}
+        )
+    assert (
+        copper_checks(_spec(), observed, power_copper_snapshot(_pads("none")), evidence_valid=True)[
+            0
+        ].status
+        == "FAIL"
+    )

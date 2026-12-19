@@ -70,7 +70,9 @@ def test_native_access_copper(
                         footprint="Synthetic:0603",
                         pin="FB1.2",
                         electrical_type="passive",
-                        copper_target=CopperTarget(pin="U1.3", footprint="Synthetic:QFN"),
+                        copper_target=CopperTarget(
+                            pin="U1.3", symbol="Synthetic:Controller", footprint="Synthetic:QFN"
+                        ),
                     ),
                 ),
             ),

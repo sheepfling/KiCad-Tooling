@@ -11043,9 +11043,10 @@ retains the request, snapshot, probe, and command receipt under ignored
 `build/ci/` output.
 
 An endpoint can also declare a `copper_target` such as
-`{"pin": "U1.3", "footprint": "Package_QFN:QFN-16"}`.
+`{"pin": "U1.3", "symbol": "Synthetic:Controller", "footprint": "Package_QFN:QFN-16"}`.
 This opt-in requirement checks that the access pad and the independently
-reviewed, fitted target share one native copper component on the declared net.
+reviewed, fitted target with the specified symbol and footprint share one native
+copper component on the declared net.
 A shared net name alone cannot prove the route. Stacked or incomplete physical
 pad evidence cannot establish continuity. For `selection: "any"`, one
 endpoint must satisfy the schematic, pad, copper, and configured probe stages

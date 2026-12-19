@@ -90,7 +90,9 @@ async def _run_test_access_schematic_and_board_stages_match_cli_and_mcp(
                         electrical_type="passive",
                         approach_side="front",
                         copper_target=CopperTarget(
-                            pin="R1.2", footprint="Resistor_SMD:R_0603_1608Metric"
+                            pin="R1.2",
+                            symbol="Device:R",
+                            footprint="Resistor_SMD:R_0603_1608Metric",
                         ),
                         probe_envelope=AccessProbeEnvelope(
                             tip_diameter_mm=0.8,

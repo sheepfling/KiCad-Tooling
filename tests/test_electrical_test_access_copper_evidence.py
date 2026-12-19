@@ -75,7 +75,9 @@ def test_access_copper_is_recomputed_from_retained_native_evidence(
                         footprint="Synthetic:0603",
                         pin="FB1.2",
                         electrical_type="passive",
-                        copper_target=CopperTarget(pin="U1.3", footprint="Synthetic:QFN"),
+                        copper_target=CopperTarget(
+                            pin="U1.3", symbol="Synthetic:Controller", footprint="Synthetic:QFN"
+                        ),
                     ),
                 ),
             ),

@@ -51,6 +51,7 @@ class TestAccessCopperTarget(StrictModel):
     """Exact fitted circuit pad that a test-access endpoint must reach on copper."""
 
     pin: Reference
+    symbol: NonEmptyText
     footprint: NonEmptyText
 
     @model_validator(mode="after")
