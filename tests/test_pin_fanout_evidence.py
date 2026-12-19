@@ -58,3 +58,21 @@ def test_virtual_power_symbol_does_not_count_as_external_load() -> None:
         PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
     )
     assert check.status == "PASS"
+
+
+def test_minimum_fanout_rejects_unknown_additional_peer() -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "U1")
+        },
+        component_symbols={ref: "Synthetic:Part" for ref in ("J1", "U1")},
+        component_pin_numbers={ref: ("1",) for ref in ("J1", "U1")},
+        nets={"A": ("J1.1", "U1.1", "X1.1")},
+    )
+    rule = PinRelationshipRule(
+        id="bound", basis="Synthetic", topology="assigned", pins=("J1.1",), minimum_external_pins=1
+    )
+    (check,) = pin_relationship_checks(
+        PinConnectivityAnalysis(basis="Synthetic", rules=(rule,)), observed
+    )
+    assert check.status == "FAIL" and "uncertain external identities" in check.detail

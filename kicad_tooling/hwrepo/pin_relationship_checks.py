@@ -185,6 +185,7 @@ def pin_relationship_checks(
             uncertain_external_references(observed, single, rule.pins)
             if rule.maximum_external_references is not None
             or rule.maximum_external_pins is not None
+            or rule.minimum_external_pins is not None
             or rule.allowed_peer_pins
             else ()
         )
