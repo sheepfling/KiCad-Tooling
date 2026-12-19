@@ -38,6 +38,18 @@ def test_contradictory_open_pin_cannot_establish_peer_review(pin: str) -> None:
     assert not _rule_candidates(source.model_copy(update={"unconnected_nets": {"open": (pin,)}}))
 
 
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_clock_metadata_cannot_establish_peer_review(field: str, reverse: bool) -> None:
+    source = spi_peer_netlist()
+    assert _rule_candidates(source)
+    entries = dict(getattr(source, field))
+    entries["u1.1"] = entries["U1.1"]
+    if reverse:
+        entries = dict(reversed(tuple(entries.items())))
+    assert not _rule_candidates(source.model_copy(update={field: entries}))
+
+
 def _component_return_review(
     pin_number: str,
     assignments: dict[str, tuple[str, ...]],

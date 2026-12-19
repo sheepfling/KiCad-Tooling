@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .digital_peer_voltage_analysis import INPUT_TYPES, OUTPUT_TYPES, canonical_spi_function
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
@@ -79,13 +80,14 @@ def scan_spi_peer_references(observed: NetlistContract) -> SpiPeerReferenceScan:
             if pin.casefold() not in open_pins:
                 pin_nets.setdefault(pin.casefold(), set()).add(net)
 
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
+    functions = casefolded_unique_index(observed.pin_functions)
     electrical_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
+        pin: value.strip().casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
     pin_numbers = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
+        reference: tuple(numbers)
+        for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     endpoints: list[SpiClockEndpoint] = []

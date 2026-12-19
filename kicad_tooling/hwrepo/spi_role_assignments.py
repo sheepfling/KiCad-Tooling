@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .spi_participants import SpiSignalRole, is_spi_ic_reference, spi_signal_role_and_channel
@@ -47,17 +48,20 @@ def spi_role_assignment_groups(observed: NetlistContract) -> tuple[SpiRoleAssign
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     pin_numbers = {
-        reference.casefold(): {number.casefold() for number in numbers}
-        for reference, numbers in observed.component_pin_numbers.items()
+        reference: {number.casefold() for number in numbers}
+        for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
     }
     reliable = reliable_native_pin_assignments(observed)
     pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
+        pin: value.strip().casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
 
     role_pins: dict[tuple[str, str, SpiSignalRole], list[SpiRolePinAssignment]] = {}
+    unique_functions = casefolded_unique_index(observed.pin_functions)
     for pin, function in observed.pin_functions.items():
+        if pin.casefold() not in unique_functions:
+            continue
         reference, separator, number = pin.rpartition(".")
         reference_key = reference.casefold()
         if not separator or reference_key not in fitted or reference_key in dnp:
