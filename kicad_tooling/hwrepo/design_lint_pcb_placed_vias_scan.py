@@ -13,6 +13,10 @@ from .design_lint_pcb_placed_microvia_drill import (
     placed_microvia_drill_candidates,
     unavailable_placed_microvia_drill_candidate,
 )
+from .design_lint_pcb_placed_via_annular import (
+    placed_via_annular_candidates,
+    unavailable_placed_via_annular_candidate,
+)
 from .design_lint_policy_models import DesignLintPolicy
 from .design_lint_types import Candidate
 from .project_models import ProjectKind
@@ -27,6 +31,7 @@ def placed_microvia_scan_enabled(kind: ProjectKind, policy: DesignLintPolicy) ->
             ("pcb.placed_microvia_diameter_below_minimum", policy.pcb_placed_microvia_diameter_map),
             ("pcb.placed_microvia_drill_below_minimum", policy.pcb_placed_microvia_drill_map),
             ("pcb.placed_microvia_annular_below_minimum", policy.pcb_placed_microvia_annular_map),
+            ("pcb.placed_via_annular_below_minimum", policy.pcb_placed_via_annular_map),
         )
     )
 
@@ -46,6 +51,9 @@ def scan_placed_microvias(
     annular = policy.pcb_placed_microvia_annular_map
     if annular is not None and modes.get("pcb.placed_microvia_annular_below_minimum") != "off":
         candidates += placed_microvia_annular_candidates(evidence, annular)
+    via_annular = policy.pcb_placed_via_annular_map
+    if via_annular is not None and modes.get("pcb.placed_via_annular_below_minimum") != "off":
+        candidates += placed_via_annular_candidates(evidence, via_annular)
     return candidates
 
 
@@ -70,4 +78,9 @@ def unavailable_placed_microvias(
         and modes.get("pcb.placed_microvia_annular_below_minimum") != "off"
     ):
         candidates += (unavailable_placed_microvia_annular_candidate(board, issue, board_hash),)
+    if (
+        policy.pcb_placed_via_annular_map is not None
+        and modes.get("pcb.placed_via_annular_below_minimum") != "off"
+    ):
+        candidates += (unavailable_placed_via_annular_candidate(board, issue, board_hash),)
     return candidates

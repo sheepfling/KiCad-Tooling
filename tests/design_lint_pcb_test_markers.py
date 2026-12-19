@@ -2,6 +2,8 @@
 
 PCB_LINT_TEST_MODULES = frozenset(
     {
+        "tests/test_pcb_placed_via_annular.py",
+        "tests/test_design_lint_mcp_parity_pcb_placed_via_annular.py",
         "tests/test_pcb_placed_microvia_annular.py",
         "tests/test_design_lint_mcp_parity_pcb_placed_microvia_annular.py",
         "tests/test_pcb_placed_microvia_drill.py",

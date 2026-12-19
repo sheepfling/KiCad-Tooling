@@ -37317,3 +37317,11 @@ the nominal drill. Twice-width integer comparisons preserve half-nanometer
 boundaries. Synthetic and pinned native controls cover equality, fault
 classification and repeatability. CLI/MCP parity and missing-evidence
 handling use the shared geometry scan.
+
+## LINT-1669 — Review placed via annular widths
+
+An optional project map selects through, blind or buried vias and supplies
+a nominal radial minimum. Every native copper layer is compared using
+integer twice-width arithmetic. Microvias use their separate rule.
+Synthetic and pinned native controls cover selection, boundaries, ordering
+and CLI/MCP parity. Fabrication tolerances remain outside this check.

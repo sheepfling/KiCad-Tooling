@@ -29,33 +29,37 @@ class UnavailablePcbGeometryCandidate(Candidate):
     source_evidence: UnavailablePcbGeometryEvidence
     expected_rule: DesignLintRuleId
     review_name: str
+    subject_suffix: str
 
     def __post_init__(self) -> None:
         Candidate.__post_init__(self)
         if (
             self.rule_id != self.expected_rule
-            or self.subject != f"{self.source_evidence.board_path}#microvia-geometry"
-            or self.message != f"Placed microvia {self.review_name} review is incomplete."
+            or self.subject != f"{self.source_evidence.board_path}#{self.subject_suffix}-geometry"
+            or self.message
+            != f"Placed {self.subject_suffix} {self.review_name} review is incomplete."
             or self.evidence != self.source_evidence.projection()
         ):
             raise ValueError("Unavailable geometry fields must match source evidence")
 
 
-def unavailable_microvia_candidate(
+def unavailable_pcb_via_candidate(
     rule_id: DesignLintRuleId,
     review_name: str,
     board_path: str,
     issue: str,
     board_sha256: str | None,
+    subject_suffix: str = "microvia",
 ) -> UnavailablePcbGeometryCandidate:
     """Represent missing native evidence for one microvia review."""
     source = UnavailablePcbGeometryEvidence(board_path, issue, board_sha256)
     return UnavailablePcbGeometryCandidate(
         rule_id,
-        f"{board_path}#microvia-geometry",
-        f"Placed microvia {review_name} review is incomplete.",
+        f"{board_path}#{subject_suffix}-geometry",
+        f"Placed {subject_suffix} {review_name} review is incomplete.",
         source.projection(),
         source,
         rule_id,
         review_name,
+        subject_suffix,
     )

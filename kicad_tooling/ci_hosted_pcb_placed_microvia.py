@@ -20,6 +20,7 @@ from .hwrepo.pcb_placed_microvia_drill import (
     PcbPlacedMicroviaDrillMap,
     undersized_placed_microvia_drills,
 )
+from .hwrepo.pcb_placed_via_annular import PcbPlacedViaAnnularMap, undersized_placed_via_annuli
 
 _FIXTURE_SHA256 = "c2f54139007d75da50577bb3bca0d071e59acc27f41ec668333a2dba6d0f405c"
 
@@ -82,6 +83,17 @@ def placed_microvia_native_lane(root: Path, *, project: str, image: str, log: Ho
             )
             if undersized_placed_microvia_annuli(snapshot, requirement) != expected:
                 raise ValueError("Native placed microvia annulus classification changed")
+        selected = tuple(
+            sorted((v for v in snapshot.vias if v.kind != "micro"), key=lambda v: v.id)
+        )
+        for minimum, expected in ((250_000, ()), (250_001, selected)):
+            via_requirement = PcbPlacedViaAnnularMap(
+                basis="Synthetic native annulus boundary",
+                kinds=("blind", "buried"),
+                minimum_annular_width_nm=minimum,
+            )
+            if undersized_placed_via_annuli(snapshot, via_requirement) != expected:
+                raise ValueError("Native placed via annulus classification changed")
         if previous is not None and previous != snapshot:
             raise ValueError("Repeated placed microvia snapshots differ")
         previous = snapshot

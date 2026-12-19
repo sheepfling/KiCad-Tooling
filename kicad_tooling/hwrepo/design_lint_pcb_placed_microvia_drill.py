@@ -7,7 +7,7 @@ from .design_lint_pcb_coverage_common import PcbGeometrySourceEvidence
 from .design_lint_pcb_settings_candidate import validate_pcb_settings_candidate
 from .design_lint_pcb_unavailable_geometry import (
     UnavailablePcbGeometryCandidate,
-    unavailable_microvia_candidate,
+    unavailable_pcb_via_candidate,
 )
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .pcb_connectivity_observations import PcbViaObservation
@@ -120,4 +120,4 @@ def unavailable_placed_microvia_drill_candidate(
     board_path: str, issue: str, board_sha256: str | None
 ) -> UnavailablePcbGeometryCandidate:
     """Keep missing geometry visible when the authored review cannot run."""
-    return unavailable_microvia_candidate(RULE_ID, "drill", board_path, issue, board_sha256)
+    return unavailable_pcb_via_candidate(RULE_ID, "drill", board_path, issue, board_sha256)
