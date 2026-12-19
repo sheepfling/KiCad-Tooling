@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from .pcb_drc_measurements import distance_nanometers
 from .pcb_drc_project_settings import configured_minimum_track_width_nm
-from .pcb_netclass_references import pcb_netclass_definitions
+from .pcb_netclass_references import netclass_track_width_defaults
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,11 +20,11 @@ def under_minimum_netclass_track_widths(document: str) -> tuple[NetclassTrackWid
     if minimum is None:
         return ()
     result: list[NetclassTrackWidth] = []
-    for item in pcb_netclass_definitions(document):
-        if item.track_width is None:
+    for name, track_width in netclass_track_width_defaults(document):
+        if track_width is None:
             continue
-        width = distance_nanometers(item.track_width, f"Net class {item.name} track width")
+        width = distance_nanometers(track_width, f"Net class {name} track width")
         # Zero can represent an unset or inherited routing default.
         if 0 < width < minimum:
-            result.append(NetclassTrackWidth(item.name, width, minimum))
+            result.append(NetclassTrackWidth(name, width, minimum))
     return tuple(result)

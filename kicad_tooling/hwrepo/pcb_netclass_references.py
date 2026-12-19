@@ -38,6 +38,17 @@ class _DefinitionSettings(BaseModel):
     classes: list[PcbNetclassDefinition] | None = None
 
 
+class _TrackWidthDefinition(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    name: str
+    track_width: int | float | None = None
+
+
+class _TrackWidthSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    classes: list[_TrackWidthDefinition] | None = None
+
+
 class _DiffPairGapDefinition(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
     name: str
@@ -136,3 +147,11 @@ def netclass_diff_pair_gap_defaults(document: str) -> tuple[tuple[str, int | flo
     classes = () if settings is None else tuple(settings.classes or ())
     _unique_names(tuple(item.name for item in classes))
     return tuple(sorted((item.name, item.diff_pair_gap) for item in classes))
+
+
+def netclass_track_width_defaults(document: str) -> tuple[tuple[str, int | float | None], ...]:
+    """Read track widths independently of other class dimensions."""
+    settings = parse_model_text(document, _Project[_TrackWidthSettings]).net_settings
+    classes = () if settings is None else tuple(settings.classes or ())
+    _unique_names(tuple(item.name for item in classes))
+    return tuple(sorted((item.name, item.track_width) for item in classes))
