@@ -9,6 +9,7 @@ from .design_lint_serial_same_net_candidate_evidence import (
     serial_tx_rx_channel_label,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .serial_participants import serial_function_role_and_channel
 
@@ -17,26 +18,22 @@ def serial_tx_rx_same_net_candidates(observed: NetlistContract) -> tuple[Candida
     """Find one unambiguous same-component TX/RX pair on the same native net."""
     fitted = {reference.casefold(): reference for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
-
+    reliable = reliable_native_pin_assignments(observed)
     by_endpoint: dict[tuple[str, str], dict[str, list[tuple[str, str]]]] = {}
     for pin, function in observed.pin_functions.items():
         reference, separator, _number = pin.rpartition(".")
         reference_key = reference.casefold()
         if not separator or reference_key not in fitted or reference_key in dnp:
             continue
-        assignment = nets_by_pin.get(pin.casefold(), set())
-        if len(assignment) != 1:
+        assignment = reliable.get(pin.casefold())
+        if assignment is None:
             continue
         role_channel = serial_function_role_and_channel(function)
         if role_channel is None:
             continue
         role, channel = role_channel
         by_endpoint.setdefault((reference_key, channel), {}).setdefault(role, []).append(
-            (pin, next(iter(assignment)))
+            (pin, assignment)
         )
 
     findings: list[Candidate] = []

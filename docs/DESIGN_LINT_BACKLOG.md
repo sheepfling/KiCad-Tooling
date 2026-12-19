@@ -35341,3 +35341,9 @@ SPI role groups exclude repeated, no-connect and case-ambiguous native
 assignments. Same-net, label and shared-select reviews consume the same
 source-bound role groups. A conflicting net spelling cannot establish a
 shared select.
+
+## LINT-1432 — Validate serial same-net assignments
+
+Serial TX/RX same-net scanning and replay require unique inventoried native
+assignments. Repeated pins, missing inventories and no-connect types cannot
+establish a loopback review.

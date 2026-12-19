@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .serial_participants import serial_function_role_and_channel
 
@@ -30,19 +31,6 @@ class SerialTxRxEndpoint:
 
     pin: str
     function: str
-
-
-def _assignments(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            {
-                net
-                for net, pins in observed.nets.items()
-                if any(current_pin.casefold() == pin.casefold() for current_pin in pins)
-            },
-            key=lambda item: (item.casefold(), item),
-        )
-    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +57,7 @@ class SerialTxRxSameNetFindingEvidence:
         }:
             raise ValueError("Serial TX/RX evidence requires a fitted component")
 
+        reliable = reliable_native_pin_assignments(self.observed)
         endpoints: dict[str, list[tuple[SerialTxRxEndpoint, str]]] = {
             "tx": [],
             "rx": [],
@@ -80,10 +69,10 @@ class SerialTxRxSameNetFindingEvidence:
             identity = serial_function_role_and_channel(function)
             if identity is None or identity[1] != self.channel:
                 continue
-            assigned_nets = _assignments(self.observed, pin)
-            if len(assigned_nets) == 1:
+            assigned_net = reliable.get(pin.casefold())
+            if assigned_net is not None:
                 role, _channel = identity
-                endpoints[role].append((SerialTxRxEndpoint(pin, function), assigned_nets[0]))
+                endpoints[role].append((SerialTxRxEndpoint(pin, function), assigned_net))
 
         if len(endpoints["tx"]) != 1 or len(endpoints["rx"]) != 1:
             raise ValueError("Serial TX/RX evidence requires one current assigned pin per role")
