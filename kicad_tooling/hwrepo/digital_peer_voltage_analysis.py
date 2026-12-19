@@ -113,11 +113,9 @@ def unambiguous_voltage_named_supply(
     if not pin_numbers or len({number.casefold() for number in pin_numbers}) != len(pin_numbers):
         return None
 
-    types = {
-        pin.casefold(): pin_type.casefold()
-        for pin, pin_type in observed.pin_electrical_types.items()
-    }
-    functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
+    types = casefolded_unique_index(observed.pin_electrical_types)
+    functions = casefolded_unique_index(observed.pin_functions)
+    reliable = reliable_native_pin_assignments(observed)
     if any(f"{reference}.{number}".casefold() not in types for number in pin_numbers):
         return None
 
@@ -125,9 +123,11 @@ def unambiguous_voltage_named_supply(
     found_power_input = False
     for number in pin_numbers:
         pin = f"{reference}.{number}"
-        if types.get(pin.casefold()) != "power_in":
+        if (types.get(pin.casefold()) or "").casefold() != "power_in":
             continue
         found_power_input = True
+        if pin.casefold() not in reliable:
+            return None
         nets = assignments.net_names_by_pin_key.get(pin.casefold(), frozenset())
         if len(nets) != 1:
             return None

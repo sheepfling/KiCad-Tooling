@@ -37,3 +37,16 @@ def test_ambiguous_pin_metadata_cannot_establish_peer_link(field):
     assert all(
         link.output_pin.casefold() != "u1.1" for review in scan.reviews for link in review.links
     )
+
+
+@pytest.mark.parametrize("fault", ("repeated", "no-connect", "missing-inventory"))
+def test_unreliable_supply_cannot_establish_voltage_domain(fault: str) -> None:
+    source = spi_peer_voltage_netlist()
+    if fault == "repeated":
+        updates = {"nets": {**source.nets, "+5V": ("U1.8", "U1.8")}}
+    elif fault == "no-connect":
+        updates = {"pin_electrical_types": {**source.pin_electrical_types, "U1.8": "no_connect"}}
+    else:
+        updates = {"component_pin_numbers": {"U2": source.component_pin_numbers["U2"]}}
+    assert scan_digital_peer_voltage_reviews(source).reviews
+    assert not scan_digital_peer_voltage_reviews(source.model_copy(update=updates)).reviews
