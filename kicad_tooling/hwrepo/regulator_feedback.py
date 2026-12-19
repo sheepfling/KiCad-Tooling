@@ -17,6 +17,7 @@ from .netlist_pin_assignments import (
     netlist_pin_net_index,
 )
 from .regulator_divider_power import feedback_resistor_power_maxima
+from .regulator_divider_voltage import feedback_resistor_voltage_maxima
 from .regulator_feedback_models import (
     RegulatorFeedbackCoverageEntry,
     RegulatorFeedbackCoverageReport,
@@ -229,6 +230,7 @@ def _entry(
     calculated_maximum: float | None = None
     calculation_valid = True
     upper_power = lower_power = None
+    upper_voltage = lower_voltage = None
     current = requirement.feedback_input_current
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
@@ -302,6 +304,47 @@ def _entry(
                             f"{reference} dissipation exceeds authored target {allowance:g} W × "
                             f"{limits.maximum_utilization_fraction:g}"
                         )
+        if calculation_valid and requirement.voltage_limits is not None:
+            voltage_limits = requirement.voltage_limits
+            try:
+                upper_exact_v, lower_exact_v = feedback_resistor_voltage_maxima(
+                    requirement.minimum_feedback_reference_voltage_v,
+                    requirement.maximum_feedback_reference_voltage_v,
+                    exact_values[requirement.upper_resistor.reference],
+                    exact_values[requirement.lower_resistor.reference],
+                    requirement.upper_resistor.tolerance_percent or 0,
+                    requirement.lower_resistor.tolerance_percent or 0,
+                    current.minimum_a if current else 0,
+                    current.maximum_a if current else 0,
+                )
+                upper_voltage, lower_voltage = float(upper_exact_v), float(lower_exact_v)
+                if not all(
+                    math.isfinite(value) and value >= 0 for value in (upper_voltage, lower_voltage)
+                ):
+                    raise ValueError("Unsupported feedback voltage stress")
+            except (OverflowError, ValueError, ZeroDivisionError):
+                upper_voltage = lower_voltage = None
+                calculation_valid = False
+            else:
+                for reference, voltage, allowance in (
+                    (
+                        requirement.upper_resistor.reference,
+                        upper_exact_v,
+                        voltage_limits.upper_allowable_v,
+                    ),
+                    (
+                        requirement.lower_resistor.reference,
+                        lower_exact_v,
+                        voltage_limits.lower_allowable_v,
+                    ),
+                ):
+                    if voltage > Fraction(str(allowance)) * Fraction(
+                        str(voltage_limits.maximum_utilization_fraction)
+                    ):
+                        issues.append(
+                            f"{reference} working voltage exceeds authored target {allowance:g} V × "
+                            f"{voltage_limits.maximum_utilization_fraction:g}"
+                        )
         if not calculation_valid:
             issues.append(
                 "Calculated output range is nonpositive or exceeds the supported finite numeric range"
@@ -309,7 +352,9 @@ def _entry(
 
     value_out_of_range = any("authored nominal range" in issue for issue in issues)
     output_out_of_range = any(
-        "outside authored target" in issue or "dissipation exceeds authored target" in issue
+        "outside authored target" in issue
+        or "dissipation exceeds authored target" in issue
+        or "working voltage exceeds authored target" in issue
         for issue in issues
     )
     if (
@@ -335,6 +380,9 @@ def _entry(
         formula=("Vref*(1+Rupper/Rlower)+I_FB*Rupper" if current else "Vref*(1+Rupper/Rlower)"),
         feedback_input_current=current,
         power_limits=requirement.power_limits,
+        voltage_limits=requirement.voltage_limits,
+        calculated_upper_voltage_maximum_v=upper_voltage,
+        calculated_lower_voltage_maximum_v=lower_voltage,
         calculated_upper_power_maximum_w=upper_power,
         calculated_lower_power_maximum_w=lower_power,
         feedback_reference_minimum_v=requirement.minimum_feedback_reference_voltage_v,

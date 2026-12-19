@@ -14,6 +14,7 @@ from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.regulator_divider_power import RegulatorDividerPowerLimits
+from kicad_tooling.hwrepo.regulator_divider_voltage import RegulatorDividerVoltageLimits
 from kicad_tooling.hwrepo.regulator_feedback_models import FeedbackInputCurrentBounds
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
@@ -99,6 +100,12 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
                             maximum_utilization_fraction=0.8,
                             basis="Synthetic derating",
                         ),
+                        "voltage_limits": RegulatorDividerVoltageLimits(
+                            upper_allowable_v=10,
+                            lower_allowable_v=10,
+                            maximum_utilization_fraction=0.8,
+                            basis="Synthetic voltage limits",
+                        ),
                         "feedback_input_current": FeedbackInputCurrentBounds(
                             minimum_a=0, maximum_a=1e-6, basis="Synthetic FB current limits"
                         ),
@@ -166,6 +173,8 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
     }
     assert control_entry.nominal_resistance_ohms == {"R1": 180000.0, "R2": 33000.0}
     assert control_entry.resistor_tolerance_percent == {"R1": 1.0, "R2": 1.0}
+    assert control_entry.calculated_upper_voltage_maximum_v is not None
+    assert control_entry.calculated_lower_voltage_maximum_v is not None
     assert control_entry.calculated_upper_power_maximum_w is not None
     assert control_entry.calculated_lower_power_maximum_w is not None
     assert control_entry.power_limits is not None

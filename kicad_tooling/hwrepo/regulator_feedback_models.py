@@ -14,11 +14,13 @@ from .model_primitives import (
     Identifier,
     NetName,
     NonEmptyText,
+    NonNegativeMeasure,
     Reference,
     ResistorReference,
     StrictModel,
 )
 from .regulator_divider_power import RegulatorDividerPowerLimits
+from .regulator_divider_voltage import RegulatorDividerVoltageLimits
 from .regulator_feedback_replay import retained_regulator_matches
 
 
@@ -50,6 +52,9 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
     )
     feedback_input_current: FeedbackInputCurrentBounds | None = None
     power_limits: RegulatorDividerPowerLimits | None = None
+    voltage_limits: RegulatorDividerVoltageLimits | None = None
+    calculated_upper_voltage_maximum_v: NonNegativeMeasure | None = None
+    calculated_lower_voltage_maximum_v: NonNegativeMeasure | None = None
     calculated_upper_power_maximum_w: ElectricalPositive | None = None
     calculated_lower_power_maximum_w: ElectricalPositive | None = None
     feedback_reference_minimum_v: ElectricalPositive
@@ -77,12 +82,21 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
             self.calculated_lower_power_maximum_w is None
         ):
             raise ValueError("Regulator power bounds must be supplied together")
+        if (self.calculated_upper_voltage_maximum_v is None) != (
+            self.calculated_lower_voltage_maximum_v is None
+        ):
+            raise ValueError("Regulator voltage stress bounds must be supplied together")
+        if self.voltage_limits is None and self.calculated_upper_voltage_maximum_v is not None:
+            raise ValueError("Regulator voltage stress bounds require authored limits")
         if self.calculated_output_minimum_v is not None:
             if not retained_regulator_matches(self):
                 raise ValueError("Regulator calculations must match retained source evidence")
         elif self.status == "COMPLETE":
             raise ValueError("Complete regulator coverage requires calculated output bounds")
-        elif self.calculated_upper_power_maximum_w is not None:
+        elif (
+            self.calculated_upper_power_maximum_w is not None
+            or self.calculated_upper_voltage_maximum_v is not None
+        ):
             raise ValueError("Regulator power bounds require output calculation evidence")
         return self
 
@@ -171,11 +185,14 @@ class RegulatorFeedbackRequirement(StrictModel):
     maximum_target_output_voltage_v: ElectricalPositive
     feedback_input_current: FeedbackInputCurrentBounds | None = None
     power_limits: RegulatorDividerPowerLimits | None = None
+    voltage_limits: RegulatorDividerVoltageLimits | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def conventional_divider_is_complete(self) -> RegulatorFeedbackRequirement:
-        if self.power_limits is not None and self.upper_resistor.tolerance_percent is None:
+        if (
+            self.power_limits is not None or self.voltage_limits is not None
+        ) and self.upper_resistor.tolerance_percent is None:
             raise ValueError("Regulator power limits require reviewed resistor tolerances")
         prefix = f"{self.regulator_reference}.".casefold()
         if any(

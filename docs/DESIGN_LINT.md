@@ -12155,3 +12155,9 @@ the output and optional power calculations when validating a report. Complete
 results must also satisfy the authored limits. This validates calculation
 consistency with retained evidence; it does not authenticate a datasheet or
 replace the source-bound native export.
+
+For mapped feedback resistors, optional `voltage_limits` supplies
+`upper_allowable_v`, `lower_allowable_v`, `maximum_utilization_fraction`
+and `basis`. Both reviewed resistor tolerances are required. The upper
+resistor voltage includes signed feedback-pin current, and the lower voltage
+equals the feedback reference. The check covers bounded DC working voltage.

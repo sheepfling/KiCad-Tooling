@@ -35528,3 +35528,10 @@ optional resistor dissipation against the reviewed reference, tolerance and
 signed feedback-current bounds. Reject inconsistent report results and complete
 statuses outside authored limits. Synthetic tampering and native parity tests
 exercise the evidence path.
+
+## LINT-1461 — Screen regulator feedback resistor working voltage
+
+Optional reviewed voltage allowances bound the absolute voltage across each
+mapped feedback resistor using reference, tolerance and signed FB-current
+bounds. Reports replay the stress calculation and expose its basis in findings.
+Synthetic and pinned native fixtures cover the calculation.

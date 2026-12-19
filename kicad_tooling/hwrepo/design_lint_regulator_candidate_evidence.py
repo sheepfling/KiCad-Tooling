@@ -101,6 +101,22 @@ def project_regulator_feedback_evidence(
             )
             if value is not None
         )
+    if entry.voltage_limits is not None:
+        voltage = entry.voltage_limits
+        evidence["voltage_basis"] = (voltage.basis,)
+        evidence["voltage_allowable_v"] = (
+            f"upper={voltage.upper_allowable_v:g}",
+            f"lower={voltage.lower_allowable_v:g}",
+        )
+        evidence["voltage_utilization_limit"] = (f"{voltage.maximum_utilization_fraction:g}",)
+        evidence["calculated_voltage_maximum_v"] = tuple(
+            f"{role}={value:g}"
+            for role, value in (
+                ("upper", entry.calculated_upper_voltage_maximum_v),
+                ("lower", entry.calculated_lower_voltage_maximum_v),
+            )
+            if value is not None
+        )
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 

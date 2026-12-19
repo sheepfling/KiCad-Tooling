@@ -6,6 +6,7 @@ from fractions import Fraction
 from typing import TYPE_CHECKING
 
 from .regulator_divider_power import feedback_resistor_power_maxima
+from .regulator_divider_voltage import feedback_resistor_voltage_maxima
 from .voltage_divider_math import feedback_exact_voltage_range
 
 if TYPE_CHECKING:
@@ -63,6 +64,39 @@ def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
             low < Fraction(str(entry.target_output_minimum_v))
             or high > Fraction(str(entry.target_output_maximum_v))
         ):
+            return False
+        voltage_limits = entry.voltage_limits
+        if voltage_limits is not None:
+            if not tolerances:
+                return False
+            uv, lv = feedback_resistor_voltage_maxima(
+                entry.feedback_reference_minimum_v,
+                entry.feedback_reference_maximum_v,
+                upper,
+                lower,
+                ut,
+                lt,
+                ilo,
+                ihi,
+            )
+            if not all(math.isfinite(float(value)) and value >= 0 for value in (uv, lv)):
+                return False
+            if (
+                entry.calculated_upper_voltage_maximum_v,
+                entry.calculated_lower_voltage_maximum_v,
+            ) != (float(uv), float(lv)):
+                return False
+            if entry.status == "COMPLETE" and any(
+                value
+                > Fraction(str(allowance))
+                * Fraction(str(voltage_limits.maximum_utilization_fraction))
+                for value, allowance in (
+                    (uv, voltage_limits.upper_allowable_v),
+                    (lv, voltage_limits.lower_allowable_v),
+                )
+            ):
+                return False
+        elif entry.calculated_upper_voltage_maximum_v is not None:
             return False
         limits = entry.power_limits
         if limits is None:
