@@ -37,6 +37,10 @@ def validate_cardinality_contracts(
         ):
             raise ValueError(f"Distinct net minimum for {rule.id!r} conflicts with allowed nets")
         lower = minimum_guaranteed_distinct_nets(choices)
+        if rule.maximum_distinct_nets == 1:
+            finite = [choice for choice in choices if choice is not None]
+            if finite and not finite[0].intersection(*finite[1:]):
+                lower = max(lower, 2)
         for separate in rules:
             if separate.topology != "separate_nets":
                 continue

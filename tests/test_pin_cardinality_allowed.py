@@ -92,3 +92,22 @@ def test_maximum_accounts_for_excluded_shared_net() -> None:
     )
     with pytest.raises(ValidationError, match="maximum.*conflicts"):
         PinConnectivityAnalysis(basis="Synthetic", rules=(bound, first, second, exclusion))
+
+
+def test_single_net_bound_requires_global_domain_intersection() -> None:
+    pins = ("J1.1", "J2.1", "J3.1")
+    bound = PinRelationshipRule(
+        id="bound", basis="Synthetic", topology="assigned", pins=pins, maximum_distinct_nets=1
+    )
+    domains = tuple(
+        PinRelationshipRule(
+            id=f"domain{i}", basis="Synthetic", topology="assigned", pins=(pin,), allowed_nets=nets
+        )
+        for i, (pin, nets) in enumerate(
+            zip(pins, (("A", "B"), ("B", "C"), ("A", "C")), strict=True)
+        )
+    )
+    with pytest.raises(ValidationError, match="maximum.*conflicts"):
+        PinConnectivityAnalysis(basis="Synthetic", rules=(bound, *domains))
+    shared = domains[-1].model_copy(update={"allowed_nets": ("B", "C")})
+    assert PinConnectivityAnalysis(basis="Synthetic", rules=(bound, *domains[:-1], shared))
