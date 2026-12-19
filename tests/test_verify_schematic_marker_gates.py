@@ -8,6 +8,7 @@ import pytest
 
 from tests.test_schematic_duplicate_no_connects import duplicate_no_connect_fixture
 from tests.test_schematic_named_single_pin_nets import singleton_fixture
+from tests.test_schematic_object_identity import identity_fixture
 from tests.test_schematic_orphan_junctions import junction_fixture
 from tests.verify_component_peer_gate_support import (
     ProjectGate,
@@ -28,6 +29,11 @@ pytestmark = [
 @pytest.mark.parametrize(
     ("rule", "fixture"),
     [
+        pytest.param(
+            "schematic.object_uuid_collision",
+            identity_fixture,
+            marks=pytest.mark.design_lint_rule(rule_id="schematic.object_uuid_collision"),
+        ),
         pytest.param(
             "schematic.duplicate_no_connect",
             duplicate_no_connect_fixture,

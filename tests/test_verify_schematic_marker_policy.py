@@ -20,6 +20,7 @@ from kicad_tooling.hwrepo.models import (
 from kicad_tooling.validate import hashes
 from tests.synthetic_design_lint_project import synthetic_design_lint_project
 from tests.test_schematic_duplicate_no_connects import duplicate_no_connect_fixture
+from tests.test_schematic_object_identity import identity_fixture
 from tests.test_schematic_orphan_junctions import junction_fixture
 
 pytestmark = [
@@ -33,6 +34,11 @@ pytestmark = [
 @pytest.mark.parametrize(
     ("rule", "fixture"),
     [
+        pytest.param(
+            "schematic.object_uuid_collision",
+            identity_fixture,
+            marks=pytest.mark.design_lint_rule(rule_id="schematic.object_uuid_collision"),
+        ),
         pytest.param(
             "schematic.duplicate_no_connect",
             duplicate_no_connect_fixture,
