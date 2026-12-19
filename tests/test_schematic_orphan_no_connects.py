@@ -59,3 +59,12 @@ def test_unsupported_symbol_geometry_is_incomplete(tmp_path: Path) -> None:
     hashes[path.name] = sha256(source.encode()).hexdigest()
     (finding,) = _scan(tmp_path, hashes)
     assert finding.evidence["scan_state"] == ("incomplete",)
+
+
+def test_virtual_symbol_pin_contact_is_not_orphaned(tmp_path: Path) -> None:
+    hashes = orphan_no_connect_fixture(tmp_path, position="50.8 104.14")
+    path = tmp_path / "root.kicad_sch"
+    source = path.read_text().replace('"U1"', '"#PWR1"')
+    path.write_text(source)
+    hashes[path.name] = sha256(source.encode()).hexdigest()
+    assert not _scan(tmp_path, hashes)

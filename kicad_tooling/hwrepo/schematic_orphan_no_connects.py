@@ -45,7 +45,7 @@ def orphan_no_connects(tree: VerifiedSchematicSourceTree) -> tuple[OrphanNoConne
         libraries = schematic_library_symbols(text, root)
         contacts: list[tuple[float, float]] = []
         for symbol in schematic_nodes(text, root, "symbol"):
-            pins, issue = pins_for_instance(text, symbol, libraries)
+            pins, issue = pins_for_instance(text, symbol, libraries, include_virtual_symbols=True)
             if issue:
                 raise ValueError(f"Unsupported symbol pin geometry: {issue}")
             contacts.extend(pin.tip for pin in pins)

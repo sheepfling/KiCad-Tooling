@@ -42,6 +42,7 @@ def pins_for_instance(
     libraries: Mapping[str, _Span],
     *,
     reference_override: str | None = None,
+    include_virtual_symbols: bool = False,
 ) -> tuple[tuple[SchematicPin, ...], str | None]:
     symbol_uuids = schematic_nodes(source, placed, "uuid")
     if len(symbol_uuids) != 1:
@@ -52,7 +53,7 @@ def pins_for_instance(
         if reference_override is not None
         else schematic_property(source, placed, "Reference")
     )
-    if not reference or reference.startswith("#"):
+    if not reference or (reference.startswith("#") and not include_virtual_symbols):
         return (), "non-component or anonymous symbol"
     library_id = schematic_scalar(source, placed, "lib_id")
     library = libraries.get(library_id)

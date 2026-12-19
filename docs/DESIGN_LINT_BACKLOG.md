@@ -36055,3 +36055,9 @@ readable and unknown states do not establish rewiring.
 An opt-in source-bound screen locates no-connect markers without a placed
 pin, sheet pin, wire, bus or label contact. Unsupported symbol geometry makes
 the scan incomplete. A contact does not establish that the marker is correct.
+
+## LINT-1543 — Include virtual symbol contacts in marker review
+
+The orphan no-connect screen includes placed virtual symbol pin tips when
+checking source contacts. This avoids treating a marker on a power symbol
+as spatially orphaned. Unsupported symbol geometry remains incomplete.
