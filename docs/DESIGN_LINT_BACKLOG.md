@@ -35733,3 +35733,9 @@ bound over the same fault range. Missing or failed scope blocks the comparison.
 Contact withstand coordination requires a passing reviewed fuse bypass screen.
 Synthetic tests distinguish a fitted resistor bridge and missing screening.
 The bounded resistor screen does not establish absence of every parallel path.
+
+## LINT-1494 — Require complete fuse energy curves for contact coordination
+
+When piecewise clearing bounds are supplied, contact coordination requires their
+coverage and bound checks to pass. Synthetic controls cover a gap, a complete
+curve, and an excessive interval bound.

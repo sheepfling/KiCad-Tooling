@@ -210,3 +210,47 @@ def test_contact_coordination_rejects_missing_or_bypassed_fuse():
         withstand(), "FUSED", spec, bridged, "withstand", applicable=True
     )
     assert result.status == "FAIL"
+
+
+@pytest.mark.parametrize(
+    "maximum_current,energy,expected",
+    [(400, 20, "FAIL"), (500, 20, "PASS"), (500, 21, "FAIL")],
+)
+def test_contact_withstand_requires_complete_clearing_curve(maximum_current, energy, expected):
+    from kicad_tooling.hwrepo.fuse_clearing_models import FuseClearingCurveInterval
+
+    spec = fuse_requirements()
+    fuse = spec.requirements[0]
+    rating = fuse.fuse_interrupting
+    assert rating is not None and rating.clearing is not None
+    interval = FuseClearingCurveInterval(
+        minimum_current_a=100,
+        maximum_current_a=maximum_current,
+        maximum_total_clearing_a2s=energy,
+        basis="Synthetic incomplete curve",
+    )
+    clearing = rating.clearing.model_copy(update={"curve_intervals": (interval,)})
+    fuse = fuse.model_copy(
+        update={"fuse_interrupting": rating.model_copy(update={"clearing": clearing})}
+    )
+    spec = spec.model_copy(update={"requirements": (fuse,)})
+    result = connector_fuse_withstand_check(
+        withstand(), "FUSED", spec, fuse_netlist(), "withstand", applicable=True
+    )
+    assert result.status == expected
+
+
+def test_duration_check_handles_missing_fuse_even_with_verified_flag():
+    from kicad_tooling.hwrepo.connector_fuse_withstand import connector_fuse_duration_check
+
+    limit = withstand().model_copy(
+        update={
+            "maximum_contact_fault_duration_s": 0.1,
+            "duration_basis": "Synthetic limit",
+            "fuse_requirement_id": "missing",
+        }
+    )
+    result = connector_fuse_duration_check(
+        limit, fuse_requirements(), fuse_netlist(), "duration", withstand_verified=True
+    )
+    assert result is not None and result.status == "FAIL"

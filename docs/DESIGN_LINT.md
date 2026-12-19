@@ -12302,3 +12302,5 @@ time covering the contact fault range. The time bound must fit the contact limit
 Connector fuse coordination also requires a configured fuse resistive-bypass
 screen to pass. Its bounded resistor search covers only the authored scope.
 Other parallel paths remain part of the reviewed fault-path basis.
+If a fuse declares piecewise clearing-energy bounds, their continuous coverage
+and maximum bound must also pass before contact coordination can pass.

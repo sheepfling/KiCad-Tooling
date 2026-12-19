@@ -81,6 +81,8 @@ def connector_fuse_withstand_check(
         "fuse-clearing-withstand",
         "fuse-resistive-bypass",
     )
+    if rating.clearing.curve_intervals:
+        required += ("fuse-clearing-curve-coverage", "fuse-clearing-curve-bound")
     by_id = {row.id: row.status for row in checks}
     if any(by_id.get(prefix + name) != "PASS" for name in required):
         return unavailable("Fuse identity, assignment or clearing scope is incomplete or failed.")
@@ -130,11 +132,16 @@ def connector_fuse_duration_check(
         )
     from .component_power_ratings import component_power_rating_checks
 
-    fuse = next(
+    matches = tuple(
         item
         for item in fuse_requirements.requirements
         if item.id.casefold() == limit.fuse_requirement_id.casefold()
     )
+    if len(matches) != 1:
+        return ElectricalCheck(
+            id=check_id, status="FAIL", detail="The referenced fuse is missing or ambiguous."
+        )
+    fuse = matches[0]
     rating = fuse.fuse_interrupting
     timing = rating.clearing_time if rating is not None else None
     if timing is None:
