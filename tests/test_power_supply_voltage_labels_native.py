@@ -41,6 +41,7 @@ def test_native_voltage_label_fault_and_control(tmp_path: Path, version: str) ->
             ("-5V", "-5V", False),
             ("-5V", "-12V", True),
             ("-5V", "+5V", True),
+            ("-5V", "0V", True),
             ("USB_3V3", "+5V", True),
             ("USB_3V3", "+3.3V", False),
         )

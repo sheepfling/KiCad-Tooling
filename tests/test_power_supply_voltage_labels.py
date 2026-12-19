@@ -36,7 +36,7 @@ def test_different_positive_labels_request_review() -> None:
     }
 
 
-@pytest.mark.parametrize("net", ("+3.3V", "3V3", "VCC", "-5V", "GND", "5V_AUX"))
+@pytest.mark.parametrize("net", ("+3.3V", "3V3", "VCC", "-5V", "5V_AUX"))
 def test_matching_or_unsupported_labels_are_controls(net: str) -> None:
     source = supply_pin_on_rail_netlist(net, function="3V3")
     assert not supply_voltage_label_mismatches(source)
@@ -173,3 +173,20 @@ def test_compound_connector_incomplete_evidence_is_control(changes: dict[str, ob
         .model_copy(update=changes)
     )
     assert not supply_voltage_label_mismatches(source)
+
+
+@pytest.mark.parametrize("net", ("GND", "0V"))
+def test_negative_pin_on_reference_label_requests_review(net: str) -> None:
+    source = supply_pin_on_rail_netlist(net, function="-5V")
+    findings = supply_voltage_label_mismatches(source)
+    assert len(findings) == 1
+    assert findings[0].net_voltage == 0
+
+
+@pytest.mark.parametrize("net", ("AGND", "VSS", "CHASSIS", "GND_AUX"))
+def test_unresolved_reference_names_are_controls(net: str) -> None:
+    assert not supply_voltage_label_mismatches(supply_pin_on_rail_netlist(net, function="-5V"))
+
+
+def test_positive_pin_on_reference_remains_with_role_conflict() -> None:
+    assert not supply_voltage_label_mismatches(supply_pin_on_rail_netlist("0V", function="3V3"))

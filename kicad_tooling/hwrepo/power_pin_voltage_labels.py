@@ -6,7 +6,7 @@ from decimal import Decimal
 from .connector_voltage_labels import connector_voltage_label_values
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .power_rails import explicit_voltage_rail_value
+from .power_rails import explicit_ground_or_voltage_value, explicit_voltage_rail_value
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -38,11 +38,11 @@ def supply_voltage_label_mismatches(
         pin_voltage = explicit_voltage_rail_value(function)
         if pin_voltage is None:
             pin_voltage = connector_values.get(pin.casefold())
-        net_voltage = explicit_voltage_rail_value(net)
+        net_voltage = explicit_ground_or_voltage_value(net)
         if (
             pin_voltage is not None
             and net_voltage is not None
-            and not (pin_voltage > 0 and net_voltage < 0)
+            and not (pin_voltage > 0 and net_voltage <= 0)
             and pin_voltage != net_voltage
         ):
             findings.append(

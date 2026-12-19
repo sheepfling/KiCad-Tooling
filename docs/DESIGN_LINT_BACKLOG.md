@@ -36351,3 +36351,10 @@ The voltage-label review recognizes exact interface-prefixed numeric functions
 on complete native connector inventories with passive or power pin types.
 Unsupported prefixes, qualifiers, ambiguous tokens and incomplete evidence
 remain outside the screen.
+
+## LINT-1580 — Compare negative supply labels against reference labels
+
+A negative numeric pin label assigned to exact GND or 0V now requests review.
+Other ground aliases remain unresolved because their reference relationship is
+not established by the label. Positive supply on return remains covered by the
+existing role-conflict rule.

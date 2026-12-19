@@ -19633,7 +19633,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Native inventoried unique pin assignments and bounded explicit numeric rail labels",
-      "predicate": "Review fitted uniquely assigned native pins, including bounded interface-prefixed numeric connector functions with complete inventory and supported pin types, whose function and net label each identify a supported nominal voltage and whose values differ.",
+      "predicate": "Review fitted uniquely assigned native pins, including bounded interface-prefixed numeric connector functions with complete inventory and supported pin types, whose function and net label each identify a supported nominal voltage or exact GND/0V reference and whose values differ.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned native schematic export"
       ],
@@ -19645,6 +19645,7 @@
         "tests.test_power_supply_voltage_labels.test_different_positive_labels_request_review",
         "tests.test_power_supply_voltage_labels.test_different_negative_labels_request_review",
         "tests.test_power_supply_voltage_labels.test_negative_pin_on_positive_rail_requests_review",
+        "tests.test_power_supply_voltage_labels.test_negative_pin_on_reference_label_requests_review",
         "tests.test_power_supply_voltage_labels_native.test_native_voltage_label_fault_and_control",
         "tests.test_design_lint_mcp_parity_supply_voltage_labels.test_named_supply_voltage_label_mismatch_has_cli_mcp_parity"
       ],
@@ -19653,6 +19654,7 @@
         "tests.test_power_supply_voltage_labels.test_compound_connector_incomplete_evidence_is_control",
         "tests.test_power_supply_voltage_labels.test_matching_or_unsupported_labels_are_controls",
         "tests.test_power_supply_voltage_labels.test_negative_label_controls",
+        "tests.test_power_supply_voltage_labels.test_unresolved_reference_names_are_controls",
         "tests.test_power_supply_voltage_labels.test_unreliable_assignments_are_controls",
         "tests.test_power_supply_voltage_labels_native.test_native_voltage_label_fault_and_control"
       ],
