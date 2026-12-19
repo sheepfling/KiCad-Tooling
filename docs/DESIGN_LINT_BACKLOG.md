@@ -37607,3 +37607,10 @@ temperature boundary and an insufficient curve evaluation temperature.
 Thermal, repetition and derating checks have a focused coordinator module.
 The contact rating service retains native identity and fuse coordination.
 The focused connector regression slice passed locally.
+
+## LINT-1715 — Align numeric connector peer regression
+
+Numeric pin-function labels are generic metadata. The regression now
+expects the peer-pin assignment outlier rule and verifies its explicit
+outlier evidence alongside the numbered-rail review. The broader connector
+and power slice exposed the stale expectation.

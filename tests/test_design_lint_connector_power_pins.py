@@ -63,13 +63,16 @@ def test_three_generic_power_pins_report_different_and_missing_sibling_assignmen
     )
     assert report.status == "REVIEW"
     assert {item.rule_id for item in report.findings} == {
-        "connector.repeated_pin_function",
+        "connector.peer_pin_assignment_outlier",
         "net.numbered_power_rails",
     }
     sibling_pins = next(
-        item for item in report.findings if item.rule_id == "connector.repeated_pin_function"
+        item for item in report.findings if item.rule_id == "connector.peer_pin_assignment_outlier"
     )
-    assert sibling_pins.evidence == {"J1.1": ("+5V_1",), "J2.1": ("5V-2",), "J3.1": ()}
+    assert sibling_pins.evidence["J1.1"] == ("+5V_1",)
+    assert sibling_pins.evidence["J2.1"] == ("5V-2",)
+    assert sibling_pins.evidence["J3.1"] == ()
+    assert sibling_pins.evidence["outlier_pins"] == ("J3.1",)
     numbered_rails = next(
         item for item in report.findings if item.rule_id == "net.numbered_power_rails"
     )
