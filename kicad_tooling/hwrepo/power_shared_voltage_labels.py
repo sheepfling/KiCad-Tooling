@@ -8,7 +8,7 @@ from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_voltage_labels import connector_voltage_label_values
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .power_rails import explicit_ground_or_voltage_value, explicit_voltage_rail_value
+from .power_rails import explicit_ground_or_voltage_value
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +36,7 @@ def shared_supply_voltage_labels(
             continue
         if explicit_ground_or_voltage_value(net) is not None:
             continue
-        value = explicit_voltage_rail_value(function)
+        value = explicit_ground_or_voltage_value(function)
         if value is not None and types.get(key, "").casefold() not in {"power_in", "power_out"}:
             continue
         if value is None:
@@ -47,4 +47,8 @@ def shared_supply_voltage_labels(
         SharedSupplyVoltageLabels(net, tuple(sorted(contacts)))
         for net, contacts in sorted(groups.items())
         if len({value for _, _, value in contacts}) > 1
+        and (
+            all(value != 0 for _, _, value in contacts)
+            or any(value < 0 for _, _, value in contacts)
+        )
     )

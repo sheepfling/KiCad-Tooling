@@ -62,3 +62,18 @@ def test_shared_label_source_and_order_are_stable() -> None:
     candidate = shared_voltage_label_candidates(source)[0]
     with pytest.raises(ValueError, match="must match the native source"):
         dataclasses.replace(candidate, subject="different")
+
+
+def test_negative_supply_and_reference_on_opaque_net_request_review() -> None:
+    source = _source("GND").model_copy(
+        update={
+            "pin_functions": {"U1.1": "-5V", "U2.1": "GND"},
+        }
+    )
+    (finding,) = shared_supply_voltage_labels(source)
+    assert tuple(str(value) for _, _, value in finding.contacts) == ("-5", "0")
+
+
+@pytest.mark.parametrize("second", ("GND", "0V", "AGND"))
+def test_positive_supply_reference_remains_with_role_conflict(second: str) -> None:
+    assert not shared_supply_voltage_labels(_source(second))

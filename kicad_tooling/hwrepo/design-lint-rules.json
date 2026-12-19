@@ -19633,7 +19633,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Native inventoried unique pin assignments, functions and electrical types",
-      "predicate": "Review an opaque native net with at least two fitted uniquely assigned power pins whose supported explicit voltage function labels differ. Bounded compound connector labels require complete connector inventories and supported pin types.",
+      "predicate": "Review an opaque native net with at least two fitted uniquely assigned power pins whose supported explicit voltage function labels differ, or a negative voltage and an exact GND/0V reference share the net. Bounded compound connector labels require complete connector inventories and supported pin types.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned native schematic export"
       ],
@@ -19642,11 +19642,13 @@
       ],
       "fault_fixtures": [
         "tests.test_power_shared_voltage_labels.test_distinct_labels_on_opaque_net_request_review",
+        "tests.test_power_shared_voltage_labels.test_negative_supply_and_reference_on_opaque_net_request_review",
         "tests.test_power_shared_voltage_labels_native.test_native_shared_voltage_labels",
         "tests.test_design_lint_mcp_parity_shared_voltage_labels.test_shared_voltage_labels_cli_mcp_parity"
       ],
       "valid_control_fixtures": [
         "tests.test_power_shared_voltage_labels.test_matching_and_unknown_labels_are_controls",
+        "tests.test_power_shared_voltage_labels.test_positive_supply_reference_remains_with_role_conflict",
         "tests.test_power_shared_voltage_labels.test_separate_unfitted_and_ambiguous_contacts_are_controls",
         "tests.test_power_shared_voltage_labels_native.test_native_shared_voltage_labels"
       ],

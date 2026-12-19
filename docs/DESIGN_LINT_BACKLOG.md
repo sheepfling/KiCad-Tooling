@@ -36379,3 +36379,9 @@ labels on one opaque net. Explicitly named voltage and reference nets remain
 with the pin-to-net screen. Unknown labels, matching aliases, ambiguous
 assignments and DNP contacts are controls. Synthetic, native and parity tests
 exercise the review without inferring actual rail voltage.
+
+## LINT-1584 — Compare negative supply and reference contacts on opaque nets
+
+The shared-label screen includes exact GND and 0V pin functions when a
+negative supply function shares their opaque net. Positive supply and reference
+pairs remain with role-conflict review. Other ground aliases remain unresolved.

@@ -33,8 +33,15 @@ def test_native_shared_voltage_labels(tmp_path: Path, version: str) -> None:
     assert hashlib.sha256(original).hexdigest() == (
         "ece15d4d36c6a9b72f7bda032736301e03f221e00f8b47c9e1542e01fd0b503e"
     )
-    for index, second in enumerate(("5V", "3.3V")):
-        source = original.decode().replace('"VDD"', '"3V3"').replace('"GND"', f'"{second}"', 1)
+    for index, (first, second, expected) in enumerate(
+        (
+            ("3V3", "5V", True),
+            ("3V3", "3.3V", False),
+            ("-5V", "GND", True),
+            ("3V3", "GND", False),
+        )
+    ):
+        source = original.decode().replace('"VDD"', f'"{first}"').replace('"GND"', f'"{second}"', 1)
         source = source.replace('(name "GND"', f'(name "{second}"')
         source = source.replace('(label "GND"', '(label "RAIL"')
         source = source.replace("(pin passive line", "(pin power_in line")
@@ -59,6 +66,6 @@ def test_native_shared_voltage_labels(tmp_path: Path, version: str) -> None:
         )
         assert result.returncode == 0, result.model_dump_json(indent=2)
         findings = shared_supply_voltage_labels(read_netlist(output))
-        assert len(findings) == int(index == 0)
+        assert len(findings) == int(expected)
         if findings:
             assert findings[0].net == "RAIL"
