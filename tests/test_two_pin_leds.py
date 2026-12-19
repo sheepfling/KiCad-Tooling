@@ -8,6 +8,7 @@ from collections.abc import Mapping
 import pytest
 
 from kicad_tooling.hwrepo.component_role_models import ComponentRoleMap
+from kicad_tooling.hwrepo.component_roles import resolve_component_role_map
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
@@ -90,6 +91,22 @@ def custom_led_netlist(*, same_net: bool = True) -> NetlistContract:
             "pin_electrical_types": {"LED1.1": "passive", "LED1.2": "passive"},
         }
     )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_native_pin_metadata_invalidates_authored_role(field: str, reverse: bool) -> None:
+    observed = custom_led_netlist()
+    role_map = custom_led_role_map()
+    assert resolve_component_role_map(observed, role_map).by_reference
+    entries = dict(getattr(observed, field))
+    entries["led1.1"] = entries["LED1.1"]
+    if reverse:
+        entries = dict(reversed(tuple(entries.items())))
+    result = resolve_component_role_map(observed.model_copy(update={field: entries}), role_map)
+    assert not result.by_reference
+    assert result.issues
 
 
 def lint_report(

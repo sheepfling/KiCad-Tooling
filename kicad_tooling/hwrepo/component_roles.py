@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TypedDict
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_role_models import ComponentRoleBinding, ComponentRoleMap
 from .netlist_contract_models import NetlistContract
 
@@ -68,20 +69,15 @@ def resolve_component_role_map(
     if role_map is None:
         return ComponentRoleResolution(by_reference={}, issues=())
 
-    components = {reference.casefold(): item for reference, item in observed.components.items()}
+    components = casefolded_unique_index(observed.components)
     references_by_part_id: dict[str, list[str]] = {}
     for reference, component in observed.components.items():
         if component.part_id is not None:
             references_by_part_id.setdefault(component.part_id, []).append(reference)
-    symbols = {
-        reference.casefold(): value for reference, value in observed.component_symbols.items()
-    }
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
-    pin_functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    pin_types = {pin.casefold(): value for pin, value in observed.pin_electrical_types.items()}
+    symbols = casefolded_unique_index(observed.component_symbols)
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    pin_functions = casefolded_unique_index(observed.pin_functions)
+    pin_types = casefolded_unique_index(observed.pin_electrical_types)
 
     resolved: dict[str, ComponentRoleBinding] = {}
     issues: list[str] = []
@@ -106,7 +102,13 @@ def resolve_component_role_map(
         )
         for reference in references:
             key = reference.casefold()
-            component = components[key]
+            component = components.get(key)
+            if component is None:
+                issues.append(
+                    f"Component role map for PART_ID {binding.part_id!r} is stale at {reference}: "
+                    "native component identity is ambiguous."
+                )
+                continue
             actual_symbol = symbols.get(key)
             if actual_symbol != binding.symbol:
                 issues.append(
