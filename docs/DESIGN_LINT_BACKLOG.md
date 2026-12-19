@@ -36512,3 +36512,9 @@ comparisons when the native charge path or source identity differs.
 An optional peak-only contract accounts for persistent injection during
 capacitor discharge. It bounds initial and equilibrium resistor stress and
 binds the resistance range to the mapped part. Energy remains outside scope.
+
+## LINT-1605 — Bind injected stress resistance tolerances
+
+The discharge path checks the native nominal and tolerance against the
+injected-stress minimum resistance. Contract validation rejects nominal ranges
+that cannot satisfy both the stress and discharge-time bounds.

@@ -73,3 +73,50 @@ def test_injected_stress_requires_scoped_evidence(missing: str):
     data = injected_envelope(0.001).model_dump()
     with pytest.raises(ValidationError):
         CapacitorDischargeTime.model_validate({**data, missing: None})
+
+
+def test_injected_stress_requires_toleranced_native_resistance() -> None:
+    envelope = injected_envelope(0.001)
+    resistor = envelope.resistor
+    assert resistor is not None
+    resistor = resistor.model_copy(
+        update={
+            "minimum_nominal_ohm": 500,
+            "maximum_nominal_ohm": 1000,
+            "value_basis": "Synthetic range",
+            "tolerance_fraction": 0.1,
+            "tolerance_basis": "Synthetic tolerance",
+        }
+    )
+    envelope = CapacitorDischargeTime.model_validate(
+        {**envelope.model_dump(), "resistor": resistor}
+    )
+    spec = requirement()
+    entry = spec.requirements[0].model_copy(update={"discharge_time": envelope})
+    observed = discharge_path_netlist()
+    for value, expected in (("750", "PASS"), ("500", "FAIL"), ("1k", "FAIL")):
+        part = observed.components["R1"].model_copy(update={"value": value})
+        native = observed.model_copy(update={"components": {**observed.components, "R1": part}})
+        checks = component_voltage_rating_checks(
+            spec.model_copy(update={"requirements": (entry,)}), native
+        )
+        assert next(c for c in checks if c.id.endswith("/discharge-path")).status == expected
+        assert next(
+            c for c in checks if c.id.endswith("/discharge-injected-peak-power")
+        ).status == ("PASS" if expected == "PASS" else "NOT_APPLICABLE")
+
+
+def test_injected_stress_tolerance_scope_must_be_feasible() -> None:
+    data = injected_envelope(0.001).model_dump()
+    resistor = data["resistor"]
+    resistor.update(
+        {
+            "minimum_nominal_ohm": 500,
+            "maximum_nominal_ohm": 600,
+            "value_basis": "Synthetic range",
+            "tolerance_fraction": 0.2,
+            "tolerance_basis": "Synthetic tolerance",
+        }
+    )
+    with pytest.raises(ValidationError, match="tolerance cannot fit"):
+        CapacitorDischargeTime.model_validate(data)
