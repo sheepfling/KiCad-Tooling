@@ -36319,3 +36319,10 @@ roles with complete native inventory and supported electrical types. Explicit
 negative labels remain required. Synthetic controls, CLI/MCP parity and both
 pinned native exports cover the extension. Intentional negative supplies
 remain subject to project review.
+
+## LINT-1575 — Review differing native supply voltage labels
+
+Compare supported positive nominal voltage labels on uniquely assigned fitted
+pins and their nets. Matching aliases and symbolic, negative, open or ambiguous
+assignments remain outside this review. Native exports, synthetic controls and
+CLI/MCP parity exercise the screen. Actual voltage and tolerance require review.
