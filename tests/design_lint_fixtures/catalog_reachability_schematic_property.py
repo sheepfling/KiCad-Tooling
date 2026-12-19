@@ -63,4 +63,15 @@ def schematic_name_collision_rule_ids() -> set[str]:
     from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 
     source = NetlistContract(components={}, nets={"RETURN": ("U1.1",), "return": ("U2.1",)})
+    return {item.rule_id for item in candidates(source)} | schematic_named_single_pin_rule_ids()
+
+
+def schematic_named_single_pin_rule_ids() -> set[str]:
+    """Reach named singleton review using a synthetic native netlist."""
+    source = NetlistContract(
+        components={"U1": ComponentContract(value="Synthetic", footprint="")},
+        component_symbols={"U1": "Synthetic:Part"},
+        component_pin_numbers={"U1": ("1",)},
+        nets={"DATA": ("U1.1",)},
+    )
     return {item.rule_id for item in candidates(source)}

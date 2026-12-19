@@ -19,7 +19,8 @@
       ],
       "fault_fixtures": [
         "tests.test_schematic_named_single_pin_nets.test_named_singleton_requires_review",
-        "tests.test_schematic_named_single_pin_native.test_native_named_single_pin_fault_and_control"
+        "tests.test_schematic_named_single_pin_native.test_native_named_single_pin_fault_and_control",
+        "tests.test_design_lint_mcp_parity_named_single_pin.test_named_single_pin_cli_mcp_parity"
       ],
       "valid_control_fixtures": [
         "tests.test_schematic_named_single_pin_nets.test_connected_control_and_order_are_stable",
