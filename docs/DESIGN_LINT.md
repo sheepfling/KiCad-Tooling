@@ -11029,7 +11029,8 @@ pinned KiCad 10 geometry probe combines pad dimensions with KiCad's resolved
 solder-mask expansion. It uses the smaller native axis for oval and rectangle
 pads as a conservative inscribed-circle diameter and requires that diameter to
 fit `tip_diameter_mm + 2 * clearance_mm`. Custom, other unsupported shapes, and
-drilled pads are reported as unproven and fail this configured fit check. The
+drilled pads are reported as unproven with `NOT_RUN` for this configured fit
+check. A measured undersize aperture or clearance violation reports `FAIL`. The
 probe also measures from the target pad center to the nearest fitted,
 mask-layer-assigned pad on the same board side that belongs to a different net
 or has no net. It compares this distance with

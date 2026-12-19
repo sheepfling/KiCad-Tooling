@@ -236,7 +236,7 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
         "test-access/pcb-probe-envelope/aperture-fit-boundary-control": "PASS",
         "test-access/pcb-probe-envelope/rectangular-aperture-fit-boundary-control": "PASS",
         "test-access/pcb-probe-envelope/rectangular-aperture-narrow-axis-fault": "FAIL",
-        "test-access/pcb-probe-envelope/drilled-aperture-unsupported": "FAIL",
+        "test-access/pcb-probe-envelope/drilled-aperture-unsupported": "NOT_RUN",
         "test-access/pcb-probe-envelope/oval-aperture-fit-boundary-control": "PASS",
         "test-access/pcb-probe-envelope/oval-aperture-narrow-axis-fault": "FAIL",
     }
@@ -383,7 +383,7 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
             project=project,
             kicad_version=config.kicad_version,
             fixture_sha256=source_hash,
-            checks="5 PASS, 5 expected FAIL",
+            checks="5 PASS, 4 expected FAIL, 1 NOT_RUN",
             repeatable="true",
             receipt=(scratch.relative_to(root) / "receipt-first").as_posix(),
         )

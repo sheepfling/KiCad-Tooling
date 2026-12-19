@@ -190,3 +190,19 @@ def test_rectangular_fit_requires_positive_native_diameter_evidence() -> None:
 def test_rectangular_aperture_evidence_requires_snapshot_schema_17() -> None:
     with pytest.raises(ValueError, match="requires native PCB schema v17 or later"):
         _snapshot(800_000, shape="rectangle", schema_version="16")
+
+
+def test_unsupported_aperture_with_measured_clearance_fault_still_fails() -> None:
+    snapshot = _snapshot(800_000)
+    observation = snapshot.access_probe_observations[0]
+    observation = observation.model_copy(
+        update={
+            "target_aperture_shape": "unsupported",
+            "target_aperture_diameter_nm": None,
+            "obstacle": "J1.1",
+            "obstacle_net": "OTHER",
+            "distance_nm": 399_999,
+        }
+    )
+    snapshot = snapshot.model_copy(update={"access_probe_observations": (observation,)})
+    assert pcb_probe_envelope_checks(_requirement(), snapshot)[0].status == "FAIL"

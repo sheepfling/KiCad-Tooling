@@ -283,7 +283,7 @@ def pcb_probe_envelope_checks(
     for decision in spec.decisions:
         if decision.mode != "required":
             continue
-        endpoint_results: list[tuple[TestAccessEndpointRequirement, bool, tuple[str, ...]]] = []
+        endpoint_results: list[tuple[TestAccessEndpointRequirement, str, tuple[str, ...]]] = []
         for endpoint in decision.endpoints:
             envelope = endpoint.probe_envelope
             if envelope is None:
@@ -299,7 +299,7 @@ def pcb_probe_envelope_checks(
             required_nm = ceil(radius_mm * 1_000_000)
             required_aperture_nm = ceil(radius_mm * 2_000_000)
             side_details: list[str] = []
-            endpoint_pass = False
+            side_results: list[str] = []
             for side in sides:
                 observation: PcbAccessProbeObservation | None = observations.get(
                     (endpoint.pin.casefold(), side)
@@ -358,9 +358,24 @@ def pcb_probe_envelope_checks(
                         f"{observation.distance_nm / 1_000_000:.6g} mm from the pad center; "
                         f"required envelope radius is {required_nm / 1_000_000:.6g} mm"
                     )
-                side_clear = aperture_clear and neighbor_clear
-                endpoint_pass = endpoint_pass or side_clear
-            endpoint_results.append((endpoint, endpoint_pass, tuple(side_details)))
+                if not neighbor_clear:
+                    side_results.append("FAIL")
+                elif observation.target_aperture_shape not in {"circle", "oval", "rectangle"}:
+                    side_results.append("NOT_RUN")
+                else:
+                    side_results.append("PASS" if aperture_clear else "FAIL")
+            if len(side_results) < len(sides):
+                # Missing observations cannot establish fit. A witnessed unavailable
+                # surface is a failure for that side.
+                side_results.extend(["FAIL"] * (len(sides) - len(side_results)))
+            endpoint_status = (
+                "PASS"
+                if "PASS" in side_results
+                else "NOT_RUN"
+                if "NOT_RUN" in side_results
+                else "FAIL"
+            )
+            endpoint_results.append((endpoint, endpoint_status, tuple(side_details)))
 
         if not endpoint_results:
             continue
@@ -369,11 +384,19 @@ def pcb_probe_envelope_checks(
         unconstrained_alternative = decision.selection == "any" and any(
             endpoint.probe_envelope is None for endpoint in decision.endpoints
         )
-        passed = (
-            all(item[1] for item in endpoint_results)
-            if decision.selection == "all"
-            else unconstrained_alternative or any(item[1] for item in endpoint_results)
-        )
+        statuses = [item[1] for item in endpoint_results]
+        if decision.selection == "all":
+            status = (
+                "FAIL" if "FAIL" in statuses else "NOT_RUN" if "NOT_RUN" in statuses else "PASS"
+            )
+        else:
+            status = (
+                "PASS"
+                if unconstrained_alternative or "PASS" in statuses
+                else "NOT_RUN"
+                if "NOT_RUN" in statuses
+                else "FAIL"
+            )
         details = tuple(
             f"{endpoint.pin}: {'; '.join(side_details)}"
             for endpoint, _endpoint_pass, side_details in endpoint_results
@@ -395,7 +418,7 @@ def pcb_probe_envelope_checks(
         checks.append(
             ElectricalCheck(
                 id=f"test-access/pcb-probe-envelope/{decision.id}",
-                status="PASS" if passed else "FAIL",
+                status=status,
                 detail=(" ".join(details) + " " + limitation),
             )
         )

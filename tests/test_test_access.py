@@ -411,7 +411,7 @@ class TestAccessChecksTests(unittest.TestCase):
                 ),
             )
         }["test-access/pcb-probe-envelope/reset-access"]
-        self.assertEqual(row.status, "FAIL")
+        self.assertEqual(row.status, "NOT_RUN")
         self.assertIn("shape is unsupported", row.detail)
 
     def test_probe_observation_rejects_partial_obstacle_measurement(self) -> None:
