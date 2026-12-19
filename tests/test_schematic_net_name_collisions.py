@@ -111,25 +111,27 @@ def test_collision_retains_immutable_native_membership() -> None:
         NetNameCollisionCandidate,
         NetNameCollisionEvidence,
     )
+    from kicad_tooling.hwrepo.schematic_net_name_collision_scan import NetNameCollisionScan
 
     observed = net_name_collision_fixture()
     (candidate,) = schematic_net_name_collision_candidates(observed)
     assert isinstance(candidate, NetNameCollisionCandidate)
-    assert candidate.source_evidence.observed.nets["RETURN"] == ("U1.1",)
+    assert candidate.source_evidence.scan.observed.nets["RETURN"] == ("U1.1",)
     observed.nets["RETURN"] = ("U1.2",)
-    assert candidate.source_evidence.observed.nets["RETURN"] == ("U1.1",)
+    assert candidate.source_evidence.scan.observed.nets["RETURN"] == ("U1.1",)
     with pytest.raises(ValueError, match="native evidence"):
         replace(candidate, evidence={"net:RETURN": ("U1.2",)})
     changed = net_name_collision_fixture().model_copy(update={"nets": {"RETURN": ("U1.1",)}})
     with pytest.raises(ValueError, match="current native"):
-        NetNameCollisionEvidence(changed, ("RETURN", "return"))
+        NetNameCollisionEvidence(NetNameCollisionScan(changed), ("RETURN", "return"))
 
 
 def test_collision_requires_complete_name_group() -> None:
     from kicad_tooling.hwrepo.schematic_net_name_collision_evidence import NetNameCollisionEvidence
+    from kicad_tooling.hwrepo.schematic_net_name_collision_scan import NetNameCollisionScan
 
     observed = net_name_collision_fixture().model_copy(
         update={"nets": {"RETURN": ("U1.1",), "return": ("U2.1",), " RETURN ": ("U3.1",)}}
     )
     with pytest.raises(ValueError, match="complete native name group"):
-        NetNameCollisionEvidence(observed, ("RETURN", "return"))
+        NetNameCollisionEvidence(NetNameCollisionScan(observed), ("RETURN", "return"))
