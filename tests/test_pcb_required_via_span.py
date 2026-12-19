@@ -59,8 +59,14 @@ def test_other_nets_and_coincident_instances_do_not_count() -> None:
     first = _mapped_via(1)
     coincident = _mapped_via(2).model_copy(update={"x_nm": first.x_nm, "multiplicity": 3})
     other = _mapped_via(3).model_copy(update={"net": "OTHER"})
+    case_distinct = _mapped_via(4).model_copy(update={"net": "return"})
     assert (
-        len(required_via_span_members(_snapshot((first, coincident, other)), _requirement())) == 1
+        len(
+            required_via_span_members(
+                _snapshot((first, coincident, other, case_distinct)), _requirement()
+            )
+        )
+        == 1
     )
 
 

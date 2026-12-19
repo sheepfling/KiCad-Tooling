@@ -93,6 +93,16 @@ def test_pad_via_order_is_stable() -> None:
     )
 
 
+def test_missing_pad_does_not_hide_invalid_span_or_schema() -> None:
+    snapshot, _ = _source(True)
+    missing = _requirement().model_copy(update={"pad": "J2.1", "end_layer": "In2.Cu"})
+    with pytest.raises(ValueError, match="adjacent"):
+        pad_via_span_observation(snapshot, missing)
+    old = snapshot.model_copy(update={"schema_version": "17"})
+    with pytest.raises(ValueError, match="schema 18"):
+        pad_via_span_observation(old, _requirement().model_copy(update={"pad": "J2.1"}))
+
+
 def test_conflicting_pad_identity_is_rejected() -> None:
     from kicad_tooling.hwrepo.pcb_pad_via_span import PcbPadViaSpanMap
 

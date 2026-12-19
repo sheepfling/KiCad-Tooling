@@ -48,7 +48,7 @@ class PcbRequiredViaSpanMap(StrictModel):
     def unique_scopes(self) -> PcbRequiredViaSpanMap:
         ids = {item.id.casefold() for item in self.requirements}
         scopes = {
-            (item.net.casefold(), item.kind, frozenset((item.start_layer, item.end_layer)))
+            (item.net, item.kind, frozenset((item.start_layer, item.end_layer)))
             for item in self.requirements
         }
         if len(ids) != len(self.requirements) or len(scopes) != len(self.requirements):
@@ -75,7 +75,7 @@ def required_via_span_members(
             if (connected_ids is None or via.id in connected_ids)
             and via.kind == requirement.kind
             and via.net is not None
-            and via.net.casefold() == requirement.net.casefold()
+            and via.net == requirement.net
             and {via.start_layer, via.end_layer} == layers
         ),
         key=lambda via: via.id,

@@ -58,11 +58,14 @@ def pad_via_span_observation(
 ) -> tuple[PcbPadConnectivityObservation | None, tuple[PcbViaObservation, ...], bool]:
     """Return the pad, connected matching centers and whether its identity is verified."""
     matches = tuple(p for p in snapshot.pads if p.pad.casefold() == requirement.pad.casefold())
-    if len(matches) != 1:
-        return None, (), False
-    pad = matches[0]
-    valid = not pad.dnp and pad.footprint == requirement.footprint and pad.net == requirement.net
-    connected = (
-        required_via_span_members(snapshot, requirement, pad.connected_vias) if valid else ()
+    pad = matches[0] if len(matches) == 1 else None
+    valid = (
+        pad is not None
+        and not pad.dnp
+        and pad.footprint == requirement.footprint
+        and pad.net == requirement.net
+    )
+    connected = required_via_span_members(
+        snapshot, requirement, pad.connected_vias if pad is not None and valid else ()
     )
     return pad, connected, valid
