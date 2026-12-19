@@ -55,6 +55,7 @@ from .design_lint_power_inputs import PowerCandidateInputs
 from .design_lint_return_distribution_candidates import return_distribution_candidates
 from .design_lint_rule_models import DesignLintRuleCatalog
 from .design_lint_schematic_geometry import schematic_geometry_candidates
+from .design_lint_series_element_rail_bridges import series_element_rail_bridge_candidates
 from .design_lint_stm32_candidates import stm32_candidates
 from .design_lint_types import Candidate
 from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
@@ -211,6 +212,8 @@ def scan_candidate_result(
     found: list[Candidate] = []
     found.extend(schematic_net_name_collision_candidates(observed))
     found.extend(schematic_net_label_typo_candidates(observed))
+    if inputs.series_element_rail_bridge_enabled:
+        found.extend(series_element_rail_bridge_candidates(observed))
     if inputs.ferrite_ground_bridge_enabled:
         found.extend(ferrite_ground_bridge_candidates(observed))
     if inputs.fuse_ground_bridge_enabled:

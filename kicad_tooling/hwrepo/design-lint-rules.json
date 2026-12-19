@@ -6110,6 +6110,43 @@
       ]
     },
     {
+      "rule_id": "component.series_element_rail_bridge",
+      "title": "Series element spans distinct voltage-labelled rails",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_series_element_rail_bridges.py#series_element_rail_bridges",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_series_element_rail_bridges.test_other_labels_are_quiet"
+      ],
+      "evidence_adapter": "Complete native series element inventory and unique net assignments",
+      "predicate": "Review fitted supported fuses, ferrites and inductors between distinct explicit nonzero voltage labels.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "Series elements may intentionally connect differently labelled rails. Labels do not establish actual potential."
+      ],
+      "fault_fixtures": [
+        "tests.test_series_element_rail_bridges.test_series_element_rail_bridge_is_reviewed",
+        "tests.test_series_element_rail_bridges_native.test_native_series_element_rail_bridge",
+        "tests.test_design_lint_mcp_parity_series_element_rail_bridge.test_series_element_rail_bridge_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_series_element_rail_bridges.test_other_labels_are_quiet",
+        "tests.test_series_element_rail_bridges_native.test_native_series_element_rail_bridge"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SERIES_ELEMENT_RAIL_BRIDGE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_series_element_rail_bridges.py#series_element_rail_bridges",
+        "kicad_tooling/hwrepo/design_lint_series_element_rail_bridges.py#series_element_rail_bridge_candidates"
+      ]
+    },
+    {
       "rule_id": "component.two_pin_passive_island",
       "title": "Passive terminals occupy separate singleton nets",
       "theme": "components",

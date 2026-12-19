@@ -36159,3 +36159,12 @@ nonzero voltage label and GND or 0V. A bead is normally a low-DC-resistance
 series element, so the topology warrants review. Intentional shunt circuits
 remain possible. Both pinned native exports, synthetic controls and CLI/MCP
 parity cover the bounded screen.
+
+## LINT-1556 — Review series elements across distinct voltage labels
+
+An opt-in screen identifies fitted supported inductors, ferrites and fuses
+between distinct explicit nonzero voltage labels. Equal labels, ground,
+unknown labels and unsupported symbols are excluded. Both pinned native
+exports and CLI/MCP parity cover the screen. Filtering, protection or
+intentional rail naming can explain the connection. Confirm actual potentials
+and project intent before classifying it as a defect.
