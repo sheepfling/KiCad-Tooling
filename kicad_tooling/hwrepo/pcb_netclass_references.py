@@ -62,6 +62,17 @@ class _MicroviaSettings(BaseModel):
     classes: list[_MicroviaDefinition] | None = None
 
 
+class _DiffPairWidthDefinition(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    name: str
+    diff_pair_width: int | float | None = None
+
+
+class _DiffPairWidthSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    classes: list[_DiffPairWidthDefinition] | None = None
+
+
 class _ClearanceDefinition(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
     name: str
@@ -217,3 +228,11 @@ def netclass_via_defaults(
     classes = () if settings is None else tuple(settings.classes or ())
     _unique_names(tuple(item.name for item in classes))
     return tuple(sorted((item.name, item.via_diameter, item.via_drill) for item in classes))
+
+
+def netclass_diff_pair_width_defaults(document: str) -> tuple[tuple[str, int | float | None], ...]:
+    """Read differential-pair widths independently of other class dimensions."""
+    settings = parse_model_text(document, _Project[_DiffPairWidthSettings]).net_settings
+    classes = () if settings is None else tuple(settings.classes or ())
+    _unique_names(tuple(item.name for item in classes))
+    return tuple(sorted((item.name, item.diff_pair_width) for item in classes))

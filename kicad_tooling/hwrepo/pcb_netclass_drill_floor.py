@@ -8,7 +8,7 @@ from .pcb_drc_project_settings import (
     configured_minimum_microvia_drill_nm,
     configured_minimum_plated_hole_drill_nm,
 )
-from .pcb_netclass_references import pcb_netclass_definitions
+from .pcb_netclass_references import netclass_via_defaults
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,15 +24,17 @@ def netclass_drills_below_floor(document: str) -> tuple[NetclassDrillBelowFloor,
     through_min = configured_minimum_plated_hole_drill_nm(document)
     micro_min = configured_minimum_microvia_drill_nm(document)
     findings: list[NetclassDrillBelowFloor] = []
-    for item in pcb_netclass_definitions(document):
-        pairs: tuple[tuple[Literal["through", "micro"], int | float | None, int | None], ...] = (
-            ("through", item.via_drill, through_min),
-            ("micro", item.microvia_drill, micro_min),
-        )
-        for kind, drill, minimum in pairs:
-            if drill is None or minimum is None:
+    kinds: tuple[tuple[Literal["through", "micro"], int | None], ...] = (
+        ("through", through_min),
+        ("micro", micro_min),
+    )
+    for kind, minimum in kinds:
+        if minimum is None:
+            continue
+        for name, _, drill in netclass_via_defaults(document, micro=kind == "micro"):
+            if drill is None:
                 continue
             drill_nm = distance_nanometers(drill, "Net-class via drill")
             if 0 < drill_nm < minimum:
-                findings.append(NetclassDrillBelowFloor(item.name, kind, drill_nm, minimum))
+                findings.append(NetclassDrillBelowFloor(name, kind, drill_nm, minimum))
     return tuple(findings)

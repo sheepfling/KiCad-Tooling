@@ -5,6 +5,8 @@ import json
 import pytest
 
 from kicad_tooling.hwrepo.pcb_netclass_annular_floor import netclass_annuli_below_floor
+from kicad_tooling.hwrepo.pcb_netclass_diff_pair_width import netclass_diff_pair_widths_below_floor
+from kicad_tooling.hwrepo.pcb_netclass_drill_floor import netclass_drills_below_floor
 from kicad_tooling.hwrepo.pcb_netclass_via_annulus import nonpositive_netclass_annuli
 from kicad_tooling.hwrepo.pcb_netclass_via_diameter import netclass_via_diameters_below_floor
 
@@ -42,3 +44,22 @@ def test_invalid_microvia_does_not_hide_through_via_inventory() -> None:
 def test_nonpositive_annulus_preserves_both_families() -> None:
     document = '{"net_settings":{"classes":[{"name":"A","via_diameter":0.2,"via_drill":0.3,"microvia_diameter":0.1,"microvia_drill":0.1}]}}'
     assert [item.via_kind for item in nonpositive_netclass_annuli(document)] == ["through", "micro"]
+
+
+def test_width_and_drill_ignore_unrelated_dimensions() -> None:
+    document = json.dumps(
+        {
+            "net_settings": {
+                "classes": [
+                    {"name": "A", "diff_pair_width": 0.1, "via_drill": 0.1, "clearance": "invalid"}
+                ]
+            },
+            "board": {
+                "design_settings": {
+                    "rules": {"min_track_width": 0.2, "min_through_hole_diameter": 0.2}
+                }
+            },
+        }
+    )
+    assert netclass_diff_pair_widths_below_floor(document)[0].width_nm == 100_000
+    assert netclass_drills_below_floor(document)[0].drill_nm == 100_000
