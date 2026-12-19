@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.models import ContractCoachReport, DesignLintPolicy
 from kicad_tooling.hwrepo.signal_divider_acquisition import divider_required_acquisition_ns
+from kicad_tooling.hwrepo.signal_divider_acquisition_replay import retained_acquisition_ns
 from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerAcquisitionBudget,
     SignalDividerSourceResistance,
@@ -83,6 +84,7 @@ def test_saved_complete_acquisition_requires_a_satisfied_budget() -> None:
         type(entry).model_validate({**entry.model_dump(), "calculated_acquisition_required_ns": 1})
     with pytest.raises(ValidationError, match="match retained resistance"):
         type(entry).model_validate({**entry.model_dump(), "acquisition_resistor_order": None})
+    assert retained_acquisition_ns(entry) is not None
 
 
 def test_acquisition_replay_retains_native_decimal_resistance() -> None:
@@ -122,6 +124,45 @@ def test_acquisition_replay_retains_native_decimal_resistance() -> None:
     assert type(entry).model_validate_json(entry.model_dump_json()) == entry
     with pytest.raises(ValidationError, match="match retained resistance"):
         type(entry).model_validate({**entry.model_dump(), "nominal_resistance_decimal_ohms": {}})
+
+
+def test_saved_complete_acquisition_cannot_hide_rounding_over_limit() -> None:
+    mapping = signal_divider_map(tolerance_percents=(1, 2))
+    (divider,) = mapping.dividers
+    divider = divider.model_copy(
+        update={
+            "source_resistance": SignalDividerSourceResistance(
+                minimum_ohms=0, maximum_ohms=1000, basis="Synthetic source"
+            ),
+            "acquisition_budget": budget(),
+        }
+    )
+    report = evaluate(
+        "synthetic-boundary",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-boundary",
+            observed=signal_divider_netlist(),
+            netlist_sha256="a" * 64,
+        ),
+        DesignLintPolicy(signal_divider_map=mapping.model_copy(update={"dividers": (divider,)})),
+    )
+    entry = report.signal_divider_coverage.entries[0]
+    required = retained_acquisition_ns(entry)
+    assert required is not None
+    from math import inf, nextafter
+
+    below = nextafter(float(required), -inf)
+    with pytest.raises(ValidationError):
+        type(entry).model_validate(
+            {
+                **entry.model_dump(),
+                "acquisition_budget": {
+                    **entry.acquisition_budget.model_dump(),
+                    "available_acquisition_ns": below,
+                },
+            }
+        )
 
 
 @pytest.mark.parametrize(("available", "expected"), ((3000, "COMPLETE"), (1000, "OUT_OF_RANGE")))
