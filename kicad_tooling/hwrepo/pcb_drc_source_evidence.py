@@ -124,6 +124,8 @@ def source_bound_drc_evidence(
         raise ValueError("Native DRC command contains ambiguous format or output arguments")
     if config.kind is ProjectKind.PCB and "--schematic-parity" not in argv:
         raise ValueError("Native PCB DRC command does not include required schematic parity")
+    if config.kind is ProjectKind.PCB_ONLY and "--schematic-parity" in argv:
+        raise ValueError("Board-only DRC command cannot claim schematic parity")
     if "--refill-zones" not in argv:
         raise ValueError("Native PCB DRC command does not include required zone refill")
     try:
