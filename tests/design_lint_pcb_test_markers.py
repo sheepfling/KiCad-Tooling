@@ -2,6 +2,7 @@
 
 PCB_LINT_TEST_MODULES = frozenset(
     {
+        "tests/test_pcb_placed_microvia_native.py",
         "tests/test_pcb_placed_microvia_diameter.py",
         "tests/test_design_lint_mcp_parity_pcb_placed_microvia_diameter.py",
         "tests/test_pcb_microvia_diameter_minimum.py",

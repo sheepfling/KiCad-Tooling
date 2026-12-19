@@ -1,0 +1,76 @@
+"""Pinned native controls for placed microvia layer widths."""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+
+from .ci_hosted_pcb_fixture_support import capture_verified_pcb_snapshot, prepare_pcb_fixture
+from .ci_hosted_support import HostedLog, tooling_checkout_root
+from .hwrepo.evidence import digest
+from .hwrepo.pcb_placed_microvia_diameter import (
+    PcbPlacedMicroviaDiameterMap,
+    undersized_placed_microvias,
+)
+
+_FIXTURE_SHA256 = "868c86c0550b18cf051cf60353632d3ccba97af03e15818a0c45bfe4eb9ee08f"
+
+
+def placed_microvia_native_lane(root: Path, *, project: str, image: str, log: HostedLog) -> None:
+    """Check native via classification, layer widths, boundaries and repeatability."""
+    context = prepare_pcb_fixture(
+        root,
+        project=project,
+        image=image,
+        log=log,
+        lane="placed microvia",
+        scratch_prefix="placed-microvia",
+    )
+    fixture = (
+        tooling_checkout_root()
+        / "tests/fixtures/design_lint/pcb-netclass-microvia-diameter.kicad_pcb"
+    )
+    if digest(fixture) != _FIXTURE_SHA256:
+        raise ValueError("Placed microvia fixture differs from its reviewed digest")
+    relative_project = context.scratch.relative_to(context.root) / "microvia.kicad_pro"
+    board = context.root / relative_project.with_suffix(".kicad_pcb")
+    shutil.copyfile(fixture, board)
+    config = context.config.model_copy(update={"project": relative_project.as_posix()})
+    previous = None
+    for repeat in ("first", "repeat"):
+        snapshot = capture_verified_pcb_snapshot(
+            context,
+            config,
+            context.scratch / f"receipt-{repeat}",
+            expected_board_sha256=_FIXTURE_SHA256,
+            purpose="placed microvia",
+            require_outer_copper=True,
+        )
+        kinds = sorted(via.kind for via in snapshot.vias)
+        if snapshot.schema_version != "18" or kinds != ["blind", "buried", "micro"]:
+            raise ValueError("Native placed microvia inventory differs from fixture")
+        micro = next(via for via in snapshot.vias if via.kind == "micro")
+        if (micro.x_nm, micro.y_nm) != (10_000_000, 5_000_000) or tuple(
+            (width.layer, width.diameter_nm) for width in micro.layer_widths
+        ) != (("F.Cu", 800_000), ("In1.Cu", 800_000)):
+            raise ValueError("Native microvia copper layers differ from fixture")
+        for minimum, expected in ((800_000, ()), (800_001, (micro,))):
+            requirement = PcbPlacedMicroviaDiameterMap(
+                basis="Synthetic native diameter boundary", minimum_diameter_nm=minimum
+            )
+            if undersized_placed_microvias(snapshot, requirement) != expected:
+                raise ValueError("Native placed microvia boundary classification changed")
+        if previous is not None and previous != snapshot:
+            raise ValueError("Repeated placed microvia snapshots differ")
+        previous = snapshot
+    log.event(
+        "placed-microvia/screen",
+        "PASS",
+        project=project,
+        image=image,
+        kicad_version=context.config.kicad_version,
+        fixture_sha256=_FIXTURE_SHA256,
+        repeatable="true",
+        boundary_nm=800_000,
+        fault_nm=800_001,
+    )
