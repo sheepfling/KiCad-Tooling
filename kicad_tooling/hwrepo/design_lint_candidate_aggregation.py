@@ -29,6 +29,7 @@ from .design_lint_connector_candidates import scan_connector_candidates
 from .design_lint_control_candidates import scan_control_candidates
 from .design_lint_control_inputs import ControlCandidateInputs
 from .design_lint_fingerprint import design_lint_fingerprint
+from .design_lint_fuse_ground_bridges import fuse_ground_bridge_candidates
 from .design_lint_mapped_coverage_candidates import (
     MappedCoverageCandidateInputs,
     scan_mapped_coverage_candidates,
@@ -56,7 +57,6 @@ from .design_lint_schematic_geometry import schematic_geometry_candidates
 from .design_lint_stm32_candidates import stm32_candidates
 from .design_lint_types import Candidate
 from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
-from .design_lint_fuse_ground_bridges import fuse_ground_bridge_candidates
 from .design_lint_zero_ohm_ground_bridges import zero_ohm_ground_bridge_candidates
 from .design_lint_zero_ohm_rail_bridges import zero_ohm_rail_bridge_candidates
 from .i2c_address_inputs import I2cAddressCandidateInput
