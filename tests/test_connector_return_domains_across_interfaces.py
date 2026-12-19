@@ -10,6 +10,8 @@ from kicad_tooling.hwrepo.connector_return_domain_variants import (
     connector_return_domain_variants,
 )
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding
+from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.design_lint_return_candidate_evidence import (
     ConnectorReturnDomainsEvidence,
 )
@@ -33,7 +35,7 @@ pytestmark = [
 def _report(
     source: NetlistContract | None = None,
     policy: DesignLintPolicy | None = None,
-):
+) -> DesignLintReport:
     observed = connector_return_domains() if source is None else source
     return evaluate(
         "synthetic-cross-interface-return-domains",
@@ -42,7 +44,7 @@ def _report(
     )
 
 
-def _finding(report):
+def _finding(report: DesignLintReport) -> DesignLintFinding:
     return next(item for item in report.findings if item.rule_id == RULE_ID)
 
 
@@ -202,3 +204,31 @@ def test_candidate_fingerprint_and_evidence_are_order_stable() -> None:
         second.evidence,
         second.message,
     )
+
+
+@pytest.mark.parametrize(
+    "case", ("assigned_and_open", "duplicate_net", "case_collision", "no_connect")
+)
+def test_unreliable_return_evidence_cannot_create_cross_interface_review(case: str) -> None:
+    source = connector_return_domains(dnp=("J3",))
+    if case == "assigned_and_open":
+        source = source.model_copy(update={"unconnected_nets": {"open": ("J2.1",)}})
+    elif case == "duplicate_net":
+        source = source.model_copy(update={"nets": {**source.nets, "other": ("J2.1",)}})
+    elif case == "case_collision":
+        source = source.model_copy(
+            update={"pin_functions": {**source.pin_functions, "j2.1": "GND"}}
+        )
+    else:
+        source = source.model_copy(
+            update={"pin_electrical_types": {**source.pin_electrical_types, "J2.1": "no_connect"}}
+        )
+    assert not connector_return_domain_variants(source)
+
+
+def test_unreliable_pin_does_not_hide_other_valid_return_domains() -> None:
+    source = connector_return_domains()
+    source = source.model_copy(update={"unconnected_nets": {"open": ("J2.1",)}})
+    (group,) = connector_return_domain_variants(source)
+    pins = {pin for members in group.nets.values() for pin in members}
+    assert pins == {"J1.1", "J3.1"}

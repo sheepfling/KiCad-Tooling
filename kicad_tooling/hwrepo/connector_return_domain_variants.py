@@ -6,8 +6,8 @@ from collections import Counter
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import connector_candidate_references, is_return_function
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import connected_pin_net_index
 from .return_net_models import ReturnNetGroup
 from .return_nets import return_net_groups
 
@@ -35,7 +35,7 @@ def connector_return_domain_variants(
     )
     electrical_types = casefolded_unique_index(observed.pin_electrical_types)
 
-    assignments_by_pin = connected_pin_net_index(observed)
+    assignments_by_pin = reliable_native_pin_assignments(observed, exact_net_names=True)
 
     indexed_return_names = {
         name.casefold() for group in return_net_groups(observed) for name in group.nets
@@ -49,7 +49,7 @@ def connector_return_domain_variants(
         symbol = symbols.get(reference_key)
         inventory = pin_numbers.get(reference_key)
         electrical_type = electrical_types.get(pin_key)
-        pin_assignments = tuple(assignments_by_pin.get(pin_key, ()))
+        net_name = assignments_by_pin.get(pin_key)
         if (
             not separator
             or reference_key not in connector_references
@@ -63,11 +63,10 @@ def connector_return_domain_variants(
             or not is_return_function(function)
             or electrical_type is None
             or electrical_type.strip().casefold() != "passive"
-            or len(pin_assignments) != 1
+            or net_name is None
         ):
             continue
 
-        net_name = pin_assignments[0]
         if net_name.casefold() in indexed_return_names:
             continue
         assignments.append(
