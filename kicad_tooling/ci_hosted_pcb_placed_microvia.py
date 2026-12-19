@@ -21,7 +21,7 @@ from .hwrepo.pcb_placed_microvia_drill import (
     undersized_placed_microvia_drills,
 )
 
-_FIXTURE_SHA256 = "868c86c0550b18cf051cf60353632d3ccba97af03e15818a0c45bfe4eb9ee08f"
+_FIXTURE_SHA256 = "c2f54139007d75da50577bb3bca0d071e59acc27f41ec668333a2dba6d0f405c"
 
 
 def placed_microvia_native_lane(root: Path, *, project: str, image: str, log: HostedLog) -> None:

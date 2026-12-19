@@ -5,6 +5,10 @@ from typing import Literal
 
 from .design_lint_pcb_coverage_common import PcbGeometrySourceEvidence
 from .design_lint_pcb_settings_candidate import validate_pcb_settings_candidate
+from .design_lint_pcb_unavailable_geometry import (
+    UnavailablePcbGeometryCandidate,
+    unavailable_microvia_candidate,
+)
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .pcb_connectivity_observations import PcbViaObservation
 from .pcb_placed_microvia_annular import (
@@ -116,43 +120,8 @@ def placed_microvia_annular_candidates(
     return tuple(result)
 
 
-@dataclass(frozen=True, slots=True)
-class UnavailablePlacedMicroviaAnnularEvidence:
-    board_path: str
-    issue: str
-    board_sha256: str | None
-
-    def __post_init__(self) -> None:
-        if not self.board_path or not self.issue:
-            raise ValueError("Unavailable microvia evidence requires a board and issue")
-
-
-@dataclass(frozen=True, slots=True)
-class UnavailablePlacedMicroviaAnnularCandidate(Candidate):
-    source_evidence: UnavailablePlacedMicroviaAnnularEvidence
-
-    def __post_init__(self) -> None:
-        Candidate.__post_init__(self)
-        source = self.source_evidence
-        expected = {"board_path": (source.board_path,), "issue": (source.issue,)}
-        if source.board_sha256 is not None:
-            expected["board_sha256"] = (source.board_sha256,)
-        if self.rule_id != RULE_ID or self.evidence != expected:
-            raise ValueError("Unavailable microvia fields must match source evidence")
-
-
 def unavailable_placed_microvia_annular_candidate(
     board_path: str, issue: str, board_sha256: str | None
-) -> UnavailablePlacedMicroviaAnnularCandidate:
+) -> UnavailablePcbGeometryCandidate:
     """Keep missing geometry visible when the authored review cannot run."""
-    source = UnavailablePlacedMicroviaAnnularEvidence(board_path, issue, board_sha256)
-    evidence = {"board_path": (board_path,), "issue": (issue,)}
-    if board_sha256 is not None:
-        evidence["board_sha256"] = (board_sha256,)
-    return UnavailablePlacedMicroviaAnnularCandidate(
-        RULE_ID,
-        f"{board_path}#microvia-geometry",
-        "Placed microvia annular review is incomplete.",
-        evidence,
-        source,
-    )
+    return unavailable_microvia_candidate(RULE_ID, "annular", board_path, issue, board_sha256)
