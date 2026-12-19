@@ -5,7 +5,7 @@ from typing import Literal
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
-from kicad_tooling.hwrepo.models import DesignLintPolicy, DesignLintRuleOverride
+from kicad_tooling.hwrepo.models import DesignLintIgnore, DesignLintPolicy, DesignLintRuleOverride
 from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
 from kicad_tooling.hwrepo.schematic_net_name_collisions import (
     schematic_net_name_collision_candidates,
@@ -72,3 +72,33 @@ def test_collision_policy_is_project_configurable(
     assert finding.disposition == ("RULE_OFF" if mode == "off" else "OPEN")
     if mode != "off":
         assert report.status == status
+
+
+def test_collision_ignore_reopens_when_membership_changes() -> None:
+    observed = net_name_collision_fixture()
+    report = evaluate("synthetic-net-names", coach(observed), DesignLintPolicy())
+    finding = next(
+        item for item in report.findings if item.rule_id == "schematic.net_name_spelling_collision"
+    )
+    policy = DesignLintPolicy(
+        ignores=(
+            DesignLintIgnore(
+                rule_id=finding.rule_id,
+                fingerprint=finding.fingerprint,
+                reason="Reviewed intentional separation",
+            ),
+        )
+    )
+    ignored = evaluate("synthetic-net-names", coach(observed), policy)
+    assert (
+        next(item for item in ignored.findings if item.rule_id == finding.rule_id).disposition
+        == "IGNORED"
+    )
+    changed = observed.model_copy(
+        update={"nets": {"RETURN": ("U1.1", "U1.2"), "return": ("U2.1",)}}
+    )
+    reopened = evaluate("synthetic-net-names", coach(changed), policy)
+    assert (
+        next(item for item in reopened.findings if item.rule_id == finding.rule_id).disposition
+        == "OPEN"
+    )
