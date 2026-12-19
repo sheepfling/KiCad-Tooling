@@ -9,6 +9,7 @@ from .capacitance_values import parse_capacitance_pf
 from .capacitor_symbols import is_capacitor_symbol
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_references import is_capacitor_reference
+from .crystal_drive_level import bounded_crystal_drive_power, crystal_drive_issue
 from .crystal_network_models import (
     CrystalNetworkCoverageEntry,
     CrystalNetworkCoverageReport,
@@ -265,6 +266,14 @@ def _entry(
             str(requirement.maximum_stray_capacitance_pf)
         )
 
+    drive_power = None
+    drive_issue = None
+    if requirement.drive_level is not None and not issues:
+        try:
+            drive_power = bounded_crystal_drive_power(requirement.drive_level)
+            drive_issue = crystal_drive_issue(requirement.drive_level)
+        except (ValueError, OverflowError):
+            issues.append("Crystal drive power exceeds supported numeric range")
     startup_ratio = None
     startup_issue = None
     if requirement.startup_margin is not None and not issues:
@@ -289,11 +298,13 @@ def _entry(
             f"outside the reviewed target {requirement.minimum_target_load_pf}–"
             f"{requirement.maximum_target_load_pf} pF"
         )
-    elif startup_issue is not None:
+    elif startup_issue is not None or drive_issue is not None:
         status = "OUT_OF_RANGE"
     else:
         status = "COMPLETE"
 
+    if drive_issue is not None:
+        issues.append(drive_issue)
     if startup_issue is not None:
         issues.append(startup_issue)
 
@@ -343,6 +354,8 @@ def _entry(
         target_maximum_load_pf=requirement.maximum_target_load_pf,
         minimum_stray_capacitance_pf=requirement.minimum_stray_capacitance_pf,
         maximum_stray_capacitance_pf=requirement.maximum_stray_capacitance_pf,
+        drive_level=requirement.drive_level,
+        calculated_drive_power_w=drive_power,
         startup_margin=requirement.startup_margin,
         calculated_startup_margin_ratio=startup_ratio,
         basis=requirement.basis,

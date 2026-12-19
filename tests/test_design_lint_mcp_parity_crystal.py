@@ -17,6 +17,7 @@ from kicad_tooling.hwrepo.contracts import (
     read_model,
     write_model,
 )
+from kicad_tooling.hwrepo.crystal_drive_level import CrystalDriveLevel
 from kicad_tooling.hwrepo.crystal_startup_margin import CrystalStartupMargin
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
@@ -113,6 +114,14 @@ class _DesignLintMcpParityCrystalCases(McpParityHarness):
                     network.model_copy(
                         update={
                             "load_capacitors": caps,
+                            "drive_level": CrystalDriveLevel(
+                                maximum_motional_current_rms_a=0.001,
+                                maximum_crystal_esr_ohms=50,
+                                allowable_drive_w=0.0001,
+                                maximum_utilization_fraction=1,
+                                conditions="Synthetic operating range",
+                                basis="Synthetic characterization",
+                            ),
                             "startup_margin": CrystalStartupMargin(
                                 minimum_negative_resistance_magnitude_ohms=500,
                                 maximum_crystal_esr_ohms=100,
@@ -168,6 +177,36 @@ class _DesignLintMcpParityCrystalCases(McpParityHarness):
             self.assertEqual(matched.crystal_network_coverage.netlist_sha256, digest(netlist))
             entry = matched.crystal_network_coverage.entries[0]
             self.assertEqual(entry.status, "COMPLETE")
+            self.assertEqual(entry.calculated_drive_power_w, 0.00005)
+            drive = mapping.networks[0].drive_level
+            assert drive is not None
+            drive_map = mapping.model_copy(
+                update={
+                    "networks": (
+                        mapping.networks[0].model_copy(
+                            update={
+                                "drive_level": drive.model_copy(
+                                    update={"allowable_drive_w": 0.00001}
+                                )
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(crystal_network_map=drive_map)}
+                ),
+            )
+            drive_fault = await compare("REVIEW", 1)
+            self.assertEqual(drive_fault.crystal_network_coverage.entries[0].status, "OUT_OF_RANGE")
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(crystal_network_map=mapping)}
+                ),
+            )
             self.assertEqual(entry.calculated_startup_margin_ratio, 5)
             margin = mapping.networks[0].startup_margin
             assert margin is not None

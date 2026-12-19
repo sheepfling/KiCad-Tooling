@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .crystal_drive_level import CrystalDriveLevel, crystal_drive_issue, crystal_drive_power
 from .crystal_startup_margin import (
     CrystalStartupMargin,
     crystal_startup_margin_issue,
@@ -20,6 +21,7 @@ from .model_primitives import (
     NetName,
     NonEmptyText,
     NonNegativeCapacitancePf,
+    NonNegativeMeasure,
     Reference,
     StrictModel,
 )
@@ -83,6 +85,7 @@ class CrystalNetworkRequirement(StrictModel):
     maximum_target_load_pf: CapacitancePf
     minimum_stray_capacitance_pf: NonNegativeCapacitancePf
     maximum_stray_capacitance_pf: NonNegativeCapacitancePf
+    drive_level: CrystalDriveLevel | None = None
     startup_margin: CrystalStartupMargin | None = None
     basis: NonEmptyText
 
@@ -176,6 +179,8 @@ class CrystalNetworkCoverageEntry(StrictModel):
     maximum_stray_capacitance_pf: NonNegativeCapacitancePf
     startup_margin: CrystalStartupMargin | None = None
     calculated_startup_margin_ratio: ElectricalPositive | None = None
+    drive_level: CrystalDriveLevel | None = None
+    calculated_drive_power_w: NonNegativeMeasure | None = None
     basis: NonEmptyText
     extra_capacitor_references: tuple[Identifier, ...] = ()
     extra_capacitor_pin_nets: Mapping[Identifier, tuple[NonEmptyText, ...]] = Field(
@@ -201,6 +206,20 @@ class CrystalNetworkCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def startup_evidence_matches(self) -> CrystalNetworkCoverageEntry:
+        if self.drive_level is None:
+            if self.calculated_drive_power_w is not None:
+                raise ValueError("Crystal drive power requires reviewed bounds")
+        elif self.calculated_drive_power_w is not None:
+            if self.calculated_drive_power_w != float(crystal_drive_power(self.drive_level)):
+                raise ValueError("Crystal drive power must match reviewed bounds")
+        elif self.status == "COMPLETE":
+            raise ValueError("Complete crystal drive coverage requires calculated power")
+        if (
+            self.status == "COMPLETE"
+            and self.drive_level is not None
+            and crystal_drive_issue(self.drive_level)
+        ):
+            raise ValueError("Complete crystal drive coverage must meet the reviewed allowance")
         if self.startup_margin is None:
             if self.calculated_startup_margin_ratio is not None:
                 raise ValueError("Crystal startup ratio requires reviewed bounds")

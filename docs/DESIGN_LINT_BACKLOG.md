@@ -35513,3 +35513,10 @@ An optional negative-resistance magnitude and ESR ratio checks the
 project-authored startup margin under specified conditions. Synthetic
 boundary and replay tests cover the calculation. Native and parity lanes
 exercise the mapped network without inferring device characteristics.
+
+## LINT-1459 — Screen reviewed crystal drive power
+
+A reviewed RMS motional-current bound and ESR bound determine maximum
+crystal drive dissipation. The check compares the result with an authored
+derated allowance and validates retained evidence. Synthetic and native
+parity tests cover the limit.

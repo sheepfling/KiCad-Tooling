@@ -64,6 +64,19 @@ def project_crystal_network_evidence(
         "basis": (entry.basis,),
         "issues": entry.issues,
     }
+    if entry.drive_level is not None:
+        drive = entry.drive_level
+        evidence["drive_basis"] = (drive.basis,)
+        evidence["drive_conditions"] = (drive.conditions,)
+        evidence["drive_limits"] = (
+            f"{drive.maximum_motional_current_rms_a:g} A RMS; ESR {drive.maximum_crystal_esr_ohms:g} Ω",
+            f"allowance {drive.allowable_drive_w:g} W; utilization {drive.maximum_utilization_fraction:g}",
+        )
+        evidence["drive_power_w"] = (
+            "unavailable"
+            if entry.calculated_drive_power_w is None
+            else f"{entry.calculated_drive_power_w:g}",
+        )
     if entry.startup_margin is not None:
         margin = entry.startup_margin
         evidence["startup_basis"] = (margin.basis,)

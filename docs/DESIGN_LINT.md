@@ -4141,6 +4141,11 @@ KICAD_RUN_NATIVE_SERIAL_GENERIC_CONNECTOR_FIXTURES=1 KICAD_TEMPLATE_ROOT=/path/t
 
 ## Review a mapped crystal load network
 
+An optional `drive_level` bounds crystal dissipation using maximum motional
+RMS current squared times maximum ESR. Supply the reviewed allowance,
+utilization fraction, conditions and basis. The calculation does not establish
+actual motional current or crystal temperature.
+
 An optional `startup_margin` compares reviewed minimum negative-resistance
 magnitude with maximum crystal ESR and an authored minimum ratio. Supply
 the operating conditions and basis for the bounds. The reported ratio
