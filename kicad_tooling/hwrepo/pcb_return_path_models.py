@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .pcb_return_footprint_consistency import validate_return_footprints
 from .pcb_return_identity_consistency import validate_return_identity_consistency
 from .pcb_return_identity_models import PcbReturnSchematicIdentity
 from .pcb_return_via_models import PcbReturnViaLimits
@@ -150,6 +151,20 @@ class PcbReturnPathsAnalysis(StrictModel):
 
     @model_validator(mode="after")
     def unique_domains_and_endpoints(self) -> PcbReturnPathsAnalysis:
+        validate_return_footprints(
+            chain(
+                (
+                    (endpoint.pad.split(".", 1)[0], endpoint.footprint)
+                    for domain in self.domains
+                    for endpoint in domain.endpoints
+                ),
+                (
+                    (bond.reference, bond.footprint)
+                    for domain in self.domains
+                    for bond in domain.bonds
+                ),
+            )
+        )
         validate_return_identity_consistency(
             chain(
                 (

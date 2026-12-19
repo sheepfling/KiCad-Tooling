@@ -36669,3 +36669,8 @@ validation rejects disagreements before native analysis.
 Connector review metadata is checked against mapped PCB return footprints
 and optional schematic symbols. Unspecified connector identity fields do not
 impose additional constraints.
+
+## LINT-1632 — Reconcile footprints within return contracts
+
+All mapped endpoints and bonds sharing a component reference must declare
+one footprint. Conflicting pad requirements fail contract validation.
