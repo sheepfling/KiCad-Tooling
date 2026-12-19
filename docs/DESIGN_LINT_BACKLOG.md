@@ -36613,3 +36613,8 @@ aggregate peak bound. Connector coordination requires both checks to pass.
 
 Optional symbol and PART_ID requirements reject same-footprint substitutions
 before accepting a mapped schematic return assignment.
+
+## LINT-1622 — Verify mapped return pin metadata
+
+Optional native pin function and electrical-type requirements extend the
+schematic identity check for mapped PCB returns.

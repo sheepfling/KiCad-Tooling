@@ -4,6 +4,7 @@ from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
 from .pcb_return_path_models import PcbReturnEndpointRequirement
+from .pin_relationship_functions import pin_electrical_type_issues, pin_function_issues
 
 
 def return_schematic_identity_check(
@@ -17,13 +18,18 @@ def return_schematic_identity_check(
     symbol = casefolded_unique_index(observed.component_symbols).get(reference)
     dnp = reference in {ref.casefold() for ref in observed.dnp_components}
     part_id = component.part_id if component is not None else None
-    passed = symbol == identity.symbol and part_id == identity.part_id and not dnp
+    issues = ()
+    if identity.pin_function is not None:
+        issues += pin_function_issues(observed, {pin: identity.pin_function})
+    if identity.pin_electrical_type is not None:
+        issues += pin_electrical_type_issues(observed, {pin: identity.pin_electrical_type})
+    passed = symbol == identity.symbol and part_id == identity.part_id and not dnp and not issues
     return ElectricalCheck(
         id=f"pcb-return-paths/{domain}/schematic-identity/{endpoint.pad}",
         status="PASS" if passed else "FAIL",
         detail=(
             f"{pin}: native symbol {symbol!r} and PART_ID {part_id!r}; "
             f"expected {identity.symbol!r} and {identity.part_id!r}, dnp={dnp}. "
-            f"Basis: {identity.basis}."
+            f"Pin metadata issues: {'; '.join(issues) or 'none'}. Basis: {identity.basis}."
         ),
     )

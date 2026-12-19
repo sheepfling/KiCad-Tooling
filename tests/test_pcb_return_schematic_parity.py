@@ -49,7 +49,11 @@ def test_mapped_return_schematic_cli_mcp(parity: ElectricalParityHarness) -> Non
                         net="RETURN",
                         footprint="Synthetic:Port",
                         schematic_identity=PcbReturnSchematicIdentity(
-                            symbol="Synthetic:Port", part_id="PORT-A", basis="Synthetic pinout"
+                            symbol=f"Synthetic:Port{n}",
+                            part_id="PORT-A",
+                            basis="Synthetic pinout",
+                            pin_function="RETURN",
+                            pin_electrical_type="passive",
                         ),
                     )
                     for n in (1, 2)
@@ -74,23 +78,27 @@ def test_mapped_return_schematic_cli_mcp(parity: ElectricalParityHarness) -> Non
         f"kicad_version={config.kicad_version!r}, zones_refilled=True, pads=pads, net_ties=[], zones=[], vias=[])\n"
         "(out / args[-1].removeprefix('/output/')).write_text(json.dumps(data))\n",
     )
-    for fault in (False, True):
+    for fault in ("control", "identity", "net"):
         observed = NetlistContract(
             components={
                 f"J{n}": ComponentContract(
                     value="Port",
                     footprint="Synthetic:Port",
-                    part_id="PORT-B" if fault and n == 2 else "PORT-A",
+                    part_id="PORT-B" if fault == "identity" and n == 2 else "PORT-A",
                 )
                 for n in (1, 2)
             },
-            component_symbols={"J1": "Synthetic:Port", "J2": "Synthetic:Port"},
+            component_symbols={"J1": "Synthetic:Port1", "J2": "Synthetic:Port2"},
             component_pin_numbers={"J1": ("2",), "J2": ("2",)},
-            nets={"RETURN": ("J1.2", "J2.2")},
+            pin_functions={"J1.2": "RETURN", "J2.2": "SUPPLY" if fault == "identity" else "RETURN"},
+            pin_electrical_types={"J1.2": "passive", "J2.2": "passive"},
+            nets={"RETURN": ("J1.2",), "OTHER": ("J2.2",)}
+            if fault == "net"
+            else {"RETURN": ("J1.2", "J2.2")},
         )
         parity.install_netlist_contract(observed, {"pcb_return_paths": requirement})
 
-        async def compare(fault: bool = fault) -> None:
+        async def compare(fault: str = fault) -> None:
             with patch.dict(
                 os.environ, {"PATH": str(fake.parent) + os.pathsep + os.environ["PATH"]}
             ):
@@ -98,11 +106,11 @@ def test_mapped_return_schematic_cli_mcp(parity: ElectricalParityHarness) -> Non
             checks = {check.id: check.status for check in cli.checks}
             assert checks["pcb-return-paths/return/schematic/J1.1"] == "PASS"
             assert checks["pcb-return-paths/return/schematic/J2.1"] == (
-                "NOT_RUN" if fault else "PASS"
+                "FAIL" if fault == "net" else "NOT_RUN" if fault == "identity" else "PASS"
             )
             assert checks["pcb-return-paths/return/schematic-identity/J2.1"] == (
-                "FAIL" if fault else "PASS"
+                "FAIL" if fault == "identity" else "PASS"
             )
-            assert code == (1 if fault else 0)
+            assert code == (0 if fault == "control" else 1)
 
         asyncio.run(compare())

@@ -12286,6 +12286,8 @@ assignment seen only in a fallback inventory remains NOT_RUN.
 An optional `schematic_identity` supplies the exact native symbol, `part_id`
 and review basis. A same-footprint substitution then fails identity review
 and cannot establish the mapped return assignment.
+Optional `pin_function` and `pin_electrical_type` fields in that identity
+also require matching native pin metadata for the mapped schematic pin.
 
 A schematic pin may map to only one return endpoint in a contract. This
 prevents one verified pin from standing in for multiple reviewed pads.
