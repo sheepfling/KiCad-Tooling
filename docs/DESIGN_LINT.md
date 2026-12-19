@@ -5,6 +5,13 @@ cannot infer whether matching connector pins should share a net. The project
 repository owns the pinout, electrical requirements, and decisions about each
 finding. Tooling owns the rules and report format.
 
+## Review local and global label scope
+
+`schematic.mixed_label_scope` is off by default. Enable `review` to
+identify local and global labels with identical text on one sheet. Evidence
+includes source hashes, label UUIDs and the sheet occurrence. A shared
+spelling can be intentional. Hierarchical labels are outside this check.
+
 ## Review similar net-label spellings
 
 `schematic.net_label_typo` is off by default. Enable `review` in project
@@ -1093,7 +1100,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 392 active rules.
+The catalog currently contains 393 active rules.
 
 ### Review separate return domains across different connector interfaces
 

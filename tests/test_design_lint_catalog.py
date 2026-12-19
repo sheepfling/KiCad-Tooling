@@ -126,6 +126,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
         not in {
             "schematic.named_single_pin_net",
             "schematic.net_label_typo",
+            "schematic.mixed_label_scope",
             "schematic.wire_end_on_pin_line",
             "schematic.pin_tip_on_wire_interior",
             "schematic.wire_endpoint_near_pin_tip",

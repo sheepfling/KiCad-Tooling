@@ -12,6 +12,7 @@ from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
 )
+from tests.test_schematic_mixed_label_scope import FIXTURES, _evidence
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -37,3 +38,5 @@ def test_native_global_local_name_probe(tmp_path: Path, project: str, version: s
     )
     assert names["global-local-name-fault"] == ("DATA",)
     assert names["global-local-name-control"] == ("DATA", "LOCAL_DATA")
+    assert len(_evidence((FIXTURES / "fault.kicad_sch").read_bytes())) == 1
+    assert not _evidence((FIXTURES / "control.kicad_sch").read_bytes())

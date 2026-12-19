@@ -446,8 +446,9 @@ intended requirement.
 
 ## Existing baseline
 
-The following 392 rules are implemented with synthetic regression coverage.
+The following 393 rules are implemented with synthetic regression coverage.
 
+- `schematic.mixed_label_scope`
 - `schematic.net_label_typo`
 - `schematic.named_single_pin_net`
 - `schematic.net_name_spelling_collision`
@@ -477,7 +478,7 @@ The following 392 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 392 active rules.
+The catalog currently contains 393 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4778,7 +4779,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 392 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 393 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -35868,3 +35869,10 @@ Pinned native exports merge a root-sheet local label and a global label
 with the same spelling into one net. The distinct-label control exports
 two nets. A netlist-only rule cannot recover the two original label types.
 Any future review of this case needs source schematic label evidence.
+
+## LINT-1514 — Review shared local and global label text
+
+An opt-in source-bound check identifies exact local and global label text
+on the same sheet occurrence. It retains label UUIDs, source hashes and the
+native netlist digest. The native root-sheet experiment confirms the labels
+can merge in export. Shared spelling may be intentional.

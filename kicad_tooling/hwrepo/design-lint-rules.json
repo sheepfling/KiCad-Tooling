@@ -2,6 +2,39 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.mixed_label_scope",
+      "title": "Local and global labels share a spelling on one sheet",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_mixed_label_scope.py#mixed_label_scope_evidence",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Hash-bound schematic label UUIDs and native netlist digest",
+      "predicate": "Review exact local and global label text shared on the same sheet occurrence using source schematic label records.",
+      "supported_kicad_versions": ["10.0.0", "10.0.5"],
+      "limitations": [
+        "A shared spelling can be intentional. Native root-sheet exports merge the labels and cannot retain their source label types.",
+        "Only local and global labels on the same sheet are compared. Hierarchical labels and cross-sheet relationships are excluded."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_mixed_label_scope.test_local_and_global_same_text_requires_review",
+        "tests.test_schematic_global_local_probe.test_native_global_local_name_probe"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_mixed_label_scope.test_distinct_local_and_global_labels_are_quiet",
+        "tests.test_schematic_global_local_probe.test_native_global_local_name_probe"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_schematic_mixed_label_scope.test_repeated_scan_is_stable"
+      ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_GLOBAL_LOCAL_PROBE"],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_mixed_label_scope.py#mixed_label_scope_evidence",
+        "kicad_tooling/hwrepo/design_lint_schematic_label_scope.py#schematic_mixed_label_scope_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.net_label_typo",
       "title": "Similar native net labels may contain a spelling error",
       "theme": "schematic",

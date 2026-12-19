@@ -36,6 +36,7 @@ from .design_lint_project_contexts import (
 )
 from .design_lint_report_models import DesignLintReport
 from .design_lint_schematic_coverage import scan_schematic_geometry
+from .design_lint_schematic_label_scope import schematic_mixed_label_scope_candidates
 from .design_lint_schematic_property_candidates import (
     schematic_property_integrity_candidates,
 )
@@ -152,6 +153,15 @@ def inspect_design_lint_request(
             config.kicad_version,
             policy.effective_rules,
             coach.observed,
+        )
+        label_scope_candidates = schematic_mixed_label_scope_candidates(
+            root,
+            Path(config.project).with_suffix(".kicad_sch").as_posix(),
+            Path(config.project).parent.as_posix() or ".",
+            coach.source_hashes,
+            coach.netlist_sha256,
+            config.kicad_version,
+            policy.effective_rules,
         )
         erc_settings_candidates = (
             *ignored_core_erc_check_candidates(root, config, coach.source_hashes),
@@ -280,6 +290,7 @@ def inspect_design_lint_request(
                 pcb_via_under_body_candidates=pcb_via_under_body_candidates,
                 schematic_property_candidates=(
                     *schematic_property_candidates,
+                    *label_scope_candidates,
                     *erc_settings_candidates,
                 ),
             )

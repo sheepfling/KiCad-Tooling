@@ -55,6 +55,23 @@ def schematic_property_rule_ids() -> set[str]:
             observed,
         )
         reached.update(candidate.rule_id for candidate in candidates)
+    from kicad_tooling.hwrepo.schematic_mixed_label_scope import mixed_label_scope_evidence
+
+    source = (
+        root / "tests/fixtures/design_lint/schematic-global-local-name/fault.kicad_sch"
+    ).read_bytes()
+    from hashlib import sha256
+
+    for evidence in mixed_label_scope_evidence(
+        source,
+        schematic="synthetic",
+        schematic_sha256=sha256(source).hexdigest(),
+        tree_sha256="a" * 64,
+        sheet_instance_path="/",
+        netlist_sha256="b" * 64,
+        kicad_version="10.0.5",
+    ):
+        reached.add("schematic.mixed_label_scope")
     return reached
 
 
