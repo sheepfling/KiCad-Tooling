@@ -62,3 +62,12 @@ def test_repeated_native_assignment_cannot_establish_decoupling() -> None:
     review = review_ic_decoupling_requirement(observed, ic_decoupling_map().requirements[0])
     assert any("C1.1" in issue for issue in review.issues)
     assert ic_decoupling_total_pf(review) is None
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+def test_partial_capacitor_inventory_cannot_establish_two_pin_identity() -> None:
+    observed = ic_decoupling_netlist(("100nF",))
+    observed = observed.model_copy(update={"complete_symbol_inventories": ("U1",)})
+    review = review_ic_decoupling_requirement(observed, ic_decoupling_map().requirements[0])
+    assert any("C1 lacks a complete native pin inventory" in issue for issue in review.issues)
+    assert ic_decoupling_total_pf(review) is None

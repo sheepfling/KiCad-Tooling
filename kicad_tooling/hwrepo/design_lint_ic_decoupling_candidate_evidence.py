@@ -18,6 +18,7 @@ from .ic_decoupling_models import IcDecouplingMap, IcDecouplingRequirement
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
+from .pin_complete_inventory import incomplete_symbol_references
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +68,8 @@ def _component_pin_inventory_issues(
     *,
     exact: bool,
 ) -> list[str]:
+    if exact and incomplete_symbol_references(observed, (reference,)):
+        return [f"{reference} lacks a complete native pin inventory"]
     inventory = lookup_unique_casefold(observed.component_pin_numbers, reference)
     if inventory is None:
         return [f"{reference} has no unique native pin inventory"]
