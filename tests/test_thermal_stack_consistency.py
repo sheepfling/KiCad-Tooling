@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.pcb_copper_stack_models import PcbCopperStackMap
+from kicad_tooling.hwrepo.pcb_track_width_models import PcbTrackWidthMap, PcbTrackWidthRequirement
 from tests.pcb_thermal_via_support import requirement, thermal_map
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
@@ -31,3 +32,18 @@ def test_thermal_stack_must_match_explicit_board_stack() -> None:
     assert DesignLintPolicy(pcb_thermal_via_map=thermal, pcb_copper_stack_map=matching)
     with pytest.raises(ValidationError, match="stack declarations disagree"):
         DesignLintPolicy(pcb_thermal_via_map=thermal, pcb_copper_stack_map=different)
+
+
+def test_track_scope_must_use_existing_board_layers() -> None:
+    stack = PcbCopperStackMap(basis="Synthetic", copper_layers=("F.Cu", "B.Cu"))
+    rule = PcbTrackWidthRequirement(
+        id="width", basis="Synthetic", net="A", minimum_width_um=250, copper_layers=("In1.Cu",)
+    )
+    tracks = PcbTrackWidthMap(basis="Synthetic", requirements=(rule,))
+    with pytest.raises(ValidationError, match="outside the board stack"):
+        DesignLintPolicy(pcb_copper_stack_map=stack, pcb_track_width_map=tracks)
+    valid = rule.model_copy(update={"copper_layers": ("F.Cu",)})
+    assert DesignLintPolicy(
+        pcb_copper_stack_map=stack,
+        pcb_track_width_map=PcbTrackWidthMap(basis="Synthetic", requirements=(valid,)),
+    )
