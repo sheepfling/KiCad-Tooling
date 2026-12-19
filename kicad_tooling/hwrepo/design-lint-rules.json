@@ -11,6 +11,9 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Source-hashed KiCad project JSON net_settings",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_NETCLASS_NET"
+      ],
       "predicate": "For KiCad 10.0.0 and 10.0.5 compare exact explicit netclass assignment names with the bound native schematic net and unconnected-net inventories. Emit REVIEW for absent names.",
       "supported_kicad_versions": [
         "10.0.0",

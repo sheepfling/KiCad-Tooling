@@ -2,6 +2,7 @@
 
 PCB_LINT_TEST_MODULES = frozenset(
     {
+        "tests/test_pcb_netclass_net_native.py",
         "tests/test_electrical_test_access_parity.py",
         "tests/test_electrical_test_access_evidence.py",
         "tests/test_pcb_access_pad_aperture.py",
