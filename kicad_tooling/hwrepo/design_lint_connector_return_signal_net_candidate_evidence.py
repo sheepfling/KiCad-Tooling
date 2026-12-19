@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport
 from .connector_identity import connector_candidate_references, is_return_function
@@ -87,6 +88,8 @@ class ConnectorReturnSignalNetEvidence:
             )
         }
         dnp_references = {reference.casefold() for reference in observed.dnp_components}
+        symbols = casefolded_unique_index(observed.component_symbols)
+        functions = casefolded_unique_index(observed.pin_functions)
         nets_by_pin: dict[str, set[str]] = defaultdict(set)
         for net, pins in observed.nets.items():
             for pin in pins:
@@ -104,6 +107,8 @@ class ConnectorReturnSignalNetEvidence:
                 or reference.casefold() not in connector_references
                 or reference.casefold() in dnp_references
                 or reference not in observed.component_symbols
+                or reference.casefold() not in symbols
+                or pin.casefold() not in functions
                 or not is_return_function(observed.pin_functions.get(pin, ""))
                 or nets_by_pin.get(pin.casefold()) != {self.assigned_net}
             ):
@@ -116,6 +121,8 @@ class ConnectorReturnSignalNetEvidence:
                 not separator
                 or reference.casefold() in dnp_references
                 or reference not in observed.component_symbols
+                or reference.casefold() not in symbols
+                or signal.pin.casefold() not in functions
                 or current_function != signal.native_function
                 or nets_by_pin.get(signal.pin.casefold()) != {self.assigned_net}
                 or connector_return_protocol_signal_role(
@@ -132,6 +139,9 @@ class ConnectorReturnSignalNetEvidence:
             if (
                 not separator
                 or reference.casefold() in dnp_references
+                or reference not in observed.component_symbols
+                or reference.casefold() not in symbols
+                or functions.get(pin.casefold()) != function
                 or nets_by_pin.get(pin.casefold()) != {self.assigned_net}
             ):
                 continue

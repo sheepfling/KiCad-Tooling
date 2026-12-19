@@ -90,6 +90,26 @@ def _findings(report: DesignLintReport) -> tuple[DesignLintFinding, ...]:
     return tuple(item for item in report.findings if item.rule_id == RULE_ID)
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+@pytest.mark.parametrize("field", ("pin_functions", "component_symbols"))
+def test_ambiguous_native_metadata_cannot_establish_return_signal_evidence(
+    reverse: bool, field: str
+) -> None:
+    source = _source()
+    candidate = return_pin_protocol_signal_net_candidates(source)[0]
+    entries = (
+        (("J1.1", "GND"), ("j1.1", "SDA"))
+        if field == "pin_functions"
+        else (("J1", "Connector_Generic:Conn_01x02"), ("j1", "Synthetic:Other"))
+    )
+    values = dict(getattr(source, field))
+    values.update(dict(reversed(entries) if reverse else entries))
+    altered = source.model_copy(update={field: values})
+    assert not return_pin_protocol_signal_net_candidates(altered)
+    with pytest.raises(ValueError):
+        replace(candidate.source_evidence, observed=altered)
+
+
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_connector_return_sharing_i2c_signal_requests_review() -> None:
     report = _report(_source())

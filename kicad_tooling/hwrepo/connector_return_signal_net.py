@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_coverage_models import ConnectorCoverageReport
 from .connector_identity import connector_candidate_references, is_return_function
 from .connector_return_signal_roles import connector_return_protocol_signal_role
@@ -32,6 +33,8 @@ def return_pin_protocol_signal_net_candidates(
         for reference in connector_candidate_references(observed, reviewed_connector_references)
     }
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
+    symbols = casefolded_unique_index(observed.component_symbols)
+    functions = casefolded_unique_index(observed.pin_functions)
     pin_nets: dict[str, set[str]] = defaultdict(set)
     for net, pins in observed.nets.items():
         for pin in pins:
@@ -46,6 +49,8 @@ def return_pin_protocol_signal_net_candidates(
             not separator
             or reference.casefold() in dnp_references
             or reference not in observed.component_symbols
+            or reference.casefold() not in symbols
+            or functions.get(pin.casefold()) != function
         ):
             continue
         assigned_nets = pin_nets.get(pin.casefold(), set())
