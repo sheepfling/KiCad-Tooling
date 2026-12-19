@@ -59,9 +59,7 @@ def scan_connector_footprint_peer_pin_assignments(
     )
     symbols = {reference.casefold(): item for reference, item in observed.component_symbols.items()}
     functions = casefolded_unique_index(observed.pin_functions)
-    electrical_types = {
-        pin: value for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
-    }
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
     pin_nets = connected_pin_net_index(observed)
     candidate_groups = connector_footprint_peer_candidate_groups(observed, declared_references)
     incomplete_inventory_count = 0
