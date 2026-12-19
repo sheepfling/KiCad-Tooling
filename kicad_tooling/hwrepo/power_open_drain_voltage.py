@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .control_input_inventory import control_input_family
 from .design_lint_power_open_drain_voltage_evidence import (
     ALERT_RULE_ID,
@@ -44,10 +45,10 @@ def _pullup_voltage_observations(
     """Collect exact fitted open-collector/input links with one visible rail."""
     assignments = pin_assignment_index(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
+    functions = casefolded_unique_index(observed.pin_functions)
     pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
+        pin: value.strip().casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
     targets = {
         net

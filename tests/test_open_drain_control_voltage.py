@@ -69,6 +69,33 @@ def test_candidate_rejects_source_evidence_from_a_changed_pullup_netlist() -> No
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize(
+    ("field", "pin", "duplicate"),
+    (
+        ("pin_functions", "u2.1", "RESET_N"),
+        ("pin_electrical_types", "u1.1", "open_collector"),
+        ("pin_electrical_types", "u2.1", "input"),
+    ),
+)
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_native_endpoint_metadata_cannot_support_review(
+    field: str, pin: str, duplicate: str, reverse: bool
+) -> None:
+    source = open_drain_control_voltage_netlist()
+    (finding,) = _findings(source)
+    assert isinstance(finding, OpenDrainVoltageCandidate)
+    entries = dict(getattr(source, field))
+    entries[pin] = duplicate
+    if reverse:
+        entries = dict(reversed(tuple(entries.items())))
+    ambiguous = source.model_copy(update={field: entries})
+
+    assert not _findings(ambiguous)
+    with pytest.raises(ValueError, match="endpoint must match its current native pin"):
+        replace(finding.source_evidence, observed=ambiguous)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_pullup_voltage_review_adds_detection_over_existing_bias_checks() -> None:
     existing_bias_rule_ids = {
         "control.connected_control_input_without_visible_bias",
