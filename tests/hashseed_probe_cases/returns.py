@@ -173,7 +173,7 @@ def unconnected_pin_inventory_check_result() -> JsonObject:
         component_pin_numbers={},
     )
     complete_inventory = missing_inventory.model_copy(
-        update={"component_pin_numbers": {"J1": ("1", "2")}}
+        update={"component_pin_numbers": {"J1": ("1", "2")}, "complete_symbol_inventories": ("J1",)}
     )
     results: JsonObject = {
         "requirements_sha256": hashlib.sha256(
