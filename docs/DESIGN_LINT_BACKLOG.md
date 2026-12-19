@@ -35750,3 +35750,8 @@ interval prevents a contact duration pass, including the inclusive limit.
 When both contracts are supplied, require the downstream clearing evidence to
 cover the selectivity range and agree with its energy bound. Synthetic controls
 cover missing range, contradictory bounds, and an unchanged legacy contract.
+
+## LINT-1497 — Verify native series-fuse mapping
+
+A synthetic two-fuse schematic exercises selectivity and downstream clearing
+consistency against native exports from both pinned KiCad versions.
