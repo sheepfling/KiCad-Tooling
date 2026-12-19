@@ -68,7 +68,7 @@ def test_power_limits_compare_each_mapped_resistor(allowance: float, status: str
         assert findings[0].evidence["power_basis"] == ("Synthetic derating",)
 
 
-def test_power_requires_tolerances_source_and_unloaded_input() -> None:
+def test_power_requires_tolerances_and_source() -> None:
     (divider,) = signal_divider_map(tolerance_percents=(1, 1)).dividers
     data = divider.model_dump()
     data["power_limits"] = {
@@ -82,5 +82,35 @@ def test_power_requires_tolerances_source_and_unloaded_input() -> None:
     data["source_resistance"] = {"minimum_ohms": 0, "maximum_ohms": 0, "basis": "Ideal"}
     assert SignalDividerRequirement.model_validate(data).power_limits is not None
     data["input_current"] = SignalDividerInputCurrent(minimum_a=0, maximum_a=0, basis="Test")
-    with pytest.raises(ValidationError):
-        SignalDividerRequirement.model_validate(data)
+    assert SignalDividerRequirement.model_validate(data).input_current is not None
+
+
+def test_loaded_power_bounds_cover_signed_current_and_interior_extrema() -> None:
+    from fractions import Fraction
+
+    from kicad_tooling.hwrepo.signal_divider_power import divider_loaded_power_maxima
+
+    upper, lower = divider_loaded_power_maxima(
+        10, 1000, 1000, 50, 50, 0, 100, -0.02, 0.01, source_minimum_v=5
+    )
+    for voltage in (5, 7, 10):
+        for source in (0, 50, 100):
+            for current in (Fraction(-2, 100), Fraction(0), Fraction(1, 100)):
+                for top in (500, 750, 1000, 1250, 1500):
+                    for bottom in (500, 750, 1000, 1250, 1500):
+                        total = source + top + bottom
+                        assert (voltage + current * bottom) ** 2 * top / total**2 <= upper
+                        assert (
+                            voltage - current * (source + top)
+                        ) ** 2 * bottom / total**2 <= lower
+    assert upper > 0 and lower > 0
+
+
+def test_loaded_power_uses_actual_minimum_voltage() -> None:
+    from kicad_tooling.hwrepo.signal_divider_power import divider_loaded_power_maxima
+
+    upper, lower = divider_loaded_power_maxima(
+        10, 1000, 1000, 0, 0, 0, 0, -0.1, -0.1, source_minimum_v=10
+    )
+    assert float(upper) == pytest.approx(2.025)
+    assert float(lower) == pytest.approx(3.025)

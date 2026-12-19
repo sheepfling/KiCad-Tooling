@@ -4452,10 +4452,10 @@ related settling model; project requirements must supply the actual bounds.
 
 An optional `power_limits` object supplies reviewed derated upper and lower
 allowances in watts, a maximum utilization fraction, and a basis. It requires
-source resistance and both resistor tolerances; receiver current must be
-omitted. The unloaded DC calculation checks each resistor at its maximum
-dissipation, including possible interior resistance extrema. It does not
-model transient or loaded dissipation.
+source resistance and both resistor tolerances. The DC calculation checks each
+resistor at its maximum dissipation, including possible interior resistance
+extrema. When receiver current is supplied, both signed current bounds and
+source-voltage bounds are included. Transient dissipation remains outside scope.
 
 ## Review a mapped signal-input divider
 

@@ -129,7 +129,7 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
         policy=policy,
     )
 
-    # The power model explicitly assumes an unloaded receiver.
+    # Retain the authored signed receiver current in the power calculation.
     (power_divider,) = mapping.dividers
     power_policy = DesignLintPolicy(
         signal_divider_map=mapping.model_copy(
@@ -137,7 +137,6 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
                 "dividers": (
                     power_divider.model_copy(
                         update={
-                            "input_current": None,
                             "power_limits": SignalDividerPowerLimits(
                                 upper_allowable_w=0.1,
                                 lower_allowable_w=0.1,

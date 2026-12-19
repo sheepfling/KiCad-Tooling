@@ -255,13 +255,10 @@ class SignalDividerRequirement(StrictModel):
     def mapped_topology_is_unique(self) -> SignalDividerRequirement:
         if self.power_limits is not None and (
             self.source_resistance is None
-            or self.input_current is not None
             or self.upper_resistor.maximum_tolerance_percent is None
             or self.lower_resistor.maximum_tolerance_percent is None
         ):
-            raise ValueError(
-                "Divider power requires source resistance, both tolerances and no receiver current"
-            )
+            raise ValueError("Divider power requires source resistance and both tolerances")
         if self.acquisition_budget is not None and self.source_resistance is None:
             raise ValueError("Acquisition budget requires an explicit source resistance bound")
         if (self.driving_resistance is not None or self.acquisition_budget is not None) and (

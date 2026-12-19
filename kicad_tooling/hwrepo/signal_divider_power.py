@@ -6,6 +6,7 @@ import math
 from collections.abc import Mapping
 from decimal import Decimal
 from fractions import Fraction
+from itertools import product
 from typing import TYPE_CHECKING, Annotated
 
 from pydantic import Field
@@ -33,7 +34,40 @@ def divider_unloaded_power_maxima(
     bottom_percent: float,
     source_minimum_ohms: float,
 ) -> tuple[Fraction, Fraction]:
-    """Maximize each resistor's I²R over independent resistance intervals."""
+    """Maximize each resistor's unloaded I²R over independent bounds."""
+    return divider_loaded_power_maxima(
+        source_maximum_v,
+        top_ohms,
+        bottom_ohms,
+        top_percent,
+        bottom_percent,
+        source_minimum_ohms,
+        source_minimum_ohms,
+        0,
+        0,
+    )
+
+
+def divider_loaded_power_maxima(
+    source_maximum_v: float,
+    top_ohms: float | Decimal,
+    bottom_ohms: float | Decimal,
+    top_percent: float,
+    bottom_percent: float,
+    source_minimum_ohms: float,
+    source_maximum_ohms: float,
+    current_minimum_a: float,
+    current_maximum_a: float,
+    *,
+    source_minimum_v: float = 0,
+) -> tuple[Fraction, Fraction]:
+    """Bound resistor dissipation with signed receiver current.
+
+    For fixed other variables each resistor's power peaks at an interval
+    endpoint or when its resistance equals the remaining series resistance.
+    The other variables enter each current as a linear-fractional function,
+    so their absolute-current maxima occur at interval endpoints.
+    """
     values = (
         source_maximum_v,
         top_ohms,
@@ -41,30 +75,38 @@ def divider_unloaded_power_maxima(
         top_percent,
         bottom_percent,
         source_minimum_ohms,
+        source_maximum_ohms,
+        current_minimum_a,
+        current_maximum_a,
+        source_minimum_v,
     )
     if not all(math.isfinite(value) for value in values) or not (
-        source_maximum_v >= 0
+        0 <= source_minimum_v <= source_maximum_v
         and top_ohms > 0
         and bottom_ohms > 0
         and 0 <= top_percent < 100
         and 0 <= bottom_percent < 100
-        and source_minimum_ohms >= 0
+        and 0 <= source_minimum_ohms <= source_maximum_ohms
+        and current_minimum_a <= current_maximum_a
     ):
-        raise ValueError("Invalid unloaded divider power bounds")
-    voltage, top, bottom, tt, bt, source = (Fraction(str(value)) for value in values)
+        raise ValueError("Invalid loaded divider power bounds")
+    voltage, top, bottom, tt, bt, rs_lo, rs_hi, i_lo, i_hi, voltage_min = (
+        Fraction(str(value)) for value in values
+    )
     tops = (top * (1 - tt / 100), top * (1 + tt / 100))
     bottoms = (bottom * (1 - bt / 100), bottom * (1 + bt / 100))
-    # For each fixed opposite resistor, P=V²R/(R+Rother+Rs)² peaks at R=Rother+Rs.
-    upper = [
-        voltage**2 * rt / (source + rt + rb) ** 2
-        for rb in bottoms
-        for rt in (*tops, min(max(source + rb, tops[0]), tops[1]))
-    ]
-    lower = [
-        voltage**2 * rb / (source + rt + rb) ** 2
-        for rt in tops
-        for rb in (*bottoms, min(max(source + rt, bottoms[0]), bottoms[1]))
-    ]
+    upper: list[Fraction] = []
+    lower: list[Fraction] = []
+    # Signed receiver current can make either voltage endpoint worst.
+    for v, rs, current in product((voltage_min, voltage), (rs_lo, rs_hi), (i_lo, i_hi)):
+        for rb in bottoms:
+            peak = min(max(rs + rb, tops[0]), tops[1])
+            for rt in (*tops, peak):
+                upper.append((v + current * rb) ** 2 * rt / (rs + rt + rb) ** 2)
+        for rt in tops:
+            peak = min(max(rs + rt, bottoms[0]), bottoms[1])
+            for rb in (*bottoms, peak):
+                lower.append((v - current * (rs + rt)) ** 2 * rb / (rs + rt + rb) ** 2)
     return max(upper), max(lower)
 
 
@@ -73,18 +115,23 @@ def evaluate_divider_power(
     nominal: Mapping[str, float | Decimal],
     tolerances: Mapping[str, float],
 ) -> tuple[float, float, tuple[str, ...]]:
-    """Compare unloaded dissipation with the reviewed derated allowances."""
+    """Compare bounded dissipation with the reviewed derated allowances."""
     limits, source = requirement.power_limits, requirement.source_resistance
-    if limits is None or source is None or requirement.input_current is not None:
-        raise ValueError("Incomplete unloaded power requirements")
+    if limits is None or source is None:
+        raise ValueError("Incomplete divider power requirements")
     top, bottom = requirement.upper_resistor.reference, requirement.lower_resistor.reference
-    upper, lower = divider_unloaded_power_maxima(
+    current = requirement.input_current
+    upper, lower = divider_loaded_power_maxima(
         requirement.maximum_source_voltage_v,
         nominal[top],
         nominal[bottom],
         tolerances[top],
         tolerances[bottom],
         source.minimum_ohms,
+        source.maximum_ohms,
+        0 if current is None else current.minimum_a,
+        0 if current is None else current.maximum_a,
+        source_minimum_v=requirement.minimum_source_voltage_v,
     )
     bounds = float(upper), float(lower)
     if not all(math.isfinite(value) for value in bounds):
