@@ -5,9 +5,9 @@ from pathlib import Path
 from .design_lint_pcb_netclass_reference_evidence import (
     NetclassReferenceCandidate,
     NetclassReferenceEvidence,
+    NetclassReferenceScan,
 )
 from .pcb_drc_project_settings import source_bound_pcb_drc_project_settings
-from .pcb_netclass_references import undefined_netclass_references
 from .project_models import ProjectConfig
 from .source_state_models import SourceHashInventory
 
@@ -21,7 +21,8 @@ def undefined_netclass_candidates(
     source = source_bound_pcb_drc_project_settings(root, config, source_hashes)
     if source is None:
         return ()
+    scan = NetclassReferenceScan(source)
     return tuple(
-        NetclassReferenceCandidate.from_source(NetclassReferenceEvidence(source, ref))
-        for ref in undefined_netclass_references(source.document)
+        NetclassReferenceCandidate.from_source(NetclassReferenceEvidence(scan, ref))
+        for ref in scan.references
     )

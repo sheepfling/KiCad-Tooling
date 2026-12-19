@@ -8,6 +8,9 @@ from typing import cast
 
 import pytest
 
+from kicad_tooling.hwrepo.design_lint_pcb_netclass_reference_evidence import (
+    NetclassReferenceEvidence,
+)
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.pcb_netclass_reference_review import undefined_netclass_candidates
 from kicad_tooling.hwrepo.pcb_netclass_references import undefined_netclass_references
@@ -69,6 +72,12 @@ def test_source_binding_and_candidate_projection(tmp_path: Path) -> None:
     assert candidates[0].evidence["source_sha256"] == (hashes[project.name],)
     with pytest.raises(ValueError, match="source evidence"):
         replace(candidates[0], message="Changed")
+    with pytest.raises(ValueError, match="match the source"):
+        NetclassReferenceEvidence(
+            candidates[0].source_evidence.scan,
+            replace(candidates[0].source_evidence.reference, netclass="Forged"),
+        )
+    assert candidates[0].source_evidence.scan is candidates[1].source_evidence.scan
     project.write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="differ from source-bound"):
         undefined_netclass_candidates(tmp_path, config, hashes)

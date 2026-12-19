@@ -1,6 +1,6 @@
 """Source-bound evidence for undefined PCB net-class references."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from .design_lint_types import Candidate, CandidateEvidenceProjection
@@ -11,15 +11,31 @@ RULE_ID: Literal["pcb.undefined_netclass_reference"] = "pcb.undefined_netclass_r
 
 
 @dataclass(frozen=True, slots=True)
-class NetclassReferenceEvidence:
+class NetclassReferenceScan:
     source: SourceBoundPcbDrcProjectSettings
-    reference: UndefinedNetclassReference
+    references: tuple[UndefinedNetclassReference, ...] = field(init=False)
+    reference_set: frozenset[UndefinedNetclassReference] = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.source.kicad_version not in {"10.0.0", "10.0.5"}:
             raise ValueError("Net-class reference evidence requires a reviewed KiCad version")
-        if self.reference not in undefined_netclass_references(self.source.document):
+        references = undefined_netclass_references(self.source.document)
+        object.__setattr__(self, "references", references)
+        object.__setattr__(self, "reference_set", frozenset(references))
+
+
+@dataclass(frozen=True, slots=True)
+class NetclassReferenceEvidence:
+    scan: NetclassReferenceScan
+    reference: UndefinedNetclassReference
+
+    def __post_init__(self) -> None:
+        if self.reference not in self.scan.reference_set:
             raise ValueError("Net-class reference must match the source project")
+
+    @property
+    def source(self) -> SourceBoundPcbDrcProjectSettings:
+        return self.scan.source
 
 
 def _projection(source: NetclassReferenceEvidence) -> CandidateEvidenceProjection:
