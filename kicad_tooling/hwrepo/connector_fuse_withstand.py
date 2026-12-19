@@ -7,7 +7,7 @@ from .connector_fuse_peak_models import ConnectorFusePeakLimit
 from .electrical_report_models import ElectricalCheck
 from .model_primitives import ElectricalPositive, Identifier, NonEmptyText, Reference, StrictModel
 from .native_pin_evidence import exact_native_pin_assignments
-from .native_pin_identity import native_pin_key
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .netlist_contract_models import NetlistContract
 from .rating_utilization import exact_measure
 
@@ -34,6 +34,8 @@ class ConnectorFuseWithstand(StrictModel):
 
     @model_validator(mode="after")
     def ordered_fault_range(self) -> "ConnectorFuseWithstand":
+        if not is_native_pin_reference(self.fuse_terminal_pin):
+            raise ValueError("Fuse terminal must identify one exact reference and pin number")
         if (self.maximum_contact_fault_duration_s is None) != (self.duration_basis is None):
             raise ValueError("Contact fault duration requires a reviewed basis")
         if self.minimum_fault_current_a > self.maximum_fault_current_a:

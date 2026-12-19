@@ -37576,3 +37576,9 @@ case-insensitive component references.
 The contact-to-fuse terminal comparison folds the component reference while
 preserving the exact pin number. A synthetic control covers a lowercase
 reference on the same terminal.
+
+## LINT-1710 — Validate fuse terminal reference shape
+
+A contact coordination contract requires one component reference and one
+pin number for its fuse terminal. Synthetic controls reject incomplete
+or nested references at contract validation.
