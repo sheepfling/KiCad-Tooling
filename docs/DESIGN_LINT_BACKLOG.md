@@ -36639,3 +36639,9 @@ Bond identity requires a complete schematic net map and is component-scoped.
 
 The pinned native export fixture checks component identity for mapped bonds
 with matching and substituted part IDs on both supported KiCad versions.
+
+## LINT-1627 — Review ambiguous drill diameter assignments
+
+Fabrication drill comparison requests review when nearby coordinate candidates
+carry different diameter evidence. Equivalent-diameter candidates retain the
+existing one-to-one coordinate matching behavior.

@@ -23,7 +23,7 @@ from kicad_tooling.hwrepo.release_report_models import (
 from kicad_tooling.hwrepo.source_state_models import SourceState
 from kicad_tooling.release import format_text
 
-pytestmark = [pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
 
 _FIXTURES = Path(__file__).parent / "fixtures/fabrication-drill-review"
 _D356 = _FIXTURES / "board.d356"
@@ -292,7 +292,7 @@ def test_through_hole_record_without_drill_field_does_not_claim_a_drill(tmp_path
 def test_coordinate_tolerance_matching_is_one_to_one(tmp_path: Path) -> None:
     netlist = tmp_path / "nearby.d356"
     original = _D356.read_text(encoding="ascii")
-    additional = "317RETURN           VIA        MD0218PA00X+003938Y-001969X0315Y0000R000S3\n"
+    additional = "317RETURN           VIA        MD0118PA00X+003938Y-001969X0315Y0000R000S3\n"
     netlist.write_text(original.replace("999\n", additional + "999\n"))
 
     report = review_plated_drill_locations(

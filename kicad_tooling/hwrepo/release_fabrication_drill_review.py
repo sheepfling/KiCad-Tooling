@@ -11,6 +11,7 @@ from .fabrication_evidence_capture import (
     CapturedFabricationInputs,
     capture_fabrication_inputs,
 )
+from .release_drill_match_ambiguity import ambiguous_drill_diameters
 from .release_excellon import excellon_file_kind, parse_excellon_drills
 from .release_fabrication_models import FabricationDrillFinding, FabricationDrillReview
 from .release_ipcd356 import parse_ipcd356
@@ -116,6 +117,17 @@ def review_plated_drill_locations(
         return _unsupported(kicad_version, coordinate_origin, str(exc))
 
     captured.assert_unchanged()
+
+    if ambiguous_drill_diameters(netlist_plated, plated_drill_hits, _TOLERANCE_NM) or (
+        ambiguous_drill_diameters(netlist_unplated, unplated_drill_hits, _TOLERANCE_NM)
+    ):
+        return _unsupported(
+            kicad_version,
+            coordinate_origin,
+            "Nearby drill locations have ambiguous diameter assignments.",
+            netlist_count=len(netlist_plated),
+            netlist_unplated_count=len(netlist_unplated),
+        )
 
     missing_plated, unexpected_plated, matched_plated = _compare_locations(
         netlist_plated, plated_drill_hits
