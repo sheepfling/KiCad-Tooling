@@ -8,6 +8,7 @@ from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
     ambiguous_native_pins,
     contradictory_native_pins,
+    netlist_pin_net_assignments,
 )
 
 
@@ -70,11 +71,24 @@ def uncertain_external_references(
     symbols = casefolded_unique_index(observed.component_symbols)
     components = casefolded_unique_index(observed.components)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
+    inventory_refs = {ref.casefold() for ref in observed.component_pin_numbers}
+    invalid_inventories = {
+        ref
+        for ref in inventory_refs
+        if ref not in inventories
+        or len({number.casefold() for number in inventories[ref]}) != len(inventories[ref])
+    }
     dnp = {ref.casefold() for ref in observed.dnp_components}
     ambiguous = (
         ambiguous_native_pin_spellings(observed)
         | ambiguous_native_pins(observed)
         | contradictory_native_pins(observed)
+        | {pin for pin, nets in netlist_pin_net_assignments(observed).items() if len(nets) != 1}
+        | {
+            pin.casefold()
+            for pin, kind in observed.pin_electrical_types.items()
+            if kind.strip().casefold() == "no_connect"
+        }
     )
     nets = set(assignments.values())
     return tuple(
@@ -88,6 +102,7 @@ def uncertain_external_references(
                 and (
                     ref not in components
                     or ref not in symbols
+                    or ref in invalid_inventories
                     or pin.casefold() in ambiguous
                     or (
                         ref in inventories
