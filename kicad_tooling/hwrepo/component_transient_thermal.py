@@ -23,6 +23,19 @@ def transient_thermal_checks(
             ElectricalCheck(id=key, status="NOT_APPLICABLE", detail="Native part or pins differ.")
             for key in (scope_id, temperature_id)
         )
+    if initial is not None and initial.status != "PASS":
+        return linked + (
+            ElectricalCheck(
+                id=scope_id,
+                status="FAIL",
+                detail="The transient initial bound does not cover the linked steady state.",
+            ),
+            ElectricalCheck(
+                id=temperature_id,
+                status="NOT_APPLICABLE",
+                detail="A valid initial temperature bound is required.",
+            ),
+        )
     if thermal.periodic is not None:
         return linked + periodic_thermal_checks(requirement, base)
     repeated = requirement.pulse_budget is not None and (

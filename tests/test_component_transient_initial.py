@@ -38,6 +38,8 @@ def test_initial_temperature_covers_steady(initial, expected):
     checks = component_power_rating_checks(linked_requirement(initial), netlist())
     row = next(c for c in checks if c.id.endswith("/transient-initial-temperature"))
     assert row.status == expected and row.observed == 50
+    temperature = next(c for c in checks if c.id.endswith("/transient-thermal"))
+    assert temperature.status == ("PASS" if expected == "PASS" else "NOT_APPLICABLE")
 
 
 def test_initial_link_requires_steady_budget_and_native_identity():
