@@ -18,6 +18,7 @@ from kicad_tooling.hwrepo.regulator_divider_power import RegulatorDividerPowerLi
 from kicad_tooling.hwrepo.regulator_divider_voltage import RegulatorDividerVoltageLimits
 from kicad_tooling.hwrepo.regulator_feedback_models import FeedbackInputCurrentBounds
 from kicad_tooling.hwrepo.regulator_headroom import RegulatorHeadroomRequirement
+from kicad_tooling.hwrepo.regulator_thermal import RegulatorThermalRequirement
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
@@ -101,6 +102,14 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
                             lower_allowable_w=0.1,
                             maximum_utilization_fraction=0.8,
                             basis="Synthetic derating",
+                        ),
+                        "thermal": RegulatorThermalRequirement(
+                            maximum_load_a=0.1,
+                            maximum_quiescent_a=0.001,
+                            maximum_ambient_c=40,
+                            maximum_theta_ja_c_per_w=50,
+                            maximum_junction_c=100,
+                            basis="Synthetic thermal",
                         ),
                         "headroom": RegulatorHeadroomRequirement(
                             input_pin="U1.3",
@@ -195,6 +204,7 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
     }
     assert control_entry.nominal_resistance_ohms == {"R1": 180000.0, "R2": 33000.0}
     assert control_entry.resistor_tolerance_percent == {"R1": 1.0, "R2": 1.0}
+    assert control_entry.calculated_thermal_bounds is not None
     assert control_entry.calculated_headroom_margin_v is not None
     assert control_entry.calculated_branch_current_a is not None
     assert control_entry.calculated_upper_voltage_maximum_v is not None

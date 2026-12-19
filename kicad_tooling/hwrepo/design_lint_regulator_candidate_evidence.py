@@ -101,6 +101,21 @@ def project_regulator_feedback_evidence(
             )
             if value is not None
         )
+    if entry.thermal is not None:
+        thermal = entry.thermal
+        evidence["thermal_basis"] = (thermal.basis,)
+        evidence["thermal_assumptions"] = (
+            f"load={thermal.maximum_load_a:g} A",
+            f"Iq={thermal.maximum_quiescent_a:g} A",
+            f"ambient={thermal.maximum_ambient_c:g} °C",
+            f"theta_ja={thermal.maximum_theta_ja_c_per_w:g} °C/W",
+            f"junction_limit={thermal.maximum_junction_c:g} °C",
+        )
+        evidence["calculated_thermal_bounds"] = (
+            ("unavailable",)
+            if entry.calculated_thermal_bounds is None
+            else tuple(f"{value:g}" for value in entry.calculated_thermal_bounds)
+        )
     if entry.headroom is not None:
         headroom = entry.headroom
         evidence["headroom_basis"] = (headroom.basis,)

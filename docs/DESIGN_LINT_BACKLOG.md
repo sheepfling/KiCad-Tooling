@@ -35563,3 +35563,11 @@ The reviewed headroom requirement can include a maximum operating input
 voltage and its basis. Compare the maximum supply against the operating
 ceiling, separately from dropout margin. Synthetic tests cover the boundary
 and reject a falsely complete report.
+
+## LINT-1467 — Screen linear-regulator steady-state temperature
+
+An optional reviewed thermal model bounds pass-element and quiescent
+dissipation from mapped input supply and calculated output bounds. It compares
+ambient plus power times board-specific thermal resistance with the authored
+junction ceiling. Reports replay the result. Synthetic and pinned native tests
+cover the calculation.

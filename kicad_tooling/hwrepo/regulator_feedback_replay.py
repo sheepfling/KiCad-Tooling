@@ -9,6 +9,7 @@ from .regulator_divider_current import feedback_branch_current_ranges
 from .regulator_divider_power import feedback_resistor_power_maxima
 from .regulator_divider_voltage import feedback_resistor_voltage_maxima
 from .regulator_headroom import regulator_headroom_margin, regulator_input_limit_exceeded
+from .regulator_thermal import regulator_thermal_bounds
 from .voltage_divider_math import feedback_exact_voltage_range
 
 if TYPE_CHECKING:
@@ -79,6 +80,20 @@ def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
             ):
                 return False
         elif entry.calculated_headroom_margin_v is not None:
+            return False
+        if entry.thermal is not None:
+            if entry.headroom is None:
+                return False
+            thermal = regulator_thermal_bounds(entry.thermal, entry.headroom, low)
+            if not all(math.isfinite(float(value)) for value in thermal):
+                return False
+            if entry.calculated_thermal_bounds != tuple(float(value) for value in thermal):
+                return False
+            if entry.status == "COMPLETE" and thermal[1] > Fraction(
+                str(entry.thermal.maximum_junction_c)
+            ):
+                return False
+        elif entry.calculated_thermal_bounds is not None:
             return False
         current_limits = entry.current_limits
         if current_limits is not None:

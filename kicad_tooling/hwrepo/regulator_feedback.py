@@ -24,6 +24,7 @@ from .regulator_feedback_models import (
     RegulatorFeedbackRequirement,
 )
 from .regulator_headroom import regulator_headroom_margin, regulator_input_limit_exceeded
+from .regulator_thermal import regulator_thermal_bounds, regulator_thermal_exceeds
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
     direct_resistors,
@@ -247,6 +248,7 @@ def _entry(
     upper_voltage = lower_voltage = None
     branch_current = None
     headroom_margin = None
+    thermal_bounds = None
     current = requirement.feedback_input_current
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
@@ -299,9 +301,33 @@ def _entry(
                             f"Regulator input headroom {headroom_margin:g} V is below authored target "
                             f"{requirement.headroom.required_margin_v:g} V"
                         )
-                if exact_minimum < Fraction(
-                    str(requirement.minimum_target_output_voltage_v)
-                ) or exact_maximum > Fraction(str(requirement.maximum_target_output_voltage_v)):
+                if requirement.thermal is not None and requirement.headroom is not None:
+                    try:
+                        power, junction = regulator_thermal_bounds(
+                            requirement.thermal, requirement.headroom, exact_minimum
+                        )
+                        thermal_bounds = (float(power), float(junction))
+                    except (OverflowError, ValueError):
+                        thermal_bounds = None
+                    if thermal_bounds is None or not all(math.isfinite(v) for v in thermal_bounds):
+                        calculation_valid = False
+                        calculated_minimum = calculated_maximum = headroom_margin = (
+                            thermal_bounds
+                        ) = None
+                        issues.append(
+                            "Regulator thermal calculation exceeds the supported numeric range"
+                        )
+                    elif regulator_thermal_exceeds(
+                        requirement.thermal, requirement.headroom, exact_minimum
+                    ):
+                        issues.append(
+                            f"Regulator junction temperature {thermal_bounds[1]:g} °C exceeds "
+                            f"authored target {requirement.thermal.maximum_junction_c:g} °C"
+                        )
+                if calculated_minimum is not None and (
+                    exact_minimum < Fraction(str(requirement.minimum_target_output_voltage_v))
+                    or exact_maximum > Fraction(str(requirement.maximum_target_output_voltage_v))
+                ):
                     issues.append(
                         f"Calculated output range {calculated_minimum:g}–"
                         f"{calculated_maximum:g} V is outside authored target "
@@ -313,7 +339,7 @@ def _entry(
                 stress = evaluate_regulator_stress(requirement, upper, lower)
             except (OverflowError, ValueError, ZeroDivisionError):
                 calculation_valid = False
-                calculated_minimum = calculated_maximum = headroom_margin = None
+                calculated_minimum = calculated_maximum = headroom_margin = thermal_bounds = None
                 issues.append("Regulator stress calculation exceeds the supported numeric range")
             else:
                 if stress.power is not None:
@@ -335,6 +361,7 @@ def _entry(
         or "branch current exceeds authored target" in issue
         or "headroom" in issue
         or "input voltage exceeds authored target" in issue
+        or "junction temperature" in issue
         for issue in issues
     )
     if (
@@ -358,6 +385,8 @@ def _entry(
         reference_net=requirement.reference_net,
         feedback_net=feedback_net,
         formula=("Vref*(1+Rupper/Rlower)+I_FB*Rupper" if current else "Vref*(1+Rupper/Rlower)"),
+        thermal=requirement.thermal,
+        calculated_thermal_bounds=thermal_bounds,
         headroom=requirement.headroom,
         calculated_headroom_margin_v=headroom_margin,
         feedback_input_current=current,

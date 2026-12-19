@@ -12180,3 +12180,11 @@ The optional `maximum_operating_input_v` and `operating_limit_basis` fields
 on `headroom` check the maximum supply against a reviewed operating ceiling.
 Supply both together. Use an operating limit applicable to the reviewed
 conditions; absolute-maximum ratings require separate assessment.
+
+Optional `thermal` requires `headroom` and reviewed `maximum_load_a`,
+`maximum_quiescent_a`, `maximum_ambient_c`, `maximum_theta_ja_c_per_w`,
+`maximum_junction_c` and `basis`. The steady-state linear-regulator estimate
+uses max(0, Vin_max − Vout_min) × Iload_max + Vin_max × Iq_max and adds
+the resulting temperature rise to ambient. Thermal resistance must represent
+the actual board and cooling conditions. Transients and thermal shutdown
+behavior remain outside this screen.
