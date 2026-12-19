@@ -37403,3 +37403,10 @@ net case. A synthetic trace control rejects a case-distinct net.
 Protection-path contracts distinguish signal and reference nets by exact
 native name. A synthetic control covers case-distinct roles and rejects
 identical names.
+
+## LINT-1682 — Preserve signal-path rule net identity
+
+Native source and PCB endpoint net names are compared exactly for mapped
+signal-path DRC rules. A case-distinct source net cannot satisfy coverage.
+The severity regression now explicitly treats excluded rules as unverified,
+consistent with the existing exclusion coverage policy.

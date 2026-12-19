@@ -307,7 +307,7 @@ def compare_native_signal_path_rules(
     """Audit exact native `fromTo` rules and verify their pads against source evidence."""
     native = native_constraints(rules_source)
     declarations = coverage_rule_declarations(rules_source)
-    source_nets = {name.casefold(): pins for name, pins in observed.nets.items()}
+    source_nets = observed.nets
     pads = {item.pad.casefold(): item for item in snapshot.pads}
     paths = {item.id.casefold(): item for item in requirements.paths}
 
@@ -315,8 +315,8 @@ def compare_native_signal_path_rules(
         issues: list[str] = []
         source = pads.get(path.from_pad.casefold())
         destination = pads.get(path.to_pad.casefold())
-        net_pins = {pin.casefold() for pin in source_nets.get(path.net.casefold(), ())}
-        if path.net.casefold() not in source_nets:
+        net_pins = {pin.casefold() for pin in source_nets.get(path.net, ())}
+        if path.net not in source_nets:
             issues.append(f"Mapped net {path.net!r} is absent from the source-bound netlist.")
         for pad_ref in (path.from_pad, path.to_pad):
             if pad_ref.casefold() not in net_pins:
@@ -330,7 +330,7 @@ def compare_native_signal_path_rules(
                 continue
             if endpoint.dnp:
                 issues.append(f"Mapped {label}-pad {pad_ref!r} belongs to a DNP footprint.")
-            if endpoint.net is None or endpoint.net.casefold() != path.net.casefold():
+            if endpoint.net != path.net:
                 issues.append(
                     f"Mapped {label}-pad {pad_ref!r} is not assigned to net {path.net!r} on the PCB."
                 )

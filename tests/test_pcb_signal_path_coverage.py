@@ -40,6 +40,16 @@ from tests.design_lint_fixtures.pcb_signal_path import (
 )
 
 
+def test_case_distinct_source_net_cannot_satisfy_path_identity() -> None:
+    source = source_netlist()
+    nets = dict(source.nets)
+    nets["synth_clk"] = nets.pop("SYNTH_CLK")
+    entries = compare(netlist=source.model_copy(update={"nets": nets}))
+    clock = next(item for item in entries if item.id == "clock")
+    assert clock.status == "INCOMPLETE"
+    assert any("absent from the source-bound netlist" in issue for issue in clock.issues)
+
+
 def test_later_path_rule_leaves_first_path_coverage_incomplete() -> None:
     entries = compare()
 
@@ -126,7 +136,7 @@ def test_custom_rule_ignore_severity_is_not_credited_for_a_path_or_bundle() -> N
     assert all(entry.status == "COMPLETE" for entry in entries if entry.id != "clock")
 
 
-@pytest.mark.parametrize("severity", ("error", "warning", "exclusion"))
+@pytest.mark.parametrize("severity", ("error", "warning"))
 def test_supported_nonignored_custom_rule_severities_preserve_coverage(
     severity: str,
 ) -> None:
@@ -139,6 +149,17 @@ def test_supported_nonignored_custom_rule_severities_preserve_coverage(
     assert clock.status == "COMPLETE"
     assert clock.constraints[0].status == "COVERED"
     assert clock.constraints[0].observed_severity == severity
+
+
+def test_excluded_custom_rule_cannot_establish_path_coverage() -> None:
+    rules = native_rules().replace(
+        '(rule "synthetic-clock-length"',
+        '(rule "synthetic-clock-length"\n  (severity exclusion)',
+        1,
+    )
+    clock = next(entry for entry in compare(rules=_clock_rule_last(rules)) if entry.id == "clock")
+    assert clock.status == "INCOMPLETE"
+    assert clock.constraints[0].status == "IGNORED"
 
 
 def test_source_net_and_copper_faults_remain_incomplete() -> None:
