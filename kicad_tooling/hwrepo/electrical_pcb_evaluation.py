@@ -34,6 +34,7 @@ from .test_access import (
     pcb_accessibility_checks,
     pcb_probe_envelope_checks,
 )
+from .test_access_evidence import test_access_evidence_matches
 from .test_access_joint import test_access_joint_checks
 
 PcbReturnPathsRequirement = Annotated[
@@ -202,6 +203,17 @@ def evaluate_electrical_test_access(
         )
 
     checks: list[ElectricalCheck] = []
+    probe_requests = pcb_access_probe_request_set(requirement)
+    verified_probe = False
+    if (
+        probe_requests is not None
+        and request.config.kind is ProjectKind.PCB
+        and isinstance(request.pcb_evidence, PcbEvidenceObserved)
+    ):
+        board_path = repo_path(request.root, request.config.project).with_suffix(".kicad_pcb")
+        verified_probe = test_access_evidence_matches(
+            request.pcb_evidence, request.config, board_path, probe_requests
+        )
     if isinstance(request.netlist_evidence, NetlistEvidenceObserved):
         checks.extend(evaluate_test_access_checks(requirement, request.netlist_evidence.observed))
     else:
@@ -240,7 +252,7 @@ def evaluate_electrical_test_access(
         if isinstance(request.netlist_evidence, NetlistEvidenceObserved):
             snapshot = (
                 request.pcb_evidence.snapshot
-                if isinstance(request.pcb_evidence, PcbEvidenceObserved)
+                if isinstance(request.pcb_evidence, PcbEvidenceObserved) and verified_probe
                 else None
             )
             checks.extend(
@@ -262,13 +274,13 @@ def evaluate_electrical_test_access(
                     detail="Probe-envelope evidence requires an authoritative PCB project.",
                 )
             )
-        elif isinstance(request.pcb_evidence, PcbEvidenceObserved):
+        elif isinstance(request.pcb_evidence, PcbEvidenceObserved) and verified_probe:
             checks.extend(pcb_probe_envelope_checks(requirement, request.pcb_evidence.snapshot))
         else:
             detail = (
                 request.pcb_evidence.reason
                 if isinstance(request.pcb_evidence, PcbEvidenceUnavailable)
-                else "KiCad native PCB probing did not produce evidence."
+                else "Native PCB probe evidence does not match the current board, tool or requests."
             )
             checks.append(
                 ElectricalCheck(
