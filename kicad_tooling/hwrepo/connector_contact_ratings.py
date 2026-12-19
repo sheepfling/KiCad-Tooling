@@ -6,6 +6,7 @@ from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_contact_group_ratings import contact_group_checks
 from .connector_contact_loss import connector_contact_loss_check
 from .connector_contact_pulse import connector_contact_pulse_checks
+from .connector_contact_pulse_loss import connector_pulse_loss_checks
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .connector_contact_repetition import connector_contact_repetition_checks
 from .connector_contact_voltage import connector_contact_voltage_check
@@ -213,6 +214,20 @@ def connector_contact_rating_checks(
                         f"{base}/contact-{contact.id}/pulse",
                         pin,
                         applicable=identity_ok and assignment_ok,
+                    )
+                )
+            if contact.pulse_loss_limit is not None and contact.pulse_limit is not None:
+                checks.extend(
+                    connector_pulse_loss_checks(
+                        contact.pulse_loss_limit,
+                        contact.pulse_limit.maximum_pulse_current_a,
+                        contact.pulse_limit.maximum_pulse_duration_s,
+                        f"{base}/contact-{contact.id}/pulse-loss",
+                        pin,
+                        applicable=identity_ok
+                        and assignment_ok
+                        and contact.pulse_limit.maximum_pulse_duration_s
+                        <= contact.pulse_limit.rated_pulse_duration_s,
                     )
                 )
             if contact.repetition_limit is not None and contact.pulse_limit is not None:

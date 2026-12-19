@@ -35680,3 +35680,9 @@ The check does not establish repetitive-pulse suitability.
 An optional repetition contract checks minimum period and bounded RMS current
 for a reviewed rectangular pulse train, including idle current. Invalid pulse
 or period evidence prevents the RMS comparison.
+
+## LINT-1485 — Screen connector pulse resistive losses
+
+Optional reviewed pulse resistance and allowances bound transient voltage drop
+and dissipated energy. The screen requires a valid duration and native contact
+assignment. Synthetic controls isolate each limit.

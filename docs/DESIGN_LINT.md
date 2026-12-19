@@ -12249,3 +12249,12 @@ A contact with a `pulse_limit` may also specify `repetition_limit` with
 and mean-square current using the shortest period and longest pulse. It includes
 between-pulse current and compares against the squared RMS allowance. The
 project must establish that the reviewed rating applies to the pulse train.
+
+### Reviewed connector pulse losses
+
+A contact with a `pulse_limit` may specify `pulse_loss_limit` with
+`maximum_resistance_ohms`, `maximum_drop_v`, `maximum_energy_j`, and `basis`.
+The check bounds pulse voltage drop and resistive energy using I × R and
+I² × R × duration. Use a resistance bound applicable to the transient
+conditions. The comparison requires verified contact assignment and a pulse
+duration within the reviewed rating.

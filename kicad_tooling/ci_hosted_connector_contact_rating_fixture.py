@@ -10,6 +10,7 @@ from .ci_hosted_connector_group_fixture import connector_group_fixture_status
 from .ci_hosted_support import HostedLog
 from .hwrepo.connector_contact_loss import ConnectorContactLossLimit
 from .hwrepo.connector_contact_pulse import ConnectorContactPulseLimit
+from .hwrepo.connector_contact_pulse_loss import ConnectorPulseLossLimit
 from .hwrepo.connector_contact_rating_models import (
     ConnectorContactCurrentRequirement,
     ConnectorContactRatingAnalysis,
@@ -84,7 +85,8 @@ def verify_connector_contact_rating_fixture(
         reference_function: str | None = None,
         pulse_i2t: float = 0.16,
         rms_allowance: float = 2.0,
-    ) -> tuple[str, str, str, str, str]:
+        pulse_energy: float = 0.016,
+    ) -> tuple[str, str, str, str, str, str]:
         contact = ConnectorContactCurrentRequirement(
             id="contact-current",
             pin_number="1",
@@ -98,6 +100,12 @@ def verify_connector_contact_rating_fixture(
             rating_conditions="Synthetic 20 C ambient, two loaded contacts, stated wire gauge",
             derating_basis="Synthetic project review for the stated test conditions",
             load_basis="Synthetic maximum DC load assigned to this individual contact",
+            pulse_loss_limit=ConnectorPulseLossLimit(
+                maximum_resistance_ohms=0.1,
+                maximum_drop_v=0.4,
+                maximum_energy_j=pulse_energy,
+                basis="Synthetic transient resistance and loss limits",
+            ),
             repetition_limit=ConnectorContactRepetitionLimit(
                 minimum_period_s=0.04,
                 rated_minimum_period_s=0.02,
@@ -150,13 +158,13 @@ def verify_connector_contact_rating_fixture(
             item.id.rsplit("/", 1)[-1]: item.status
             for item in checks
             if item.id.rsplit("/", 1)[-1]
-            in {"utilization", "voltage", "resistive-loss", "i2t", "rms"}
+            in {"utilization", "voltage", "resistive-loss", "i2t", "rms", "energy"}
         }
         unexpected = tuple(
             item.id
             for item in checks
             if item.id.rsplit("/", 1)[-1]
-            not in {"utilization", "voltage", "resistive-loss", "i2t", "rms"}
+            not in {"utilization", "voltage", "resistive-loss", "i2t", "rms", "energy"}
             and item.status != "PASS"
         )
         if unexpected:
@@ -167,15 +175,21 @@ def verify_connector_contact_rating_fixture(
             margins["resistive-loss"],
             margins["i2t"],
             margins["rms"],
+            margins["energy"],
         )
 
-    contact_control_status, voltage_control, loss_control, pulse_control, rms_control = (
-        contact_check(1.6)
-    )
-    contact_fault_status, voltage_current_fault, loss_fault, _, _ = contact_check(1.61)
-    voltage_current_control, voltage_fault, _, _, _ = contact_check(1.6, 1.61)
-    _, reference_function_control, _, _, _ = contact_check(1.6, reference_function="Pin_2")
-    _, reference_function_fault, _, _, _ = contact_check(1.6, reference_function="Wrong_Return")
+    (
+        contact_control_status,
+        voltage_control,
+        loss_control,
+        pulse_control,
+        rms_control,
+        energy_control,
+    ) = contact_check(1.6)
+    contact_fault_status, voltage_current_fault, loss_fault, _, _, _ = contact_check(1.61)
+    voltage_current_control, voltage_fault, _, _, _, _ = contact_check(1.6, 1.61)
+    _, reference_function_control, _, _, _, _ = contact_check(1.6, reference_function="Pin_2")
+    _, reference_function_fault, _, _, _, _ = contact_check(1.6, reference_function="Wrong_Return")
     if (reference_function_control, reference_function_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector reference function fault was not distinguished")
     if (contact_control_status, voltage_control) != ("PASS", "PASS"):
@@ -184,8 +198,11 @@ def verify_connector_contact_rating_fixture(
         raise ValueError("Native connector contact over-utilization fault was not detected")
     if (voltage_current_control, voltage_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector contact over-voltage fault was not detected")
-    _, _, _, pulse_fault, _ = contact_check(1.6, pulse_i2t=0.15)
-    _, _, _, _, rms_fault = contact_check(1.6, rms_allowance=1.99)
+    _, _, _, pulse_fault, _, _ = contact_check(1.6, pulse_i2t=0.15)
+    _, _, _, _, rms_fault, _ = contact_check(1.6, rms_allowance=1.99)
+    _, _, _, _, _, energy_fault = contact_check(1.6, pulse_energy=0.015)
+    if (energy_control, energy_fault) != ("PASS", "FAIL"):
+        raise ValueError("Native connector pulse energy fault was not detected")
     if (rms_control, rms_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector pulse train RMS fault was not detected")
     if (pulse_control, pulse_fault) != ("PASS", "FAIL"):
@@ -240,6 +257,8 @@ def verify_connector_contact_rating_fixture(
             utilization_status=status,
             voltage_status=voltage_control if case == "control" else voltage_current_fault,
             voltage_fault_status=voltage_fault,
+            energy_control_status=energy_control,
+            energy_fault_status=energy_fault,
             rms_control_status=rms_control,
             rms_fault_status=rms_fault,
             pulse_control_status=pulse_control,
