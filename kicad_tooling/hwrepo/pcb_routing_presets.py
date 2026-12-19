@@ -34,6 +34,18 @@ class _ViaSettings(BaseModel):
     via_dimensions: list[_ViaPreset] | None = None
 
 
+class _DiffPairGapPreset(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+    gap: int | float | None = None
+
+
+class _DiffPairGapSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+    diff_pair_dimensions: list[_DiffPairGapPreset] | None = None
+
+
 class _DiffPairSettings(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
 
@@ -83,4 +95,12 @@ def explicit_diff_pair_width_presets(document: str) -> tuple[int | float, ...]:
         ()
         if settings is None
         else tuple(item.width for item in settings.diff_pair_dimensions or ())
+    )
+
+
+def explicit_diff_pair_gap_presets(document: str) -> tuple[int | float | None, ...]:
+    """Return explicit pair gaps in source order without resolving defaults."""
+    settings = _settings(document, _DiffPairGapSettings)
+    return (
+        () if settings is None else tuple(item.gap for item in settings.diff_pair_dimensions or ())
     )

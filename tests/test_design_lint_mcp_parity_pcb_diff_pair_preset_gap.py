@@ -1,4 +1,4 @@
-"""Net-class differential-pair gap floor reviews reach both public surfaces."""
+"""Differential-pair gap preset reviews reach both public surfaces."""
 
 import asyncio
 import json
@@ -19,12 +19,12 @@ pytestmark = [
     pytest.mark.pcb_lint,
     pytest.mark.parity_lint,
     pytest.mark.slow,
-    pytest.mark.design_lint_rule(rule_id="pcb.netclass_diff_pair_gap_below_minimum"),
+    pytest.mark.design_lint_rule(rule_id="pcb.diff_pair_preset_gap_below_minimum"),
 ]
 
 
-def test_netclass_diff_pair_gap_matches_cli_and_mcp(tmp_path: Path) -> None:
-    settings = '{"net_settings":{"classes":[{"name":"Default","diff_pair_gap":0.5}]},"board":{"design_settings":{"rules":{"min_clearance":0.6}}}}'
+def test_diff_pair_preset_gap_matches_cli_and_mcp(tmp_path: Path) -> None:
+    settings = '{"board":{"design_settings":{"diff_pair_dimensions":[{"width":0.2,"gap":0.5}],"rules":{"min_clearance":0.6}}}}'
     root, native = synthetic_design_lint_project(
         tmp_path, parity_design_lint_policy(DesignLintPolicy()), project_settings_source=settings
     )
@@ -44,4 +44,4 @@ def test_netclass_diff_pair_gap_matches_cli_and_mcp(tmp_path: Path) -> None:
 
     mcp = asyncio.run(inspect())
     assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
-    assert any(item.rule_id == "pcb.netclass_diff_pair_gap_below_minimum" for item in mcp.findings)
+    assert any(item.rule_id == "pcb.diff_pair_preset_gap_below_minimum" for item in mcp.findings)
