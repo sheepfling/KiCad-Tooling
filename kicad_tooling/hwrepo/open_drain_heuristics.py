@@ -9,6 +9,7 @@ from .bus_signal_roles import (
     i2c_signal_role,
     is_active_low_chip_select_function,
 )
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import power_function_key
 from .control_input_inventory import control_input_family
 from .netlist_contract_models import NetlistContract
@@ -41,11 +42,15 @@ def open_output_bias_gaps(
     ``input``/``input_low`` peers are considered. I2C, recognized control
     inputs, and active-low SPI chip-select lines are handled by narrower rules.
     """
-    pin_functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
+    pin_functions = casefolded_unique_index(observed.pin_functions)
+    ambiguous_functions = {pin.casefold() for pin in observed.pin_functions} - pin_functions.keys()
     pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
+        pin: value.strip().casefold()
+        for pin, value in casefolded_unique_index(observed.pin_electrical_types).items()
     }
+    ambiguous_metadata = ambiguous_functions | (
+        {pin.casefold() for pin in observed.pin_electrical_types} - pin_types.keys()
+    )
     dnp = {reference.casefold() for reference in observed.dnp_components}
     nets_by_pin: dict[str, set[str]] = {}
     pins_by_net: dict[str, set[str]] = {}
@@ -81,6 +86,8 @@ def open_output_bias_gaps(
 
     for net_key, assigned_pins in pins_by_net.items():
         net = actual_net_names[net_key]
+        if any(pin.casefold() in ambiguous_metadata for pin in assigned_pins):
+            continue
         if net_key in positive_rails or net_key in return_rails:
             continue
         pins = tuple(

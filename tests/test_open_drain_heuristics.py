@@ -71,6 +71,19 @@ def signal_netlist(
     )
 
 
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_driver_metadata_cannot_establish_bias_gap(field: str, reverse: bool) -> None:
+    observed = signal_netlist()
+    assert open_output_bias_gaps(observed)
+    entries = dict(getattr(observed, field))
+    entries["u1.1"] = entries["U1.1"]
+    if reverse:
+        entries = dict(reversed(tuple(entries.items())))
+    changed = observed.model_copy(update={field: entries})
+    assert not open_output_bias_gaps(changed)
+
+
 def series_bias_netlist(
     *,
     output_type: str = "open_collector",
