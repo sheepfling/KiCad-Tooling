@@ -177,6 +177,13 @@ def test_touch_clearance_maps_require_positive_exact_and_unique_requirements() -
         )
 
 
+def test_case_distinct_reference_nets_are_distinct_scopes() -> None:
+    first = requirement()
+    second = first.model_copy(update={"id": "lower", "reference_net": "gnd"})
+    mapped = PcbTouchPadClearanceMap(basis="Synthetic", requirements=(first, second))
+    assert len(mapped.requirements) == 2
+
+
 def test_source_bound_report_must_cover_each_mapped_requirement_once() -> None:
     authored = clearance_map()
     (entry,) = touch_pad_clearance_entries(authored, snapshot(), netlist())

@@ -34,7 +34,7 @@ class PcbTouchPadClearanceRequirement(StrictModel):
     def exact_distinct_pad_and_nets(self) -> PcbTouchPadClearanceRequirement:
         if self.pad.count(".") != 1:
             raise ValueError("Touch-pad clearance must name one exact reference.pad")
-        if self.expected_pad_net.casefold() == self.reference_net.casefold():
+        if self.expected_pad_net == self.reference_net:
             raise ValueError("Touch-pad signal and reference copper nets must differ")
         return self
 
@@ -51,7 +51,7 @@ class PcbTouchPadClearanceMap(StrictModel):
         if len({item.id.casefold() for item in self.requirements}) != len(self.requirements):
             raise ValueError("Touch-pad clearance requirement IDs must be unique")
         identities = {
-            (item.pad.casefold(), item.layer.casefold(), item.reference_net.casefold())
+            (item.pad.casefold(), item.layer.casefold(), item.reference_net)
             for item in self.requirements
         }
         if len(identities) != len(self.requirements):

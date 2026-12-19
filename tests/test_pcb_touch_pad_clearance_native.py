@@ -130,7 +130,10 @@ def test_native_measurement_is_bound_to_exact_pad_zone_and_authored_request(
         ),
         requirements=authored_requirements,
     )
-    requests = PcbTouchPadClearanceRequestSet(requests=authored.requirements)
+    case_distinct = authored_requirements[0].model_copy(
+        update={"id": "case-distinct-reference", "reference_net": "gnd"}
+    )
+    requests = PcbTouchPadClearanceRequestSet(requests=(*authored.requirements, case_distinct))
 
     command, observed = capture_native_pcb_connectivity(
         root,
@@ -149,7 +152,9 @@ def test_native_measurement_is_bound_to_exact_pad_zone_and_authored_request(
         config,
         touch_pad_clearance_probes=True,
     )
-    measurements = {item.pad: item for item in observed.touch_pad_clearance_observations}
+    by_id = {item.requirement_id: item for item in observed.touch_pad_clearance_observations}
+    assert by_id[case_distinct.id].status == "NO_REFERENCE_ZONE"
+    measurements = {by_id[item.id].pad: by_id[item.id] for item in authored_requirements}
     assert set(measurements) == {"J1.1", "J1.2", "J1.3", "J1.4", "J1.5", "J1.6"}
     for authored_requirement in authored_requirements:
         measurement = measurements[authored_requirement.pad]
@@ -174,7 +179,13 @@ def test_native_measurement_is_bound_to_exact_pad_zone_and_authored_request(
     assert measurements["J1.6"].closest_zone_uuid == "87654321-4321-8765-4321-876543210004"
     assert measurements["J1.6"].distance_nm == 1_000_000
 
-    entries = touch_pad_clearance_entries(authored, observed, native_pad_shapes_netlist())
+    requested_map = authored.model_copy(update={"requirements": requests.requests})
+    all_entries = touch_pad_clearance_entries(requested_map, observed, native_pad_shapes_netlist())
+    assert (
+        next(item for item in all_entries if item.requirement_id == case_distinct.id).status
+        == "INCOMPLETE"
+    )
+    entries = tuple(item for item in all_entries if item.requirement_id != case_distinct.id)
     assert {item.pad for item in entries} == {
         "J1.1",
         "J1.2",

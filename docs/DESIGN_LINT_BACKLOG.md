@@ -37410,3 +37410,9 @@ Native source and PCB endpoint net names are compared exactly for mapped
 signal-path DRC rules. A case-distinct source net cannot satisfy coverage.
 The severity regression now explicitly treats excluded rules as unverified,
 consistent with the existing exclusion coverage policy.
+
+## LINT-1683 — Preserve touch-pad reference net identity
+
+The native touch-pad probe selects filled zones by exact net name.
+Project scopes preserve case-distinct reference nets. The pinned native
+fixture requests a case-distinct missing reference as a negative control.

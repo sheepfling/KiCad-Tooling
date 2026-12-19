@@ -112,7 +112,7 @@ def touch_pad_clearance_observations(
             for identity, zone in zone_objects.items()
             if (uuid := zone.m_Uuid.AsString())
             and board.GetLayerName(zone.GetLayer()).casefold() == request["layer"].casefold()
-            and (zone.GetNetname() or "").casefold() == request["reference_net"].casefold()
+            and (zone.GetNetname() or "") == request["reference_net"]
         ]
         observation["matching_zone_count"] = len(matching_zones)
         if not matching_zones:
