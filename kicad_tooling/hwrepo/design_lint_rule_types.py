@@ -408,6 +408,7 @@ DesignLintRuleId = Literal[
     "pcb.netclass_via_diameter_below_minimum",
     "pcb.netclass_clearance_below_minimum",
     "pcb.netclass_diff_pair_width_below_minimum",
+    "pcb.netclass_diff_pair_gap_below_minimum",
     "pcb.track_preset_below_minimum",
     "pcb.diff_pair_preset_width_below_minimum",
     "pcb.via_preset_nonpositive_annulus",

@@ -38,6 +38,17 @@ class _DefinitionSettings(BaseModel):
     classes: list[PcbNetclassDefinition] | None = None
 
 
+class _DiffPairGapDefinition(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    name: str
+    diff_pair_gap: int | float | None = None
+
+
+class _DiffPairGapSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    classes: list[_DiffPairGapDefinition] | None = None
+
+
 class _AssignmentSettings(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
 
@@ -117,3 +128,11 @@ def explicit_netclass_assignments(document: str) -> tuple[tuple[str, tuple[str, 
         (net, tuple(sorted(set(classes))))
         for net, classes in sorted((settings.netclass_assignments or {}).items())
     )
+
+
+def netclass_diff_pair_gap_defaults(document: str) -> tuple[tuple[str, int | float | None], ...]:
+    """Return explicit gap defaults independently of other routing dimensions."""
+    settings = parse_model_text(document, _Project[_DiffPairGapSettings]).net_settings
+    classes = () if settings is None else tuple(settings.classes or ())
+    _unique_names(tuple(item.name for item in classes))
+    return tuple(sorted((item.name, item.diff_pair_gap) for item in classes))

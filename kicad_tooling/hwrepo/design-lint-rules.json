@@ -215,6 +215,41 @@
       ]
     },
     {
+      "rule_id": "pcb.netclass_diff_pair_gap_below_minimum",
+      "title": "Net-class differential-pair gap is below the board clearance minimum",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_netclass_diff_pair_gap_review.py#netclass_diff_pair_gap_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad project JSON net_settings and board design settings",
+      "predicate": "For KiCad 10.0.0 and 10.0.5 compare explicit positive net-class differential-pair gap with the explicit board minimum copper clearance. Emit REVIEW below the floor.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Missing or zero gap defaults and missing floors are unclassified. Custom rules and routed pairs are not evaluated."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_netclass_diff_pair_gap.test_gap_below_floor_is_reviewed",
+        "tests.test_design_lint_mcp_parity_pcb_netclass_diff_pair_gap.test_netclass_diff_pair_gap_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_netclass_diff_pair_gap.test_equal_above_and_unset_are_controls"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_netclass_diff_pair_gap.test_gap_order_is_stable"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_netclass_diff_pair_gap_review.py#netclass_diff_pair_gap_candidates",
+        "kicad_tooling/hwrepo/pcb_netclass_diff_pair_gap.py#netclass_diff_pair_gaps_below_floor",
+        "kicad_tooling/hwrepo/design_lint_pcb_netclass_diff_pair_gap_evidence.py#NetclassDiffPairGapEvidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_rule_collection.py#collect_pcb_rule_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.netclass_diff_pair_width_below_minimum",
       "title": "Net-class differential-pair width is below the board minimum",
       "theme": "pcb",
@@ -233,14 +268,14 @@
         "Missing or zero width defaults and missing floors are unclassified. Custom rules and routed pairs are not evaluated."
       ],
       "fault_fixtures": [
-        "tests.test_pcb_netclass_diff_pair_width.test_width_below_floor_is_reviewed",
+        "tests.test_pcb_netclass_diff_pair_width.test_gap_below_floor_is_reviewed",
         "tests.test_design_lint_mcp_parity_pcb_netclass_diff_pair_width.test_netclass_diff_pair_width_matches_cli_and_mcp"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_netclass_diff_pair_width.test_equal_above_and_unset_are_controls"
       ],
       "metamorphic_fixtures": [
-        "tests.test_pcb_netclass_diff_pair_width.test_width_order_is_stable"
+        "tests.test_pcb_netclass_diff_pair_width.test_gap_order_is_stable"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/pcb_netclass_diff_pair_width_review.py#netclass_diff_pair_width_candidates",
