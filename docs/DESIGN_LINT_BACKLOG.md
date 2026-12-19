@@ -36463,3 +36463,9 @@ transition across the review date. Expiry remains a project-owned decision.
 Structured and text reconciliation retain expired exact ignores and both
 review dates, alongside expired rule overrides. This preserves the reason,
 fingerprint and validity boundary when a finding reopens.
+
+## LINT-1597 — Compare policy decisions independent of record order
+
+Reconciliation compares rule overrides and exact ignores in stable key order.
+Reordering equivalent decisions no longer creates a policy-context change.
+A changed project policy file digest still requests review independently.

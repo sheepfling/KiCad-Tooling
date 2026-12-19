@@ -255,15 +255,24 @@ def reconcile_design_lint_reports(
         current.native_summary,
     ):
         context_changes.append("Native validation evidence changed")
-    if baseline.rule_overrides != current.rule_overrides:
+    if sorted(baseline.rule_overrides, key=lambda item: item.rule_id) != sorted(
+        current.rule_overrides, key=lambda item: item.rule_id
+    ):
         context_changes.append("Project rule overrides changed")
-    if baseline.expired_rule_overrides != current.expired_rule_overrides:
+    if sorted(baseline.expired_rule_overrides, key=lambda item: item.rule_id) != sorted(
+        current.expired_rule_overrides, key=lambda item: item.rule_id
+    ):
         context_changes.append("Expired project rule overrides changed")
-    if baseline.stale_ignores != current.stale_ignores:
+    if sorted(baseline.stale_ignores, key=lambda item: item.fingerprint) != sorted(
+        current.stale_ignores, key=lambda item: item.fingerprint
+    ):
         context_changes.append("Stale exact-ignore records changed")
-    if (baseline.review_date, baseline.expired_ignores) != (
+    if (
+        baseline.review_date,
+        sorted(baseline.expired_ignores, key=lambda item: item.fingerprint),
+    ) != (
         current.review_date,
-        current.expired_ignores,
+        sorted(current.expired_ignores, key=lambda item: item.fingerprint),
     ):
         context_changes.append("Ignore review date or expired records changed")
     if baseline.issues != current.issues:
