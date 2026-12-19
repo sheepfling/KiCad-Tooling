@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from .regulator_divider_current import feedback_branch_current_ranges
 from .regulator_divider_power import feedback_resistor_power_maxima
 from .regulator_divider_voltage import feedback_resistor_voltage_maxima
+from .regulator_headroom import regulator_headroom_margin
 from .voltage_divider_math import feedback_exact_voltage_range
 
 if TYPE_CHECKING:
@@ -65,6 +66,18 @@ def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
             low < Fraction(str(entry.target_output_minimum_v))
             or high > Fraction(str(entry.target_output_maximum_v))
         ):
+            return False
+        if entry.headroom is not None:
+            margin = regulator_headroom_margin(entry.headroom, high)
+            if not math.isfinite(float(margin)) or entry.calculated_headroom_margin_v != float(
+                margin
+            ):
+                return False
+            if entry.status == "COMPLETE" and margin < Fraction(
+                str(entry.headroom.required_margin_v)
+            ):
+                return False
+        elif entry.calculated_headroom_margin_v is not None:
             return False
         current_limits = entry.current_limits
         if current_limits is not None:

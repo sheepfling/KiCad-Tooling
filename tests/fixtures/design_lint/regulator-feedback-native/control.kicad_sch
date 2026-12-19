@@ -102,7 +102,11 @@
     (instances (project "Synthetic regulator feedback"
       (path "/68000000-0000-4000-8000-000000000001" (reference "R2") (unit 1)))))
   (no_connect (at 140 92.38) (uuid "68000000-0000-4000-8000-000000000060"))
-  (no_connect (at 140 107.62) (uuid "68000000-0000-4000-8000-000000000061"))
+  (wire (pts (xy 140 107.62) (xy 140 112))
+    (stroke (width 0) (type default)) (uuid "68000000-0000-4000-8000-000000000061"))
+  (label "VIN" (at 140 112 0)
+    (effects (font (size 1.27 1.27)) (justify left bottom))
+    (uuid "68000000-0000-4000-8000-000000000056"))
   (no_connect (at 134.92 94.92) (uuid "68000000-0000-4000-8000-000000000062"))
   (no_connect (at 145.08 94.92) (uuid "68000000-0000-4000-8000-000000000063"))
   (no_connect (at 134.92 105.08) (uuid "68000000-0000-4000-8000-000000000064"))

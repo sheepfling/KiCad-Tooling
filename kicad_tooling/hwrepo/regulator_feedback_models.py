@@ -23,6 +23,7 @@ from .regulator_divider_current import RegulatorDividerCurrentLimits
 from .regulator_divider_power import RegulatorDividerPowerLimits
 from .regulator_divider_voltage import RegulatorDividerVoltageLimits
 from .regulator_feedback_replay import retained_regulator_matches
+from .regulator_headroom import RegulatorHeadroomRequirement
 
 
 class FeedbackInputCurrentBounds(StrictModel):
@@ -51,6 +52,8 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
     formula: Literal["Vref*(1+Rupper/Rlower)", "Vref*(1+Rupper/Rlower)+I_FB*Rupper"] = (
         "Vref*(1+Rupper/Rlower)"
     )
+    headroom: RegulatorHeadroomRequirement | None = None
+    calculated_headroom_margin_v: FiniteMeasure | None = None
     feedback_input_current: FeedbackInputCurrentBounds | None = None
     power_limits: RegulatorDividerPowerLimits | None = None
     current_limits: RegulatorDividerCurrentLimits | None = None
@@ -81,6 +84,8 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def replay_calculations(self) -> RegulatorFeedbackCoverageEntry:
+        if self.headroom is None and self.calculated_headroom_margin_v is not None:
+            raise ValueError("Regulator headroom result requires an authored requirement")
         if (self.calculated_output_minimum_v is None) != (self.calculated_output_maximum_v is None):
             raise ValueError("Regulator output bounds must be supplied together")
         if (self.calculated_upper_power_maximum_w is None) != (
@@ -101,7 +106,8 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
         elif self.status == "COMPLETE":
             raise ValueError("Complete regulator coverage requires calculated output bounds")
         elif (
-            self.calculated_upper_power_maximum_w is not None
+            self.calculated_headroom_margin_v is not None
+            or self.calculated_upper_power_maximum_w is not None
             or self.calculated_upper_voltage_maximum_v is not None
             or self.calculated_branch_current_a is not None
         ):
@@ -191,12 +197,10 @@ class RegulatorFeedbackRequirement(StrictModel):
     maximum_feedback_reference_voltage_v: ElectricalPositive
     minimum_target_output_voltage_v: ElectricalPositive
     maximum_target_output_voltage_v: ElectricalPositive
+    headroom: RegulatorHeadroomRequirement | None = None
     feedback_input_current: FeedbackInputCurrentBounds | None = None
     power_limits: RegulatorDividerPowerLimits | None = None
     current_limits: RegulatorDividerCurrentLimits | None = None
-    calculated_branch_current_a: (
-        tuple[FiniteMeasure, FiniteMeasure, FiniteMeasure, FiniteMeasure] | None
-    ) = None
     voltage_limits: RegulatorDividerVoltageLimits | None = None
     basis: NonEmptyText
 
@@ -208,6 +212,21 @@ class RegulatorFeedbackRequirement(StrictModel):
             or self.current_limits is not None
         ) and self.upper_resistor.tolerance_percent is None:
             raise ValueError("Regulator power limits require reviewed resistor tolerances")
+        if self.headroom is not None:
+            if not self.headroom.input_pin.casefold().startswith(
+                f"{self.regulator_reference}.".casefold()
+            ):
+                raise ValueError("Regulator input pin must belong to the regulator")
+            if self.headroom.input_pin.casefold() in {
+                self.output_pin.casefold(),
+                self.feedback_pin.casefold(),
+            }:
+                raise ValueError("Regulator input, output and feedback pins must differ")
+            if self.headroom.input_net.casefold() in {
+                self.output_net.casefold(),
+                self.reference_net.casefold(),
+            }:
+                raise ValueError("Regulator input must be distinct from output and reference")
         prefix = f"{self.regulator_reference}.".casefold()
         if any(
             not pin.casefold().startswith(prefix) for pin in (self.output_pin, self.feedback_pin)

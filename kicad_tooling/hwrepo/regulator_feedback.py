@@ -23,6 +23,7 @@ from .regulator_feedback_models import (
     RegulatorFeedbackMap,
     RegulatorFeedbackRequirement,
 )
+from .regulator_headroom import regulator_headroom_margin
 from .resistor_inventory import unparsed_resistors_on_net
 from .resistor_paths import (
     direct_resistors,
@@ -80,6 +81,8 @@ def _entry(
         requirement.lower_resistor.feedback_pin,
         requirement.lower_resistor.rail_pin,
     )
+    if requirement.headroom is not None:
+        all_pins = (*all_pins, requirement.headroom.input_pin)
     observed_pin_nets: dict[str, tuple[str, ...]] = {}
     pin_evidence = {
         pin.casefold()
@@ -107,10 +110,16 @@ def _entry(
             pins_valid = False
         observed_pin_nets[pin] = tuple(sorted(pins_by_net.get(pin.casefold(), ())))
 
-    for pin, expected_function in (
+    function_pairs = (
         (requirement.output_pin, requirement.expected_output_pin_function),
         (requirement.feedback_pin, requirement.expected_feedback_pin_function),
-    ):
+    )
+    if requirement.headroom is not None:
+        function_pairs = (
+            *function_pairs,
+            (requirement.headroom.input_pin, requirement.headroom.expected_input_pin_function),
+        )
+    for pin, expected_function in function_pairs:
         observed_function = _lookup(observed.pin_functions, pin)
         if observed_function is None:
             issues.append(f"{pin} has no native symbol pin function")
@@ -128,6 +137,11 @@ def _entry(
             "lower-resistor reference",
         ),
     )
+    if requirement.headroom is not None:
+        expected_fixed_nets = (
+            *expected_fixed_nets,
+            (requirement.headroom.input_pin, requirement.headroom.input_net, "regulator input"),
+        )
     nets_valid = True
     for pin, expected_net, role in expected_fixed_nets:
         actual = observed_pin_nets[pin]
@@ -232,6 +246,7 @@ def _entry(
     upper_power = lower_power = None
     upper_voltage = lower_voltage = None
     branch_current = None
+    headroom_margin = None
     current = requirement.feedback_input_current
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
@@ -263,6 +278,20 @@ def _entry(
             else:
                 calculated_minimum = minimum
                 calculated_maximum = maximum
+                if requirement.headroom is not None:
+                    exact_margin = regulator_headroom_margin(requirement.headroom, exact_maximum)
+                    try:
+                        headroom_margin = float(exact_margin)
+                    except OverflowError:
+                        headroom_margin = None
+                    if headroom_margin is None or not math.isfinite(headroom_margin):
+                        calculation_valid = False
+                        calculated_minimum = calculated_maximum = headroom_margin = None
+                    elif exact_margin < Fraction(str(requirement.headroom.required_margin_v)):
+                        issues.append(
+                            f"Regulator input headroom {headroom_margin:g} V is below authored target "
+                            f"{requirement.headroom.required_margin_v:g} V"
+                        )
                 if exact_minimum < Fraction(
                     str(requirement.minimum_target_output_voltage_v)
                 ) or exact_maximum > Fraction(str(requirement.maximum_target_output_voltage_v)):
@@ -297,6 +326,7 @@ def _entry(
         or "dissipation exceeds authored target" in issue
         or "working voltage exceeds authored target" in issue
         or "branch current exceeds authored target" in issue
+        or "headroom" in issue
         for issue in issues
     )
     if (
@@ -320,6 +350,8 @@ def _entry(
         reference_net=requirement.reference_net,
         feedback_net=feedback_net,
         formula=("Vref*(1+Rupper/Rlower)+I_FB*Rupper" if current else "Vref*(1+Rupper/Rlower)"),
+        headroom=requirement.headroom,
+        calculated_headroom_margin_v=headroom_margin,
         feedback_input_current=current,
         power_limits=requirement.power_limits,
         current_limits=requirement.current_limits,

@@ -101,6 +101,19 @@ def project_regulator_feedback_evidence(
             )
             if value is not None
         )
+    if entry.headroom is not None:
+        headroom = entry.headroom
+        evidence["headroom_basis"] = (headroom.basis,)
+        evidence["input_supply_v"] = (
+            f"{headroom.minimum_input_v:g}–{headroom.maximum_input_v:g} V",
+        )
+        evidence["maximum_dropout_v"] = (f"{headroom.maximum_dropout_v:g}",)
+        evidence["required_headroom_margin_v"] = (f"{headroom.required_margin_v:g}",)
+        evidence["calculated_headroom_margin_v"] = (
+            "unavailable"
+            if entry.calculated_headroom_margin_v is None
+            else f"{entry.calculated_headroom_margin_v:g}",
+        )
     if entry.current_limits is not None:
         limits_i = entry.current_limits
         evidence["branch_current_basis"] = (limits_i.basis,)

@@ -12167,3 +12167,11 @@ Optional `current_limits` supplies signed `upper_minimum_a` and
 a reviewed `basis`. Both resistor tolerances are required. The upper branch
 includes signed FB input current. These windows can screen reviewed divider
 loading requirements.
+
+For a reviewed linear regulator, optional `headroom` specifies `input_pin`,
+`expected_input_pin_function`, `input_net`, `minimum_input_v`,
+`maximum_input_v`, `maximum_dropout_v`, `required_margin_v` and `basis`.
+The minimum input minus maximum calculated setpoint and maximum dropout must
+meet the required margin. Use dropout bounds for the applicable load and
+temperature. This DC screen does not establish transient regulation or thermal
+adequacy.

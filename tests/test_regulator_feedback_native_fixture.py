@@ -17,6 +17,7 @@ from kicad_tooling.hwrepo.regulator_divider_current import RegulatorDividerCurre
 from kicad_tooling.hwrepo.regulator_divider_power import RegulatorDividerPowerLimits
 from kicad_tooling.hwrepo.regulator_divider_voltage import RegulatorDividerVoltageLimits
 from kicad_tooling.hwrepo.regulator_feedback_models import FeedbackInputCurrentBounds
+from kicad_tooling.hwrepo.regulator_headroom import RegulatorHeadroomRequirement
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
@@ -36,9 +37,9 @@ FIXTURES = MappingProxyType(
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
-        "control": "7b0f89c28b607ed9b22bb3757976eb3ddd882c6a543ce093c4557232ffb68e63",
-        "value-fault": "4f032ee18da29f42232ba3bf7ba2b033f6e1e66fced8629599047ae6d114f7f9",
-        "split-feedback-fault": "2f9c3e020f095891745edd137fed1691432fefcd7d43168585e3507a62b30f36",
+        "control": "aa5c3ceef8fa31963f8eaa2b5d959091447c2d72a69d1f6605e522d3286dc28d",
+        "value-fault": "c01a9f3bae34d84c9f568b92133359ac98d4c1ffdb9629bbaa70b585b607d9c4",
+        "split-feedback-fault": "884603ea08c129a8ebd41160df1ffaac0f72daa1080788da16d1cbd3482ba0d5",
     }
 )
 EXPECTED_SUBJECTS = MappingProxyType(
@@ -100,6 +101,16 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
                             lower_allowable_w=0.1,
                             maximum_utilization_fraction=0.8,
                             basis="Synthetic derating",
+                        ),
+                        "headroom": RegulatorHeadroomRequirement(
+                            input_pin="U1.3",
+                            expected_input_pin_function="VIN",
+                            input_net="VIN",
+                            minimum_input_v=7,
+                            maximum_input_v=12,
+                            maximum_dropout_v=0.5,
+                            required_margin_v=0.2,
+                            basis="Synthetic headroom",
                         ),
                         "current_limits": RegulatorDividerCurrentLimits(
                             upper_minimum_a=0,
@@ -174,6 +185,7 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
     assert control_entry.pin_nets == {
         "U1.1": ("REG_OUT",),
         "U1.2": ("FB",),
+        "U1.3": ("VIN",),
         "R1.1": ("REG_OUT",),
         "R1.2": ("FB",),
         "R2.1": ("FB",),
@@ -181,6 +193,7 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
     }
     assert control_entry.nominal_resistance_ohms == {"R1": 180000.0, "R2": 33000.0}
     assert control_entry.resistor_tolerance_percent == {"R1": 1.0, "R2": 1.0}
+    assert control_entry.calculated_headroom_margin_v is not None
     assert control_entry.calculated_branch_current_a is not None
     assert control_entry.calculated_upper_voltage_maximum_v is not None
     assert control_entry.calculated_lower_voltage_maximum_v is not None

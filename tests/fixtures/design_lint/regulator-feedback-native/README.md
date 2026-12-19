@@ -2,7 +2,7 @@
 
 These tooling-owned schematics contain one simplified eight-pin adjustable
 regulator and two mapped resistors. Pin functions, symbol identity, footprint
-identity, values, and named nets are embedded in each source. The map used by
+identity, values, and named nets are embedded in each source. The input pin is connected to the reviewed VIN supply. The map used by
 the regression is an explicit synthetic project requirement.
 
 | Source                           | Feedback topology                          | Expected result                   |

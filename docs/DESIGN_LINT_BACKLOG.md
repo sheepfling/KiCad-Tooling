@@ -35548,3 +35548,11 @@ pinned native parity tests cover the calculation.
 Move optional current, voltage and power stress evaluation into a focused
 service. The native topology scanner coordinates the service and retains its
 results. Architecture and existing fault/control tests guard the boundary.
+
+## LINT-1464 — Screen linear-regulator input headroom
+
+An optional reviewed input pin and net, supply bounds, maximum dropout and
+required margin check the minimum input against the maximum calculated
+setpoint. The report replays the margin. Missing or mismatched input evidence
+leaves coverage incomplete. Synthetic fault/control and pinned native parity
+tests cover the mapped linear-regulator case.
