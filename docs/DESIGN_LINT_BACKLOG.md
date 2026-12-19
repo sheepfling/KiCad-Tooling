@@ -35904,5 +35904,6 @@ across separate sheet symbols remain independent.
 ## LINT-1518 — Review sheet pin wire near misses
 
 An opt-in geometry screen finds sheet pins narrowly missing wire endpoints.
-Exact wire contacts are excluded. The bounded distance is a review cue and
+Exact wire contacts, label anchors and no-connect markers are excluded. The
+bounded distance is a review cue and
 does not establish intended connectivity.

@@ -13,7 +13,12 @@ from .schematic_geometry_types import (
 )
 from .schematic_hierarchical_labels import HierarchicalBoundary, HierarchicalLabelAnchor
 from .schematic_source_tree import verified_schematic_sources
-from .schematic_wire_geometry import SchematicWireGeometryResult, wire_geometry
+from .schematic_wire_geometry import (
+    SchematicWireGeometryResult,
+    label_anchors,
+    no_connect_points,
+    wire_geometry,
+)
 from .source_state_models import SourceHashInventory
 
 
@@ -37,6 +42,7 @@ def sheet_pin_wire_near_misses(
     tree = verified_schematic_sources(root, root_path, project_directory, hashes)
     files = tree.source_files_by_path
     geometry: dict[str, SchematicWireGeometryResult] = {}
+    terminals: dict[str, tuple[tuple[float, float], ...]] = {}
     findings: list[SheetPinWireNearMiss] = []
     for boundary in boundaries:
         parent = boundary.interface.parent
@@ -45,9 +51,18 @@ def sheet_pin_wire_near_misses(
             result = wire_geometry(document.text, document.root)
             if result.unsupported_reasons:
                 raise ValueError("Unsupported schematic wire geometry")
+            labels = label_anchors(document.text, document.root)
+            if labels.unsupported_reasons:
+                raise ValueError("Unsupported schematic label geometry")
+            terminals[parent] = (
+                *(label.point for label in labels.labels),
+                *no_connect_points(document.text, document.root),
+            )
             geometry[parent] = result
         wires = geometry[parent]
         for pin in boundary.parents:
+            if any(dist(pin.point, point) <= POINT_TOLERANCE_MM for point in terminals[parent]):
+                continue
             if any(
                 (measurement := point_to_segment(pin.point, segment.start, segment.end)) is not None
                 and measurement[0] <= POINT_TOLERANCE_MM

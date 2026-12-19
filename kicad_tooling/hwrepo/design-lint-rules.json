@@ -21,7 +21,7 @@
       ],
       "limitations": [
         "Proximity is a review cue and does not establish intended connectivity.",
-        "Only wire endpoints are compared. Other electrical objects and off-sheet wiring are outside this screen."
+        "Pins coincident with a source label or no-connect marker are excluded. Other electrical objects and off-sheet wiring are outside this screen."
       ],
       "fault_fixtures": [
         "tests.test_schematic_sheet_pin_geometry.test_sheet_pin_near_wire_endpoint",

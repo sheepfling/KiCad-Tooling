@@ -52,6 +52,24 @@ def test_touching_sheet_pin_is_quiet(tmp_path: Path) -> None:
     assert not _scan(tmp_path, hashes)
 
 
+@pytest.mark.parametrize("terminal", ["label", "no_connect"])
+def test_existing_terminal_at_pin_is_quiet(tmp_path: Path, terminal: str) -> None:
+    hashes = _wire(tmp_path, "49.5")
+    path = tmp_path / "root.kicad_sch"
+    source = path.read_bytes()
+    if terminal == "label":
+        marker = (
+            b'(label "SIGNAL" (at 50 60.96 0) (effects (font (size 1.27 1.27))) '
+            b'(uuid "c0000000-0000-4000-8000-000000000011"))\n '
+        )
+    else:
+        marker = b'(no_connect (at 50 60.96) (uuid "c0000000-0000-4000-8000-000000000011"))\n '
+    source = source.replace(b"(sheet_instances", marker + b"(sheet_instances")
+    path.write_bytes(source)
+    hashes["root.kicad_sch"] = sha256(source).hexdigest()
+    assert not _scan(tmp_path, hashes)
+
+
 def test_sheet_pin_geometry_threshold_and_repeatability(tmp_path: Path) -> None:
     hashes = _wire(tmp_path, "48.72")
     assert not _scan(tmp_path, hashes)
