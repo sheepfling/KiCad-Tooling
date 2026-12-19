@@ -8209,7 +8209,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Complete source-matched connector interface catalog and native pin function evidence",
-      "predicate": "Compare explicit numeric supply domains with explicit native pin-function voltage labels, including bounded connector interface prefixes. Require complete current fitted mapped supply contacts.",
+      "predicate": "Compare explicit numeric supply domains with explicit native pin-function voltage labels or exact GND/0V functions, including bounded connector interface prefixes for numeric labels. Require complete current fitted mapped supply contacts.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned native schematic export"
       ],

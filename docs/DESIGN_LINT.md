@@ -12548,3 +12548,7 @@ return mapped to exact GND or 0V when its native pin function encodes a
 supported nonzero voltage. The assigned net may have an opaque name. The
 default is REVIEW, and project policy can change the disposition. Labels do
 not establish actual voltage or the intended reference.
+
+The mapped supply function review also compares exact native `GND` and `0V`
+functions with the reviewed numeric supply domain. An opaque net name does not
+prevent this comparison. The label alone does not establish actual potential.

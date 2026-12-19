@@ -52,6 +52,15 @@ def test_mapped_function_voltage_mismatch() -> None:
     assert finding.evidence["function_label_volts"] == ("5",)
 
 
+@pytest.mark.parametrize("function", ("GND", "0V"))
+def test_zero_reference_function_on_mapped_supply_requests_review(function: str) -> None:
+    observed, coverage = _case(function, "3V3")
+    findings = mapped_function_voltage_mismatches(observed, coverage)
+    assert len(findings) == 1
+    assert findings[0].function_voltage == 0
+    assert findings[0].contact.nets == ("OPAQUE",)
+
+
 @pytest.mark.parametrize(
     ("function", "domain"),
     (

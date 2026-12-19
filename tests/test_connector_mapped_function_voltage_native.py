@@ -36,7 +36,7 @@ def test_native_mapped_function_voltage(tmp_path: Path, version: str) -> None:
     assert hashlib.sha256(original).hexdigest() == (
         "f8f6f2b685fa48ccf465cc3c7c0b0810ec4609a5b98f89ef7fcb6d6aa2f8ab55"
     )
-    for index, function in enumerate(("5V", "3.3V")):
+    for index, function in enumerate(("5V", "3.3V", "GND")):
         source = tmp_path / f"mapped-{index}.kicad_sch"
         source.write_text(original.decode().replace('"VIN_A"', f'"{function}"'))
         output = tmp_path / f"mapped-{index}.xml"
@@ -63,6 +63,6 @@ def test_native_mapped_function_voltage(tmp_path: Path, version: str) -> None:
             observed, roles=("supply", "supply"), voltage_domains=("3V3", "3V3")
         )
         findings = mapped_function_voltage_mismatches(observed, coverage)
-        assert len(findings) == int(index == 0)
+        assert len(findings) == int(index != 1)
         if findings:
             assert findings[0].contact.component_pin == "J1.1"

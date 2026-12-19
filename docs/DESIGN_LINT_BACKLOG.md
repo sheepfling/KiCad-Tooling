@@ -36439,3 +36439,9 @@ Connector evidence replay and native identity now reuse the same assignment
 index. Duplicate occurrences and ambiguous assignments retain their existing
 rejection behavior. A focused regression checks that the index is built once
 for this replay step. Other coverage checks may still build their own indexes.
+
+## LINT-1593 — Compare mapped supply domains with zero-reference pin functions
+
+The mapped supply function check now recognizes exact native GND and 0V
+functions as zero-reference label clues. A nonzero reviewed supply domain
+requests review even on an opaque net. Unrecognized labels remain unresolved.
