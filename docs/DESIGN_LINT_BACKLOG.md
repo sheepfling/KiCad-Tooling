@@ -37177,3 +37177,10 @@ Compare positive explicit through-via diameter defaults with the explicit
 board minimum. Synthetic controls cover boundaries, unset values, ordering,
 and CLI/MCP parity. Placed vias and custom-rule precedence remain outside
 this check.
+
+## LINT-1649 — Review net-class clearances below the board floor
+
+Compare positive explicit net-class clearances with the explicit board
+minimum. Synthetic controls cover boundaries, unset values, ordering, and
+CLI/MCP parity. Effective class priorities, custom rules and routed copper
+remain outside this check.

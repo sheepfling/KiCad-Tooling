@@ -11,6 +11,7 @@ class PcbNetclassDefinition(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
     name: str
     track_width: int | float | None = None
+    clearance: int | float | None = None
     via_diameter: int | float | None = None
     via_drill: int | float | None = None
     microvia_diameter: int | float | None = None
