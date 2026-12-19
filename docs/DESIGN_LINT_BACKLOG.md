@@ -36004,3 +36004,9 @@ Saved source-marker findings now require a canonical fingerprint and a matching
 schematic digest in the report source inventory. Incomplete scans retain their
 issue without claiming a verified source. These checks establish internal
 consistency and do not authenticate the original source.
+
+## LINT-1534 — Validate saved finding policy dispositions
+
+A retained finding must use RULE_OFF exactly when its mode is off. An IGNORED
+finding requires a recorded reason. These checks validate policy consistency
+without establishing that a reviewer approved the source.

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 
 from .design_lint_ignore_expiry import validate_review_day
 from .design_lint_rule_types import DesignLintRuleId
@@ -51,3 +51,12 @@ class DesignLintFinding(StrictModel):
     mode: Literal["review", "block", "off"]
     disposition: Literal["OPEN", "IGNORED", "RULE_OFF"]
     reason: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def disposition_matches_mode(self) -> DesignLintFinding:
+        """Prevent saved findings from claiming an impossible policy disposition."""
+        if (self.mode == "off") != (self.disposition == "RULE_OFF"):
+            raise ValueError("RULE_OFF disposition requires and follows off mode")
+        if self.disposition == "IGNORED" and self.reason is None:
+            raise ValueError("Ignored findings require a recorded reason")
+        return self
