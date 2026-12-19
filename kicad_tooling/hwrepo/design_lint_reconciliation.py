@@ -410,6 +410,14 @@ def reconcile_design_lint_reports(
         current_stale_ignores=tuple(
             sorted(current.stale_ignores, key=lambda item: (item.rule_id, item.fingerprint))
         ),
+        baseline_expired_ignores=tuple(
+            sorted(baseline.expired_ignores, key=lambda item: (item.rule_id, item.fingerprint))
+        ),
+        current_expired_ignores=tuple(
+            sorted(current.expired_ignores, key=lambda item: (item.rule_id, item.fingerprint))
+        ),
+        baseline_review_date=baseline.review_date,
+        current_review_date=current.review_date,
         baseline_findings=_ordered_findings(baseline),
         current_findings=_ordered_findings(current),
         baseline_issues=baseline.issues,

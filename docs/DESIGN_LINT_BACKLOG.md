@@ -36457,3 +36457,9 @@ Other findings can keep the aggregate report in REVIEW when this rule is off.
 Reconciliation now records expired rule overrides on both sides and renders
 their reasons and expiry dates. A focused source-bound regression checks the
 transition across the review date. Expiry remains a project-owned decision.
+
+## LINT-1596 — Retain expired ignores in reconciliation
+
+Structured and text reconciliation retain expired exact ignores and both
+review dates, alongside expired rule overrides. This preserves the reason,
+fingerprint and validity boundary when a finding reopens.

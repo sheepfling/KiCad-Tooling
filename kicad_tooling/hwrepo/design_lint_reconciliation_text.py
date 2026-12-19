@@ -128,6 +128,17 @@ def reconciliation_text(report: DesignLintReconciliationReport) -> str:
                 f"Expired {label} override: {override.rule_id} "
                 f"({override.mode}, valid through {override.valid_through}) {override.reason}"
             )
+    if report.baseline_review_date != report.current_review_date:
+        lines.append(f"Review date: {report.baseline_review_date} -> {report.current_review_date}")
+    for label, ignores in (
+        ("baseline", report.baseline_expired_ignores),
+        ("current", report.current_expired_ignores),
+    ):
+        for ignore in ignores:
+            lines.append(
+                f"Expired {label} ignore: {ignore.rule_id} ({ignore.fingerprint}, "
+                f"valid through {ignore.valid_through}) {ignore.reason}"
+            )
     if report.issue is not None:
         lines.append(f"Issue: {report.issue}")
     if not report.transitions:

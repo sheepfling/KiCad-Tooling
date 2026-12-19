@@ -104,6 +104,10 @@ class DesignLintReconciliationReport(StrictModel):
     current_expired_rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
     baseline_stale_ignores: tuple[DesignLintIgnore, ...] = ()
     current_stale_ignores: tuple[DesignLintIgnore, ...] = ()
+    baseline_expired_ignores: tuple[DesignLintIgnore, ...] = ()
+    current_expired_ignores: tuple[DesignLintIgnore, ...] = ()
+    baseline_review_date: str | None = None
+    current_review_date: str | None = None
     baseline_findings: tuple[DesignLintFinding, ...] = ()
     current_findings: tuple[DesignLintFinding, ...] = ()
     baseline_issues: tuple[NonEmptyText, ...] = ()
