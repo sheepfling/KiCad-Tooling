@@ -12,6 +12,7 @@ import pytest
 
 from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
+from kicad_tooling.hwrepo.crystal_startup_margin import CrystalStartupMargin
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
@@ -79,6 +80,13 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
     first, second = network.load_capacitors
     network = network.model_copy(
         update={
+            "startup_margin": CrystalStartupMargin(
+                minimum_negative_resistance_magnitude_ohms=500,
+                maximum_crystal_esr_ohms=100,
+                minimum_margin_ratio=5,
+                conditions="Synthetic operating range",
+                basis="Synthetic characterization",
+            ),
             "expected_oscillator_part_id": "SYNTHETIC-U1",
             "expected_resonator_part_id": "SYNTHETIC-Y1",
             "expected_oscillator_input_function": "XTAL_IN",
@@ -146,6 +154,7 @@ def test_native_crystal_network_faults_and_control_are_source_bound(
     assert control.status == "COMPLETE"
     assert control.netlist_sha256 == reports["control"].netlist_sha256
     entry = control.entries[0]
+    assert entry.calculated_startup_margin_ratio == 5
     assert entry.observed_oscillator_functions == {"U1.1": "XTAL_IN", "U1.2": "XTAL_OUT"}
     assert (
         entry.observed_part_ids

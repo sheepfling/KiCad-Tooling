@@ -17,6 +17,7 @@ from kicad_tooling.hwrepo.contracts import (
     read_model,
     write_model,
 )
+from kicad_tooling.hwrepo.crystal_startup_margin import CrystalStartupMargin
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
@@ -112,6 +113,13 @@ class _DesignLintMcpParityCrystalCases(McpParityHarness):
                     network.model_copy(
                         update={
                             "load_capacitors": caps,
+                            "startup_margin": CrystalStartupMargin(
+                                minimum_negative_resistance_magnitude_ohms=500,
+                                maximum_crystal_esr_ohms=100,
+                                minimum_margin_ratio=5,
+                                conditions="Synthetic operating range",
+                                basis="Synthetic characterization",
+                            ),
                             "expected_oscillator_part_id": "SYNTHETIC-U1",
                             "expected_resonator_part_id": "SYNTHETIC-Y1",
                             "expected_oscillator_input_function": "XTAL_IN",
@@ -160,6 +168,38 @@ class _DesignLintMcpParityCrystalCases(McpParityHarness):
             self.assertEqual(matched.crystal_network_coverage.netlist_sha256, digest(netlist))
             entry = matched.crystal_network_coverage.entries[0]
             self.assertEqual(entry.status, "COMPLETE")
+            self.assertEqual(entry.calculated_startup_margin_ratio, 5)
+            margin = mapping.networks[0].startup_margin
+            assert margin is not None
+            fault_map = mapping.model_copy(
+                update={
+                    "networks": (
+                        mapping.networks[0].model_copy(
+                            update={
+                                "startup_margin": margin.model_copy(
+                                    update={"minimum_margin_ratio": 6}
+                                )
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(crystal_network_map=fault_map)}
+                ),
+            )
+            startup_fault = await compare("REVIEW", 1)
+            self.assertEqual(
+                startup_fault.crystal_network_coverage.entries[0].status, "OUT_OF_RANGE"
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(crystal_network_map=mapping)}
+                ),
+            )
             self.assertEqual(entry.calculated_minimum_load_pf, 9.91)
             self.assertEqual(entry.calculated_maximum_load_pf, 12.09)
             self.assertEqual(entry.capacitor_tolerance_percent, {"C1": 1.0, "C2": 1.0})

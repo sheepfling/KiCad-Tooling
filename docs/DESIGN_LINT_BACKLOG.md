@@ -35506,3 +35506,10 @@ A reviewed signed source-current window checks the four ideal single faults,
 including a shorted capacitor. Retained bounds replay from the source and
 load terminations and resistor tolerance. Synthetic controls cover reverse
 current and limit violations.
+
+## LINT-1458 — Screen reviewed crystal startup margin
+
+An optional negative-resistance magnitude and ESR ratio checks the
+project-authored startup margin under specified conditions. Synthetic
+boundary and replay tests cover the calculation. Native and parity lanes
+exercise the mapped network without inferring device characteristics.

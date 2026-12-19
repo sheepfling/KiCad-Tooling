@@ -4141,6 +4141,12 @@ KICAD_RUN_NATIVE_SERIAL_GENERIC_CONNECTOR_FIXTURES=1 KICAD_TEMPLATE_ROOT=/path/t
 
 ## Review a mapped crystal load network
 
+An optional `startup_margin` compares reviewed minimum negative-resistance
+magnitude with maximum crystal ESR and an authored minimum ratio. Supply
+the operating conditions and basis for the bounds. The reported ratio
+is a conservative screen using those inputs. It cannot establish startup,
+drive level, or frequency accuracy without device characterization.
+
 For asymmetric loads, optionally set `oscillator_node` on both load capacitors
 to `input` and `output` respectively. The check binds each capacitor signal pin
 to the corresponding oscillator node. Omit both to allow either assignment.

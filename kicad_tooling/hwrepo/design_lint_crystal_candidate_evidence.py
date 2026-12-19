@@ -64,6 +64,22 @@ def project_crystal_network_evidence(
         "basis": (entry.basis,),
         "issues": entry.issues,
     }
+    if entry.startup_margin is not None:
+        margin = entry.startup_margin
+        evidence["startup_basis"] = (margin.basis,)
+        evidence["startup_conditions"] = (margin.conditions,)
+        evidence["startup_margin"] = (
+            (
+                f"minimum ratio {margin.minimum_margin_ratio:g}; "
+                f"negative resistance {margin.minimum_negative_resistance_magnitude_ohms:g} Ω; "
+                f"maximum ESR {margin.maximum_crystal_esr_ohms:g} Ω"
+            ),
+        )
+        evidence["calculated_startup_margin_ratio"] = (
+            "unavailable"
+            if entry.calculated_startup_margin_ratio is None
+            else f"{entry.calculated_startup_margin_ratio:g}",
+        )
     if entry.expected_oscillator_functions:
         evidence["expected_oscillator_functions"] = tuple(
             f"{pin}={function}"

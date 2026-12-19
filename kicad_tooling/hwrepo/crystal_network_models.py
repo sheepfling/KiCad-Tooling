@@ -7,6 +7,11 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .crystal_startup_margin import (
+    CrystalStartupMargin,
+    crystal_startup_margin_issue,
+    crystal_startup_margin_ratio,
+)
 from .model_primitives import (
     CapacitancePf,
     Digest,
@@ -78,6 +83,7 @@ class CrystalNetworkRequirement(StrictModel):
     maximum_target_load_pf: CapacitancePf
     minimum_stray_capacitance_pf: NonNegativeCapacitancePf
     maximum_stray_capacitance_pf: NonNegativeCapacitancePf
+    startup_margin: CrystalStartupMargin | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
@@ -168,6 +174,8 @@ class CrystalNetworkCoverageEntry(StrictModel):
     target_maximum_load_pf: CapacitancePf
     minimum_stray_capacitance_pf: NonNegativeCapacitancePf
     maximum_stray_capacitance_pf: NonNegativeCapacitancePf
+    startup_margin: CrystalStartupMargin | None = None
+    calculated_startup_margin_ratio: ElectricalPositive | None = None
     basis: NonEmptyText
     extra_capacitor_references: tuple[Identifier, ...] = ()
     extra_capacitor_pin_nets: Mapping[Identifier, tuple[NonEmptyText, ...]] = Field(
@@ -190,6 +198,26 @@ class CrystalNetworkCoverageEntry(StrictModel):
     expected_oscillator_functions: Mapping[Reference, NonEmptyText] = Field(default_factory=dict)
     observed_oscillator_functions: Mapping[Reference, NonEmptyText] = Field(default_factory=dict)
     issues: tuple[NonEmptyText, ...] = ()
+
+    @model_validator(mode="after")
+    def startup_evidence_matches(self) -> CrystalNetworkCoverageEntry:
+        if self.startup_margin is None:
+            if self.calculated_startup_margin_ratio is not None:
+                raise ValueError("Crystal startup ratio requires reviewed bounds")
+        elif self.calculated_startup_margin_ratio is not None:
+            if self.calculated_startup_margin_ratio != float(
+                crystal_startup_margin_ratio(self.startup_margin)
+            ):
+                raise ValueError("Crystal startup ratio must match reviewed bounds")
+        elif self.status == "COMPLETE":
+            raise ValueError("Complete crystal startup coverage requires a ratio")
+        if (
+            self.status == "COMPLETE"
+            and self.startup_margin is not None
+            and crystal_startup_margin_issue(self.startup_margin)
+        ):
+            raise ValueError("Complete crystal startup coverage must meet the reviewed margin")
+        return self
 
 
 class CrystalNetworkCoverageReport(StrictModel):

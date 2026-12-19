@@ -15,6 +15,7 @@ from .crystal_network_models import (
     CrystalNetworkMap,
     CrystalNetworkRequirement,
 )
+from .crystal_startup_margin import bounded_crystal_startup_ratio, crystal_startup_margin_issue
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_inventory_contains
 
@@ -264,6 +265,14 @@ def _entry(
             str(requirement.maximum_stray_capacitance_pf)
         )
 
+    startup_ratio = None
+    startup_issue = None
+    if requirement.startup_margin is not None and not issues:
+        try:
+            startup_ratio = bounded_crystal_startup_ratio(requirement.startup_margin)
+            startup_issue = crystal_startup_margin_issue(requirement.startup_margin)
+        except (ValueError, OverflowError):
+            issues.append("Crystal startup margin exceeds supported numeric range")
     if issues:
         status = "INCOMPLETE"
     elif calculated_minimum is None or calculated_maximum is None:
@@ -280,8 +289,13 @@ def _entry(
             f"outside the reviewed target {requirement.minimum_target_load_pf}–"
             f"{requirement.maximum_target_load_pf} pF"
         )
+    elif startup_issue is not None:
+        status = "OUT_OF_RANGE"
     else:
         status = "COMPLETE"
+
+    if startup_issue is not None:
+        issues.append(startup_issue)
 
     return CrystalNetworkCoverageEntry(
         oscillator_reference=requirement.oscillator_reference,
@@ -329,6 +343,8 @@ def _entry(
         target_maximum_load_pf=requirement.maximum_target_load_pf,
         minimum_stray_capacitance_pf=requirement.minimum_stray_capacitance_pf,
         maximum_stray_capacitance_pf=requirement.maximum_stray_capacitance_pf,
+        startup_margin=requirement.startup_margin,
+        calculated_startup_margin_ratio=startup_ratio,
         basis=requirement.basis,
         issues=tuple(issues),
     )
