@@ -37302,3 +37302,10 @@ schema 18 microvia snapshot. Findings retain board, snapshot, probe and
 requirement identities. Missing native evidence yields an incomplete review.
 Synthetic controls cover other via kinds, equality, ordering, legacy evidence
 and shared CLI/MCP routing. Fabrication tolerances remain outside this check.
+
+## LINT-1667 — Review placed microvia drill diameters
+
+An optional authored minimum checks the nominal drill of each microvia in
+native schema 18 snapshots. Other via kinds and equality remain quiet.
+Synthetic controls cover source binding, ordering, legacy evidence and
+CLI/MCP parity. The drill limit is independent of the copper diameter limit.

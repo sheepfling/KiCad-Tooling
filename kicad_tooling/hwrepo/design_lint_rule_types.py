@@ -404,6 +404,7 @@ DesignLintRuleId = Literal[
     "pcb.thermal_via_coverage",
     "pcb.via_under_body",
     "pcb.placed_microvia_diameter_below_minimum",
+    "pcb.placed_microvia_drill_below_minimum",
     "pcb.schematic_component_inventory",
     "pcb.netclass_annular_width_below_minimum",
     "pcb.netclass_microvia_annular_width_below_minimum",

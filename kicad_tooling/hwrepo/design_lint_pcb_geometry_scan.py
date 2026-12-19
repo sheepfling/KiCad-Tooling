@@ -60,9 +60,7 @@ from .pcb_switching_loop_models import (
     PcbSwitchingLoopCoverageReport,
     PcbSwitchingLoopMap,
 )
-from .pcb_thermal_via_records import (
-    PcbThermalViaCoverageReport,
-)
+from .pcb_thermal_via_records import PcbThermalViaCoverageReport
 from .pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageReport,
     PcbTouchPadClearanceMap,
@@ -481,7 +479,9 @@ def scan_pcb_geometry(
             else ()
         )
         if microvia_enabled:
-            geometry_candidates += unavailable_placed_microvias(board_relative, issue, board_hash)
+            geometry_candidates += unavailable_placed_microvias(
+                board_relative, issue, board_hash, policy
+            )
     return PcbGeometryScanReports(
         decoupling_report,
         protection_path_report,

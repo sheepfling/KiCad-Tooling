@@ -234,7 +234,10 @@ class ProjectConfig(StrictModel):
         if (
             self.kind is ProjectKind.PCB_ONLY
             and self.design_lint is not None
-            and self.design_lint.pcb_placed_microvia_diameter_map is not None
+            and (
+                self.design_lint.pcb_placed_microvia_diameter_map is not None
+                or self.design_lint.pcb_placed_microvia_drill_map is not None
+            )
         ):
             raise ValueError("Placed microvia review requires an authoritative PCB project")
         if _has_pcb_lint_policy(self.design_lint) and self.kind not in {
@@ -329,7 +332,10 @@ class ProjectTestContract(StrictModel):
         if (
             self.validation.kind is ProjectKind.PCB_ONLY
             and self.design_lint is not None
-            and self.design_lint.pcb_placed_microvia_diameter_map is not None
+            and (
+                self.design_lint.pcb_placed_microvia_diameter_map is not None
+                or self.design_lint.pcb_placed_microvia_drill_map is not None
+            )
         ):
             raise ValueError("Placed microvia review requires an authoritative PCB project")
         if _has_pcb_lint_policy(self.design_lint) and self.validation.kind not in {
