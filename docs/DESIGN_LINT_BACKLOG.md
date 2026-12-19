@@ -35668,3 +35668,9 @@ Optional per-contact resistance and loss allowances compare reviewed maximum
 current against voltage drop and dissipation bounds. Identity and net assignment
 must match native evidence. Synthetic and native control/fault pairs exercise
 inclusive limits and excess loss without assuming current sharing.
+
+## LINT-1483 — Screen reviewed connector contact pulses
+
+Optional contact pulse requirements compare duration, peak current and rectangular
+I²t against reviewed limits. Native contact identity and assignment are required.
+The check does not establish repetitive-pulse suitability.

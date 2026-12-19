@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .connector_contact_loss import ConnectorContactLossLimit
+from .connector_contact_pulse import ConnectorContactPulseLimit
 from .connector_contact_voltage import ConnectorContactVoltageLimit
 from .connector_current_allocation_models import (
     ConnectorCurrentAllocation,
@@ -45,6 +46,7 @@ class ConnectorContactCurrentRequirement(StrictModel):
     load_basis: NonEmptyText
     voltage_limit: ConnectorContactVoltageLimit | None = None
     loss_limit: ConnectorContactLossLimit | None = None
+    pulse_limit: ConnectorContactPulseLimit | None = None
 
     @model_validator(mode="after")
     def distinct_voltage_nets(self) -> ConnectorContactCurrentRequirement:

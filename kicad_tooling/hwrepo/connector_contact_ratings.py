@@ -5,6 +5,7 @@ from __future__ import annotations
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_contact_group_ratings import contact_group_checks
 from .connector_contact_loss import connector_contact_loss_check
+from .connector_contact_pulse import connector_contact_pulse_checks
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .connector_contact_voltage import connector_contact_voltage_check
 from .connector_loaded_contact_checks import loaded_contact_checks
@@ -204,6 +205,15 @@ def connector_contact_rating_checks(
                             detail="Contact loss requires verified native contact identity and assignment.",
                         )
                     )
+            if contact.pulse_limit is not None:
+                checks.extend(
+                    connector_contact_pulse_checks(
+                        contact.pulse_limit,
+                        f"{base}/contact-{contact.id}/pulse",
+                        pin,
+                        applicable=identity_ok and assignment_ok,
+                    )
+                )
             current_id = f"{base}/contact-{contact.id}/utilization"
             if identity_ok and assignment_ok:
                 utilization, passed = rating_utilization(

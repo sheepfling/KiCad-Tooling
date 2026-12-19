@@ -12232,3 +12232,11 @@ current with the inclusive limits using I × R and I² × R. It requires verifie
 native contact identity and net assignment. It does not infer current sharing,
 contact temperature, or cable resistance. A failed identity or assignment
 leaves the loss check unevaluated and the underlying check fails.
+
+### Reviewed connector contact pulses
+
+An optional `pulse_limit` on a rated contact compares the maximum rectangular
+pulse current and duration against reviewed current, duration and I²t limits.
+The project supplies the limit basis for the exact installed contact. A duration
+outside the reviewed range prevents the current and I²t comparisons. This
+single-pulse screen does not establish repetitive-pulse or temperature suitability.
