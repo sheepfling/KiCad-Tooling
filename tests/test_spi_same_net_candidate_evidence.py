@@ -65,7 +65,7 @@ def test_spi_data_source_rejects_case_variant_native_net_names() -> None:
     split_nets = observed.model_copy(update={"nets": nets})
     group = spi_role_assignment_groups(split_nets)[0]
 
-    with pytest.raises(ValueError, match="same native net"):
+    with pytest.raises(ValueError, match="one exact net"):
         SpiDataRolesSameNetEvidence(
             observed=split_nets,
             group=group,

@@ -187,7 +187,7 @@ def test_unfitted_ambiguous_unsupported_and_non_ic_endpoints_are_skipped() -> No
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
-def test_uninventoried_pin_does_not_change_the_qualified_net_spelling() -> None:
+def test_case_variant_net_cannot_establish_a_unique_shared_select() -> None:
     source = spi_shared_chip_select_netlist()
     extra_pin = source.model_copy(
         update={
@@ -197,10 +197,8 @@ def test_uninventoried_pin_does_not_change_the_qualified_net_spelling() -> None:
         }
     )
 
-    candidate = spi_chip_select_inputs_share_net_candidates(extra_pin)[0]
-
-    assert candidate.evidence["net"] == ("SPI_CS0",)
-    assert candidate.evidence["pins"] == ("U2.1", "U3.1")
+    assert spi_chip_select_inputs_share_net_candidates(source)
+    assert spi_chip_select_inputs_share_net_candidates(extra_pin) == ()
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

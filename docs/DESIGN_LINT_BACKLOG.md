@@ -35334,3 +35334,10 @@ types cannot establish a shared net.
 CAN label-mismatch scanning excludes repeated or no-connect native
 assignments before constructing source-bound evidence. Other valid
 endpoints remain reviewable when one endpoint is ambiguous.
+
+## LINT-1431 — Validate shared SPI role assignments
+
+SPI role groups exclude repeated, no-connect and case-ambiguous native
+assignments. Same-net, label and shared-select reviews consume the same
+source-bound role groups. A conflicting net spelling cannot establish a
+shared select.

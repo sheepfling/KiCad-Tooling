@@ -193,3 +193,13 @@ def test_ordering_is_stable_and_separating_the_pair_clears_the_candidate() -> No
 
     assert (first.fingerprint, first.evidence) == (second.fingerprint, second.evidence)
     assert not _findings(_report(spi_data_same_net_netlist(shared=False)))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_and_no_connect_roles_cannot_establish_same_net() -> None:
+    observed = spi_data_same_net_netlist()
+    repeated = observed.model_copy(update={"nets": {"SPI_DATA": ("U1.1", "U1.2", "U1.1")}})
+    no_connect = observed.model_copy(update={"pin_electrical_types": {"U1.1": "no_connect"}})
+    assert spi_data_input_output_same_net_candidates(observed)
+    assert spi_data_input_output_same_net_candidates(repeated) == ()
+    assert spi_data_input_output_same_net_candidates(no_connect) == ()
