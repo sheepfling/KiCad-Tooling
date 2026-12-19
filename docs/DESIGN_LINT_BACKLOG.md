@@ -35388,3 +35388,22 @@ collapsing duplicate occurrences into a set.
 Peer minima and exact net membership exclude repeated or no-connect native
 pins. Contradictory native records cannot satisfy an authored peer count or
 an exact membership contract.
+
+## LINT-1440 — Require complete unused-pin evidence
+
+An authored unconnected relationship requires a complete native symbol inventory.
+Connected-node fallback data cannot establish that an unused pin exists.
+The fitted-component requirement remains independently configurable.
+
+## LINT-1441 — Validate inventory provenance
+
+Complete inventory checks require unique component and symbol identities and a
+single completeness record per reference. Reviewed inventories and connector
+coverage use the same validation.
+
+## LINT-1442 — Reject contradictory ground evidence
+
+Ground-domain checks reject repeated pin occurrences, conflicting spellings,
+explicit no-connect pins and case-ambiguous native net names. Ground contracts
+also reject case-colliding domain names and reviewed exceptions. Complete
+symbol inventory remains opt-in for ground domains.
