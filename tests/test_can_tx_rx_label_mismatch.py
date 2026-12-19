@@ -172,3 +172,13 @@ def test_findings_are_order_stable_and_correction_clears_them() -> None:
     second = _findings(_report(reordered))
     assert tuple(item.fingerprint for item in first) == tuple(item.fingerprint for item in second)
     assert not can_tx_rx_label_mismatch_candidates(_netlist(crossed=False))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_and_no_connect_roles_cannot_establish_label_mismatch() -> None:
+    observed = _netlist()
+    repeated = observed.model_copy(update={"nets": {**observed.nets, "CAN1_RX": ("U1.1", "U1.1")}})
+    no_connect = observed.model_copy(update={"pin_electrical_types": {"U1.1": "no_connect"}})
+    for incomplete in (repeated, no_connect):
+        findings = can_tx_rx_label_mismatch_candidates(incomplete)
+        assert tuple(item.subject for item in findings) == ("U1.2: CAN1_RX on CAN1_TX",)

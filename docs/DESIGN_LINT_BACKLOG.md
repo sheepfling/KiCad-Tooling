@@ -35328,3 +35328,9 @@ Evidence replay applies the same assignment validation.
 CAN TX/RX same-net review requires unique reliable native pin assignments
 in both scanning and evidence replay. Repeated occurrences and no-connect
 types cannot establish a shared net.
+
+## LINT-1430 — Align CAN label-mismatch scanning with replay
+
+CAN label-mismatch scanning excludes repeated or no-connect native
+assignments before constructing source-bound evidence. Other valid
+endpoints remain reviewable when one endpoint is ambiguous.

@@ -10,8 +10,8 @@ from .design_lint_can_tx_rx_candidate_evidence import (
     CanTxRxLabelMismatchEvidence,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
 
 RULE_ID = "bus.can_tx_rx_label_mismatch"
 
@@ -25,11 +25,7 @@ def can_tx_rx_label_mismatch_candidates(
     and one exact native net assignment. Generic TX/RX names and connector pins
     are intentionally outside the predicate.
     """
-    nets_by_pin: dict[str, set[str]] = {}
-    open_pins = native_open_pins(observed)
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    reliable = reliable_native_pin_assignments(observed)
 
     function_entries: dict[str, list[tuple[str, str]]] = {}
     for pin, function in observed.pin_functions.items():
@@ -38,7 +34,7 @@ def can_tx_rx_label_mismatch_candidates(
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     findings: list[Candidate] = []
     for folded_pin, entries in sorted(function_entries.items()):
-        if len(entries) != 1 or folded_pin in open_pins:
+        if len(entries) != 1:
             continue
         pin, function = entries[0]
         reference, separator, number = pin.rpartition(".")
@@ -57,10 +53,9 @@ def can_tx_rx_label_mismatch_candidates(
         if inventory is None or number.casefold() not in {item.casefold() for item in inventory}:
             continue
 
-        assigned_nets = nets_by_pin.get(folded_pin, set())
-        if len(assigned_nets) != 1:
+        net = reliable.get(folded_pin)
+        if net is None:
             continue
-        net = next(iter(assigned_nets))
         net_role = can_signal_role_and_channel(net)
         if net_role is None or pin_role[0] == net_role[0]:
             continue
