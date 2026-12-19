@@ -36010,3 +36010,8 @@ consistency and do not authenticate the original source.
 A retained finding must use RULE_OFF exactly when its mode is off. An IGNORED
 finding requires a recorded reason. These checks validate policy consistency
 without establishing that a reviewer approved the source.
+
+## LINT-1535 — Reject passing reports with open findings
+
+A saved PASS report cannot contain an OPEN finding in either review or block
+mode. Ignored and disabled findings remain visible in passing reports.
