@@ -12,6 +12,7 @@ from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerCoverageEntry,
     SignalDividerCoverageReport,
 )
+from tests.design_lint_finding_support import canonical_finding
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -45,14 +46,16 @@ def test_signal_divider_finding_evidence_must_match_coverage() -> None:
     projection = project_signal_divider_evidence(
         SignalDividerFindingEvidence(coverage, coverage.entries[0])
     )
-    finding = DesignLintFinding(
-        rule_id="interface.signal_divider_input_range_mismatch",
-        fingerprint="e" * 64,
-        subject="Synthetic divider mismatch",
-        message="Review the mapped divider.",
-        evidence=projection.evidence,
-        mode="review",
-        disposition="OPEN",
+    finding = canonical_finding(
+        DesignLintFinding(
+            rule_id="interface.signal_divider_input_range_mismatch",
+            fingerprint="e" * 64,
+            subject="Synthetic divider mismatch",
+            message="Review the mapped divider.",
+            evidence=projection.evidence,
+            mode="review",
+            disposition="OPEN",
+        )
     )
     report = DesignLintReport(
         status="REVIEW",

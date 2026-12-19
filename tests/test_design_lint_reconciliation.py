@@ -11,6 +11,7 @@ from kicad_tooling.hwrepo.design_lint_connectivity_snapshot_models import (
     DesignLintConnectivitySnapshot,
     NetlistPinConnectivityState,
 )
+from kicad_tooling.hwrepo.design_lint_fingerprint import design_lint_fingerprint
 from kicad_tooling.hwrepo.design_lint_reconciliation import reconcile_design_lint_reports
 from kicad_tooling.hwrepo.design_lint_reconciliation_models import DesignLintReconciliationReport
 from kicad_tooling.hwrepo.design_lint_reconciliation_text import reconciliation_text
@@ -87,12 +88,14 @@ def _finding(
     reason: str | None = None,
     message: str = "Repeated connector pin functions use different nets",
 ) -> DesignLintFinding:
+    subject = "J1.7 / J2.7"
+    evidence = {"pins": ("J1.7", "J2.7"), "nets": ("RETURN_A", "RETURN_B"), "case": (fingerprint,)}
     return DesignLintFinding(
         rule_id="connector.repeated_pin_function",
-        fingerprint=fingerprint,
-        subject="J1.7 / J2.7",
+        fingerprint=design_lint_fingerprint("connector.repeated_pin_function", subject, evidence),
+        subject=subject,
         message=message,
-        evidence={"pins": ("J1.7", "J2.7"), "nets": ("RETURN_A", "RETURN_B")},
+        evidence=evidence,
         mode="review" if disposition != "RULE_OFF" else "off",
         disposition=disposition,
         reason=reason,
@@ -164,17 +167,16 @@ def test_reconciliation_preserves_persistent_new_removed_and_reclassified_findin
 
     assert report.status == "REVIEW"
     assert report.changed_source_paths == ("schematic.kicad_sch",)
-    assert tuple(item.kind for item in report.transitions) == (
-        "PERSISTING",
-        "NO_LONGER_REPORTED",
-        "RECLASSIFIED",
-        "NEW",
-    )
-    assert report.transitions[0].current == persistent
-    assert report.transitions[2].baseline == reclassified_before
-    assert report.transitions[2].current == reclassified_after
-    assert report.transitions[3].current == added
-    assert report.transitions[1].baseline == removed
+    transitions = {item.fingerprint: item for item in report.transitions}
+    assert transitions[persistent.fingerprint].kind == "PERSISTING"
+    assert transitions[persistent.fingerprint].current == persistent
+    assert transitions[reclassified_before.fingerprint].kind == "RECLASSIFIED"
+    assert transitions[reclassified_before.fingerprint].baseline == reclassified_before
+    assert transitions[reclassified_before.fingerprint].current == reclassified_after
+    assert transitions[added.fingerprint].kind == "NEW"
+    assert transitions[added.fingerprint].current == added
+    assert transitions[removed.fingerprint].kind == "NO_LONGER_REPORTED"
+    assert transitions[removed.fingerprint].baseline == removed
 
 
 def test_unchanged_report_keeps_ignored_finding_visible() -> None:
@@ -231,7 +233,11 @@ def test_unbound_or_cross_project_comparison_blocks(
 
 def test_duplicate_fingerprints_block_without_guessing_a_match() -> None:
     duplicate = _finding("6" * 64)
-    baseline = _report(findings=(duplicate, duplicate))
+    with pytest.raises(ValueError, match="fingerprints must be unique"):
+        _report(findings=(duplicate, duplicate))
+    baseline = _report(findings=(duplicate,)).model_copy(
+        update={"findings": (duplicate, duplicate)}
+    )
 
     report = reconcile_design_lint_reports(baseline, _report())
 

@@ -8,6 +8,7 @@ from kicad_tooling.hwrepo.i2c_address_models import (
     I2cAddressCoverageReport,
     I2cResponderAddressCoverageEntry,
 )
+from tests.design_lint_finding_support import canonical_finding
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -47,14 +48,16 @@ def test_address_mismatch_and_collision_evidence_reconcile() -> None:
     from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding
 
     findings = tuple(
-        DesignLintFinding(
-            rule_id=item.rule_id,
-            fingerprint=str(index) * 64,
-            subject=item.subject,
-            message=item.message,
-            evidence=item.evidence,
-            mode="review",
-            disposition="OPEN",
+        canonical_finding(
+            DesignLintFinding(
+                rule_id=item.rule_id,
+                fingerprint=str(index) * 64,
+                subject=item.subject,
+                message=item.message,
+                evidence=item.evidence,
+                mode="review",
+                disposition="OPEN",
+            )
         )
         for index, item in enumerate(candidates, start=1)
     )

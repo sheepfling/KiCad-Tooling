@@ -27,6 +27,7 @@ from .design_lint_report_connector_coverage_validation import (
     validate_connector_peer_pin_coverage,
 )
 from .design_lint_report_evidence_validation import validate_source_bound_evidence
+from .design_lint_report_fingerprints import validate_finding_fingerprints
 from .design_lint_report_mapped_contact_sharing import validate_mapped_contact_sharing_findings
 from .design_lint_report_mapped_signals import validate_mapped_signal_findings
 from .design_lint_report_optocoupler_join import validate_optocoupler_join_findings
@@ -298,4 +299,6 @@ class DesignLintReport(StrictModel):
             rule_catalog=self.rule_catalog,
             findings=self.findings,
         )
+        if self.schema_version == "12":
+            validate_finding_fingerprints(self.findings)
         return self

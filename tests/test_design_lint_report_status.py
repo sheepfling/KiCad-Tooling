@@ -3,6 +3,7 @@
 import pytest
 
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding
+from kicad_tooling.hwrepo.design_lint_fingerprint import design_lint_fingerprint
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
@@ -11,7 +12,9 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
 def _finding() -> DesignLintFinding:
     return DesignLintFinding(
         rule_id="connector.repeated_pin_function",
-        fingerprint="a" * 64,
+        fingerprint=design_lint_fingerprint(
+            "connector.repeated_pin_function", "J1.1", {"pin": ("J1.1",)}
+        ),
         subject="J1.1",
         message="Review",
         evidence={"pin": ("J1.1",)},

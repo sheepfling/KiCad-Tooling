@@ -9,6 +9,7 @@ from kicad_tooling.hwrepo.design_lint_regulator_candidate_evidence import (
 )
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from tests.design_lint_evidence_fixtures import regulator_coverage
+from tests.design_lint_finding_support import canonical_finding
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -24,14 +25,16 @@ def test_regulator_finding_evidence_must_match_coverage() -> None:
     projection = project_regulator_feedback_evidence(
         RegulatorFeedbackFindingEvidence(coverage, coverage.entries[0])
     )
-    finding = DesignLintFinding(
-        rule_id="power.regulator_feedback_mismatch",
-        fingerprint="e" * 64,
-        subject="Synthetic regulator mismatch",
-        message="Review the mapped regulator.",
-        evidence=projection.evidence,
-        mode="review",
-        disposition="OPEN",
+    finding = canonical_finding(
+        DesignLintFinding(
+            rule_id="power.regulator_feedback_mismatch",
+            fingerprint="e" * 64,
+            subject="Synthetic regulator mismatch",
+            message="Review the mapped regulator.",
+            evidence=projection.evidence,
+            mode="review",
+            disposition="OPEN",
+        )
     )
     report = DesignLintReport(
         status="REVIEW",

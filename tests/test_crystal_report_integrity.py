@@ -9,6 +9,7 @@ from kicad_tooling.hwrepo.design_lint_crystal_candidate_evidence import (
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from tests.design_lint_evidence_fixtures import crystal_coverage
+from tests.design_lint_finding_support import canonical_finding
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -24,14 +25,16 @@ def test_crystal_finding_evidence_must_match_coverage() -> None:
     projection = project_crystal_network_evidence(
         CrystalNetworkFindingEvidence(coverage, coverage.entries[0])
     )
-    finding = DesignLintFinding(
-        rule_id="oscillator.crystal_load_network_mismatch",
-        fingerprint="e" * 64,
-        subject="Synthetic crystal mismatch",
-        message="Review the mapped crystal.",
-        evidence=projection.evidence,
-        mode="review",
-        disposition="OPEN",
+    finding = canonical_finding(
+        DesignLintFinding(
+            rule_id="oscillator.crystal_load_network_mismatch",
+            fingerprint="e" * 64,
+            subject="Synthetic crystal mismatch",
+            message="Review the mapped crystal.",
+            evidence=projection.evidence,
+            mode="review",
+            disposition="OPEN",
+        )
     )
     report = DesignLintReport(
         status="REVIEW",
