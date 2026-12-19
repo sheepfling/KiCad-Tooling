@@ -6,7 +6,8 @@ from .component_rating_models import ComponentPowerRatingAnalysis
 from .connector_fuse_peak_models import ConnectorFusePeakLimit
 from .electrical_report_models import ElectricalCheck
 from .model_primitives import ElectricalPositive, Identifier, NonEmptyText, Reference, StrictModel
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_pin_evidence import exact_native_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .rating_utilization import exact_measure
 
@@ -92,9 +93,9 @@ def connector_fuse_withstand_check(
     by_id = {row.id: row.status for row in checks}
     if any(by_id.get(prefix + name) != "PASS" for name in required):
         return unavailable("Fuse identity, assignment or clearing scope is incomplete or failed.")
-    reliable = reliable_native_pin_assignments(observed)
+    reliable = exact_native_pin_assignments(observed)
     if any(
-        reliable.get(pin.casefold()) != net for pin, net in zip(fuse.pins, fuse.nets, strict=True)
+        reliable.get(native_pin_key(pin)) != net for pin, net in zip(fuse.pins, fuse.nets, strict=True)
     ):
         return unavailable("Native fuse terminal connectivity is incomplete or inconsistent.")
     if not any(

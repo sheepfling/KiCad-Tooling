@@ -37564,3 +37564,9 @@ and an insufficient initial bound.
 
 The pinned connector export fixture now covers the linked initial-temperature
 comparison at equality and below the reviewed DC estimate.
+
+## LINT-1708 — Preserve exact fuse terminal numbers in contact coordination
+
+Contact-to-fuse coordination requires the exact native fuse pin number.
+Synthetic controls reject a case-distinct terminal while preserving
+case-insensitive component references.
