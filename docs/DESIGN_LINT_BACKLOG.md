@@ -35997,3 +35997,10 @@ establish policy propagation for the two rules.
 
 An opt-in screen identifies repeated UUIDs among supported top-level objects
 within a sheet occurrence. Library definitions and nested objects are excluded.
+
+## LINT-1533 — Validate retained source-marker evidence
+
+Saved source-marker findings now require a canonical fingerprint and a matching
+schematic digest in the report source inventory. Incomplete scans retain their
+issue without claiming a verified source. These checks establish internal
+consistency and do not authenticate the original source.

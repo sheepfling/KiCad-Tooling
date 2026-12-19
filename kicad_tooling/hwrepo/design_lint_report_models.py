@@ -40,6 +40,7 @@ from .design_lint_report_power_singleton import validate_power_singleton_finding
 from .design_lint_report_relay_coil import validate_relay_coil_findings
 from .design_lint_report_relay_contacts import validate_relay_contact_findings
 from .design_lint_report_relay_diode import validate_relay_diode_findings
+from .design_lint_report_schematic_markers import validate_schematic_marker_findings
 from .design_lint_rule_models import DesignLintRuleCatalog
 from .digital_peer_voltage_models import DigitalPeerVoltageRuleCoverage
 from .external_protection_models import ExternalProtectionCoverageReport
@@ -174,6 +175,7 @@ class DesignLintReport(StrictModel):
 
     @model_validator(mode="after")
     def findings_are_catalogued(self) -> DesignLintReport:
+        validate_schematic_marker_findings(self.source_hashes, self.findings)
         validate_source_bound_evidence(
             project_id=self.project_id,
             source_hashes=self.source_hashes,
