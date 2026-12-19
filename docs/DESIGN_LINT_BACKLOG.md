@@ -36475,3 +36475,9 @@ A changed project policy file digest still requests review independently.
 Current-schema saved reports reject PASS when stale or expired ignores or
 expired rule overrides remain. This matches the evaluator's REVIEW boundary.
 Synthetic validation covers each policy record type.
+
+## LINT-1599 — Verify retained expiry evidence
+
+Current-schema lint reports require expired decisions to have a review date
+past their validity. Expired rule records must match the complete set of
+expired retained overrides. This rejects fabricated or omitted expiry records.

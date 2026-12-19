@@ -1,6 +1,7 @@
 """Check that a saved report status does not conceal open findings."""
 
 from .design_lint_finding_models import DesignLintFinding, DesignLintIgnore, DesignLintRuleOverride
+from .design_lint_ignore_expiry import decision_expired, validate_review_day
 
 
 def validate_finding_status(status: str, findings: tuple[DesignLintFinding, ...]) -> None:
@@ -18,3 +19,23 @@ def validate_policy_status(
     """Prevent passing saved reports from concealing unresolved policy decisions."""
     if status == "PASS" and (stale or expired or expired_rules):
         raise ValueError("A PASS design-lint report cannot contain unresolved policy decisions")
+
+
+def validate_expired_policy_evidence(
+    review_date: str | None,
+    expired: tuple[DesignLintIgnore, ...],
+    expired_rules: tuple[DesignLintRuleOverride, ...],
+    rules: tuple[DesignLintRuleOverride, ...],
+) -> None:
+    """Require retained expiry records to match the report's dated policy evidence."""
+    validate_review_day(review_date)
+    if any(not decision_expired(item, review_date) for item in (*expired, *expired_rules)):
+        raise ValueError("Expired policy evidence requires a review date after its validity")
+    expected = {item.rule_id: item for item in rules}
+    expected_expired = {item.rule_id: item for item in rules if decision_expired(item, review_date)}
+    if (
+        len(expected) != len(rules)
+        or len({item.rule_id for item in expired_rules}) != len(expired_rules)
+        or {item.rule_id: item for item in expired_rules} != expected_expired
+    ):
+        raise ValueError("Expired rule overrides must match unique retained rule overrides")

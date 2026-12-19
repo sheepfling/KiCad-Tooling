@@ -27,3 +27,45 @@ def test_passing_report_rejects_unresolved_policy(field: str) -> None:
     data[field] = (decision.model_dump(),)
     with pytest.raises(ValueError, match="PASS.*unresolved policy decisions"):
         DesignLintReport.model_validate(data)
+
+
+@pytest.mark.parametrize("day", (None, "2026-12-18", "2026-12-17"))
+def test_expired_ignore_requires_a_later_review_date(day: str | None) -> None:
+    report = evaluate(
+        "synthetic-i2c-addresses", coach(i2c_netlist(pullups=("SDA", "SCL"))), DesignLintPolicy()
+    )
+    ignore = DesignLintIgnore(
+        rule_id="bus.i2c_missing_pullup",
+        fingerprint="a" * 64,
+        reason="Synthetic",
+        valid_through="2026-12-18",
+    )
+    data = report.model_dump()
+    data.update(status="REVIEW", review_date=day, expired_ignores=(ignore.model_dump(),))
+    with pytest.raises(ValueError, match="review date after its validity"):
+        DesignLintReport.model_validate(data)
+
+
+def test_expired_override_must_match_retained_decision() -> None:
+    report = evaluate(
+        "synthetic-i2c-addresses", coach(i2c_netlist(pullups=("SDA", "SCL"))), DesignLintPolicy()
+    )
+    override = DesignLintRuleOverride(
+        rule_id="bus.i2c_missing_pullup",
+        mode="off",
+        reason="Synthetic",
+        valid_through="2026-12-18",
+    )
+    data = report.model_dump()
+    data.update(
+        status="REVIEW",
+        review_date="2026-12-19",
+        expired_rule_overrides=(override.model_dump(),),
+    )
+    with pytest.raises(ValueError, match="match unique retained"):
+        DesignLintReport.model_validate(data)
+    data["rule_overrides"] = (override.model_dump(),)
+    assert DesignLintReport.model_validate(data).expired_rule_overrides == (override,)
+    data["expired_rule_overrides"] = ()
+    with pytest.raises(ValueError, match="match unique retained"):
+        DesignLintReport.model_validate(data)
