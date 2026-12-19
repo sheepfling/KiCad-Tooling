@@ -1,7 +1,6 @@
 """Exercise the placed microvia rule with pinned native snapshots."""
 
 import os
-from pathlib import Path
 
 import pytest
 
@@ -26,73 +25,60 @@ pytestmark = [
 ]
 
 
-@pytest.mark.design_lint_rule(rule_id="pcb.placed_microvia_diameter_below_minimum")
-@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
-def test_native_placed_microvia_boundary(tmp_path: Path, version: str) -> None:
+@pytest.fixture(scope="module", params=("10.0.0", "10.0.5"))
+def native_placed_via_results(
+    tmp_path_factory: pytest.TempPathFactory, request: pytest.FixtureRequest
+) -> str:
+    version = str(request.param)
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     root, _ = synthetic_design_lint_project(
-        tmp_path, DesignLintPolicy(), kicad_version=version, image=image
+        tmp_path_factory.mktemp("placed-via"),
+        DesignLintPolicy(),
+        kicad_version=version,
+        image=image,
     )
-    placed_microvia_native_lane(
-        root, project="controller", image=image, log=HostedLog(root, version)
+    log = HostedLog(root, version)
+    placed_microvia_native_lane(root, project="controller", image=image, log=log)
+    return log.events.read_text(encoding="utf-8")
+
+
+def _assert_native_screen(events: str) -> None:
+    import json
+
+    records = [json.loads(line) for line in events.splitlines()]
+    assert any(
+        record["stage"] == "placed-microvia/screen"
+        and record["status"] == "PASS"
+        and record["repeatable"] == "true"
+        for record in records
     )
+
+
+@pytest.mark.design_lint_rule(rule_id="pcb.placed_microvia_diameter_below_minimum")
+def test_native_placed_microvia_boundary(native_placed_via_results: str) -> None:
+    _assert_native_screen(native_placed_via_results)
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_microvia_drill_below_minimum")
-@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
-def test_native_placed_microvia_drill_boundary(tmp_path: Path, version: str) -> None:
-    image = PINNED_NATIVE_KICAD_IMAGES[version]
-    root, _ = synthetic_design_lint_project(
-        tmp_path, DesignLintPolicy(), kicad_version=version, image=image
-    )
-    placed_microvia_native_lane(
-        root, project="controller", image=image, log=HostedLog(root, version)
-    )
+def test_native_placed_microvia_drill_boundary(native_placed_via_results: str) -> None:
+    _assert_native_screen(native_placed_via_results)
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_microvia_annular_below_minimum")
-@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
-def test_native_placed_microvia_annular_boundary(tmp_path: Path, version: str) -> None:
-    image = PINNED_NATIVE_KICAD_IMAGES[version]
-    root, _ = synthetic_design_lint_project(
-        tmp_path, DesignLintPolicy(), kicad_version=version, image=image
-    )
-    placed_microvia_native_lane(
-        root, project="controller", image=image, log=HostedLog(root, version)
-    )
+def test_native_placed_microvia_annular_boundary(native_placed_via_results: str) -> None:
+    _assert_native_screen(native_placed_via_results)
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_via_annular_below_minimum")
-@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
-def test_native_placed_via_annular_boundary(tmp_path: Path, version: str) -> None:
-    image = PINNED_NATIVE_KICAD_IMAGES[version]
-    root, _ = synthetic_design_lint_project(
-        tmp_path, DesignLintPolicy(), kicad_version=version, image=image
-    )
-    placed_microvia_native_lane(
-        root, project="controller", image=image, log=HostedLog(root, version)
-    )
+def test_native_placed_via_annular_boundary(native_placed_via_results: str) -> None:
+    _assert_native_screen(native_placed_via_results)
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_via_drill_below_minimum")
-@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
-def test_native_placed_via_drill_boundary(tmp_path: Path, version: str) -> None:
-    image = PINNED_NATIVE_KICAD_IMAGES[version]
-    root, _ = synthetic_design_lint_project(
-        tmp_path, DesignLintPolicy(), kicad_version=version, image=image
-    )
-    placed_microvia_native_lane(
-        root, project="controller", image=image, log=HostedLog(root, version)
-    )
+def test_native_placed_via_drill_boundary(native_placed_via_results: str) -> None:
+    _assert_native_screen(native_placed_via_results)
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_via_diameter_below_minimum")
-@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
-def test_native_placed_via_diameter_boundary(tmp_path: Path, version: str) -> None:
-    image = PINNED_NATIVE_KICAD_IMAGES[version]
-    root, _ = synthetic_design_lint_project(
-        tmp_path, DesignLintPolicy(), kicad_version=version, image=image
-    )
-    placed_microvia_native_lane(
-        root, project="controller", image=image, log=HostedLog(root, version)
-    )
+def test_native_placed_via_diameter_boundary(native_placed_via_results: str) -> None:
+    _assert_native_screen(native_placed_via_results)
