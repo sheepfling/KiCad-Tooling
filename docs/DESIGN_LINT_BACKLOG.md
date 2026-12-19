@@ -36283,3 +36283,11 @@ labels on distinct native nets.
 Matching identities, common nets, different voltages, DNP and unreliable
 assignments are excluded. Both pinned native exports and CLI/MCP parity cover
 the screen. Independent supplies, filtering and isolation may be intentional.
+
+## LINT-1571 — Review native connector supply and return sharing
+
+An opt-in screen identifies named fitted connector supply and return contacts
+on the same native net. It requires complete inventories and unique assignments.
+Separate, open, ambiguous and shield-only controls are excluded. Native exports
+and CLI/MCP parity cover the screen. Confirm the approved pinout before classifying
+a collision as a defect.

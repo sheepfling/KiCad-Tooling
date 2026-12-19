@@ -234,6 +234,7 @@ def scan_candidate_result(
         power_output_review_enabled=connector_power_output_review_enabled,
         stateful_contact_map=connector_stateful_contact_map,
         cross_voltage_enabled=inputs.cross_voltage_enabled,
+        native_power_return_enabled=inputs.native_power_return_enabled,
     )
     found.extend(connector_result.candidates)
     found.extend(return_distribution_candidates(connector_return_distribution))

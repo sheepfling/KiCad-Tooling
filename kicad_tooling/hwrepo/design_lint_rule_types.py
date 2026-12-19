@@ -210,6 +210,7 @@ DesignLintRuleId = Literal[
     "connector.mapped_shield_return_share_net",
     "connector.return_pin_on_positive_rail",
     "connector.return_pin_shares_protocol_signal_net",
+    "connector.native_supply_return_share_net",
     "connector.cross_interface_equal_voltage_inputs",
     "connector.return_domains_across_interfaces",
     "component.unconnected_power_input",

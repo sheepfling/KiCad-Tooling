@@ -77,6 +77,7 @@ class DesignLintCandidateInputs:
     usb_data_path: UsbDataPathCandidateInputs
     netlist_sha256: Digest | None = None
     schematic_property_candidates: tuple[Candidate, ...] = ()
+    native_power_return_enabled: bool = False
     cross_voltage_enabled: bool = False
     named_single_pin_enabled: bool = False
     passive_island_enabled: bool = False

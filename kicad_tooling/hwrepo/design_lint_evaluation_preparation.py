@@ -419,6 +419,7 @@ def prepare_evaluation(
         usb_data_path=UsbDataPathCandidateInputs(authored_map=policy.usb_data_path_map),
         schematic_property_candidates=request.schematic_property_candidates,
         component_topology_rules=selected_component_topology_rules(overrides),
+        native_power_return_enabled=("connector.native_supply_return_share_net" in overrides),
         cross_voltage_enabled=("connector.cross_interface_equal_voltage_inputs" in overrides),
         passive_island_enabled=("component.two_pin_passive_island" in overrides),
         named_single_pin_enabled=("schematic.named_single_pin_net" in overrides),
