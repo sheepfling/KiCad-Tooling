@@ -147,7 +147,12 @@ def source_bound_drc_evidence(
             "Native DRC command does not bind the current report and authoritative board"
         )
     check = summary.checks.get("drc")
-    if check is None or check.status == "NOT_RUN" or check.returncode not in {0, 5}:
+    if (
+        check is None
+        or check.status == "NOT_RUN"
+        or check.error is not None
+        or check.returncode not in {0, 5}
+    ):
         raise ValueError("Native summary does not record a completed PCB DRC check")
     if check.returncode != drc_command.returncode:
         raise ValueError("Native DRC summary and command return codes differ")
@@ -163,6 +168,8 @@ def source_bound_drc_evidence(
         raise ValueError("Native DRC report does not include all required severities")
     if payload.get("kicad_version") != config.kicad_version:
         raise ValueError("Native DRC report version differs from the selected project version")
+    if config.kind is ProjectKind.PCB_ONLY and payload.get("schematic_parity") not in (None, []):
+        raise ValueError("Board-only DRC report cannot contain schematic parity findings")
     categories: tuple[str, ...] = ("violations", "unconnected_items")
     if config.kind is ProjectKind.PCB:
         categories += ("schematic_parity",)
