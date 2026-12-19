@@ -22,7 +22,7 @@ def _snapshot_data() -> dict[str, object]:
             "J1.1": {"net": "GND", "peers": ("J2.1", "U1.1")},
             "J2.1": {"net": "GND", "peers": ("J1.1", "U1.1")},
             "U1.1": {"net": "GND", "peers": ("J1.1", "J2.1")},
-            "U1.2": {"net": None, "peers": ()},
+            "U1.2": {"net": None, "peers": (), "explicitly_open": True},
         },
     }
 
