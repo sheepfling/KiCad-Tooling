@@ -24,6 +24,7 @@ def under_minimum_netclass_track_widths(document: str) -> tuple[NetclassTrackWid
         if item.track_width is None:
             continue
         width = distance_nanometers(item.track_width, f"Net class {item.name} track width")
-        if width < minimum:
+        # Zero can represent an unset or inherited routing default.
+        if 0 < width < minimum:
             result.append(NetclassTrackWidth(item.name, width, minimum))
     return tuple(result)

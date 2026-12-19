@@ -39,6 +39,7 @@ def test_equal_stricter_and_missing_widths_are_controls() -> None:
     classes = [
         {"name": "Equal", "track_width": 0.2},
         {"name": "Wide", "track_width": 0.3},
+        {"name": "Unset", "track_width": 0},
         {"name": "Unknown"},
     ]
     assert not under_minimum_netclass_track_widths(_document(classes))

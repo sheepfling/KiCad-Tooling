@@ -12688,7 +12688,7 @@ controls after reviewing the project intent.
 `pcb.netclass_track_width_below_minimum` reviews explicit net-class track
 widths below the explicit board-wide minimum on KiCad 10.0.0 and 10.0.5.
 Routing defaults do not establish actual copper width or effective custom
-rules. Missing values are unclassified.
+rules. Missing or zero widths and missing board minima are unclassified.
 
 ### Net-class via annuli
 

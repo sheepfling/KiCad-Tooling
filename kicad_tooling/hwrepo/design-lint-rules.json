@@ -116,14 +116,14 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "Source-hashed KiCad project JSON net_settings and board design settings",
-      "predicate": "For KiCad 10.0.0 and 10.0.5, compare each explicit net-class track_width with the explicit board design_settings.rules.min_track_width. Emit REVIEW when the routing default is lower.",
+      "predicate": "For KiCad 10.0.0 and 10.0.5, compare each positive explicit net-class track_width with the explicit board design_settings.rules.min_track_width. Emit REVIEW when the routing default is lower.",
       "supported_kicad_versions": [
         "10.0.0",
         "10.0.5"
       ],
       "limitations": [
         "Net-class width is a routing default. Custom rules, effective class priority, actual copper and DRC results are not evaluated.",
-        "Missing widths or board minimum are unclassified."
+        "Missing or zero widths and missing board minimum are unclassified."
       ],
       "fault_fixtures": [
         "tests.test_design_lint_mcp_parity_pcb_netclass_width.test_netclass_width_matches_cli_and_mcp",
