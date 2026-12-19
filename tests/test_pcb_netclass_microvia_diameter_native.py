@@ -12,7 +12,7 @@ from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 
 RULE_ID = "pcb.netclass_microvia_diameter_below_minimum"
-BOARD = Path(__file__).parent / "fixtures/design_lint/pcb-microvia-drill-minimum/fault.kicad_pcb"
+BOARD = Path(__file__).parent / "fixtures/design_lint/pcb-netclass-microvia-diameter.kicad_pcb"
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.pcb_lint,
@@ -71,6 +71,7 @@ def test_native_microvia_diameter_floor(version: str, image: str, tmp_path: Path
         observed = read_native_pcb_drc_fixture_report(report)
         assert observed.kicad_version == version
         violations = json.loads(report.read_text(encoding="utf-8"))["violations"]
+        assert all(item["type"] != "invalid_outline" for item in violations)
         positions = {
             (item["pos"]["x"], item["pos"]["y"])
             for violation in violations

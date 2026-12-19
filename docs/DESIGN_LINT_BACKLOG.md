@@ -37288,3 +37288,9 @@ An optional project-authored minimum now reviews missing or lower explicit
 KiCad microvia diameter settings. The comparison establishes configuration
 agreement only. LINT-1663 characterizes native reporting independently.
 Synthetic controls cover boundaries, source binding, policy and CLI/MCP parity.
+
+## LINT-1665 — Validate native microvia characterization outline
+
+The source fixture used by LINT-1663 had its outline outside the board root.
+A dedicated synthetic fixture now places the outline inside the board and
+the native test rejects malformed outlines before interpreting DRC results.
