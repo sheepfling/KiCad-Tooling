@@ -416,6 +416,7 @@ DesignLintRuleId = Literal[
     "pcb.netclass_nonpositive_via_annulus",
     "pcb.netclass_track_width_below_minimum",
     "pcb.undefined_netclass_reference",
+    "pcb.netclass_assignment_net_unobserved",
     "pcb.board_only_footprint",
     "pcb.required_fitted_reference",
     "pcb.schematic_pcb_dnp_mismatch",

@@ -38,6 +38,12 @@ class _DefinitionSettings(BaseModel):
     classes: list[PcbNetclassDefinition] | None = None
 
 
+class _AssignmentSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+    netclass_assignments: dict[str, list[str]] | None = None
+
+
 class _NetSettings(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
     classes: list[_ClassIdentity] | None = None
@@ -100,3 +106,14 @@ def undefined_netclass_references(document: str) -> tuple[UndefinedNetclassRefer
         if item.netclass not in names:
             references.add(UndefinedNetclassReference("pattern", item.pattern, item.netclass))
     return tuple(sorted(references))
+
+
+def explicit_netclass_assignments(document: str) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """Return exact explicit net assignments without resolving patterns."""
+    settings = parse_model_text(document, _Project[_AssignmentSettings]).net_settings
+    if settings is None:
+        return ()
+    return tuple(
+        (net, tuple(sorted(set(classes))))
+        for net, classes in sorted((settings.netclass_assignments or {}).items())
+    )

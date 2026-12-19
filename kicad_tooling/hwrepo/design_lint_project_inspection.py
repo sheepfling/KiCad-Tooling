@@ -56,6 +56,7 @@ from .pcb_drc_models import (
     PcbDifferentialPairRuleMap,
 )
 from .pcb_drc_source_scan import scan_source_bound_rule_map
+from .pcb_netclass_net_review import netclass_net_candidates
 from .project_models import ProjectKind, ProjectManifest
 from .project_source_hashes import hash_project_sources as hashes
 from .schematic_erc_exclusions import schematic_erc_exclusion_candidates
@@ -155,6 +156,9 @@ def inspect_design_lint_request(
             raise ValueError("Declared source changed while reading design-lint policy")
         pcb_dru_rule_candidates, pcb_native_drc_candidates = collect_pcb_rule_candidates(
             root, config, policy, coach.source_hashes, native_summary
+        )
+        pcb_native_drc_candidates += netclass_net_candidates(
+            root, config, coach.source_hashes, coach.observed, coach.netlist_sha256
         )
         spi_roster = spi_roster_context(root, config)
         serial_peer_roster = serial_peer_roster_context(root, config)

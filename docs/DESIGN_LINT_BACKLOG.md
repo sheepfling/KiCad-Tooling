@@ -37228,3 +37228,11 @@ source hashes and reject stale evidence.
 Compare explicit positive differential-pair width presets with the board
 track-width minimum. Synthetic controls cover boundaries, ordering, and
 CLI/MCP parity. Gap and routed geometry are outside this comparison.
+
+## LINT-1657 — Review explicit assignments without a schematic net
+
+Compare exact explicit net-class assignment names against source-bound native
+schematic net and unconnected-net inventories. Missing names prompt review
+for stale or intentional PCB-only assignments. Empty native inventories
+remain unclassified. Pattern resolution and effective classes are outside
+this check. Synthetic controls cover ordering and CLI/MCP parity.

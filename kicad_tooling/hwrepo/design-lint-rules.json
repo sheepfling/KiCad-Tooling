@@ -2,6 +2,41 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "pcb.netclass_assignment_net_unobserved",
+      "title": "Explicit net-class assignment has no matching schematic net",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_netclass_net_review.py#netclass_net_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad project JSON net_settings",
+      "predicate": "For KiCad 10.0.0 and 10.0.5 compare exact explicit netclass assignment names with the bound native schematic net and unconnected-net inventories. Emit REVIEW for absent names.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "PCB-only nets, renamed nets and intentionally retained assignments can be legitimate. Patterns and effective class resolution are not evaluated. Empty native net inventories are unclassified."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_netclass_net_inventory.test_missing_assignment_net_is_reviewed",
+        "tests.test_design_lint_mcp_parity_pcb_netclass_net.test_netclass_net_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_netclass_net_inventory.test_native_and_unconnected_names_are_controls"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_netclass_net_inventory.test_assignment_order_is_stable"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_netclass_net_review.py#netclass_net_candidates",
+        "kicad_tooling/hwrepo/pcb_netclass_net_inventory.py#unobserved_netclass_nets",
+        "kicad_tooling/hwrepo/design_lint_pcb_netclass_net_evidence.py#NetclassNetEvidence",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request"
+      ]
+    },
+    {
       "rule_id": "pcb.diff_pair_preset_width_below_minimum",
       "title": "Differential-pair width preset is below the board minimum",
       "theme": "pcb",
