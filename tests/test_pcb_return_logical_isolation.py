@@ -53,3 +53,24 @@ def test_wrong_endpoint_assignment_preserves_witnessed_collision() -> None:
         checks_for(requirement, incomplete)["pcb-return-paths/logical-isolation/a/b"].status
         == "NOT_RUN"
     )
+
+
+def test_case_distinct_native_nets_cannot_define_direct_domain() -> None:
+    with pytest.raises(ValueError, match="one common net"):
+        domain("a", endpoints=(endpoint("J1.7", "RETURN"), endpoint("J2.7", "return")))
+
+
+def test_case_distinct_native_nets_remain_logically_isolated() -> None:
+    requirement = PcbReturnPathsAnalysis(
+        basis="Synthetic case-sensitive nets",
+        domains=(
+            domain("a", endpoints=(endpoint("J1.7", "RETURN"), endpoint("J2.7", "RETURN"))),
+            domain("b", endpoints=(endpoint("J3.7", "return"), endpoint("J4.7", "return"))),
+        ),
+    )
+    evidence = snapshot(
+        (pad("J1.7", "RETURN"), pad("J2.7", "RETURN"), pad("J3.7", "return"), pad("J4.7", "return"))
+    )
+    assert (
+        checks_for(requirement, evidence)["pcb-return-paths/logical-isolation/a/b"].status == "PASS"
+    )

@@ -129,12 +129,12 @@ class PcbReturnDomainRequirement(StrictModel):
         if self.topology == "direct":
             if self.bonds:
                 raise ValueError("Direct PCB return domains cannot declare net-tie bonds")
-            if len({item.net.casefold() for item in self.endpoints}) != 1:
+            if len({item.net for item in self.endpoints}) != 1:
                 raise ValueError("Direct PCB return endpoints must declare one common net")
         else:
             if not self.bonds:
                 raise ValueError("Bonded PCB return domains must declare exact net-tie groups")
-            if len({item.net.casefold() for item in self.endpoints}) < 2:
+            if len({item.net for item in self.endpoints}) < 2:
                 raise ValueError(
                     "Bonded PCB return domains must declare at least two distinct nets"
                 )

@@ -37368,3 +37368,9 @@ Only copper-connected vias within the inclusive limit count. Multiple
 physical pad centers leave a distance-bound requirement unverified.
 Synthetic and pinned native controls cover the boundary. Routed length
 and electrical performance remain separate requirements.
+
+## LINT-1676 — Preserve exact return net identities
+
+Direct and bonded return domains now distinguish native net names by case.
+Via net filters use the same exact comparison. Synthetic controls exercise
+case-distinct domains and via selection without merging their identities.

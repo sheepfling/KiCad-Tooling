@@ -75,11 +75,7 @@ def pcb_return_via_checks(
             for via in snapshot.vias
             if via.id in via_ids
             and (limits.kind is None or via.kind == limits.kind)
-            and (
-                limits.net is None
-                or via.net is not None
-                and via.net.casefold() == limits.net.casefold()
-            )
+            and (limits.net is None or via.net == limits.net)
             and (
                 limits.layer_span is None
                 or {via.start_layer, via.end_layer} == set(limits.layer_span)

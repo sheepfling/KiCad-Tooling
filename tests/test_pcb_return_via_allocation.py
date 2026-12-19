@@ -7,7 +7,7 @@ from kicad_tooling.hwrepo.pcb_connectivity_snapshot import PcbViaObservation
 from kicad_tooling.hwrepo.pcb_return_path_models import PcbReturnPathsAnalysis
 from kicad_tooling.hwrepo.pcb_return_via_allocation import pcb_return_via_allocation
 from kicad_tooling.hwrepo.pcb_return_via_models import PcbReturnViaLimits
-from tests.design_lint_fixtures.pcb_return_paths import checks_for, domain, pad, snapshot
+from tests.design_lint_fixtures.pcb_return_paths import checks_for, domain, endpoint, pad, snapshot
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.return_path_lint]
 
@@ -45,6 +45,37 @@ def test_allocation_requires_disjoint_centers_and_can_reassign() -> None:
 def test_distinct_allocation_requires_local_count() -> None:
     with pytest.raises(ValidationError, match="requires a minimum endpoint via count"):
         PcbReturnViaLimits(basis="Synthetic", require_distinct_endpoint_via_allocation=True)
+
+
+def test_via_net_filter_is_case_sensitive() -> None:
+    via = PcbViaObservation(
+        id="d" * 64,
+        net="0v_pwm",
+        x_nm=0,
+        y_nm=0,
+        start_layer="F.Cu",
+        end_layer="B.Cu",
+        diameter_nm=800_000,
+        drill_nm=300_000,
+        kind="through",
+        multiplicity=1,
+    )
+    group = ("J1.7", "J2.7")
+    evidence = snapshot(
+        tuple(pad(p, "0v_pwm", connected=group, connected_vias=(via.id,)) for p in group),
+        vias=(via,),
+    )
+    limits = PcbReturnViaLimits(basis="Synthetic", net="0V_PWM", minimum_count=1)
+    spec = PcbReturnPathsAnalysis(
+        basis="Synthetic",
+        domains=(
+            domain(endpoints=tuple(endpoint(p, "0v_pwm") for p in group)).model_copy(
+                update={"via_limits": limits}
+            ),
+        ),
+    )
+    result = checks_for(spec, evidence)
+    assert result["pcb-return-paths/pwm-return/vias/net-inventory"].status == "FAIL"
 
 
 def test_per_endpoint_count_overrides_apply_to_matching() -> None:
