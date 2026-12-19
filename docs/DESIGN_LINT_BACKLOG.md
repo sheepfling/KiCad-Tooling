@@ -35703,3 +35703,9 @@ the inclusive boundary and unrelated populations.
 
 Omit unconfigured optional contact limits from serialized contracts so existing
 project representations remain stable. Configured limits still round-trip.
+
+## LINT-1489 — Include reviewed external contact heat
+
+The contact temperature screen can include a separately justified external heat
+bound. The model requires its basis and applies the reviewed thermal resistance
+to the combined heat load. Synthetic tests cover the limit and invalid inputs.

@@ -90,3 +90,30 @@ def test_thermal_population_coverage_is_reported(ambient, expected):
         next(row for row in checks if row.id.endswith("/thermal-ambient-coverage")).status
         == expected
     )
+
+
+@pytest.mark.parametrize("external,expected", [(0, "PASS"), (0.01, "FAIL")])
+def test_external_heat_is_included(external, expected):
+    limit = thermal_limit().model_copy(
+        update={
+            "maximum_external_heat_w": external,
+            "external_heat_basis": "Synthetic neighbor heat",
+        }
+    )
+    result = connector_contact_thermal_check(
+        _limit(), limit, 2, "temperature", "J1.1", applicable=True
+    )
+    assert result.status == expected
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"maximum_external_heat_w": 1},
+        {"external_heat_basis": "Synthetic"},
+        {"maximum_external_heat_w": -1, "external_heat_basis": "Synthetic"},
+    ],
+)
+def test_external_heat_requires_nonnegative_bound_and_basis(change):
+    with pytest.raises(ValidationError):
+        ConnectorContactThermalLimit.model_validate({**thermal_limit().model_dump(), **change})

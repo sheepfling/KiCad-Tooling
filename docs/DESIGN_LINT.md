@@ -12271,3 +12271,8 @@ conditions. This steady-state screen does not establish transient temperature.
 When a thermal contact belongs to reviewed loaded-contact populations, its
 ambient bound must cover the maximum ambient of every applicable population.
 An insufficient bound fails the ambient coverage check.
+
+The thermal model may include `maximum_external_heat_w` and
+`external_heat_basis` together to account for reviewed heat entering the
+contact from nearby sources. The same thermal resistance is applied to the
+combined heat bound. Use a model that supports this assumption.

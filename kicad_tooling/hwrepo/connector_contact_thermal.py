@@ -1,9 +1,11 @@
 """Reviewed steady-state connector contact temperature bounds."""
 
+from pydantic import Field, model_validator
+
 from .connector_contact_loss import ConnectorContactLossLimit
 from .connector_loaded_contact_models import ConnectorLoadedContactPopulation, FiniteTemperature
 from .electrical_report_models import ElectricalCheck
-from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
+from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
 from .rating_utilization import exact_measure, finite_fraction_display
 
 
@@ -14,6 +16,18 @@ class ConnectorContactThermalLimit(StrictModel):
     maximum_contact_temperature_c: FiniteTemperature
     thermal_resistance_c_per_w: ElectricalPositive
     basis: NonEmptyText
+    maximum_external_heat_w: NonNegativeMeasure | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    external_heat_basis: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def external_heat_requires_basis(self) -> "ConnectorContactThermalLimit":
+        if (self.maximum_external_heat_w is None) != (self.external_heat_basis is None):
+            raise ValueError("External contact heat requires both a bound and basis")
+        return self
 
 
 def connector_contact_thermal_check(
@@ -36,6 +50,10 @@ def connector_contact_thermal_check(
     temperature = exact_measure(thermal.maximum_ambient_c) + power * exact_measure(
         thermal.thermal_resistance_c_per_w
     )
+    if thermal.maximum_external_heat_w is not None:
+        temperature += exact_measure(thermal.maximum_external_heat_w) * exact_measure(
+            thermal.thermal_resistance_c_per_w
+        )
     display = finite_fraction_display(temperature)
     return ElectricalCheck(
         id=check_id,
@@ -45,7 +63,9 @@ def connector_contact_thermal_check(
         detail=(
             f"{pin}: reviewed steady-state contact temperature "
             f"{display if display is not None else 'above report range'} °C against "
-            f"{thermal.maximum_contact_temperature_c:g} °C. Basis: {thermal.basis}."
+            f"{thermal.maximum_contact_temperature_c:g} °C. Basis: {thermal.basis}. "
+            f"External heat bound: {thermal.maximum_external_heat_w} W "
+            f"({thermal.external_heat_basis or 'not configured'})."
         ),
         observed=display,
         unit="°C",

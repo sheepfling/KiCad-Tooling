@@ -93,6 +93,7 @@ def verify_connector_contact_rating_fixture(
         pulse_energy: float = 0.016,
         temperature_limit: float = 60,
         thermal_ambient: float = 40,
+        external_heat: float = 0,
     ) -> tuple[str, str, str, str, str, str, str, str]:
         contact = ConnectorContactCurrentRequirement(
             id="contact-current",
@@ -111,6 +112,8 @@ def verify_connector_contact_rating_fixture(
                 maximum_ambient_c=thermal_ambient,
                 maximum_contact_temperature_c=temperature_limit,
                 thermal_resistance_c_per_w=50,
+                maximum_external_heat_w=external_heat,
+                external_heat_basis="Synthetic reviewed external heat",
                 basis="Synthetic installed contact thermal model",
             ),
             pulse_loss_limit=ConnectorPulseLossLimit(
@@ -261,6 +264,9 @@ def verify_connector_contact_rating_fixture(
     ambient_fault = contact_check(1.6, thermal_ambient=39)[7]
     if (ambient_control, ambient_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector thermal ambient coverage fault was not detected")
+    external_heat_fault = contact_check(1.6, external_heat=1)[6]
+    if (thermal_control, external_heat_fault) != ("PASS", "FAIL"):
+        raise ValueError("Native connector external heat fault was not detected")
     if (thermal_control, thermal_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector temperature fault was not detected")
     if (energy_control, energy_fault) != ("PASS", "FAIL"):
@@ -321,6 +327,7 @@ def verify_connector_contact_rating_fixture(
             voltage_fault_status=voltage_fault,
             ambient_control_status=ambient_control,
             ambient_fault_status=ambient_fault,
+            external_heat_fault_status=external_heat_fault,
             thermal_control_status=thermal_control,
             thermal_fault_status=thermal_fault,
             energy_control_status=energy_control,
