@@ -37450,3 +37450,10 @@ case-folded connectivity index from silently merging distinct native pads.
 
 Test-access decisions use exact native net names for uniqueness. Case-distinct
 nets can carry separate reviewed access dispositions.
+
+## LINT-1690 — Preserve exact test-access pin numbers
+
+Test-access schematic and copper evidence require the exact native pin
+number, while component references remain case-insensitive. Native access
+and touch-pad probes use the same identity boundary. Synthetic controls
+cover a case-distinct pin request and the native probe comparison.

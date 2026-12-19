@@ -35,6 +35,7 @@ class NativeProbeHelpers(TypedDict):
     ]
     native_pcbnew: NativePcbnewProbe
     validate_stacked_pad_number: Callable[[str, str], None]
+    same_native_pad: Callable[[str, str], bool]
 
 
 class FilledZoneIsland(TypedDict):
@@ -408,3 +409,10 @@ def test_unreferenced_footprint_is_not_addressable_placement_evidence() -> None:
     observe = probe_helpers()["footprint_placement_observation"]
 
     assert observe(FakeFootprint(reference=""), FakeBoard()) is None
+
+
+def test_native_probe_pad_identity_preserves_number_case() -> None:
+    same = probe_helpers()["same_native_pad"]
+    assert same("U1.A", "u1.A")
+    assert not same("U1.A", "U1.a")
+    assert not same("U1.A", "U2.A")

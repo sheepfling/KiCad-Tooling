@@ -70,7 +70,7 @@ def touch_pad_clearance_observations(
         matches = [
             pad
             for reference, _dnp, pad in pad_geometry
-            if reference.casefold() == requested_pad.casefold()
+            if same_native_pad(reference, requested_pad)
         ]
         observation: TouchPadClearanceObservation = {
             "requirement_id": request["id"],

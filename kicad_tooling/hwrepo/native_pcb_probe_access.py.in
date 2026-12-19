@@ -1,3 +1,11 @@
+def same_native_pad(first: str, second: str) -> bool:
+    """Compare footprint references without folding native pad numbers."""
+    first_ref, first_sep, first_number = first.rpartition(".")
+    second_ref, second_sep, second_number = second.rpartition(".")
+    return bool(first_sep and second_sep and first_ref.casefold() == second_ref.casefold()
+                and first_number == second_number)
+
+
 # Access probes: validate authored requests and measure exposed pad surfaces.
 
 def access_probe_observations(
@@ -53,7 +61,7 @@ def access_probe_observations(
         endpoint_pads = [
             (dnp, pad)
             for reference, dnp, pad in pad_geometry
-            if reference.casefold() == endpoint.casefold()
+            if same_native_pad(reference, endpoint)
         ]
         if not endpoint_pads:
             raise ValueError(f"Requested probe endpoint {endpoint} is absent from the PCB")
@@ -86,7 +94,7 @@ def access_probe_observations(
         nearest: tuple[int, str, str, str | None] | None = None
         position = target.GetPosition()
         for reference, dnp, obstacle in pad_geometry:
-            if reference.casefold() == endpoint.casefold() or dnp or not exposed(obstacle, side):
+            if same_native_pad(reference, endpoint) or dnp or not exposed(obstacle, side):
                 continue
             obstacle_net = obstacle.GetNetname() or None
             if target_net is not None and obstacle_net == target_net:

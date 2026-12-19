@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_pin_evidence import exact_native_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_union_find import PcbPadUnionFind
@@ -40,11 +41,11 @@ def test_access_copper_checks(
                 detail="Current source-bound schematic and native PCB evidence is required.",
             ),
         )
-    assignments = reliable_native_pin_assignments(observed, exact_net_names=True)
+    assignments = exact_native_pin_assignments(observed)
     components = casefolded_unique_index(observed.components)
     symbols = casefolded_unique_index(observed.component_symbols)
     dnp = {key.casefold() for key in observed.dnp_components}
-    pads = {item.pad.casefold(): item for item in snapshot.pads}
+    pads = {native_pin_key(item.pad): item for item in snapshot.pads}
     copper = PcbPadUnionFind(snapshot.pads)
     checks: list[ElectricalCheck] = []
     for decision in spec.decisions:
@@ -56,11 +57,11 @@ def test_access_copper_checks(
             if target is None:
                 continue
             target_component = components.get(target.pin.rsplit(".", 1)[0].casefold())
-            source_pad = pads.get(endpoint.pin.casefold())
-            target_pad = pads.get(target.pin.casefold())
+            source_pad = pads.get(native_pin_key(endpoint.pin))
+            target_pad = pads.get(native_pin_key(target.pin))
             if (
-                assignments.get(endpoint.pin.casefold()) != decision.net
-                or assignments.get(target.pin.casefold()) != decision.net
+                assignments.get(native_pin_key(endpoint.pin)) != decision.net
+                or assignments.get(native_pin_key(target.pin)) != decision.net
                 or target_component is None
                 or symbols.get(target.pin.rsplit(".", 1)[0].casefold()) != target.symbol
                 or target_component.footprint != target.footprint

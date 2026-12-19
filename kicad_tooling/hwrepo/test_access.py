@@ -7,7 +7,8 @@ from pathlib import Path
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_pin_evidence import exact_native_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_observations import PcbAccessProbeObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
@@ -318,14 +319,14 @@ def evaluate_test_access_checks(
     spec: TestAccessAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare required access endpoints with exact component and netlist evidence."""
-    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
+    reliable = exact_native_pin_assignments(observed)
     components = casefolded_unique_index(
         {reference: (reference, item) for reference, item in observed.components.items()}
     )
     symbols = casefolded_unique_index(observed.component_symbols)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     pin_numbers = {
-        reference: {number.casefold() for number in numbers}
+        reference: set(numbers)
         for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
         if len({number.casefold() for number in numbers}) == len(numbers)
     }
@@ -367,13 +368,13 @@ def evaluate_test_access_checks(
         pin_key = endpoint.pin.casefold()
         reference, number = endpoint.pin.rsplit(".", 1)
         inventory = pin_numbers.get(reference.casefold())
-        if inventory is None or number.casefold() not in inventory or pin_key not in known_pins:
+        if inventory is None or number not in inventory or pin_key not in known_pins:
             issues.append(f"{endpoint.pin} is absent from the native symbol pin inventory")
         actual_nets = pin_nets.get(pin_key, set())
         if actual_nets != {expected_net}:
             assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
             issues.append(f"{endpoint.pin} is assigned to {assigned}; expected {expected_net}")
-        elif reliable.get(pin_key) != expected_net:
+        elif reliable.get(native_pin_key(endpoint.pin)) != expected_net:
             issues.append(f"{endpoint.pin} native assignment is ambiguous or unverified")
         actual_type = pin_types.get(pin_key)
         if actual_type != endpoint.electrical_type.casefold():
