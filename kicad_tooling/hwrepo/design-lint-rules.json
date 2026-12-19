@@ -2,6 +2,39 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.sheet_pin_near_wire_endpoint",
+      "title": "Sheet pin narrowly misses a wire endpoint",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_sheet_pin_geometry.py#sheet_pin_wire_near_misses",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_sheet_pin_geometry.test_sheet_pin_geometry_threshold_and_repeatability"
+      ],
+      "evidence_adapter": "Hash-bound parent sheet pin and wire source geometry",
+      "predicate": "Review sheet pin anchors more than 0.001 mm and at most 1.27 mm from a wire endpoint when no wire segment touches the pin.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Proximity is a review cue and does not establish intended connectivity.",
+        "Only wire endpoints are compared. Other electrical objects and off-sheet wiring are outside this screen."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_sheet_pin_geometry.test_sheet_pin_near_wire_endpoint"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_sheet_pin_geometry.test_touching_sheet_pin_is_quiet"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_sheet_pin_geometry.py#sheet_pin_wire_near_misses",
+        "kicad_tooling/hwrepo/design_lint_sheet_pin_geometry.py#sheet_pin_geometry_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.duplicate_sheet_pin_name",
       "title": "Duplicate parent sheet pin names",
       "theme": "schematic",

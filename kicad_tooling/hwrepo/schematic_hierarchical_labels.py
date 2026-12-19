@@ -7,6 +7,7 @@ from .kicad_sexpr import SExprSpan, sexpr_atoms
 from .schematic_geometry_source import (
     SchematicSourceDocument,
     resolve_schematic_sheet_path,
+    schematic_at,
     schematic_nodes,
     schematic_root,
     schematic_scalar,
@@ -23,6 +24,7 @@ class HierarchicalLabelAnchor:
     name: str
     uuid: str
     shape: str
+    point: tuple[float, float]
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,7 +83,8 @@ def _anchors(
             else (schematic_scalar(text, node, "shape") if len(shapes) == 1 else "")
         )
         seen.add(uuid)
-        anchors.append(HierarchicalLabelAnchor(atoms[1], uuid, shape))
+        x, y, _angle = schematic_at(text, node, angle_required=True)
+        anchors.append(HierarchicalLabelAnchor(atoms[1], uuid, shape, (x, y)))
     return tuple(sorted(anchors, key=lambda item: (item.name, item.uuid)))
 
 

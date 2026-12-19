@@ -106,6 +106,16 @@ def schematic_property_rule_ids() -> set[str]:
             hierarchical_boundaries(temporary, "root.kicad_sch", ".", hashes)
         ):
             reached.add("schematic.duplicate_sheet_pin_name")
+    from kicad_tooling.hwrepo.schematic_hierarchical_labels import hierarchical_boundaries
+    from kicad_tooling.hwrepo.schematic_sheet_pin_geometry import sheet_pin_wire_near_misses
+    from tests.test_schematic_sheet_pin_geometry import _wire
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = _wire(temporary, "49.5")
+        boundaries = hierarchical_boundaries(temporary, "root.kicad_sch", ".", hashes)
+        if sheet_pin_wire_near_misses(temporary, "root.kicad_sch", ".", hashes, boundaries):
+            reached.add("schematic.sheet_pin_near_wire_endpoint")
     return reached
 
 
