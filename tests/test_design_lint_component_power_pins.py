@@ -173,21 +173,14 @@ def test_repeated_supply_finding_uses_project_override_and_exact_ignore() -> Non
     assert blocked.findings[0].mode == "block"
 
 
-def test_ambiguous_component_supply_assignment_is_reported() -> None:
+def test_ambiguous_component_supply_assignment_is_not_a_split() -> None:
     source = repeated_component_supply_pins().model_copy(
-        update={
-            "nets": {
-                "+3V3": ("U1.1", "U1.2"),
-                "+1V8": ("U1.1",),
-            }
-        }
+        update={"nets": {"+3V3": ("U1.1", "U1.2"), "+1V8": ("U1.1",)}}
     )
     report = evaluate("synthetic-component-supplies", coach(source), DesignLintPolicy())
-    finding = next(
-        item for item in report.findings if item.rule_id == "component.repeated_supply_pin_function"
+    assert not any(
+        item.rule_id == "component.repeated_supply_pin_function" for item in report.findings
     )
-
-    assert finding.evidence["U1.1"] == ("+1V8", "+3V3")
 
 
 def test_open_findings_include_missing_power_and_separate_returns() -> None:
@@ -458,15 +451,14 @@ def test_generic_component_power_input_is_order_stable() -> None:
     )
 
 
-def test_supply_metadata_reference_case_does_not_hide_split() -> None:
+def test_conflicting_native_pin_spellings_do_not_establish_split() -> None:
     source = repeated_component_supply_pins().model_copy(
         update={"pin_functions": {"u1.1": "VDD", "u1.2": "VDD"}}
     )
     report = evaluate("synthetic-supply", coach(source), DesignLintPolicy())
-    finding = next(
-        item for item in report.findings if item.rule_id == "component.repeated_supply_pin_function"
+    assert not any(
+        item.rule_id == "component.repeated_supply_pin_function" for item in report.findings
     )
-    assert finding.evidence == {("U1.1"): ("+3V3",), ("U1.2"): ("+1V8",)}
 
 
 def test_duplicate_casefolded_supply_metadata_is_ambiguous() -> None:

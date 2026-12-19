@@ -34,3 +34,17 @@ def test_dnp_named_power_pins_do_not_generate_open_findings():
     source = source.model_copy(update={"dnp_components": ("u1",)})
     assert unconnected_named_component_pins(source) == ()
     assert component_supply_pins_on_different_nets(source) == ()
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"pin_electrical_types": {"U1.1": "no_connect"}},
+        {"component_pin_numbers": {"U1": ("1",)}},
+        {"nets": {"A": ("U1.1",), "B": ("U1.2", "U1.2")}},
+    ],
+)
+@pytest.mark.design_lint_rule(rule_id="component.repeated_supply_pin_function")
+def test_supply_split_requires_reliable_native_assignments(changes):
+    source = repeated_component_supply_pins().model_copy(update=changes)
+    assert component_supply_pins_on_different_nets(source) == ()

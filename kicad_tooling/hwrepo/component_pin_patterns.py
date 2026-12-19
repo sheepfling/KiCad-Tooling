@@ -15,6 +15,7 @@ from .connector_identity import (
     pin_function_is_generic,
     power_function_key,
 )
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_index
 
@@ -201,6 +202,7 @@ def component_supply_pins_on_different_nets(
     """Find same-component supply pins with matching roles but distinct nets."""
     pin_nets = netlist_pin_net_index(observed)
     open_pins = native_open_pins(observed)
+    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
 
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
     connector_references = {
@@ -230,14 +232,15 @@ def component_supply_pins_on_different_nets(
         if supply_key is None:
             continue
         canonical_pin = f"{canonical_reference}.{number}"
+        net = reliable.get(pin.casefold())
+        if net is None or pin.casefold() in open_pins:
+            continue
         grouped.setdefault((reference_key, supply_key), []).append(
             (
                 canonical_pin,
                 canonical_reference,
                 function,
-                ()
-                if pin.casefold() in open_pins
-                else tuple(sorted(pin_nets.get(pin.casefold(), ()))),
+                (net,) if pin_nets.get(pin.casefold()) == frozenset((net,)) else (),
             )
         )
 

@@ -35794,3 +35794,9 @@ synthetic contradictory records cover the distinction.
 The input-only net heuristic rejects duplicate or inconsistent native pin
 assignments and incomplete inventories. It retains the existing distinction
 between fitted physical peers and DNP or power-symbol peers.
+
+## LINT-1504 — Require reliable repeated supply assignments
+
+Repeated supply split review uses only reliable native assignments. Ambiguous
+nets, missing inventory and conflicting pin spellings cannot establish a split.
+An independently open member remains covered by the open-pin rule.
