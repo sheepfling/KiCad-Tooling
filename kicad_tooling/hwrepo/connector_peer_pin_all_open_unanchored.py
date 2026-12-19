@@ -17,6 +17,7 @@ from .design_lint_connector_unanchored_all_open_candidate_evidence import (
     unanchored_peer_assignment_context,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import unreliable_assigned_native_pins
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import connected_pin_net_index
 
@@ -55,6 +56,7 @@ def unanchored_all_open_generic_connector_peer_pin_candidates(
         for pin, value in observed.pin_electrical_types.items()
     }
     nets_by_pin = connected_pin_net_index(observed)
+    unreliable_pins = unreliable_assigned_native_pins(observed)
     observed_pins: dict[str, set[str]] = {}
     for pin in (*observed.pin_functions, *observed.pin_electrical_types):
         reference, number = pin.rsplit(".", 1)
@@ -123,6 +125,13 @@ def unanchored_all_open_generic_connector_peer_pin_candidates(
                 for reference in references
             }
             if any(assignments.values()):
+                continue
+            if any(
+                f"{reference}.{displayed_numbers[reference.casefold()][number]}".casefold()
+                in unreliable_pins
+                for reference in references
+                for number in pin_numbers
+            ):
                 continue
 
             pin_keys = tuple(pin.casefold() for pin in assignments)

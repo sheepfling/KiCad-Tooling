@@ -8,6 +8,7 @@ from typing import Literal
 from .connector_identity import native_pin_metadata_is_missing, pin_function_is_generic
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments, unreliable_assigned_native_pins
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import connected_pin_net_index
 
@@ -102,6 +103,8 @@ class ConnectorAllOpenPeerPinEvidence:
             for reference, numbers in self.observed.component_pin_numbers.items()
         }
         current_pin_nets = connected_pin_net_index(self.observed)
+        unreliable_pins = unreliable_assigned_native_pins(self.observed)
+        reliable_nets = reliable_native_pin_assignments(self.observed)
         for peer_pin, reference in zip(self.open_pins, references, strict=True):
             pin = peer_pin.pin
             if symbols.get(reference.casefold()) is None:
@@ -111,7 +114,7 @@ class ConnectorAllOpenPeerPinEvidence:
                 for number in inventories.get(reference.casefold(), ())
             ):
                 raise ValueError("Connector peer pin must exist in the current native inventory")
-            if current_pin_nets.get(pin.casefold(), set()):
+            if current_pin_nets.get(pin.casefold(), set()) or pin.casefold() in unreliable_pins:
                 raise ValueError("Connector peer pin must remain unassigned in the native netlist")
             if functions.get(pin.casefold()) != peer_pin.pin_function:
                 raise ValueError("Connector peer pin function must match the current netlist")
@@ -198,6 +201,7 @@ class ConnectorAllOpenPeerPinEvidence:
                     for number in inventories.get(pin.rpartition(".")[0].casefold(), ())
                 )
                 or current_pin_nets.get(pin.casefold(), set()) != {anchor.net}
+                or reliable_nets.get(pin.casefold()) != anchor.net
                 for pin in anchor.pins
             ):
                 raise ValueError("Shared connector anchor must match each current native net")

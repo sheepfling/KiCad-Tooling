@@ -41,6 +41,26 @@ def test_contradictory_open_contacts_cannot_supply_peer_anchor() -> None:
     assert not all_open_generic_connector_peer_pin_candidates(contradictory)
 
 
+def test_no_connect_anchor_cannot_support_all_open_review() -> None:
+    source = generic_open_peer_netlist()
+    assert all_open_generic_connector_peer_pin_candidates(source)
+    changed = source.model_copy(
+        update={"pin_electrical_types": {**source.pin_electrical_types, "J1.1": "no_connect"}}
+    )
+    assert not all_open_generic_connector_peer_pin_candidates(changed)
+
+
+def test_contradictory_target_cannot_be_treated_as_open() -> None:
+    source = generic_open_peer_netlist()
+    changed = source.model_copy(
+        update={
+            "unconnected_nets": {"open": ("J1.2",)},
+            "nets": {**source.nets, "OTHER": ("J1.2",)},
+        }
+    )
+    assert not all_open_generic_connector_peer_pin_candidates(changed)
+
+
 class GenericPeerNetlistUpdates(TypedDict, total=False):
     """Supported netlist fields varied by the generic all-open regressions."""
 

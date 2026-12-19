@@ -24,6 +24,7 @@ from .design_lint_connector_all_open_candidate_evidence import (
     ConnectorSharedAnchor,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments, unreliable_assigned_native_pins
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import connected_pin_net_index
 
@@ -100,6 +101,8 @@ def all_open_generic_connector_peer_pin_candidates(
         for pin, value in observed.pin_electrical_types.items()
     }
     nets_by_pin = connected_pin_net_index(observed)
+    reliable_nets = reliable_native_pin_assignments(observed)
+    unreliable_pins = unreliable_assigned_native_pins(observed)
 
     inventory_by_reference = {
         reference.casefold(): tuple(numbers)
@@ -176,6 +179,8 @@ def all_open_generic_connector_peer_pin_candidates(
                 continue
 
             pin_keys = tuple(pin.casefold() for pin in assignments)
+            if any(pin in unreliable_pins for pin in pin_keys):
+                continue
             if not all(pin_function_is_generic(functions.get(pin)) for pin in pin_keys):
                 continue
             pin_type = generic_connector_peer_pin_type(pin_keys, electrical_types)
@@ -206,6 +211,12 @@ def all_open_generic_connector_peer_pin_candidates(
                 exact_shared_anchors: list[ConnectorSharedAnchor] = []
                 for anchor_number in pin_numbers:
                     if anchor_number == pin_number:
+                        continue
+                    if any(
+                        f"{reference}.{displayed_numbers[reference.casefold()][anchor_number]}".casefold()
+                        not in reliable_nets
+                        for reference in scoped_references
+                    ):
                         continue
                     anchor_assignments = tuple(
                         tuple(
@@ -303,6 +314,8 @@ def all_open_generic_connector_peer_pin_candidates(
             if pin_type not in GENERIC_CONNECTOR_PEER_PIN_TYPES:
                 continue
             pin_keys = tuple(pin.casefold() for pin in group.assignments)
+            if any(pin in unreliable_pins for pin in pin_keys):
+                continue
             if any(
                 (reviewed := reviewed_pins.get(pin)) is not None
                 and reviewed.role in {"return", "supply"}
@@ -314,6 +327,7 @@ def all_open_generic_connector_peer_pin_candidates(
                 anchor
                 for anchor in peer_pin_groups
                 if anchor.pin_number.casefold() != group.pin_number.casefold()
+                and all(pin.casefold() in reliable_nets for pin in anchor.assignments)
                 and anchor.assignments
                 and len(set(anchor.assignments.values())) == 1
                 and len(next(iter(anchor.assignments.values()))) == 1

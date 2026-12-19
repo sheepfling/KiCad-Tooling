@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from .connector_identity import pin_function_is_generic
 from .connector_peer_pin_types import GENERIC_CONNECTOR_PEER_PIN_TYPES
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import unreliable_assigned_native_pins
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import connected_pin_net_index
 
@@ -111,6 +112,7 @@ class UnanchoredAllOpenPeerPinEvidence:
             for pin, value in self.observed.pin_electrical_types.items()
         }
         nets_by_pin = connected_pin_net_index(self.observed)
+        unreliable = unreliable_assigned_native_pins(self.observed)
         inventory_sets = {
             frozenset(number.casefold() for number in inventories.get(reference.casefold(), ()))
             for reference in references
@@ -155,6 +157,8 @@ class UnanchoredAllOpenPeerPinEvidence:
             raise ValueError("Unanchored peers require matching generic pin functions")
 
         for number in pin_numbers:
+            if any(f"{reference}.{number}".casefold() in unreliable for reference in references):
+                raise ValueError("Unanchored peer context requires reliable native assignments")
             if number == self.pin_number.casefold():
                 continue
             assignments = tuple(
