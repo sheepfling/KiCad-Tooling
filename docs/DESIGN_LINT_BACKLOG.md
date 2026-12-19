@@ -36168,3 +36168,11 @@ unknown labels and unsupported symbols are excluded. Both pinned native
 exports and CLI/MCP parity cover the screen. Filtering, protection or
 intentional rail naming can explain the connection. Confirm actual potentials
 and project intent before classifying it as a defect.
+
+## LINT-1557 — Review capacitors across distinct voltage labels
+
+An opt-in screen identifies supported fitted capacitors across distinct
+explicit nonzero voltage labels. Ground, equal labels and unknown labels
+are excluded. Both pinned native exports, synthetic controls and CLI/MCP
+parity cover the screen. Cross-rail coupling can be intentional. Review
+the intended function and voltage rating independently.

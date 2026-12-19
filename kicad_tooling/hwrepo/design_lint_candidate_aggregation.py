@@ -19,6 +19,7 @@ from .design_lint_candidate_inputs import (
 )
 from .design_lint_candidate_legacy_arguments import LegacyCandidateArguments
 from .design_lint_candidate_results import DesignLintCandidateScanResult
+from .design_lint_capacitor_rail_bridges import capacitor_rail_bridge_candidates
 from .design_lint_catalog import rule_catalog
 from .design_lint_component_candidates import (
     ComponentTopologyCandidateInputs,
@@ -212,6 +213,8 @@ def scan_candidate_result(
     found: list[Candidate] = []
     found.extend(schematic_net_name_collision_candidates(observed))
     found.extend(schematic_net_label_typo_candidates(observed))
+    if inputs.capacitor_rail_bridge_enabled:
+        found.extend(capacitor_rail_bridge_candidates(observed))
     if inputs.series_element_rail_bridge_enabled:
         found.extend(series_element_rail_bridge_candidates(observed))
     if inputs.ferrite_ground_bridge_enabled:
