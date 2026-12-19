@@ -4,9 +4,43 @@ import os
 
 import pytest
 
-from kicad_tooling.ci_hosted_pcb_placed_microvia import placed_microvia_native_lane
+from kicad_tooling.ci_hosted_pcb_placed_microvia import (
+    PlacedViaNativeResults,
+    placed_microvia_native_lane,
+)
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
+from kicad_tooling.hwrepo.pcb_connectivity_observations import PcbViaObservation
+from kicad_tooling.hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from kicad_tooling.hwrepo.pcb_placed_microvia_annular import (
+    PcbPlacedMicroviaAnnularMap,
+    undersized_placed_microvia_annuli,
+)
+from kicad_tooling.hwrepo.pcb_placed_microvia_diameter import (
+    PcbPlacedMicroviaDiameterMap,
+    undersized_placed_microvias,
+)
+from kicad_tooling.hwrepo.pcb_placed_microvia_drill import (
+    PcbPlacedMicroviaDrillMap,
+    undersized_placed_microvia_drills,
+)
+from kicad_tooling.hwrepo.pcb_placed_via_annular import (
+    PcbPlacedViaAnnularMap,
+    undersized_placed_via_annuli,
+)
+from kicad_tooling.hwrepo.pcb_placed_via_aspect import (
+    PcbPlacedViaAspectMap,
+    PcbPlacedViaAspectRequirement,
+    excessive_placed_via_aspects,
+)
+from kicad_tooling.hwrepo.pcb_placed_via_diameter import (
+    PcbPlacedViaDiameterMap,
+    undersized_placed_via_diameters,
+)
+from kicad_tooling.hwrepo.pcb_placed_via_drill import (
+    PcbPlacedViaDrillMap,
+    undersized_placed_via_drills,
+)
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
@@ -28,7 +62,7 @@ pytestmark = [
 @pytest.fixture(scope="module", params=("10.0.0", "10.0.5"))
 def native_placed_via_results(
     tmp_path_factory: pytest.TempPathFactory, request: pytest.FixtureRequest
-) -> str:
+) -> PlacedViaNativeResults:
     version = str(request.param)
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     root, _ = synthetic_design_lint_project(
@@ -37,53 +71,149 @@ def native_placed_via_results(
         kicad_version=version,
         image=image,
     )
-    log = HostedLog(root, version)
-    placed_microvia_native_lane(root, project="controller", image=image, log=log)
-    return log.events.read_text(encoding="utf-8")
-
-
-def _assert_native_screen(events: str) -> None:
-    import json
-
-    records = [json.loads(line) for line in events.splitlines()]
-    assert any(
-        record["stage"] == "placed-microvia/screen"
-        and record["status"] == "PASS"
-        and record["repeatable"] == "true"
-        for record in records
+    return placed_microvia_native_lane(
+        root, project="controller", image=image, log=HostedLog(root, version)
     )
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_microvia_diameter_below_minimum")
-def test_native_placed_microvia_boundary(native_placed_via_results: str) -> None:
-    _assert_native_screen(native_placed_via_results)
+def test_native_placed_microvia_boundary(native_placed_via_results: PlacedViaNativeResults) -> None:
+    snapshot = native_placed_via_results.first
+    micro = next(v for v in snapshot.vias if v.kind == "micro")
+    assert (micro.x_nm, micro.y_nm) == (10_000_000, 5_000_000)
+    assert tuple((w.layer, w.diameter_nm) for w in micro.layer_widths) == (
+        ("F.Cu", 800_000),
+        ("In1.Cu", 800_000),
+    )
+    for minimum, expected in ((800_000, ()), (800_001, (micro,))):
+        assert (
+            undersized_placed_microvias(
+                snapshot,
+                PcbPlacedMicroviaDiameterMap(
+                    basis="Synthetic native diameter boundary", minimum_diameter_nm=minimum
+                ),
+            )
+            == expected
+        )
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_microvia_drill_below_minimum")
-def test_native_placed_microvia_drill_boundary(native_placed_via_results: str) -> None:
-    _assert_native_screen(native_placed_via_results)
+def test_native_placed_microvia_drill_boundary(
+    native_placed_via_results: PlacedViaNativeResults,
+) -> None:
+    snapshot = native_placed_via_results.first
+    micro = next(v for v in snapshot.vias if v.kind == "micro")
+    assert micro.drill_nm == 100_000
+    for minimum, expected in ((100_000, ()), (100_001, (micro,))):
+        assert (
+            undersized_placed_microvia_drills(
+                snapshot,
+                PcbPlacedMicroviaDrillMap(
+                    basis="Synthetic native drill boundary", minimum_drill_nm=minimum
+                ),
+            )
+            == expected
+        )
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_microvia_annular_below_minimum")
-def test_native_placed_microvia_annular_boundary(native_placed_via_results: str) -> None:
-    _assert_native_screen(native_placed_via_results)
+def test_native_placed_microvia_annular_boundary(
+    native_placed_via_results: PlacedViaNativeResults,
+) -> None:
+    snapshot = native_placed_via_results.first
+    micro = next(v for v in snapshot.vias if v.kind == "micro")
+    for minimum, expected in ((350_000, ()), (350_001, (micro,))):
+        assert (
+            undersized_placed_microvia_annuli(
+                snapshot,
+                PcbPlacedMicroviaAnnularMap(
+                    basis="Synthetic native annulus boundary", minimum_annular_width_nm=minimum
+                ),
+            )
+            == expected
+        )
+
+
+def _selected(snapshot: PcbConnectivitySnapshot) -> tuple[PcbViaObservation, ...]:
+    return tuple(
+        sorted((v for v in snapshot.vias if v.kind in {"blind", "buried"}), key=lambda v: v.id)
+    )
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_via_annular_below_minimum")
-def test_native_placed_via_annular_boundary(native_placed_via_results: str) -> None:
-    _assert_native_screen(native_placed_via_results)
+def test_native_placed_via_annular_boundary(
+    native_placed_via_results: PlacedViaNativeResults,
+) -> None:
+    snapshot = native_placed_via_results.first
+    for minimum, expected in ((250_000, ()), (250_001, _selected(snapshot))):
+        assert (
+            undersized_placed_via_annuli(
+                snapshot,
+                PcbPlacedViaAnnularMap(
+                    basis="Synthetic native annulus boundary",
+                    kinds=("blind", "buried"),
+                    minimum_annular_width_nm=minimum,
+                ),
+            )
+            == expected
+        )
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_via_drill_below_minimum")
-def test_native_placed_via_drill_boundary(native_placed_via_results: str) -> None:
-    _assert_native_screen(native_placed_via_results)
+def test_native_placed_via_drill_boundary(
+    native_placed_via_results: PlacedViaNativeResults,
+) -> None:
+    snapshot = native_placed_via_results.first
+    for minimum, expected in ((300_000, ()), (300_001, _selected(snapshot))):
+        assert (
+            undersized_placed_via_drills(
+                snapshot,
+                PcbPlacedViaDrillMap(
+                    basis="Synthetic native drill boundary",
+                    kinds=("blind", "buried"),
+                    minimum_drill_nm=minimum,
+                ),
+            )
+            == expected
+        )
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_via_diameter_below_minimum")
-def test_native_placed_via_diameter_boundary(native_placed_via_results: str) -> None:
-    _assert_native_screen(native_placed_via_results)
+def test_native_placed_via_diameter_boundary(
+    native_placed_via_results: PlacedViaNativeResults,
+) -> None:
+    snapshot = native_placed_via_results.first
+    for minimum, expected in ((800_000, ()), (800_001, _selected(snapshot))):
+        assert (
+            undersized_placed_via_diameters(
+                snapshot,
+                PcbPlacedViaDiameterMap(
+                    basis="Synthetic native diameter boundary",
+                    kinds=("blind", "buried"),
+                    minimum_diameter_nm=minimum,
+                ),
+            )
+            == expected
+        )
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.placed_via_aspect_ratio_exceeded")
-def test_native_placed_via_aspect_boundary(native_placed_via_results: str) -> None:
-    _assert_native_screen(native_placed_via_results)
+def test_native_placed_via_aspect_boundary(
+    native_placed_via_results: PlacedViaNativeResults,
+) -> None:
+    snapshot = native_placed_via_results.first
+    blind = next(v for v in snapshot.vias if v.kind == "blind")
+    for depth, expected in ((2400, ()), (2401, (blind,))):
+        requirement = PcbPlacedViaAspectMap(
+            basis="Synthetic native aspect boundary",
+            spans=(
+                PcbPlacedViaAspectRequirement(
+                    kind="blind",
+                    start_layer="In2.Cu",
+                    end_layer="B.Cu",
+                    drill_depth_um=depth,
+                    maximum_ratio_milli=8000,
+                ),
+            ),
+        )
+        assert excessive_placed_via_aspects(snapshot, requirement) == expected
