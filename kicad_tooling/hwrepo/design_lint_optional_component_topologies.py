@@ -6,6 +6,7 @@ from .design_lint_antiparallel_diodes import antiparallel_diode_candidates
 from .design_lint_capacitor_rail_bridges import capacitor_rail_bridge_candidates
 from .design_lint_diode_forward_rail_bridges import diode_forward_rail_bridge_candidates
 from .design_lint_ferrite_ground_bridges import ferrite_ground_bridge_candidates
+from .design_lint_fuse_diode_bypass import fuse_diode_bypass_candidates
 from .design_lint_fuse_ground_bridges import fuse_ground_bridge_candidates
 from .design_lint_fuse_low_resistance_bypass import fuse_low_resistance_bypass_candidates
 from .design_lint_fuse_zero_ohm_bypass import fuse_zero_ohm_bypass_candidates
@@ -35,6 +36,7 @@ _SCREENS: tuple[
     ("component.opposed_series_diodes", opposed_series_diode_candidates),
     ("component.antiparallel_diodes", antiparallel_diode_candidates),
     ("component.opposed_polarized_capacitors", opposed_capacitor_candidates),
+    ("component.fuse_diode_bypass", fuse_diode_bypass_candidates),
     ("component.parallel_fuses", parallel_fuse_candidates),
     ("component.fuse_low_resistance_bypass", fuse_low_resistance_bypass_candidates),
     ("component.fuse_zero_ohm_bypass", fuse_zero_ohm_bypass_candidates),

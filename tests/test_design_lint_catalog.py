@@ -134,6 +134,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "component.opposed_series_diodes",
             "component.antiparallel_diodes",
             "component.opposed_polarized_capacitors",
+            "component.fuse_diode_bypass",
             "component.parallel_fuses",
             "component.fuse_low_resistance_bypass",
             "component.fuse_zero_ohm_bypass",

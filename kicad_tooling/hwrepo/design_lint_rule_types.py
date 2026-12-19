@@ -139,6 +139,7 @@ DesignLintRuleId = Literal[
     "component.opposed_series_diodes",
     "component.antiparallel_diodes",
     "component.opposed_polarized_capacitors",
+    "component.fuse_diode_bypass",
     "component.parallel_fuses",
     "component.fuse_low_resistance_bypass",
     "component.fuse_ground_bridge",

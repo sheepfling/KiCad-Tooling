@@ -36265,3 +36265,12 @@ at a private two-pin junction with distinct outer nets. Aligned, branched,
 unfitted, shorted, open and ambiguous controls are excluded. Both pinned native
 exports and CLI/MCP parity cover the screen. Bidirectional blocking may be
 intentional. The topology does not establish operating voltage or suitability.
+
+## LINT-1569 — Review a diode directly across a fuse
+
+An opt-in screen identifies supported fitted diodes spanning both distinct
+native nets of a fitted fuse. Evidence records diode polarity and exact
+terminal assignments. Separate, unfitted, incomplete and ambiguous branches
+are excluded. Both pinned native exports and CLI/MCP parity cover the screen.
+A directional protection path may be intentional. Operating behavior and
+protection performance require independent review.
