@@ -37257,3 +37257,11 @@ Compare positive explicit net-class microvia diameters with the explicit
 board microvia diameter floor. Synthetic controls cover equality, unset
 values, ordering and CLI/MCP parity. Custom rules and placed microvias
 require separate verification.
+
+## LINT-1661 — Review microvia annular defaults
+
+Compare positive explicit microvia diameter minus drill with twice the
+board-wide minimum via annular width. This shared KiCad floor also applies
+to microvias in the native implicit constraints. Synthetic controls cover
+equality, half-nanometer boundaries, ordering and CLI/MCP parity.
+Custom rules and placed microvias require separate verification.

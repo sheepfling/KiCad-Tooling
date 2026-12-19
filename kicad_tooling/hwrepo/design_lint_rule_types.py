@@ -404,6 +404,7 @@ DesignLintRuleId = Literal[
     "pcb.via_under_body",
     "pcb.schematic_component_inventory",
     "pcb.netclass_annular_width_below_minimum",
+    "pcb.netclass_microvia_annular_width_below_minimum",
     "pcb.netclass_via_drill_below_minimum",
     "pcb.netclass_via_diameter_below_minimum",
     "pcb.netclass_microvia_diameter_below_minimum",

@@ -425,6 +425,41 @@
       ]
     },
     {
+      "rule_id": "pcb.netclass_microvia_annular_width_below_minimum",
+      "title": "Net-class nominal microvia annulus is below the board floor",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_netclass_microvia_annular_floor_review.py#netclass_microvia_annular_floor_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hashed KiCad project JSON net_settings and board design settings",
+      "predicate": "For KiCad 10.0.0 and 10.0.5 compare positive explicit microvia diameter minus drill with twice the explicit board minimum via annular width. Review positive differences below the floor.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Nonpositive annuli use the separate rule. Missing or zero dimensions and absent floors are unclassified. Custom rules and placed microvias are not evaluated."
+      ],
+      "fault_fixtures": [
+        "tests.test_design_lint_mcp_parity_pcb_netclass_microvia_annular_floor.test_netclass_microvia_annular_floor_matches_cli_and_mcp",
+        "tests.test_pcb_netclass_microvia_annular_floor.test_positive_annulus_below_floor_is_reviewed"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_netclass_microvia_annular_floor.test_equal_above_nonpositive_and_unset_are_controls"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_netclass_microvia_annular_floor.test_annular_floor_order_is_stable"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_netclass_microvia_annular_floor_review.py#netclass_microvia_annular_floor_candidates",
+        "kicad_tooling/hwrepo/pcb_netclass_microvia_annular_floor.py#netclass_microvia_annuli_below_floor",
+        "kicad_tooling/hwrepo/design_lint_pcb_netclass_microvia_annular_floor_evidence.py#NetclassMicroviaAnnularFloorEvidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_rule_collection.py#collect_pcb_rule_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.netclass_annular_width_below_minimum",
       "title": "Net-class nominal via annulus is below the board floor",
       "theme": "pcb",

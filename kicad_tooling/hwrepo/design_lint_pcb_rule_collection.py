@@ -45,6 +45,7 @@ from .pcb_netclass_diameter_review import netclass_diameter_candidates
 from .pcb_netclass_diff_pair_gap_review import netclass_diff_pair_gap_candidates
 from .pcb_netclass_diff_pair_width_review import netclass_diff_pair_width_candidates
 from .pcb_netclass_drill_review import netclass_drill_candidates
+from .pcb_netclass_microvia_annular_floor_review import netclass_microvia_annular_floor_candidates
 from .pcb_netclass_microvia_diameter_review import netclass_microvia_diameter_candidates
 from .pcb_netclass_reference_review import undefined_netclass_candidates
 from .pcb_netclass_width_review import netclass_width_candidates
@@ -119,6 +120,7 @@ def collect_pcb_rule_candidates(
         *netclass_annulus_candidates(root, config, source_hashes),
         *netclass_drill_candidates(root, config, source_hashes),
         *netclass_annular_floor_candidates(root, config, source_hashes),
+        *netclass_microvia_annular_floor_candidates(root, config, source_hashes),
         *netclass_diameter_candidates(root, config, source_hashes),
         *netclass_microvia_diameter_candidates(root, config, source_hashes),
         *netclass_diff_pair_width_candidates(root, config, source_hashes),
