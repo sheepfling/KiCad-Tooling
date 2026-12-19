@@ -2,6 +2,45 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.no_connect_on_wire",
+      "title": "No-connect marker lies on a wire",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_no_connect_wire.py#no_connect_wire_contacts",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_no_connect_wire.test_free_marker_is_quiet"
+      ],
+      "evidence_adapter": "Hash-bound no-connect marker and wire geometry per sheet occurrence",
+      "predicate": "Review no-connect markers coincident with wire segments or endpoints.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "A marker on a wire does not establish an intentional open pin.",
+        "Native ERC may already report a dangling no-connect marker. A free marker is outside this geometry screen."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_no_connect_wire.test_no_connect_on_wire_is_reviewed",
+        "tests.test_schematic_no_connect_wire_native.test_native_no_connect_wire",
+        "tests.test_design_lint_mcp_parity_no_connect_wire.test_no_connect_wire_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_no_connect_wire.test_free_marker_is_quiet",
+        "tests.test_schematic_no_connect_wire_native.test_native_no_connect_wire"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_NO_CONNECT_WIRE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_no_connect_wire.py#no_connect_wire_contacts",
+        "kicad_tooling/hwrepo/design_lint_no_connect_wire.py#no_connect_wire_candidates"
+      ]
+    },
+    {
       "rule_id": "component.power_input_on_signal_driver",
       "title": "Named supply input shares a signal-driver net",
       "theme": "components",

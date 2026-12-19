@@ -446,9 +446,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 404 rules are implemented with synthetic regression coverage.
+The following 405 rules are implemented with synthetic regression coverage.
 
 - `schematic.conflicting_hierarchical_label_shapes`
+- `schematic.no_connect_on_wire`
 - `schematic.bus_entry_attachment_missing`
 - `schematic.collinear_wire_overlap`
 - `schematic.label_on_wire_interior`
@@ -487,7 +488,7 @@ The following 404 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 404 active rules.
+The catalog currently contains 405 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4790,7 +4791,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 404 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 405 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -35953,3 +35954,8 @@ may be intentional. The rule cannot establish source compatibility or arbitratio
 
 An explicit supply input sharing a net with a signal output on another fitted
 component prompts review. The screen does not establish voltage or drive capability.
+
+## LINT-1526 — Review no-connect markers on wires
+
+Review source no-connect markers on wire segments or endpoints. Native ERC may
+already report the marker as dangling. A marker alone cannot establish pin intent.

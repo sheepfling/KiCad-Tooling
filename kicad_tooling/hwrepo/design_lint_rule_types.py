@@ -16,6 +16,7 @@ DesignLintRuleId = Literal[
     "schematic.label_on_wire_interior",
     "schematic.collinear_wire_overlap",
     "schematic.bus_entry_attachment_missing",
+    "schematic.no_connect_on_wire",
     "schematic.conflicting_hierarchical_label_shapes",
     "schematic.hierarchical_label_shape_mismatch",
     "connector.signal_board_side_endpoint_missing",

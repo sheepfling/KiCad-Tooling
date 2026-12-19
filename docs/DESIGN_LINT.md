@@ -1100,7 +1100,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 404 active rules.
+The catalog currently contains 405 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -12411,3 +12411,8 @@ block or exactly ignore the finding. Review source compatibility and arbitration
 `component.power_input_on_signal_driver` reviews named supply inputs connected
 to signal outputs on another fitted component. Check the intended source and
 its electrical capability before deciding whether the connection is acceptable.
+
+## Review no-connect markers on wires
+
+`schematic.no_connect_on_wire` is off by default. It locates markers on wire
+segments and endpoints. Review the intended open pin and connection in KiCad.
