@@ -92,7 +92,7 @@ class PcbTrackWidthMap(StrictModel):
     def unique_net_requirements(self) -> PcbTrackWidthMap:
         if len({item.id.casefold() for item in self.requirements}) != len(self.requirements):
             raise ValueError("PCB track-width requirement IDs must be unique")
-        scopes = [item.net.casefold() for item in self.requirements]
+        scopes = [item.net for item in self.requirements]
         if "*" in scopes and len(scopes) != 1:
             raise ValueError(
                 "The board-wide '*' track-width scope cannot be combined with net scopes"
@@ -100,7 +100,7 @@ class PcbTrackWidthMap(StrictModel):
         for index, item in enumerate(self.requirements):
             for other in self.requirements[index + 1 :]:
                 if (
-                    item.net.casefold() == other.net.casefold()
+                    item.net == other.net
                     and (
                         item.copper_layers is None
                         or other.copper_layers is None
@@ -235,9 +235,7 @@ class PcbTrackWidthCoverageEntry(StrictModel):
             item.geometry_kind != self.geometry_kind for item in self.tracks
         ):
             raise ValueError("PCB track measurements must match the requested geometry")
-        if self.net != "*" and any(
-            item.net is None or item.net.casefold() != self.net.casefold() for item in self.tracks
-        ):
+        if self.net != "*" and any(item.net != self.net for item in self.tracks):
             raise ValueError("PCB track measurements must match the requested net")
         if self.copper_layers is not None:
             if not self.copper_layers or len(set(self.copper_layers)) != len(self.copper_layers):

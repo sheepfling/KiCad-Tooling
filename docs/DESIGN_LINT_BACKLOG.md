@@ -37380,3 +37380,9 @@ case-distinct domains and via selection without merging their identities.
 The pad-net comparison already accepts schema 18. Correct the diagnostic
 and catalog descriptions and add a schema 18 regression using explicit
 footprint values and outline evidence. Case-distinct nets remain mismatches.
+
+## LINT-1678 — Match track-width scopes by exact native net
+
+Track-width screens now preserve case-distinct net names in selection,
+scope validation and measurement validation. A synthetic control verifies
+that copper on one net cannot satisfy the other net's width coverage.

@@ -62,6 +62,13 @@ def track(uuid_tail: str, net: str, width_nm: int, y_nm: int = 0) -> PcbTrackObs
     )
 
 
+def test_case_distinct_nets_cannot_satisfy_each_others_width_scope() -> None:
+    spec = mapping(requirement("RETURN", id="upper"), requirement("return", id="lower"))
+    entries = pcb_track_width_entries(spec, snapshot(track("1", "return", 300_000)))
+    assert entries[0].status == "INCOMPLETE" and not entries[0].tracks
+    assert entries[1].status == "COMPLETE" and len(entries[1].tracks) == 1
+
+
 def snapshot(*tracks: PcbTrackObservation) -> PcbConnectivitySnapshot:
     return PcbConnectivitySnapshot(
         schema_version="6",

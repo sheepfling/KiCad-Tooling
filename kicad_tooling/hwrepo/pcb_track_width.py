@@ -21,10 +21,7 @@ def pcb_track_width_entries(
             (
                 item
                 for item in snapshot.tracks
-                if (
-                    requirement.net == "*"
-                    or (item.net is not None and item.net.casefold() == requirement.net.casefold())
-                )
+                if (requirement.net == "*" or item.net == requirement.net)
                 and (requirement.copper_layers is None or item.layer in requirement.copper_layers)
                 and (
                     requirement.geometry_kind is None
@@ -81,10 +78,7 @@ def pcb_track_width_entries(
         if requirement.geometry_kind is not None:
             unknown = any(
                 item.geometry_kind is None
-                and (
-                    requirement.net == "*"
-                    or (item.net or "").casefold() == requirement.net.casefold()
-                )
+                and (requirement.net == "*" or item.net == requirement.net)
                 and (requirement.copper_layers is None or item.layer in requirement.copper_layers)
                 for item in snapshot.tracks
             )
