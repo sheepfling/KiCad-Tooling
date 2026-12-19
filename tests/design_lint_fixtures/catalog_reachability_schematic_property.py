@@ -148,6 +148,15 @@ def schematic_property_rule_ids() -> set[str]:
         tree = verified_schematic_sources(temporary, "root.kicad_sch", ".", hashes)
         if label_wire_interiors(tree):
             reached.add("schematic.label_on_wire_interior")
+    from kicad_tooling.hwrepo.schematic_wire_overlaps import wire_overlap_findings
+    from tests.test_schematic_wire_overlaps import wire_overlap_fixture
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = wire_overlap_fixture(temporary)
+        tree = verified_schematic_sources(temporary, "root.kicad_sch", ".", hashes)
+        if wire_overlap_findings(tree):
+            reached.add("schematic.collinear_wire_overlap")
     return reached
 
 

@@ -2,6 +2,45 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.collinear_wire_overlap",
+      "title": "Distinct collinear wires overlap",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_wire_overlaps.py#overlapping_wire_segments",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_wire_overlaps.test_overlap_is_order_and_direction_independent"
+      ],
+      "evidence_adapter": "Hash-bound orthogonal schematic wire geometry by sheet occurrence",
+      "predicate": "Report positive-length collinear overlap between distinct orthogonal wire objects, excluding endpoint-only joins.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "This is a drawing review cue. Native ERC can report dangling wires for both overlapping and ordinary joins.",
+        "Diagonal wires and intended electrical connectivity are outside the screen."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_wire_overlaps.test_collinear_wire_overlap",
+        "tests.test_design_lint_mcp_parity_wire_overlap.test_wire_overlap_has_cli_mcp_parity",
+        "tests.test_schematic_wire_overlaps_native.test_native_wire_overlap"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_wire_overlaps.test_endpoint_join_is_quiet",
+        "tests.test_schematic_wire_overlaps_native.test_native_wire_overlap"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_WIRE_OVERLAP"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_wire_overlaps.py#overlapping_wire_segments",
+        "kicad_tooling/hwrepo/design_lint_wire_overlap.py#wire_overlap_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.label_on_wire_interior",
       "title": "Label overlaps an unsplit wire interior",
       "theme": "schematic",

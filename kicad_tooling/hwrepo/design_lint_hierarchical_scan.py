@@ -28,6 +28,8 @@ from .design_lint_sheet_pin_geometry import sheet_pin_geometry_candidates
 from .design_lint_sheet_pin_interior import RULE_ID as INTERIOR_RULE
 from .design_lint_sheet_pin_interior import sheet_pin_interior_candidates
 from .design_lint_types import Candidate
+from .design_lint_wire_overlap import RULE_ID as WIRE_OVERLAP_RULE
+from .design_lint_wire_overlap import wire_overlap_candidates
 from .schematic_geometry_models import VerifiedSchematicSourceTree
 from .schematic_hierarchical_labels import HierarchicalBoundary, hierarchical_boundaries_from_tree
 from .schematic_source_tree import verified_schematic_sources
@@ -41,6 +43,7 @@ _HIERARCHY_RULES = frozenset(
         GEOMETRY_RULE,
         INTERIOR_RULE,
         LABEL_INTERIOR_RULE,
+        WIRE_OVERLAP_RULE,
         "schematic.hierarchical_label_shape_mismatch",
     }
 )
@@ -117,6 +120,13 @@ def hierarchical_review_candidates(
     return (
         *conflicts,
         *geometry,
+        *(
+            wire_overlap_candidates(
+                root, root_path, hashes, version, tree if boundaries is not None else None
+            )
+            if any(rule.rule_id == WIRE_OVERLAP_RULE and rule.mode != "off" for rule in rules)
+            else ()
+        ),
         *(
             label_interior_candidates(
                 root, root_path, hashes, version, tree if boundaries is not None else None

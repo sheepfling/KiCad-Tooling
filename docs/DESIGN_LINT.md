@@ -1100,7 +1100,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 400 active rules.
+The catalog currently contains 401 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -12388,3 +12388,8 @@ A junction marker alone does not split a wire in the tested native sheet-pin fix
 `schematic.label_on_wire_interior` is off by default. It locates labels on unsplit
 wire interiors for review. An explicit wire endpoint clears the screen. Native ERC
 may also report a dangling label.
+
+## Review collinear wire overlaps
+
+`schematic.collinear_wire_overlap` is off by default. It locates overlapping
+orthogonal wire objects for review. Endpoint-only joins are excluded.

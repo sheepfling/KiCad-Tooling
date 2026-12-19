@@ -446,9 +446,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 400 rules are implemented with synthetic regression coverage.
+The following 401 rules are implemented with synthetic regression coverage.
 
 - `schematic.conflicting_hierarchical_label_shapes`
+- `schematic.collinear_wire_overlap`
 - `schematic.label_on_wire_interior`
 - `schematic.sheet_pin_on_wire_interior`
 - `schematic.sheet_pin_near_wire_endpoint`
@@ -485,7 +486,7 @@ The following 400 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 400 active rules.
+The catalog currently contains 401 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4786,7 +4787,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 400 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 401 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -35929,3 +35930,8 @@ junction marker alone did not remove the extra dangling wire endpoint in the syn
 fixture. Native ERC may already report the label.
 
 A junction marker alone does not split a wire in the tested native sheet-pin fixture.
+
+## LINT-1522 — Review collinear wire overlap
+
+Review positive-length overlap between distinct orthogonal wires. Endpoint-only joins
+remain quiet. Native ERC may report dangling wires in either case.

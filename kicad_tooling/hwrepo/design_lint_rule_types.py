@@ -14,6 +14,7 @@ DesignLintRuleId = Literal[
     "schematic.sheet_pin_near_wire_endpoint",
     "schematic.sheet_pin_on_wire_interior",
     "schematic.label_on_wire_interior",
+    "schematic.collinear_wire_overlap",
     "schematic.conflicting_hierarchical_label_shapes",
     "schematic.hierarchical_label_shape_mismatch",
     "connector.signal_board_side_endpoint_missing",
