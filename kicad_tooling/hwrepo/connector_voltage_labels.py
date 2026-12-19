@@ -16,24 +16,29 @@ def connector_voltage_label_values(
     observed: NetlistContract,
 ) -> dict[str, Decimal]:
     """Return numeric compound labels only for fully inventoried native connectors."""
+    functions = casefolded_unique_index(observed.pin_functions)
+    qualified = {
+        pin: match.group(1)
+        for pin, function in functions.items()
+        if (match := _INTERFACE_PREFIX.fullmatch(function.strip())) is not None
+    }
+    if not qualified:
+        return {}
     connectors = {reference.casefold() for reference in connector_candidate_references(observed)}
     complete = {reference.casefold() for reference in observed.complete_symbol_inventories}
     symbols = casefolded_unique_index(observed.component_symbols)
     types = casefolded_unique_index(observed.pin_electrical_types)
-    functions = casefolded_unique_index(observed.pin_functions)
     values: dict[str, Decimal] = {}
-    for pin, function in functions.items():
+    for pin, token in qualified.items():
         reference, separator, _ = pin.rpartition(".")
-        match = _INTERFACE_PREFIX.fullmatch(function.strip())
         if (
             not separator
             or reference not in connectors & complete
             or not symbols.get(reference)
             or types.get(pin, "").casefold() not in {"passive", "power_in", "power_out"}
-            or match is None
         ):
             continue
-        value = explicit_voltage_rail_value(match.group(1))
+        value = explicit_voltage_rail_value(token)
         if value is not None:
             values[pin] = value
     return values

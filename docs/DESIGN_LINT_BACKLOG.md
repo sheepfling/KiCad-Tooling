@@ -36358,3 +36358,9 @@ A negative numeric pin label assigned to exact GND or 0V now requests review.
 Other ground aliases remain unresolved because their reference relationship is
 not established by the label. Positive supply on return remains covered by the
 existing role-conflict rule.
+
+## LINT-1581 — Reject ambiguous voltage-label metadata
+
+Conflicting case-insensitive native pin-function keys cannot establish a voltage
+label. The connector qualifier scan also skips connector indexing when no
+qualified functions exist. A regression exercises conflicting native spellings.

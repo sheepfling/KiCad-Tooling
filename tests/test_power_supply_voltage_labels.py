@@ -190,3 +190,10 @@ def test_unresolved_reference_names_are_controls(net: str) -> None:
 
 def test_positive_pin_on_reference_remains_with_role_conflict() -> None:
     assert not supply_voltage_label_mismatches(supply_pin_on_rail_netlist("0V", function="3V3"))
+
+
+def test_conflicting_native_function_spellings_are_controls() -> None:
+    source = supply_pin_on_rail_netlist("+5V", function="3V3").model_copy(
+        update={"pin_functions": {"U1.1": "3V3", "u1.1": "5V", "U1.2": "GND"}}
+    )
+    assert not supply_voltage_label_mismatches(source)

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_voltage_labels import connector_voltage_label_values
 from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
@@ -27,8 +28,11 @@ def supply_voltage_label_mismatches(
     assignments = reliable_native_pin_assignments(observed, exact_net_names=True)
     connector_values = connector_voltage_label_values(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
+    functions = casefolded_unique_index(
+        {pin: (pin, function) for pin, function in observed.pin_functions.items()}
+    )
     findings: list[SupplyVoltageLabelMismatch] = []
-    for pin, function in sorted(observed.pin_functions.items()):
+    for pin, function in sorted(functions.values()):
         reference = pin.rpartition(".")[0]
         if reference.startswith("#") or reference.casefold() in dnp:
             continue
