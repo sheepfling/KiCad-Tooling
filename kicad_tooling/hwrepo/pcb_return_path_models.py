@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import chain
 from pathlib import PurePosixPath
 from typing import Annotated, Literal
 
@@ -51,10 +52,21 @@ class PcbReturnBondRequirement(StrictModel):
     footprint: NonEmptyText
     pad_groups: Annotated[tuple[tuple[Reference, ...], ...], Field(min_length=1)]
     schematic_nets: dict[Reference, NetName] = Field(default_factory=dict)
+    schematic_identity: PcbReturnSchematicIdentity | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     require_direct_pad_contact: bool = False
 
     @model_validator(mode="after")
     def exact_bridge_groups(self) -> PcbReturnBondRequirement:
+        if self.schematic_identity is not None:
+            if not self.schematic_nets:
+                raise ValueError("Bond schematic identity requires explicit schematic nets")
+            if (
+                self.schematic_identity.pin_function is not None
+                or self.schematic_identity.pin_electrical_type is not None
+            ):
+                raise ValueError("Bond schematic identity cannot specify endpoint pin metadata")
         if not self.pad_groups or any(len(group) < 2 for group in self.pad_groups):
             raise ValueError("Each declared PCB return bond group needs at least two exact pads")
         pads = [pad for group in self.pad_groups for pad in group]
@@ -139,10 +151,21 @@ class PcbReturnPathsAnalysis(StrictModel):
     @model_validator(mode="after")
     def unique_domains_and_endpoints(self) -> PcbReturnPathsAnalysis:
         validate_return_identity_consistency(
-            (endpoint.schematic_pin, endpoint.schematic_identity)
-            for domain in self.domains
-            for endpoint in domain.endpoints
-            if endpoint.schematic_pin is not None and endpoint.schematic_identity is not None
+            chain(
+                (
+                    (endpoint.schematic_pin, endpoint.schematic_identity)
+                    for domain in self.domains
+                    for endpoint in domain.endpoints
+                    if endpoint.schematic_pin is not None
+                    and endpoint.schematic_identity is not None
+                ),
+                (
+                    (bond.reference, bond.schematic_identity)
+                    for domain in self.domains
+                    for bond in domain.bonds
+                    if bond.schematic_identity is not None
+                ),
+            )
         )
         if len({domain.id.casefold() for domain in self.domains}) != len(self.domains):
             raise ValueError("PCB return domain IDs must be unique")

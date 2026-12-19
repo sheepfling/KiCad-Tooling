@@ -3394,6 +3394,15 @@ and list each fitted KiCad net-tie reference, exact footprint, and pad group in
 also compares the separately declared return domains for unintended shared
 copper or fitted net ties, so intentional isolation stays explicit.
 
+An endpoint can also declare `schematic_pin` and `schematic_identity`.
+The identity names the exact native symbol, `part_id` (the schematic
+`PART_ID` field), and its reviewed `basis`. Optional `pin_function` and
+`pin_electrical_type` constrain the mapped native pin. For a bond, declare
+the complete `schematic_nets` pad map and optionally a `schematic_identity`
+with symbol, part ID and basis. Bond identity is component-scoped and does
+not accept pin metadata. A mismatched identity prevents the mapped schematic
+assignments from passing even when the footprint and nets match.
+
 Set `"require_declared_bonds": true` inside `pcb_return_paths` to also
 reject undeclared fitted net ties touching a reviewed domain. The inventory
 follows native copper and that domain's verified declared ties. Unrelated

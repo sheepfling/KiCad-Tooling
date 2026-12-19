@@ -13,7 +13,10 @@ from .netlist_pin_assignments import (
     netlist_pin_net_index,
 )
 from .pcb_return_path_models import PcbReturnEndpointRequirement, PcbReturnPathsAnalysis
-from .pcb_return_schematic_identity import return_schematic_identity_check
+from .pcb_return_schematic_identity import (
+    return_bond_schematic_identity_check,
+    return_schematic_identity_check,
+)
 
 
 def requires_return_schematic(spec: PcbReturnPathsAnalysis) -> bool:
@@ -49,6 +52,12 @@ def pcb_return_schematic_checks(
     ambiguous = ambiguous_native_pin_spellings(observed)
     checks: list[ElectricalCheck] = []
     for domain in spec.domains:
+        bond_identity_ok: dict[str, bool] = {}
+        for bond in domain.bonds:
+            bond_identity = return_bond_schematic_identity_check(bond, observed, domain.id)
+            if bond_identity is not None:
+                checks.append(bond_identity)
+                bond_identity_ok[bond.reference.casefold()] = bond_identity.status == "PASS"
         bond_endpoints = tuple(
             PcbReturnEndpointRequirement(
                 pad=pin, schematic_pin=pin, net=net, footprint=bond.footprint
@@ -95,7 +104,9 @@ def pcb_return_schematic_checks(
                 or bool(nets - {endpoint.net})
                 or (not incomplete and (inventory is not True or not nets))
             )
-            identity_ok = identity is None or identity.status == "PASS"
+            identity_ok = (identity is None or identity.status == "PASS") and (
+                not is_bond or bond_identity_ok.get(pin.rsplit(".", 1)[0].casefold(), True)
+            )
             status = (
                 "FAIL" if contradictory else "NOT_RUN" if incomplete or not identity_ok else "PASS"
             )

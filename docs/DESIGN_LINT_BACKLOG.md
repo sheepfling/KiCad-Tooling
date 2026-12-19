@@ -36628,3 +36628,9 @@ and PART_ID. Conflicting declarations fail contract validation.
 
 Pinned KiCad exports of synthetic connector symbols exercise matching and
 substituted PART_ID values against the mapped return identity check.
+
+## LINT-1625 — Bind mapped net-tie schematic identity
+
+An optional reviewed symbol and PART_ID on a mapped bond gate its schematic
+pin assignments. Same-footprint substitutions cannot pass the identity check.
+Bond identity requires a complete schematic net map and is component-scoped.
