@@ -36144,3 +36144,10 @@ explicit nonzero voltage label and GND or 0V. Both pinned native exports,
 synthetic controls and CLI/MCP parity cover the screen. A shunt protection
 circuit may intentionally use this topology. Review the circuit before
 classifying it as a defect.
+
+## LINT-1554 — Preserve explicit off decisions for bridge screens
+
+Explicit off overrides on the three bridge screens and passive-island screen
+retain matching RULE_OFF findings and their project reasons. Unconfigured
+screens remain inactive. Synthetic policy tests cover review, block and off
+for each bridge screen.

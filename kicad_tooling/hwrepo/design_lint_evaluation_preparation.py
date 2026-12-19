@@ -419,19 +419,15 @@ def prepare_evaluation(
         schematic_property_candidates=request.schematic_property_candidates,
         fuse_ground_bridge_enabled=(
             "component.fuse_ground_bridge" in overrides
-            and overrides["component.fuse_ground_bridge"].mode != "off"
         ),
         zero_ohm_ground_bridge_enabled=(
             "component.zero_ohm_ground_bridge" in overrides
-            and overrides["component.zero_ohm_ground_bridge"].mode != "off"
         ),
         zero_ohm_rail_bridge_enabled=(
             "component.zero_ohm_rail_bridge" in overrides
-            and overrides["component.zero_ohm_rail_bridge"].mode != "off"
         ),
         passive_island_enabled=(
             "component.two_pin_passive_island" in overrides
-            and overrides["component.two_pin_passive_island"].mode != "off"
         ),
         named_single_pin_enabled=("schematic.named_single_pin_net" in overrides),
     )
