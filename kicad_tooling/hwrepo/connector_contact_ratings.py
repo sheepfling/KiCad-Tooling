@@ -9,7 +9,10 @@ from .connector_contact_pulse import connector_contact_pulse_checks
 from .connector_contact_pulse_loss import connector_pulse_loss_checks
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .connector_contact_repetition import connector_contact_repetition_checks
-from .connector_contact_thermal import connector_contact_thermal_check
+from .connector_contact_thermal import (
+    connector_contact_thermal_check,
+    connector_thermal_ambient_coverage,
+)
 from .connector_contact_voltage import connector_contact_voltage_check
 from .connector_loaded_contact_checks import loaded_contact_checks
 from .connector_rating_inventory import rating_inventory_issues
@@ -242,6 +245,14 @@ def connector_contact_rating_checks(
                     )
                 )
             if contact.thermal_limit is not None and contact.loss_limit is not None:
+                ambient = connector_thermal_ambient_coverage(
+                    contact.thermal_limit,
+                    requirement.loaded_contact_populations,
+                    contact.id,
+                    f"{base}/contact-{contact.id}/thermal-ambient-coverage",
+                )
+                if ambient is not None:
+                    checks.append(ambient)
                 checks.append(
                     connector_contact_thermal_check(
                         contact.loss_limit,

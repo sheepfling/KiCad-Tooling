@@ -35692,3 +35692,9 @@ assignment. Synthetic controls isolate each limit.
 An optional thermal model combines the reviewed contact resistance, maximum
 current and ambient with installed thermal resistance. The check requires
 verified native contact assignment and an explicit temperature ceiling.
+
+## LINT-1487 — Check contact thermal ambient coverage
+
+A contact thermal model must cover the maximum ambient of every reviewed
+loaded-contact population containing that contact. Synthetic controls exercise
+the inclusive boundary and unrelated populations.

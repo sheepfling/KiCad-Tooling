@@ -20,6 +20,10 @@ from .hwrepo.connector_contact_ratings import connector_contact_rating_checks
 from .hwrepo.connector_contact_repetition import ConnectorContactRepetitionLimit
 from .hwrepo.connector_contact_thermal import ConnectorContactThermalLimit
 from .hwrepo.connector_contact_voltage import ConnectorContactVoltageLimit
+from .hwrepo.connector_loaded_contact_models import (
+    ConnectorLoadedContactLimit,
+    ConnectorLoadedContactPopulation,
+)
 from .hwrepo.contracts import read_kicad_erc_report
 from .hwrepo.evidence import digest
 from .hwrepo.native_report_parsing import read_netlist
@@ -88,7 +92,8 @@ def verify_connector_contact_rating_fixture(
         rms_allowance: float = 2.0,
         pulse_energy: float = 0.016,
         temperature_limit: float = 60,
-    ) -> tuple[str, str, str, str, str, str, str]:
+        thermal_ambient: float = 40,
+    ) -> tuple[str, str, str, str, str, str, str, str]:
         contact = ConnectorContactCurrentRequirement(
             id="contact-current",
             pin_number="1",
@@ -103,7 +108,7 @@ def verify_connector_contact_rating_fixture(
             derating_basis="Synthetic project review for the stated test conditions",
             load_basis="Synthetic maximum DC load assigned to this individual contact",
             thermal_limit=ConnectorContactThermalLimit(
-                maximum_ambient_c=40,
+                maximum_ambient_c=thermal_ambient,
                 maximum_contact_temperature_c=temperature_limit,
                 thermal_resistance_c_per_w=50,
                 basis="Synthetic installed contact thermal model",
@@ -156,6 +161,25 @@ def verify_connector_contact_rating_fixture(
             expected_part_id="SYNTHETIC-HEADER-2P-3A",
             native_pin_numbers=("1", "2"),
             contacts=(contact,),
+            loaded_contact_populations=(
+                ConnectorLoadedContactPopulation(
+                    id="operating",
+                    contact_ids=("contact-current",),
+                    minimum_ambient_c=0,
+                    maximum_ambient_c=40,
+                    population_basis="Synthetic single loaded contact",
+                    limits=(
+                        ConnectorLoadedContactLimit(
+                            minimum_loaded_contacts=1,
+                            maximum_loaded_contacts=1,
+                            minimum_ambient_c=0,
+                            maximum_ambient_c=40,
+                            allowable_current_per_contact_a=2,
+                            basis="Synthetic contact rating",
+                        ),
+                    ),
+                ),
+            ),
         )
         spec = ConnectorContactRatingAnalysis(
             basis="Synthetic per-contact connector current comparison",
@@ -166,7 +190,16 @@ def verify_connector_contact_rating_fixture(
             item.id.rsplit("/", 1)[-1]: item.status
             for item in checks
             if item.id.rsplit("/", 1)[-1]
-            in {"utilization", "voltage", "resistive-loss", "i2t", "rms", "energy", "temperature"}
+            in {
+                "utilization",
+                "voltage",
+                "resistive-loss",
+                "i2t",
+                "rms",
+                "energy",
+                "temperature",
+                "thermal-ambient-coverage",
+            }
         }
         unexpected = tuple(
             item.id
@@ -180,6 +213,7 @@ def verify_connector_contact_rating_fixture(
                 "rms",
                 "energy",
                 "temperature",
+                "thermal-ambient-coverage",
             }
             and item.status != "PASS"
         )
@@ -193,6 +227,7 @@ def verify_connector_contact_rating_fixture(
             margins["rms"],
             margins["energy"],
             margins["temperature"],
+            margins["thermal-ambient-coverage"],
         )
 
     (
@@ -203,13 +238,14 @@ def verify_connector_contact_rating_fixture(
         rms_control,
         energy_control,
         thermal_control,
+        ambient_control,
     ) = contact_check(1.6)
-    contact_fault_status, voltage_current_fault, loss_fault, _, _, _, _ = contact_check(1.61)
-    voltage_current_control, voltage_fault, _, _, _, _, _ = contact_check(1.6, 1.61)
-    _, reference_function_control, _, _, _, _, _ = contact_check(1.6, reference_function="Pin_2")
-    _, reference_function_fault, _, _, _, _, _ = contact_check(
-        1.6, reference_function="Wrong_Return"
-    )
+    fault = contact_check(1.61)
+    contact_fault_status, voltage_current_fault, loss_fault = fault[:3]
+    voltage_case = contact_check(1.6, 1.61)
+    voltage_current_control, voltage_fault = voltage_case[:2]
+    reference_function_control = contact_check(1.6, reference_function="Pin_2")[1]
+    reference_function_fault = contact_check(1.6, reference_function="Wrong_Return")[1]
     if (reference_function_control, reference_function_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector reference function fault was not distinguished")
     if (contact_control_status, voltage_control) != ("PASS", "PASS"):
@@ -218,10 +254,13 @@ def verify_connector_contact_rating_fixture(
         raise ValueError("Native connector contact over-utilization fault was not detected")
     if (voltage_current_control, voltage_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector contact over-voltage fault was not detected")
-    _, _, _, pulse_fault, _, _, _ = contact_check(1.6, pulse_i2t=0.15)
-    _, _, _, _, rms_fault, _, _ = contact_check(1.6, rms_allowance=1.99)
-    _, _, _, _, _, energy_fault, _ = contact_check(1.6, pulse_energy=0.015)
-    _, _, _, _, _, _, thermal_fault = contact_check(1.6, temperature_limit=52.79)
+    _, _, _, pulse_fault, _, _, _, _ = contact_check(1.6, pulse_i2t=0.15)
+    rms_fault = contact_check(1.6, rms_allowance=1.99)[4]
+    energy_fault = contact_check(1.6, pulse_energy=0.015)[5]
+    thermal_fault = contact_check(1.6, temperature_limit=52.79)[6]
+    ambient_fault = contact_check(1.6, thermal_ambient=39)[7]
+    if (ambient_control, ambient_fault) != ("PASS", "FAIL"):
+        raise ValueError("Native connector thermal ambient coverage fault was not detected")
     if (thermal_control, thermal_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector temperature fault was not detected")
     if (energy_control, energy_fault) != ("PASS", "FAIL"):
@@ -280,6 +319,8 @@ def verify_connector_contact_rating_fixture(
             utilization_status=status,
             voltage_status=voltage_control if case == "control" else voltage_current_fault,
             voltage_fault_status=voltage_fault,
+            ambient_control_status=ambient_control,
+            ambient_fault_status=ambient_fault,
             thermal_control_status=thermal_control,
             thermal_fault_status=thermal_fault,
             energy_control_status=energy_control,

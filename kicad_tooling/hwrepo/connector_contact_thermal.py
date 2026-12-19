@@ -1,16 +1,17 @@
 """Reviewed steady-state connector contact temperature bounds."""
 
 from .connector_contact_loss import ConnectorContactLossLimit
+from .connector_loaded_contact_models import ConnectorLoadedContactPopulation, FiniteTemperature
 from .electrical_report_models import ElectricalCheck
-from .model_primitives import ElectricalPositive, FiniteMeasure, NonEmptyText, StrictModel
+from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
 from .rating_utilization import exact_measure, finite_fraction_display
 
 
 class ConnectorContactThermalLimit(StrictModel):
     """Board-specific thermal resistance and temperature limits."""
 
-    maximum_ambient_c: FiniteMeasure
-    maximum_contact_temperature_c: FiniteMeasure
+    maximum_ambient_c: FiniteTemperature
+    maximum_contact_temperature_c: FiniteTemperature
     thermal_resistance_c_per_w: ElectricalPositive
     basis: NonEmptyText
 
@@ -47,5 +48,32 @@ def connector_contact_thermal_check(
             f"{thermal.maximum_contact_temperature_c:g} °C. Basis: {thermal.basis}."
         ),
         observed=display,
+        unit="°C",
+    )
+
+
+def connector_thermal_ambient_coverage(
+    thermal: ConnectorContactThermalLimit,
+    populations: tuple[ConnectorLoadedContactPopulation, ...],
+    contact_id: str,
+    check_id: str,
+) -> ElectricalCheck | None:
+    """Require the thermal ambient bound to cover each reviewed population."""
+    applicable = tuple(
+        population
+        for population in populations
+        if contact_id.casefold() in {id_.casefold() for id_ in population.contact_ids}
+    )
+    if not applicable:
+        return None
+    maximum = max(population.maximum_ambient_c for population in applicable)
+    return ElectricalCheck(
+        id=check_id,
+        status="PASS" if thermal.maximum_ambient_c >= maximum else "FAIL",
+        detail=(
+            f"Thermal ambient bound {thermal.maximum_ambient_c:g} °C must cover "
+            f"reviewed population maximum {maximum:g} °C. Basis: {thermal.basis}."
+        ),
+        observed=thermal.maximum_ambient_c,
         unit="°C",
     )

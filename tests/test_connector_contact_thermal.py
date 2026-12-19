@@ -39,3 +39,54 @@ def test_contact_temperature_requires_resistance_and_assignment():
         requirement(contacts=(item,)), netlist(fault="wrong-net")
     )
     assert next(row for row in rows if row.id.endswith("/temperature")).status == "NOT_APPLICABLE"
+
+
+@pytest.mark.parametrize("ambient,expected", [(50, "PASS"), (49, "FAIL")])
+def test_thermal_ambient_covers_reviewed_population(ambient, expected):
+    from kicad_tooling.hwrepo.connector_contact_thermal import connector_thermal_ambient_coverage
+    from tests.test_connector_loaded_contacts import population
+
+    pop = population(((0, 50, 3),)).model_copy(update={"contact_ids": ("vbus-contact",)})
+    limit = thermal_limit().model_copy(update={"maximum_ambient_c": ambient})
+    result = connector_thermal_ambient_coverage(limit, (pop,), "vbus-contact", "ambient")
+    assert result is not None and result.status == expected
+
+
+def test_thermal_ambient_ignores_other_contacts():
+    from kicad_tooling.hwrepo.connector_contact_thermal import connector_thermal_ambient_coverage
+    from tests.test_connector_loaded_contacts import population
+
+    assert (
+        connector_thermal_ambient_coverage(
+            thermal_limit(), (population(((0, 50, 3),)),), "unrelated", "ambient"
+        )
+        is None
+    )
+
+
+def test_thermal_temperature_rejects_below_absolute_zero():
+    with pytest.raises(ValidationError):
+        ConnectorContactThermalLimit.model_validate(
+            {**thermal_limit().model_dump(), "maximum_ambient_c": -300}
+        )
+
+
+@pytest.mark.parametrize("ambient,expected", [(50, "PASS"), (49, "FAIL")])
+def test_thermal_population_coverage_is_reported(ambient, expected):
+    from tests.test_connector_loaded_contacts import population
+
+    item = contact().model_copy(
+        update={
+            "loss_limit": _limit(),
+            "thermal_limit": thermal_limit().model_copy(update={"maximum_ambient_c": ambient}),
+        }
+    )
+    pop = population(((0, 50, 3),), count=1).model_copy(update={"contact_ids": (item.id,)})
+    spec = requirement(contacts=(item,))
+    entry = spec.requirements[0].model_copy(update={"loaded_contact_populations": (pop,)})
+    spec = spec.model_copy(update={"requirements": (entry,)})
+    checks = connector_contact_rating_checks(spec, netlist())
+    assert (
+        next(row for row in checks if row.id.endswith("/thermal-ambient-coverage")).status
+        == expected
+    )

@@ -12267,3 +12267,7 @@ A contact with a `loss_limit` may specify `thermal_limit` with
 I²R times the reviewed thermal resistance with the contact temperature limit.
 The thermal model must cover the installed contact, loading and cooling
 conditions. This steady-state screen does not establish transient temperature.
+
+When a thermal contact belongs to reviewed loaded-contact populations, its
+ambient bound must cover the maximum ambient of every applicable population.
+An insufficient bound fails the ambient coverage check.
