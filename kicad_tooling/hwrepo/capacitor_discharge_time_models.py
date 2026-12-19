@@ -2,6 +2,7 @@
 
 from pydantic import Field, model_validator
 
+from .capacitor_discharge_injected_stress_models import CapacitorInjectedDischargeStress
 from .capacitor_discharge_injection import CapacitorDischargeInjection
 from .capacitor_discharge_path_models import CapacitorDischargeResistor
 from .capacitor_discharge_resistance_scope import validate_discharge_resistance_scope
@@ -28,9 +29,24 @@ class CapacitorDischargeTime(StrictModel):
     injection: CapacitorDischargeInjection | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
+    injected_stress: CapacitorInjectedDischargeStress | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def descending_voltage(self) -> "CapacitorDischargeTime":
+        if self.injected_stress is not None:
+            if self.injection is None or self.resistor is None or self.stress is not None:
+                raise ValueError(
+                    "Injected stress requires injection, mapped resistor and no unloaded stress"
+                )
+            if self.injected_stress.minimum_resistance_ohm > self.maximum_discharge_resistance_ohm:
+                raise ValueError("Minimum discharge resistance cannot exceed maximum")
+            if (
+                self.resistor.minimum_nominal_ohm is not None
+                and self.resistor.minimum_nominal_ohm < self.injected_stress.minimum_resistance_ohm
+            ):
+                raise ValueError("Nominal discharge resistance falls below the stress bound")
         if (
             self.injection is not None
             and self.injection.maximum_current_a > 0

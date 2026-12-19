@@ -9561,6 +9561,11 @@ cannot be reached in finite time. Otherwise the screen uses
 Cmax Rmax ln((Vinitial − Veq) / (Vtarget − Veq)). This assumes constant
 worst-case injection and a continuously connected resistor. Positive injection
 requires a separate stress analysis and cannot be combined with `stress`.
+Optional `injected_stress` supplies a reviewed minimum resistance and peak
+power allowance, with optional paired current and voltage limits. It requires
+the mapped resistor and injection contract. The peak screen includes the
+possible sustained equilibrium voltage and power. It does not establish
+finite pulse energy or average power under persistent injection.
 An optional `resistor` binds the exact fitted Device:R part, footprint,
 and pins directly across the capacitor's declared nets. A mismatched path
 fails the path check and makes the duration comparison not applicable.

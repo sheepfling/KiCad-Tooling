@@ -18,9 +18,10 @@ def validate_discharge_resistance_scope(discharge: "CapacitorDischargeTime") -> 
     upper = exact_measure(discharge.maximum_discharge_resistance_ohm) / (1 + tolerance)
     if resistor.maximum_nominal_ohm is not None:
         upper = min(upper, exact_measure(resistor.maximum_nominal_ohm))
+    stress = discharge.stress or discharge.injected_stress
     lower = (
-        exact_measure(discharge.stress.minimum_resistance_ohm) / (1 - tolerance)
-        if discharge.stress is not None
+        exact_measure(stress.minimum_resistance_ohm) / (1 - tolerance)
+        if stress is not None
         else Fraction(0)
     )
     if resistor.minimum_nominal_ohm is not None:

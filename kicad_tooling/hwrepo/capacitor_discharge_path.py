@@ -59,6 +59,10 @@ def discharge_path_check(
                 envelope.stress.minimum_resistance_ohm
             ):
                 issues.append("toleranced resistance falls below the discharge-stress bound")
+            if envelope.injected_stress is not None and low < exact_measure(
+                envelope.injected_stress.minimum_resistance_ohm
+            ):
+                issues.append("toleranced resistance falls below the injected-stress bound")
     assignments = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
     actual = [assignments.get(pin.casefold(), ()) for pin in resistor.pins]

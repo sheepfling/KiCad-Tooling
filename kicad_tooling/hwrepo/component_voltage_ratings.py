@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from .capacitor_charge_bypass import charge_bypass_check
 from .capacitor_discharge_bypass import discharge_bypass_check
+from .capacitor_discharge_injected_stress import injected_discharge_stress_checks
 from .capacitor_discharge_path import discharge_path_check
 from .capacitor_discharge_stress import discharge_stress_checks
 from .capacitor_discharge_time import discharge_time_check
@@ -307,6 +308,7 @@ def component_voltage_rating_checks(
                 discharge_evidence_ok,
             )
         )
+        checks.extend(injected_discharge_stress_checks(requirement, base, discharge_evidence_ok))
         charge = stored_charge_check(requirement, base, identity_ok and pins_ok)
         if charge is not None:
             checks.append(charge)

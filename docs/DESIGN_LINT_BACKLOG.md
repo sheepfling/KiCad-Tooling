@@ -36506,3 +36506,9 @@ Continuous-load energy and source delivery remain outside this screen.
 An optional mapped-source contract bounds forward current and power for a
 constant parallel load. It includes the sustained endpoint and suppresses
 comparisons when the native charge path or source identity differs.
+
+## LINT-1604 — Screen injected discharge resistor peaks
+
+An optional peak-only contract accounts for persistent injection during
+capacitor discharge. It bounds initial and equilibrium resistor stress and
+binds the resistance range to the mapped part. Energy remains outside scope.
