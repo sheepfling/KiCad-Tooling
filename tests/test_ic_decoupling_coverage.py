@@ -142,3 +142,18 @@ def test_missing_or_ambiguous_inventory_requests_review(inventory: tuple[str, ..
     findings = [item for item in report.findings if item.rule_id == RULE]
     assert len(findings) == 1
     assert "inventory" in findings[0].evidence["coverage_reason"][0]
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+@pytest.mark.parametrize("complete", (False, True))
+def test_pin_coverage_requires_complete_native_inventory(complete: bool) -> None:
+    observed = ic_decoupling_supply_netlist("EN").model_copy(
+        update={"complete_symbol_inventories": ("U1",) if complete else ()}
+    )
+    report = evaluate(
+        "synthetic", coach(observed), DesignLintPolicy(ic_decoupling_map=ic_decoupling_map())
+    )
+    findings = [item for item in report.findings if item.rule_id == RULE]
+    assert len(findings) == int(not complete)
+    if findings:
+        assert "inventory" in findings[0].evidence["coverage_reason"][0]

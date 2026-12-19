@@ -48,6 +48,7 @@ def ic_decoupling_netlist(
         pin_functions=pin_functions,
         pin_electrical_types=pin_types,
         component_pin_numbers=pin_numbers,
+        complete_symbol_inventories=tuple(pin_numbers),
     )
 
 

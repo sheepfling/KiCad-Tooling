@@ -9,6 +9,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .connector_identity import power_function_key
 from .ic_decoupling_models import IcDecouplingMap
 from .netlist_contract_models import NetlistContract
+from .pin_complete_inventory import incomplete_symbol_references
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,13 +56,16 @@ def unmapped_ic_decoupling_pins(
     for item in sorted(mapping.requirements, key=lambda item: item.power_pin.casefold()):
         mapped_pin_by_reference.setdefault(item.ic_reference.casefold(), item.power_pin)
     missing_inventory: set[str] = set()
+    incomplete = {
+        ref.casefold() for ref in incomplete_symbol_references(observed, tuple(references))
+    }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     found: list[UnmappedIcSupplyPin] = []
     for reference in sorted(references, key=str.casefold):
         if reference.casefold() in dnp:
             continue
         inventory = lookup_unique_casefold(observed.component_pin_numbers, reference)
-        if not inventory or len({number.casefold() for number in inventory}) != len(inventory):
+        if reference.casefold() in incomplete or not inventory:
             missing_inventory.add(reference.casefold())
             found.append(
                 UnmappedIcSupplyPin(
