@@ -19,6 +19,7 @@ from .pcb_test_access_models import (
     TestAccessAnalysis,
     TestAccessEndpointRequirement,
 )
+from .rating_utilization import exact_measure
 
 
 @dataclass(frozen=True, slots=True)
@@ -291,10 +292,11 @@ def pcb_probe_envelope_checks(
                 if endpoint.approach_side == "either"
                 else (endpoint.approach_side,)
             )
-            required_nm = ceil((envelope.tip_diameter_mm / 2 + envelope.clearance_mm) * 1_000_000)
-            required_aperture_nm = ceil(
-                (envelope.tip_diameter_mm + 2 * envelope.clearance_mm) * 1_000_000
+            radius_mm = exact_measure(envelope.tip_diameter_mm) / 2 + exact_measure(
+                envelope.clearance_mm
             )
+            required_nm = ceil(radius_mm * 1_000_000)
+            required_aperture_nm = ceil(radius_mm * 2_000_000)
             side_details: list[str] = []
             endpoint_pass = False
             for side in sides:
