@@ -145,6 +145,14 @@ def project_signal_divider_evidence(
         evidence["unmodeled_tap_peers"] = entry.unmodeled_tap_peers
     if entry.unmodeled_capacitors:
         evidence["unmodeled_input_capacitors"] = entry.unmodeled_capacitors
+    if entry.fault_limits is not None:
+        limits = entry.fault_limits
+        evidence["fault_window_basis"] = (limits.basis,)
+        evidence["fault_window_v"] = (f"{limits.minimum_input_v:g}–{limits.maximum_input_v:g}",)
+        evidence["single_fault_voltage_v"] = tuple(
+            f"{result.fault}: {result.minimum_input_v:g}–{result.maximum_input_v:g}"
+            for result in entry.fault_results
+        )
     if entry.upper_clamp is not None:
         clamp = entry.upper_clamp
         evidence["upper_clamp_basis"] = (clamp.basis,)

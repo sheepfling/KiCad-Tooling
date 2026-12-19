@@ -35470,3 +35470,11 @@ results and ideal-resistor compatibility.
 Nominal and tolerance-only voltage results now require retained decimal
 resistances and resistor order, including when no source impedance or load
 is authored. Synthetic tampering tests cover both configurations.
+
+## LINT-1453 — Screen single divider resistor faults
+
+An opt-in reviewed fault-voltage window evaluates each ideal upper/lower
+resistor open or short using source, tolerance and signed receiver-current
+bounds. Results are retained and replayed. The screen excludes clamp
+conduction and transient effects. Synthetic fault/control and native
+parity fixtures exercise the check.

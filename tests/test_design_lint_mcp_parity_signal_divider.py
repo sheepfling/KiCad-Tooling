@@ -27,6 +27,7 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from kicad_tooling.hwrepo.signal_divider_clamp import SignalDividerUpperClamp
+from kicad_tooling.hwrepo.signal_divider_faults import SignalDividerFaultLimits
 from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerAcquisitionBudget,
     SignalDividerDrivingResistance,
@@ -112,6 +113,11 @@ class _SignalDividerParityCases(McpParityHarness):
                 "dividers": (
                     divider.model_copy(
                         update={
+                            "fault_limits": SignalDividerFaultLimits(
+                                minimum_input_v=-1,
+                                maximum_input_v=25,
+                                basis="Synthetic single-fault window",
+                            ),
                             "upper_clamp": SignalDividerUpperClamp(
                                 minimum_clamp_v=2.5,
                                 maximum_injection_a=0.001,
@@ -181,12 +187,42 @@ class _SignalDividerParityCases(McpParityHarness):
                 control_coverage.entries[0].maximum_tolerance_percent,
                 {"R1": 1.0, "R2": 2.0},
             )
+            self.assertEqual(len(control_coverage.entries[0].fault_results), 4)
             self.assertIsNotNone(control_coverage.entries[0].calculated_upper_clamp_current_a)
             self.assertIsNotNone(control_coverage.entries[0].acquisition_budget)
             self.assertIsNotNone(control_coverage.entries[0].driving_resistance)
             self.assertIsNotNone(control_coverage.entries[0].source_resistance)
             self.assertIsNotNone(control_coverage.entries[0].calculated_tolerance_input_minimum_v)
             self.assertIsNotNone(control_coverage.entries[0].calculated_loaded_input_minimum_v)
+
+            limits = mapping.dividers[0].fault_limits
+            assert limits is not None
+            fault_map = mapping.model_copy(
+                update={
+                    "dividers": (
+                        mapping.dividers[0].model_copy(
+                            update={
+                                "fault_limits": limits.model_copy(update={"maximum_input_v": 5})
+                            }
+                        ),
+                    )
+                }
+            )
+            write_model(
+                contract_path,
+                contract.model_copy(
+                    update={"design_lint": DesignLintPolicy(signal_divider_map=fault_map)}
+                ),
+            )
+            single_fault = await compare("REVIEW", 1)
+            self.assertEqual(single_fault.signal_divider_coverage.entries[0].status, "OUT_OF_RANGE")
+            self.assertTrue(
+                any(
+                    "lower_open" in issue
+                    for issue in single_fault.signal_divider_coverage.entries[0].issues
+                )
+            )
+            write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
 
             clamp = mapping.dividers[0].upper_clamp
             assert clamp is not None

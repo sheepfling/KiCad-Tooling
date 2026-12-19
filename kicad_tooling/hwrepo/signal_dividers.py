@@ -19,6 +19,7 @@ from .resistor_paths import direct_resistors, resistance_decimal_ohms
 from .signal_divider_acquisition import bounded_divider_acquisition
 from .signal_divider_capacitors import unmodeled_divider_capacitors
 from .signal_divider_clamp import append_divider_clamp_result
+from .signal_divider_faults import SignalDividerFaultResult, evaluate_divider_faults
 from .signal_divider_models import (
     SignalDividerCoverageEntry,
     SignalDividerCoverageReport,
@@ -220,6 +221,7 @@ def evaluate_signal_divider_requirement(
     calculated_lower_power: float | None = None
     calculated_upper_voltage: float | None = None
     calculated_lower_voltage: float | None = None
+    fault_results: tuple[SignalDividerFaultResult, ...] = ()
     calculated_clamp_current: float | None = None
     calculated_acquisition_ns: float | None = None
     calculated_driving_maximum: float | None = None
@@ -367,6 +369,14 @@ def evaluate_signal_divider_requirement(
                     calculation_valid = calculation_valid and acquisition_valid
                     if acquisition_issue is not None:
                         issues.append(acquisition_issue)
+        if requirement.fault_limits is not None:
+            try:
+                fault_results, fault_issues = evaluate_divider_faults(
+                    requirement, exact_values, tolerance_percents
+                )
+                issues.extend(fault_issues)
+            except (KeyError, OverflowError, ValueError):
+                calculation_valid = False
         calculated_clamp_current, clamp_valid = append_divider_clamp_result(
             requirement, exact_values, tolerance_percents, issues, True
         )
@@ -445,6 +455,8 @@ def evaluate_signal_divider_requirement(
         calculated_upper_power_maximum_w=calculated_upper_power,
         calculated_lower_power_maximum_w=calculated_lower_power,
         voltage_limits=requirement.voltage_limits,
+        fault_limits=requirement.fault_limits,
+        fault_results=fault_results,
         upper_clamp=requirement.upper_clamp,
         calculated_upper_clamp_current_a=calculated_clamp_current,
         calculated_upper_voltage_maximum_v=calculated_upper_voltage,

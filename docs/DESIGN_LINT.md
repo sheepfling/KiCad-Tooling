@@ -4587,6 +4587,15 @@ Nominal and tolerance-only input voltage results, loaded DC voltage and maximum 
 against retained source, receiver-current and resistance bounds. Where resistor
 tolerances are omitted for a loaded DC calculation, nominal values are used.
 
+Optional `fault_limits` declares `minimum_input_v`, `maximum_input_v` and
+a reviewed `basis` for a single ideal resistor open or short. Source
+resistance and both resistor tolerances are required. The four scenarios
+retain their individual DC bounds and are replayed on report validation.
+An open upper resistor leaves the lower resistor and receiver current,
+while an open lower resistor leaves the source and upper resistor.
+The model excludes clamp conduction, transient behavior and simultaneous faults.
+A floating input with no DC return cannot be evaluated by this model.
+
 Optional `power_limits` and `voltage_limits` compare each resistor's worst-case
 DC dissipation and absolute working voltage with reviewed allowances and
 utilization. Both require source resistance and resistor tolerance bounds.

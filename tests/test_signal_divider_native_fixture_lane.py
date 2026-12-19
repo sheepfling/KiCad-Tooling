@@ -14,6 +14,7 @@ from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.signal_divider_clamp import SignalDividerUpperClamp
+from kicad_tooling.hwrepo.signal_divider_faults import SignalDividerFaultLimits
 from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerAcquisitionBudget,
     SignalDividerDrivingResistance,
@@ -87,6 +88,11 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
             "dividers": (
                 divider.model_copy(
                     update={
+                        "fault_limits": SignalDividerFaultLimits(
+                            minimum_input_v=-1,
+                            maximum_input_v=25,
+                            basis="Synthetic single-fault window",
+                        ),
                         "upper_clamp": SignalDividerUpperClamp(
                             minimum_clamp_v=2.5,
                             maximum_injection_a=0.001,
@@ -202,6 +208,7 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     assert control.entries[0].maximum_tolerance_percent == {"R1": 1.0, "R2": 1.0}
     assert control.entries[0].calculated_driving_resistance_maximum_ohms is not None
     assert control.entries[0].calculated_acquisition_required_ns is not None
+    assert len(control.entries[0].fault_results) == 4
     assert control.entries[0].calculated_upper_clamp_current_a is not None
     assert control.entries[0].source_resistance is not None
     assert control.entries[0].input_current is not None
@@ -229,6 +236,32 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
         ),
         power_policy,
     )
+    limits = power_divider.fault_limits
+    assert limits is not None
+    fault_policy = DesignLintPolicy(
+        signal_divider_map=mapping.model_copy(
+            update={
+                "dividers": (
+                    power_divider.model_copy(
+                        update={"fault_limits": limits.model_copy(update={"maximum_input_v": 5})}
+                    ),
+                )
+            }
+        )
+    )
+    fault_report = evaluate(
+        "synthetic-native-single-fault",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-native-single-fault",
+            observed=read_netlist(export),
+            netlist_sha256=control.netlist_sha256,
+        ),
+        fault_policy,
+    ).signal_divider_coverage.entries[0]
+    assert fault_report.status == "OUT_OF_RANGE"
+    assert any("lower_open" in issue for issue in fault_report.issues)
+
     clamp = power_divider.upper_clamp
     assert clamp is not None
     clamp_fault_policy = DesignLintPolicy(
