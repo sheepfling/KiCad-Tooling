@@ -38,6 +38,30 @@ class _DefinitionSettings(BaseModel):
     classes: list[PcbNetclassDefinition] | None = None
 
 
+class _ViaDefinition(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    name: str
+    via_diameter: int | float | None = None
+    via_drill: int | float | None = None
+
+
+class _ViaSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    classes: list[_ViaDefinition] | None = None
+
+
+class _MicroviaDefinition(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    name: str
+    microvia_diameter: int | float | None = None
+    microvia_drill: int | float | None = None
+
+
+class _MicroviaSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    classes: list[_MicroviaDefinition] | None = None
+
+
 class _ClearanceDefinition(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
     name: str
@@ -174,3 +198,22 @@ def netclass_clearance_defaults(document: str) -> tuple[tuple[str, int | float |
     classes = () if settings is None else tuple(settings.classes or ())
     _unique_names(tuple(item.name for item in classes))
     return tuple(sorted((item.name, item.clearance) for item in classes))
+
+
+def netclass_via_defaults(
+    document: str, *, micro: bool = False
+) -> tuple[tuple[str, int | float | None, int | float | None], ...]:
+    """Read each via family independently of other routing dimensions."""
+    if micro:
+        micro_settings = parse_model_text(document, _Project[_MicroviaSettings]).net_settings
+        micro_classes = () if micro_settings is None else tuple(micro_settings.classes or ())
+        _unique_names(tuple(item.name for item in micro_classes))
+        return tuple(
+            sorted(
+                (item.name, item.microvia_diameter, item.microvia_drill) for item in micro_classes
+            )
+        )
+    settings = parse_model_text(document, _Project[_ViaSettings]).net_settings
+    classes = () if settings is None else tuple(settings.classes or ())
+    _unique_names(tuple(item.name for item in classes))
+    return tuple(sorted((item.name, item.via_diameter, item.via_drill) for item in classes))

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from .pcb_drc_measurements import distance_nanometers
 from .pcb_drc_project_settings import configured_minimum_via_annular_width_nm
-from .pcb_netclass_references import pcb_netclass_definitions
+from .pcb_netclass_references import netclass_via_defaults
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,11 +21,11 @@ def netclass_annuli_below_floor(document: str) -> tuple[NetclassAnnulusBelowFloo
     if minimum is None or minimum == 0:
         return ()
     result: list[NetclassAnnulusBelowFloor] = []
-    for item in pcb_netclass_definitions(document):
-        if item.via_diameter is None or item.via_drill is None:
+    for name, via_diameter, via_drill in netclass_via_defaults(document):
+        if via_diameter is None or via_drill is None:
             continue
-        diameter = distance_nanometers(item.via_diameter, "Net-class via diameter")
-        drill = distance_nanometers(item.via_drill, "Net-class via drill")
+        diameter = distance_nanometers(via_diameter, "Net-class via diameter")
+        drill = distance_nanometers(via_drill, "Net-class via drill")
         if diameter and drill and 0 < diameter - drill < 2 * minimum:
-            result.append(NetclassAnnulusBelowFloor(item.name, diameter, drill, minimum))
+            result.append(NetclassAnnulusBelowFloor(name, diameter, drill, minimum))
     return tuple(result)

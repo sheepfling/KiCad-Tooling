@@ -2,6 +2,7 @@
 
 PCB_LINT_TEST_MODULES = frozenset(
     {
+        "tests/test_pcb_netclass_via_boundaries.py",
         "tests/test_design_lint_mcp_parity_pcb_netclass_diff_pair_gap.py",
         "tests/test_pcb_netclass_track_width_boundary.py",
         "tests/test_pcb_diff_pair_preset_boundaries.py",
