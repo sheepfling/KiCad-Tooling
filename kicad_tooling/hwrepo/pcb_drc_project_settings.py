@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, JsonValue
 
 from .contracts import parse_model_text, read_regular_bytes, repo_path
 from .evidence import digest, digest_bytes
@@ -122,37 +122,13 @@ class _PcbDesignSettingsMeta(BaseModel):
     version: int | None = None
 
 
-class _PcbDesignSettingsRules(BaseModel):
-    model_config = ConfigDict(extra="ignore", strict=True)
-
-    min_through_hole_diameter: int | float | None = None
-    min_clearance: int | float | None = None
-    min_hole_clearance: int | float | None = None
-    min_hole_to_hole: int | float | None = None
-    min_track_width: int | float | None = None
-    min_microvia_drill: int | float | None = None
-    min_via_diameter: int | float | None = None
-    min_via_annular_width: int | float | None = None
-    min_copper_edge_clearance: int | float | None = None
-    min_connection: int | float | None = None
-    min_resolved_spokes: int | None = None
-    min_text_height: int | float | None = None
-    min_text_thickness: int | float | None = None
-
-    @model_validator(mode="after")
-    def explicit_floors_are_numeric(self) -> _PcbDesignSettingsRules:
-        if any(getattr(self, field) is None for field in self.model_fields_set):
-            raise ValueError("Explicit KiCad DRC numeric floors cannot be null")
-        return self
-
-
 class _PcbDesignSettings(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
 
     meta: _PcbDesignSettingsMeta | None = None
     rule_severities: dict[str, str] | None = None
     drc_exclusions: list[str | tuple[str, ...]] | None = None
-    rules: _PcbDesignSettingsRules | None = None
+    rules: dict[str, JsonValue] | None = None
 
 
 class _PcbProjectBoard(BaseModel):
@@ -235,9 +211,13 @@ def _configured_minimum_measure_nm(
     rules = settings.board.design_settings.rules
     if rules is None:
         return None
-    value = getattr(rules, setting_name)
-    if value is None:
+    if setting_name not in rules:
         return None
+    value = rules[setting_name]
+    if value is None:
+        raise ValueError("Explicit KiCad DRC numeric floors cannot be null")
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{description} must be numeric")  # noqa: TRY004 - invalid source value
     return distance_nanometers(value, description)
 
 
@@ -292,11 +272,14 @@ def configured_minimum_resolved_spokes(document: str) -> int | None:
     if settings.board is None or settings.board.design_settings is None:
         return None
     rules = settings.board.design_settings.rules
-    if rules is None or rules.min_resolved_spokes is None:
+    if rules is None or "min_resolved_spokes" not in rules:
         return None
-    if not 0 <= rules.min_resolved_spokes <= 99:
+    value = rules["min_resolved_spokes"]
+    if value is None:
+        raise ValueError("Explicit KiCad DRC numeric floors cannot be null")
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 99:
         raise ValueError("KiCad minimum resolved spokes must be between 0 and 99")
-    return rules.min_resolved_spokes
+    return value
 
 
 def configured_minimum_text_height_nm(document: str) -> int | None:
