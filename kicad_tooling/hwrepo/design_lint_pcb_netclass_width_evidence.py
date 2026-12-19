@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
+from .design_lint_pcb_netclass_candidate import validate_netclass_candidate
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .pcb_drc_project_settings import SourceBoundPcbDrcProjectSettings
 from .pcb_netclass_track_width import NetclassTrackWidth, under_minimum_netclass_track_widths
@@ -75,12 +76,5 @@ class NetclassWidthCandidate(Candidate):
         )
 
     def __post_init__(self) -> None:
-        Candidate.__post_init__(self)
-        projection = _projection(self.source_evidence)
-        if (
-            self.rule_id != projection.rule_id
-            or self.subject != _subject(self.source_evidence)
-            or self.message != _message(self.source_evidence)
-            or self.evidence != projection.evidence
-        ):
-            raise ValueError("Net-class width fields must match source evidence")
+        source = self.source_evidence
+        validate_netclass_candidate(self, _projection(source), _subject(source), _message(source))
