@@ -33,7 +33,7 @@ def test_hierarchy_rules_share_capture(tmp_path: Path, monkeypatch: pytest.Monke
     parent = tmp_path / "root.kicad_sch"
     parent_source = parent.read_bytes().replace(
         b"(sheet_instances",
-        b'(wire (pts (xy 49.5 60.96) (xy 40 60.96)) (stroke (width 0) (type default)) '
+        b"(wire (pts (xy 49.5 60.96) (xy 40 60.96)) (stroke (width 0) (type default)) "
         b'(uuid "c0000000-0000-4000-8000-000000000010"))\n (sheet_instances',
     )
     parent.write_bytes(parent_source)
