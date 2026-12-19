@@ -4459,6 +4459,10 @@ model transient or loaded dissipation.
 
 ## Review a mapped signal-input divider
 
+Additional fitted tap peers with active or unknown electrical types leave the
+single-receiver loading model incomplete. Passive branches are checked by the
+separate resistor and acquisition-capacitor screens where applicable.
+
 Mapped divider calculations require unique native pin assignments and inventories.
 Repeated occurrences, no-connect pins and contradictory evidence leave the
 calculation incomplete.

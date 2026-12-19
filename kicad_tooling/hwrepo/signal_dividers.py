@@ -23,6 +23,7 @@ from .signal_divider_models import (
     SignalDividerMap,
     SignalDividerRequirement,
 )
+from .signal_divider_peer_loads import unmodeled_divider_peers
 from .signal_divider_pin_evidence import divider_pin_evidence
 from .signal_divider_power import evaluate_divider_power
 from .voltage_divider_math import (
@@ -153,6 +154,14 @@ def evaluate_signal_divider_requirement(
         issues.append(
             "Unmapped fitted resistors with unsupported values touch the divider input: "
             + ", ".join(unknown_input_resistors)
+        )
+        nets_valid = False
+
+    extra_peers = unmodeled_divider_peers(requirement, observed, pins_by_net)
+    if extra_peers:
+        issues.append(
+            "Additional fitted tap peers have active or unknown electrical types; "
+            "their loading is outside the mapped receiver model: " + ", ".join(extra_peers)
         )
         nets_valid = False
 
