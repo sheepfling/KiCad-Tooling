@@ -156,7 +156,7 @@ class TestAccessAnalysis(StrictModel):
         validate_test_access_identities(self.decisions)
         if len({item.id.casefold() for item in self.decisions}) != len(self.decisions):
             raise ValueError("Test-access decision IDs must be unique")
-        if len({item.net.casefold() for item in self.decisions}) != len(self.decisions):
+        if len({item.net for item in self.decisions}) != len(self.decisions):
             raise ValueError("Each test-access net needs one explicit decision")
         if (
             any(

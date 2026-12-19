@@ -37445,3 +37445,8 @@ by pad a. The comparison reports the missing mapped pad.
 The native PCB probe rejects stacked pad numbers that differ only by case.
 Identical numbers on one reference remain supported. This prevents the
 case-folded connectivity index from silently merging distinct native pads.
+
+## LINT-1689 — Preserve test-access net decisions
+
+Test-access decisions use exact native net names for uniqueness. Case-distinct
+nets can carry separate reviewed access dispositions.

@@ -7,6 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
 
+import pytest
+
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
 from kicad_tooling.hwrepo.electrical import pending_sections
 from kicad_tooling.hwrepo.models import (
@@ -34,6 +36,8 @@ from kicad_tooling.hwrepo.test_access import (
     pcb_probe_envelope_checks,
 )
 from tests.test_control_inputs import control_netlist
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
 
 
 def access_requirement(
@@ -75,6 +79,14 @@ def access_requirement(
             ),
         ),
     )
+
+
+def test_access_decisions_preserve_case_distinct_net_names() -> None:
+    spec = access_requirement()
+    first = spec.decisions[1]
+    second = first.model_copy(update={"id": "lower", "net": first.net.lower()})
+    result = AccessAnalysis.model_validate({**spec.model_dump(), "decisions": (first, second)})
+    assert result.decisions[0].net != result.decisions[1].net
 
 
 def probe_access_snapshot(
