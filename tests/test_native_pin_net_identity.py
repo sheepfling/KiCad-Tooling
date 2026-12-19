@@ -5,7 +5,7 @@ import pytest
 from kicad_tooling.hwrepo.native_pin_evidence import reliable_native_pin_assignments
 from tests.design_lint_fixtures.bjt_terminal_order import bjt_terminal_order_netlist
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.power_lint]
 
 
 @pytest.mark.parametrize("reverse", (False, True))
