@@ -37503,3 +37503,9 @@ The connector load-voltage budget optionally includes a sourced upper bound
 for external cable and trace resistance. Synthetic controls verify the
 additional drop and reject a bound without its basis. Contact-only loss
 limits retain their original scope.
+
+## LINT-1698 — Guard malformed native pin records
+
+Exact pin assignment indexing skips records without a single component/pin
+separator. Contradictory records on a recognized component still invalidate
+its reliable assignments. Synthetic controls cover malformed references.

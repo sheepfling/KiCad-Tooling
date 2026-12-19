@@ -1,6 +1,6 @@
 """Check native evidence against a rated connector's declared inventory."""
 
-from .native_pin_identity import native_pin_key
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import ambiguous_native_pin_spellings
 
@@ -22,7 +22,11 @@ def rating_inventory_issues(
         *(pin for values in observed.unconnected_nets.values() for pin in values),
     )
     found = {
-        number for pin in pins for component, number in (native_pin_key(pin),) if component == ref
+        number
+        for pin in pins
+        if is_native_pin_reference(pin)
+        for component, number in (native_pin_key(pin),)
+        if component == ref
     }
     extra = sorted(found - numbers)
     ambiguous = sorted(
