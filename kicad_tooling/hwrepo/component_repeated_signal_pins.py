@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import (
     connector_candidate_references,
     is_named_supply_function,
@@ -42,17 +43,16 @@ def _repeated_signal_pin_groups(
     fitted_references = {reference.casefold() for reference in observed.components}
     references_by_key = {reference.casefold(): reference for reference in observed.components}
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
-    symbols = {
-        reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
-    }
+    symbols = casefolded_unique_index(observed.component_symbols)
     declared_pin_numbers = {
-        reference.casefold(): {number.casefold() for number in numbers}
-        for reference, numbers in observed.component_pin_numbers.items()
+        reference: {number.casefold() for number in numbers}
+        for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
     }
     functions_by_component: dict[str, list[tuple[str, str]]] = {}
-    types_by_pin = {pin.casefold(): value for pin, value in observed.pin_electrical_types.items()}
+    types_by_pin = casefolded_unique_index(observed.pin_electrical_types)
+    unique_functions = casefolded_unique_index(observed.pin_functions)
     for pin, function in observed.pin_functions.items():
-        if "." not in pin:
+        if "." not in pin or pin.casefold() not in unique_functions:
             continue
         reference, number = pin.rsplit(".", 1)
         reference_key = reference.casefold()

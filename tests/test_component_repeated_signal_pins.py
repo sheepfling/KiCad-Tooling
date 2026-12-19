@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Literal
@@ -18,6 +19,7 @@ from kicad_tooling.ci_hosted_component_repeated_signal_pins import (
     COMPONENT_REPEATED_SIGNAL_PIN_RULE_ID,
 )
 from kicad_tooling.ci_hosted_support import HostedLog
+from kicad_tooling.hwrepo.component_repeated_signal_pins import component_signal_pin_net_divergences
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.electrical import selected_config
@@ -61,6 +63,21 @@ def _review_policy(mode: Literal["review", "block", "off"] = "review") -> Design
     return DesignLintPolicy(
         rules=(DesignLintRuleOverride(rule_id=RULE_ID, mode=mode, reason="test policy"),)
     )
+
+
+@pytest.mark.parametrize("field", ("pin_functions", "pin_electrical_types"))
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_repeated_pin_metadata_cannot_support_evidence(field: str, reverse: bool) -> None:
+    source = repeated_signal_pin_component()
+    (finding,) = component_signal_pin_net_divergences(source)
+    entries = dict(getattr(source, field))
+    entries["u1.1"] = entries["U1.1"]
+    if reverse:
+        entries = dict(reversed(tuple(entries.items())))
+    ambiguous = source.model_copy(update={field: entries})
+    assert not component_signal_pin_net_divergences(ambiguous)
+    with pytest.raises(ValueError, match="pin (function|type) must match"):
+        replace(finding.source_evidence, observed=ambiguous)
 
 
 def test_split_repeated_signal_pins_request_configurable_review_with_exact_evidence() -> None:

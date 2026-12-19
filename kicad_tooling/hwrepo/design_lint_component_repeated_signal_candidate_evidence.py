@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .native_pin_evidence import reliable_native_pin_assignments
@@ -62,17 +63,12 @@ class RepeatedSignalPinFindingEvidence:
     def __post_init__(self) -> None:
         reference_key = self.group.reference.casefold()
         components = {reference.casefold() for reference in self.observed.components}
-        symbols = {
-            reference.casefold(): symbol
-            for reference, symbol in self.observed.component_symbols.items()
-        }
+        symbols = casefolded_unique_index(self.observed.component_symbols)
         dnp_references = {reference.casefold() for reference in self.observed.dnp_components}
-        functions = {
-            pin.casefold(): function for pin, function in self.observed.pin_functions.items()
-        }
+        functions = casefolded_unique_index(self.observed.pin_functions)
         electrical_types = {
-            pin.casefold(): value.strip().casefold().replace("-", "_")
-            for pin, value in self.observed.pin_electrical_types.items()
+            pin: value.strip().casefold().replace("-", "_")
+            for pin, value in casefolded_unique_index(self.observed.pin_electrical_types).items()
         }
         nets_by_pin = connected_pin_net_index(self.observed)
         reliable = reliable_native_pin_assignments(self.observed, exact_net_names=True)
