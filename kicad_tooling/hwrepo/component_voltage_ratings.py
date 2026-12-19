@@ -33,6 +33,7 @@ from .component_ripple_loss import ripple_loss_check
 from .component_voltage_pin_functions import rating_pin_function_checks, rating_pin_type_checks
 from .component_voltage_transient_checks import voltage_transient_checks
 from .electrical_report_models import ElectricalCheck
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .rating_utilization import rating_utilization, utilization_text
@@ -43,6 +44,7 @@ def component_voltage_rating_checks(
 ) -> tuple[ElectricalCheck, ...]:
     """Compare ratings only when exact native component and pin evidence match."""
     pin_nets = netlist_pin_net_assignments(observed)
+    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
     open_pins = native_open_pins(observed)
 
     known_pins = {
@@ -127,6 +129,9 @@ def component_voltage_rating_checks(
             elif actual_nets != (expected_net,):
                 assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
                 detail = f"{pin} is assigned to {assigned}; expected {expected_net}"
+                pin_ok = False
+            elif reliable.get(pin_key) != expected_net:
+                detail = f"{pin} native assignment is ambiguous or unverified"
                 pin_ok = False
             else:
                 detail = f"{pin} is assigned to the reviewed net {expected_net}"

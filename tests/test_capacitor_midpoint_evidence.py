@@ -8,7 +8,7 @@ from tests.test_capacitor_series_sharing import series_netlist, series_spec
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
 
 
-@pytest.mark.parametrize("fault", ("none", "duplicate", "other-net", "open"))
+@pytest.mark.parametrize("fault", ("none", "duplicate", "other-net", "open", "outside-inventory"))
 def test_series_midpoint_requires_unique_connected_native_pins(fault):
     spec = series_spec()
     spec = spec.model_copy(
@@ -25,6 +25,8 @@ def test_series_midpoint_requires_unique_connected_native_pins(fault):
         nets["MID"] = (*nets["MID"], "C1.2")
     if fault == "other-net":
         nets["OTHER"] = ("C1.2",)
+    if fault == "outside-inventory":
+        nets["OTHER"] = ("C1.99",)
     observed = observed.model_copy(
         update={"nets": nets, "unconnected_nets": {"open": ("C1.2",)} if fault == "open" else {}}
     )
