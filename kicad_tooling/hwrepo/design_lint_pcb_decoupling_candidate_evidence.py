@@ -73,8 +73,18 @@ def project_pcb_decoupling_evidence(
             ),
             **(
                 {
+                    "max_direct_return_via_track_length_um": (
+                        str(entry.max_direct_return_via_track_length_um),
+                    )
+                }
+                if entry.max_direct_return_via_track_length_um is not None
+                else {}
+            ),
+            **(
+                {
                     "direct_return_via_tracks": tuple(
-                        f"{candidate.reference}: {candidate.direct_return_via_track or 'unavailable'}"
+                        f"{candidate.reference}: {candidate.direct_return_via_track or 'unavailable'}; "
+                        f"length squared {candidate.direct_return_via_track_length_squared_nm2} nm^2"
                         for candidate in entry.candidates
                     )
                 }

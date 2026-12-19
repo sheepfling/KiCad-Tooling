@@ -7500,6 +7500,9 @@ one native track with the capacitor return pad and eligible via at opposite
 endpoints. The retained track UUID identifies the contact. Interior contacts,
 zone-only paths and multi-track paths do not satisfy this screen. It defaults
 to false and does not measure routed inductance.
+Set `max_direct_return_via_track_length_um` to bound the native track length
+when direct-track screening is enabled. Segment length uses an exact squared
+comparison and arcs use the native reported length. The bound is inclusive.
 
 Native snapshots with unrefilled zones cannot establish decoupling connectivity.
 Use `selection: minimum` with `minimum_capacitors` to require a specified number

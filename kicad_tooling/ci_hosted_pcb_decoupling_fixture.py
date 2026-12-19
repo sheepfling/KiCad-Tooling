@@ -295,6 +295,19 @@ def decoupling_placement_fixture_lane(
             or not direct_entry.candidates[0].direct_return_via_track
         ):
             raise ValueError("Native direct return-via track control changed")
+        bounded = direct_requirement.model_copy(
+            update={"max_direct_return_via_track_length_um": 1000}
+        )
+        bounded_map = PcbDecouplingMap(basis=placement_map.basis, requirements=(bounded,))
+        boundary = pcb_decoupling_entries(bounded_map, direct_snapshot)[0]
+        too_short = bounded.model_copy(update={"max_direct_return_via_track_length_um": 999})
+        short_map = PcbDecouplingMap(basis=placement_map.basis, requirements=(too_short,))
+        if (
+            boundary.status != "COMPLETE"
+            or boundary.candidates[0].direct_return_via_track_length_squared_nm2 != 1_000_000**2
+            or pcb_decoupling_entries(short_map, direct_snapshot)[0].status != "INCOMPLETE"
+        ):
+            raise ValueError("Native direct return-via length boundary changed")
         marker = '(property "Reference" "C1")'
         if fixture_text.count(marker) != 1:
             raise ValueError("Native stacked-pad fixture requires one C1 reference")

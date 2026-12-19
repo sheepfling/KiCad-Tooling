@@ -3,16 +3,28 @@
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 
 
-def direct_return_via_tracks(snapshot: PcbConnectivitySnapshot, pad: str) -> dict[str, str]:
-    """Map via identities to a deterministic directly contacting track UUID.
+def direct_return_via_tracks(
+    snapshot: PcbConnectivitySnapshot, pad: str, max_length_um: int | None = None
+) -> dict[str, tuple[str, int]]:
+    """Map via identities to a directly contacting track UUID and squared length.
 
     A track endpoint must contact the mapped pad and the via must contact an
     endpoint of that same track. Multi-track routes and zone paths are excluded.
     """
     if int(snapshot.schema_version) < 8:
         return {}
-    result: dict[str, str] = {}
+    result: dict[str, tuple[str, int]] = {}
     for track in snapshot.tracks:
+        if track.geometry_kind == "segment":
+            length_squared = sum(
+                (a - b) ** 2 for a, b in zip(track.start_nm, track.end_nm, strict=True)
+            )
+        elif track.geometry_kind == "arc" and track.arc_length_nm is not None:
+            length_squared = track.arc_length_nm**2
+        else:
+            continue
+        if max_length_um is not None and length_squared > (max_length_um * 1000) ** 2:
+            continue
         for pads, opposite_vias in (
             (track.start_pads, track.end_vias),
             (track.end_pads, track.start_vias),
@@ -20,5 +32,7 @@ def direct_return_via_tracks(snapshot: PcbConnectivitySnapshot, pad: str) -> dic
             if pad.casefold() not in {reference.casefold() for reference in pads}:
                 continue
             for via in opposite_vias:
-                result[via] = min(track.uuid, result.get(via, track.uuid))
+                existing = result.get(via)
+                if existing is None or (length_squared, track.uuid) < (existing[1], existing[0]):
+                    result[via] = (track.uuid, length_squared)
     return result
