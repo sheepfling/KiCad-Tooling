@@ -35647,3 +35647,10 @@ to the control export and verifies the source-bound finding and issue.
 An optional reviewed applied-voltage bound is compared with the capacitor's
 derated working rating. The native passive lane exercises a voltage fault
 alongside the passing control and separate ESR and capacitance faults.
+
+## LINT-1480 — Share identical native component fixture exports
+
+Native component lanes export each distinct source path twice and evaluate
+each case's policy separately against those exports. This avoids redundant
+Docker work for reviewed policy variants while preserving per-case results,
+source hashes and repeatability checks.

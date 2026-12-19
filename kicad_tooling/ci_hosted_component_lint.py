@@ -10,6 +10,7 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
+from .ci_hosted_component_sources import component_fixture_sources
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
@@ -113,6 +114,7 @@ def component_lint_fixture_lane(
     if sys.platform != "win32":
         user = ("--user", f"{os.getuid()}:{os.getgid()}")
 
+    source_cases = component_fixture_sources(fixtures)
     source_lines = [
         'mkdir -p "$HOME"\n',
         'actual="$(kicad-cli version)"\n',
@@ -120,6 +122,8 @@ def component_lint_fixture_lane(
         f'test "$actual" = "{config.kicad_version}"\n',
     ]
     for case, relative in fixtures.items():
+        if source_cases[case] != case:
+            continue
         source_lines.append(f'printf "exporting_fixture=%s\\n" "{relative}"\n')
         for run in ("first", "repeat"):
             source_lines.extend(
@@ -189,8 +193,9 @@ def component_lint_fixture_lane(
     for case in fixtures:
         reports[case] = {}
         for run in ("first", "repeat"):
-            netlist_path = output / f"{case}.{run}.netlist.xml"
-            erc_path = output / f"{case}.{run}.erc.json"
+            source_case = source_cases[case]
+            netlist_path = output / f"{source_case}.{run}.netlist.xml"
+            erc_path = output / f"{source_case}.{run}.erc.json"
             observed = read_netlist(netlist_path)
             normalized_netlist = json.dumps(
                 observed.model_dump(mode="json"),
