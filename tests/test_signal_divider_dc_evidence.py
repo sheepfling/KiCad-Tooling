@@ -76,3 +76,19 @@ def test_nominal_and_tolerance_results_are_replayed(tolerances: tuple[float, flo
             type(entry).model_validate(
                 {**entry.model_dump(), "calculated_tolerance_input_maximum_v": 0}
             )
+
+
+def test_complete_report_requires_paired_nominal_and_tolerance_results() -> None:
+    entry = scan_signal_divider_map(
+        signal_divider_map(tolerance_percents=(1, 1)), signal_divider_netlist(), "a" * 64
+    ).entries[0]
+    with pytest.raises(ValueError, match="nominal voltage bounds"):
+        type(entry).model_validate({**entry.model_dump(), "calculated_input_maximum_v": None})
+    with pytest.raises(ValueError, match="tolerance coverage requires"):
+        type(entry).model_validate(
+            {
+                **entry.model_dump(),
+                "calculated_tolerance_input_minimum_v": None,
+                "calculated_tolerance_input_maximum_v": None,
+            }
+        )

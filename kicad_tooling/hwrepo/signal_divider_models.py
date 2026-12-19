@@ -211,6 +211,17 @@ class SignalDividerCoverageEntry(StrictModel):
             raise ValueError(
                 "Loaded signal-divider results require authored current or source resistance"
             )
+        if (self.calculated_input_minimum_v is None) != (self.calculated_input_maximum_v is None):
+            raise ValueError("Divider nominal voltage bounds must be supplied together")
+        if (
+            self.status == "COMPLETE"
+            and self.maximum_tolerance_percent
+            and (
+                self.calculated_tolerance_input_minimum_v is None
+                or self.calculated_tolerance_input_maximum_v is None
+            )
+        ):
+            raise ValueError("Complete divider tolerance coverage requires calculated bounds")
         if self.calculated_input_minimum_v is not None and not retained_dc_matches(self):
             raise ValueError(
                 "Divider DC results must match retained resistance and source evidence"
