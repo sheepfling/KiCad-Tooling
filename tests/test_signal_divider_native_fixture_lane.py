@@ -91,6 +91,9 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
                             maximum_switch_resistance_ohms=1000,
                             required_time_constants=8,
                             available_acquisition_ns=3000,
+                            maximum_input_step_v=3.3,
+                            adc_resolution_bits=12,
+                            adc_full_scale_v=3.3,
                             basis="Synthetic receiver timing",
                         ),
                         "driving_resistance": SignalDividerDrivingResistance(
