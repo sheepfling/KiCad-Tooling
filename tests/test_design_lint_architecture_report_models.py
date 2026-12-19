@@ -40,7 +40,7 @@ def test_thermal_via_evidence_advances_report_schema_and_reads_schema_ten() -> N
         pcb_reference_plane=source,
     )
 
-    assert current.schema_version == "12"
+    assert current.schema_version == "13"
     payload = current.model_dump(mode="json")
     payload["schema_version"] = "10"
     entry = payload["pcb_reference_plane"]["entries"][0]

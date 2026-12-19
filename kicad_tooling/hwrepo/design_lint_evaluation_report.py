@@ -466,6 +466,7 @@ def assemble_design_lint_report(
         ),
         pcb_thermal_via_coverage=(pcb_thermal_via_coverage or PcbThermalViaCoverageReport()),
         stale_ignores=stale,
+        policy_ignores=policy.ignores,
         expired_ignores=expired,
         expired_rule_overrides=expired_rules,
         review_date=policy.review_date,

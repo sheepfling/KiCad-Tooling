@@ -16,7 +16,7 @@ from kicad_tooling.hwrepo.design_lint_reconciliation import reconcile_design_lin
 from kicad_tooling.hwrepo.design_lint_reconciliation_models import DesignLintReconciliationReport
 from kicad_tooling.hwrepo.design_lint_reconciliation_text import reconciliation_text
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
-from kicad_tooling.hwrepo.models import DesignLintFinding
+from kicad_tooling.hwrepo.models import DesignLintFinding, DesignLintIgnore
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
 
@@ -136,6 +136,11 @@ def _report(
         connectivity_snapshot=snapshot,
         rule_catalog=rule_catalog() if catalog else None,
         findings=findings,
+        policy_ignores=tuple(
+            DesignLintIgnore(rule_id=item.rule_id, fingerprint=item.fingerprint, reason=item.reason)
+            for item in findings
+            if item.disposition == "IGNORED" and item.reason is not None
+        ),
     )
 
 

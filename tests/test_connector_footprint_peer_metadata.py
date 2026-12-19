@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 from mcp import Client
@@ -15,6 +16,7 @@ from kicad_tooling.hwrepo.connector_footprint_peer_metadata import (
 )
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.design_lint_rule_types import DesignLintRuleId
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
@@ -84,7 +86,7 @@ def test_mismatched_pin_metadata_with_split_assignment_is_reviewed() -> None:
     assert finding.evidence["common_anchor_pin_numbers"] == ("1",)
     assert "does not infer that the nets should connect" in finding.message
 
-    assert report.schema_version == "12"
+    assert report.schema_version == "13"
     coverage = report.connector_peer_pin_coverage
     assert coverage is not None
     alias = coverage.footprint_alias_coverage
@@ -340,7 +342,9 @@ def test_metadata_divergence_matches_cli_and_mcp(tmp_path: Path) -> None:
     policy = DesignLintPolicy(
         rules=(
             *(
-                DesignLintRuleOverride(rule_id=rule_id, mode="off", reason=reason)
+                DesignLintRuleOverride(
+                    rule_id=cast(DesignLintRuleId, rule_id), mode="off", reason=reason
+                )
                 for rule_id, reason in disabled_rules
             ),
             DesignLintRuleOverride(

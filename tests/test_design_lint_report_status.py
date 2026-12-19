@@ -2,7 +2,7 @@
 
 import pytest
 
-from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding
+from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding, DesignLintIgnore
 from kicad_tooling.hwrepo.design_lint_fingerprint import design_lint_fingerprint
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 
@@ -39,4 +39,17 @@ def test_pass_retains_resolved_policy_findings(disposition: str) -> None:
             "reason": "Synthetic decision",
         }
     )
-    assert DesignLintReport(status="PASS", project_id="synthetic", findings=(finding,)).findings
+    ignores = (
+        (
+            DesignLintIgnore(
+                rule_id=finding.rule_id,
+                fingerprint=finding.fingerprint,
+                reason="Synthetic decision",
+            ),
+        )
+        if disposition == "IGNORED"
+        else ()
+    )
+    assert DesignLintReport(
+        status="PASS", project_id="synthetic", findings=(finding,), policy_ignores=ignores
+    ).findings

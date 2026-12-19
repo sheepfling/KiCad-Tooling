@@ -28,6 +28,7 @@ from .design_lint_report_connector_coverage_validation import (
 )
 from .design_lint_report_evidence_validation import validate_source_bound_evidence
 from .design_lint_report_fingerprints import validate_finding_fingerprints
+from .design_lint_report_ignores import validate_retained_ignores
 from .design_lint_report_mapped_contact_sharing import validate_mapped_contact_sharing_findings
 from .design_lint_report_mapped_signals import validate_mapped_signal_findings
 from .design_lint_report_optocoupler_join import validate_optocoupler_join_findings
@@ -86,7 +87,9 @@ from .usb_peer_reference_models import UsbPeerReferenceCoverageReport
 class DesignLintReport(StrictModel):
     """Source-bound heuristic findings; neither a pinout nor electrical approval."""
 
-    schema_version: Literal["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] = "12"
+    schema_version: Literal["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"] = (
+        "13"
+    )
     lane: Literal["DESIGN_LINT"] = "DESIGN_LINT"
     status: Literal["PASS", "REVIEW", "FAIL", "BLOCKED"]
     project_id: Identifier
@@ -174,6 +177,7 @@ class DesignLintReport(StrictModel):
         default_factory=PcbThermalViaCoverageReport
     )
     stale_ignores: tuple[DesignLintIgnore, ...] = ()
+    policy_ignores: tuple[DesignLintIgnore, ...] | None = None
     expired_ignores: tuple[DesignLintIgnore, ...] = ()
     expired_rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
     review_date: str | None = None
@@ -183,12 +187,12 @@ class DesignLintReport(StrictModel):
 
     @model_validator(mode="after")
     def findings_are_catalogued(self) -> DesignLintReport:
-        if self.schema_version == "12" and (self.policy_path is None) != (
+        if self.schema_version in {"12", "13"} and (self.policy_path is None) != (
             self.policy_sha256 is None
         ):
             raise ValueError("Lint policy path and digest must be retained together")
         validate_finding_status(self.status, self.findings)
-        if self.schema_version == "12":
+        if self.schema_version in {"12", "13"}:
             validate_policy_status(
                 self.status, self.stale_ignores, self.expired_ignores, self.expired_rule_overrides
             )
@@ -299,6 +303,14 @@ class DesignLintReport(StrictModel):
             rule_catalog=self.rule_catalog,
             findings=self.findings,
         )
-        if self.schema_version == "12":
+        if self.schema_version in {"12", "13"}:
             validate_finding_fingerprints(self.findings)
+        if self.schema_version == "13":
+            validate_retained_ignores(
+                self.findings,
+                self.policy_ignores,
+                self.stale_ignores,
+                self.expired_ignores,
+                self.review_date,
+            )
         return self
