@@ -19,7 +19,8 @@
       ],
       "fault_fixtures": [
         "tests.test_schematic_mixed_label_scope.test_local_and_global_same_text_requires_review",
-        "tests.test_schematic_global_local_probe.test_native_global_local_name_probe"
+        "tests.test_schematic_global_local_probe.test_native_global_local_name_probe",
+        "tests.test_design_lint_mcp_parity_mixed_label_scope.test_mixed_label_scope_has_cli_mcp_parity"
       ],
       "valid_control_fixtures": [
         "tests.test_schematic_mixed_label_scope.test_distinct_local_and_global_labels_are_quiet",
