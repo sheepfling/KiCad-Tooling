@@ -36690,3 +36690,8 @@ as connector and test-access checks, preserving partial declarations.
 
 A declared net tie with an incorrect mapped PCB pad net cannot establish
 return connectivity. Synthetic controls check the bond and connectivity results.
+
+## LINT-1636 — Verify mapped bond net gating on native evidence
+
+Pinned PCB fixtures confirm that a mismatched reviewed bond net prevents
+connectivity from passing, with a matching control on both KiCad versions.

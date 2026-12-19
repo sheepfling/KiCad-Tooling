@@ -112,6 +112,12 @@ def test_native_bond_pad_nets(version: str, tmp_path: Path) -> None:
         assert checks["pcb-return-paths/return/bond-net/NT1.2"] == (
             "PASS" if expected == "RETURN_B" else "FAIL"
         )
+        assert checks["pcb-return-paths/return/bond/NT1"] == (
+            "PASS" if expected == "RETURN_B" else "FAIL"
+        )
+        assert checks["pcb-return-paths/return/connectivity"] == (
+            "PASS" if expected == "RETURN_B" else "FAIL"
+        )
 
 
 @pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
