@@ -6221,6 +6221,43 @@
       ]
     },
     {
+      "rule_id": "component.diode_forward_rail_bridge",
+      "title": "Diode faces forward across named voltage rails",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_diode_forward_rail_bridges.py#diode_forward_rail_bridges",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_diode_forward_rail_bridges.test_reverse_or_unknown_is_quiet"
+      ],
+      "evidence_adapter": "Native A/K pin functions and unique net assignments",
+      "predicate": "Review supported fitted diodes whose native anode has a higher explicit named voltage than the cathode, including GND and 0V.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "Forward orientation can be intentional for clamps or protection. Labels do not establish actual voltage or current."
+      ],
+      "fault_fixtures": [
+        "tests.test_diode_forward_rail_bridges.test_forward_diode_is_reviewed",
+        "tests.test_diode_forward_rail_bridges_native.test_native_diode_forward_rail_bridge",
+        "tests.test_design_lint_mcp_parity_diode_forward_rail_bridge.test_diode_forward_rail_bridge_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_diode_forward_rail_bridges.test_reverse_or_unknown_is_quiet",
+        "tests.test_diode_forward_rail_bridges_native.test_native_diode_forward_rail_bridge"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_DIODE_FORWARD_RAIL_BRIDGE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_diode_forward_rail_bridges.py#diode_forward_rail_bridges",
+        "kicad_tooling/hwrepo/design_lint_diode_forward_rail_bridges.py#diode_forward_rail_bridge_candidates"
+      ]
+    },
+    {
       "rule_id": "component.two_pin_passive_island",
       "title": "Passive terminals occupy separate singleton nets",
       "theme": "components",

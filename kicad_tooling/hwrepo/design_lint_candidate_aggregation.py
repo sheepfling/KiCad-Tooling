@@ -29,6 +29,7 @@ from .design_lint_component_peer_candidates import scan_component_peer_candidate
 from .design_lint_connector_candidates import scan_connector_candidates
 from .design_lint_control_candidates import scan_control_candidates
 from .design_lint_control_inputs import ControlCandidateInputs
+from .design_lint_diode_forward_rail_bridges import diode_forward_rail_bridge_candidates
 from .design_lint_ferrite_ground_bridges import ferrite_ground_bridge_candidates
 from .design_lint_fingerprint import design_lint_fingerprint
 from .design_lint_fuse_ground_bridges import fuse_ground_bridge_candidates
@@ -218,6 +219,8 @@ def scan_candidate_result(
         found.extend(capacitor_rail_bridge_candidates(observed))
     if inputs.series_element_rail_bridge_enabled:
         found.extend(series_element_rail_bridge_candidates(observed))
+    if inputs.diode_forward_rail_bridge_enabled:
+        found.extend(diode_forward_rail_bridge_candidates(observed))
     if inputs.inductor_ground_bridge_enabled:
         found.extend(inductor_ground_bridge_candidates(observed))
     if inputs.ferrite_ground_bridge_enabled:

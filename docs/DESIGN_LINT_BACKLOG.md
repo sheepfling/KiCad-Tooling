@@ -36191,3 +36191,12 @@ and their decimal spellings, including signed forms. Unknown suffixes and
 malformed signs remain unsupported. Existing rail-dependent checks inherit
 these labels. Labels provide review evidence only and do not establish
 actual voltage or connectivity intent.
+
+## LINT-1560 — Review forward-oriented diodes across named rails
+
+An opt-in screen identifies supported fitted diodes with a higher explicit
+labelled anode potential than cathode, including GND and 0V references.
+Native A/K roles and unique assignments are required. Both pinned native
+exports and CLI/MCP parity cover the bounded screen. Clamp and protection
+circuits can intentionally have this orientation. Actual current and voltage
+require independent review.

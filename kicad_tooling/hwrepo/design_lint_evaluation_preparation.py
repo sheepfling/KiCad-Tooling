@@ -419,6 +419,7 @@ def prepare_evaluation(
         schematic_property_candidates=request.schematic_property_candidates,
         capacitor_rail_bridge_enabled=("component.capacitor_rail_bridge" in overrides),
         series_element_rail_bridge_enabled=("component.series_element_rail_bridge" in overrides),
+        diode_forward_rail_bridge_enabled=("component.diode_forward_rail_bridge" in overrides),
         inductor_ground_bridge_enabled=("component.inductor_ground_bridge" in overrides),
         ferrite_ground_bridge_enabled=("component.ferrite_ground_bridge" in overrides),
         fuse_ground_bridge_enabled=("component.fuse_ground_bridge" in overrides),
