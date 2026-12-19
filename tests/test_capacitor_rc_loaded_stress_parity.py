@@ -21,6 +21,7 @@ pytestmark = [
 
 def test_loaded_peak_parity(parity: ElectricalParityHarness) -> None:
     assert callable(parity_harness)
+
     async def run() -> None:
         parity.configured()
         for load, expected in ((0.1, "PASS"), (0.11, "FAIL")):
