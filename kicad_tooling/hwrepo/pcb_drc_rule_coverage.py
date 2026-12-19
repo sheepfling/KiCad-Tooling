@@ -157,8 +157,7 @@ def _compare_constraint_bounds(
             observed_max_nm=match.maximum_nm,
             rule_names=(match.rule_name,),
             issue=(
-                f"Native custom-rule severity is {match.severity!r} for rule "
-                f"{match.rule_name!r}."
+                f"Native custom-rule severity is {match.severity!r} for rule {match.rule_name!r}."
             ),
         )
     if match.issue is not None:
