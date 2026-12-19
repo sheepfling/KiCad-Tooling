@@ -16,6 +16,7 @@ from .pcb_return_logical_isolation import (
     return_logical_isolation_check,
     witnessed_return_net_collision,
 )
+from .pcb_return_native_versions import PCB_RETURN_NATIVE_VERSIONS
 from .pcb_return_path_ambiguity import ambiguous_return_components
 from .pcb_return_path_bond_inventory import pcb_return_bond_inventory
 from .pcb_return_path_models import PcbReturnPathsAnalysis
@@ -50,7 +51,7 @@ def pcb_return_path_checks(
         ("board", snapshot.board_sha256 == board_sha256),
         (
             "KiCad version",
-            snapshot.kicad_version == kicad_version and kicad_version.startswith("10."),
+            snapshot.kicad_version == kicad_version and kicad_version in PCB_RETURN_NATIVE_VERSIONS,
         ),
         ("digest-pinned image", image_valid),
         ("probe source", snapshot.probe_sha256 == probe_sha256),

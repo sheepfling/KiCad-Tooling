@@ -18,6 +18,7 @@ from .native_container_context import (
     native_container_image_marker,
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_return_native_versions import PCB_RETURN_NATIVE_VERSIONS
 from .pcb_test_access_models import PcbAccessProbeRequestSet
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceRequestSet
 from .project_models import ProjectConfig
@@ -59,8 +60,8 @@ def capture_native_pcb_connectivity_result(
     touch_pad_clearance_requests: PcbTouchPadClearanceRequestSet | None = None,
 ) -> NativePcbConnectivityCapture:
     """Run the read-only KiCad 10 pcbnew probe in the project's digest-pinned image."""
-    if not config.kicad_version.startswith("10."):
-        raise ValueError("PCB return-path evidence currently supports the KiCad 10 Python API only")
+    if config.kicad_version not in PCB_RETURN_NATIVE_VERSIONS:
+        raise ValueError("PCB return-path evidence requires a validated exact KiCad version")
     image = pinned_image(config.image)
     in_container_image = native_container_image_marker()
     if in_container_image is not None and in_container_image != image:

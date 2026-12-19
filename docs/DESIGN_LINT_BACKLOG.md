@@ -36695,3 +36695,8 @@ return connectivity. Synthetic controls check the bond and connectivity results.
 
 Pinned PCB fixtures confirm that a mismatched reviewed bond net prevents
 connectivity from passing, with a matching control on both KiCad versions.
+
+## LINT-1637 — Enforce exact native return evidence versions
+
+PCB connectivity capture and replay accept the validated KiCad 10.0.0 and
+10.0.5 profiles. Other versions cannot establish source-matched return evidence.
