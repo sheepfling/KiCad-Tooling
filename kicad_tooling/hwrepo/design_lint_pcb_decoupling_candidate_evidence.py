@@ -59,6 +59,7 @@ def project_pcb_decoupling_evidence(
                 if entry.min_bank_return_via_spacing_um is not None
                 else {}
             ),
+            **({"require_same_side": ("true",)} if entry.require_same_side else {}),
             **(
                 {"pad_distance_mode": (entry.pad_distance_mode,)}
                 if entry.pad_distance_mode != "nearest"

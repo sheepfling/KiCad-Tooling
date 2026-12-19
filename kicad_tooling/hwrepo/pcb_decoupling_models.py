@@ -71,6 +71,7 @@ class PcbDecouplingRequirement(StrictModel):
     max_return_pad_distance_um: PositiveCount | None = None
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"
+    require_same_side: bool = False
 
     @model_validator(mode="after")
     def exact_supply_mapping(self) -> PcbDecouplingRequirement:
@@ -194,6 +195,7 @@ class PcbDecouplingCandidateObservation(StrictModel):
     return_via_distance_nm: NonNegativeCount | None = None
     return_via_distance_squared_nm2: NonNegativeCount | None = None
     eligible: bool
+    same_side_verified: bool | None = None
     issues: tuple[NonEmptyText, ...] = ()
 
     @model_validator(mode="after")
@@ -234,6 +236,7 @@ class PcbDecouplingCandidateObservation(StrictModel):
             or not self.supply_connected
             or not self.return_connected
             or self.distance_nm is None
+            or self.same_side_verified is False
         ):
             raise ValueError("An eligible decoupling capacitor needs fitted connected geometry")
         return self
@@ -256,6 +259,7 @@ class PcbDecouplingCoverageEntry(StrictModel):
     max_return_pad_distance_um: PositiveCount | None = None
     max_combined_pad_distance_um: PositiveCount | None = None
     pad_distance_mode: Literal["nearest", "farthest", "single"] = "nearest"
+    require_same_side: bool = False
     selection: Literal["any", "all", "minimum"]
     minimum_capacitors: PositiveCount | None = None
     candidates: tuple[PcbDecouplingCandidateObservation, ...]
@@ -275,6 +279,10 @@ class PcbDecouplingCoverageEntry(StrictModel):
             raise ValueError("Selected decoupling capacitors must be eligible candidates")
         for reference in selected:
             candidate = candidates[reference]
+            if self.require_same_side and candidate.same_side_verified is not True:
+                raise ValueError(
+                    "Selected decoupling capacitors require verified same-side placement"
+                )
             if not placement_limits_satisfied(
                 supply_squared=candidate.distance_squared_nm2,
                 return_squared=candidate.return_pad_distance_squared_nm2,

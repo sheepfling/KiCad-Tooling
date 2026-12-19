@@ -132,6 +132,22 @@ def decoupling_placement_fixture_lane(
                 or entries[0].candidates[0].connected_return_via_count != 1
             ):
                 raise ValueError(f"Native placement fault/control result changed: {entries}")
+            same_side = requirement.model_copy(update={"require_same_side": True})
+            side_entries = pcb_decoupling_entries(
+                PcbDecouplingMap(basis=placement_map.basis, requirements=(same_side,)), snapshot
+            )
+            if (
+                side_entries[0].status != "COMPLETE"
+                or not side_entries[0].candidates[0].same_side_verified
+            ):
+                raise ValueError("Native same-side decoupling control changed")
+            missing_placements = snapshot.model_copy(update={"footprints": ()})
+            side_fault = pcb_decoupling_entries(
+                PcbDecouplingMap(basis=placement_map.basis, requirements=(same_side,)),
+                missing_placements,
+            )
+            if side_fault[0].status != "INCOMPLETE":
+                raise ValueError("Missing native footprint sides cannot satisfy placement")
             tight_return = requirement.model_copy(update={"max_return_pad_distance_um": 999})
             return_fault = pcb_decoupling_entries(
                 PcbDecouplingMap(basis=placement_map.basis, requirements=(tight_return,)), snapshot
@@ -262,7 +278,10 @@ def decoupling_placement_fixture_lane(
             ("single", "INCOMPLETE"),
         ):
             scoped = requirement.model_copy(
-                update={"pad_distance_mode": cast(Literal["nearest", "farthest", "single"], mode)}
+                update={
+                    "pad_distance_mode": cast(Literal["nearest", "farthest", "single"], mode),
+                    "max_return_via_distance_um": None,
+                }
             )
             result = pcb_decoupling_entries(
                 PcbDecouplingMap(basis=placement_map.basis, requirements=(scoped,)), stacked

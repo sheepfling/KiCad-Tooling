@@ -19,6 +19,7 @@ from .pcb_decoupling_models import (
     PcbDecouplingMap,
     PcbDecouplingViaKind,
 )
+from .pcb_decoupling_side import decoupling_same_side_issues
 from .pcb_decoupling_via_scope import via_in_scope
 from .pcb_pad_review import pcb_pad_endpoint_issues
 from .pcb_pad_union_find import PcbPadUnionFind
@@ -271,7 +272,19 @@ def pcb_decoupling_entries(
             geometrically_mapped = distance_squared is not None and (
                 requirement.pad_distance_mode != "single" or return_pad_distance_squared is not None
             )
-            eligible = electrically_mapped and geometrically_mapped
+            side_issues = (
+                decoupling_same_side_issues(
+                    snapshot,
+                    requirement.ic_reference,
+                    requirement.ic_footprint,
+                    candidate.reference,
+                    candidate.footprint,
+                )
+                if requirement.require_same_side
+                else ()
+            )
+            issues.extend(side_issues)
+            eligible = electrically_mapped and geometrically_mapped and not side_issues
             if requirement.min_return_vias_within_distance is not None and (
                 len(nearby_vias) < requirement.min_return_vias_within_distance
             ):
@@ -321,6 +334,7 @@ def pcb_decoupling_entries(
                 return_via_distance_nm=return_via_distance_nm,
                 return_via_distance_squared_nm2=return_via_distance_squared,
                 eligible=eligible,
+                same_side_verified=(not side_issues) if requirement.require_same_side else None,
                 issues=tuple(issues),
             )
             observations.append(
@@ -473,6 +487,7 @@ def pcb_decoupling_entries(
                 max_return_pad_distance_um=requirement.max_return_pad_distance_um,
                 max_combined_pad_distance_um=requirement.max_combined_pad_distance_um,
                 pad_distance_mode=requirement.pad_distance_mode,
+                require_same_side=requirement.require_same_side,
                 selection=requirement.selection,
                 minimum_capacitors=requirement.minimum_capacitors,
                 candidates=tuple(observations),

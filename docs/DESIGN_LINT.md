@@ -7483,6 +7483,12 @@ mapped candidate to meet it. An eligible candidate must match both expected
 nets and footprints, be fitted, and share the native copper connectivity of
 the mapped IC supply and return pins. If no distance limit is authored, the
 report keeps measured distances and emits a `REVIEW` finding.
+Set `require_same_side` on a PCB decoupling requirement to require the
+capacitor and IC on the same native copper side. Matching fitted footprint
+placements are required. Missing placement evidence or opposite sides leave
+the candidate ineligible. This option defaults to false and does not establish
+loop inductance or electrical performance.
+
 Native snapshots with unrefilled zones cannot establish decoupling connectivity.
 Use `selection: minimum` with `minimum_capacitors` to require a specified number
 of acceptable alternatives. Selection is ordered by supply distance, then
