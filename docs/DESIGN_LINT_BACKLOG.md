@@ -36291,3 +36291,13 @@ on the same native net. It requires complete inventories and unique assignments.
 Separate, open, ambiguous and shield-only controls are excluded. Native exports
 and CLI/MCP parity cover the screen. Confirm the approved pinout before classifying
 a collision as a defect.
+
+## LINT-1572 — Review open passive compound-named supply contacts
+
+The existing `connector.unconnected_supply_pin` rule now recognizes bounded
+compound supply functions such as `USB_VBUS` on passive connector contacts
+when the native symbol inventory is complete. Generic names, sense and shield
+functions, fitted-status exclusions and assigned contacts remain outside this
+extension. Both pinned native exports and CLI/MCP parity cover the fault and
+assigned control. A name supplies a review clue and does not establish a
+required pinout or voltage.

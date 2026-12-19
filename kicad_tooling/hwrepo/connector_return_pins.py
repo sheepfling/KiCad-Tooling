@@ -11,6 +11,7 @@ from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_identity import (
     connector_candidate_references,
+    connector_power_function_key,
     is_named_supply_function,
     is_return_function,
     is_shield_function,
@@ -105,6 +106,8 @@ def unconnected_named_connector_pins(
     connected.difference_update(native_open_pins(observed))
     unreliable = contradictory_native_pins(observed) | ambiguous_native_pins(observed)
     functions = casefolded_unique_index(observed.pin_functions)
+    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
+    complete = {reference.casefold() for reference in observed.complete_symbol_inventories}
     symbols = casefolded_unique_index(observed.component_symbols)
     inventories = _unique_pin_inventory(observed)
     results: list[UnconnectedNamedConnectorPin] = []
@@ -124,7 +127,12 @@ def unconnected_named_connector_pins(
         category: UnconnectedConnectorPinCategory | None = (
             "return" if is_return_function(function) else None
         )
-        if category is None and is_named_supply_function(function):
+        compound_passive_supply = (
+            reference.casefold() in complete
+            and electrical_types.get(pin.casefold(), "").casefold() == "passive"
+            and connector_power_function_key(function) is not None
+        )
+        if category is None and (is_named_supply_function(function) or compound_passive_supply):
             category = "supply"
         role_source = "native_symbol"
         mapped = reviewed_connector_pins.get(pin)

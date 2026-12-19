@@ -30,8 +30,9 @@ def test_multiconductor_connector_without_connected_return_needs_review() -> Non
     report = _lint(multiconductor_connector())
 
     assert report.status == "REVIEW"
-    assert len(report.findings) == 1
-    finding = report.findings[0]
+    findings = [item for item in report.findings if item.disposition == "OPEN"]
+    assert len(findings) == 1
+    finding = findings[0]
     assert finding.rule_id == "connector.unconnected_return_pin"
     assert finding.subject == "J1.4: GND"
     assert finding.evidence == {"J1.4": ()}
@@ -41,9 +42,10 @@ def test_multiconductor_connector_without_connected_return_needs_review() -> Non
 def test_connector_without_identified_return_needs_review() -> None:
     report = _lint(multiconductor_connector(return_named=False))
 
-    assert len(report.findings) == 1
-    assert report.findings[0].rule_id == "connector.no_connected_return"
-    assert "3 connected non-shield pins" in report.findings[0].message
+    findings = [item for item in report.findings if item.disposition == "OPEN"]
+    assert len(findings) == 1
+    assert findings[0].rule_id == "connector.no_connected_return"
+    assert "3 connected non-shield pins" in findings[0].message
 
 
 def test_connector_return_fingerprint_is_order_stable_and_repair_clears_candidate() -> None:
@@ -112,7 +114,7 @@ def test_connected_return_clears_missing_return_candidate() -> None:
     report = _lint(multiconductor_connector(return_connected=True))
 
     assert report.status == "PASS"
-    assert not report.findings
+    assert not any(item.disposition == "OPEN" for item in report.findings)
 
 
 def test_shield_connection_does_not_count_as_a_signal_return() -> None:

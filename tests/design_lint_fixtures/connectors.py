@@ -294,4 +294,7 @@ def multiconductor_connector(
         nets=nets,
         component_symbols={"J1": "Synthetic:MulticonductorPort"},
         pin_functions=pin_functions,
+        component_pin_numbers={
+            "J1": ("1", "2", "3", "4", "5") if with_shield else ("1", "2", "3", "4")
+        },
     )
