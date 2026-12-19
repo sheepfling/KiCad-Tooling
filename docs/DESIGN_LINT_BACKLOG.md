@@ -37522,3 +37522,9 @@ An optional reviewed total-power budget includes both contact resistances
 and an explicit external wiring bound. It compares I²R with the total
 allowance while retaining separate contact-only checks. Synthetic, native
 export and CLI/MCP controls cover equality, excess and invalid assignments.
+
+## LINT-1701 — Select native loop acceptance explicitly
+
+The connector loop tests require the native connector fixture environment
+switch. The focused tag selects that switch so hosted acceptance exercises
+the pinned KiCad exports rather than skipping the native test.
