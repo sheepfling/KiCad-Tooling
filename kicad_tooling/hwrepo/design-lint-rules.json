@@ -19,7 +19,8 @@
       ],
       "fault_fixtures": [
         "tests.test_schematic_net_label_typos.test_one_letter_and_transposition_are_reviewed",
-        "tests.test_schematic_net_label_typo_native.test_native_net_label_typo_fault_and_control"
+        "tests.test_schematic_net_label_typo_native.test_native_net_label_typo_fault_and_control",
+        "tests.test_design_lint_mcp_parity_net_label_typo.test_net_label_typo_cli_mcp_parity"
       ],
       "valid_control_fixtures": [
         "tests.test_schematic_net_label_typos.test_distinct_or_unsupported_labels_are_quiet",
