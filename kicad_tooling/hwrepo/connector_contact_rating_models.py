@@ -257,10 +257,11 @@ class ConnectorContactRatingRequirement(StrictModel):
         ):
             raise ValueError("Current groups must reference declared contact IDs")
         by_id = {contact.id.casefold(): contact for contact in self.contacts}
-        loop_pairs: set[tuple[str, str]] = set()
+        loop_pairs: set[frozenset[str]] = set()
         for loop in self.loop_loss_limits:
             pair = (loop.supply_contact_id.casefold(), loop.return_contact_id.casefold())
-            if pair in loop_pairs or any(id_ not in by_id for id_ in pair):
+            scope = frozenset(pair)
+            if scope in loop_pairs or any(id_ not in by_id for id_ in pair):
                 raise ValueError("Connector loop contacts must be unique declared contact pairs")
             supply, return_contact = (by_id[id_] for id_ in pair)
             if (
@@ -273,7 +274,7 @@ class ConnectorContactRatingRequirement(StrictModel):
                 raise ValueError(
                     "Connector loop requires distinct nets, reviewed resistances and sufficient contact current bounds"
                 )
-            loop_pairs.add(pair)
+            loop_pairs.add(scope)
         for group in self.current_groups:
             if (
                 group.required_parallel_current_a is not None

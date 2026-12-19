@@ -62,3 +62,13 @@ def test_loop_requires_reviewed_resistance_and_current() -> None:
     loop = item.loop_loss_limits[0].model_copy(update={"maximum_loop_current_a": 2.0})
     with pytest.raises(ValidationError, match="sufficient contact current"):
         type(item).model_validate({**item.model_dump(), "loop_loss_limits": (loop,)})
+
+
+def test_reversed_loop_is_the_same_physical_pair() -> None:
+    item = _analysis().requirements[0]
+    loop = item.loop_loss_limits[0]
+    reversed_loop = loop.model_copy(
+        update={"supply_contact_id": "return", "return_contact_id": "supply"}
+    )
+    with pytest.raises(ValidationError, match="unique declared contact pairs"):
+        type(item).model_validate({**item.model_dump(), "loop_loss_limits": (loop, reversed_loop)})

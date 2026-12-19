@@ -37509,3 +37509,9 @@ limits retain their original scope.
 Exact pin assignment indexing skips records without a single component/pin
 separator. Contradictory records on a recognized component still invalidate
 its reliable assignments. Synthetic controls cover malformed references.
+
+## LINT-1699 — Reject duplicate physical connector loops
+
+A reversed supply/return pair represents the same physical contact loop.
+The authored map rejects duplicate pairs in either order to avoid counting
+or reporting the same loop twice. A synthetic contract test covers reversal.
