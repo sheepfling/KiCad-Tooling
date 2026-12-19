@@ -36500,3 +36500,9 @@ An optional reviewed peak-only contract bounds resistor power, current and
 voltage during constant-current parallel loading. It requires mapped path and
 initial voltage evidence. The sustained endpoint is included in each bound.
 Continuous-load energy and source delivery remain outside this screen.
+
+## LINT-1603 — Screen loaded charge source peaks
+
+An optional mapped-source contract bounds forward current and power for a
+constant parallel load. It includes the sustained endpoint and suppresses
+comparisons when the native charge path or source identity differs.

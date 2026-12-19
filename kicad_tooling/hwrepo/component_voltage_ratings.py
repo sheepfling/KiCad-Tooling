@@ -12,6 +12,7 @@ from .capacitor_discharge_time import discharge_time_check
 from .capacitor_rc_charge import rc_charge_checks
 from .capacitor_rc_charge_path import rc_charge_path_check
 from .capacitor_rc_charge_stress import rc_charge_stress_checks
+from .capacitor_rc_loaded_source import loaded_source_peak_checks
 from .capacitor_rc_loaded_stress import loaded_charge_stress_checks
 from .capacitor_rc_source_checks import charge_source_limit_checks
 from .capacitor_ripple_frequency_coverage import ripple_frequency_coverage_check
@@ -278,6 +279,9 @@ def component_voltage_rating_checks(
         if requirement.rc_charge is not None:
             checks.extend(
                 charge_source_limit_checks(requirement.rc_charge, base, charge_evidence_ok)
+            )
+            checks.extend(
+                loaded_source_peak_checks(requirement.rc_charge, base, charge_evidence_ok)
             )
         path = discharge_path_check(requirement, observed, base)
         if path is not None:

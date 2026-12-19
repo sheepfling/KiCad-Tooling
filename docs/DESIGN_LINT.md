@@ -9483,6 +9483,11 @@ a mapped resistor, a reviewed maximum initial voltage, and a declared load.
 It bounds both initial and sustained resistor stress under a constant-current
 load, including reverse initial current. It does not estimate pulse energy or
 source delivery under continuous load.
+Optional `rc_charge.loaded_source_peaks` screens forward current and power
+at the source, including sustained load. It requires a mapped source endpoint,
+declared load, `maximum_forward_current_a` and `current_basis`. Supply
+`maximum_forward_power_w` and `power_basis` together when applicable. Full
+charge delivery limits remain unavailable for a continuous load.
 The maximum source and reviewed initial voltage must fit the declared forward
 capacitor stress. The discharge initial voltage must also fit that stress.
 Hold-up minimum initial voltages must likewise fit the declared maximum

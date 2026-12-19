@@ -5,6 +5,7 @@ from pydantic import Field, model_validator
 from .capacitor_charge_resistance_scope import validate_charge_resistance_scope
 from .capacitor_rc_charge_path_models import CapacitorChargeResistor
 from .capacitor_rc_charge_stress_models import CapacitorChargeStress
+from .capacitor_rc_loaded_source_models import CapacitorLoadedSourcePeaks
 from .capacitor_rc_loaded_stress_models import CapacitorLoadedChargeStress
 from .capacitor_rc_source_limits import CapacitorChargeSourceLimits
 from .capacitor_resistive_bypass_models import CapacitorResistiveBypass
@@ -48,6 +49,9 @@ class CapacitorRcCharge(StrictModel):
     loaded_stress: CapacitorLoadedChargeStress | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    loaded_source_peaks: CapacitorLoadedSourcePeaks | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     allowable_reverse_current_a: ElectricalPositive | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -73,6 +77,14 @@ class CapacitorRcCharge(StrictModel):
             )
         if self.loaded_stress is not None and self.stress is not None:
             raise ValueError("Loaded peak stress and unloaded pulse stress cannot be combined")
+        if self.loaded_source_peaks is not None and (
+            self.maximum_parallel_load_a is None
+            or self.source_endpoint is None
+            or self.source_limits is not None
+        ):
+            raise ValueError(
+                "Loaded source peaks require a mapped source, declared load and no full-charge limits"
+            )
         if (self.maximum_initial_voltage_v is None) != (self.initial_voltage_basis is None):
             raise ValueError("Maximum initial voltage requires its reviewed basis")
         if (self.allowable_reverse_current_a is None) != (self.reverse_current_basis is None):
