@@ -64,6 +64,10 @@ class DesignLintConnectivitySnapshot(StrictModel):
     def snapshot_is_source_bound_and_consistent(self) -> DesignLintConnectivitySnapshot:
         if not self.source_hashes:
             raise ValueError("A connectivity snapshot needs source hashes")
+        if len({pin.casefold() for pin in self.pin_states}) != len(self.pin_states):
+            raise ValueError("Connectivity pin identities must be unique ignoring case")
+        if len({pin.casefold() for pin in self.pin_metadata}) != len(self.pin_metadata):
+            raise ValueError("Pin metadata identities must be unique ignoring case")
         if self.coverage == "COMPLETE" and not self.pin_states:
             raise ValueError("A complete connectivity snapshot must inventory at least one pin")
         if self.coverage == "COMPLETE" and self.issue is not None:

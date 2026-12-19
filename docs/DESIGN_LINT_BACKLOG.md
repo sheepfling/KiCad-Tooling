@@ -37119,3 +37119,10 @@ Repeated connector comparisons also exclude repeated native node occurrences,
 ambiguous electrical-type keys and explicit no-connect types. These records
 cannot establish a comparable assigned contact. Synthetic ordering controls
 cover each case.
+
+## LINT-1641 — Reject case-aliased connectivity snapshot identities
+
+Retained connectivity and pin-metadata snapshots reject duplicate
+case-insensitive pin identities, including partial inventories. Native capture
+continues to report ambiguous input as partial without claiming pin states.
+Synthetic tests cover deserialization and capture.
