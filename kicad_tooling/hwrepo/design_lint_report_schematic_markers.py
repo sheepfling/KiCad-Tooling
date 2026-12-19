@@ -12,6 +12,7 @@ _SOURCE_MARKER_RULES = frozenset(
         "schematic.orphan_junction",
         "schematic.orphan_no_connect",
         "schematic.orphan_label",
+        "schematic.degenerate_segment",
         "schematic.label_anchor_name_collision",
         "schematic.no_connect_on_label",
         "schematic.no_connect_on_wire",

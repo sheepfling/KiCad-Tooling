@@ -36069,3 +36069,11 @@ sheet pin, wire, bus or co-located label. Unsupported geometry makes the scan
 incomplete. Native ERC already detects the synthetic dangling-label case, so
 this adds source localization and review evidence. Contact alone does not
 establish intended connectivity.
+
+## LINT-1545 — Review degenerate schematic segments
+
+An opt-in source screen identifies wire and bus segments with coincident
+endpoints. The finding retains the object UUID and endpoint coordinates.
+Both pinned native versions accept the synthetic files. This source-shape
+check does not establish native connectivity or whether an editor will retain
+the object.
