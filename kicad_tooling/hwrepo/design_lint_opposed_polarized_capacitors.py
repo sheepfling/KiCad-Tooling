@@ -22,6 +22,12 @@ def project_opposed_capacitors(item: OpposedPolarizedCapacitors) -> CandidateEvi
             "positive_pins": item.positive_pins,
             "negative_pins": item.negative_pins,
             "first_positive_then_negative_nets": item.nets,
+            "terminal_net_assignments": (
+                f"{item.positive_pins[0]}={item.nets[0]}",
+                f"{item.negative_pins[0]}={item.nets[1]}",
+                f"{item.positive_pins[1]}={item.nets[1]}",
+                f"{item.negative_pins[1]}={item.nets[0]}",
+            ),
         },
     )
 

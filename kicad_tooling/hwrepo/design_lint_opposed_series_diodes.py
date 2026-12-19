@@ -21,6 +21,12 @@ def project_opposed_series_diodes(item: OpposedSeriesDiodes) -> CandidateEvidenc
             "junction_role": (item.junction_role,),
             "junction": (item.junction,),
             "outer_nets": item.outer_nets,
+            "terminal_net_assignments": (
+                f"{item.junction_pins[0]}={item.junction}",
+                f"{item.junction_pins[1]}={item.junction}",
+                f"{item.outer_pins[0]}={item.outer_nets[0]}",
+                f"{item.outer_pins[1]}={item.outer_nets[1]}",
+            ),
         },
     )
 

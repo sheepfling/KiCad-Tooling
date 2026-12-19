@@ -22,6 +22,12 @@ def project_antiparallel_diodes(item: AntiparallelDiodes) -> CandidateEvidencePr
             "anode_pins": item.anode_pins,
             "cathode_pins": item.cathode_pins,
             "first_anode_then_cathode_nets": item.nets,
+            "terminal_net_assignments": (
+                f"{item.anode_pins[0]}={item.nets[0]}",
+                f"{item.cathode_pins[0]}={item.nets[1]}",
+                f"{item.anode_pins[1]}={item.nets[1]}",
+                f"{item.cathode_pins[1]}={item.nets[0]}",
+            ),
         },
     )
 
