@@ -99,6 +99,7 @@ def uncertain_external_references(
                 if net in nets
                 for pin in pins
                 if (ref := pin.rpartition(".")[0].casefold()) not in own | dnp
+                and not symbols.get(ref, "").casefold().startswith("power:")
                 and (
                     ref not in components
                     or ref not in symbols
