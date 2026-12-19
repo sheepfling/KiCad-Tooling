@@ -41,6 +41,7 @@ class TestDesignLintPowerPinPatterns:
             components={},
             nets={"DATA": ("J1.2",)},
             component_symbols={"J1": "Synthetic:PowerPort"},
+            component_pin_numbers={"J1": ("1", "2", "3")},
             pin_functions={"J1.1": "VCC", "J1.2": "TX", "J1.3": "GND"},
         )
         report = evaluate("synthetic-ports", coach(isolated_named_pins), DesignLintPolicy())
@@ -58,6 +59,7 @@ class TestDesignLintPowerPinPatterns:
             components={},
             nets={},
             component_symbols={"J9": "Synthetic:NegativeSupplyPort"},
+            component_pin_numbers={"J9": ("1",)},
             pin_functions={"J9.1": "-5V"},
         )
         negative_report = evaluate("synthetic-ports", coach(negative_rail), DesignLintPolicy())
@@ -334,6 +336,7 @@ class TestDesignLintPowerPinPatterns:
             components={},
             nets={"DATA": ("J1.2",)},
             component_symbols={"J1": "Synthetic:PowerPort"},
+            component_pin_numbers={"J1": ("1", "2", "3")},
             pin_functions={"J1.1": "VCC", "J1.2": "TX", "J1.3": "GND"},
         )
         reordered = source.model_copy(

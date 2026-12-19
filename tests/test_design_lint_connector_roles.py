@@ -38,6 +38,7 @@ def test_connector_population_heuristics_ignore_dnp_instances() -> None:
             "DATA_C": ("J2.5",),
         },
         component_symbols={"J1": "Synthetic:Port", "J2": "Synthetic:Port"},
+        component_pin_numbers={"J1": ("1",), "J2": ("1", "2", "3", "4", "5")},
         pin_functions={
             "J1.1": "GND",
             "J2.1": "GND",
@@ -48,13 +49,13 @@ def test_connector_population_heuristics_ignore_dnp_instances() -> None:
         },
     )
     populated = evaluate("synthetic-populated-ports", coach(peers), DesignLintPolicy())
-    assert {item.rule_id for item in populated.findings} == {
+    assert {item.rule_id for item in populated.findings if item.disposition == "OPEN"} == {
         "connector.repeated_pin_function",
         "connector.unconnected_supply_pin",
     }
     dnp_peers = peers.model_copy(update={"dnp_components": ("j2",)})
     dnp = evaluate("synthetic-dnp-ports", coach(dnp_peers), DesignLintPolicy())
-    assert not dnp.findings
+    assert not any(item.disposition == "OPEN" for item in dnp.findings)
     open_named_pins = NetlistContract(
         components={},
         nets={"DATA": ("J3.1",)},
@@ -102,7 +103,7 @@ def test_connector_identity_uses_standard_symbols_and_project_reviewed_custom_re
         coach(standard_connector_identity_peers(dnp=("U7",))),
         DesignLintPolicy(),
     )
-    assert not dnp.findings
+    assert not any(item.disposition == "OPEN" for item in dnp.findings)
     generic_peer_fault = NetlistContract(
         components={
             reference: ComponentContract(value="Synthetic connector", footprint="")
