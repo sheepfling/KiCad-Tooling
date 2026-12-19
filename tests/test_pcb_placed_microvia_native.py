@@ -41,6 +41,11 @@ from kicad_tooling.hwrepo.pcb_placed_via_drill import (
     PcbPlacedViaDrillMap,
     undersized_placed_via_drills,
 )
+from kicad_tooling.hwrepo.pcb_required_via_span import (
+    PcbRequiredViaSpan,
+    PcbRequiredViaSpanMap,
+    missing_required_via_spans,
+)
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
@@ -217,3 +222,30 @@ def test_native_placed_via_aspect_boundary(
             ),
         )
         assert excessive_placed_via_aspects(snapshot, requirement) == expected
+
+
+@pytest.mark.design_lint_rule(rule_id="pcb.required_via_span_missing")
+def test_native_required_via_span_boundary(
+    native_placed_via_results: PlacedViaNativeResults,
+) -> None:
+    snapshot = native_placed_via_results.first
+    requirement = PcbRequiredViaSpan(
+        id="return-transition",
+        basis="Synthetic native transition",
+        net="RETURN",
+        kind="micro",
+        start_layer="F.Cu",
+        end_layer="In1.Cu",
+        minimum_count=1,
+    )
+    micro = next(v for v in snapshot.vias if v.kind == "micro")
+    assert (
+        missing_required_via_spans(
+            snapshot, PcbRequiredViaSpanMap(basis="Synthetic boundary", requirements=(requirement,))
+        )
+        == ()
+    )
+    missing = requirement.model_copy(update={"minimum_count": 2})
+    assert missing_required_via_spans(
+        snapshot, PcbRequiredViaSpanMap(basis="Synthetic fault", requirements=(missing,))
+    ) == ((missing, (micro,)),)

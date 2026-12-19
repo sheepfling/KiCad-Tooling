@@ -11,6 +11,7 @@ from .pcb_connectivity_observations import PcbViaObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_copper_stack_models import is_canonical_copper_layer
 from .pcb_via_aspect import PcbViaAspectLimit, via_aspect_satisfied
+from .pcb_via_span import validate_via_span
 
 
 class PcbPlacedViaAspectRequirement(PcbViaAspectLimit):
@@ -65,19 +66,6 @@ def via_aspect_requirement(
     )
 
 
-def validate_via_aspect_span(span: PcbPlacedViaAspectRequirement, stack: tuple[str, ...]) -> None:
-    """Reject authored spans incompatible with the observed copper stack."""
-    if span.start_layer not in stack or span.end_layer not in stack:
-        raise ValueError("Via aspect span is absent from the native copper stack")
-    first, last = sorted((stack.index(span.start_layer), stack.index(span.end_layer)))
-    outer_count = int(first == 0) + int(last == len(stack) - 1)
-    expected = {"through": 2, "blind": 1, "buried": 0}
-    if span.kind in expected and outer_count != expected[span.kind]:
-        raise ValueError("Via aspect kind conflicts with the native copper span")
-    if span.kind == "micro" and last - first != 1:
-        raise ValueError("Microvia aspect span must use adjacent copper layers")
-
-
 def excessive_placed_via_aspects(
     snapshot: PcbConnectivitySnapshot, requirement: PcbPlacedViaAspectMap
 ) -> tuple[PcbViaObservation, ...]:
@@ -85,7 +73,7 @@ def excessive_placed_via_aspects(
     if snapshot.schema_version != "18":
         raise ValueError("Placed via aspect requires native PCB schema 18")
     for span in requirement.spans:
-        validate_via_aspect_span(span, snapshot.copper_layers)
+        validate_via_span(span.kind, span.start_layer, span.end_layer, snapshot.copper_layers)
     return tuple(
         sorted(
             (

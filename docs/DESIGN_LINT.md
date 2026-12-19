@@ -12787,3 +12787,31 @@ quality, manufacturing tolerances, current capacity or physical continuity.
 
 Select a focused test with the corresponding `design_lint_rule` marker.
 The pinned native fixture switch is `KICAD_RUN_NATIVE_PCB_PLACED_MICROVIA=1`.
+
+## Review required via transitions
+
+Use `pcb_required_via_span_map` to screen an explicitly reviewed via count
+on an exact net and copper span. For example, under `design_lint` use
+
+```json
+{
+  "pcb_required_via_span_map": {
+    "basis": "Synthetic return transition",
+    "requirements": [
+      {
+        "id": "return-transition",
+        "basis": "Synthetic two-center requirement",
+        "net": "RETURN",
+        "kind": "through",
+        "start_layer": "F.Cu",
+        "end_layer": "B.Cu",
+        "minimum_count": 2
+      }
+    ]
+  }
+}
+```
+
+The check counts distinct centers matching the net, kind and span. It does
+not establish a routed connection to a particular pad or a manufactured
+connection. The project must review the count and scope independently.

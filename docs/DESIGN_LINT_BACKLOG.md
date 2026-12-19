@@ -37345,3 +37345,10 @@ Project-authored copper-span depths and maximum ratios screen native drill
 diameters with integer arithmetic. Unmapped spans remain outside scope.
 Synthetic and pinned native controls cover equality and excess, with CLI/MCP
 parity. Actual plating and fabrication tolerances require separate review.
+
+## LINT-1673 — Review required via transitions
+
+An authored exact net, via kind and copper span can require a minimum
+number of distinct via centers. Coincident instances cannot inflate the
+count. The check establishes native inventory, not endpoint connectivity.
+Synthetic and pinned native controls cover missing and satisfied counts.

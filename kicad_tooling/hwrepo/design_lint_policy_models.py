@@ -51,6 +51,7 @@ from .pcb_placed_via_drill import PcbPlacedViaDrillMap
 from .pcb_protection_path_models import PcbProtectionPathMap
 from .pcb_reference_plane_models import PcbReferencePlaneMap
 from .pcb_required_fitted_reference_models import PcbRequiredFittedReferenceMap
+from .pcb_required_via_span import PcbRequiredViaSpanMap
 from .pcb_rf_antenna_models import PcbRfModuleAntennaMap
 from .pcb_silkscreen_clearance_minimum_models import PcbSilkscreenClearanceMinimumMap
 from .pcb_silkscreen_text_height_minimum_models import PcbSilkscreenTextHeightMinimumMap
@@ -182,6 +183,7 @@ class DesignLintPolicy(StrictModel):
     pcb_rf_module_antenna_map: PcbRfModuleAntennaMap | None = None
     pcb_touch_pad_clearance_map: PcbTouchPadClearanceMap | None = None
     pcb_thermal_via_map: PcbThermalViaMap | None = None
+    pcb_required_via_span_map: PcbRequiredViaSpanMap | None = None
     pcb_placed_via_aspect_map: PcbPlacedViaAspectMap | None = None
     pcb_placed_via_diameter_map: PcbPlacedViaDiameterMap | None = None
     pcb_placed_via_drill_map: PcbPlacedViaDrillMap | None = None

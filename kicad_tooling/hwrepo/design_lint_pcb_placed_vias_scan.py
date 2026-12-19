@@ -29,6 +29,10 @@ from .design_lint_pcb_placed_via_drill import (
     placed_via_drill_candidates,
     unavailable_placed_via_drill_candidate,
 )
+from .design_lint_pcb_required_via_span import (
+    required_via_span_candidates,
+    unavailable_required_via_span_candidate,
+)
 from .design_lint_policy_models import DesignLintPolicy
 from .design_lint_types import Candidate
 from .project_models import ProjectKind
@@ -47,6 +51,7 @@ def placed_microvia_scan_enabled(kind: ProjectKind, policy: DesignLintPolicy) ->
             ("pcb.placed_via_drill_below_minimum", policy.pcb_placed_via_drill_map),
             ("pcb.placed_via_diameter_below_minimum", policy.pcb_placed_via_diameter_map),
             ("pcb.placed_via_aspect_ratio_exceeded", policy.pcb_placed_via_aspect_map),
+            ("pcb.required_via_span_missing", policy.pcb_required_via_span_map),
         )
     )
 
@@ -78,6 +83,9 @@ def scan_placed_microvias(
     aspect = policy.pcb_placed_via_aspect_map
     if aspect is not None and modes.get("pcb.placed_via_aspect_ratio_exceeded") != "off":
         candidates += placed_via_aspect_candidates(evidence, aspect)
+    required = policy.pcb_required_via_span_map
+    if required is not None and modes.get("pcb.required_via_span_missing") != "off":
+        candidates += required_via_span_candidates(evidence, required)
     return candidates
 
 
@@ -122,4 +130,9 @@ def unavailable_placed_microvias(
         and modes.get("pcb.placed_via_aspect_ratio_exceeded") != "off"
     ):
         candidates += (unavailable_placed_via_aspect_candidate(board, issue, board_hash),)
+    if (
+        policy.pcb_required_via_span_map is not None
+        and modes.get("pcb.required_via_span_missing") != "off"
+    ):
+        candidates += (unavailable_required_via_span_candidate(board, issue, board_hash),)
     return candidates
