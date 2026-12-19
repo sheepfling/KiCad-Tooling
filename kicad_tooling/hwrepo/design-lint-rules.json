@@ -8127,6 +8127,44 @@
       "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_return_split_nets.py#mapped_return_contacts_split_nets"
     },
     {
+      "rule_id": "connector.mapped_return_negative_voltage",
+      "title": "Mapped zero-volt return assigned to a negative voltage label",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Complete source-matched connector interface coverage and native net assignment",
+      "predicate": "Review a fitted mapped return contact whose domain is exact GND or 0V and whose native net label encodes a supported negative voltage.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned native schematic export"
+      ],
+      "limitations": [
+        "Other return domains and symbolic negative labels are unresolved. A label does not establish actual potential or whether a reference is intentionally shifted."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_mapped_return_voltage.test_negative_rail_on_zero_reference_requests_review",
+        "tests.test_connector_mapped_return_voltage_native.test_native_mapped_return_voltage",
+        "tests.test_design_lint_mcp_parity_mapped_return_voltage.test_mapped_return_voltage_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_mapped_return_voltage.test_unresolved_or_matching_returns_are_controls",
+        "tests.test_connector_mapped_return_voltage.test_return_voltage_evidence_is_bound",
+        "tests.test_connector_mapped_return_voltage_native.test_native_mapped_return_voltage"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_mapped_return_voltage.test_return_voltage_evidence_is_bound"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_MAPPED_RETURN_VOLTAGE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_mapped_return_voltage.py#mapped_return_voltage_mismatches",
+        "kicad_tooling/hwrepo/design_lint_mapped_return_voltage.py#mapped_return_voltage_candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_return_voltage.py#mapped_return_voltage_mismatches"
+    },
+    {
       "rule_id": "connector.mapped_supply_function_voltage_mismatch",
       "title": "Mapped supply domain differs from native pin voltage function",
       "status": "active",

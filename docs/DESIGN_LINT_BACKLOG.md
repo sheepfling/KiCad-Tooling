@@ -36419,3 +36419,9 @@ Mapped voltage scans index findings by component pin for constant-time
 candidate validation. Both comparison paths share the same source snapshot
 within each scan. The user guide documents the four label checks and their
 project policy boundaries.
+
+## LINT-1590 — Review mapped zero-volt returns on negative labels
+
+Compare source-matched return contacts with exact GND or 0V domain labels
+against supported negative native net labels. Other return identifiers remain
+unresolved. Native and parity fixtures exercise the bounded review.

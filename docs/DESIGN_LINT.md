@@ -12537,3 +12537,8 @@ Use `review` for advisory findings and `off` for an inapplicable rule. An
 exact fingerprint ignore records a reason for one finding. Changed source
 evidence can reopen review. Confirm the actual pinout, rail and component
 ratings independently.
+
+`connector.mapped_return_negative_voltage` reviews an exact `GND` or `0V`
+return domain assigned to an explicitly negative native net label. An isolated
+or shifted reference can be intentional. Review the source pinout and reference
+relationship before changing the design.

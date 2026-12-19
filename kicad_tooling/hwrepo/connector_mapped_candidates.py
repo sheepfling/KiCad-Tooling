@@ -27,6 +27,7 @@ from .connector_mapped_signal_sharing import mapped_distinct_signal_contacts_sha
 from .connector_mapped_signal_split_nets import mapped_repeated_signal_contacts_split_nets
 from .connector_mapped_supply_split_nets import mapped_supply_contacts_split_nets
 from .design_lint_mapped_function_voltage import mapped_function_voltage_candidates
+from .design_lint_mapped_return_voltage import mapped_return_voltage_candidates
 from .design_lint_mapped_voltage_labels import mapped_voltage_label_candidates
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
@@ -50,6 +51,7 @@ def mapped_connector_candidates(
     found.extend(mapped_power_contact_sharing_candidates(observed, connector_coverage))
     found.extend(mapped_supply_contacts_split_nets(observed, connector_coverage))
     found.extend(mapped_voltage_label_candidates(observed, connector_coverage))
+    found.extend(mapped_return_voltage_candidates(observed, connector_coverage))
     found.extend(mapped_function_voltage_candidates(observed, connector_coverage))
     found.extend(mapped_return_contacts_split_nets(observed, connector_coverage))
     found.extend(mapped_cross_return_domain_candidates(observed, connector_coverage))
