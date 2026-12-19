@@ -10,8 +10,8 @@ from .design_lint_can_tx_rx_candidate_evidence import (
     CanTxRxSameNetEvidence,
 )
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
 
 RULE_ID = "bus.can_tx_rx_same_net"
 
@@ -28,11 +28,7 @@ def can_tx_rx_same_net_candidates(observed: NetlistContract) -> tuple[Candidate,
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    open_pins = native_open_pins(observed)
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    reliable = reliable_native_pin_assignments(observed)
     electrical_types = {
         pin.casefold(): value.strip().casefold()
         for pin, value in observed.pin_electrical_types.items()
@@ -54,11 +50,10 @@ def can_tx_rx_same_net_candidates(observed: NetlistContract) -> tuple[Candidate,
             or reference_key in dnp
             or number.casefold() not in inventory.get(reference_key, set())
             or function_counts[pin.casefold()] != 1
-            or pin.casefold() in open_pins
         ):
             continue
-        assignments = nets_by_pin.get(pin.casefold(), set())
-        if len(assignments) != 1:
+        assigned_net = reliable.get(pin.casefold())
+        if assigned_net is None:
             continue
         role_channel = can_signal_role_and_channel(function)
         if role_channel is None:
@@ -68,7 +63,7 @@ def can_tx_rx_same_net_candidates(observed: NetlistContract) -> tuple[Candidate,
             (
                 pin,
                 function,
-                next(iter(assignments)),
+                assigned_net,
                 electrical_types.get(pin.casefold(), "unknown"),
             )
         )

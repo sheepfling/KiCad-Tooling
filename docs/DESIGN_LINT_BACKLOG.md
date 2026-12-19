@@ -35322,3 +35322,9 @@ select one of the ambiguous net identities.
 I2C and I3C same-net reviews require uniquely assigned native role pins.
 Repeated occurrences and no-connect types cannot establish a shared net.
 Evidence replay applies the same assignment validation.
+
+## LINT-1429 — Validate CAN same-net assignments
+
+CAN TX/RX same-net review requires unique reliable native pin assignments
+in both scanning and evidence replay. Repeated occurrences and no-connect
+types cannot establish a shared net.

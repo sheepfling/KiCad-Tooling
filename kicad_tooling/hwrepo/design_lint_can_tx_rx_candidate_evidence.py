@@ -12,8 +12,8 @@ from .can_signal_functions import (
 from .component_references import is_integrated_circuit_reference
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
 
 CAN_TX_RX_SAME_NET_RULE_ID: DesignLintRuleId = "bus.can_tx_rx_same_net"
 CAN_TX_RX_LABEL_MISMATCH_RULE_ID: DesignLintRuleId = "bus.can_tx_rx_label_mismatch"
@@ -31,16 +31,6 @@ def _current_reference(observed: NetlistContract, reference: str) -> str:
     if current.casefold() in {item.casefold() for item in observed.dnp_components}:
         raise ValueError("CAN TX/RX evidence requires a fitted component")
     return current
-
-
-def _assignments(observed: NetlistContract, pin: str) -> frozenset[str]:
-    if pin.casefold() in native_open_pins(observed):
-        return frozenset()
-    return frozenset(
-        net
-        for net, pins in observed.nets.items()
-        if any(current_pin.casefold() == pin.casefold() for current_pin in pins)
-    )
 
 
 def _electrical_type(observed: NetlistContract, pin: str) -> str:
@@ -83,6 +73,9 @@ class CanTxRxSameNetEvidence:
         if len(inventory_matches) != 1:
             raise ValueError("CAN TX/RX evidence requires a unique native pin inventory")
         inventory = {number.casefold() for number in inventory_matches[0]}
+        if len(inventory) != len(inventory_matches[0]):
+            raise ValueError("CAN TX/RX evidence requires unique native pin numbers")
+        reliable = reliable_native_pin_assignments(self.observed)
 
         for role, endpoint in (("tx", self.tx), ("rx", self.rx)):
             pin_reference, separator, number = endpoint.pin.rpartition(".")
@@ -101,7 +94,7 @@ class CanTxRxSameNetEvidence:
                 or identity != (role, self.channel)
             ):
                 raise ValueError("CAN TX/RX endpoint must match its current native role and pin")
-            if _assignments(self.observed, endpoint.pin) != frozenset((self.net,)):
+            if reliable.get(endpoint.pin.casefold()) != self.net:
                 raise ValueError("CAN TX/RX net must match both unique native assignments")
             if _electrical_type(self.observed, endpoint.pin) != endpoint.electrical_type:
                 raise ValueError("CAN TX/RX electrical type must match its current native pin")
@@ -116,8 +109,8 @@ class CanTxRxSameNetEvidence:
                 continue
             if number.casefold() not in inventory:
                 continue
-            assignments = _assignments(self.observed, pin)
-            if len(assignments) != 1:
+            assigned_net = reliable.get(pin.casefold())
+            if assigned_net is None:
                 continue
             identity = can_signal_role_and_channel(function)
             if identity is None or identity[1] != self.channel:
@@ -127,7 +120,7 @@ class CanTxRxSameNetEvidence:
                 (
                     pin,
                     function,
-                    next(iter(assignments)),
+                    assigned_net,
                     _electrical_type(self.observed, pin),
                 )
             )
@@ -233,7 +226,7 @@ class CanTxRxLabelMismatchEvidence:
             raise ValueError("CAN label evidence must match one exact current pin function")
         if can_signal_role_and_channel(self.pin_function) != (self.pin_role, self.pin_channel):
             raise ValueError("CAN pin role and channel must match the current native function")
-        if _assignments(self.observed, self.pin) != frozenset((self.net,)):
+        if reliable_native_pin_assignments(self.observed).get(self.pin.casefold()) != self.net:
             raise ValueError("CAN label evidence must match one exact current net assignment")
         if can_signal_role_and_channel(self.net) != (self.net_role, self.net_channel):
             raise ValueError("CAN net role and channel must match the current native net label")

@@ -199,3 +199,16 @@ def test_fingerprints_are_stable_and_repair_clears_candidate() -> None:
 
     assert (first.fingerprint, first.evidence) == (second.fingerprint, second.evidence)
     assert not _findings(_report(can_tx_rx_same_net_netlist(shared=False)))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_and_no_connect_native_roles_cannot_establish_same_net() -> None:
+    observed = can_tx_rx_same_net_netlist()
+    net = next(net for net, pins in observed.nets.items() if "U1.1" in pins)
+    repeated = observed.model_copy(
+        update={"nets": {**observed.nets, net: (*observed.nets[net], "U1.1")}}
+    )
+    no_connect = observed.model_copy(update={"pin_electrical_types": {"U1.1": "no_connect"}})
+    assert can_tx_rx_same_net_candidates(observed)
+    assert can_tx_rx_same_net_candidates(repeated) == ()
+    assert can_tx_rx_same_net_candidates(no_connect) == ()
