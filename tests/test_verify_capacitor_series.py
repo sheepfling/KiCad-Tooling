@@ -25,7 +25,7 @@ from tests.test_capacitor_series_sharing import (
 )
 from tests.test_verify_authored_pin_connectivity_gate import ELECTRICAL_PATH
 from tests.test_verify_authored_pin_connectivity_gate import (
-    authored_return_project as authored_return_project_fixture,  # noqa: F401
+    authored_return_project as authored_return_project_fixture,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from tests.verify_design_lint_support import synthetic_native_netlist
 
@@ -72,9 +72,9 @@ def test_series_stack_reaches_electrical_gate(
     if case.startswith("resistor-short-"):
         spec, observed = short_resistor_stack(24 if case.endswith("control") else 23)
     if case.startswith("initial-"):
-        spec, observed = initial_voltage_stack(21 if case.endswith("control") else 20)
+        spec, observed = initial_voltage_stack(21 if case.endswith("control") else 19)
     if case.startswith("discharge-"):
-        spec, observed = discharge_stack(4 if case.endswith("control") else 3.9)
+        spec, observed = discharge_stack(3 if case.endswith("control") else 2.6)
     na = AnalysisNotApplicable(mode="not_applicable", reason="Outside synthetic stack review.")
     contract = electrical_analysis_contract(
         grounding=na,
