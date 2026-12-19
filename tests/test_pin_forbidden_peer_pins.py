@@ -41,12 +41,48 @@ def test_forbidden_peer_isolation(case: str) -> None:
             "J2": ("1",),
             "U1": ("1",) if case == "unknown" else ("1", "2"),
         },
+        complete_symbol_inventories=("U1",) if case == "open" else (),
         nets=nets,
     )
     (check,) = pin_relationship_checks(
         PinConnectivityAnalysis(basis="Synthetic", rules=(isolation_rule(),)), observed
     )
     assert check.status == ("PASS" if case in {"separate", "open"} else "FAIL")
+
+
+def test_open_forbidden_pin_requires_complete_inventory() -> None:
+    observed = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "J2", "U1")
+        },
+        component_symbols={ref: "Synthetic:Part" for ref in ("J1", "J2", "U1")},
+        component_pin_numbers={"J1": ("1",), "J2": ("1",), "U1": ("2",)},
+        nets={"RETURN": ("J1.1", "J2.1")},
+    )
+    spec = PinConnectivityAnalysis(basis="Synthetic", rules=(isolation_rule(),))
+    assert pin_relationship_checks(spec, observed)[0].status == "FAIL"
+    complete = observed.model_copy(update={"complete_symbol_inventories": ("U1",)})
+    assert pin_relationship_checks(spec, complete)[0].status == "PASS"
+
+
+@pytest.mark.parametrize("fault", ("repeated", "no-connect"))
+def test_forbidden_peer_rejects_contradictory_native_assignments(fault: str) -> None:
+    source = NetlistContract(
+        components={
+            ref: ComponentContract(value="Synthetic", footprint="") for ref in ("J1", "J2", "U1")
+        },
+        component_symbols={ref: "Synthetic:Part" for ref in ("J1", "J2", "U1")},
+        component_pin_numbers={"J1": ("1",), "J2": ("1",), "U1": ("2",)},
+        nets={"RETURN": ("J1.1", "J2.1"), "OTHER": ("U1.2",)},
+    )
+    spec = PinConnectivityAnalysis(basis="Synthetic", rules=(isolation_rule(),))
+    assert pin_relationship_checks(spec, source)[0].status == "PASS"
+    updates = (
+        {"nets": {**source.nets, "OTHER": ("U1.2", "U1.2")}}
+        if fault == "repeated"
+        else {"pin_electrical_types": {"U1.2": "no_connect"}}
+    )
+    assert pin_relationship_checks(spec, source.model_copy(update=updates))[0].status == "FAIL"
 
 
 @pytest.mark.parametrize("pins", (("J1.1",), ("U1.2", "u1.2"), ("U1",)))
