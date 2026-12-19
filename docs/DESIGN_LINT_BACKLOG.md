@@ -37352,3 +37352,11 @@ An authored exact net, via kind and copper span can require a minimum
 number of distinct via centers. Coincident instances cannot inflate the
 count. The check establishes native inventory, not endpoint connectivity.
 Synthetic and pinned native controls cover missing and satisfied counts.
+
+## LINT-1674 — Review pad-connected via transitions
+
+An exact fitted footprint, pad and net can require distinct native
+copper-connected via centers on an authored kind and layer span. Unconnected
+vias on the same net do not count. Synthetic and pinned controls cover identity
+and count boundaries. This does not establish current capacity or fabricated
+continuity.

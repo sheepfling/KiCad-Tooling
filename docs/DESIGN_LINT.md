@@ -12815,3 +12815,8 @@ on an exact net and copper span. For example, under `design_lint` use
 The check counts distinct centers matching the net, kind and span. It does
 not establish a routed connection to a particular pad or a manufactured
 connection. The project must review the count and scope independently.
+
+For a pad-specific requirement, use `pcb_pad_via_span_map` with the same
+requirement fields and add `pad` and `footprint` to each entry. The native
+pad must match the fitted footprint and net. Only via centers in its native
+copper component count. The connection may run through other copper.

@@ -403,6 +403,7 @@ DesignLintRuleId = Literal[
     "pcb.touch_pad_reference_clearance",
     "pcb.thermal_via_coverage",
     "pcb.via_under_body",
+    "pcb.pad_via_span_incomplete",
     "pcb.required_via_span_missing",
     "pcb.placed_via_aspect_ratio_exceeded",
     "pcb.placed_via_diameter_below_minimum",

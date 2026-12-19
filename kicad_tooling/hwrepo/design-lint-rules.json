@@ -600,6 +600,32 @@
       ]
     },
     {
+      "rule_id": "pcb.pad_via_span_incomplete",
+      "title": "Mapped pad lacks required connected via transitions",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_pcb_pad_via_span.py#pad_via_span_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-bound native pad connectivity and authored pad and via span",
+      "predicate": "For KiCad 10.0.0 and 10.0.5 review each mapped fitted pad whose identity differs or whose native copper component contains fewer distinct matching via centers than required.",
+      "supported_kicad_versions": ["10.0.0", "10.0.5"],
+      "limitations": ["Native copper component membership does not establish a direct pad-to-via route, current capacity or manufactured continuity."],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_PCB_PLACED_MICROVIA"],
+      "fault_fixtures": [
+        "tests.test_pcb_placed_microvia_native.test_native_pad_via_span_boundary",
+        "tests.test_pcb_pad_via_span.test_unconnected_vias_do_not_satisfy_pad",
+        "tests.test_design_lint_mcp_parity_pcb_pad_via_span.test_pad_via_span_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": ["tests.test_pcb_pad_via_span.test_connected_matching_pad_satisfies_requirement"],
+      "metamorphic_fixtures": ["tests.test_pcb_pad_via_span.test_pad_via_order_is_stable"],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_pcb_pad_via_span.py#pad_via_span_candidates",
+        "kicad_tooling/hwrepo/pcb_pad_via_span.py#pad_via_span_observation"
+      ]
+    },
+    {
       "rule_id": "pcb.required_via_span_missing",
       "title": "An authored via transition count is missing",
       "theme": "pcb",

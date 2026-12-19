@@ -2,6 +2,8 @@
 
 PCB_LINT_TEST_MODULES = frozenset(
     {
+        "tests/test_pcb_pad_via_span.py",
+        "tests/test_design_lint_mcp_parity_pcb_pad_via_span.py",
         "tests/test_pcb_required_via_span.py",
         "tests/test_design_lint_mcp_parity_pcb_required_via_span.py",
         "tests/test_pcb_placed_via_aspect.py",

@@ -12,6 +12,7 @@ from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.pcb_connectivity_observations import PcbViaObservation
 from kicad_tooling.hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from kicad_tooling.hwrepo.pcb_pad_via_span import PcbPadViaSpan, pad_via_span_observation
 from kicad_tooling.hwrepo.pcb_placed_microvia_annular import (
     PcbPlacedMicroviaAnnularMap,
     undersized_placed_microvia_annuli,
@@ -249,3 +250,29 @@ def test_native_required_via_span_boundary(
     assert missing_required_via_spans(
         snapshot, PcbRequiredViaSpanMap(basis="Synthetic fault", requirements=(missing,))
     ) == ((missing, (micro,)),)
+
+
+@pytest.mark.design_lint_rule(rule_id="pcb.pad_via_span_incomplete")
+def test_native_pad_via_span_boundary(native_placed_via_results: PlacedViaNativeResults) -> None:
+    snapshot = native_placed_via_results.first
+    requirement = PcbPadViaSpan(
+        id="pad-transition",
+        basis="Synthetic native pad transition",
+        pad="J1.1",
+        footprint="Synthetic:TestPad",
+        net="RETURN",
+        kind="micro",
+        start_layer="F.Cu",
+        end_layer="In1.Cu",
+        minimum_count=1,
+    )
+    _, connected, valid = pad_via_span_observation(snapshot, requirement)
+    assert valid and len(connected) == 1 and connected[0].kind == "micro"
+    _, _, valid = pad_via_span_observation(
+        snapshot, requirement.model_copy(update={"footprint": "Synthetic:Other"})
+    )
+    assert not valid
+    _, connected, valid = pad_via_span_observation(
+        snapshot, requirement.model_copy(update={"minimum_count": 2})
+    )
+    assert valid and len(connected) == 1

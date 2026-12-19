@@ -36,6 +36,7 @@ from .pcb_mask_expansion_models import PcbMaskExpansionMap
 from .pcb_mechanical_edge_models import PcbMechanicalEdgeClearanceMap
 from .pcb_microvia_diameter_minimum_models import PcbMicroviaDiameterMinimumMap
 from .pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
+from .pcb_pad_via_span import PcbPadViaSpanMap
 from .pcb_paste_aperture_models import PcbPasteApertureMap
 from .pcb_paste_margin_models import PcbPasteMarginMap
 from .pcb_paste_ratio_models import PcbPasteRatioMap
@@ -183,6 +184,7 @@ class DesignLintPolicy(StrictModel):
     pcb_rf_module_antenna_map: PcbRfModuleAntennaMap | None = None
     pcb_touch_pad_clearance_map: PcbTouchPadClearanceMap | None = None
     pcb_thermal_via_map: PcbThermalViaMap | None = None
+    pcb_pad_via_span_map: PcbPadViaSpanMap | None = None
     pcb_required_via_span_map: PcbRequiredViaSpanMap | None = None
     pcb_placed_via_aspect_map: PcbPlacedViaAspectMap | None = None
     pcb_placed_via_diameter_map: PcbPlacedViaDiameterMap | None = None

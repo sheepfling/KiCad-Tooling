@@ -57,7 +57,9 @@ class PcbRequiredViaSpanMap(StrictModel):
 
 
 def required_via_span_members(
-    snapshot: PcbConnectivitySnapshot, requirement: PcbRequiredViaSpan
+    snapshot: PcbConnectivitySnapshot,
+    requirement: PcbRequiredViaSpan,
+    connected_ids: tuple[str, ...] | None = None,
 ) -> tuple[PcbViaObservation, ...]:
     """Return distinct observed via identities on the exact authored net and span."""
     if snapshot.schema_version != "18":
@@ -70,15 +72,21 @@ def required_via_span_members(
         (
             via
             for via in snapshot.vias
-            if via.kind == requirement.kind
+            if (connected_ids is None or via.id in connected_ids)
+            and via.kind == requirement.kind
             and via.net is not None
             and via.net.casefold() == requirement.net.casefold()
             and {via.start_layer, via.end_layer} == layers
         ),
         key=lambda via: via.id,
     )
+    return distinct_via_centers(tuple(matching))
+
+
+def distinct_via_centers(vias: tuple[PcbViaObservation, ...]) -> tuple[PcbViaObservation, ...]:
+    """Count coincident native instances once, using stable identity order."""
     centers: dict[tuple[int, int], PcbViaObservation] = {}
-    for via in matching:
+    for via in sorted(vias, key=lambda item: item.id):
         centers.setdefault((via.x_nm, via.y_nm), via)
     return tuple(centers.values())
 

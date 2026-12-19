@@ -1,6 +1,10 @@
 """Integrate placed microvia review into the shared native geometry scan."""
 
 from .design_lint_pcb_coverage_common import PcbGeometrySourceEvidence
+from .design_lint_pcb_pad_via_span import (
+    pad_via_span_candidates,
+    unavailable_pad_via_span_candidate,
+)
 from .design_lint_pcb_placed_microvia_annular import (
     placed_microvia_annular_candidates,
     unavailable_placed_microvia_annular_candidate,
@@ -52,6 +56,7 @@ def placed_microvia_scan_enabled(kind: ProjectKind, policy: DesignLintPolicy) ->
             ("pcb.placed_via_diameter_below_minimum", policy.pcb_placed_via_diameter_map),
             ("pcb.placed_via_aspect_ratio_exceeded", policy.pcb_placed_via_aspect_map),
             ("pcb.required_via_span_missing", policy.pcb_required_via_span_map),
+            ("pcb.pad_via_span_incomplete", policy.pcb_pad_via_span_map),
         )
     )
 
@@ -86,6 +91,9 @@ def scan_placed_microvias(
     required = policy.pcb_required_via_span_map
     if required is not None and modes.get("pcb.required_via_span_missing") != "off":
         candidates += required_via_span_candidates(evidence, required)
+    pad = policy.pcb_pad_via_span_map
+    if pad is not None and modes.get("pcb.pad_via_span_incomplete") != "off":
+        candidates += pad_via_span_candidates(evidence, pad)
     return candidates
 
 
@@ -135,4 +143,9 @@ def unavailable_placed_microvias(
         and modes.get("pcb.required_via_span_missing") != "off"
     ):
         candidates += (unavailable_required_via_span_candidate(board, issue, board_hash),)
+    if (
+        policy.pcb_pad_via_span_map is not None
+        and modes.get("pcb.pad_via_span_incomplete") != "off"
+    ):
+        candidates += (unavailable_pad_via_span_candidate(board, issue, board_hash),)
     return candidates
