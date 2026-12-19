@@ -23,6 +23,7 @@ def _map(depth: int = 1600) -> PcbPlacedViaAspectMap:
         basis="Synthetic fabrication process",
         spans=(
             PcbPlacedViaAspectRequirement(
+                kind="micro",
                 start_layer="F.Cu",
                 end_layer="In1.Cu",
                 drill_depth_um=depth,
@@ -43,6 +44,7 @@ def test_equal_and_unmapped_spans_are_quiet() -> None:
         basis="Synthetic other span",
         spans=(
             PcbPlacedViaAspectRequirement(
+                kind="buried",
                 start_layer="In1.Cu",
                 end_layer="In2.Cu",
                 drill_depth_um=1601,

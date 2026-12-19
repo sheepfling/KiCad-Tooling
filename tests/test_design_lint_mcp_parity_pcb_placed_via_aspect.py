@@ -39,6 +39,7 @@ def test_placed_via_aspect_matches_cli_and_mcp(
             basis="Synthetic process",
             spans=(
                 PcbPlacedViaAspectRequirement(
+                    kind="micro",
                     start_layer="F.Cu",
                     end_layer="In1.Cu",
                     drill_depth_um=1601,

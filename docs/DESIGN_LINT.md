@@ -12748,6 +12748,7 @@ selects through and blind vias for a nominal copper-diameter screen.
       "basis": "Synthetic reviewed drilling process",
       "spans": [
         {
+          "kind": "through",
           "start_layer": "F.Cu",
           "end_layer": "B.Cu",
           "drill_depth_um": 1600,
@@ -12775,7 +12776,7 @@ The non-microvia dimension maps require a nonempty selection from through,
 blind and buried vias. Microvia dimensions have separate maps. Copper and
 annular checks inspect every layer in the via span. Annular width is half
 the difference between copper and drill diameters, with subtraction performed
-before division. Equality passes. Aspect limits use the exact authored layer
+before division. Equality passes. Aspect limits use the exact authored via kind, layer
 span and depth. Unmapped spans are outside the screen. Supply process-specific
 depths and limits from the fabricator.
 

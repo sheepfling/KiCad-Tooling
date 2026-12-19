@@ -68,7 +68,7 @@ def _projection(source: PlacedViaAspectEvidence) -> CandidateEvidenceProjection:
             ),
             "requirement_basis": (scan.requirement.basis,),
             "span_limits": tuple(
-                f"{span.start_layer}:{span.end_layer}:{span.drill_depth_um}:{span.maximum_ratio_milli}"
+                f"{span.kind}:{span.start_layer}:{span.end_layer}:{span.drill_depth_um}:{span.maximum_ratio_milli}"
                 for span in scan.requirement.spans
             ),
             "via_id": (via.id,),

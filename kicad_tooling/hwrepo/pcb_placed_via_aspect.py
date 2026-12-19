@@ -15,6 +15,7 @@ from .pcb_via_aspect import PcbViaAspectLimit, via_aspect_satisfied
 class PcbPlacedViaAspectRequirement(PcbViaAspectLimit):
     """Reviewed depth and ratio for one exact copper-layer span."""
 
+    kind: Literal["through", "blind", "buried", "micro"]
     start_layer: NonEmptyText
     end_layer: NonEmptyText
 
@@ -35,7 +36,7 @@ class PcbPlacedViaAspectMap(StrictModel):
     @model_validator(mode="after")
     def distinct_spans(self) -> PcbPlacedViaAspectMap:
         keys = [
-            frozenset((item.start_layer.casefold(), item.end_layer.casefold()))
+            (item.kind, frozenset((item.start_layer.casefold(), item.end_layer.casefold())))
             for item in self.spans
         ]
         if not keys or len(set(keys)) != len(keys):
@@ -52,7 +53,8 @@ def via_aspect_requirement(
         (
             item
             for item in requirement.spans
-            if span == {item.start_layer.casefold(), item.end_layer.casefold()}
+            if via.kind == item.kind
+            and span == {item.start_layer.casefold(), item.end_layer.casefold()}
         ),
         None,
     )

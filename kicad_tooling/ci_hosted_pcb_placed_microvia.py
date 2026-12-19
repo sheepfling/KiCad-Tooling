@@ -123,6 +123,7 @@ def placed_microvia_native_lane(root: Path, *, project: str, image: str, log: Ho
                 basis="Synthetic native aspect boundary",
                 spans=(
                     PcbPlacedViaAspectRequirement(
+                        kind="blind",
                         start_layer="In2.Cu",
                         end_layer="B.Cu",
                         drill_depth_um=depth,
