@@ -11,7 +11,7 @@ from mcp import Client
 
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.mcp_server import create_server
-from tests.test_design_lint_board_only_inspection import board_only_project
+from tests.board_only_lint_support import board_only_project
 
 pytestmark = [
     pytest.mark.design_lint,
