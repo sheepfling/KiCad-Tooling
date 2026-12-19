@@ -89,6 +89,20 @@ def _report(snapshot: DesignLintConnectivitySnapshot | None) -> DesignLintReport
     )
 
 
+def test_no_connect_assignment_cannot_establish_complete_snapshot() -> None:
+    source = _netlist_with_pin_metadata()
+    assert _snapshot(source).coverage == "COMPLETE"
+    changed = source.model_copy(
+        update={"pin_electrical_types": {**source.pin_electrical_types, "J1.9": "no_connect"}}
+    )
+    snapshot = _snapshot(changed)
+    assert snapshot.coverage == "PARTIAL"
+    assert not snapshot.pin_states
+    assert "ambiguously" in (snapshot.issue or "")
+    report = reconcile_design_lint_reports(_report(_snapshot(source)), _report(snapshot))
+    assert report.connectivity_comparison == "PARTIAL"
+
+
 def test_split_return_mutation_lists_each_changed_pin_and_peer_set() -> None:
     baseline = _report(_snapshot(_netlist()))
     current = _report(

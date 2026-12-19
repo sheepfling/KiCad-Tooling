@@ -46,6 +46,12 @@ def capture_connectivity_snapshot(
 
     conflicts.update(pin for pin in unconnected_pins if pin in pin_nets)
     conflicts.update(ambiguous_native_pin_spellings(observed))
+    assigned_keys = {pin.casefold() for pin in pin_nets}
+    conflicts.update(
+        pin
+        for pin, kind in observed.pin_electrical_types.items()
+        if kind.strip().casefold() == "no_connect" and pin.casefold() in assigned_keys
+    )
     component_refs = set(observed.components)
     inventory_refs = set(observed.component_pin_numbers)
     known_pins = {
