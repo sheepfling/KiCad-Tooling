@@ -26,3 +26,10 @@ def test_thermal_via_spacing_cannot_exceed_search_diameter() -> None:
     with pytest.raises(ValidationError, match="search diameter"):
         type(requirement()).model_validate({**data, "minimum_via_spacing_um": 2001})
     assert type(requirement()).model_validate({**data, "minimum_via_spacing_um": 2000})
+
+
+def test_direct_plane_layer_must_use_canonical_stack_spelling() -> None:
+    data = requirement().model_dump()
+    with pytest.raises(ValidationError, match="belong to the copper stack"):
+        type(requirement()).model_validate({**data, "required_direct_plane_layers": ("f.cu",)})
+    assert type(requirement()).model_validate({**data, "required_direct_plane_layers": ("F.Cu",)})

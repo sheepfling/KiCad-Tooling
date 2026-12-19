@@ -120,7 +120,7 @@ class PcbThermalViaRequirement(StrictModel):
             layers = {layer.casefold() for layer in self.required_direct_plane_layers}
             if len(layers) != len(self.required_direct_plane_layers):
                 raise ValueError("Thermal-via direct plane layers must be unique")
-            if not layers <= {layer.casefold() for layer in self.copper_stack}:
+            if not set(self.required_direct_plane_layers) <= set(self.copper_stack):
                 raise ValueError("Thermal-via direct plane layers must belong to the copper stack")
         return self
 
