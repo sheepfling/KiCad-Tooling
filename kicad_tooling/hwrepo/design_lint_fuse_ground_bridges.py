@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass, field
 
+from .component_fuse_ground_bridges import FuseGroundBridge, fuse_ground_bridges
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .fuse_ground_bridges import FuseGroundBridge, fuse_ground_bridges
 from .netlist_contract_models import NetlistContract
 from .netlist_snapshot import snapshot_netlist
 

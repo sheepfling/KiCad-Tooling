@@ -2,8 +2,8 @@
 
 import pytest
 
+from kicad_tooling.hwrepo.component_zero_ohm_rail_bridges import zero_ohm_rail_bridges
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
-from kicad_tooling.hwrepo.zero_ohm_rail_bridges import zero_ohm_rail_bridges
 from tests.test_two_pin_passive_open import passive_open_netlist
 
 pytestmark = [

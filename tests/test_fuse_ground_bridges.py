@@ -2,7 +2,7 @@
 
 import pytest
 
-from kicad_tooling.hwrepo.fuse_ground_bridges import fuse_ground_bridges
+from kicad_tooling.hwrepo.component_fuse_ground_bridges import fuse_ground_bridges
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from tests.test_two_pin_passive_open import passive_open_netlist
 

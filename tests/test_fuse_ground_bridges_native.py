@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo.fuse_ground_bridges import fuse_ground_bridges
+from kicad_tooling.hwrepo.component_fuse_ground_bridges import fuse_ground_bridges
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES

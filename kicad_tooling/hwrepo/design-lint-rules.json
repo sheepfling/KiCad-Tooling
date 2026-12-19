@@ -5963,7 +5963,7 @@
       "rule_id": "component.zero_ohm_rail_bridge",
       "title": "Zero-ohm link spans different voltage-labelled rails",
       "theme": "components",
-      "implementation_owner": "kicad_tooling/hwrepo/zero_ohm_rail_bridges.py#zero_ohm_rail_bridges",
+      "implementation_owner": "kicad_tooling/hwrepo/component_zero_ohm_rail_bridges.py#zero_ohm_rail_bridges",
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "off",
@@ -5993,7 +5993,7 @@
         "KICAD_RUN_NATIVE_ZERO_OHM_RAIL_BRIDGE"
       ],
       "implementation_refs": [
-        "kicad_tooling/hwrepo/zero_ohm_rail_bridges.py#zero_ohm_rail_bridges",
+        "kicad_tooling/hwrepo/component_zero_ohm_rail_bridges.py#zero_ohm_rail_bridges",
         "kicad_tooling/hwrepo/design_lint_zero_ohm_rail_bridges.py#zero_ohm_rail_bridge_candidates"
       ]
     },
@@ -6001,7 +6001,7 @@
       "rule_id": "component.zero_ohm_ground_bridge",
       "title": "Zero-ohm link spans a voltage-labelled rail and ground",
       "theme": "components",
-      "implementation_owner": "kicad_tooling/hwrepo/zero_ohm_ground_bridges.py#zero_ohm_ground_bridges",
+      "implementation_owner": "kicad_tooling/hwrepo/component_zero_ohm_ground_bridges.py#zero_ohm_ground_bridges",
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "off",
@@ -6031,7 +6031,7 @@
         "KICAD_RUN_NATIVE_ZERO_OHM_GROUND_BRIDGE"
       ],
       "implementation_refs": [
-        "kicad_tooling/hwrepo/zero_ohm_ground_bridges.py#zero_ohm_ground_bridges",
+        "kicad_tooling/hwrepo/component_zero_ohm_ground_bridges.py#zero_ohm_ground_bridges",
         "kicad_tooling/hwrepo/design_lint_zero_ohm_ground_bridges.py#zero_ohm_ground_bridge_candidates"
       ]
     },
@@ -6039,7 +6039,7 @@
       "rule_id": "component.fuse_ground_bridge",
       "title": "Fuse spans a voltage-labelled rail and ground",
       "theme": "components",
-      "implementation_owner": "kicad_tooling/hwrepo/fuse_ground_bridges.py#fuse_ground_bridges",
+      "implementation_owner": "kicad_tooling/hwrepo/component_fuse_ground_bridges.py#fuse_ground_bridges",
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "off",
@@ -6068,7 +6068,7 @@
         "KICAD_RUN_NATIVE_FUSE_GROUND_BRIDGE"
       ],
       "implementation_refs": [
-        "kicad_tooling/hwrepo/fuse_ground_bridges.py#fuse_ground_bridges",
+        "kicad_tooling/hwrepo/component_fuse_ground_bridges.py#fuse_ground_bridges",
         "kicad_tooling/hwrepo/design_lint_fuse_ground_bridges.py#fuse_ground_bridge_candidates"
       ]
     },

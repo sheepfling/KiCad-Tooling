@@ -2,10 +2,10 @@
 
 from dataclasses import dataclass, field
 
+from .component_zero_ohm_rail_bridges import ZeroOhmRailBridge, zero_ohm_rail_bridges
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
 from .netlist_snapshot import snapshot_netlist
-from .zero_ohm_rail_bridges import ZeroOhmRailBridge, zero_ohm_rail_bridges
 
 RULE_ID = "component.zero_ohm_rail_bridge"
 

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from kicad_tooling.hwrepo.component_zero_ohm_rail_bridges import zero_ohm_rail_bridges
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
-from kicad_tooling.hwrepo.zero_ohm_rail_bridges import zero_ohm_rail_bridges
 from tests.native_kicad_support import execute_kicad_cli
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 
