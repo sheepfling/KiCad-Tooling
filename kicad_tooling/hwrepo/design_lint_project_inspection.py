@@ -88,11 +88,7 @@ def inspect_design_lint_request(
     project_id = request.project_id
     native_summary = request.native_summary
     root = root.resolve()
-    try:
-        native_evidence = capture_native_netlist_evidence(native_summary)
-    except OSError:
-        native_evidence = None
-    coach = inspect_contract_summary(root, project_id, native_summary)
+    coach = None
     try:
         project = resolve_project(root, project_id)
         manifest_path = repo_path(root, project.config)
@@ -101,6 +97,8 @@ def inspect_design_lint_request(
         policy_path = repo_path(manifest_path.parent, manifest.checks)
         policy_hash = digest(policy_path)
         config = load_config(root, project.config)
+        if config.project_id != project_id or config.kind is not project.kind:
+            raise ValueError("Project manifest and resolved configuration disagree")
         policy = config.design_lint or DesignLintPolicy()
         if config.kind is ProjectKind.PCB_ONLY:
             report = inspect_board_only(root, config, policy, native_summary)
@@ -114,6 +112,11 @@ def inspect_design_lint_request(
                     "policy_sha256": policy_hash,
                 }
             )
+        try:
+            native_evidence = capture_native_netlist_evidence(native_summary)
+        except OSError:
+            native_evidence = None
+        coach = inspect_contract_summary(root, project_id, native_summary)
         if coach.status != "READY_FOR_REVIEW" or coach.observed is None:
             report = evaluate_request(
                 DesignLintEvaluationRequest(
@@ -408,8 +411,8 @@ def inspect_design_lint_request(
         return DesignLintReport(
             status="BLOCKED",
             project_id=project_id,
-            native_summary=coach.native_summary,
-            native_status=coach.native_status,
+            native_summary=None if coach is None else coach.native_summary,
+            native_status=None if coach is None else coach.native_status,
             issues=(str(exc),),
             next_actions=("Repair the project-owned policy or source inventory, then rerun lint.",),
         )

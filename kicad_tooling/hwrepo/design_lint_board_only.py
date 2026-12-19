@@ -11,6 +11,7 @@ from .design_lint_ignore_expiry import decision_expired
 from .design_lint_pcb_rule_collection import collect_pcb_rule_candidates
 from .design_lint_policy_models import DesignLintPolicy
 from .design_lint_report_models import DesignLintReport
+from .kicad_compatibility import require_cli_profile
 from .native_project_validation_models import ValidationSummary
 from .pcb_drc_source_evidence import (
     source_bound_drc_evidence,
@@ -26,6 +27,7 @@ def inspect_board_only(
     """Evaluate supported board-rule checks against a bound native DRC receipt."""
     if config.kind is not ProjectKind.PCB_ONLY:
         raise ValueError("Board-only inspection requires a PCB-only project")
+    require_cli_profile(config)
     unsupported = unsupported_board_only_policy(policy)
     if unsupported:
         raise ValueError(f"Board-only inspection cannot evaluate configured maps: {unsupported}")
