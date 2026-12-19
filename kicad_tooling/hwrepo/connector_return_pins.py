@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal, TypeAlias
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_identity import (
     connector_candidate_references,
@@ -16,11 +17,29 @@ from .connector_identity import (
     pin_function_is_generic,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins
+from .netlist_pin_assignments import (
+    ambiguous_native_pins,
+    contradictory_native_pins,
+    native_open_pins,
+)
 
 UnconnectedConnectorPinCategory: TypeAlias = Literal["supply", "return"]
 UnconnectedConnectorPinRoleSource: TypeAlias = Literal["native_symbol", "project_interface"]
 GenericConnectorPowerType: TypeAlias = Literal["power_in", "power_out"]
+
+
+def _unique_pin_inventory(observed: NetlistContract) -> dict[str, frozenset[str]]:
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
+    return {
+        reference: frozenset(number.casefold() for number in numbers)
+        for reference, numbers in inventories.items()
+        if len({number.casefold() for number in numbers}) == len(numbers)
+    }
+
+
+def _inventoried_pin(pin: str, inventories: dict[str, frozenset[str]]) -> bool:
+    reference, separator, number = pin.rpartition(".")
+    return bool(separator and number.casefold() in inventories.get(reference.casefold(), ()))
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,15 +103,22 @@ def unconnected_named_connector_pins(
     }
     connected = {pin.casefold() for pins in observed.nets.values() for pin in pins}
     connected.difference_update(native_open_pins(observed))
+    unreliable = contradictory_native_pins(observed) | ambiguous_native_pins(observed)
+    functions = casefolded_unique_index(observed.pin_functions)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    inventories = _unique_pin_inventory(observed)
     results: list[UnconnectedNamedConnectorPin] = []
     for pin in sorted(set(observed.pin_functions) | set(reviewed_connector_pins)):
         function = observed.pin_functions.get(pin, "")
         reference = pin.rsplit(".", 1)[0]
         if (
             reference.casefold() not in connector_references
-            or reference not in observed.component_symbols
+            or reference.casefold() not in symbols
             or reference.casefold() in unpopulated
             or pin.casefold() in connected
+            or pin.casefold() in unreliable
+            or not _inventoried_pin(pin, inventories)
+            or (pin in observed.pin_functions and functions.get(pin.casefold()) != function)
         ):
             continue
         category: UnconnectedConnectorPinCategory | None = (
@@ -136,14 +162,15 @@ def _unconnected_generic_power_connector_pins(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
-    symbols_by_reference = {
-        reference.casefold(): (reference, symbol)
-        for reference, symbol in observed.component_symbols.items()
-    }
+    symbols_by_reference = casefolded_unique_index(observed.component_symbols)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     connected = {pin.casefold() for pins in observed.nets.values() for pin in pins}
     connected.difference_update(native_open_pins(observed))
-    pin_functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
+    pin_functions = casefolded_unique_index(observed.pin_functions)
+    types = casefolded_unique_index(observed.pin_electrical_types)
+    unreliable = contradictory_native_pins(observed) | ambiguous_native_pins(observed)
+    function_keys = {pin.casefold() for pin in observed.pin_functions}
+    inventories = _unique_pin_inventory(observed)
     excluded = {pin.casefold() for pin in excluded_pins}
     results: list[_UnconnectedGenericPowerConnectorPin] = []
     for pin, electrical_type in observed.pin_electrical_types.items():
@@ -154,6 +181,10 @@ def _unconnected_generic_power_connector_pins(
         symbol = symbols_by_reference.get(reference_key)
         if (
             electrical_type.strip().casefold() != expected_electrical_type.casefold()
+            or types.get(pin_key) != electrical_type
+            or pin_key in unreliable
+            or not _inventoried_pin(pin, inventories)
+            or (pin_key in function_keys and pin_key not in pin_functions)
             or reference_key not in connector_references
             or reference_key in dnp
             or pin_key in connected
@@ -165,7 +196,7 @@ def _unconnected_generic_power_connector_pins(
         results.append(
             _UnconnectedGenericPowerConnectorPin(
                 pin=pin,
-                symbol=symbol[1],
+                symbol=symbol,
                 function=function,
                 electrical_type=expected_electrical_type,
             )
