@@ -83,6 +83,7 @@ from .rs485_heuristics import rs485_checks
 from .selection import ProjectSelector, resolve_project_ids
 from .serial_heuristics import serial_peer_checks
 from .test_access import pcb_access_probe_request_set
+from .test_access_copper import test_access_copper_requested
 
 ElectricalAnalysisState: TypeAlias = (
     electrical_contracts.AnalysisNotApplicable | electrical_contracts.AnalysisPending
@@ -301,6 +302,10 @@ def _analyze(
                 or copper_requested
                 or direct_copper_requested
                 or access_probe_requests is not None
+                or (
+                    isinstance(test_access, electrical_contracts.TestAccessAnalysis)
+                    and test_access_copper_requested(test_access)
+                )
             )
             if needs_pcb_probe:
                 if config.kind is not ProjectKind.PCB:

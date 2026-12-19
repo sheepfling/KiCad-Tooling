@@ -16,11 +16,16 @@ def test_access_authored_pin_net_assignments(
 
     return tuple(
         AuthoredPinNetAssignment(
-            pin=endpoint.pin,
+            pin=pin,
             net=decision.net,
             source=f"test-access decision {decision.id!r} endpoint {endpoint.kind!r}",
         )
         for decision in test_access.decisions
         if decision.mode == "required"
         for endpoint in decision.endpoints
+        for pin in (
+            (endpoint.pin, endpoint.copper_target.pin)
+            if endpoint.copper_target is not None
+            else (endpoint.pin,)
+        )
     )

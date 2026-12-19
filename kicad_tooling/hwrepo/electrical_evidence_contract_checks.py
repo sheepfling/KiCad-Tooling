@@ -32,8 +32,9 @@ from .pcb_test_access_models import PcbAccessProbeRequestSet
 from .power_connectivity import power_connectivity_checks
 from .power_connectivity_copper import direct_power_copper_requested
 from .power_connectivity_copper_replay import retained_direct_power_copper_checks
+from .power_copper_evidence import power_copper_evidence_matches
 from .power_path_copper import power_copper_requested
-from .power_path_copper_replay import retained_power_copper_checks
+from .power_path_copper_replay import retained_power_copper_checks, retained_power_copper_snapshot
 from .project_models import (
     ProjectConfig,
     ProjectKind,
@@ -49,6 +50,7 @@ from .test_access import (
     pcb_accessibility_checks,
     pcb_probe_envelope_checks,
 )
+from .test_access_copper import test_access_copper_checks, test_access_copper_requested
 from .test_access_joint import test_access_joint_checks
 from .usb_c_contract import usb_c_checks
 
@@ -249,6 +251,21 @@ def retained_electrical_contract_checks(
                 "PCB probe-envelope evidence differs from its board, request, or native toolchain"
             )
         access_probe_snapshot = snapshot
+    access_copper_snapshot: PcbConnectivitySnapshot | None = None
+    if isinstance(
+        test_access, electrical_contracts.TestAccessAnalysis
+    ) and test_access_copper_requested(test_access):
+        access_copper_snapshot = access_probe_snapshot or retained_power_copper_snapshot(
+            config, report, artifact, access_probes=access_probe_requests is not None
+        )
+        if not power_copper_evidence_matches(
+            access_copper_snapshot,
+            board_sha256=digest(repo_path(root, config.project).with_suffix(".kicad_pcb")),
+            kicad_version=config.kicad_version,
+            image=config.image,
+            probe_sha256=expected_probe_sha256(),
+        ):
+            raise ValueError("Retained test-access copper evidence is not source-bound")
     if isinstance(pin_connectivity, electrical_contracts.PinConnectivityAnalysis):
         assert netlist is not None
         checks.extend(pin_relationship_checks(pin_connectivity, netlist))
@@ -446,7 +463,11 @@ def retained_electrical_contract_checks(
             )
             checks.extend(
                 test_access_joint_checks(
-                    test_access, netlist, pcb_accessibility, board_path, access_probe_snapshot
+                    test_access,
+                    netlist,
+                    pcb_accessibility,
+                    board_path,
+                    access_copper_snapshot or access_probe_snapshot,
                 )
             )
         elif isinstance(pcb_accessibility, electrical_contracts.AnalysisNotApplicable):
@@ -459,6 +480,12 @@ def retained_electrical_contract_checks(
             )
         else:
             raise ValueError("PCB test-access requirements remain pending")  # noqa: TRY004
+        if access_copper_snapshot is not None:
+            checks.extend(
+                test_access_copper_checks(
+                    test_access, netlist, access_copper_snapshot, evidence_valid=True
+                )
+            )
         if access_probe_requests is not None:
             if access_probe_snapshot is None:
                 raise ValueError("Retained PCB probe-envelope observations are missing")
@@ -493,5 +520,6 @@ def retained_electrical_contract_checks(
         or copper_requested
         or direct_copper_requested
         or access_probe_requests is not None
+        or access_copper_snapshot is not None
     )
     return tuple(checks), requires_pcb_connectivity, native_identity

@@ -47,6 +47,19 @@ class PcbAccessProbeRequestSet(StrictModel):
         return self
 
 
+class TestAccessCopperTarget(StrictModel):
+    """Exact fitted circuit pad that a test-access endpoint must reach on copper."""
+
+    pin: Reference
+    footprint: NonEmptyText
+
+    @model_validator(mode="after")
+    def exact_pin(self) -> TestAccessCopperTarget:
+        if self.pin.count(".") != 1:
+            raise ValueError("Test-access copper target requires an exact reference.pin")
+        return self
+
+
 class TestAccessEndpointRequirement(StrictModel):
     """Exact schematic pin and PCB approach surface for an approved access point."""
 
@@ -61,6 +74,7 @@ class TestAccessEndpointRequirement(StrictModel):
         Field(description="Required outer PCB surface with copper and solder-mask access."),
     ] = "either"
     probe_envelope: TestAccessProbeEnvelope | None = None
+    copper_target: TestAccessCopperTarget | None = None
 
     @model_validator(mode="after")
     def pin_belongs_to_component(self) -> TestAccessEndpointRequirement:
@@ -69,6 +83,11 @@ class TestAccessEndpointRequirement(StrictModel):
             or self.pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
         ):
             raise ValueError("Test-access pin must belong to its named component")
+        if (
+            self.copper_target is not None
+            and self.copper_target.pin.casefold() == self.pin.casefold()
+        ):
+            raise ValueError("Test-access copper target must differ from the access pin")
         return self
 
 
@@ -87,6 +106,12 @@ class RequiredTestAccess(StrictModel):
         pins = [item.pin.casefold() for item in self.endpoints]
         if len(set(pins)) != len(pins):
             raise ValueError("Test-access endpoint pins must be unique")
+        if any(
+            endpoint.copper_target is not None
+            and endpoint.copper_target.pin.casefold() in set(pins)
+            for endpoint in self.endpoints
+        ):
+            raise ValueError("Test-access copper targets cannot be alternative access pins")
         return self
 
 
@@ -132,12 +157,14 @@ class TestAccessAnalysis(StrictModel):
             raise ValueError("Each test-access net needs one explicit decision")
         if (
             any(
-                endpoint.probe_envelope is not None
+                endpoint.probe_envelope is not None or endpoint.copper_target is not None
                 for decision in self.decisions
                 if decision.mode == "required"
                 for endpoint in decision.endpoints
             )
             and self.pcb_accessibility.mode != "required"
         ):
-            raise ValueError("Probe envelopes require the PCB accessibility stage")
+            raise ValueError(
+                "Probe envelopes and copper targets require the PCB accessibility stage"
+            )
         return self

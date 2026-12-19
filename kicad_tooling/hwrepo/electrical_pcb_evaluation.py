@@ -23,10 +23,12 @@ from .electrical_pcb_evidence import (
 from .electrical_report_models import ElectricalCheck
 from .evidence import digest
 from .model_primitives import Digest, Identifier, StrictModel
+from .pcb_return_path_capture import expected_probe_sha256, native_pcb_command_matches
 from .pcb_return_path_checks import pcb_return_path_checks
 from .pcb_return_path_models import PcbReturnPathsAnalysis
 from .pcb_return_schematic_checks import pcb_return_schematic_checks, requires_return_schematic
 from .pcb_test_access_models import TestAccessAnalysis
+from .power_copper_evidence import power_copper_evidence_matches
 from .project_models import ProjectConfig, ProjectKind
 from .test_access import (
     evaluate_test_access_checks,
@@ -34,6 +36,7 @@ from .test_access import (
     pcb_accessibility_checks,
     pcb_probe_envelope_checks,
 )
+from .test_access_copper import test_access_copper_checks, test_access_copper_requested
 from .test_access_evidence import test_access_evidence_matches
 from .test_access_joint import test_access_joint_checks
 
@@ -108,9 +111,10 @@ class ElectricalTestAccessEvaluationRequest(StrictModel):
                 raise ValueError(  # noqa: TRY004 - valid evidence state conflicts with requested work
                     "Configured test-access requirements need a netlist capture"
                 )
-            if pcb_access_probe_request_set(self.requirement) is not None and isinstance(
-                self.pcb_evidence, PcbEvidenceNotRequested
-            ):
+            if (
+                pcb_access_probe_request_set(self.requirement) is not None
+                or test_access_copper_requested(self.requirement)
+            ) and isinstance(self.pcb_evidence, PcbEvidenceNotRequested):
                 raise ValueError("Configured probe envelopes need a requested PCB capture")
         return self
 
@@ -250,11 +254,29 @@ def evaluate_electrical_test_access(
         board_path = repo_path(request.root, request.config.project).with_suffix(".kicad_pcb")
         checks.extend(pcb_accessibility_checks(requirement, pcb_accessibility, board_path))
         if isinstance(request.netlist_evidence, NetlistEvidenceObserved):
-            snapshot = (
-                request.pcb_evidence.snapshot
-                if isinstance(request.pcb_evidence, PcbEvidenceObserved) and verified_probe
-                else None
-            )
+            snapshot = None
+            if isinstance(request.pcb_evidence, PcbEvidenceObserved):
+                candidate = request.pcb_evidence.snapshot
+                copper_valid = (
+                    test_access_copper_requested(requirement)
+                    and board_path.is_file()
+                    and native_pcb_command_matches(
+                        request.pcb_evidence.command,
+                        request.config,
+                        access_probes=probe_requests is not None,
+                    )
+                    and power_copper_evidence_matches(
+                        candidate,
+                        board_sha256=digest(board_path),
+                        kicad_version=request.config.kicad_version,
+                        image=request.config.image,
+                        probe_sha256=expected_probe_sha256(),
+                    )
+                )
+                if (probe_requests is None or verified_probe) and (
+                    not test_access_copper_requested(requirement) or copper_valid
+                ):
+                    snapshot = candidate
             checks.extend(
                 test_access_joint_checks(
                     requirement,
@@ -264,6 +286,40 @@ def evaluate_electrical_test_access(
                     snapshot,
                 )
             )
+
+    if test_access_copper_requested(requirement):
+        board_path = repo_path(request.root, request.config.project).with_suffix(".kicad_pcb")
+        snapshot = (
+            request.pcb_evidence.snapshot
+            if isinstance(request.pcb_evidence, PcbEvidenceObserved)
+            else None
+        )
+        valid = (
+            request.config.kind is ProjectKind.PCB
+            and isinstance(request.pcb_evidence, PcbEvidenceObserved)
+            and native_pcb_command_matches(
+                request.pcb_evidence.command,
+                request.config,
+                access_probes=probe_requests is not None,
+            )
+            and power_copper_evidence_matches(
+                snapshot,
+                board_sha256=digest(board_path) if board_path.is_file() else "",
+                kicad_version=request.config.kicad_version,
+                image=request.config.image,
+                probe_sha256=expected_probe_sha256(),
+            )
+        )
+        checks.extend(
+            test_access_copper_checks(
+                requirement,
+                request.netlist_evidence.observed
+                if isinstance(request.netlist_evidence, NetlistEvidenceObserved)
+                else None,
+                snapshot,
+                evidence_valid=valid,
+            )
+        )
 
     if pcb_access_probe_request_set(requirement) is not None:
         if request.config.kind is not ProjectKind.PCB:

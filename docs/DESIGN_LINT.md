@@ -11042,6 +11042,16 @@ runs it against the project's digest-pinned KiCad 10.0.0 and 10.0.5 images and
 retains the request, snapshot, probe, and command receipt under ignored
 `build/ci/` output.
 
+An endpoint can also declare a `copper_target` such as
+`{"pin": "U1.3", "footprint": "Package_QFN:QFN-16"}`.
+This opt-in requirement checks that the access pad and the independently
+reviewed, fitted target share one native copper component on the declared net.
+A shared net name alone cannot prove the route. Stacked or incomplete physical
+pad evidence cannot establish continuity. For `selection: "any"`, one
+endpoint must satisfy the schematic, pad, copper, and configured probe stages
+together. An endpoint without a copper target has no copper constraint.
+Component internals and net ties are not implicitly joined.
+
 This is a bounded pad-aperture and pad-neighbor check. It skips DNP footprints
 and same-net neighbor pads; it does not inspect exposed tracks, vias,
 copper-zone mask openings, custom or drilled target-pad fit, component

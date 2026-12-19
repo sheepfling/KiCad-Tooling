@@ -11,6 +11,7 @@ from .test_access import (
     pcb_accessibility_checks,
     pcb_probe_envelope_checks,
 )
+from .test_access_copper import test_access_copper_checks
 
 
 def test_access_joint_checks(
@@ -21,6 +22,7 @@ def test_access_joint_checks(
     snapshot: PcbConnectivitySnapshot | None,
     *,
     check_probe: bool = True,
+    check_copper: bool = True,
 ) -> tuple[ElectricalCheck, ...]:
     """Require the same endpoint to satisfy all available stages for an any-of decision."""
     checks: list[ElectricalCheck] = []
@@ -39,6 +41,10 @@ def test_access_joint_checks(
                 *evaluate_test_access_checks(scoped, observed),
                 *pcb_accessibility_checks(scoped, board, board_path),
             )
+            if check_copper and endpoint.copper_target is not None:
+                stages += test_access_copper_checks(
+                    scoped, observed, snapshot, evidence_valid=snapshot is not None
+                )
             if check_probe and endpoint.probe_envelope is not None:
                 if snapshot is None:
                     continue

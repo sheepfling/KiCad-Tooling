@@ -203,6 +203,7 @@ def verify_native(
                             board_path,
                             None,
                             check_probe=False,
+                            check_copper=False,
                         )
                     ):
                         raise ValueError(
