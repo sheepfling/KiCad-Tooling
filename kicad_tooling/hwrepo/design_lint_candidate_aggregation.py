@@ -43,6 +43,7 @@ from .design_lint_mapped_coverage_candidates import (
     scan_mapped_coverage_candidates,
 )
 from .design_lint_mapped_topology_results import MappedTopologyFindingCounts
+from .design_lint_parallel_fuses import parallel_fuse_candidates
 from .design_lint_passive_islands import passive_island_candidates
 from .design_lint_pcb_board_only_candidates import pcb_board_only_footprint_candidates
 from .design_lint_pcb_component_inventory_candidates import (
@@ -233,6 +234,8 @@ def scan_candidate_result(
         found.extend(inductor_ground_bridge_candidates(observed))
     if inputs.ferrite_ground_bridge_enabled:
         found.extend(ferrite_ground_bridge_candidates(observed))
+    if inputs.parallel_fuses_enabled:
+        found.extend(parallel_fuse_candidates(observed))
     if inputs.fuse_low_resistance_bypass_enabled:
         found.extend(fuse_low_resistance_bypass_candidates(observed))
     if inputs.fuse_zero_ohm_bypass_enabled:

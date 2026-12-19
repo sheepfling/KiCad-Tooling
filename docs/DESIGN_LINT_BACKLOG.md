@@ -36232,3 +36232,11 @@ and at most 10 ohms directly spanning the same two distinct native nets.
 Zero-ohm links remain in their own rule. Both pinned native exports and
 CLI/MCP parity cover the screen. The cutoff is a review heuristic and does
 not establish protection performance or indirect bypass paths.
+
+## LINT-1565 — Review parallel fitted fuses
+
+An opt-in screen identifies supported fitted fuse pairs directly sharing
+both distinct native nets, including reversed terminal order. Separate nets,
+DNP parts and incomplete assignments are excluded. Both pinned native exports
+and CLI/MCP parity cover the screen. Parallel protection may be intentional.
+Current sharing and interruption behavior require independent review.
