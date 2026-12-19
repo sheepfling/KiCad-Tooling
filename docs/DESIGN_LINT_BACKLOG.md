@@ -36608,3 +36608,8 @@ contact peak limit after native path and clearing withstand verification.
 
 Optional peak intervals must cover the complete fault range and fit the
 aggregate peak bound. Connector coordination requires both checks to pass.
+
+## LINT-1621 — Bind PCB return mappings to schematic part identity
+
+Optional symbol and PART_ID requirements reject same-footprint substitutions
+before accepting a mapped schematic return assignment.

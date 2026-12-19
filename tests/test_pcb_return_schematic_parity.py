@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.models import (
     PcbReturnPathsAnalysis,
 )
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
+from kicad_tooling.hwrepo.pcb_return_identity_models import PcbReturnSchematicIdentity
 from tests.contract_coach_support import fake_executable
 from tests.electrical_parity_support import (  # noqa: F401  # pyright: ignore[reportUnusedImport]
     ElectricalParityHarness,
@@ -47,6 +48,9 @@ def test_mapped_return_schematic_cli_mcp(parity: ElectricalParityHarness) -> Non
                         schematic_pin=f"J{n}.2",
                         net="RETURN",
                         footprint="Synthetic:Port",
+                        schematic_identity=PcbReturnSchematicIdentity(
+                            symbol="Synthetic:Port", part_id="PORT-A", basis="Synthetic pinout"
+                        ),
                     )
                     for n in (1, 2)
                 ),
@@ -73,13 +77,16 @@ def test_mapped_return_schematic_cli_mcp(parity: ElectricalParityHarness) -> Non
     for fault in (False, True):
         observed = NetlistContract(
             components={
-                f"J{n}": ComponentContract(value="Port", footprint="Synthetic:Port") for n in (1, 2)
+                f"J{n}": ComponentContract(
+                    value="Port",
+                    footprint="Synthetic:Port",
+                    part_id="PORT-B" if fault and n == 2 else "PORT-A",
+                )
+                for n in (1, 2)
             },
             component_symbols={"J1": "Synthetic:Port", "J2": "Synthetic:Port"},
             component_pin_numbers={"J1": ("2",), "J2": ("2",)},
-            nets={"RETURN": ("J1.2",), "OTHER": ("J2.2",)}
-            if fault
-            else {"RETURN": ("J1.2", "J2.2")},
+            nets={"RETURN": ("J1.2", "J2.2")},
         )
         parity.install_netlist_contract(observed, {"pcb_return_paths": requirement})
 
@@ -90,7 +97,12 @@ def test_mapped_return_schematic_cli_mcp(parity: ElectricalParityHarness) -> Non
                 cli, _, code = await parity.analyze_electrical(f"mapped-return-{fault}")
             checks = {check.id: check.status for check in cli.checks}
             assert checks["pcb-return-paths/return/schematic/J1.1"] == "PASS"
-            assert checks["pcb-return-paths/return/schematic/J2.1"] == ("FAIL" if fault else "PASS")
+            assert checks["pcb-return-paths/return/schematic/J2.1"] == (
+                "NOT_RUN" if fault else "PASS"
+            )
+            assert checks["pcb-return-paths/return/schematic-identity/J2.1"] == (
+                "FAIL" if fault else "PASS"
+            )
             assert code == (1 if fault else 0)
 
         asyncio.run(compare())

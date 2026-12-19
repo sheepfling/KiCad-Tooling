@@ -13,6 +13,7 @@ from .netlist_pin_assignments import (
     netlist_pin_net_index,
 )
 from .pcb_return_path_models import PcbReturnEndpointRequirement, PcbReturnPathsAnalysis
+from .pcb_return_schematic_identity import return_schematic_identity_check
 
 
 def requires_return_schematic(spec: PcbReturnPathsAnalysis) -> bool:
@@ -59,6 +60,9 @@ def pcb_return_schematic_checks(
             pin = endpoint.schematic_pin
             if pin is None:
                 continue
+            identity = return_schematic_identity_check(endpoint, observed, domain.id)
+            if identity is not None:
+                checks.append(identity)
             is_bond = endpoint in bond_endpoints
             stage = "bond-schematic" if is_bond else "schematic"
             reference = pin.rsplit(".", 1)[0].casefold()
@@ -91,7 +95,10 @@ def pcb_return_schematic_checks(
                 or bool(nets - {endpoint.net})
                 or (not incomplete and (inventory is not True or not nets))
             )
-            status = "FAIL" if contradictory else "NOT_RUN" if incomplete else "PASS"
+            identity_ok = identity is None or identity.status == "PASS"
+            status = (
+                "FAIL" if contradictory else "NOT_RUN" if incomplete or not identity_ok else "PASS"
+            )
             checks.append(
                 ElectricalCheck(
                     id=f"pcb-return-paths/{domain.id}/{stage}/{endpoint.pad}",
@@ -99,7 +106,7 @@ def pcb_return_schematic_checks(
                     detail=(
                         f"{pin} is fitted and assigned exclusively to {endpoint.net}."
                         if status == "PASS"
-                        else f"{pin} has no complete native library inventory."
+                        else f"{pin} requires matching native identity and complete library inventory."
                         if status == "NOT_RUN"
                         else f"{pin} does not establish a fitted, inventoried assignment "
                         f"exclusively to {endpoint.net}; native nets={sorted(nets)}, "

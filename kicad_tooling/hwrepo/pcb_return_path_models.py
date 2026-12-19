@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .pcb_return_identity_models import PcbReturnSchematicIdentity
 from .pcb_return_via_models import PcbReturnViaLimits
 
 
@@ -18,9 +19,14 @@ class PcbReturnEndpointRequirement(StrictModel):
     net: NetName
     footprint: NonEmptyText
     schematic_pin: Reference | None = None
+    schematic_identity: PcbReturnSchematicIdentity | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def exact_pad_reference(self) -> PcbReturnEndpointRequirement:
+        if self.schematic_identity is not None and self.schematic_pin is None:
+            raise ValueError("Schematic identity requires an explicit schematic pin mapping")
         if self.pad.count(".") != 1:
             raise ValueError("PCB return endpoints must use an exact reference.pad number")
         if self.schematic_pin is not None:

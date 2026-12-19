@@ -12283,6 +12283,9 @@ from the pin-to-net result and the physical PCB pad check.
 
 A mapped pin also needs complete native library inventory evidence. A matching
 assignment seen only in a fallback inventory remains NOT_RUN.
+An optional `schematic_identity` supplies the exact native symbol, `part_id`
+and review basis. A same-footprint substitution then fails identity review
+and cannot establish the mapped return assignment.
 
 A schematic pin may map to only one return endpoint in a contract. This
 prevents one verified pin from standing in for multiple reviewed pads.
