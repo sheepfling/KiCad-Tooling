@@ -12672,3 +12672,13 @@ not establish actual voltage or the intended reference.
 The mapped supply function review also compares exact native `GND` and `0V`
 functions with the reviewed numeric supply domain. An opaque net name does not
 prevent this comparison. The label alone does not establish actual potential.
+
+### Undefined PCB net-class references
+
+For KiCad 10.0.0 and 10.0.5, `pcb.undefined_netclass_reference` reviews
+explicit project net-class assignments and patterns whose class name is absent
+from the declared class inventory. The implicit Default class is recognized.
+The source path and hash accompany each finding. Missing class inventories are
+unclassified. This check does not evaluate patterns, resolve class priorities,
+or establish routing constraints. Use the usual rule mode and exact-ignore
+controls after reviewing the project intent.

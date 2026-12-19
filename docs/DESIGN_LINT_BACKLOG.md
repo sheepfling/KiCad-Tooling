@@ -37133,3 +37133,12 @@ Revision comparison matches pin identities and peer membership without regard
 to reference casing, while preserving exact net names and role metadata.
 Case-only changes do not appear as added or removed pins. Synthetic controls
 verify real net and role changes remain visible.
+
+## LINT-1643 — Review undefined PCB net-class references
+
+The source-bound project check compares explicit assignment and pattern class
+names with the declared inventory and implicit Default class. It emits REVIEW
+for missing names. It does not resolve pattern matches or effective routing
+properties. Synthetic controls cover defined classes, invalid JSON, ordering,
+source drift, and CLI/MCP parity. Native behavior and field value remain
+unmeasured.

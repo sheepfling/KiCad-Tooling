@@ -1,0 +1,60 @@
+"""Inspect explicit KiCad project net-class references without evaluating patterns."""
+
+from dataclasses import dataclass
+
+from pydantic import BaseModel, ConfigDict
+
+from .contracts import parse_model_text
+
+
+class _Netclass(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    name: str
+
+
+class _Pattern(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    pattern: str
+    netclass: str
+
+
+class _NetSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    classes: list[_Netclass] | None = None
+    netclass_assignments: dict[str, list[str]] | None = None
+    netclass_patterns: list[_Pattern] | None = None
+
+
+class _Project(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+    net_settings: _NetSettings | None = None
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class UndefinedNetclassReference:
+    """One explicit assignment or pattern referring to an undeclared class."""
+
+    kind: str
+    selector: str
+    netclass: str
+
+
+def undefined_netclass_references(document: str) -> tuple[UndefinedNetclassReference, ...]:
+    """Find exact missing class names in the explicit project inventory."""
+    settings = parse_model_text(document, _Project).net_settings
+    if settings is None or settings.classes is None:
+        return ()
+    names = {item.name for item in settings.classes}
+    if len(names) != len(settings.classes) or any(not name.strip() for name in names):
+        raise ValueError("Native net-class definitions must have unique nonempty names")
+    # KiCad always supplies the Default class even when it is omitted from JSON.
+    names.add("Default")
+    references: set[UndefinedNetclassReference] = set()
+    for net, classes in (settings.netclass_assignments or {}).items():
+        for name in classes:
+            if name not in names:
+                references.add(UndefinedNetclassReference("assignment", net, name))
+    for item in settings.netclass_patterns or ():
+        if item.netclass not in names:
+            references.add(UndefinedNetclassReference("pattern", item.pattern, item.netclass))
+    return tuple(sorted(references))
