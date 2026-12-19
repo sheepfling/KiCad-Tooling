@@ -438,6 +438,7 @@ def evaluate_signal_divider_requirement(
         calculated_lower_power_maximum_w=calculated_lower_power,
         calculated_acquisition_required_ns=calculated_acquisition_ns,
         unmodeled_capacitors=tuple(unmodeled_capacitors),
+        unmodeled_tap_peers=extra_peers,
         calculated_loaded_input_minimum_v=calculated_loaded_minimum,
         calculated_loaded_input_maximum_v=calculated_loaded_maximum,
         source_minimum_v=requirement.minimum_source_voltage_v,

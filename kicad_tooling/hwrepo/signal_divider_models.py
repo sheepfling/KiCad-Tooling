@@ -89,6 +89,7 @@ class SignalDividerCoverageEntry(StrictModel):
     calculated_upper_power_maximum_w: NonNegativeMeasure | None = None
     calculated_lower_power_maximum_w: NonNegativeMeasure | None = None
     unmodeled_capacitors: tuple[Identifier, ...] = ()
+    unmodeled_tap_peers: tuple[Reference, ...] = ()
     calculated_loaded_input_minimum_v: FiniteMeasure | None = None
     calculated_loaded_input_maximum_v: FiniteMeasure | None = None
     nominal_resistance_ohms: Mapping[Identifier, ElectricalPositive] = Field(default_factory=dict)
@@ -110,6 +111,17 @@ class SignalDividerCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def tolerance_evidence_is_paired(self) -> SignalDividerCoverageEntry:
+        if self.unmodeled_tap_peers and (
+            self.status != "INCOMPLETE"
+            or self.calculated_input_minimum_v is not None
+            or self.calculated_loaded_input_minimum_v is not None
+            or self.calculated_acquisition_required_ns is not None
+        ):
+            raise ValueError("Unmodeled tap peers require incomplete divider calculations")
+        if len({pin.casefold() for pin in self.unmodeled_tap_peers}) != len(
+            self.unmodeled_tap_peers
+        ):
+            raise ValueError("Unmodeled tap peer references must be unique")
         if (self.calculated_loaded_input_minimum_v is None) != (
             self.calculated_loaded_input_maximum_v is None
         ):
