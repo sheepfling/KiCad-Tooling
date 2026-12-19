@@ -35616,3 +35616,9 @@ corresponding reviewed limit violation.
 Regulator calculations now return an explicit out-of-range outcome. Coverage
 status no longer depends on matching diagnostic wording. Existing synthetic
 and native fault/control cases exercise the status transitions.
+
+## LINT-1475 — Bind regulator headroom replay to input assignment
+
+Report validation now requires the reviewed regulator input pin and net to
+match the retained native pin assignment. Tampering with the pin, component
+reference or net invalidates the calculation evidence.

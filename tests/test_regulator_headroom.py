@@ -110,3 +110,36 @@ def test_operating_ceiling_requires_basis() -> None:
                 "maximum_operating_input_v": 12,
             }
         )
+
+
+def test_headroom_replay_requires_observed_input_assignment() -> None:
+    mapping = regulator_feedback_map()
+    item = mapping.regulators[0].model_copy(
+        update={
+            "headroom": headroom(7),
+            "minimum_target_output_voltage_v": 4,
+            "maximum_target_output_voltage_v": 7,
+        }
+    )
+    observed = regulator_netlist()
+    observed = observed.model_copy(
+        update={"pin_functions": {**observed.pin_functions, "U1.3": "VIN"}}
+    )
+    (entry,) = scan_regulator_feedback_map(
+        mapping.model_copy(update={"regulators": (item,)}), observed, "a" * 64
+    ).entries
+    assert entry.status == "COMPLETE"
+    for pin_nets in (
+        {pin: nets for pin, nets in entry.pin_nets.items() if pin != "U1.3"},
+        {**entry.pin_nets, "U1.3": ("OTHER",)},
+    ):
+        with pytest.raises(ValidationError, match="retained source evidence"):
+            type(entry).model_validate({**entry.model_dump(), "pin_nets": pin_nets})
+    with pytest.raises(ValidationError, match="retained source evidence"):
+        type(entry).model_validate(
+            {
+                **entry.model_dump(),
+                "headroom": {**headroom(7).model_dump(), "input_pin": "U2.3"},
+                "pin_nets": {**entry.pin_nets, "U2.3": ("VIN",)},
+            }
+        )

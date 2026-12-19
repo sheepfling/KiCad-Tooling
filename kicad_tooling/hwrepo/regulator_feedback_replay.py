@@ -74,6 +74,17 @@ def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
         ):
             return False
         if entry.headroom is not None:
+            input_assignments = [
+                nets
+                for pin, nets in entry.pin_nets.items()
+                if pin.casefold() == entry.headroom.input_pin.casefold()
+            ]
+            if input_assignments != [(entry.headroom.input_net,)]:
+                return False
+            if not entry.headroom.input_pin.casefold().startswith(
+                f"{entry.regulator_reference}.".casefold()
+            ):
+                return False
             margin = regulator_headroom_margin(entry.headroom, high)
             if not math.isfinite(float(margin)) or entry.calculated_headroom_margin_v != float(
                 margin
