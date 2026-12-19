@@ -33,7 +33,7 @@ def via_annular_width_minimum_candidates(
 ) -> tuple[ViaAnnularWidthMinimumCandidate, ...]:
     """Review explicit authored minimums against the current KiCad project source."""
     requirement_map = policy.pcb_via_annular_width_map
-    if requirement_map is None or config.kind is not ProjectKind.PCB:
+    if requirement_map is None or config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
         return ()
     if config.kicad_version not in SUPPORTED_KICAD_VERSIONS:
         raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")

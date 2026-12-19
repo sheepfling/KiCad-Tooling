@@ -19,7 +19,7 @@ def board_thickness_candidates(
 ) -> tuple[BoardThicknessCandidate, ...]:
     """Review the saved nominal thickness against the authored range."""
     requirement = policy.pcb_board_thickness_map
-    if requirement is None or config.kind is not ProjectKind.PCB:
+    if requirement is None or config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
         return ()
     if config.kicad_version not in {"10.0.0", "10.0.5"}:
         raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")

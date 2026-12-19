@@ -21,7 +21,7 @@ def paste_margin_candidates(
 ) -> tuple[PasteMarginCandidate, ...]:
     """Compare authored margin limits against the board and effective overrides."""
     requirement = policy.pcb_paste_margin_map
-    if requirement is None or config.kind is not ProjectKind.PCB:
+    if requirement is None or config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
         return ()
     if config.kicad_version not in DEFAULTS:
         raise ValueError(f"Project requirements do not support KiCad {config.kicad_version}")
