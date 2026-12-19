@@ -130,3 +130,32 @@ def test_optional_metadata_preserves_legacy_map_digest() -> None:
     assert power_sequence_map_sha256(
         PowerSequenceMap.model_validate(data)
     ) != power_sequence_map_sha256(sequence)
+
+
+@pytest.mark.parametrize("reverse", (False, True))
+def test_out_of_inventory_native_pin_cannot_prove_sequence(reverse: bool) -> None:
+    observed = power_sequence_netlist()
+    nets = {**observed.nets, "OTHER": ("U2.99",)}
+    if reverse:
+        nets = dict(reversed(tuple(nets.items())))
+    changed = observed.model_copy(update={"nets": nets})
+    sequence = power_sequence_map()
+    assert not power_sequence_mismatches(sequence, observed)
+    mismatches = power_sequence_mismatches(sequence, changed)
+    assert any(
+        "native assignment is ambiguous or unverified" in issue
+        for mismatch in mismatches
+        for issue in mismatch.issues
+    )
+    assert any(
+        "native assignment is ambiguous or unverified" in issue
+        for item in lint_report(changed, sequence).findings
+        if item.rule_id == RULE_ID
+        for issue in item.evidence["issues"]
+    )
+
+
+def test_exact_distinct_native_rails_remain_distinct() -> None:
+    observed = power_sequence_netlist()
+    changed = observed.model_copy(update={"nets": {**observed.nets, "good_a": ("U2.3",)}})
+    assert not power_sequence_mismatches(power_sequence_map(), changed)

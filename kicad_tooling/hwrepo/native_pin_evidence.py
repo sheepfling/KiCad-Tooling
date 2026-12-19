@@ -8,7 +8,9 @@ from .netlist_pin_assignments import (
 )
 
 
-def reliable_native_pin_assignments(observed: NetlistContract) -> dict[str, str]:
+def reliable_native_pin_assignments(
+    observed: NetlistContract, *, exact_net_names: bool = False
+) -> dict[str, str]:
     """Return unique, inventoried assignments for fitted or unfitted components.
 
     Callers decide whether population matters. Explicit no-connect pins and
@@ -37,7 +39,7 @@ def reliable_native_pin_assignments(observed: NetlistContract) -> dict[str, str]
         )
     net_counts: dict[str, int] = {}
     for net in observed.nets:
-        key = net.casefold()
+        key = net if exact_net_names else net.casefold()
         net_counts[key] = net_counts.get(key, 0) + 1
     assignments = netlist_pin_net_assignments(observed)
     inconsistent = {
@@ -60,7 +62,7 @@ def reliable_native_pin_assignments(observed: NetlistContract) -> dict[str, str]
             and inventory is not None
             and number in inventory
             and len(nets) == 1
-            and net_counts[nets[0].casefold()] == 1
+            and net_counts[nets[0] if exact_net_names else nets[0].casefold()] == 1
         ):
             result[pin] = nets[0]
     return result

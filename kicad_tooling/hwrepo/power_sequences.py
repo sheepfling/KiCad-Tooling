@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
@@ -131,6 +132,7 @@ def _endpoint_issues(
     pin_numbers = _lookup(observed.component_pin_numbers, stage.output.reference)
     open_pins = native_open_pins(observed)
     ambiguous_pins = ambiguous_native_pin_spellings(observed)
+    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
     if pin_numbers is None:
         issues.append(f"{stage.output.reference} native pin inventory is unavailable or ambiguous")
     elif len({number.casefold() for number in pin_numbers}) != len(pin_numbers):
@@ -168,6 +170,8 @@ def _endpoint_issues(
             if actual_nets != (endpoint.net,):
                 assigned = ", ".join(actual_nets) if actual_nets else "unconnected"
                 issues.append(f"{endpoint.pin} is assigned to {assigned}; expected {endpoint.net}")
+            elif reliable.get(endpoint.pin.casefold()) != endpoint.net:
+                issues.append(f"{endpoint.pin} native assignment is ambiguous or unverified")
     return tuple(issues)
 
 
