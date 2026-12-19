@@ -6,6 +6,8 @@ from .design_lint_bus_entry_attachment import RULE_ID as BUS_ENTRY_RULE
 from .design_lint_bus_entry_attachment import bus_entry_attachment_candidates
 from .design_lint_degenerate_segments import RULE_ID as SEGMENT_RULE
 from .design_lint_degenerate_segments import degenerate_segment_candidates
+from .design_lint_duplicate_junctions import RULE_ID as DUPLICATE_JUNCTION_RULE
+from .design_lint_duplicate_junctions import duplicate_junction_candidates
 from .design_lint_duplicate_no_connects import RULE_ID as DUPLICATE_NC_RULE
 from .design_lint_duplicate_no_connects import duplicate_no_connect_candidates
 from .design_lint_finding_models import DesignLintRuleOverride
@@ -73,6 +75,7 @@ _HIERARCHY_RULES = frozenset(
         ORPHAN_LABEL_RULE,
         SEGMENT_RULE,
         DUPLICATE_NC_RULE,
+        DUPLICATE_JUNCTION_RULE,
         IDENTITY_RULE,
         "schematic.hierarchical_label_shape_mismatch",
     }
@@ -148,6 +151,13 @@ def hierarchical_review_candidates(
                     ),
                 )
     return (
+        *(
+            duplicate_junction_candidates(
+                root, root_path, hashes, version, tree if boundaries is not None else None
+            )
+            if any(rule.rule_id == DUPLICATE_JUNCTION_RULE and rule.mode != "off" for rule in rules)
+            else ()
+        ),
         *(
             degenerate_segment_candidates(
                 root, root_path, hashes, version, tree if boundaries is not None else None

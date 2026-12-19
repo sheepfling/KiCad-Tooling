@@ -36077,3 +36077,10 @@ endpoints. The finding retains the object UUID and endpoint coordinates.
 Both pinned native versions accept the synthetic files. This source-shape
 check does not establish native connectivity or whether an editor will retain
 the object.
+
+## LINT-1546 — Review coincident junction markers
+
+An opt-in source screen groups distinct junction UUIDs at the same exact
+coordinate within each sheet occurrence. The native fixture runs on both pinned
+versions. Coincidence is an editing review cue and does not establish an
+electrical fault or a connected wire.

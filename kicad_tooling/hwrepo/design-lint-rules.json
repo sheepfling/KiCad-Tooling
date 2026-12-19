@@ -40,6 +40,43 @@
       ]
     },
     {
+      "rule_id": "schematic.duplicate_junction",
+      "title": "Junction markers share a position",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_duplicate_junctions.py#duplicate_junctions",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_duplicate_junctions.test_separate_junctions_are_quiet"
+      ],
+      "evidence_adapter": "Hash-bound source junction coordinates and UUIDs",
+      "predicate": "Review distinct junction objects at the same source coordinate.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Coincident markers do not establish an electrical fault or wire connectivity."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_duplicate_junctions.test_coincident_junctions_are_reviewed",
+        "tests.test_schematic_duplicate_junctions_native.test_native_duplicate_junction",
+        "tests.test_design_lint_mcp_parity_duplicate_junctions.test_duplicate_junction_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_duplicate_junctions.test_separate_junctions_are_quiet"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_DUPLICATE_JUNCTION"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_duplicate_junctions.py#duplicate_junctions",
+        "kicad_tooling/hwrepo/design_lint_duplicate_junctions.py#duplicate_junction_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.duplicate_no_connect",
       "title": "No-connect markers share a position",
       "theme": "schematic",

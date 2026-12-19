@@ -9,6 +9,7 @@ _SOURCE_MARKER_RULES = frozenset(
     {
         "schematic.object_uuid_collision",
         "schematic.duplicate_no_connect",
+        "schematic.duplicate_junction",
         "schematic.orphan_junction",
         "schematic.orphan_no_connect",
         "schematic.orphan_label",

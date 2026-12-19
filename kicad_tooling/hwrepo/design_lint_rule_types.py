@@ -19,6 +19,7 @@ DesignLintRuleId = Literal[
     "schematic.no_connect_on_wire",
     "schematic.object_uuid_collision",
     "schematic.duplicate_no_connect",
+    "schematic.duplicate_junction",
     "schematic.orphan_junction",
     "schematic.orphan_no_connect",
     "schematic.orphan_label",
