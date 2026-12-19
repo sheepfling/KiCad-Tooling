@@ -19,6 +19,12 @@ from .source_state_models import SourceHashInventory
 
 
 @dataclass(frozen=True, slots=True)
+class HierarchicalLabelAnchor:
+    name: str
+    uuid: str
+
+
+@dataclass(frozen=True, slots=True)
 class HierarchicalLabelMismatch:
     parent: str
     parent_sha256: str
@@ -29,6 +35,8 @@ class HierarchicalLabelMismatch:
     sheet_uuid: str
     parent_only: tuple[str, ...]
     child_only: tuple[str, ...]
+    parent_anchors: tuple[HierarchicalLabelAnchor, ...]
+    child_anchors: tuple[HierarchicalLabelAnchor, ...]
 
 
 def _document(source: bytes) -> SchematicSourceDocument:
@@ -38,14 +46,19 @@ def _document(source: bytes) -> SchematicSourceDocument:
     return document
 
 
-def _names(text: str, nodes: tuple[SExprSpan, ...]) -> frozenset[str]:
-    names: list[str] = []
+def _anchors(text: str, nodes: tuple[SExprSpan, ...]) -> tuple[HierarchicalLabelAnchor, ...]:
+    anchors: list[HierarchicalLabelAnchor] = []
+    seen: set[str] = set()
     for node in nodes:
         atoms = sexpr_atoms(text, node)
         if len(atoms) < 2 or not atoms[1]:
             raise ValueError("Malformed hierarchical interface name")
-        names.append(atoms[1])
-    return frozenset(names)
+        uuid = schematic_scalar(text, node, "uuid")
+        if not uuid or uuid in seen:
+            raise ValueError("Missing or duplicate hierarchical interface UUID")
+        seen.add(uuid)
+        anchors.append(HierarchicalLabelAnchor(atoms[1], uuid))
+    return tuple(sorted(anchors, key=lambda item: (item.name, item.uuid)))
 
 
 def hierarchical_label_mismatches(
@@ -76,11 +89,13 @@ def hierarchical_label_mismatches(
             if child_path not in parsed:
                 parsed[child_path] = _document(child.contents)
             child_document = parsed[child_path]
-            pins = _names(document.text, schematic_nodes(document.text, sheet, "pin"))
-            labels = _names(
+            pin_anchors = _anchors(document.text, schematic_nodes(document.text, sheet, "pin"))
+            label_anchors = _anchors(
                 child_document.text,
                 schematic_nodes(child_document.text, child_document.root, "hierarchical_label"),
             )
+            pins = frozenset(anchor.name for anchor in pin_anchors)
+            labels = frozenset(anchor.name for anchor in label_anchors)
             if pins != labels:
                 findings.append(
                     HierarchicalLabelMismatch(
@@ -93,6 +108,8 @@ def hierarchical_label_mismatches(
                         reference.uuid,
                         tuple(sorted(pins - labels)),
                         tuple(sorted(labels - pins)),
+                        tuple(anchor for anchor in pin_anchors if anchor.name not in labels),
+                        tuple(anchor for anchor in label_anchors if anchor.name not in pins),
                     )
                 )
     return tuple(sorted(findings, key=lambda item: item.sheet_instance_path))

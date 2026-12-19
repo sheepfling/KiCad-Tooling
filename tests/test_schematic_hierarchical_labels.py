@@ -1,5 +1,6 @@
 """Review exact parent and child hierarchical interface names."""
 
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -36,6 +37,8 @@ def test_mismatched_child_label(tmp_path: Path) -> None:
     (finding,) = hierarchical_label_mismatches(tmp_path, "root.kicad_sch", ".", hashes)
     assert finding.parent_only == ("SIGNAL",)
     assert finding.child_only == ("OTHER",)
+    assert finding.parent_anchors[0].name == "SIGNAL"
+    assert finding.child_anchors[0].name == "OTHER"
     assert finding.child_sha256 == hashes["channel.kicad_sch"]
     override = DesignLintRuleOverride(
         rule_id="schematic.hierarchical_label_mismatch", mode="review", reason="Synthetic"
@@ -47,6 +50,9 @@ def test_mismatched_child_label(tmp_path: Path) -> None:
         tmp_path, "root.kicad_sch", ".", hashes, None, "10.0.5", (override,)
     )
     assert candidate.evidence["parent_only"] == ("SIGNAL",)
+    assert candidate.evidence["parent_pin_uuids"] == ("c0000000-0000-4000-8000-000000000003",)
+    with pytest.raises(ValueError, match="must match source evidence"):
+        replace(candidate, evidence={"parent_only": ("OTHER",)})
     (tmp_path / "channel.kicad_sch").write_bytes(b"changed")
     (incomplete,) = hierarchical_label_candidates(
         tmp_path, "root.kicad_sch", ".", hashes, None, "10.0.5", (override,)

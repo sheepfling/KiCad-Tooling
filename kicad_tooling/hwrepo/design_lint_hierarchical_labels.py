@@ -44,6 +44,8 @@ def project_hierarchical_label(
             "sheet_uuid": (source.sheet_uuid,),
             "parent_only": source.parent_only,
             "child_only": source.child_only,
+            "parent_pin_uuids": tuple(anchor.uuid for anchor in source.parent_anchors),
+            "child_label_uuids": tuple(anchor.uuid for anchor in source.child_anchors),
         }
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
