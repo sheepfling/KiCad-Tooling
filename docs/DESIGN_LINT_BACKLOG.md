@@ -35358,3 +35358,15 @@ label contradiction.
 
 USB D+/D- same-net scans and source replay require reliable native pin
 assignments. Repeated and no-connect pins cannot establish a shared net.
+
+## LINT-1435 — Require reliable active serial peers
+
+Serial unconnected-pin review requires a reliably assigned inventoried
+channel peer. Repeated and no-connect peer records cannot establish channel
+activity. Raw assignments still distinguish ambiguous pins from open pins.
+
+## LINT-1436 — Refresh serial native inventory receipts
+
+The normalized serial fixture hashes include complete native symbol inventory
+provenance. Both pinned versions must retain the four complete connector
+inventories as well as the exact source and fault/control assignments.

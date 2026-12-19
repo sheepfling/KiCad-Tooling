@@ -36,9 +36,9 @@ Pinned fixture digests:
 - `peer-map-partial.json`: `a0ed823e11c1612aaa12c8baeca75b1f6b1211ae925970fa2c018c6b8c2a24f4`
 - `peer-map-complete.json`: `abed02ee20a713a60a7a0715133d8e02acf170fbc904faa170649dcb9d98c673`
 - normalized native `NetlistContract` on both toolchain pins:
-  `b1c218d4e398b4ae9d311732a2a8227887e3e8cce1b9759fbd2aa2f0be4320fd`
+  `5fcf7472c863eab43d711a3ef1828fada89112c842fe1c3a0bb31433808b5055`
 - normalized `unconnected-tx.kicad_sch` native `NetlistContract` on both
-  toolchain pins: `ce14fd077113df11185147c8023ee5bd5972678afa429e269b0791342a0a9314`
+  toolchain pins: `864d826e2e554cefeaf3de655477b20555545c97fc5cc699d150295be288b020`
 
 The lane retains command receipts and normalized native results under ignored
 `build/ci-hosted/` directories. A passing result verifies that the native
@@ -105,7 +105,7 @@ net-assignment maps, and compares an unconfigured roster with the exact-map
 control. The unconfigured case returns one `REVIEW` coverage prompt with
 `discovery_basis=net_label`; the exact source-hashed map returns `PASS`. The
 normalized typed netlist SHA-256 is
-`182122efcca2d6595cafeb398cac44889b54cd187750752201ea1084eacc3d4f` on both
+`648ead0408e109816d6eba7bf0e8a95ec0adca289fd1d39852fb8b9ee635101b` on both
 versions. This proves repeatable parsing and rule behavior for the synthetic
 case; labels do not establish required connectivity, common ground, PCB copper
 continuity, or engineering approval.

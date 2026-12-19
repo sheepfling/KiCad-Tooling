@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
+from kicad_tooling.hwrepo.serial_unconnected_pins import unconnected_serial_function_pins
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.serial_unconnected_pins import serial_unconnected_netlist
 
@@ -177,3 +178,15 @@ def test_ordering_is_stable_and_assigning_open_pin_clears_candidate() -> None:
 
     assert (repeated.fingerprint, repeated.evidence) == (original.fingerprint, original.evidence)
     assert not any(item.rule_id == RULE_ID for item in _report(repaired, mode="review").findings)
+
+
+def test_ambiguous_peer_does_not_establish_an_active_serial_channel() -> None:
+
+    source = serial_unconnected_netlist()
+    repeated = source.model_copy(
+        update={"nets": {**source.nets, "UART_RX": (*source.nets["UART_RX"], "J1.2")}}
+    )
+    no_connect = source.model_copy(update={"pin_electrical_types": {"J1.2": "no_connect"}})
+    assert unconnected_serial_function_pins(source)
+    for incomplete in (repeated, no_connect):
+        assert all(item.pin != "J1.1" for item in unconnected_serial_function_pins(incomplete))

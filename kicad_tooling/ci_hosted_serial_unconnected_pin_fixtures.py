@@ -196,6 +196,8 @@ def serial_unconnected_pin_fixture_lane(
             f"J{reference}": ("1", "2") for reference in range(1, 5)
         }:
             raise ValueError(f"Native serial {case} connector pin inventory changed")
+        if observed.complete_symbol_inventories != tuple(f"J{i}" for i in range(1, 5)):
+            raise ValueError(f"Native serial {case} complete inventory provenance changed")
         if observed.component_symbols != {
             f"J{reference}": "Synthetic:UART_Endpoint" for reference in range(1, 5)
         }:

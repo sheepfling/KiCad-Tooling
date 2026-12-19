@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .casefold_mapping_lookup import casefolded_unique_index
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_assignments
 from .serial_participants import serial_function_role_and_channel
 
 
@@ -25,22 +28,26 @@ def unconnected_serial_function_pins(
     channel is used. Requiring another uniquely assigned member of the same
     component/channel avoids prompting for channels that are entirely unused.
     """
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    assignments = netlist_pin_net_assignments(observed)
+    reliable = reliable_native_pin_assignments(observed)
+    inventories = {
+        reference: {number.casefold() for number in numbers}
+        for reference, numbers in casefolded_unique_index(observed.component_pin_numbers).items()
+        if len({number.casefold() for number in numbers}) == len(numbers)
+    }
 
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
-    component_references = {reference.casefold() for reference in observed.components}
+    component_references = set(casefolded_unique_index(observed.components))
     groups: dict[tuple[str, str], list[UnconnectedSerialFunctionPin]] = {}
     assigned_groups: set[tuple[str, str]] = set()
     for pin, function in observed.pin_functions.items():
-        reference, separator, _number = pin.rpartition(".")
+        reference, separator, number = pin.rpartition(".")
         reference_key = reference.casefold()
         if (
             not separator
             or reference_key not in component_references
             or reference_key in dnp_references
+            or number.casefold() not in inventories.get(reference_key, set())
         ):
             continue
         identity = serial_function_role_and_channel(function)
@@ -55,7 +62,7 @@ def unconnected_serial_function_pins(
             channel=channel,
         )
         groups.setdefault(group, []).append(row)
-        if len(assignments.get(pin.casefold(), ())) == 1:
+        if pin.casefold() in reliable:
             assigned_groups.add(group)
 
     found = (
