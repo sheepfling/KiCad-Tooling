@@ -81,6 +81,7 @@ class DesignLintCandidateInputs:
     zero_ohm_rail_bridge_enabled: bool = False
     capacitor_rail_bridge_enabled: bool = False
     series_element_rail_bridge_enabled: bool = False
+    low_resistance_rail_bridge_enabled: bool = False
     diode_forward_rail_bridge_enabled: bool = False
     inductor_ground_bridge_enabled: bool = False
     ferrite_ground_bridge_enabled: bool = False

@@ -36200,3 +36200,11 @@ Native A/K roles and unique assignments are required. Both pinned native
 exports and CLI/MCP parity cover the bounded screen. Clamp and protection
 circuits can intentionally have this orientation. Actual current and voltage
 require independent review.
+
+## LINT-1561 — Review low-value resistors across named rails
+
+An opt-in screen identifies supported fitted resistors above zero and at most
+10 ohms between distinct explicit voltage labels. Zero-ohm links remain in
+their own rule. The cutoff is a screening heuristic. Current-sense shunts
+and other intentional links require independent circuit and power review.
+Both pinned native exports and CLI/MCP parity cover the screen.

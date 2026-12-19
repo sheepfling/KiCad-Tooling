@@ -6258,6 +6258,43 @@
       ]
     },
     {
+      "rule_id": "component.low_resistance_rail_bridge",
+      "title": "Low-value resistor spans distinct voltage-labelled rails",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_low_resistance_rail_bridges.py#low_resistance_rail_bridges",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_low_resistance_rail_bridges.test_outside_screen_is_quiet"
+      ],
+      "evidence_adapter": "Complete native resistor inventory, value and unique net assignments",
+      "predicate": "Review fitted supported resistors with nominal resistance greater than zero and at most 10 ohms between distinct explicit voltage labels.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "The 10 ohm boundary is a screening heuristic. Shunts and current-sense circuits may intentionally bridge rails."
+      ],
+      "fault_fixtures": [
+        "tests.test_low_resistance_rail_bridges.test_low_resistance_bridge_is_reviewed",
+        "tests.test_low_resistance_rail_bridges_native.test_native_low_resistance_rail_bridge",
+        "tests.test_design_lint_mcp_parity_low_resistance_rail_bridge.test_low_resistance_rail_bridge_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_low_resistance_rail_bridges.test_outside_screen_is_quiet",
+        "tests.test_low_resistance_rail_bridges_native.test_native_low_resistance_rail_bridge"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_LOW_RESISTANCE_RAIL_BRIDGE"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_low_resistance_rail_bridges.py#low_resistance_rail_bridges",
+        "kicad_tooling/hwrepo/design_lint_low_resistance_rail_bridges.py#low_resistance_rail_bridge_candidates"
+      ]
+    },
+    {
       "rule_id": "component.two_pin_passive_island",
       "title": "Passive terminals occupy separate singleton nets",
       "theme": "components",
