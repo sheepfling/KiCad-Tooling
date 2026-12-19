@@ -12,6 +12,7 @@ from .bus_signal_pairs import (
     ethernet_data_pair_function_role,
     ethernet_management_function_role,
 )
+from .casefold_mapping_lookup import casefolded_unique_index
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
@@ -72,7 +73,7 @@ def _validate_pin_label_source(
     function: str,
     net: str,
 ) -> None:
-    if observed.pin_functions.get(pin) != function:
+    if casefolded_unique_index(observed.pin_functions).get(pin.casefold()) != function:
         raise ValueError("Ethernet pin function must match the retained native netlist")
     if netlist_pin_net_index(observed).get(pin.casefold(), set()) != {net}:
         raise ValueError("Ethernet pin must retain exactly its assigned native net")

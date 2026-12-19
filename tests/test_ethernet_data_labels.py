@@ -24,6 +24,21 @@ def _findings(netlist: NetlistContract):
     return tuple(item for item in candidates(netlist) if item.rule_id == RULE_ID)
 
 
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("reverse", (False, True))
+def test_duplicate_native_data_function_is_not_evidence(reverse: bool) -> None:
+    source = _ethernet_netlist(
+        ("TDP", "TDN", "RDP", "RDN"), ("ETH_RX_P", "ETH_RX_N", "ETH_TX_P", "ETH_TX_N")
+    )
+    functions = dict(source.pin_functions)
+    functions["u1.1"] = functions["U1.1"]
+    if reverse:
+        functions = dict(reversed(tuple(functions.items())))
+    findings = _findings(source.model_copy(update={"pin_functions": functions}))
+    assert len(findings) == 3
+    assert all(not item.subject.startswith("U1.1:") for item in findings)
+
+
 @pytest.mark.parametrize(
     ("functions", "valid_labels", "crossed_labels"),
     (

@@ -36,6 +36,18 @@ def test_crossed_management_labels_are_reviewed_with_exact_pin_evidence() -> Non
     assert tuple(item.evidence["net_role"] for item in findings) == (("data",), ("clock",))
 
 
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("reverse", (False, True))
+def test_duplicate_native_management_function_is_not_evidence(reverse: bool) -> None:
+    source = ethernet_management_netlist(labels=("ETH_MDIO", "ETH_MDC"))
+    functions = dict(source.pin_functions)
+    functions["u1.5"] = functions["U1.5"]
+    if reverse:
+        functions = dict(reversed(tuple(functions.items())))
+    findings = _findings(source.model_copy(update={"pin_functions": functions}))
+    assert tuple(item.subject for item in findings) == ("U1.6: MDIO on ETH_MDC",)
+
+
 @pytest.mark.parametrize(
     ("clock_label", "data_label"),
     (

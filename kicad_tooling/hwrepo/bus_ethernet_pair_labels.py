@@ -6,6 +6,7 @@ from .bus_signal_pairs import (
     ethernet_data_pair_function_role,
     ethernet_management_function_role,
 )
+from .casefold_mapping_lookup import casefolded_unique_index
 from .design_lint_bus_ethernet_label_candidate_evidence import (
     ETHERNET_DATA_LABEL_RULE_ID as _RULE_ID,
 )
@@ -37,10 +38,12 @@ def ethernet_data_label_mismatch_candidates(
             pin_nets.setdefault(pin, set()).add(net)
             net_pins.setdefault(net, set()).add(pin)
 
+    unique_functions = casefolded_unique_index(observed.pin_functions)
     roles = {
         pin: role
         for pin, function in observed.pin_functions.items()
-        if (role := ethernet_data_pair_function_role(function)) is not None
+        if pin.casefold() in unique_functions
+        and (role := ethernet_data_pair_function_role(function)) is not None
     }
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     findings: list[Candidate] = []
@@ -102,10 +105,12 @@ def ethernet_management_label_mismatch_candidates(
             pin_nets.setdefault(pin.casefold(), set()).add(net)
             net_pins.setdefault(net.casefold(), set()).add(pin)
 
+    unique_functions = casefolded_unique_index(observed.pin_functions)
     roles = {
         pin.casefold(): (pin, function, role)
         for pin, function in observed.pin_functions.items()
-        if (role := ethernet_management_function_role(function)) is not None
+        if pin.casefold() in unique_functions
+        and (role := ethernet_management_function_role(function)) is not None
     }
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     findings: list[Candidate] = []
