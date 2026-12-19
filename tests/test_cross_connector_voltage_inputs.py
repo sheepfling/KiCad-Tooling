@@ -55,6 +55,21 @@ def test_equal_voltage_unlike_connectors_are_reviewed() -> None:
     )
 
 
+@pytest.mark.parametrize("reverse", (False, True))
+def test_ambiguous_pin_function_cannot_establish_cross_connector_evidence(reverse: bool) -> None:
+    source = voltage_fixture()
+    entries = (("J1.2", "VBUS"), ("j1.2", "GND"))
+    source = source.model_copy(
+        update={
+            "pin_functions": {
+                **{key: value for key, value in source.pin_functions.items() if key != "J1.2"},
+                **dict(reversed(entries) if reverse else entries),
+            }
+        }
+    )
+    assert not cross_connector_voltage_inputs(source)
+
+
 @pytest.mark.parametrize(
     "case", ("common", "different_voltage", "dnp", "same_identity", "ambiguous", "signal")
 )

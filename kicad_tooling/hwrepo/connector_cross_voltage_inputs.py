@@ -28,6 +28,7 @@ def cross_connector_voltage_inputs(
     complete = {ref.casefold() for ref in observed.complete_symbol_inventories}
     components = casefolded_unique_index(observed.components)
     symbols = casefolded_unique_index(observed.component_symbols)
+    functions = casefolded_unique_index(observed.pin_functions)
     types = casefolded_unique_index(observed.pin_electrical_types)
     assignments = reliable_native_pin_assignments(observed, exact_net_names=True)
     groups: dict[Decimal, list[tuple[str, str, tuple[str, str]]]] = defaultdict(list)
@@ -46,6 +47,7 @@ def cross_connector_voltage_inputs(
             or not component.value.strip()
             or not component.footprint.strip()
             or not symbol
+            or functions.get(pin.casefold()) != function
             or types.get(pin.casefold(), "").casefold() not in {"power_in", "passive"}
             or power_function_key(function) is None
             or net is None
