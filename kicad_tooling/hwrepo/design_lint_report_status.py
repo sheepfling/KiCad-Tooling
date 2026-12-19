@@ -50,3 +50,19 @@ def validate_stale_ignore_evidence(
         item.fingerprint in fingerprints for item in stale
     ):
         raise ValueError("Stale ignores must have unique fingerprints absent from findings")
+
+
+def validate_finding_override_evidence(
+    findings: tuple[DesignLintFinding, ...],
+    rules: tuple[DesignLintRuleOverride, ...],
+    review_date: str | None,
+) -> None:
+    """Check finding modes against active, explicitly retained project decisions."""
+    active = {item.rule_id: item for item in rules if not decision_expired(item, review_date)}
+    for finding in findings:
+        override = active.get(finding.rule_id)
+        if override is not None and (
+            finding.mode != override.mode
+            or (finding.disposition == "RULE_OFF" and finding.reason != override.reason)
+        ):
+            raise ValueError("Finding mode and off reason must match the active rule override")

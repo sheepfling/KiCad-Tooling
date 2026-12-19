@@ -43,6 +43,7 @@ from .design_lint_report_relay_diode import validate_relay_diode_findings
 from .design_lint_report_schematic_markers import validate_schematic_marker_findings
 from .design_lint_report_status import (
     validate_expired_policy_evidence,
+    validate_finding_override_evidence,
     validate_finding_status,
     validate_policy_status,
     validate_stale_ignore_evidence,
@@ -197,6 +198,7 @@ class DesignLintReport(StrictModel):
                 self.rule_overrides,
             )
             validate_stale_ignore_evidence(self.findings, self.stale_ignores)
+            validate_finding_override_evidence(self.findings, self.rule_overrides, self.review_date)
         validate_schematic_marker_findings(self.source_hashes, self.findings)
         validate_source_bound_evidence(
             project_id=self.project_id,

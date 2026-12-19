@@ -81,3 +81,18 @@ def test_stale_ignore_cannot_name_a_retained_finding() -> None:
     data["stale_ignores"] = (ignore.model_dump(),)
     with pytest.raises(ValueError, match="absent from findings"):
         DesignLintReport.model_validate(data)
+
+
+def test_saved_finding_must_match_active_override() -> None:
+    source = coach(i2c_netlist(pullups=()))
+    rule = DesignLintRuleOverride(rule_id="bus.i2c_missing_pullup", mode="off", reason="Synthetic")
+    report = evaluate("synthetic-i2c-addresses", source, DesignLintPolicy(rules=(rule,)))
+    finding = next(item for item in report.findings if item.rule_id == rule.rule_id)
+    assert finding.disposition == "RULE_OFF"
+    data = report.model_dump()
+    data["findings"] = tuple(
+        item | {"reason": "Different"} if item["fingerprint"] == finding.fingerprint else item
+        for item in data["findings"]
+    )
+    with pytest.raises(ValueError, match="match the active rule override"):
+        DesignLintReport.model_validate(data)

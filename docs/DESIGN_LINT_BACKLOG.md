@@ -36487,3 +36487,9 @@ expired retained overrides. This rejects fabricated or omitted expiry records.
 A current-schema saved report cannot mark an exact ignore stale when its
 fingerprint is present in the retained findings. Duplicate stale fingerprints
 are also rejected. This preserves the evaluator's exact-match boundary.
+
+## LINT-1601 — Bind saved finding modes to active overrides
+
+Current-schema reports verify finding modes against active retained project
+rule overrides. A RULE_OFF finding must retain the override's reason.
+Expired overrides continue to restore the catalog mode.
