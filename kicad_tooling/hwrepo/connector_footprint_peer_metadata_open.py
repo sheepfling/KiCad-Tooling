@@ -19,6 +19,7 @@ from .design_lint_connector_footprint_peer_metadata_evidence import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import connected_pin_net_index
 
@@ -39,6 +40,7 @@ def connector_footprint_peer_pin_metadata_open_outliers(
         peer_assignment_groups=peer_assignment_groups,
     )
     pin_nets = connected_pin_net_index(observed)
+    reliable_nets = reliable_native_pin_assignments(observed)
 
     candidates: list[Candidate] = []
     groups = connector_footprint_peer_candidate_groups(observed, declared_references)
@@ -116,7 +118,7 @@ def connector_footprint_peer_pin_metadata_open_outliers(
                     pin_number,
                     scope_references,
                     displayed_numbers,
-                    pin_nets,
+                    reliable_nets,
                 )
                 if not anchors:
                     continue

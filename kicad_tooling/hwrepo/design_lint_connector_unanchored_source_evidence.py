@@ -20,6 +20,7 @@ from .connector_footprint_peer_pin_types import (
     ConnectorFootprintPeerPinScan,
 )
 from .connector_identity import native_pin_metadata_is_missing, pin_function_is_generic
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_pin_assignments import connected_pin_net_index
 
 
@@ -213,7 +214,7 @@ def validate_current_unanchored_peer_contacts(
             item.pin_number,
             references,
             inventory.displayed_numbers_by_reference,
-            pin_nets,
+            reliable_native_pin_assignments(observed),
         )
         if anchors:
             raise ValueError("Unanchored peer contacts must have no current common anchor")

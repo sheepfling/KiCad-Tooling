@@ -24,6 +24,7 @@ from .connector_identity import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .native_pin_evidence import reliable_native_pin_assignments
 from .netlist_pin_assignments import connected_pin_net_index
 
 ConnectorFootprintPeerMetadataKind: TypeAlias = Literal[
@@ -266,7 +267,7 @@ def _validate_current_metadata_evidence(
         evidence.pin_number,
         scope_references,
         inventory.displayed_numbers_by_reference,
-        pin_nets,
+        reliable_native_pin_assignments(observed),
     )
     if current_anchors != evidence.common_anchor_pin_numbers or not current_anchors:
         raise ValueError("Connector peer metadata anchor pins must match current native nets")
