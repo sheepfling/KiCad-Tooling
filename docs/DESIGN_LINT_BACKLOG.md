@@ -37528,3 +37528,10 @@ export and CLI/MCP controls cover equality, excess and invalid assignments.
 The connector loop tests require the native connector fixture environment
 switch. The focused tag selects that switch so hosted acceptance exercises
 the pinned KiCad exports rather than skipping the native test.
+
+## LINT-1702 — Screen single-pulse connector contact temperature
+
+An optional reviewed impedance bound and initial temperature support a
+single-pulse I²R temperature-rise comparison. Duration and repetition scope
+must match. Synthetic, native export and CLI/MCP controls cover the temperature
+boundary, missing assignment and unsupported duration.

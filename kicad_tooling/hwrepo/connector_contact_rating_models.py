@@ -20,6 +20,7 @@ from .connector_current_allocation_models import (
 from .connector_fuse_withstand import ConnectorFuseWithstand
 from .connector_loaded_contact_models import ConnectorLoadedContactPopulation
 from .connector_loop_loss import ConnectorLoopLossLimit
+from .connector_pulse_thermal import ConnectorPulseThermalBudget
 from .control_input_models import ControlElectricalType
 from .model_primitives import (
     ElectricalPositive,
@@ -65,12 +66,19 @@ class ConnectorContactCurrentRequirement(StrictModel):
     fuse_withstand: ConnectorFuseWithstand | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    pulse_thermal_budget: ConnectorPulseThermalBudget | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     repetition_limit: ConnectorContactRepetitionLimit | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
 
     @model_validator(mode="after")
     def dependent_limits_require_inputs(self) -> ConnectorContactCurrentRequirement:
+        if self.pulse_thermal_budget is not None and (
+            self.loss_limit is None or self.pulse_limit is None
+        ):
+            raise ValueError("Contact pulse thermal budget requires reviewed loss and pulse limits")
         if self.thermal_limit is not None and self.loss_limit is None:
             raise ValueError("Contact thermal check requires a reviewed resistance limit")
         if self.pulse_loss_limit is not None and self.pulse_limit is None:

@@ -12852,3 +12852,13 @@ A loop may also specify `total_power_budget` with
 The check compares I² times the sum of both contact and external resistance
 against the total dissipation allowance. It leaves the contact-only power
 check independent. Use reviewed resistance bounds for the operating conditions.
+
+### Reviewed single-pulse connector temperature
+
+A rated contact may include `pulse_thermal_budget` with
+`maximum_initial_temperature_c`, `maximum_contact_temperature_c`,
+`impedance_valid_duration_s`, `maximum_impedance_c_per_w`,
+`initial_temperature_basis`, and `impedance_basis`. The contact also needs
+reviewed loss and pulse limits. The screen adds I²R times the applicable
+impedance to the initial temperature. Repeated pulses require a separately
+reviewed periodic impedance model and are outside this single-pulse screen.
