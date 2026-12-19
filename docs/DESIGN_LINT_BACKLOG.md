@@ -35636,3 +35636,8 @@ An optional reverse-bias requirement compares the maximum off-state output
 minus minimum off-state input with the reviewed reverse-voltage allowance.
 The mapped input and report replay are required. This screen does not predict
 reverse current or establish protection behavior.
+
+## LINT-1478 — Exercise native reverse-bias fault policy
+
+The pinned regulator fixture applies an insufficient reverse-voltage allowance
+to the control export and verifies the source-bound finding and issue.

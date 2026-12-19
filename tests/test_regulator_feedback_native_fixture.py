@@ -39,6 +39,7 @@ FIXTURES = MappingProxyType(
         "headroom-fault": "regulator-feedback-native/control.kicad_sch",
         "thermal-fault": "regulator-feedback-native/control.kicad_sch",
         "load-fault": "regulator-feedback-native/control.kicad_sch",
+        "reverse-bias-fault": "regulator-feedback-native/control.kicad_sch",
     }
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
@@ -49,6 +50,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
         "headroom-fault": "aa5c3ceef8fa31963f8eaa2b5d959091447c2d72a69d1f6605e522d3286dc28d",
         "thermal-fault": "aa5c3ceef8fa31963f8eaa2b5d959091447c2d72a69d1f6605e522d3286dc28d",
         "load-fault": "aa5c3ceef8fa31963f8eaa2b5d959091447c2d72a69d1f6605e522d3286dc28d",
+        "reverse-bias-fault": "aa5c3ceef8fa31963f8eaa2b5d959091447c2d72a69d1f6605e522d3286dc28d",
     }
 )
 EXPECTED_SUBJECTS = MappingProxyType(
@@ -59,6 +61,7 @@ EXPECTED_SUBJECTS = MappingProxyType(
         "headroom-fault": "U1: mapped feedback divider",
         "thermal-fault": "U1: mapped feedback divider",
         "load-fault": "U1: mapped feedback divider",
+        "reverse-bias-fault": "U1: mapped feedback divider",
     }
 )
 
@@ -171,12 +174,20 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
     )
     policy = DesignLintPolicy(regulator_feedback_map=mapping)
     active = mapping.regulators[0]
+    assert active.reverse_bias is not None
     assert (
         active.headroom is not None
         and active.thermal is not None
         and active.minimum_load is not None
     )
     case_requirements = {
+        "reverse-bias-fault": active.model_copy(
+            update={
+                "reverse_bias": active.reverse_bias.model_copy(
+                    update={"maximum_reverse_voltage_v": 2}
+                )
+            }
+        ),
         "headroom-fault": active.model_copy(
             update={"headroom": active.headroom.model_copy(update={"minimum_input_v": 5.5})}
         ),
@@ -234,6 +245,7 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
         "regulator-feedback-fixture/headroom-fault",
         "regulator-feedback-fixture/thermal-fault",
         "regulator-feedback-fixture/load-fault",
+        "regulator-feedback-fixture/reverse-bias-fault",
     }
     native = results["regulator-feedback-fixture/native-export"]
     assert native["status"] == "PASS"
@@ -281,6 +293,7 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
         ("headroom-fault", "headroom"),
         ("thermal-fault", "junction temperature"),
         ("load-fault", "maximum output load"),
+        ("reverse-bias-fault", "reverse voltage"),
     ):
         coverage = reports[case].regulator_feedback_coverage
         assert coverage.netlist_sha256 == reports[case].netlist_sha256
