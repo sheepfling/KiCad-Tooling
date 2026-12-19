@@ -37559,3 +37559,8 @@ heat. The transient comparison requires a sufficient initial bound.
 
 CLI/MCP parity tests cover the linked steady-state temperature boundary
 and an insufficient initial bound.
+
+## LINT-1707 — Exercise linked temperature with native assignments
+
+The pinned connector export fixture now covers the linked initial-temperature
+comparison at equality and below the reviewed DC estimate.

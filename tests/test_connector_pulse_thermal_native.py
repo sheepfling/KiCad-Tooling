@@ -142,3 +142,71 @@ def test_native_connector_periodic_temperature(tmp_path: Path, version: str) -> 
             next(row for row in rows if row.id.endswith("/periodic-thermal/temperature")).status
             == expected
         ), rows
+
+
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
+    reason="Requires pinned native KiCad images",
+)
+@pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
+def test_native_linked_initial_temperature(tmp_path: Path, version: str) -> None:
+    from kicad_tooling.hwrepo.connector_contact_thermal import ConnectorContactThermalLimit
+
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    source = tmp_path / FIXTURE.name
+    source.write_bytes(FIXTURE.read_bytes())
+    version_command = execute_kicad_cli(
+        image, ("kicad-cli", "version"), tmp_path, home_directory="version"
+    )
+    assert version_command.returncode == 0 and version_command.stdout.strip() == version
+    output = tmp_path / "initial.xml"
+    command = execute_kicad_cli(
+        image,
+        (
+            "kicad-cli",
+            "sch",
+            "export",
+            "netlist",
+            "--format",
+            "kicadxml",
+            "-o",
+            str(output),
+            str(source),
+        ),
+        tmp_path,
+        home_directory="export",
+    )
+    assert command.returncode == 0, command.model_dump_json(indent=2)
+    observed = read_netlist(output)
+    thermal = ConnectorContactThermalLimit(
+        maximum_ambient_c=50,
+        maximum_contact_temperature_c=100,
+        thermal_resistance_c_per_w=10,
+        basis="Synthetic steady-state model",
+    )
+    for initial, expected in ((51, "PASS"), (50.9, "FAIL")):
+        item = contact(expected_function="Pin_1", expected_net="OUTPUT").model_copy(
+            update={
+                "loss_limit": _limit(),
+                "pulse_limit": pulse_limit(),
+                "thermal_limit": thermal,
+                "pulse_thermal_budget": thermal_budget().model_copy(
+                    update={
+                        "initial_thermal_reference": "steady-state",
+                        "maximum_initial_temperature_c": initial,
+                        "maximum_contact_temperature_c": 67,
+                    }
+                ),
+            }
+        )
+        spec = requirement(contacts=(item,))
+        connector = spec.requirements[0].model_copy(
+            update={"expected_part_id": "SYNTHETIC-HEADER-2P-3A"}
+        )
+        rows = connector_contact_rating_checks(
+            spec.model_copy(update={"requirements": (connector,)}), observed
+        )
+        assert (
+            next(row for row in rows if row.id.endswith("/thermal/initial-temperature")).status
+            == expected
+        ), rows
