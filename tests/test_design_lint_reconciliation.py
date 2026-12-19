@@ -43,6 +43,15 @@ def test_saved_reconciliation_rejects_duplicate_transitions() -> None:
         DesignLintReconciliationReport.model_validate(data)
 
 
+@pytest.mark.parametrize("paths", ((), ("other.kicad_sch",), ("schematic.kicad_sch",) * 2))
+def test_saved_reconciliation_requires_exact_changed_source_paths(paths: tuple[str, ...]) -> None:
+    report = reconcile_design_lint_reports(_report(), _report(source_sha256="c" * 64))
+    data = report.model_dump()
+    data["changed_source_paths"] = paths
+    with pytest.raises(ValueError, match="Changed source paths"):
+        DesignLintReconciliationReport.model_validate(data)
+
+
 def _finding(
     fingerprint: str,
     *,

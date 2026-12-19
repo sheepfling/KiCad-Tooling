@@ -36028,3 +36028,8 @@ disconnect. An evidence upgrade alone does not establish rewiring.
 Current-format nonblocked reconciliation reports require unique finding
 fingerprints and transitions that retain every baseline and current finding.
 Blocked reports can retain duplicate raw findings for investigation.
+
+## LINT-1538 — Validate saved reconciliation source changes
+
+Current-format reconciliation reports require the changed path list to match
+the exact difference between retained source hash inventories.

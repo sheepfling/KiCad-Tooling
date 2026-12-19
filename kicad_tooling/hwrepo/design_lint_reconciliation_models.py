@@ -112,6 +112,17 @@ class DesignLintReconciliationReport(StrictModel):
 
     @model_validator(mode="after")
     def status_matches_review_evidence(self) -> DesignLintReconciliationReport:
+        if self.schema_version == "4":
+            expected_paths = tuple(
+                sorted(
+                    path
+                    for path in self.baseline_source_hashes.keys()
+                    | self.current_source_hashes.keys()
+                    if self.baseline_source_hashes.get(path) != self.current_source_hashes.get(path)
+                )
+            )
+            if self.changed_source_paths != expected_paths:
+                raise ValueError("Changed source paths must match retained source hashes")
         if self.schema_version == "4" and self.status != "BLOCKED":
             for label, findings, retained in (
                 (
