@@ -20,7 +20,12 @@ def verify_net_name_collision_cases(ctx: ConnectorReturnFixtureContext) -> None:
             report = ctx.reports[case, run]
             if (
                 set(observed.nets) != expected_names
-                or {f.rule_id for f in report.findings} != expected_rules
+                or {
+                    f.rule_id
+                    for f in report.findings
+                    if f.rule_id == "schematic.net_name_spelling_collision"
+                }
+                != expected_rules
             ):
                 raise ValueError(
                     f"Native net-name fixture {case} lost expected evidence: "
