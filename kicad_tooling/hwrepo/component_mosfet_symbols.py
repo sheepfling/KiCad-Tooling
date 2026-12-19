@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal, TypeAlias
 
+from .casefold_mapping_lookup import casefolded_unique_index
+
 MosfetTerminalRole: TypeAlias = Literal["drain", "gate", "source"]
 
 
@@ -80,7 +82,7 @@ def mosfet_terminal_role_numbers(
     ):
         return None
 
-    functions = {pin.casefold(): value for pin, value in pin_functions.items()}
+    functions = casefolded_unique_index(pin_functions)
     roles: dict[MosfetTerminalRole, str] = {}
     for number in numbers:
         role = mosfet_terminal_role(functions.get(f"{reference}.{number}".casefold()))

@@ -33,13 +33,8 @@ def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     symbols = casefolded_unique_index(observed.component_symbols)
     reliable = reliable_native_pin_assignments(observed)
-    functions = {
-        pin.casefold(): function.strip().casefold()
-        for pin, function in observed.pin_functions.items()
-    }
-    native_functions = {
-        pin.casefold(): function for pin, function in observed.pin_functions.items()
-    }
+    native_functions = casefolded_unique_index(observed.pin_functions)
+    functions = {pin: function.strip().casefold() for pin, function in native_functions.items()}
     nets_by_pin: dict[str, list[tuple[str, str]]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
@@ -130,13 +125,8 @@ def mosfet_gates_without_visible_source_bias(observed: NetlistContract) -> tuple
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     symbols = casefolded_unique_index(observed.component_symbols)
     reliable = reliable_native_pin_assignments(observed)
-    functions = {
-        pin.casefold(): function.strip().casefold()
-        for pin, function in observed.pin_functions.items()
-    }
-    native_functions = {
-        pin.casefold(): function for pin, function in observed.pin_functions.items()
-    }
+    native_functions = casefolded_unique_index(observed.pin_functions)
+    functions = {pin: function.strip().casefold() for pin, function in native_functions.items()}
     resistors = direct_resistors(observed)
     resistor_pairs = {
         frozenset((resistor.first_net.casefold(), resistor.second_net.casefold()))

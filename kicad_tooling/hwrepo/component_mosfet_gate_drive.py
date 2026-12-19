@@ -35,13 +35,8 @@ def mosfets_with_direct_output_gate_drive(
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     symbols = casefolded_unique_index(observed.component_symbols)
     assignments = reliable_native_pin_assignments(observed)
-    functions = {
-        pin.casefold(): function.strip().casefold()
-        for pin, function in observed.pin_functions.items()
-    }
-    native_functions = {
-        pin.casefold(): function for pin, function in observed.pin_functions.items()
-    }
+    native_functions = casefolded_unique_index(observed.pin_functions)
+    functions = {pin: function.strip().casefold() for pin, function in native_functions.items()}
 
     findings: list[Candidate] = []
     for reference, symbol in sorted(

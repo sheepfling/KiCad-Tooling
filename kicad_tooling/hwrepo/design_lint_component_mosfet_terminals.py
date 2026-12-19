@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .component_mosfet_symbols import mosfet_channel_type, mosfet_terminal_role_numbers
 from .design_lint_component_terminal_candidate_evidence import (
     ComponentTerminalCandidate,
@@ -20,10 +21,7 @@ def mosfets_with_drain_source_on_same_net(
     """Review fitted, supported MOSFETs with drain and source on one native net."""
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
     nets_by_pin: dict[str, list[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
@@ -87,10 +85,7 @@ def mosfets_with_gate_source_on_same_net(
     """Review fitted, supported MOSFETs whose gate and source share one net."""
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
     nets_by_pin: dict[str, list[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
@@ -155,10 +150,7 @@ def mosfets_with_gate_drain_on_same_net(
     """Review fitted, supported MOSFETs whose gate and drain share one net."""
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    inventories = {
-        reference.casefold(): tuple(numbers)
-        for reference, numbers in observed.component_pin_numbers.items()
-    }
+    inventories = casefolded_unique_index(observed.component_pin_numbers)
     nets_by_pin: dict[str, list[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:

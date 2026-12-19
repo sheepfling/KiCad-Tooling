@@ -79,6 +79,20 @@ def test_series_resistor_separating_driver_and_gate_is_a_control() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("reverse", (False, True))
+@pytest.mark.parametrize("duplicate", ("q1.2", "q1.1", "q1.3"))
+def test_ambiguous_terminal_functions_cannot_establish_direct_drive(
+    reverse: bool, duplicate: str
+) -> None:
+    observed = netlist()
+    functions = dict(observed.pin_functions)
+    functions[duplicate] = functions[duplicate.upper()]
+    if reverse:
+        functions = dict(reversed(tuple(functions.items())))
+    assert not findings(lint(observed.model_copy(update={"pin_functions": functions})))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 @pytest.mark.parametrize(
     "observed",
     (

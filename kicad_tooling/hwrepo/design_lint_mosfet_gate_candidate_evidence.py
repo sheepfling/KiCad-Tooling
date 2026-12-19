@@ -92,7 +92,7 @@ class SupportedMosfetGate:
         if len(pin_numbers) != 3 or len({number.casefold() for number in pin_numbers}) != 3:
             raise ValueError("MOSFET gate source requires a complete three-pin inventory")
 
-        functions = {pin.casefold(): value for pin, value in self.observed.pin_functions.items()}
+        functions = casefolded_unique_index(self.observed.pin_functions)
         gate_pins = tuple(
             f"{self.reference}.{number}"
             for number in pin_numbers
@@ -157,11 +157,8 @@ class MosfetGateWithoutSourceBiasEvidence:
         if self.device.gate_pin.casefold() in native_open_pins(observed):
             raise ValueError("MOSFET source-bias gate must not be explicitly unconnected")
         reference_key = self.device.reference.casefold()
-        inventories = {
-            reference.casefold(): tuple(numbers)
-            for reference, numbers in observed.component_pin_numbers.items()
-        }
-        functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
+        inventories = casefolded_unique_index(observed.component_pin_numbers)
+        functions = casefolded_unique_index(observed.pin_functions)
         source_pins = tuple(
             f"{self.device.reference}.{number}"
             for number in inventories.get(reference_key, ())
@@ -217,10 +214,7 @@ class MosfetGateDirectDriveEvidence:
 
     def __post_init__(self) -> None:
         observed = self.device.observed
-        inventories = {
-            reference.casefold(): tuple(numbers)
-            for reference, numbers in observed.component_pin_numbers.items()
-        }
+        inventories = casefolded_unique_index(observed.component_pin_numbers)
         roles = mosfet_terminal_role_numbers(
             self.device.reference,
             self.device.symbol,
