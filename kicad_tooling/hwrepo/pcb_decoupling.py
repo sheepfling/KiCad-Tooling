@@ -14,7 +14,7 @@ from .pcb_decoupling_models import (
     PcbDecouplingCoverageEntry,
     PcbDecouplingMap,
 )
-from .pcb_decoupling_side import decoupling_placement_sides, decoupling_same_side_issues
+from .pcb_decoupling_side import decoupling_same_side_issues, required_decoupling_sides
 from .pcb_decoupling_via_scope import via_in_scope
 from .pcb_pad_review import pcb_pad_endpoint_issues
 from .pcb_pad_union_find import PcbPadUnionFind
@@ -119,17 +119,7 @@ def pcb_decoupling_entries(
             )
             distance_squared = measured
             distance_nm = None if distance_squared is None else isqrt(distance_squared)
-            ic_side, capacitor_side = (
-                decoupling_placement_sides(
-                    snapshot,
-                    requirement.ic_reference,
-                    requirement.ic_footprint,
-                    candidate.reference,
-                    candidate.footprint,
-                )
-                if requirement.require_same_side or requirement.require_return_via_mounting_side
-                else (None, None)
-            )
+            ic_side, capacitor_side = required_decoupling_sides(snapshot, requirement, candidate)
             direct_tracks = (
                 direct_return_via_tracks(
                     snapshot,

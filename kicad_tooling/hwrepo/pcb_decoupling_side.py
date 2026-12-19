@@ -4,6 +4,7 @@ from typing import Literal
 
 from .pcb_connectivity_observations import PcbFootprintPlacementObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_decoupling_models import PcbDecouplingCapacitor, PcbDecouplingRequirement
 
 PlacementSide = Literal["F.Cu", "B.Cu"]
 
@@ -28,6 +29,23 @@ def decoupling_placement_sides(
     return (
         decoupling_placement_side(footprints, ic, ic_footprint),
         decoupling_placement_side(footprints, cap, cap_footprint),
+    )
+
+
+def required_decoupling_sides(
+    snapshot: PcbConnectivitySnapshot,
+    requirement: PcbDecouplingRequirement,
+    candidate: PcbDecouplingCapacitor,
+) -> tuple[PlacementSide | None, PlacementSide | None]:
+    """Read placement evidence only when a configured screen needs it."""
+    if not (requirement.require_same_side or requirement.require_return_via_mounting_side):
+        return None, None
+    return decoupling_placement_sides(
+        snapshot,
+        requirement.ic_reference,
+        requirement.ic_footprint,
+        candidate.reference,
+        candidate.footprint,
     )
 
 

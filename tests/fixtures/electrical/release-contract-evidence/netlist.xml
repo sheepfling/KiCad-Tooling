@@ -7,8 +7,8 @@
     <comp ref="R5"><value>3.7k</value><footprint>Synthetic:R</footprint><libsource lib="Device" part="R" /><units><unit name="A"><pins><pin num="1" /><pin num="2" /></pins></unit></units></comp>
     <comp ref="R6"><value>4.7k</value></comp>
     <comp ref="U2"><value>CAN transceiver</value><units><unit name="A"><pins><pin num="1" /><pin num="2" /></pins></unit></units></comp>
-    <comp ref="R7"><value>60R</value></comp>
-    <comp ref="R8"><value>60R</value></comp>
+    <comp ref="R7"><value>60R</value><footprint>Synthetic:R</footprint><libsource lib="Device" part="R" /><units><unit name="A"><pins><pin num="1" /><pin num="2" /></pins></unit></units></comp>
+    <comp ref="R8"><value>60R</value><footprint>Synthetic:R</footprint><libsource lib="Device" part="R" /><units><unit name="A"><pins><pin num="1" /><pin num="2" /></pins></unit></units></comp>
     <comp ref="C1"><value>100pF</value><footprint>Synthetic:CAP</footprint><libsource lib="Synthetic" part="CanMidpointCapacitor" /><units><unit name="A"><pins><pin num="1" /><pin num="2" /></pins></unit></units></comp>
     <comp ref="J9"><value>USB-C receptacle</value><libsource lib="Synthetic" part="UsbCReceptacle" /><units><unit name="A"><pins><pin num="1" /><pin num="2" /><pin num="3" /><pin num="4" /><pin num="5" /></pins></unit></units></comp>
     <comp ref="U9"><value>System connector</value><libsource lib="Synthetic" part="SystemConnector" /><units><unit name="A"><pins><pin num="1" /><pin num="5" /></pins></unit></units></comp>

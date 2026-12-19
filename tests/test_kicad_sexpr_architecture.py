@@ -29,7 +29,7 @@ _CONSUMERS = (
     "schematic_symbol_geometry.py",
     "schematic_text_geometry.py",
     "schematic_wire_geometry.py",
-    "test_access.py",
+    "test_access_board_source.py",
 )
 _PARSER_HELPERS = {
     "_Span",

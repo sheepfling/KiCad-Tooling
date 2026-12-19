@@ -9,7 +9,6 @@ from typing import TypeAlias
 import kicad_tooling.hwrepo.electrical_analysis_contract_models as electrical_contracts
 from kicad_tooling.hwrepo import pcb_test_access_models
 
-from .can_termination_contract import can_termination_checks
 from .command_evidence_models import CommandEvidence
 from .component_power_ratings import component_power_rating_checks
 from .component_voltage_ratings import component_voltage_rating_checks
@@ -19,9 +18,9 @@ from .control_input_checks import control_input_checks
 from .digital_peer_voltages import digital_peer_voltage_checks
 from .electrical import grounding_checks, pin_relationship_checks, power_budget_checks
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
+from .electrical_evidence_protocol_checks import retained_protocol_checks
 from .electrical_report_models import ElectricalAnalysisReport, ElectricalCheck
 from .evidence import digest
-from .i2c_pullup_contract import i2c_pullup_checks
 from .mosfet_stress import mosfet_stress_checks
 from .native_netlist_evidence import NativeNetlistEvidenceIdentity, read_bound_native_netlist
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
@@ -42,8 +41,6 @@ from .project_models import (
 from .project_source_hashes import hash_project_sources as hashes
 from .release_contract_models import EvidenceFile
 from .rs485_heuristics import rs485_checks
-from .serial_heuristics import serial_peer_checks
-from .spi_contract import spi_checks
 from .test_access import (
     evaluate_test_access_checks,
     pcb_access_probe_request_set,
@@ -52,7 +49,6 @@ from .test_access import (
 )
 from .test_access_copper import test_access_copper_checks, test_access_copper_requested
 from .test_access_joint import test_access_joint_checks
-from .usb_c_contract import usb_c_checks
 
 ElectricalAnalysisState: TypeAlias = (
     electrical_contracts.AnalysisNotApplicable | electrical_contracts.AnalysisPending
@@ -279,59 +275,9 @@ def retained_electrical_contract_checks(
                 detail=pin_connectivity.reason,
             )
         )
-    if isinstance(i2c_pullups, electrical_contracts.I2cPullupAnalysis):
-        assert netlist is not None
-        checks.extend(i2c_pullup_checks(i2c_pullups, netlist))
-    elif i2c_pullups is not None:
-        if not isinstance(i2c_pullups, electrical_contracts.AnalysisNotApplicable):
-            raise ValueError("I2C pull-up requirements remain pending")  # noqa: TRY004 - incomplete policy
-        checks.append(
-            ElectricalCheck(
-                id="i2c-pullups",
-                status="NOT_APPLICABLE",
-                detail=i2c_pullups.reason,
-            )
-        )
-    if isinstance(can_termination, electrical_contracts.CanTerminationAnalysis):
-        assert netlist is not None
-        checks.extend(can_termination_checks(can_termination, netlist))
-    elif can_termination is not None:
-        if not isinstance(can_termination, electrical_contracts.AnalysisNotApplicable):
-            raise ValueError("CAN termination requirements remain pending")  # noqa: TRY004 - incomplete policy
-        checks.append(
-            ElectricalCheck(
-                id="can-termination",
-                status="NOT_APPLICABLE",
-                detail=can_termination.reason,
-            )
-        )
-    if isinstance(usb_c, electrical_contracts.UsbCAnalysis):
-        assert netlist is not None
-        checks.extend(usb_c_checks(usb_c, netlist))
-    elif usb_c is not None:
-        if not isinstance(usb_c, electrical_contracts.AnalysisNotApplicable):
-            raise ValueError("USB-C requirements remain pending")  # noqa: TRY004 - incomplete policy
-        checks.append(ElectricalCheck(id="usb-c", status="NOT_APPLICABLE", detail=usb_c.reason))
-    if isinstance(spi, electrical_contracts.SpiAnalysis):
-        assert netlist is not None
-        checks.extend(spi_checks(spi, netlist))
-    elif spi is not None:
-        if not isinstance(spi, electrical_contracts.AnalysisNotApplicable):
-            raise ValueError("SPI requirements remain pending")  # noqa: TRY004 - incomplete policy
-        checks.append(ElectricalCheck(id="spi", status="NOT_APPLICABLE", detail=spi.reason))
-    if isinstance(serial_peers, electrical_contracts.SerialPeerAnalysis):
-        assert netlist is not None
-        checks.extend(serial_peer_checks(serial_peers, netlist))
-    elif serial_peers is not None:
-        if not isinstance(serial_peers, electrical_contracts.AnalysisNotApplicable):
-            raise ValueError("Serial peer requirements remain pending")  # noqa: TRY004 - incomplete policy
-        checks.append(
-            ElectricalCheck(
-                id="serial-peers",
-                status="NOT_APPLICABLE",
-                detail=serial_peers.reason,
-            )
-        )
+    checks.extend(
+        retained_protocol_checks(netlist, i2c_pullups, can_termination, usb_c, spi, serial_peers)
+    )
     if isinstance(digital_peer_voltages, electrical_contracts.DigitalPeerVoltageAnalysis):
         assert netlist is not None
         checks.extend(digital_peer_voltage_checks(digital_peer_voltages, netlist))
