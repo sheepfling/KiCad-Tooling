@@ -20,6 +20,7 @@ DesignLintRuleId = Literal[
     "schematic.object_uuid_collision",
     "schematic.duplicate_no_connect",
     "schematic.orphan_junction",
+    "schematic.orphan_no_connect",
     "schematic.no_connect_on_label",
     "schematic.label_anchor_name_collision",
     "schematic.conflicting_hierarchical_label_shapes",

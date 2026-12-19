@@ -36049,3 +36049,9 @@ report is nonpassing or retains open findings.
 Current snapshots require each inventoried pin to have a net or explicit native
 open evidence before claiming complete coverage. Legacy snapshots remain
 readable and unknown states do not establish rewiring.
+
+## LINT-1542 — Review orphan no-connect markers
+
+An opt-in source-bound screen locates no-connect markers without a placed
+pin, sheet pin, wire, bus or label contact. Unsupported symbol geometry makes
+the scan incomplete. A contact does not establish that the marker is correct.
