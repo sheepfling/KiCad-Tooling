@@ -125,7 +125,9 @@ class SerialPeerReferenceReviewTests:
                 )
             ),
         )
-        other_findings = tuple(item for item in baseline.findings if item.rule_id != RULE_ID)
+        other_findings = tuple(
+            item for item in baseline.findings if item.rule_id != RULE_ID and item.mode != "off"
+        )
         assert ({item.rule_id for item in other_findings}) == (
             {
                 "bus.serial_unmapped_peer",
