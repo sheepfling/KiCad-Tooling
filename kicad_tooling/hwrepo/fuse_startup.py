@@ -2,6 +2,7 @@
 
 from .component_rating_models import ComponentPowerRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .fuse_startup_burst import startup_burst_checks
 from .fuse_startup_envelope import startup_envelope_check
 from .fuse_startup_time import startup_time_checks
 from .rating_utilization import exact_measure
@@ -20,14 +21,18 @@ def fuse_startup_checks(
     if pulse.recovery_scope is not None:
         names += ("fuse-startup-recovery",)
     if not evidence_matches:
-        return tuple(
-            ElectricalCheck(
-                id=f"{base}/{name}",
-                status="NOT_APPLICABLE",
-                detail="Fuse startup was not compared because native identity or pins differ.",
+        return (
+            tuple(
+                ElectricalCheck(
+                    id=f"{base}/{name}",
+                    status="NOT_APPLICABLE",
+                    detail="Fuse startup was not compared because native identity or pins differ.",
+                )
+                for name in names
             )
-            for name in names
-        ) + startup_time_checks(pulse, base, False)
+            + startup_time_checks(pulse, base, False)
+            + startup_burst_checks(pulse, base, False)
+        )
     scope = pulse.maximum_pulse_duration_s <= pulse.rated_pulse_duration_s
     checks = (
         ElectricalCheck(
@@ -82,4 +87,5 @@ def fuse_startup_checks(
         + ((envelope,) if envelope is not None else ())
         + recovery_checks
         + startup_time_checks(pulse, base, True)
+        + startup_burst_checks(pulse, base, True)
     )

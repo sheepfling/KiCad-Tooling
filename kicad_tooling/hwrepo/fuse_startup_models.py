@@ -2,6 +2,7 @@
 
 from pydantic import Field
 
+from .fuse_startup_burst_models import FuseStartupBurst
 from .fuse_startup_time_models import FuseStartupTimeCurve
 from .model_primitives import ElectricalPositive, NonEmptyText, StrictModel
 
@@ -39,3 +40,4 @@ class FuseStartupPulse(StrictModel):
         default=None, exclude_if=lambda v: v is None
     )
     time_curve: FuseStartupTimeCurve | None = Field(default=None, exclude_if=lambda v: v is None)
+    burst: FuseStartupBurst | None = Field(default=None, exclude_if=lambda v: v is None)

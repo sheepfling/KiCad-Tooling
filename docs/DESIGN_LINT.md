@@ -11790,6 +11790,11 @@ intervals of minimum pre-arcing time, with matching-condition and current bases.
 Intervals must cover zero through the maximum current. Startup duration must
 be strictly below every applicable time bound. A declared current envelope
 must also fit the curve and pulse-duration scope.
+Optional `startup.burst` compares the sum of pulse I²t with a reviewed burst
+pre-arcing bound. Supply maximum pulse count and burst duration, minimum start
+period, the corresponding rated scope, and matching-condition bases. The
+strict energy comparison requires the train to fit that scope. Review ageing,
+waveform and temperature independently.
 
 Optional `fuse_interrupting.clearing_time` compares maximum total clearing
 time with the protected circuit's allowable fault duration. Supply the fault

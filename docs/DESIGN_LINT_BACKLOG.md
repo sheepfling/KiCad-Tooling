@@ -36564,3 +36564,9 @@ pre-arcing time. Declared current envelopes must fit the time screen scope.
 An optional reviewed negative clamp bounds DC current using minimum source
 voltage, maximum signed receiver current and independent resistor tolerances.
 Retained evidence replays the result and the inclusive current limit.
+
+## LINT-1613 — Screen reviewed fuse startup bursts
+
+An optional burst rating checks pulse count, duration and repetition scope
+before comparing accumulated startup I²t with the strict pre-arcing bound.
+The comparison requires matching native fuse identity and reviewed conditions.
