@@ -36209,14 +36209,12 @@ their own rule. The cutoff is a screening heuristic. Current-sense shunts
 and other intentional links require independent circuit and power review.
 Both pinned native exports and CLI/MCP parity cover the screen.
 
-
 ## LINT-1562 — Review low-value resistors between voltage and ground
 
 An opt-in screen identifies supported fitted resistors above zero and at most
 10 ohms between an explicit voltage label and GND or 0V. Zero-ohm links have
 their own rule. Shunts and intentional loads require independent review.
 Both pinned native exports and CLI/MCP parity cover the screen.
-
 
 ## LINT-1563 — Review a zero-ohm link across a fuse
 
