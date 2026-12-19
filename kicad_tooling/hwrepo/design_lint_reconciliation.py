@@ -7,7 +7,10 @@ import json
 from collections import Counter
 from typing import Literal
 
-from .design_lint_component_identity import compare_component_identities
+from .design_lint_component_identity import (
+    compare_component_identities,
+    component_identity_keys_are_unique,
+)
 from .design_lint_component_identity_models import DesignLintComponentIdentityChange
 from .design_lint_connectivity_snapshot import (
     compare_connectivity_snapshots,
@@ -202,7 +205,12 @@ def reconcile_design_lint_reports(
         )
         before_components = baseline_snapshot.component_identities
         after_components = current_snapshot.component_identities
-        if before_components is not None and after_components is not None:
+        if (
+            before_components is not None
+            and after_components is not None
+            and component_identity_keys_are_unique(before_components)
+            and component_identity_keys_are_unique(after_components)
+        ):
             component_comparison = (
                 "PARTIAL"
                 if any(

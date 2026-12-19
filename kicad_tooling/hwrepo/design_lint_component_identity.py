@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from typing import Literal
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .design_lint_component_identity_models import (
     ComponentIdentityField,
     DesignLintComponentIdentityChange,
@@ -11,16 +12,28 @@ from .design_lint_component_identity_models import (
 from .netlist_contract_models import NetlistContract
 
 
-def capture_component_identities(observed: NetlistContract) -> dict[str, NativeComponentIdentity]:
-    """Retain native component values, footprints, part IDs, symbols and DNP state."""
-    dnp = set(observed.dnp_components)
+def capture_component_identities(
+    observed: NetlistContract,
+) -> dict[str, NativeComponentIdentity] | None:
+    """Retain identities only when native component and population keys are unambiguous."""
+    components = casefolded_unique_index(observed.components)
+    symbols = casefolded_unique_index(observed.component_symbols)
+    dnp = {reference.casefold() for reference in observed.dnp_components}
+    if (
+        len(components) != len(observed.components)
+        or len(symbols) != len(observed.component_symbols)
+        or len(dnp) != len(observed.dnp_components)
+        or not dnp <= components.keys()
+        or not symbols.keys() <= components.keys()
+    ):
+        return None
     return {
         ref: NativeComponentIdentity(
             value=component.value,
             footprint=component.footprint,
             part_id=component.part_id,
-            symbol=observed.component_symbols.get(ref),
-            dnp=ref in dnp,
+            symbol=symbols.get(ref.casefold()),
+            dnp=ref.casefold() in dnp,
         )
         for ref, component in sorted(observed.components.items())
     }
@@ -33,10 +46,16 @@ def compare_component_identities(
     """Compare retained native records. Legacy snapshots provide no inventory."""
     if baseline is None or current is None:
         return ()
+    before_by_key = casefolded_unique_index(baseline)
+    after_by_key = casefolded_unique_index(current)
+    if len(before_by_key) != len(baseline) or len(after_by_key) != len(current):
+        return ()
+    display_refs = {ref.casefold(): ref for ref in (*baseline, *current)}
     changes: list[DesignLintComponentIdentityChange] = []
     fields: tuple[ComponentIdentityField, ...] = ("value", "footprint", "part_id", "symbol", "dnp")
-    for ref in sorted(baseline.keys() | current.keys()):
-        before, after = baseline.get(ref), current.get(ref)
+    for key in sorted(before_by_key.keys() | after_by_key.keys()):
+        ref = display_refs[key]
+        before, after = before_by_key.get(key), after_by_key.get(key)
         kind: Literal["COMPONENT_ADDED", "COMPONENT_REMOVED", "IDENTITY_CHANGED"]
         if before is None:
             kind = "COMPONENT_ADDED"
@@ -60,3 +79,8 @@ def compare_component_identities(
             )
         )
     return tuple(changes)
+
+
+def component_identity_keys_are_unique(identities: Mapping[str, NativeComponentIdentity]) -> bool:
+    """Check retained references before comparing component identities."""
+    return len(casefolded_unique_index(identities)) == len(identities)
