@@ -35661,3 +35661,10 @@ Retain the six authored regulator and divider pin roles in the coverage
 entry. Calculation replay checks role ownership and the observed output,
 feedback and reference net assignments. Synthetic tampering tests cover
 missing roles and changed net assignments.
+
+## LINT-1482 — Check connector contact resistive loss
+
+Optional per-contact resistance and loss allowances compare reviewed maximum
+current against voltage drop and dissipation bounds. Identity and net assignment
+must match native evidence. Synthetic and native control/fault pairs exercise
+inclusive limits and excess loss without assuming current sharing.

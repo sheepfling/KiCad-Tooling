@@ -7,6 +7,8 @@ from typing import Any
 def assert_contact_voltage_events(results: Mapping[str, Mapping[str, Any]]) -> None:
     """Check the independently exercised voltage control and fault."""
     control = results["connector-contact-rating-fixture/control"]
+    assert control["loss_control_status"] == "PASS"
+    assert control["loss_fault_status"] == "FAIL"
     assert control["voltage_status"] == "PASS"
     assert control["voltage_fault_status"] == "FAIL"
     assert control["reference_function_control_status"] == "PASS"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_contact_group_ratings import contact_group_checks
+from .connector_contact_loss import connector_contact_loss_check
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .connector_contact_voltage import connector_contact_voltage_check
 from .connector_loaded_contact_checks import loaded_contact_checks
@@ -187,6 +188,22 @@ def connector_contact_rating_checks(
                     )
                 )
 
+            if contact.loss_limit is not None:
+                loss_id = f"{base}/contact-{contact.id}/resistive-loss"
+                if identity_ok and assignment_ok:
+                    checks.append(
+                        connector_contact_loss_check(
+                            contact.loss_limit, contact.maximum_expected_current_a, loss_id, pin
+                        )
+                    )
+                else:
+                    checks.append(
+                        ElectricalCheck(
+                            id=loss_id,
+                            status="NOT_APPLICABLE",
+                            detail="Contact loss requires verified native contact identity and assignment.",
+                        )
+                    )
             current_id = f"{base}/contact-{contact.id}/utilization"
             if identity_ok and assignment_ok:
                 utilization, passed = rating_utilization(

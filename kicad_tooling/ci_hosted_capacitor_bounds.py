@@ -249,7 +249,7 @@ def verify_capacitor_extended_bounds(
             normalized_netlist_sha256=normalized,
             bound_status=bound.status,
         )
-    for case, allowance, expected in (("control", 4, "PASS"), ("fault", 3.9, "FAIL")):
+    for case, allowance, expected in (("control", 2, "PASS"), ("fault", 1.9, "FAIL")):
         precharged = tuple(
             member.model_copy(
                 update={
@@ -288,7 +288,7 @@ def verify_capacitor_extended_bounds(
         bound = next(
             c for c in checks if c.id == "capacitor-series/stack/upper/discharge-reverse-voltage"
         )
-        if bound.status != expected or bound.observed != 4:
+        if bound.status != expected or bound.observed != 2:
             raise ValueError("Native discharge reverse voltage bound differs")
         log.event(
             f"capacitor-discharge-fixture/{case}",

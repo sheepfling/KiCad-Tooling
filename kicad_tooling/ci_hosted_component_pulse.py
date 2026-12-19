@@ -109,6 +109,7 @@ def log_pulse_average_controls(
                 allowable_pulse_energy_j=0.1,
                 rating_basis="Synthetic rectangular rating",
                 pulse_basis="Synthetic rectangular pulse",
+                rated_minimum_repetition_period_s=0.5,
                 minimum_repetition_period_s=period,
                 repetition_basis="Synthetic minimum period",
             ),

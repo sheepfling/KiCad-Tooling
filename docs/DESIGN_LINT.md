@@ -12221,3 +12221,14 @@ A `capacitor_envelope` may include `working_voltage` with
 `maximum_applied_v`, `allowable_v`, `maximum_utilization_fraction` and
 `basis`. The applied voltage must not exceed the derated working rating.
 Use an independently reviewed bound for the relevant operating conditions.
+
+### Reviewed connector contact resistance
+
+A contact in `connector_contact_ratings` may specify a `loss_limit` containing
+`maximum_resistance_ohms`, `maximum_drop_v`, `maximum_power_w`, and `basis`.
+Use an independently reviewed resistance bound for the relevant contact,
+environment, and lifetime. The check compares the contact's maximum expected
+current with the inclusive limits using I × R and I² × R. It requires verified
+native contact identity and net assignment. It does not infer current sharing,
+contact temperature, or cable resistance. A failed identity or assignment
+leaves the loss check unevaluated and the underlying check fails.

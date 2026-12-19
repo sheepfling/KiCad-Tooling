@@ -8,6 +8,7 @@ import json
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_connector_group_fixture import connector_group_fixture_status
 from .ci_hosted_support import HostedLog
+from .hwrepo.connector_contact_loss import ConnectorContactLossLimit
 from .hwrepo.connector_contact_rating_models import (
     ConnectorContactCurrentRequirement,
     ConnectorContactRatingAnalysis,
@@ -79,7 +80,7 @@ def verify_connector_contact_rating_fixture(
         maximum_expected_current_a: float,
         maximum_expected_voltage_v: float = 1.6,
         reference_function: str | None = None,
-    ) -> tuple[str, str]:
+    ) -> tuple[str, str, str]:
         contact = ConnectorContactCurrentRequirement(
             id="contact-current",
             pin_number="1",
@@ -93,6 +94,12 @@ def verify_connector_contact_rating_fixture(
             rating_conditions="Synthetic 20 C ambient, two loaded contacts, stated wire gauge",
             derating_basis="Synthetic project review for the stated test conditions",
             load_basis="Synthetic maximum DC load assigned to this individual contact",
+            loss_limit=ConnectorContactLossLimit(
+                maximum_resistance_ohms=0.1,
+                maximum_drop_v=0.16,
+                maximum_power_w=0.256,
+                basis="Synthetic end-of-life resistance and loss allowances",
+            ),
             voltage_limit=ConnectorContactVoltageLimit(
                 reference_pin_number="2",
                 expected_reference_net="GND",
@@ -123,23 +130,23 @@ def verify_connector_contact_rating_fixture(
         margins = {
             item.id.rsplit("/", 1)[-1]: item.status
             for item in checks
-            if item.id.rsplit("/", 1)[-1] in {"utilization", "voltage"}
+            if item.id.rsplit("/", 1)[-1] in {"utilization", "voltage", "resistive-loss"}
         }
         unexpected = tuple(
             item.id
             for item in checks
-            if item.id.rsplit("/", 1)[-1] not in {"utilization", "voltage"}
+            if item.id.rsplit("/", 1)[-1] not in {"utilization", "voltage", "resistive-loss"}
             and item.status != "PASS"
         )
         if unexpected:
             raise ValueError(f"Native contact identity and pin map did not pass: {unexpected}")
-        return margins["utilization"], margins["voltage"]
+        return margins["utilization"], margins["voltage"], margins["resistive-loss"]
 
-    contact_control_status, voltage_control = contact_check(1.6)
-    contact_fault_status, voltage_current_fault = contact_check(1.61)
-    voltage_current_control, voltage_fault = contact_check(1.6, 1.61)
-    _, reference_function_control = contact_check(1.6, reference_function="Pin_2")
-    _, reference_function_fault = contact_check(1.6, reference_function="Wrong_Return")
+    contact_control_status, voltage_control, loss_control = contact_check(1.6)
+    contact_fault_status, voltage_current_fault, loss_fault = contact_check(1.61)
+    voltage_current_control, voltage_fault, _ = contact_check(1.6, 1.61)
+    _, reference_function_control, _ = contact_check(1.6, reference_function="Pin_2")
+    _, reference_function_fault, _ = contact_check(1.6, reference_function="Wrong_Return")
     if (reference_function_control, reference_function_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector reference function fault was not distinguished")
     if (contact_control_status, voltage_control) != ("PASS", "PASS"):
@@ -148,6 +155,8 @@ def verify_connector_contact_rating_fixture(
         raise ValueError("Native connector contact over-utilization fault was not detected")
     if (voltage_current_control, voltage_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector contact over-voltage fault was not detected")
+    if (loss_control, loss_fault) != ("PASS", "FAIL"):
+        raise ValueError("Native connector contact resistive loss fault was not detected")
     group_control = connector_group_fixture_status(contact_observed, 0.8)
     group_fault = connector_group_fixture_status(contact_observed, 0.81)
     if group_control != "PASS" or group_fault != "FAIL":
@@ -196,6 +205,8 @@ def verify_connector_contact_rating_fixture(
             utilization_status=status,
             voltage_status=voltage_control if case == "control" else voltage_current_fault,
             voltage_fault_status=voltage_fault,
+            loss_control_status=loss_control,
+            loss_fault_status=loss_fault,
             reference_function_control_status=reference_function_control,
             reference_function_fault_status=reference_function_fault,
             repeatable="true",
