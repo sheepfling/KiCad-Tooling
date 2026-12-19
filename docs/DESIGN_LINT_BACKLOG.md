@@ -36445,3 +36445,9 @@ for this replay step. Other coverage checks may still build their own indexes.
 The mapped supply function check now recognizes exact native GND and 0V
 functions as zero-reference label clues. A nonzero reviewed supply domain
 requests review even on an opaque net. Unrecognized labels remain unresolved.
+
+## LINT-1594 — Exercise mapped return function policy decisions
+
+Regression tests retain exact finding evidence under REVIEW, BLOCK and OFF,
+and check the inclusive expiry boundary for a fingerprint-specific ignore.
+Other findings can keep the aggregate report in REVIEW when this rule is off.

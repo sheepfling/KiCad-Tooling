@@ -7,10 +7,12 @@ import pytest
 from kicad_tooling.hwrepo.connector_mapped_return_function_voltage import (
     mapped_return_function_voltage_mismatches,
 )
+from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore, DesignLintRuleOverride
 from kicad_tooling.hwrepo.design_lint_mapped_return_function_voltage import (
     MappedReturnFunctionVoltageCandidate,
     mapped_return_function_voltage_candidates,
 )
+from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract
 from tests.design_lint_fixtures.connector_mapped_signal_sharing import (
     signal_sharing_coverage,
@@ -87,3 +89,35 @@ def test_nonzero_return_function_on_opaque_net(function: str) -> None:
     findings = mapped_return_function_voltage_mismatches(observed, coverage)
     assert len(findings) == 1
     assert findings[0].contact.nets == ("OPAQUE",)
+
+
+@pytest.mark.parametrize(
+    ("mode", "disposition", "status"),
+    (("review", "OPEN", "REVIEW"), ("block", "OPEN", "FAIL"), ("off", "RULE_OFF", "REVIEW")),
+)
+def test_mapped_return_function_voltage_policy(mode, disposition, status) -> None:
+    observed, coverage = _case("5V", "GND")
+    policy = DesignLintPolicy(
+        rules=(DesignLintRuleOverride(rule_id=RULE, mode=mode, reason="Synthetic review"),)
+    )
+    report, _ = signal_sharing_report(observed, coverage=coverage, policy=policy)
+    finding = next(item for item in report.findings if item.rule_id == RULE)
+    assert (finding.mode, finding.disposition, report.status) == (mode, disposition, status)
+
+
+def test_mapped_return_function_voltage_ignore_expires() -> None:
+    observed, coverage = _case("5V", "GND")
+    report, _ = signal_sharing_report(observed, coverage=coverage)
+    finding = next(item for item in report.findings if item.rule_id == RULE)
+    ignore = DesignLintIgnore(
+        rule_id=RULE,
+        fingerprint=finding.fingerprint,
+        reason="Synthetic exception",
+        valid_through="2026-12-18",
+    )
+    for day, disposition in (("2026-12-18", "IGNORED"), ("2026-12-19", "OPEN")):
+        policy = DesignLintPolicy(review_date=day, ignores=(ignore,))
+        result, _ = signal_sharing_report(observed, coverage=coverage, policy=policy)
+        current = next(item for item in result.findings if item.rule_id == RULE)
+        assert current.fingerprint == finding.fingerprint
+        assert current.disposition == disposition
