@@ -303,14 +303,14 @@
         "Missing or zero width defaults and missing floors are unclassified. Custom rules and routed pairs are not evaluated."
       ],
       "fault_fixtures": [
-        "tests.test_pcb_netclass_diff_pair_width.test_gap_below_floor_is_reviewed",
+        "tests.test_pcb_netclass_diff_pair_width.test_width_below_floor_is_reviewed",
         "tests.test_design_lint_mcp_parity_pcb_netclass_diff_pair_width.test_netclass_diff_pair_width_matches_cli_and_mcp"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_netclass_diff_pair_width.test_equal_above_and_unset_are_controls"
       ],
       "metamorphic_fixtures": [
-        "tests.test_pcb_netclass_diff_pair_width.test_gap_order_is_stable"
+        "tests.test_pcb_netclass_diff_pair_width.test_width_order_is_stable"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/pcb_netclass_diff_pair_width_review.py#netclass_diff_pair_width_candidates",
