@@ -2,6 +2,41 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "schematic.hierarchical_label_shape_mismatch",
+      "title": "Hierarchical interface shapes differ",
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_hierarchical_labels.py#hierarchical_shape_mismatches",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": ["tests.test_schematic_hierarchical_shapes.test_shape_scan_is_repeatable"],
+      "evidence_adapter": "Hash-bound parent sheet pins and child hierarchical labels with declared shapes",
+      "predicate": "For exact names present on both sides of a direct sheet boundary, review differing sets of declared input, output, bidirectional, tri_state or passive shapes.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Shape differences may be intentional and do not establish electrical direction or driver compatibility.",
+        "Unknown shapes leave the scan incomplete. Unmatched names belong to the hierarchical name rule."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_hierarchical_shapes.test_different_shapes_are_reviewed",
+        "tests.test_design_lint_mcp_parity_hierarchical_shapes.test_hierarchical_shapes_have_cli_mcp_parity",
+        "tests.test_schematic_hier_label_boundary_native.test_native_hierarchical_label_boundary"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_hierarchical_shapes.test_matching_shapes_are_quiet",
+        "tests.test_schematic_hier_label_boundary_native.test_native_hierarchical_label_boundary"
+      ],
+      "required_native_fixtures": ["KICAD_RUN_NATIVE_HIER_LABEL_BOUNDARY"],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_hierarchical_labels.py#hierarchical_shape_mismatches",
+        "kicad_tooling/hwrepo/design_lint_hierarchical_shapes.py#hierarchical_shape_candidates"
+      ]
+    },
+    {
       "rule_id": "schematic.hierarchical_label_mismatch",
       "title": "Parent sheet pins differ from child hierarchical labels",
       "theme": "schematic",

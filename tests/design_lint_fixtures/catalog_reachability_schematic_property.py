@@ -82,6 +82,17 @@ def schematic_property_rule_ids() -> set[str]:
         hashes = _sources(temporary, fault=True)
         if hierarchical_label_mismatches(temporary, "root.kicad_sch", ".", hashes):
             reached.add("schematic.hierarchical_label_mismatch")
+    from kicad_tooling.hwrepo.schematic_hierarchical_labels import hierarchical_shape_mismatches
+
+    with TemporaryDirectory() as directory:
+        temporary = Path(directory)
+        hashes = _sources(temporary, fault=False)
+        child = temporary / "channel.kicad_sch"
+        source = child.read_bytes().replace(b"(shape input)", b"(shape output)")
+        child.write_bytes(source)
+        hashes["channel.kicad_sch"] = sha256(source).hexdigest()
+        if hierarchical_shape_mismatches(temporary, "root.kicad_sch", ".", hashes):
+            reached.add("schematic.hierarchical_label_shape_mismatch")
     return reached
 
 

@@ -22,6 +22,7 @@ from .source_state_models import SourceHashInventory
 class HierarchicalLabelAnchor:
     name: str
     uuid: str
+    shape: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +40,14 @@ class HierarchicalLabelMismatch:
     child_anchors: tuple[HierarchicalLabelAnchor, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class HierarchicalShapeMismatch:
+    boundary: HierarchicalLabelMismatch
+    name: str
+    parent: tuple[HierarchicalLabelAnchor, ...]
+    child: tuple[HierarchicalLabelAnchor, ...]
+
+
 def _document(source: bytes) -> SchematicSourceDocument:
     document = schematic_root(source)
     if schematic_scalar(document.text, document.root, "version") != SUPPORTED_SCHEMATIC_VERSION:
@@ -46,7 +55,9 @@ def _document(source: bytes) -> SchematicSourceDocument:
     return document
 
 
-def _anchors(text: str, nodes: tuple[SExprSpan, ...]) -> tuple[HierarchicalLabelAnchor, ...]:
+def _anchors(
+    text: str, nodes: tuple[SExprSpan, ...], *, sheet_pin: bool
+) -> tuple[HierarchicalLabelAnchor, ...]:
     anchors: list[HierarchicalLabelAnchor] = []
     seen: set[str] = set()
     for node in nodes:
@@ -56,8 +67,14 @@ def _anchors(text: str, nodes: tuple[SExprSpan, ...]) -> tuple[HierarchicalLabel
         uuid = schematic_scalar(text, node, "uuid")
         if not uuid or uuid in seen:
             raise ValueError("Missing or duplicate hierarchical interface UUID")
+        shapes = schematic_nodes(text, node, "shape")
+        shape = (
+            (atoms[2] if len(atoms) >= 3 else "")
+            if sheet_pin
+            else (schematic_scalar(text, node, "shape") if len(shapes) == 1 else "")
+        )
         seen.add(uuid)
-        anchors.append(HierarchicalLabelAnchor(atoms[1], uuid))
+        anchors.append(HierarchicalLabelAnchor(atoms[1], uuid, shape))
     return tuple(sorted(anchors, key=lambda item: (item.name, item.uuid)))
 
 
@@ -67,11 +84,63 @@ def hierarchical_label_mismatches(
     project_directory: str,
     source_hashes: SourceHashInventory,
 ) -> tuple[HierarchicalLabelMismatch, ...]:
+    return tuple(
+        boundary
+        for boundary, _parents, _children in _hierarchical_boundaries(
+            root, root_path, project_directory, source_hashes
+        )
+        if boundary.parent_only or boundary.child_only
+    )
+
+
+def hierarchical_shape_mismatches(
+    root: Path,
+    root_path: str,
+    project_directory: str,
+    source_hashes: SourceHashInventory,
+) -> tuple[HierarchicalShapeMismatch, ...]:
+    """Compare declared shapes only for names present on both sides."""
+    findings: list[HierarchicalShapeMismatch] = []
+    for boundary, parents, children in _hierarchical_boundaries(
+        root, root_path, project_directory, source_hashes
+    ):
+        if any(
+            item.shape not in {"input", "output", "bidirectional", "tri_state", "passive"}
+            for item in (*parents, *children)
+        ):
+            raise ValueError("Unsupported hierarchical interface shape")
+        for name in sorted({item.name for item in parents} & {item.name for item in children}):
+            parent = tuple(item for item in parents if item.name == name)
+            child = tuple(item for item in children if item.name == name)
+            if {item.shape for item in parent} != {item.shape for item in child}:
+                findings.append(HierarchicalShapeMismatch(boundary, name, parent, child))
+    return tuple(findings)
+
+
+def _hierarchical_boundaries(
+    root: Path,
+    root_path: str,
+    project_directory: str,
+    source_hashes: SourceHashInventory,
+) -> tuple[
+    tuple[
+        HierarchicalLabelMismatch,
+        tuple[HierarchicalLabelAnchor, ...],
+        tuple[HierarchicalLabelAnchor, ...],
+    ],
+    ...,
+]:
     """Compare direct parent/child boundaries, preserving reused sheet occurrences."""
     tree = verified_schematic_sources(root, root_path, project_directory, source_hashes)
     files = tree.source_files_by_path
     tree_hash = source_tree_sha256(tree.source_hashes)
-    findings: list[HierarchicalLabelMismatch] = []
+    findings: list[
+        tuple[
+            HierarchicalLabelMismatch,
+            tuple[HierarchicalLabelAnchor, ...],
+            tuple[HierarchicalLabelAnchor, ...],
+        ]
+    ] = []
     parsed: dict[str, SchematicSourceDocument] = {}
     for binding in schematic_instance_bindings(tree):
         parent = files[binding.source_path]
@@ -89,15 +158,18 @@ def hierarchical_label_mismatches(
             if child_path not in parsed:
                 parsed[child_path] = _document(child.contents)
             child_document = parsed[child_path]
-            pin_anchors = _anchors(document.text, schematic_nodes(document.text, sheet, "pin"))
+            pin_anchors = _anchors(
+                document.text, schematic_nodes(document.text, sheet, "pin"), sheet_pin=True
+            )
             label_anchors = _anchors(
                 child_document.text,
                 schematic_nodes(child_document.text, child_document.root, "hierarchical_label"),
+                sheet_pin=False,
             )
             pins = frozenset(anchor.name for anchor in pin_anchors)
             labels = frozenset(anchor.name for anchor in label_anchors)
-            if pins != labels:
-                findings.append(
+            findings.append(
+                (
                     HierarchicalLabelMismatch(
                         binding.source_path,
                         parent.source_sha256,
@@ -110,6 +182,9 @@ def hierarchical_label_mismatches(
                         tuple(sorted(labels - pins)),
                         tuple(anchor for anchor in pin_anchors if anchor.name not in labels),
                         tuple(anchor for anchor in label_anchors if anchor.name not in pins),
-                    )
+                    ),
+                    pin_anchors,
+                    label_anchors,
                 )
-    return tuple(sorted(findings, key=lambda item: item.sheet_instance_path))
+            )
+    return tuple(sorted(findings, key=lambda item: item[0].sheet_instance_path))

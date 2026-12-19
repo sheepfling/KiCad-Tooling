@@ -446,8 +446,9 @@ intended requirement.
 
 ## Existing baseline
 
-The following 394 rules are implemented with synthetic regression coverage.
+The following 395 rules are implemented with synthetic regression coverage.
 
+- `schematic.hierarchical_label_shape_mismatch`
 - `schematic.hierarchical_label_mismatch`
 - `schematic.mixed_label_scope`
 - `schematic.net_label_typo`
@@ -479,7 +480,7 @@ The following 394 rules are implemented with synthetic regression coverage.
 - `pcb.zone_hatch_orientation_mismatch`
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 394 active rules.
+The catalog currently contains 395 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -4780,7 +4781,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 394 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 395 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -35885,3 +35886,9 @@ source-bound sheet occurrence. The opt-in review retains both source hashes and
 reports incomplete scans explicitly. Name equality does not establish wiring
 or direction compatibility. Synthetic native fault and control cases exercise
 the boundary on both pinned KiCad versions.
+
+## LINT-1516 — Review hierarchical interface shapes
+
+An opt-in check compares declared shapes for matching parent pin and child
+label names. Unknown shapes leave coverage incomplete. A shape difference
+can be intentional and does not prove a driver conflict.
