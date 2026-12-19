@@ -185,3 +185,22 @@ def test_mapped_supply_absent_from_complete_inventory_is_reviewed() -> None:
     finding = next(item for item in report.findings if item.rule_id == RULE)
     assert finding.evidence["power_pin"] == ("U1.1",)
     assert "absent" in finding.evidence["coverage_reason"][0]
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+def test_unknown_pin_role_and_type_cannot_establish_coverage() -> None:
+    observed = ic_decoupling_supply_netlist("EN")
+    observed = observed.model_copy(
+        update={
+            "pin_functions": {k: v for k, v in observed.pin_functions.items() if k != "U1.2"},
+            "pin_electrical_types": {
+                k: v for k, v in observed.pin_electrical_types.items() if k != "U1.2"
+            },
+        }
+    )
+    report = evaluate(
+        "synthetic", coach(observed), DesignLintPolicy(ic_decoupling_map=ic_decoupling_map())
+    )
+    finding = next(item for item in report.findings if item.rule_id == RULE)
+    assert finding.evidence["power_pin"] == ("U1.2",)
+    assert "role" in finding.evidence["coverage_reason"][0]

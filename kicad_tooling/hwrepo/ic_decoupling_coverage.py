@@ -106,7 +106,16 @@ def unmapped_ic_decoupling_pins(
             kind = lookup_unique_casefold(observed.pin_electrical_types, pin)
             function = lookup_unique_casefold(observed.pin_functions, pin)
             if kind is None:
-                if function is not None and _named_supply(function):
+                if function is None or not function.strip() or function == "~":
+                    found.append(
+                        UnmappedIcSupplyPin(
+                            reference,
+                            pin,
+                            "unknown",
+                            "Native pin lacks usable role and electrical-type evidence",
+                        )
+                    )
+                elif _named_supply(function):
                     found.append(
                         UnmappedIcSupplyPin(
                             reference,
