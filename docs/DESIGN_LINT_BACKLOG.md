@@ -37294,3 +37294,11 @@ Synthetic controls cover boundaries, source binding, policy and CLI/MCP parity.
 The source fixture used by LINT-1663 had its outline outside the board root.
 A dedicated synthetic fixture now places the outline inside the board and
 the native test rejects malformed outlines before interpreting DRC results.
+
+## LINT-1666 — Review placed microvia copper diameters
+
+An optional authored minimum checks every copper-layer width in a native
+schema 18 microvia snapshot. Findings retain board, snapshot, probe and
+requirement identities. Missing native evidence yields an incomplete review.
+Synthetic controls cover other via kinds, equality, ordering, legacy evidence
+and shared CLI/MCP routing. Fabrication tolerances remain outside this check.

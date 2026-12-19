@@ -231,6 +231,12 @@ class ProjectConfig(StrictModel):
     def matching_project_kind(self) -> ProjectConfig:
         if self.kind is not self.validation.kind:
             raise ValueError("project kind must match validation contract kind")
+        if (
+            self.kind is ProjectKind.PCB_ONLY
+            and self.design_lint is not None
+            and self.design_lint.pcb_placed_microvia_diameter_map is not None
+        ):
+            raise ValueError("Placed microvia review requires an authoritative PCB project")
         if _has_pcb_lint_policy(self.design_lint) and self.kind not in {
             ProjectKind.PCB,
             ProjectKind.PCB_ONLY,
@@ -320,6 +326,12 @@ class ProjectTestContract(StrictModel):
 
     @model_validator(mode="after")
     def lint_requires_netlist(self) -> ProjectTestContract:
+        if (
+            self.validation.kind is ProjectKind.PCB_ONLY
+            and self.design_lint is not None
+            and self.design_lint.pcb_placed_microvia_diameter_map is not None
+        ):
+            raise ValueError("Placed microvia review requires an authoritative PCB project")
         if _has_pcb_lint_policy(self.design_lint) and self.validation.kind not in {
             ProjectKind.PCB,
             ProjectKind.PCB_ONLY,

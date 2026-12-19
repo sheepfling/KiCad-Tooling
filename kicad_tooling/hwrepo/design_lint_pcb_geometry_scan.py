@@ -22,6 +22,11 @@ from .design_lint_pcb_geometry_scan_defaults import (
 from .design_lint_pcb_geometry_scan_models import PcbGeometryScanReports
 from .design_lint_pcb_layout_coverage import layout_coverage_reports
 from .design_lint_pcb_measurement_coverage import measurement_coverage_reports
+from .design_lint_pcb_placed_microvia_diameter_scan import (
+    placed_microvia_scan_enabled,
+    scan_placed_microvias,
+    unavailable_placed_microvias,
+)
 from .design_lint_pcb_thermal_via_scan import scan_project_thermal_via_coverage
 from .design_lint_pcb_via_under_body_scan import (
     pcb_via_under_body_candidates_from_evidence,
@@ -78,7 +83,6 @@ def scan_pcb_geometry(
     policy: DesignLintPolicy,
     native_summary: Path,
 ) -> PcbGeometryScanReports:
-    """Capture one native PCB snapshot for all configured geometry review maps."""
     decoupling_map: PcbDecouplingMap | None = policy.pcb_decoupling_map
     protection_path_map: PcbProtectionPathMap | None = policy.pcb_protection_path_map
     track_width_map: PcbTrackWidthMap | None = policy.pcb_track_width_map
@@ -90,7 +94,6 @@ def scan_pcb_geometry(
     touch_pad_clearance_map: PcbTouchPadClearanceMap | None = policy.pcb_touch_pad_clearance_map
     thermal_via_map = policy.pcb_thermal_via_map
     inventory_modes = resolve_pcb_component_inventory_modes(policy)
-    inventory_mode = inventory_modes.inventory
     population_mode = inventory_modes.population
     value_mode = inventory_modes.value
     pad_net_mode = inventory_modes.pad_net
@@ -99,6 +102,7 @@ def scan_pcb_geometry(
     inventory_required = config.kind is ProjectKind.PCB and inventory_modes.required
     overrides = {item.rule_id: item for item in policy.effective_rules}
     via_under_body_disabled = pcb_via_under_body_scan_disabled(config, policy)
+    microvia_enabled = placed_microvia_scan_enabled(config.kind, policy)
     if (
         decoupling_map is None
         and protection_path_map is None
@@ -112,10 +116,11 @@ def scan_pcb_geometry(
         and thermal_via_map is None
         and not inventory_required
         and via_under_body_disabled
+        and not microvia_enabled
     ):
         return unconfigured_pcb_geometry_reports(
             project_kind=config.kind,
-            inventory_mode=inventory_mode,
+            inventory_mode=inventory_modes.inventory,
         )
     decoupling_override = overrides.get("pcb.decoupling_proximity")
     decoupling_mode = "review" if decoupling_override is None else decoupling_override.mode
@@ -155,7 +160,6 @@ def scan_pcb_geometry(
         touch_pad_clearance_map is None or touch_pad_clearance_mode == "off"
     )
     thermal_via_disabled = thermal_via_map is None or thermal_via_mode == "off"
-    inventory_disabled = not inventory_required
     if (
         decoupling_disabled
         and protection_path_disabled
@@ -167,12 +171,13 @@ def scan_pcb_geometry(
         and rf_antenna_disabled
         and touch_pad_clearance_disabled
         and thermal_via_disabled
-        and inventory_disabled
+        and not inventory_required
         and via_under_body_disabled
+        and not microvia_enabled
     ):
         return disabled_pcb_geometry_reports(
             project_kind=config.kind,
-            inventory_mode=inventory_mode,
+            inventory_mode=inventory_modes.inventory,
             decoupling=(decoupling_map is not None, decoupling_mode),
             protection_path=(protection_path_map is not None, protection_path_mode),
             track_width=(track_width_map is not None, track_width_mode),
@@ -189,7 +194,7 @@ def scan_pcb_geometry(
     board_hash: str | None = None
     inventory_report = PcbComponentInventoryCoverageReport(
         status="DISABLED" if config.kind is ProjectKind.PCB else "NOT_APPLICABLE",
-        mode=inventory_mode if config.kind is ProjectKind.PCB else None,
+        mode=inventory_modes.inventory if config.kind is ProjectKind.PCB else None,
     )
     try:
         netlist_sha256 = coach.netlist_sha256
@@ -234,7 +239,7 @@ def scan_pcb_geometry(
             "pcb.keepout_intent_coverage": keepout_mode,
             "pcb.rf_module_antenna_keepout_coverage": rf_antenna_mode,
             "pcb.touch_pad_reference_clearance": touch_pad_clearance_mode,
-            "pcb.schematic_component_inventory": inventory_mode,
+            "pcb.schematic_component_inventory": inventory_modes.inventory,
             "pcb.schematic_pcb_dnp_mismatch": population_mode,
             "pcb.schematic_pcb_value_mismatch": value_mode,
             "pcb.schematic_pcb_pad_net_mismatch": pad_net_mode,
@@ -287,6 +292,8 @@ def scan_pcb_geometry(
             if not via_under_body_disabled
             else ()
         )
+        if microvia_enabled:
+            geometry_candidates += scan_placed_microvias(evidence, policy)
         thermal_via_report = scan_project_thermal_via_coverage(
             policy,
             coach,
@@ -465,7 +472,7 @@ def scan_pcb_geometry(
             if inventory_required
             else PcbComponentInventoryCoverageReport(
                 status="DISABLED" if config.kind is ProjectKind.PCB else "NOT_APPLICABLE",
-                mode=inventory_mode if config.kind is ProjectKind.PCB else None,
+                mode=inventory_modes.inventory if config.kind is ProjectKind.PCB else None,
             )
         )
         geometry_candidates = (
@@ -473,6 +480,8 @@ def scan_pcb_geometry(
             if not via_under_body_disabled
             else ()
         )
+        if microvia_enabled:
+            geometry_candidates += unavailable_placed_microvias(board_relative, issue, board_hash)
     return PcbGeometryScanReports(
         decoupling_report,
         protection_path_report,

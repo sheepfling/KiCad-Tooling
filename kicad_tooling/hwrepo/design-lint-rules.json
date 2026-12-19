@@ -425,6 +425,39 @@
       ]
     },
     {
+      "rule_id": "pcb.placed_microvia_diameter_below_minimum",
+      "title": "Placed microvia copper diameter is below the project minimum",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_pcb_placed_microvia_diameter.py#placed_microvia_diameter_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-bound native PCB schema 18 layer widths and project-authored minimum",
+      "predicate": "For KiCad 10.0.0 and 10.0.5 review each placed microvia with any native copper layer diameter below the authored minimum. Missing native evidence prevents classification.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Nominal copper dimensions only. Through, blind and buried vias are excluded. Fabrication tolerances and custom DRC rules require separate review."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_placed_microvia_diameter.test_microvia_below_on_inner_layer_is_reviewed",
+        "tests.test_design_lint_mcp_parity_pcb_placed_microvia_diameter.test_placed_microvia_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_placed_microvia_diameter.test_other_vias_and_equal_width_are_quiet"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_placed_microvia_diameter.test_via_order_is_stable"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_pcb_placed_microvia_diameter.py#placed_microvia_diameter_candidates",
+        "kicad_tooling/hwrepo/pcb_placed_microvia_diameter.py#undersized_placed_microvias"
+      ]
+    },
+    {
       "rule_id": "pcb.netclass_microvia_diameter_below_minimum",
       "title": "Net-class microvia diameter is below the board minimum",
       "theme": "pcb",

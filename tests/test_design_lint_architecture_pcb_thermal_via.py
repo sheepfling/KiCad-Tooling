@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import get_args
 
 import pytest
-from pydantic import ValidationError
 
 from kicad_tooling.hwrepo import models
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
@@ -16,13 +15,6 @@ from kicad_tooling.hwrepo.pcb_thermal_via_models import (
     PcbThermalViaCoverageReport,
     PcbThermalViaMap,
     PcbThermalViaRequirement,
-)
-from kicad_tooling.hwrepo.project_models import (
-    ComponentIdentity,
-    IgnoredChecks,
-    PcbOnlyValidationContract,
-    ProjectConfig,
-    ProjectKind,
 )
 from tests.pcb_thermal_via_support import thermal_map
 
@@ -105,24 +97,8 @@ def test_thermal_via_predicate_is_the_catalogued_pcb_rule_owner() -> None:
     assert len(scan_owner.read_text(encoding="utf-8").splitlines()) < 500
 
 
-def test_project_contracts_restrict_thermal_via_maps_to_full_pcb_projects() -> None:
-    with pytest.raises(ValidationError, match="PCB geometry maps require an authoritative PCB"):
-        ProjectConfig(
-            schema_version="1",
-            kind=ProjectKind.PCB_ONLY,
-            assurance_profile="development",
-            not_for_manufacture=True,
-            project_id="synthetic-pcb-only",
-            component_identity=ComponentIdentity(required=False, part_ids=()),
-            toolchain_id="kicad-10",
-            kicad_version="10.0.5",
-            image="example.invalid/kicad:10.0.5",
-            project="projects/synthetic/board.kicad_pro",
-            source_roots=("projects/synthetic",),
-            required_inputs=(),
-            validation=PcbOnlyValidationContract(
-                kind=ProjectKind.PCB_ONLY,
-                expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
-            ),
-            design_lint=DesignLintPolicy(pcb_thermal_via_map=thermal_map()),
-        )
+def test_board_only_projects_reject_thermal_via_geometry_at_inspection() -> None:
+    from kicad_tooling.hwrepo.design_lint_board_only_policy import unsupported_board_only_policy
+
+    policy = DesignLintPolicy(pcb_thermal_via_map=thermal_map())
+    assert unsupported_board_only_policy(policy) == ("pcb_thermal_via_map",)

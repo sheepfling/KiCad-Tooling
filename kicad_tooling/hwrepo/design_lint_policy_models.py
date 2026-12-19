@@ -41,6 +41,7 @@ from .pcb_paste_margin_models import PcbPasteMarginMap
 from .pcb_paste_ratio_models import PcbPasteRatioMap
 from .pcb_physical_clearance_rule_models import PcbPhysicalClearanceRuleMap
 from .pcb_physical_hole_rule_models import PcbPhysicalHoleClearanceRuleMap
+from .pcb_placed_microvia_diameter import PcbPlacedMicroviaDiameterMap
 from .pcb_protection_path_models import PcbProtectionPathMap
 from .pcb_reference_plane_models import PcbReferencePlaneMap
 from .pcb_required_fitted_reference_models import PcbRequiredFittedReferenceMap
@@ -175,6 +176,7 @@ class DesignLintPolicy(StrictModel):
     pcb_rf_module_antenna_map: PcbRfModuleAntennaMap | None = None
     pcb_touch_pad_clearance_map: PcbTouchPadClearanceMap | None = None
     pcb_thermal_via_map: PcbThermalViaMap | None = None
+    pcb_placed_microvia_diameter_map: PcbPlacedMicroviaDiameterMap | None = None
     pcb_via_under_body: PcbViaUnderBodyConfig | None = None
     pcb_required_fitted_reference_map: PcbRequiredFittedReferenceMap | None = None
 
