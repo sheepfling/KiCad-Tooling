@@ -280,6 +280,8 @@ def _entry(
         reference_net=requirement.reference_net,
         feedback_net=feedback_net,
         formula=("Vref*(1+Rupper/Rlower)+I_FB*Rupper" if current else "Vref*(1+Rupper/Rlower)"),
+        reverse_bias=requirement.reverse_bias,
+        calculated_reverse_voltage_v=calculation.reverse_voltage,
         minimum_load=requirement.minimum_load,
         calculated_output_load_a=output_load,
         thermal=requirement.thermal,

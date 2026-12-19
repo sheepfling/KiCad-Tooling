@@ -19,6 +19,7 @@ from kicad_tooling.hwrepo.regulator_divider_voltage import RegulatorDividerVolta
 from kicad_tooling.hwrepo.regulator_feedback_models import FeedbackInputCurrentBounds
 from kicad_tooling.hwrepo.regulator_headroom import RegulatorHeadroomRequirement
 from kicad_tooling.hwrepo.regulator_minimum_load import RegulatorMinimumLoadRequirement
+from kicad_tooling.hwrepo.regulator_reverse_bias import RegulatorReverseBiasRequirement
 from kicad_tooling.hwrepo.regulator_thermal import RegulatorThermalRequirement
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
@@ -112,6 +113,12 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
                             lower_allowable_w=0.1,
                             maximum_utilization_fraction=0.8,
                             basis="Synthetic derating",
+                        ),
+                        "reverse_bias": RegulatorReverseBiasRequirement(
+                            maximum_off_output_v=3.3,
+                            minimum_off_input_v=0.3,
+                            maximum_reverse_voltage_v=3,
+                            basis="Synthetic off-state limits",
                         ),
                         "minimum_load": RegulatorMinimumLoadRequirement(
                             minimum_external_load_a=0,
@@ -253,6 +260,7 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
     }
     assert control_entry.nominal_resistance_ohms == {"R1": 180000.0, "R2": 33000.0}
     assert control_entry.resistor_tolerance_percent == {"R1": 1.0, "R2": 1.0}
+    assert control_entry.calculated_reverse_voltage_v == 3
     assert control_entry.calculated_output_load_a is not None
     assert control_entry.calculated_thermal_bounds is not None
     assert control_entry.calculated_headroom_margin_v is not None

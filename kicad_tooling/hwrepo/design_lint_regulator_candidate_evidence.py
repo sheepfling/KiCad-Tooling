@@ -131,6 +131,19 @@ def project_regulator_feedback_evidence(
             if entry.calculated_thermal_bounds is None
             else tuple(f"{value:g}" for value in entry.calculated_thermal_bounds)
         )
+    if entry.reverse_bias is not None:
+        reverse = entry.reverse_bias
+        evidence["reverse_bias_basis"] = (reverse.basis,)
+        evidence["off_state_voltage_bounds_v"] = (
+            f"output_max={reverse.maximum_off_output_v:g}",
+            f"input_min={reverse.minimum_off_input_v:g}",
+            f"reverse_limit={reverse.maximum_reverse_voltage_v:g}",
+        )
+        evidence["calculated_reverse_voltage_v"] = (
+            "unavailable"
+            if entry.calculated_reverse_voltage_v is None
+            else f"{entry.calculated_reverse_voltage_v:g}",
+        )
     if entry.headroom is not None:
         headroom = entry.headroom
         evidence["headroom_basis"] = (headroom.basis,)

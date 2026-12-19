@@ -14,6 +14,7 @@ from .regulator_minimum_load import (
     minimum_load_is_insufficient,
     regulator_output_load_bounds,
 )
+from .regulator_reverse_bias import regulator_reverse_limit_exceeded, regulator_reverse_voltage
 from .regulator_thermal import regulator_thermal_bounds, thermal_load_covers_output
 from .voltage_divider_math import feedback_exact_voltage_range
 
@@ -72,6 +73,18 @@ def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
             low < Fraction(str(entry.target_output_minimum_v))
             or high > Fraction(str(entry.target_output_maximum_v))
         ):
+            return False
+        if entry.reverse_bias is not None:
+            if entry.headroom is None:
+                return False
+            reverse = regulator_reverse_voltage(entry.reverse_bias)
+            if not math.isfinite(float(reverse)) or entry.calculated_reverse_voltage_v != float(
+                reverse
+            ):
+                return False
+            if entry.status == "COMPLETE" and regulator_reverse_limit_exceeded(entry.reverse_bias):
+                return False
+        elif entry.calculated_reverse_voltage_v is not None:
             return False
         if entry.headroom is not None:
             input_assignments = [

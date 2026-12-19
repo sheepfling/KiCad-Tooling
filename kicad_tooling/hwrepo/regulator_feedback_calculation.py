@@ -14,6 +14,7 @@ from .regulator_minimum_load import (
     minimum_load_is_insufficient,
     regulator_output_load_bounds,
 )
+from .regulator_reverse_bias import regulator_reverse_limit_exceeded, regulator_reverse_voltage
 from .regulator_thermal import (
     regulator_thermal_bounds,
     regulator_thermal_exceeds,
@@ -26,6 +27,7 @@ from .voltage_divider_math import feedback_exact_voltage_range
 class RegulatorCalculation:
     minimum: float | None = None
     maximum: float | None = None
+    reverse_voltage: float | None = None
     headroom: float | None = None
     thermal: tuple[float, float] | None = None
     load: tuple[float, float] | None = None
@@ -58,6 +60,7 @@ def calculate_regulator(
     upper_voltage = lower_voltage = None
     branch_current = None
     headroom_margin = None
+    reverse_voltage = None
     thermal_bounds = None
     output_load = None
     load_bounds: tuple[Fraction, Fraction] | None = None
@@ -92,6 +95,24 @@ def calculate_regulator(
             else:
                 calculated_minimum = minimum
                 calculated_maximum = maximum
+                if requirement.reverse_bias is not None:
+                    try:
+                        reverse_voltage = float(regulator_reverse_voltage(requirement.reverse_bias))
+                        if not math.isfinite(reverse_voltage):
+                            raise ValueError("Unsupported reverse voltage")
+                    except (OverflowError, ValueError):
+                        calculation_valid = False
+                        reverse_voltage = None
+                        issues.append(
+                            "Regulator reverse-voltage calculation exceeds supported range"
+                        )
+                    else:
+                        if regulator_reverse_limit_exceeded(requirement.reverse_bias):
+                            out_of_range = True
+                            issues.append(
+                                f"Regulator off-state reverse voltage {reverse_voltage:g} V exceeds "
+                                f"authored limit {requirement.reverse_bias.maximum_reverse_voltage_v:g} V"
+                            )
                 if requirement.headroom is not None:
                     exact_margin = regulator_headroom_margin(requirement.headroom, exact_maximum)
                     try:
@@ -217,22 +238,25 @@ def calculate_regulator(
                 issues.extend(stress.issues)
         if not calculation_valid:
             calculated_minimum = calculated_maximum = headroom_margin = None
-            thermal_bounds = output_load = branch_current = None
+            thermal_bounds = output_load = branch_current = reverse_voltage = None
             upper_power = lower_power = upper_voltage = lower_voltage = None
             issues.append(
                 "Calculated output range is nonpositive or exceeds the supported finite numeric range"
             )
 
     return RegulatorCalculation(
-        calculated_minimum,
-        calculated_maximum,
-        headroom_margin,
-        thermal_bounds,
-        output_load,
-        branch_current,
-        None if upper_voltage is None or lower_voltage is None else (upper_voltage, lower_voltage),
-        None if upper_power is None or lower_power is None else (upper_power, lower_power),
-        calculation_valid,
-        out_of_range,
-        tuple(issues),
+        reverse_voltage=reverse_voltage,
+        minimum=calculated_minimum,
+        maximum=calculated_maximum,
+        headroom=headroom_margin,
+        thermal=thermal_bounds,
+        load=output_load,
+        current=branch_current,
+        voltage=None
+        if upper_voltage is None or lower_voltage is None
+        else (upper_voltage, lower_voltage),
+        power=None if upper_power is None or lower_power is None else (upper_power, lower_power),
+        valid=calculation_valid,
+        out_of_range=out_of_range,
+        issues=tuple(issues),
     )

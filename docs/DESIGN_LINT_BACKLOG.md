@@ -35629,3 +35629,10 @@ When both output-load and thermal requirements are supplied, the thermal
 load bound must cover the calculated maximum output load, including feedback
 current. Inconsistent assumptions leave coverage incomplete. Report replay
 enforces the same condition.
+
+## LINT-1477 — Screen reviewed power-off reverse voltage
+
+An optional reverse-bias requirement compares the maximum off-state output
+minus minimum off-state input with the reviewed reverse-voltage allowance.
+The mapped input and report replay are required. This screen does not predict
+reverse current or establish protection behavior.
