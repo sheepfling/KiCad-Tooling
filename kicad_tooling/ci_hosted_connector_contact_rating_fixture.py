@@ -264,6 +264,9 @@ def verify_connector_contact_rating_fixture(
     ambient_fault = contact_check(1.6, thermal_ambient=39)[7]
     if (ambient_control, ambient_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector thermal ambient coverage fault was not detected")
+    train_thermal_fault = contact_check(1.6, temperature_limit=55)[6]
+    if (thermal_control, train_thermal_fault) != ("PASS", "FAIL"):
+        raise ValueError("Native connector pulse-train thermal fault was not detected")
     external_heat_fault = contact_check(1.6, external_heat=1)[6]
     if (thermal_control, external_heat_fault) != ("PASS", "FAIL"):
         raise ValueError("Native connector external heat fault was not detected")
@@ -327,6 +330,7 @@ def verify_connector_contact_rating_fixture(
             voltage_fault_status=voltage_fault,
             ambient_control_status=ambient_control,
             ambient_fault_status=ambient_fault,
+            train_thermal_fault_status=train_thermal_fault,
             external_heat_fault_status=external_heat_fault,
             thermal_control_status=thermal_control,
             thermal_fault_status=thermal_fault,

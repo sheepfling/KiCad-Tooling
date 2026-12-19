@@ -1,5 +1,7 @@
 """Reviewed periodic contact-current heating bounds."""
 
+from fractions import Fraction
+
 from .connector_contact_pulse import ConnectorContactPulseLimit
 from .electrical_report_models import ElectricalCheck
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
@@ -57,14 +59,7 @@ def connector_contact_repetition_checks(
                 detail="Pulse duration or repetition period is outside reviewed limits.",
             ),
         )
-    peak = exact_measure(pulse.maximum_pulse_current_a)
-    idle = exact_measure(limit.maximum_idle_current_a)
-    # With an upper duration and lower period, maximum duty is
-    # duration / minimum period. If idle current is larger, bound by idle alone.
-    mean_square = max(
-        idle * idle,
-        (peak * peak * duration + idle * idle * (period - duration)) / period,
-    )
+    mean_square = contact_train_mean_square(pulse, limit)
     allowance = exact_measure(limit.allowable_rms_current_a) ** 2
     display = finite_fraction_display(mean_square)
     return (
@@ -79,3 +74,17 @@ def connector_contact_repetition_checks(
             unit="A²",
         ),
     )
+
+
+def contact_train_mean_square(
+    pulse: ConnectorContactPulseLimit, limit: ConnectorContactRepetitionLimit
+) -> Fraction:
+    """Return the conservative mean-square bound for a valid rectangular train."""
+    duration = exact_measure(pulse.maximum_pulse_duration_s)
+    period = exact_measure(limit.minimum_period_s)
+    if duration > period:
+        raise ValueError("Pulse duration exceeds the minimum period")
+    peak = exact_measure(pulse.maximum_pulse_current_a)
+    idle = exact_measure(limit.maximum_idle_current_a)
+    # Maximum duty bounds heating when peak exceeds idle current.
+    return max(idle * idle, (peak * peak * duration + idle * idle * (period - duration)) / period)

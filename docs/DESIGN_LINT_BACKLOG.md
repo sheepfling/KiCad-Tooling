@@ -35709,3 +35709,9 @@ project representations remain stable. Configured limits still round-trip.
 The contact temperature screen can include a separately justified external heat
 bound. The model requires its basis and applies the reviewed thermal resistance
 to the combined heat load. Synthetic tests cover the limit and invalid inputs.
+
+## LINT-1490 — Include pulse-train heating in contact temperature
+
+Use the larger of steady-current squared and reviewed pulse-train mean-square
+current for the steady-state contact thermal bound. Invalid pulse or period
+scope prevents the temperature comparison.

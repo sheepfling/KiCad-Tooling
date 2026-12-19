@@ -117,3 +117,43 @@ def test_external_heat_is_included(external, expected):
 def test_external_heat_requires_nonnegative_bound_and_basis(change):
     with pytest.raises(ValidationError):
         ConnectorContactThermalLimit.model_validate({**thermal_limit().model_dump(), **change})
+
+
+def test_thermal_includes_pulse_train_heating():
+    from tests.test_connector_contact_pulse import pulse_limit
+    from tests.test_connector_contact_repetition import repetition_limit
+
+    limit = thermal_limit().model_copy(update={"maximum_contact_temperature_c": 50})
+    steady = connector_contact_thermal_check(
+        _limit(), limit, 1, "temperature", "J1.1", applicable=True
+    )
+    train = connector_contact_thermal_check(
+        _limit(),
+        limit,
+        1,
+        "temperature",
+        "J1.1",
+        applicable=True,
+        pulse=pulse_limit(),
+        repetition=repetition_limit(),
+    )
+    assert steady.status == "PASS"
+    assert train.status == "FAIL"
+    assert train.observed == 60
+
+
+def test_thermal_requires_valid_pulse_train():
+    from tests.test_connector_contact_pulse import pulse_limit
+    from tests.test_connector_contact_repetition import repetition_limit
+
+    result = connector_contact_thermal_check(
+        _limit(),
+        thermal_limit(),
+        1,
+        "temperature",
+        "J1.1",
+        applicable=True,
+        pulse=pulse_limit(),
+        repetition=repetition_limit().model_copy(update={"minimum_period_s": 0.001}),
+    )
+    assert result.status == "NOT_APPLICABLE"

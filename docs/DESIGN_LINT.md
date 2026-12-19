@@ -12276,3 +12276,9 @@ The thermal model may include `maximum_external_heat_w` and
 `external_heat_basis` together to account for reviewed heat entering the
 contact from nearby sources. The same thermal resistance is applied to the
 combined heat bound. Use a model that supports this assumption.
+
+When a reviewed pulse train is also configured, the steady-state temperature
+screen uses the larger of the steady-current square and the pulse-train
+mean-square bound. This covers separate operating envelopes. An invalid pulse
+train leaves the temperature comparison unevaluated. Transient peak temperature
+still requires a separate thermal model.

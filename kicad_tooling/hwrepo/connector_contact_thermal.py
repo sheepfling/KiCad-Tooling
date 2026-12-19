@@ -3,6 +3,11 @@
 from pydantic import Field, model_validator
 
 from .connector_contact_loss import ConnectorContactLossLimit
+from .connector_contact_pulse import ConnectorContactPulseLimit
+from .connector_contact_repetition import (
+    ConnectorContactRepetitionLimit,
+    contact_train_mean_square,
+)
 from .connector_loaded_contact_models import ConnectorLoadedContactPopulation, FiniteTemperature
 from .electrical_report_models import ElectricalCheck
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
@@ -38,6 +43,8 @@ def connector_contact_thermal_check(
     pin: str,
     *,
     applicable: bool,
+    pulse: ConnectorContactPulseLimit | None = None,
+    repetition: ConnectorContactRepetitionLimit | None = None,
 ) -> ElectricalCheck:
     """Compare ambient plus conservative contact loss times thermal resistance."""
     if not applicable:
@@ -46,7 +53,21 @@ def connector_contact_thermal_check(
             status="NOT_APPLICABLE",
             detail="Contact temperature requires verified native contact assignment.",
         )
-    power = exact_measure(current_a) ** 2 * exact_measure(loss.maximum_resistance_ohms)
+    mean_square = exact_measure(current_a) ** 2
+    if pulse is not None and repetition is not None:
+        if (
+            pulse.maximum_pulse_duration_s > pulse.rated_pulse_duration_s
+            or repetition.minimum_period_s < repetition.rated_minimum_period_s
+            or pulse.maximum_pulse_duration_s > repetition.minimum_period_s
+            or pulse.rated_pulse_duration_s > repetition.rated_minimum_period_s
+        ):
+            return ElectricalCheck(
+                id=check_id,
+                status="NOT_APPLICABLE",
+                detail="Contact temperature requires a valid reviewed pulse train envelope.",
+            )
+        mean_square = max(mean_square, contact_train_mean_square(pulse, repetition))
+    power = mean_square * exact_measure(loss.maximum_resistance_ohms)
     temperature = exact_measure(thermal.maximum_ambient_c) + power * exact_measure(
         thermal.thermal_resistance_c_per_w
     )

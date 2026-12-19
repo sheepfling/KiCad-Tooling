@@ -9,6 +9,7 @@ def assert_contact_voltage_events(results: Mapping[str, Mapping[str, Any]]) -> N
     control = results["connector-contact-rating-fixture/control"]
     assert control["ambient_control_status"] == "PASS"
     assert control["ambient_fault_status"] == "FAIL"
+    assert control["train_thermal_fault_status"] == "FAIL"
     assert control["external_heat_fault_status"] == "FAIL"
     assert control["thermal_control_status"] == "PASS"
     assert control["thermal_fault_status"] == "FAIL"

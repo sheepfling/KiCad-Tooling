@@ -261,6 +261,8 @@ def connector_contact_rating_checks(
                         f"{base}/contact-{contact.id}/temperature",
                         pin,
                         applicable=identity_ok and assignment_ok,
+                        pulse=contact.pulse_limit,
+                        repetition=contact.repetition_limit,
                     )
                 )
             current_id = f"{base}/contact-{contact.id}/utilization"
