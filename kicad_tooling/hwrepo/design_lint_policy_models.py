@@ -58,6 +58,7 @@ from .pcb_thermal_spoke_minimum_models import PcbThermalSpokeMinimumMap
 from .pcb_thermal_via_map_consistency import validate_thermal_via_map_consistency
 from .pcb_thermal_via_models import PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceMap
+from .pcb_track_floor_consistency import validate_track_floor_consistency
 from .pcb_track_width_models import PcbTrackWidthMap, PcbTrackWidthMinimumMap
 from .pcb_via_annular_width_models import PcbViaAnnularWidthMap
 from .pcb_via_diameter_models import PcbViaDiameterMinimumMap
@@ -188,6 +189,7 @@ class DesignLintPolicy(StrictModel):
         )
         validate_thermal_stack_consistency(self.pcb_copper_stack_map, self.pcb_thermal_via_map)
         validate_track_stack_consistency(self.pcb_copper_stack_map, self.pcb_track_width_map)
+        validate_track_floor_consistency(self.pcb_track_width_minimum_map, self.pcb_track_width_map)
         validate_protection_stack_consistency(
             self.pcb_copper_stack_map, self.pcb_protection_path_map
         )
