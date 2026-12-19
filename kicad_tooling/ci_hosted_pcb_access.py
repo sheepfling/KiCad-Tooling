@@ -187,8 +187,8 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
             ),
             RequiredTestAccess(
                 mode="required",
-                id="oval-aperture-fit-boundary-control",
-                basis="Synthetic rotated oval has an exact inscribed-circle copper boundary",
+                id="oval-copper-narrow-axis-fault",
+                basis="Positive mask expansion cannot compensate for undersized copper",
                 net="TARGET_APERTURE_OVAL_BOUNDARY",
                 endpoints=(
                     endpoint(
@@ -237,7 +237,7 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
         "test-access/pcb-probe-envelope/rectangular-aperture-fit-boundary-control": "PASS",
         "test-access/pcb-probe-envelope/rectangular-aperture-narrow-axis-fault": "FAIL",
         "test-access/pcb-probe-envelope/drilled-aperture-unsupported": "NOT_RUN",
-        "test-access/pcb-probe-envelope/oval-aperture-fit-boundary-control": "PASS",
+        "test-access/pcb-probe-envelope/oval-copper-narrow-axis-fault": "FAIL",
         "test-access/pcb-probe-envelope/oval-aperture-narrow-axis-fault": "FAIL",
     }
     expected_observations = {
@@ -291,7 +291,7 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
             9_500_001,
             True,
             "oval",
-            800_000,
+            700_000,
         ),
         ("j16.1", "front"): (
             "J17.1",
@@ -383,7 +383,7 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
             project=project,
             kicad_version=config.kicad_version,
             fixture_sha256=source_hash,
-            checks="5 PASS, 4 expected FAIL, 1 NOT_RUN",
+            checks="4 PASS, 5 expected FAIL, 1 NOT_RUN",
             repeatable="true",
             receipt=(scratch.relative_to(root) / "receipt-first").as_posix(),
         )
