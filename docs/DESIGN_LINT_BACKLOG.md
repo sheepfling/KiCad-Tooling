@@ -37374,3 +37374,9 @@ and electrical performance remain separate requirements.
 Direct and bonded return domains now distinguish native net names by case.
 Via net filters use the same exact comparison. Synthetic controls exercise
 case-distinct domains and via selection without merging their identities.
+
+## LINT-1677 — Exercise current pad-net snapshot evidence
+
+The pad-net comparison already accepts schema 18. Correct the diagnostic
+and catalog descriptions and add a schema 18 regression using explicit
+footprint values and outline evidence. Case-distinct nets remain mismatches.

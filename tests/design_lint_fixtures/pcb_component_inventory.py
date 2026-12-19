@@ -35,7 +35,9 @@ BOARD_SHA256 = "b" * 64
 SNAPSHOT_SHA256 = "c" * 64
 PROBE_SHA256 = "d" * 64
 IMAGE = "registry.example/kicad:10.0.5@sha256:" + "e" * 64
-SnapshotSchema = Literal["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"]
+SnapshotSchema = Literal[
+    "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"
+]
 ReviewMode = Literal["review", "block", "off"]
 
 
@@ -174,7 +176,7 @@ def snapshot(
                 dnp=dnp_by_key.get(reference.casefold(), False),
                 value=(
                     value_by_key.get(reference.casefold(), "synthetic")
-                    if schema_version in {"13", "14", "15"}
+                    if int(schema_version) >= 13
                     else None
                 ),
                 position_nm=(0, 0),
@@ -185,6 +187,7 @@ def snapshot(
         ),
         touch_pad_clearance_observations=(),
         touch_pad_clearance_requests_sha256=None,
+        footprint_outlines=(),
     )
 
 
