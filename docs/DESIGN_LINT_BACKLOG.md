@@ -35622,3 +35622,10 @@ and native fault/control cases exercise the status transitions.
 Report validation now requires the reviewed regulator input pin and net to
 match the retained native pin assignment. Tampering with the pin, component
 reference or net invalidates the calculation evidence.
+
+## LINT-1476 — Check thermal load assumption coverage
+
+When both output-load and thermal requirements are supplied, the thermal
+load bound must cover the calculated maximum output load, including feedback
+current. Inconsistent assumptions leave coverage incomplete. Report replay
+enforces the same condition.

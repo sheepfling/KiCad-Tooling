@@ -12205,3 +12205,8 @@ counting. This check assumes the mapped conventional DC topology.
 The `minimum_load` requirement also accepts `maximum_allowed_output_load_a`
 and `maximum_load_basis` together. The upper calculated output-load endpoint
 must remain within this reviewed allowance.
+
+When `minimum_load` and `thermal` are both configured, the thermal
+`maximum_load_a` must cover the calculated maximum total output load,
+including feedback-divider current. An insufficient thermal assumption leaves
+coverage incomplete.

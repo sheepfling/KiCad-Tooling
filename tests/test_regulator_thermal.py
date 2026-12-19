@@ -81,3 +81,42 @@ def test_thermal_requires_supply_and_valid_temperature_bounds() -> None:
         type(item).model_validate({**item.model_dump(), "thermal": thermal(100)})
     with pytest.raises(ValidationError, match="ambient ceiling"):
         thermal(30)
+
+
+def test_thermal_load_must_cover_reviewed_output_load() -> None:
+    from tests.test_regulator_minimum_load import load_requirement
+
+    mapping = regulator_feedback_map()
+    item = mapping.regulators[0]
+    item = item.model_copy(
+        update={
+            "upper_resistor": item.upper_resistor.model_copy(
+                update={"tolerance_percent": 1, "tolerance_basis": "Synthetic upper"}
+            ),
+            "lower_resistor": item.lower_resistor.model_copy(
+                update={"tolerance_percent": 1, "tolerance_basis": "Synthetic lower"}
+            ),
+            "headroom": supply(),
+            "thermal": thermal(100),
+            "minimum_load": load_requirement(0),
+            "minimum_target_output_voltage_v": 4,
+            "maximum_target_output_voltage_v": 7,
+        }
+    )
+    observed = regulator_netlist()
+    observed = observed.model_copy(
+        update={"pin_functions": {**observed.pin_functions, "U1.3": "VIN"}}
+    )
+    (entry,) = scan_regulator_feedback_map(
+        mapping.model_copy(update={"regulators": (item,)}), observed, "a" * 64
+    ).entries
+    assert entry.status == "INCOMPLETE"
+    assert entry.calculated_output_minimum_v is None
+    assert any("thermal load bound" in issue for issue in entry.issues)
+    item = item.model_copy(
+        update={"thermal": thermal(150).model_copy(update={"maximum_load_a": 0.2})}
+    )
+    (control,) = scan_regulator_feedback_map(
+        mapping.model_copy(update={"regulators": (item,)}), observed, "a" * 64
+    ).entries
+    assert control.status == "COMPLETE"

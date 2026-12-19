@@ -14,7 +14,11 @@ from .regulator_minimum_load import (
     minimum_load_is_insufficient,
     regulator_output_load_bounds,
 )
-from .regulator_thermal import regulator_thermal_bounds, regulator_thermal_exceeds
+from .regulator_thermal import (
+    regulator_thermal_bounds,
+    regulator_thermal_exceeds,
+    thermal_load_covers_output,
+)
 from .voltage_divider_math import feedback_exact_voltage_range
 
 
@@ -56,6 +60,7 @@ def calculate_regulator(
     headroom_margin = None
     thermal_bounds = None
     output_load = None
+    load_bounds: tuple[Fraction, Fraction] | None = None
     current = requirement.feedback_input_current
     if len(exact_values) == 2:
         try:
@@ -147,7 +152,18 @@ def calculate_regulator(
                                 f"Regulator maximum output load {output_load[1]:g} A exceeds "
                                 f"authored target {requirement.minimum_load.maximum_allowed_output_load_a:g} A"
                             )
-                if requirement.thermal is not None and requirement.headroom is not None:
+                if (
+                    calculation_valid
+                    and requirement.thermal is not None
+                    and requirement.headroom is not None
+                ):
+                    if load_bounds is not None and not thermal_load_covers_output(
+                        requirement.thermal, load_bounds[1]
+                    ):
+                        calculation_valid = False
+                        issues.append(
+                            "Regulator thermal load bound does not cover the reviewed output load"
+                        )
                     try:
                         power, junction = regulator_thermal_bounds(
                             requirement.thermal, requirement.headroom, exact_minimum

@@ -59,3 +59,10 @@ def regulator_thermal_exceeds(
     """Compare exact junction temperature with the reviewed ceiling."""
     _, junction = regulator_thermal_bounds(thermal, headroom, minimum_output)
     return junction > Fraction(str(thermal.maximum_junction_c))
+
+
+def thermal_load_covers_output(
+    thermal: RegulatorThermalRequirement, maximum_output_a: Fraction
+) -> bool:
+    """Check that the thermal assumption covers the reviewed total output load."""
+    return Fraction(str(thermal.maximum_load_a)) >= maximum_output_a

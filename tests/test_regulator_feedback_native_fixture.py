@@ -122,11 +122,11 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
                             basis="Synthetic minimum load",
                         ),
                         "thermal": RegulatorThermalRequirement(
-                            maximum_load_a=0.1,
+                            maximum_load_a=0.2,
                             maximum_quiescent_a=0.001,
                             maximum_ambient_c=40,
                             maximum_theta_ja_c_per_w=50,
-                            maximum_junction_c=100,
+                            maximum_junction_c=150,
                             basis="Synthetic thermal",
                         ),
                         "headroom": RegulatorHeadroomRequirement(

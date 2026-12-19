@@ -14,7 +14,7 @@ from .regulator_minimum_load import (
     minimum_load_is_insufficient,
     regulator_output_load_bounds,
 )
-from .regulator_thermal import regulator_thermal_bounds
+from .regulator_thermal import regulator_thermal_bounds, thermal_load_covers_output
 from .voltage_divider_math import feedback_exact_voltage_range
 
 if TYPE_CHECKING:
@@ -97,6 +97,7 @@ def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
                 return False
         elif entry.calculated_headroom_margin_v is not None:
             return False
+        load: tuple[Fraction, Fraction] | None = None
         if entry.minimum_load is not None:
             if not tolerances:
                 return False
@@ -124,6 +125,8 @@ def retained_regulator_matches(entry: "RegulatorFeedbackCoverageEntry") -> bool:
             return False
         if entry.thermal is not None:
             if entry.headroom is None:
+                return False
+            if load is not None and not thermal_load_covers_output(entry.thermal, load[1]):
                 return False
             thermal = regulator_thermal_bounds(entry.thermal, entry.headroom, low)
             if not all(math.isfinite(float(value)) for value in thermal):
