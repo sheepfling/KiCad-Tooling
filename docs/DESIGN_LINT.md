@@ -4457,6 +4457,12 @@ resistor at its maximum dissipation, including possible interior resistance
 extrema. When receiver current is supplied, both signed current bounds and
 source-voltage bounds are included. Transient dissipation remains outside scope.
 
+An optional `voltage_limits` object supplies upper and lower allowable
+absolute working voltages, a utilization fraction, and a basis. It requires
+source resistance and both resistor tolerances. The calculation includes
+signed receiver current when supplied. Voltage and power limits are evaluated
+independently. Transient and pulse ratings remain outside this check.
+
 ## Review a mapped signal-input divider
 
 Additional fitted tap peers with active or unknown electrical types leave the

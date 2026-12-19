@@ -20,6 +20,7 @@ from kicad_tooling.hwrepo.signal_divider_models import (
     SignalDividerSourceResistance,
 )
 from kicad_tooling.hwrepo.signal_divider_power import SignalDividerPowerLimits
+from kicad_tooling.hwrepo.signal_divider_voltage import SignalDividerVoltageLimits
 from tests.design_lint_fixtures.signal_divider import signal_divider_map
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
@@ -137,6 +138,12 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
                 "dividers": (
                     power_divider.model_copy(
                         update={
+                            "voltage_limits": SignalDividerVoltageLimits(
+                                upper_allowable_v=50,
+                                lower_allowable_v=50,
+                                maximum_utilization_fraction=0.8,
+                                basis="Synthetic working voltage",
+                            ),
                             "power_limits": SignalDividerPowerLimits(
                                 upper_allowable_w=0.1,
                                 lower_allowable_w=0.1,
@@ -216,6 +223,8 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     assert power_entry.status == "COMPLETE"
     assert power_entry.calculated_upper_power_maximum_w is not None
     assert power_entry.calculated_lower_power_maximum_w is not None
+    assert power_entry.calculated_upper_voltage_maximum_v is not None
+    assert power_entry.calculated_lower_voltage_maximum_v is not None
 
     value_fault = reports["value-fault"].signal_divider_coverage.entries[0]
     assert value_fault.status == "OUT_OF_RANGE"

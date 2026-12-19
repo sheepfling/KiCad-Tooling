@@ -132,6 +132,20 @@ def project_signal_divider_evidence(
         evidence["unmodeled_tap_peers"] = entry.unmodeled_tap_peers
     if entry.unmodeled_capacitors:
         evidence["unmodeled_input_capacitors"] = entry.unmodeled_capacitors
+    if entry.voltage_limits is not None:
+        voltage = entry.voltage_limits
+        evidence["voltage_limits_v"] = (
+            f"upper={voltage.upper_allowable_v:g}; lower={voltage.lower_allowable_v:g}",
+        )
+        evidence["voltage_utilization_fraction"] = (f"{voltage.maximum_utilization_fraction:g}",)
+        evidence["voltage_basis"] = (voltage.basis,)
+        evidence["calculated_voltage_maximum_v"] = (
+            "unavailable"
+            if entry.calculated_upper_voltage_maximum_v is None
+            or entry.calculated_lower_voltage_maximum_v is None
+            else f"upper={entry.calculated_upper_voltage_maximum_v:g}; "
+            f"lower={entry.calculated_lower_voltage_maximum_v:g}",
+        )
     if entry.power_limits is not None:
         limits = entry.power_limits
         evidence["power_limits_w"] = (

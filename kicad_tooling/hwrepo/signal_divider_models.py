@@ -20,6 +20,7 @@ from .model_primitives import (
     StrictModel,
 )
 from .signal_divider_power import SignalDividerPowerLimits
+from .signal_divider_voltage import SignalDividerVoltageLimits
 
 SignalDividerTolerancePercent = Annotated[float, Field(gt=0, lt=100, allow_inf_nan=False)]
 
@@ -84,10 +85,13 @@ class SignalDividerCoverageEntry(StrictModel):
     driving_resistance: SignalDividerDrivingResistance | None = None
     acquisition_budget: SignalDividerAcquisitionBudget | None = None
     power_limits: SignalDividerPowerLimits | None = None
+    voltage_limits: SignalDividerVoltageLimits | None = None
     calculated_driving_resistance_maximum_ohms: ElectricalPositive | None = None
     calculated_acquisition_required_ns: ElectricalPositive | None = None
     calculated_upper_power_maximum_w: NonNegativeMeasure | None = None
     calculated_lower_power_maximum_w: NonNegativeMeasure | None = None
+    calculated_upper_voltage_maximum_v: NonNegativeMeasure | None = None
+    calculated_lower_voltage_maximum_v: NonNegativeMeasure | None = None
     unmodeled_capacitors: tuple[Identifier, ...] = ()
     unmodeled_tap_peers: tuple[Reference, ...] = ()
     calculated_loaded_input_minimum_v: FiniteMeasure | None = None
@@ -111,6 +115,12 @@ class SignalDividerCoverageEntry(StrictModel):
 
     @model_validator(mode="after")
     def tolerance_evidence_is_paired(self) -> SignalDividerCoverageEntry:
+        if (self.calculated_upper_voltage_maximum_v is None) != (
+            self.calculated_lower_voltage_maximum_v is None
+        ):
+            raise ValueError("Divider voltage results must be supplied together")
+        if self.voltage_limits is None and self.calculated_upper_voltage_maximum_v is not None:
+            raise ValueError("Divider voltage results require authored limits")
         if self.unmodeled_tap_peers and (
             self.status != "INCOMPLETE"
             or self.calculated_input_minimum_v is not None
@@ -249,16 +259,17 @@ class SignalDividerRequirement(StrictModel):
     driving_resistance: SignalDividerDrivingResistance | None = None
     acquisition_budget: SignalDividerAcquisitionBudget | None = None
     power_limits: SignalDividerPowerLimits | None = None
+    voltage_limits: SignalDividerVoltageLimits | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")
     def mapped_topology_is_unique(self) -> SignalDividerRequirement:
-        if self.power_limits is not None and (
+        if (self.power_limits is not None or self.voltage_limits is not None) and (
             self.source_resistance is None
             or self.upper_resistor.maximum_tolerance_percent is None
             or self.lower_resistor.maximum_tolerance_percent is None
         ):
-            raise ValueError("Divider power requires source resistance and both tolerances")
+            raise ValueError("Divider stress limits require source resistance and both tolerances")
         if self.acquisition_budget is not None and self.source_resistance is None:
             raise ValueError("Acquisition budget requires an explicit source resistance bound")
         if (self.driving_resistance is not None or self.acquisition_budget is not None) and (

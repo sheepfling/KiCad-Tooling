@@ -26,6 +26,7 @@ from .signal_divider_models import (
 from .signal_divider_peer_loads import unmodeled_divider_peers
 from .signal_divider_pin_evidence import divider_pin_evidence
 from .signal_divider_power import evaluate_divider_power
+from .signal_divider_voltage import evaluate_divider_voltage
 from .voltage_divider_math import (
     divider_acquisition_required_ns,
     divider_maximum_driving_resistance,
@@ -216,6 +217,8 @@ def evaluate_signal_divider_requirement(
     calculated_tolerance_maximum: float | None = None
     calculated_upper_power: float | None = None
     calculated_lower_power: float | None = None
+    calculated_upper_voltage: float | None = None
+    calculated_lower_voltage: float | None = None
     calculated_acquisition_ns: float | None = None
     calculated_driving_maximum: float | None = None
     calculated_loaded_minimum: float | None = None
@@ -393,6 +396,14 @@ def evaluate_signal_divider_requirement(
                 issues.extend(power_issues)
             except (KeyError, OverflowError, ValueError):
                 calculation_valid = False
+        if requirement.voltage_limits is not None:
+            try:
+                calculated_upper_voltage, calculated_lower_voltage, voltage_issues = (
+                    evaluate_divider_voltage(requirement, exact_values, tolerance_percents)
+                )
+                issues.extend(voltage_issues)
+            except (KeyError, OverflowError, ValueError):
+                calculation_valid = False
         if not calculation_valid:
             issues.append("Calculated divider output exceeds the supported finite numeric range")
 
@@ -436,6 +447,9 @@ def evaluate_signal_divider_requirement(
         power_limits=requirement.power_limits,
         calculated_upper_power_maximum_w=calculated_upper_power,
         calculated_lower_power_maximum_w=calculated_lower_power,
+        voltage_limits=requirement.voltage_limits,
+        calculated_upper_voltage_maximum_v=calculated_upper_voltage,
+        calculated_lower_voltage_maximum_v=calculated_lower_voltage,
         calculated_acquisition_required_ns=calculated_acquisition_ns,
         unmodeled_capacitors=tuple(unmodeled_capacitors),
         unmodeled_tap_peers=extra_peers,

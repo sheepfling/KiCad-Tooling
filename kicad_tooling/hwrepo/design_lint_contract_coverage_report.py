@@ -291,6 +291,21 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
             lines.append("    Unmodeled tap peers: " + ", ".join(entry.unmodeled_tap_peers))
         if entry.unmodeled_capacitors:
             lines.append("    Unmodeled input capacitors: " + ", ".join(entry.unmodeled_capacitors))
+        if entry.voltage_limits is not None:
+            voltage = entry.voltage_limits
+            lines.append(
+                f"    Working voltage allowances: upper={voltage.upper_allowable_v:g} V, "
+                f"lower={voltage.lower_allowable_v:g} V; utilization "
+                f"{voltage.maximum_utilization_fraction:g}; basis: {voltage.basis}"
+            )
+            if (
+                entry.calculated_upper_voltage_maximum_v is not None
+                and entry.calculated_lower_voltage_maximum_v is not None
+            ):
+                lines.append(
+                    f"    Maximum absolute voltage: upper={entry.calculated_upper_voltage_maximum_v:g} V, "
+                    f"lower={entry.calculated_lower_voltage_maximum_v:g} V"
+                )
         if entry.power_limits is not None:
             limits = entry.power_limits
             lines.append(
