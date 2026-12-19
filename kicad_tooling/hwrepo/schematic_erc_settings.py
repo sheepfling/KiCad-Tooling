@@ -18,6 +18,10 @@ class SourceBoundErcSettings:
     kicad_version: str
     document: str
 
+    def __post_init__(self) -> None:
+        if digest_bytes(self.document.encode("utf-8")) != self.sha256:
+            raise ValueError("ERC settings document differs from its source digest")
+
 
 def source_bound_erc_settings(
     root: Path, config: ProjectConfig, source_hashes: SourceHashInventory
