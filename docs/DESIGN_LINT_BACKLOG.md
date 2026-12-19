@@ -35984,3 +35984,10 @@ electrical connectivity.
 
 Distinct markers at the same source position prompt review of the intended open
 pin. Separate positions remain independent.
+
+## LINT-1531 — Carry source-marker decisions through project gates
+
+Synthetic project inspection covers REVIEW, BLOCK, OFF, and exact ignores for
+orphan junction and duplicate no-connect findings. Both rules also exercise
+`verify` and `check_all` with source-bound schematic evidence. These tests
+establish policy propagation for the two rules.
