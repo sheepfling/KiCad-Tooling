@@ -36249,3 +36249,11 @@ Aligned, DNP, open, ambiguous and unsupported controls are excluded. Both pinned
 native exports and CLI/MCP parity cover the screen. This topology can be
 intentional for particular technologies or operating conditions. Actual voltage
 and component suitability require independent review.
+
+## LINT-1567 — Review antiparallel diodes
+
+An opt-in screen identifies fitted supported diodes with opposite native A/K
+assignments across the same two distinct nets. Aligned, DNP, open, ambiguous
+and unsupported controls are excluded. Both pinned native exports and CLI/MCP
+parity cover the screen. Intentional clamps and signal protection can use this
+topology. Actual voltage, current and suitability require independent review.

@@ -87,6 +87,7 @@ class DesignLintCandidateInputs:
     inductor_ground_bridge_enabled: bool = False
     ferrite_ground_bridge_enabled: bool = False
     fuse_zero_ohm_bypass_enabled: bool = False
+    antiparallel_diodes_enabled: bool = False
     opposed_capacitors_enabled: bool = False
     parallel_fuses_enabled: bool = False
     fuse_low_resistance_bypass_enabled: bool = False

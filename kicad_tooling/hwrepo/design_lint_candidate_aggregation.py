@@ -9,6 +9,7 @@ from typing_extensions import Unpack
 
 from .component_peer_pin_candidate_types import ComponentPeerCandidateInputs
 from .component_peer_pin_evaluation import component_peer_pin_assignment_scans
+from .design_lint_antiparallel_diodes import antiparallel_diode_candidates
 from .design_lint_bus_candidates import scan_bus_candidates
 from .design_lint_bus_inputs import BusCandidateInputs
 from .design_lint_candidate_inputs import (
@@ -235,6 +236,8 @@ def scan_candidate_result(
         found.extend(inductor_ground_bridge_candidates(observed))
     if inputs.ferrite_ground_bridge_enabled:
         found.extend(ferrite_ground_bridge_candidates(observed))
+    if inputs.antiparallel_diodes_enabled:
+        found.extend(antiparallel_diode_candidates(observed))
     if inputs.opposed_capacitors_enabled:
         found.extend(opposed_capacitor_candidates(observed))
     if inputs.parallel_fuses_enabled:

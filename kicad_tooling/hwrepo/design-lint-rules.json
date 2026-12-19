@@ -6036,6 +6036,43 @@
       ]
     },
     {
+      "rule_id": "component.antiparallel_diodes",
+      "title": "Diodes span the same nets in opposite directions",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_antiparallel_diodes.py#antiparallel_diodes",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_antiparallel_diodes.test_aligned_and_ineligible_controls_are_quiet"
+      ],
+      "evidence_adapter": "Complete native diode inventories, A/K functions and unique terminal assignments",
+      "predicate": "Review supported fitted diodes with opposite anode/cathode assignments across the same two distinct native nets.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; exact project toolchain checked before export"
+      ],
+      "limitations": [
+        "Antiparallel diodes may intentionally clamp or protect a signal. The topology does not establish actual current, voltage or suitability."
+      ],
+      "fault_fixtures": [
+        "tests.test_antiparallel_diodes.test_antiparallel_diodes_are_reviewed",
+        "tests.test_antiparallel_diodes_native.test_native_antiparallel_diodes",
+        "tests.test_design_lint_mcp_parity_antiparallel_diodes.test_antiparallel_diodes_has_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_antiparallel_diodes.test_aligned_and_ineligible_controls_are_quiet",
+        "tests.test_antiparallel_diodes_native.test_native_antiparallel_diodes"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_ANTIPARALLEL_DIODES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_antiparallel_diodes.py#antiparallel_diodes",
+        "kicad_tooling/hwrepo/design_lint_antiparallel_diodes.py#antiparallel_diode_candidates"
+      ]
+    },
+    {
       "rule_id": "component.opposed_polarized_capacitors",
       "title": "Polarized capacitors span the same nets in opposite directions",
       "theme": "components",
