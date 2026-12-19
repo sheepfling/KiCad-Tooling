@@ -33,6 +33,13 @@ PROTECTION = "Synthetic:TVS_2"
 RULE = "pcb.protection_entry_path"
 
 
+def test_protection_net_roles_preserve_case_distinct_names() -> None:
+    req = requirement().model_copy(update={"signal_net": "RETURN", "reference_net": "return"})
+    assert PcbProtectionPathRequirement.model_validate(req.model_dump()).reference_net == "return"
+    with pytest.raises(ValidationError, match="must differ"):
+        PcbProtectionPathRequirement.model_validate({**req.model_dump(), "reference_net": "RETURN"})
+
+
 def requirement(
     *,
     max_entry_distance_um: int | None = 100,

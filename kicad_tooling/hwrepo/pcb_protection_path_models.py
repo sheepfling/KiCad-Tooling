@@ -53,7 +53,7 @@ class PcbProtectionPathRequirement(StrictModel):
             raise ValueError("PCB protection pads must belong to the declared device")
         if self.protection_signal_pad.casefold() == self.protection_reference_pad.casefold():
             raise ValueError("PCB protection signal and reference pads must differ")
-        if self.signal_net.casefold() == self.reference_net.casefold():
+        if self.signal_net == self.reference_net:
             raise ValueError("PCB protection signal and reference nets must differ")
         if (self.minimum_reference_vias is None) != (self.reference_via_radius_um is None):
             raise ValueError(

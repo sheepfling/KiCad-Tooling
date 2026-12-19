@@ -37397,3 +37397,9 @@ named signal or plane cannot satisfy the reviewed scope.
 
 Switching-loop pad, track, via and return-plane comparisons preserve native
 net case. A synthetic trace control rejects a case-distinct net.
+
+## LINT-1681 — Preserve protection-path net roles
+
+Protection-path contracts distinguish signal and reference nets by exact
+native name. A synthetic control covers case-distinct roles and rejects
+identical names.
