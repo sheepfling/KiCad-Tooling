@@ -12824,3 +12824,15 @@ An optional positive `maximum_center_distance_nm` restricts the count to
 via centers within that straight-line distance of the unique physical pad
 center. The boundary is inclusive. Multiple physical pad centers leave the
 distance requirement unverified. This distance does not measure routed length.
+
+### Reviewed connector supply/return loop loss
+
+A connector rating requirement may include `loop_loss_limits`. Each entry
+names distinct `supply_contact_id` and `return_contact_id`, a
+`maximum_loop_current_a`, inclusive `maximum_loop_drop_v` and
+`maximum_loop_power_w`, and a `basis`. Both contacts require reviewed
+`loss_limit` resistances and sufficient individual current bounds. The
+project establishes that the same current flows through both contacts at the
+reviewed operating point. The check compares I × (R_supply + R_return) and
+I² × (R_supply + R_return). Both native assignments must match. Cable loss,
+parallel sharing, and transient behavior remain outside this calculation.

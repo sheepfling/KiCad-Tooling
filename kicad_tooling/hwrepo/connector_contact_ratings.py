@@ -18,6 +18,7 @@ from .connector_contact_voltage import connector_contact_voltage_check
 from .connector_fuse_peak import connector_fuse_peak_check
 from .connector_fuse_withstand import connector_fuse_duration_check, connector_fuse_withstand_check
 from .connector_loaded_contact_checks import loaded_contact_checks
+from .connector_loop_loss import connector_loop_loss_checks
 from .connector_rating_inventory import rating_inventory_issues
 from .electrical_report_models import ElectricalCheck
 from .native_pin_evidence import exact_native_pin_assignments
@@ -338,6 +339,24 @@ def connector_contact_rating_checks(
                         ),
                     )
                 )
+        by_id = {contact.id.casefold(): contact for contact in requirement.contacts}
+        for loop in requirement.loop_loss_limits:
+            supply = by_id[loop.supply_contact_id.casefold()]
+            return_contact = by_id[loop.return_contact_id.casefold()]
+            assert supply.loss_limit is not None and return_contact.loss_limit is not None
+            checks.extend(
+                connector_loop_loss_checks(
+                    loop,
+                    supply.loss_limit.maximum_resistance_ohms,
+                    return_contact.loss_limit.maximum_resistance_ohms,
+                    f"{base}/loop-{loop.supply_contact_id}-{loop.return_contact_id}",
+                    applicable=identity_ok
+                    and all(
+                        id_.casefold() in valid_contacts
+                        for id_ in (loop.supply_contact_id, loop.return_contact_id)
+                    ),
+                )
+            )
         checks.extend(contact_group_checks(requirement, valid_contacts, base))
         checks.extend(loaded_contact_checks(requirement, valid_contacts, base))
     return tuple(checks)

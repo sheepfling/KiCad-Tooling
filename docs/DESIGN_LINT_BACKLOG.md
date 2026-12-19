@@ -37469,3 +37469,11 @@ scopes. Synthetic controls cover observation substitution and scope identity.
 Rated connector inventories and native assignment evidence preserve pin-number
 case. A differently cased contact cannot satisfy a current or voltage check.
 Synthetic controls cover exact and case-distinct contact requests.
+
+## LINT-1693 — Check reviewed connector supply/return loop loss
+
+An opt-in connector requirement can compare the combined contact voltage drop
+and dissipation with independently reviewed limits. Both contacts require
+verified assignments, resistance bounds and sufficient current bounds. The
+project establishes simultaneous loop current. Synthetic controls cover the
+inclusive limit, excess drop, invalid assignments and inconsistent contracts.

@@ -19,6 +19,7 @@ from .connector_current_allocation_models import (
 )
 from .connector_fuse_withstand import ConnectorFuseWithstand
 from .connector_loaded_contact_models import ConnectorLoadedContactPopulation
+from .connector_loop_loss import ConnectorLoopLossLimit
 from .control_input_models import ControlElectricalType
 from .model_primitives import (
     ElectricalPositive,
@@ -197,6 +198,9 @@ class ConnectorContactRatingRequirement(StrictModel):
     native_pin_numbers: Annotated[tuple[NonEmptyText, ...], Field(min_length=1)]
     contacts: Annotated[tuple[ConnectorContactCurrentRequirement, ...], Field(min_length=1)]
     current_groups: tuple[ConnectorContactGroupCurrentLimit, ...] = ()
+    loop_loss_limits: tuple[ConnectorLoopLossLimit, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
     loaded_contact_populations: tuple[ConnectorLoadedContactPopulation, ...] = Field(
         default=(), exclude_if=lambda value: not value
     )
@@ -253,6 +257,23 @@ class ConnectorContactRatingRequirement(StrictModel):
         ):
             raise ValueError("Current groups must reference declared contact IDs")
         by_id = {contact.id.casefold(): contact for contact in self.contacts}
+        loop_pairs: set[tuple[str, str]] = set()
+        for loop in self.loop_loss_limits:
+            pair = (loop.supply_contact_id.casefold(), loop.return_contact_id.casefold())
+            if pair in loop_pairs or any(id_ not in by_id for id_ in pair):
+                raise ValueError("Connector loop contacts must be unique declared contact pairs")
+            supply, return_contact = (by_id[id_] for id_ in pair)
+            if (
+                supply.loss_limit is None
+                or return_contact.loss_limit is None
+                or supply.expected_net == return_contact.expected_net
+                or loop.maximum_loop_current_a > supply.maximum_expected_current_a
+                or loop.maximum_loop_current_a > return_contact.maximum_expected_current_a
+            ):
+                raise ValueError(
+                    "Connector loop requires distinct nets, reviewed resistances and sufficient contact current bounds"
+                )
+            loop_pairs.add(pair)
         for group in self.current_groups:
             if (
                 group.required_parallel_current_a is not None
