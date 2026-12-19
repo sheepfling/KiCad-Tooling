@@ -6,6 +6,7 @@ from .component_zero_ohm_rail_bridges import ZeroOhmRailBridge, zero_ohm_rail_br
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
 from .netlist_snapshot import snapshot_netlist
+from .passive_terminal_evidence import passive_terminal_assignments
 
 RULE_ID = "component.zero_ohm_rail_bridge"
 
@@ -18,6 +19,7 @@ def project_zero_ohm_rail_bridge(item: ZeroOhmRailBridge) -> CandidateEvidencePr
             "value": (item.value,),
             "pins": item.pins,
             "terminal_nets": item.nets,
+            "terminal_net_assignments": passive_terminal_assignments(item.pins, item.nets),
             "nominal_voltages_v": tuple(str(v) for v in item.nominal_voltages),
         },
     )
