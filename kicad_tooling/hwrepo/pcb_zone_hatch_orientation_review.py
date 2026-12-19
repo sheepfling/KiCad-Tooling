@@ -20,7 +20,7 @@ def zone_hatch_orientation_candidates(
 ) -> tuple[ZoneHatchOrientationCandidate, ...]:
     """Review explicit settings for each authored zone; missing evidence blocks the scan."""
     requirements = policy.pcb_zone_hatch_orientation_map
-    if requirements is None or config.kind is not ProjectKind.PCB:
+    if requirements is None or config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
         return ()
     if config.kicad_version not in {"10.0.0", "10.0.5"}:
         raise ValueError(f"Zone requirements do not support KiCad {config.kicad_version}")
