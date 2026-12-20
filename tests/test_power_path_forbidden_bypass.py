@@ -88,6 +88,27 @@ def test_ambiguous_reference_is_reported():
     assert "R9 bypass component identity is ambiguous" in mismatch.issues
 
 
+@pytest.mark.parametrize("exact", (False, True))
+def test_forbidden_bridge_requires_exact_native_pin_number(exact: bool) -> None:
+    observed = bypass_netlist()
+    observed = observed.model_copy(
+        update={
+            "component_pin_numbers": {**observed.component_pin_numbers, "R9": ("A", "B")},
+            "nets": {
+                net: tuple(
+                    {"R9.1": "r9.A", "R9.2": "R9.B" if exact else "R9.b"}.get(pin, pin)
+                    for pin in pins
+                )
+                for net, pins in observed.nets.items()
+            },
+        }
+    )
+    (mismatch,) = power_path_mismatches(bypass_map(), observed)
+    assert any("R9 bridges" in issue for issue in mismatch.issues) is exact
+    if not exact:
+        assert any("R9 bypass pin assignments are incomplete" in issue for issue in mismatch.issues)
+
+
 @pytest.mark.parametrize(
     ("first", "second"),
     (("VIN", "VPROTECTED"), ("VPROTECTED", "VLOAD"), ("VIN", "VLOAD")),

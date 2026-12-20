@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
-from .native_pin_evidence import exact_native_pin_assignments, reliable_native_pin_assignments
+from .native_pin_evidence import exact_native_pin_assignments
 from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
@@ -135,7 +135,7 @@ def _forbidden_bypass_issues(path: PowerPathRequirement, observed: NetlistContra
     issues: list[str] = []
     dnp = {reference.casefold() for reference in observed.dnp_components}
     spans = mapped_power_spans(path)
-    reliable = reliable_native_pin_assignments(observed)
+    reliable = exact_native_pin_assignments(observed)
     for reference in path.forbidden_bypass_references:
         if reference.casefold() in dnp:
             continue
@@ -151,7 +151,9 @@ def _forbidden_bypass_issues(path: PowerPathRequirement, observed: NetlistContra
         if numbers is None or len(numbers) != 2 or len({n.casefold() for n in numbers}) != 2:
             issues.append(f"{reference} bypass pin inventory is unavailable or not two-terminal")
             continue
-        assignments = tuple(reliable.get(f"{reference}.{number}".casefold()) for number in numbers)
+        assignments = tuple(
+            reliable.get(native_pin_key(f"{reference}.{number}")) for number in numbers
+        )
         if any(net is None for net in assignments):
             issues.append(f"{reference} bypass pin assignments are incomplete or ambiguous")
             continue
