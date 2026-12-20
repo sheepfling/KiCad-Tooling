@@ -12,13 +12,7 @@ on:
       - tests/**
   push:
     branches: [main]
-    paths:
-      - Dockerfile
-      - .dockerignore
-      - .github/workflows/container-lint.yml
-      - pyproject.toml
-      - kicad_tooling/**
-      - tests/**
+    tags: ["v*"]
 
 permissions:
   contents: read
