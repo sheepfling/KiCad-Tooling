@@ -43,6 +43,7 @@ def connector_periodic_thermal_checks(
     base: str,
     *,
     applicable: bool,
+    contact_temperature_ceiling_c: float | None = None,
 ) -> tuple[ElectricalCheck, ...]:
     """Compare peak temperature only for an applicable reviewed pulse train."""
     scope_id, temperature_id = f"{base}/scope", f"{base}/temperature"
@@ -85,13 +86,14 @@ def connector_periodic_thermal_checks(
     temperature = Fraction(str(initial.maximum_initial_temperature_c)) + power * exact_measure(
         periodic.maximum_peak_impedance_c_per_w
     )
+    ceiling = Fraction(str(initial.maximum_contact_temperature_c))
+    if contact_temperature_ceiling_c is not None:
+        ceiling = min(ceiling, Fraction(str(contact_temperature_ceiling_c)))
     return scope, ElectricalCheck(
         id=temperature_id,
-        status="PASS"
-        if temperature <= Fraction(str(initial.maximum_contact_temperature_c))
-        else "FAIL",
+        status="PASS" if temperature <= ceiling else "FAIL",
         detail=(
-            f"Periodic peak contact temperature against {initial.maximum_contact_temperature_c:g} °C. "
+            f"Periodic peak contact temperature against {ceiling} °C effective ceiling. "
             f"Initial basis: {initial.initial_temperature_basis}. Periodic basis: {periodic.basis}."
         ),
         observed=finite_fraction_display(temperature),

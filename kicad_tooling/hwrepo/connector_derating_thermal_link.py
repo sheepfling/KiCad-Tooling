@@ -43,6 +43,7 @@ def connector_derating_thermal_link(
                 status="NOT_APPLICABLE",
                 detail="Valid initial temperature is required.",
             )
+        ceiling = thermal.maximum_contact_temperature_c if thermal is not None else None
         if contact.periodic_thermal_budget is not None and contact.repetition_limit is not None:
             checks = connector_periodic_thermal_checks(
                 loss,
@@ -52,6 +53,7 @@ def connector_derating_thermal_link(
                 contact.periodic_thermal_budget,
                 base,
                 applicable=True,
+                contact_temperature_ceiling_c=ceiling,
             )
         else:
             checks = connector_pulse_thermal_checks(
@@ -61,12 +63,13 @@ def connector_derating_thermal_link(
                 base,
                 applicable=True,
                 repeated=contact.repetition_limit is not None,
+                contact_temperature_ceiling_c=ceiling,
             )
-        if checks[0].status != "PASS":
+        if any(check.status != "PASS" for check in checks):
             return ElectricalCheck(
                 id=check_id,
                 status="NOT_APPLICABLE",
-                detail="Applicable peak impedance is required.",
+                detail="Applicable peak impedance and temperature limits are required.",
             )
         peak = exact_measure(pulse.maximum_pulse_current_a) ** 2 * exact_measure(
             loss.maximum_resistance_ohms

@@ -78,6 +78,9 @@ def contact_thermal_checks(
                     contact.pulse_thermal_budget,
                     contact.periodic_thermal_budget,
                     f"{base}/contact-{contact.id}/periodic-thermal",
+                    contact_temperature_ceiling_c=contact.thermal_limit.maximum_contact_temperature_c
+                    if contact.thermal_limit is not None
+                    else None,
                     applicable=identity_ok
                     and assignment_ok
                     and (initial is None or initial.status == "PASS"),
@@ -90,6 +93,9 @@ def contact_thermal_checks(
                     contact.pulse_limit,
                     contact.pulse_thermal_budget,
                     f"{base}/contact-{contact.id}/pulse-thermal",
+                    contact_temperature_ceiling_c=contact.thermal_limit.maximum_contact_temperature_c
+                    if contact.thermal_limit is not None
+                    else None,
                     applicable=identity_ok
                     and assignment_ok
                     and (initial is None or initial.status == "PASS"),

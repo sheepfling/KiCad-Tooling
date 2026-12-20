@@ -34,6 +34,7 @@ def connector_pulse_thermal_checks(
     base: str,
     *,
     applicable: bool,
+    contact_temperature_ceiling_c: float | None = None,
     repeated: bool,
 ) -> tuple[ElectricalCheck, ...]:
     """Bound peak temperature for a single rectangular pulse within reviewed scope."""
@@ -71,14 +72,15 @@ def connector_pulse_thermal_checks(
     temperature = Fraction(str(budget.maximum_initial_temperature_c)) + power * exact_measure(
         budget.maximum_impedance_c_per_w
     )
+    ceiling = Fraction(str(budget.maximum_contact_temperature_c))
+    if contact_temperature_ceiling_c is not None:
+        ceiling = min(ceiling, Fraction(str(contact_temperature_ceiling_c)))
     return scope, ElectricalCheck(
         id=temperature_id,
-        status="PASS"
-        if temperature <= Fraction(str(budget.maximum_contact_temperature_c))
-        else "FAIL",
+        status="PASS" if temperature <= ceiling else "FAIL",
         detail=(
             f"Peak contact temperature from I²R and reviewed impedance versus "
-            f"{budget.maximum_contact_temperature_c:g} °C. "
+            f"{ceiling} °C effective ceiling. "
             f"Initial basis: {budget.initial_temperature_basis}. "
             f"Impedance basis: {budget.impedance_basis}."
         ),
