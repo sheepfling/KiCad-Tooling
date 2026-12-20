@@ -129,3 +129,20 @@ def test_fault_allocation_can_exceed_normal_load_within_rating(current: float, s
     )
     checks = {check.id: check for check in contact_group_checks(entry, {"a", "b"}, "test")}
     assert checks["test/group-bank/open-a"].status == status
+
+
+@pytest.mark.parametrize(("drop", "status"), ((0.08, "PASS"), (0.079, "FAIL")))
+def test_fault_contact_drop_uses_allocated_current(drop: float, status: str) -> None:
+    entry = _requirement(0.8)
+    loss = _limit().model_copy(update={"maximum_drop_v": drop})
+    second = entry.contacts[1].model_copy(
+        update={"maximum_expected_current_a": 0.1, "loss_limit": loss}
+    )
+    group = entry.current_groups[0].model_copy(
+        update={"open_contact_scenarios": (scenario("a", "b", 0.8),)}
+    )
+    entry = entry.model_copy(
+        update={"contacts": (entry.contacts[0], second), "current_groups": (group,)}
+    )
+    checks = {check.id: check for check in contact_group_checks(entry, {"a", "b"}, "test")}
+    assert checks["test/group-bank/open-a/contact-b/resistive-loss"].status == status

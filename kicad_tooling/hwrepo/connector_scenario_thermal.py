@@ -1,5 +1,6 @@
 """Evaluate heating at reviewed contact allocations after contact loss."""
 
+from .connector_contact_loss import connector_contact_loss_check
 from .connector_contact_rating_models import ConnectorContactCurrentRequirement
 from .connector_contact_thermal import connector_contact_thermal_check
 from .connector_current_allocation_models import ConnectorCurrentAllocation
@@ -17,9 +18,18 @@ def scenario_thermal_checks(
     checks: list[ElectricalCheck] = []
     for item in sorted(allocation.contacts, key=lambda entry: entry.contact_id.casefold()):
         contact = by_id[item.contact_id.casefold()]
+        prefix = f"{base}/contact-{contact.id}"
+        if contact.loss_limit is not None:
+            checks.append(
+                connector_contact_loss_check(
+                    contact.loss_limit,
+                    item.current_a,
+                    f"{prefix}/resistive-loss",
+                    contact.pin_number,
+                )
+            )
         if contact.thermal_limit is None or contact.loss_limit is None:
             continue
-        prefix = f"{base}/contact-{contact.id}"
         if contact.pulse_limit is not None:
             checks.append(
                 ElectricalCheck(

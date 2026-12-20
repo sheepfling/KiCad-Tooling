@@ -37659,3 +37659,9 @@ Reviewed allocations now re-evaluate applicable loaded-contact tables with
 scenario currents and the surviving population count. Contacts outside the
 allocation retain their reviewed normal current. Missing table coverage remains
 unassessed. Synthetic controls cover the surviving count and current boundary.
+
+## LINT-1722 — Check resistive loss at scenario current
+
+Reviewed contact resistance limits now check voltage drop and dissipation at
+each allocated current, including open-contact scenarios. Synthetic controls
+cover the inclusive drop boundary and an excess after redistribution.
