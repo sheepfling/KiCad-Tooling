@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .capacitor_discharge_time_models import CapacitorDischargeTime
+from .capacitor_effective_scope_models import CapacitorEffectiveScope
 from .capacitor_rc_charge_models import CapacitorRcCharge
 from .capacitor_ripple_spectrum_models import CapacitorRippleSpectrum
 from .capacitor_series_models import SeriesCapacitorSharing
@@ -57,6 +58,9 @@ class ComponentVoltageRatingRequirement(StrictModel):
         ]
         | None
     ) = None
+    effective_capacitance_scope: CapacitorEffectiveScope | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     voltage_transient: ComponentVoltageTransient | None = None
     rc_charge: CapacitorRcCharge | None = None
     discharge_time: CapacitorDischargeTime | None = None
@@ -89,7 +93,8 @@ class ComponentVoltageRatingRequirement(StrictModel):
     @model_validator(mode="after")
     def exact_component_pin_pair(self) -> ComponentVoltageRatingRequirement:
         if (
-            self.rc_charge is not None
+            self.effective_capacitance_scope is not None
+            or self.rc_charge is not None
             or self.discharge_time is not None
             or self.stored_energy_limit is not None
             or self.stored_charge_limit is not None
@@ -99,6 +104,19 @@ class ComponentVoltageRatingRequirement(StrictModel):
             or self.ripple_spectrum is not None
         ) and not is_capacitor_symbol(self.expected_symbol):
             raise ValueError("Capacitor checks require a recognized capacitor symbol")
+        if self.effective_capacitance_scope is not None and not any(
+            value is not None
+            for value in (
+                self.rc_charge,
+                self.discharge_time,
+                self.stored_energy_limit,
+                self.stored_charge_limit,
+                self.charging_envelope,
+                self.hold_up_envelope,
+                self.constant_power_hold_up,
+            )
+        ):
+            raise ValueError("Effective capacitance scope requires a capacitor calculation")
         if (
             self.stored_energy_limit is not None
             and self.stored_energy_limit.maximum_internal_voltage_v

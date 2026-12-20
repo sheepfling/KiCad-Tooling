@@ -10,6 +10,7 @@ from .capacitor_discharge_injected_stress import injected_discharge_stress_check
 from .capacitor_discharge_path import discharge_path_check
 from .capacitor_discharge_stress import discharge_stress_checks
 from .capacitor_discharge_time import discharge_time_check
+from .capacitor_effective_scope import effective_capacitance_check
 from .capacitor_endurance import endurance_checks
 from .capacitor_hold_up_load_path import hold_up_load_path_checks
 from .capacitor_rc_charge import rc_charge_checks
@@ -157,7 +158,17 @@ def component_voltage_rating_checks(
         )
         checks.extend(function_checks)
         pins_ok = pins_ok and all(check.status == "PASS" for check in function_checks)
-        if identity_ok and pins_ok:
+        effective_scope = effective_capacitance_check(
+            requirement, observed, base, identity_ok and pins_ok
+        )
+        if effective_scope is not None:
+            checks.append(effective_scope)
+        calculation_ok = (
+            identity_ok
+            and pins_ok
+            and (effective_scope is None or effective_scope.status == "PASS")
+        )
+        if calculation_ok:
             verified.add(requirement.id.casefold())
         if identity_ok and pins_ok:
             utilization, passed = rating_utilization(
@@ -255,13 +266,12 @@ def component_voltage_rating_checks(
             requirement,
             observed,
             base,
-            identity_ok and pins_ok and charge_path is not None and charge_path.status == "PASS",
+            calculation_ok and charge_path is not None and charge_path.status == "PASS",
         )
         if charge_bypass is not None:
             checks.append(charge_bypass)
         charge_evidence_ok = (
-            identity_ok
-            and pins_ok
+            calculation_ok
             and (charge_path is None or charge_path.status == "PASS")
             and (charge_bypass is None or charge_bypass.status == "PASS")
         )
@@ -290,7 +300,7 @@ def component_voltage_rating_checks(
         path = discharge_path_check(requirement, observed, base)
         if path is not None:
             checks.append(path)
-        discharge_path_ok = identity_ok and pins_ok and (path is None or path.status == "PASS")
+        discharge_path_ok = calculation_ok and (path is None or path.status == "PASS")
         discharge_bypass = discharge_bypass_check(requirement, observed, base, discharge_path_ok)
         if discharge_bypass is not None:
             checks.append(discharge_bypass)
@@ -301,11 +311,11 @@ def component_voltage_rating_checks(
             rc_voltage_envelope_checks(
                 requirement,
                 base,
-                identity_ok and pins_ok,
+                calculation_ok,
                 discharge_evidence_matches=discharge_evidence_ok,
             )
         )
-        ramp_envelope = ramp_voltage_envelope_check(requirement, base, identity_ok and pins_ok)
+        ramp_envelope = ramp_voltage_envelope_check(requirement, base, calculation_ok)
         if ramp_envelope is not None:
             checks.append(ramp_envelope)
         discharge = discharge_time_check(requirement, base, discharge_evidence_ok)
@@ -319,18 +329,16 @@ def component_voltage_rating_checks(
             )
         )
         checks.extend(injected_discharge_stress_checks(requirement, base, discharge_evidence_ok))
-        charge = stored_charge_check(requirement, base, identity_ok and pins_ok)
+        charge = stored_charge_check(requirement, base, calculation_ok)
         if charge is not None:
             checks.append(charge)
-        energy = stored_energy_check(requirement, base, identity_ok and pins_ok)
+        energy = stored_energy_check(requirement, base, calculation_ok)
         if energy is not None:
             checks.append(energy)
         ripple = ripple_current_check(requirement, base, identity_ok and pins_ok)
         if ripple is not None:
             checks.append(ripple)
-        frequency_coverage = ripple_frequency_coverage_check(
-            requirement, base, identity_ok and pins_ok
-        )
+        frequency_coverage = ripple_frequency_coverage_check(requirement, base, identity_ok and pins_ok)
         if frequency_coverage is not None:
             checks.append(frequency_coverage)
         spectrum_applicable = (
@@ -351,7 +359,7 @@ def component_voltage_rating_checks(
         if loss is not None:
             checks.append(loss)
         checks.extend(voltage_transient_checks(requirement, base, identity_ok and pins_ok))
-        charging = charging_current_check(requirement, base, identity_ok and pins_ok)
+        charging = charging_current_check(requirement, base, calculation_ok)
         if charging is not None:
             checks.append(charging)
         load_paths = hold_up_load_path_checks(requirement, observed, base)
@@ -360,14 +368,12 @@ def component_voltage_rating_checks(
         hold_up = hold_up_duration_check(
             requirement,
             base,
-            identity_ok and pins_ok and load_status.get("hold-up-load-path", "PASS") == "PASS",
+            calculation_ok and load_status.get("hold-up-load-path", "PASS") == "PASS",
         )
         if hold_up is not None:
             checks.append(hold_up)
         constant_power_ok = (
-            identity_ok
-            and pins_ok
-            and load_status.get("constant-power-load-path", "PASS") == "PASS"
+            calculation_ok and load_status.get("constant-power-load-path", "PASS") == "PASS"
         )
         constant_power = constant_power_hold_up_check(requirement, base, constant_power_ok)
         if constant_power is not None:

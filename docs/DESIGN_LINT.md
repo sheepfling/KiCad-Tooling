@@ -9482,6 +9482,17 @@ duration, allowance, rated duration, and stress and rating bases. Repetitive
 events also require the actual and rated minimum periods and a repetition
 basis. The voltage comparison is unassessed when duration or repetition is
 outside the reviewed scope. The contract does not model arbitrary waveforms.
+An optional `effective_capacitance_scope` binds the capacitance assumptions
+used by charge, discharge, stored-energy, stored-charge, ramp and hold-up
+calculations to the native capacitor value. Supply `tolerance_fraction`,
+`minimum_effective_factor`, `maximum_effective_factor`, `tolerance_basis`
+and `effective_factor_basis`. The reviewed factors cover the operating
+conditions beyond nominal tolerance. The check computes nominal capacitance
+times (1 ± tolerance) times the corresponding factor. Maximum assumptions must
+cover the upper bound and minimum assumptions must not exceed the lower bound.
+Unsupported native value spellings fail the scope check. Dependent calculations
+remain unassessed when the scope fails. These factors require independent
+part-specific characterization.
 For a capacitor with a reviewed linear startup ramp, `charging_envelope`
 compares maximum capacitance times voltage change divided by minimum ramp
 time, plus concurrent load, against the source-current allowance. Record the
