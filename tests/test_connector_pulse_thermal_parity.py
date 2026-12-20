@@ -191,3 +191,40 @@ def test_transient_contact_ceiling_matches_cli_and_mcp(parity: ElectricalParityH
             )
 
     asyncio.run(run())
+
+
+def test_pulse_resistance_matches_cli_and_mcp(parity: ElectricalParityHarness) -> None:
+    from tests.test_connector_pulse_loss import pulse_loss_limit
+
+    assert callable(parity_harness)
+
+    async def run() -> None:
+        parity.configured()
+        for resistance, expected in ((0.1, "PASS"), (0.2, "FAIL")):
+            item = contact().model_copy(
+                update={
+                    "loss_limit": _limit(),
+                    "pulse_limit": pulse_limit(),
+                    "pulse_loss_limit": pulse_loss_limit().model_copy(
+                        update={"maximum_resistance_ohms": resistance}
+                    ),
+                    "pulse_thermal_budget": thermal_budget().model_copy(
+                        update={"maximum_contact_temperature_c": 70}
+                    ),
+                }
+            )
+            parity.install_netlist_contract(
+                netlist(), {"connector_contact_ratings": requirement(contacts=(item,))}
+            )
+            report, _, code = await parity.analyze_electrical(
+                f"pulse-resistance-{expected.lower()}"
+            )
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(
+                    row for row in report.checks if row.id.endswith("/pulse-thermal/temperature")
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())
