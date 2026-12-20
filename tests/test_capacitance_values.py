@@ -24,6 +24,20 @@ def test_parser_rejects_ambiguous_nonpositive_or_unbounded_values(value: str) ->
     assert parse_capacitance_pf(value) is None
 
 
+@pytest.mark.parametrize(
+    ("value", "expected_pf"),
+    (("4u7", 4700000), ("2n2", 2200), ("1p5", Decimal("1.5")),
+     ("0µ47F", 470000), (" 3μ3F ", 3300000)),
+)
+def test_parser_accepts_embedded_unit_notation(value: str, expected_pf: Decimal | int) -> None:
+    assert parse_capacitance_pf(value) == expected_pf
+
+
+@pytest.mark.parametrize("value", ("4u7V", "4R7", "u47", "0n0", "4u7 16V"))
+def test_parser_rejects_ambiguous_embedded_values(value: str) -> None:
+    assert parse_capacitance_pf(value) is None
+
+
 def test_parser_preserves_all_supported_digits_after_unit_scaling() -> None:
     digits = "1." + "0" * 70 + "1"
     assert parse_capacitance_pf(digits + "nF") == Decimal("1000." + "0" * 67 + "1")
