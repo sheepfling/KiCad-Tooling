@@ -11,6 +11,7 @@ from .capacitor_symbols import is_capacitor_symbol
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_references import is_capacitor_reference
 from .crystal_drive_level import bounded_crystal_drive_power, crystal_drive_issue
+from .crystal_load_calculation import crystal_load_bounds
 from .crystal_network_models import (
     CrystalNetworkCoverageEntry,
     CrystalNetworkCoverageReport,
@@ -254,20 +255,13 @@ def _entry(
         values = tuple(
             Fraction(capacitance_values[cap.reference]) for cap in requirement.load_capacitors
         )
-        tolerances = tuple(
-            Fraction(str(cap.tolerance_percent or 0)) / 100 for cap in requirement.load_capacitors
-        )
-        low = tuple(
-            value * (1 - tolerance) for value, tolerance in zip(values, tolerances, strict=True)
-        )
-        high = tuple(
-            value * (1 + tolerance) for value, tolerance in zip(values, tolerances, strict=True)
-        )
-        calculated_minimum = low[0] * low[1] / (low[0] + low[1]) + Fraction(
-            str(requirement.minimum_stray_capacitance_pf)
-        )
-        calculated_maximum = high[0] * high[1] / (high[0] + high[1]) + Fraction(
-            str(requirement.maximum_stray_capacitance_pf)
+        calculated_minimum, calculated_maximum = crystal_load_bounds(
+            (values[0], values[1]),
+            (
+                requirement.load_capacitors[0].tolerance_percent,
+                requirement.load_capacitors[1].tolerance_percent,
+            ),
+            (requirement.minimum_stray_capacitance_pf, requirement.maximum_stray_capacitance_pf),
         )
 
     drive_power = None
@@ -321,6 +315,9 @@ def _entry(
         status=status,
         node_nets=node_nets,
         capacitance_pf={reference: float(value) for reference, value in capacitance_values.items()},
+        exact_capacitance_pf={
+            reference: str(value) for reference, value in capacitance_values.items()
+        },
         capacitor_tolerance_percent={
             cap.reference: cap.tolerance_percent
             for cap in requirement.load_capacitors

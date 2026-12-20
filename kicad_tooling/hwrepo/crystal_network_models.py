@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
 from .crystal_drive_level import CrystalDriveLevel, crystal_drive_issue, crystal_drive_power
+from .crystal_load_calculation import crystal_load_bounds
 from .crystal_startup_margin import (
     CrystalStartupMargin,
     crystal_startup_margin_issue,
@@ -194,6 +197,7 @@ class CrystalNetworkCoverageEntry(StrictModel):
     capacitance_pf: Mapping[Identifier, CapacitancePf] = Field(default_factory=dict)
     calculated_minimum_load_pf: CapacitancePf | None = None
     calculated_maximum_load_pf: CapacitancePf | None = None
+    exact_capacitance_pf: Mapping[Identifier, NonEmptyText] = Field(default_factory=dict)
     capacitor_tolerance_percent: Mapping[Identifier, ElectricalPositive] = Field(
         default_factory=dict
     )
@@ -206,6 +210,57 @@ class CrystalNetworkCoverageEntry(StrictModel):
     expected_oscillator_functions: Mapping[Reference, NonEmptyText] = Field(default_factory=dict)
     observed_oscillator_functions: Mapping[Reference, NonEmptyText] = Field(default_factory=dict)
     issues: tuple[NonEmptyText, ...] = ()
+
+    @model_validator(mode="after")
+    def load_evidence_matches(self) -> CrystalNetworkCoverageEntry:
+        references = self.load_capacitor_references
+        if len(references) != 2 or len({ref.casefold() for ref in references}) != 2:
+            raise ValueError("Crystal load evidence requires two distinct capacitor references")
+        if set(self.exact_capacitance_pf) != set(self.capacitance_pf):
+            raise ValueError("Crystal load evidence requires exact capacitor values")
+        if not set(self.capacitance_pf) <= set(references):
+            raise ValueError("Crystal load evidence contains an unmapped capacitor")
+        values: dict[str, Fraction] = {}
+        for reference, spelling in self.exact_capacitance_pf.items():
+            if len(spelling) > 160:
+                raise ValueError("Crystal load capacitance exceeds supported precision")
+            try:
+                decimal = Decimal(spelling)
+                if not decimal.is_finite() or decimal <= 0 or abs(decimal.adjusted()) > 160:
+                    raise ValueError("Invalid exact crystal load capacitance")
+                value = Fraction(decimal)
+                if float(value) != self.capacitance_pf[reference]:
+                    raise ValueError("Crystal load capacitance must match its exact value")
+            except (InvalidOperation, OverflowError) as exc:
+                raise ValueError("Invalid exact crystal load capacitance") from exc
+            values[reference] = value
+        tolerances = self.capacitor_tolerance_percent
+        if not set(tolerances) <= set(references) or set(tolerances) != set(
+            self.capacitor_tolerance_basis
+        ):
+            raise ValueError("Crystal load tolerance evidence must match its reviewed basis")
+        if tolerances and (
+            set(tolerances) != set(references) or any(v >= 100 for v in tolerances.values())
+        ):
+            raise ValueError("Crystal load tolerances must cover both capacitors and be below 100%")
+        low, high = self.calculated_minimum_load_pf, self.calculated_maximum_load_pf
+        if len(values) != 2:
+            if low is not None or high is not None or self.status == "COMPLETE":
+                raise ValueError("Crystal load calculation requires both exact capacitor values")
+            return self
+        expected = crystal_load_bounds(
+            (values[references[0]], values[references[1]]),
+            (tolerances.get(references[0]), tolerances.get(references[1])),
+            (self.minimum_stray_capacitance_pf, self.maximum_stray_capacitance_pf),
+        )
+        if (low, high) != tuple(float(value) for value in expected):
+            raise ValueError("Crystal load calculation must match retained capacitor evidence")
+        if self.status == "COMPLETE" and (
+            expected[0] < Fraction(str(self.target_minimum_load_pf))
+            or expected[1] > Fraction(str(self.target_maximum_load_pf))
+        ):
+            raise ValueError("Complete crystal load coverage must meet the reviewed target")
+        return self
 
     @model_validator(mode="after")
     def startup_evidence_matches(self) -> CrystalNetworkCoverageEntry:
