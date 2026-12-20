@@ -156,39 +156,33 @@ def _entry(
         capacitor_reference_nets = [
             node_nets[cap.reference_pin][0] for cap in requirement.load_capacitors
         ]
-        if input_net.casefold() == output_net.casefold():
+        if input_net == output_net:
             issues.append("Mapped oscillator input and output pins share one net")
-        if resonator_input_net.casefold() != input_net.casefold():
+        if resonator_input_net != input_net:
             issues.append(
                 f"Resonator pin {requirement.resonator_input_pin} does not connect to "
                 f"oscillator input {requirement.oscillator_input_pin}"
             )
-        if resonator_output_net.casefold() != output_net.casefold():
+        if resonator_output_net != output_net:
             issues.append(
                 f"Resonator pin {requirement.resonator_output_pin} does not connect to "
                 f"oscillator output {requirement.oscillator_output_pin}"
             )
-        if {net.casefold() for net in capacitor_signal_nets} != {
-            input_net.casefold(),
-            output_net.casefold(),
-        }:
+        if set(capacitor_signal_nets) != {input_net, output_net}:
             issues.append(
                 "The two load-capacitor signal pins do not span oscillator input and output"
             )
         for cap, net in zip(requirement.load_capacitors, capacitor_signal_nets, strict=True):
             expected_node = input_net if cap.oscillator_node == "input" else output_net
-            if cap.oscillator_node is not None and net.casefold() != expected_node.casefold():
+            if cap.oscillator_node is not None and net != expected_node:
                 issues.append(
                     f"{cap.reference} signal pin must connect to the oscillator {cap.oscillator_node}"
                 )
-        if any(
-            net.casefold() != requirement.reference_net.casefold()
-            for net in capacitor_reference_nets
-        ):
+        if any(net != requirement.reference_net for net in capacitor_reference_nets):
             issues.append(
                 f"Load-capacitor reference pins do not both connect to {requirement.reference_net}"
             )
-        if requirement.reference_net.casefold() in {input_net.casefold(), output_net.casefold()}:
+        if requirement.reference_net in {input_net, output_net}:
             issues.append(
                 "The declared reference net is also assigned to an oscillator signal node"
             )

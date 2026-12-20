@@ -55,6 +55,19 @@ def test_crystal_network_requires_exact_native_terminal(exact: bool) -> None:
     assert report.entries[0].status == ("COMPLETE" if exact else "INCOMPLETE")
 
 
+def test_crystal_network_does_not_join_case_distinct_native_nets() -> None:
+    from kicad_tooling.hwrepo.crystal_networks import scan_crystal_network_map
+
+    observed = crystal_netlist()
+    nets = dict(observed.nets)
+    nets["osc_in"] = ("Y1.1",)
+    nets["OSC_IN"] = tuple(pin for pin in nets["OSC_IN"] if pin != "Y1.1")
+    observed = observed.model_copy(update={"nets": nets})
+    report = scan_crystal_network_map(crystal_map(), observed, "a" * 64)
+    assert report.entries[0].status == "INCOMPLETE"
+    assert any("does not connect" in issue for issue in report.entries[0].issues)
+
+
 def crystal_map(*, reverse_resonator_pins: bool = False) -> CrystalNetworkMap:
     return CrystalNetworkMap(
         basis="Synthetic oscillator datasheet load range and reviewed schematic pin map",
