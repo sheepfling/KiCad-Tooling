@@ -240,3 +240,41 @@ def test_capacitor_discharge_matches_cli_and_mcp(parity) -> None:
             )
 
     asyncio.run(run())
+
+
+def test_series_balance_terminal_identity_matches_cli_and_mcp(parity) -> None:
+    async def run() -> None:
+        parity.configured()
+        for wrong, expected in ((False, "PASS"), (True, "FAIL")):
+            spec, observed = balanced_stack(19.2)
+            if wrong:
+                group = spec.series_sharing[0]
+                resistor = group.dc_balancing[0]
+                changed = resistor.model_copy(update={"pins": ("R1.1a", "R1.2")})
+                group = group.model_copy(
+                    update={"dc_balancing": (changed, *group.dc_balancing[1:])}
+                )
+                spec = spec.model_copy(update={"series_sharing": (group,)})
+                observed = observed.model_copy(
+                    update={
+                        "component_pin_numbers": {
+                            **observed.component_pin_numbers,
+                            "R1": ("1A", "2"),
+                        },
+                        "nets": {
+                            net: tuple("R1.1A" if pin == "R1.1" else pin for pin in pins)
+                            for net, pins in observed.nets.items()
+                        },
+                    }
+                )
+            parity.install_netlist_contract(observed, {"component_voltage_ratings": spec})
+            report, _, code = await parity.analyze_electrical(f"balance-pin-identity-{wrong}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(
+                    row for row in report.checks if row.id == "capacitor-series/stack/topology"
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())
