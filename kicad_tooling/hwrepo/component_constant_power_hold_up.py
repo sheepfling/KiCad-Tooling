@@ -5,6 +5,7 @@ from math import isfinite
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import exact_measure
+from .rc_ratio_logarithm import rc_ratio_logarithm
 
 
 def constant_power_hold_up_check(
@@ -25,18 +26,22 @@ def constant_power_hold_up_check(
         exact_measure(envelope.minimum_initial_voltage_v) ** 2
         - exact_measure(envelope.minimum_final_voltage_v) ** 2
     )
-    duration = (
-        exact_measure(envelope.minimum_effective_capacitance_f)
-        * voltage_squared
-        * exact_measure(envelope.minimum_efficiency)
-        / (
-            2
-            * (
-                exact_measure(envelope.maximum_load_power_w)
-                + exact_measure(envelope.maximum_parallel_power_w or 0)
-            )
+    capacitance = exact_measure(envelope.minimum_effective_capacitance_f)
+    input_power = (
+        exact_measure(envelope.maximum_load_power_w)
+        + exact_measure(envelope.maximum_parallel_power_w or 0)
+    ) / exact_measure(envelope.minimum_efficiency)
+    conductance = envelope.maximum_leakage_conductance_s
+    if conductance is None:
+        duration = capacitance * voltage_squared / (2 * input_power)
+    else:
+        g = exact_measure(conductance)
+        initial = exact_measure(envelope.minimum_initial_voltage_v)
+        final = exact_measure(envelope.minimum_final_voltage_v)
+        duration = rc_ratio_logarithm(
+            (input_power + g * initial**2) / (input_power + g * final**2), capacitance / (2 * g)
         )
-    )
+
     try:
         display = float(duration)
     except OverflowError:
@@ -50,6 +55,12 @@ def constant_power_hold_up_check(
             f"and minimum efficiency {envelope.minimum_efficiency:g} must last {envelope.required_duration_s:g} s. "
             f"Capacitance: {envelope.capacitance_basis}. Load: {envelope.load_basis}. "
             f"Voltage: {envelope.voltage_basis}. Efficiency: {envelope.efficiency_basis}."
+            + (
+                f" Leakage conductance: {conductance:g} S. "
+                f"Basis: {envelope.leakage_conductance_basis}."
+                if conductance is not None
+                else ""
+            )
             + (
                 f" Parallel power: {envelope.maximum_parallel_power_w:g} W. "
                 f"Basis: {envelope.parallel_power_basis}."

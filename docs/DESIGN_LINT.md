@@ -9518,6 +9518,12 @@ duration with usable capacitor energy times minimum conversion efficiency
 divided by maximum load power. The model uses the difference of squared
 voltage thresholds. It excludes ESR, leakage and converter dropout effects.
 The final voltage must be positive for a finite constant-power load current.
+An optional `maximum_leakage_conductance_s` and
+`leakage_conductance_basis` bound voltage dependent leakage. The constant
+power calculation integrates the reviewed conductance with input power over
+the voltage window. This model excludes series resistance. The constant
+current hold-up model also supports a conductance bound with zero series
+resistance.
 An optional `maximum_series_resistance_ohm` and `series_resistance_basis`
 add a conservative duration bound. Initial voltage is internal capacitor
 voltage and the cutoff is load terminal voltage. With input power P and cutoff
