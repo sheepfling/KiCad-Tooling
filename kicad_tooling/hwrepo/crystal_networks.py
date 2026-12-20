@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from decimal import Decimal
 from fractions import Fraction
 
@@ -17,18 +18,14 @@ from .crystal_network_models import (
     CrystalNetworkRequirement,
 )
 from .crystal_startup_margin import bounded_crystal_startup_ratio, crystal_startup_margin_issue
+from .native_exact_pin_evidence import exact_pin_assignments, exact_pin_metadata
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_inventory_contains
 
 
-def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            net
-            for net, pins in observed.nets.items()
-            if any(candidate.casefold() == pin.casefold() for candidate in pins)
-        )
-    )
+def _pin_nets(assignments: Mapping[tuple[str, str], str], pin: str) -> tuple[str, ...]:
+    net = assignments.get(native_pin_key(pin))
+    return (net,) if net is not None else ()
 
 
 def _check_identity(
@@ -99,7 +96,7 @@ def _entry(
     }
     observed_functions: dict[str, str] = {}
     for pin, expected in expected_functions.items():
-        actual = _lookup(observed.pin_functions, pin)
+        actual = exact_pin_metadata(observed.pin_functions, pin)
         if actual is not None:
             observed_functions[pin] = actual
         if actual != expected:
@@ -121,14 +118,25 @@ def _entry(
             for pin in (cap.signal_pin, cap.reference_pin)
         ),
     )
-    node_nets = {pin: _pin_nets(observed, pin) for pin in pins}
+    assignments = exact_pin_assignments(observed)
+    node_nets = {pin: _pin_nets(assignments, pin) for pin in pins}
     extra_capacitors: tuple[str, ...] = ()
     extra_capacitor_pin_nets: dict[str, tuple[str, ...]] = {}
-    open_pins = native_open_pins(observed)
+    open_pins = {
+        native_pin_key(pin)
+        for pins in observed.unconnected_nets.values()
+        for pin in pins
+        if is_native_pin_reference(pin)
+    }
     for pin in pins:
-        if pin.casefold() in open_pins:
+        if native_pin_key(pin) in open_pins:
             issues.append(f"Mapped pin {pin} is explicitly unconnected in native evidence")
-        in_inventory = netlist_pin_inventory_contains(observed, pin)
+        inventory = _lookup(observed.component_pin_numbers, native_pin_key(pin)[0])
+        in_inventory = (
+            None
+            if inventory is None or len(set(inventory)) != len(inventory)
+            else native_pin_key(pin)[1] in inventory
+        )
         if in_inventory is None:
             issues.append(f"Native pin inventory is unavailable for {pin}")
         elif not in_inventory:
@@ -199,7 +207,9 @@ def _entry(
             inventory = _lookup(observed.component_pin_numbers, reference)
             if inventory is None or len(inventory) != 2:
                 continue
-            assigned = tuple(_pin_nets(observed, f"{reference}.{number}") for number in inventory)
+            assigned = tuple(
+                _pin_nets(assignments, f"{reference}.{number}") for number in inventory
+            )
             if any(len(nets) != 1 for nets in assigned):
                 continue
             normalized = {nets[0].casefold() for nets in assigned}

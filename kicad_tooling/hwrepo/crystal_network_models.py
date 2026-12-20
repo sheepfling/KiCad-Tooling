@@ -25,6 +25,7 @@ from .model_primitives import (
     Reference,
     StrictModel,
 )
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 
 
 class CrystalLoadCapRequirement(StrictModel):
@@ -46,12 +47,12 @@ class CrystalLoadCapRequirement(StrictModel):
     def exact_component_pins_and_range(self) -> CrystalLoadCapRequirement:
         if (self.tolerance_percent is None) != (self.tolerance_basis is None):
             raise ValueError("Crystal load capacitor tolerance and basis must be supplied together")
-        prefix = f"{self.reference}.".casefold()
-        if not self.signal_pin.casefold().startswith(
-            prefix
-        ) or not self.reference_pin.casefold().startswith(prefix):
+        if any(
+            not is_native_pin_reference(pin) or native_pin_key(pin)[0] != self.reference.casefold()
+            for pin in (self.signal_pin, self.reference_pin)
+        ):
             raise ValueError("Crystal load-capacitor pins must belong to the declared component")
-        if self.signal_pin.casefold() == self.reference_pin.casefold():
+        if native_pin_key(self.signal_pin) == native_pin_key(self.reference_pin):
             raise ValueError("Crystal load-capacitor signal and reference pins must differ")
         if self.minimum_nominal_capacitance_pf > self.maximum_nominal_capacitance_pf:
             raise ValueError("Crystal load-capacitor nominal capacitance range is reversed")
@@ -97,9 +98,9 @@ class CrystalNetworkRequirement(StrictModel):
             raise ValueError("Crystal oscillator functions must be supplied together")
         if self.oscillator_reference.casefold() == self.resonator_reference.casefold():
             raise ValueError("Crystal oscillator and resonator references must differ")
-        if self.oscillator_input_pin.casefold() == self.oscillator_output_pin.casefold():
+        if native_pin_key(self.oscillator_input_pin) == native_pin_key(self.oscillator_output_pin):
             raise ValueError("Crystal oscillator input and output pins must differ")
-        if self.resonator_input_pin.casefold() == self.resonator_output_pin.casefold():
+        if native_pin_key(self.resonator_input_pin) == native_pin_key(self.resonator_output_pin):
             raise ValueError("Crystal resonator pins must differ")
         pins = (
             self.oscillator_input_pin,
@@ -108,7 +109,9 @@ class CrystalNetworkRequirement(StrictModel):
             self.resonator_output_pin,
             *(pin for cap in self.load_capacitors for pin in (cap.signal_pin, cap.reference_pin)),
         )
-        if len({pin.casefold() for pin in pins}) != len(pins):
+        if any(not is_native_pin_reference(pin) for pin in pins) or len(
+            {native_pin_key(pin) for pin in pins}
+        ) != len(pins):
             raise ValueError("Crystal network pin mappings must be unique")
         if any(
             not pin.casefold().startswith(f"{self.oscillator_reference}.".casefold())

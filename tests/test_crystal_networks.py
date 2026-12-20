@@ -31,6 +31,30 @@ pytestmark = [
 ]
 
 
+@pytest.mark.parametrize("exact", (False, True))
+def test_crystal_network_requires_exact_native_terminal(exact: bool) -> None:
+    from kicad_tooling.hwrepo.crystal_networks import scan_crystal_network_map
+
+    spec = crystal_map()
+    network = spec.networks[0]
+    cap = network.load_capacitors[0].model_copy(update={"signal_pin": "C1.A" if exact else "C1.a"})
+    network = network.model_copy(update={"load_capacitors": (cap, network.load_capacitors[1])})
+    observed = crystal_netlist()
+    observed = observed.model_copy(
+        update={
+            "component_pin_numbers": {**observed.component_pin_numbers, "C1": ("A", "2")},
+            "nets": {
+                net: tuple("C1.A" if pin == "C1.1" else pin for pin in pins)
+                for net, pins in observed.nets.items()
+            },
+        }
+    )
+    report = scan_crystal_network_map(
+        spec.model_copy(update={"networks": (network,)}), observed, "a" * 64
+    )
+    assert report.entries[0].status == ("COMPLETE" if exact else "INCOMPLETE")
+
+
 def crystal_map(*, reverse_resonator_pins: bool = False) -> CrystalNetworkMap:
     return CrystalNetworkMap(
         basis="Synthetic oscillator datasheet load range and reviewed schematic pin map",
