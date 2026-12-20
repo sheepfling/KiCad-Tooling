@@ -37,9 +37,11 @@ def hold_up_duration_check(
     else:
         g = exact_measure(conductance)
         initial = exact_measure(envelope.minimum_initial_voltage_v)
-        final = exact_measure(envelope.minimum_final_voltage_v)
-        duration = rc_ratio_logarithm(
-            (current + g * initial) / (current + g * final), capacitance / g
+        final = initial - voltage_window
+        duration = (
+            rc_ratio_logarithm((current + g * initial) / (current + g * final), capacitance / g)
+            if voltage_window > 0
+            else exact_measure(0)
         )
 
     try:

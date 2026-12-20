@@ -29,19 +29,34 @@ def test_leakage_reduces_hold_up(duration: float, status: str) -> None:
     assert check.status == status
 
 
-def test_leakage_requires_basis_and_zero_series_resistance() -> None:
+def test_leakage_requires_basis() -> None:
     envelope = hold_up(1)
-    for changes in (
-        {"maximum_leakage_conductance_s": 0.01},
+    with pytest.raises(ValidationError):
+        CapacitorHoldUpEnvelope.model_validate(
+            {**envelope.model_dump(), "maximum_leakage_conductance_s": 0.01}
+        )
+
+
+@pytest.mark.parametrize(("resistance", "expected"), ((1, "PASS"), (25, "FAIL")))
+def test_leakage_and_series_drop_share_cutoff(resistance: float, expected: str) -> None:
+    envelope = CapacitorHoldUpEnvelope.model_validate(
         {
+            **hold_up(0.009).model_dump(),
             "maximum_leakage_conductance_s": 0.01,
-            "leakage_conductance_basis": "Synthetic",
-            "maximum_series_resistance_ohm": 1,
-            "series_resistance_basis": "Synthetic",
-        },
-    ):
-        with pytest.raises(ValidationError):
-            CapacitorHoldUpEnvelope.model_validate({**envelope.model_dump(), **changes})
+            "leakage_conductance_basis": "Synthetic conductance",
+            "maximum_series_resistance_ohm": resistance,
+            "series_resistance_basis": "Synthetic series resistance",
+        }
+    )
+    spec = requirement()
+    entry = spec.requirements[0].model_copy(update={"hold_up_envelope": envelope})
+    checks = component_voltage_rating_checks(
+        spec.model_copy(update={"requirements": (entry,)}), netlist()
+    )
+    check = next(item for item in checks if item.id.endswith("/hold-up-duration"))
+    assert check.status == expected
+    duration = 0.1 * math.log(0.2 / (0.18 + 0.001 * resistance))
+    assert check.observed == pytest.approx(max(duration, 0))
 
 
 def test_leakage_does_not_override_native_identity() -> None:

@@ -65,11 +65,6 @@ class CapacitorHoldUpEnvelope(StrictModel):
             raise ValueError("Hold-up series resistance requires a value and basis")
         if (self.maximum_leakage_conductance_s is None) != (self.leakage_conductance_basis is None):
             raise ValueError("Hold-up leakage conductance requires its reviewed basis")
-        if (
-            self.maximum_leakage_conductance_s is not None
-            and (self.maximum_series_resistance_ohm or 0) != 0
-        ):
-            raise ValueError("Conductance hold-up requires zero series resistance")
         if self.minimum_initial_voltage_v <= self.minimum_final_voltage_v:
             raise ValueError("Hold-up initial voltage must exceed the final voltage")
         return self
