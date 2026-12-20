@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 
+from .connector_contact_capacity import permitted_contact_current
 from .connector_contact_rating_models import (
     ConnectorContactCurrentRequirement,
     ConnectorContactGroupCurrentLimit,
@@ -38,11 +39,7 @@ def allocation_check(
         contact = by_id[item.contact_id.casefold()]
         current = exact_measure(item.current_a)
         total += current
-        limit = min(
-            exact_measure(contact.maximum_expected_current_a),
-            exact_measure(contact.derated_allowable_current_a)
-            * exact_measure(contact.maximum_utilization_fraction),
-        )
+        limit = permitted_contact_current(contact)
         if current > limit:
             issues.append(f"{contact.id} exceeds its permitted current bound")
     if total != exact_measure(demand):

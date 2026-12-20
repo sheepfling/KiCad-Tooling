@@ -3,6 +3,7 @@
 from decimal import Decimal
 from fractions import Fraction
 
+from .connector_contact_capacity import permitted_contact_current
 from .connector_contact_rating_models import (
     ConnectorContactCurrentRequirement,
     ConnectorContactGroupCurrentLimit,
@@ -15,17 +16,7 @@ def permitted_contact_capacity(
     contacts: tuple[ConnectorContactCurrentRequirement, ...],
 ) -> Fraction:
     """Sum contact bounds without assuming a current-sharing allocation."""
-    return sum(
-        (
-            min(
-                exact_measure(contact.maximum_expected_current_a),
-                exact_measure(contact.derated_allowable_current_a)
-                * exact_measure(contact.maximum_utilization_fraction),
-            )
-            for contact in contacts
-        ),
-        Fraction(0),
-    )
+    return sum((permitted_contact_current(contact) for contact in contacts), Fraction(0))
 
 
 def parallel_contact_current_check(
