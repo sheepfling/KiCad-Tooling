@@ -37665,3 +37665,10 @@ unassessed. Synthetic controls cover the surviving count and current boundary.
 Reviewed contact resistance limits now check voltage drop and dissipation at
 each allocated current, including open-contact scenarios. Synthetic controls
 cover the inclusive drop boundary and an excess after redistribution.
+
+## LINT-1723 — Verify scenario loss across CLI and MCP
+
+The parity regression exercises passing and failing contact-drop limits through
+both electrical analysis surfaces. The Docker development image includes Git
+for the temporary project harness. The public template is supplied separately
+as a read-only mount when running template-backed tests.
