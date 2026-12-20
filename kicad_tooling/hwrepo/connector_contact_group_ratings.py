@@ -13,6 +13,7 @@ from .connector_parallel_current import (
     parallel_bank_current_check,
     parallel_contact_current_check,
 )
+from .connector_scenario_population import scenario_population_checks
 from .connector_scenario_thermal import scenario_thermal_checks
 from .connector_single_open_capacity import single_open_capacity_check
 from .electrical_report_models import ElectricalCheck
@@ -122,6 +123,15 @@ def contact_group_checks(
             )
         if group.parallel_allocation is not None:
             checks.extend(
+                scenario_population_checks(
+                    requirement,
+                    group.parallel_allocation,
+                    set(),
+                    valid_contacts,
+                    f"{base}/group-{group.id}/parallel-allocation",
+                )
+            )
+            checks.extend(
                 scenario_thermal_checks(
                     group.parallel_allocation,
                     members,
@@ -141,6 +151,27 @@ def contact_group_checks(
                     group,
                     members,
                     f"{base}/group-{group.id}/single-open-capacity",
+                )
+            )
+        for scenario in group.open_contact_scenarios:
+            checks.extend(
+                scenario_population_checks(
+                    requirement,
+                    scenario.allocation,
+                    {scenario.open_contact_id},
+                    valid_contacts,
+                    f"{base}/group-{group.id}/open-{scenario.open_contact_id}",
+                )
+            )
+        for multiple in group.multiple_open_scenarios:
+            names = "+".join(sorted(multiple.open_contact_ids, key=str.casefold))
+            checks.extend(
+                scenario_population_checks(
+                    requirement,
+                    multiple.allocation,
+                    set(multiple.open_contact_ids),
+                    valid_contacts,
+                    f"{base}/group-{group.id}/multiple-open-{names}",
                 )
             )
         if group.open_contact_capacity_loss_count is not None:

@@ -37652,3 +37652,10 @@ Compare fault allocations with the contact rating and derating limits, and
 evaluate linked heating at the allocated current. Normal parallel allocations
 retain the normal load bound. Synthetic controls cover redistribution above
 normal load and above the rated allowance.
+
+## LINT-1721 — Recheck loaded-contact tables after redistribution
+
+Reviewed allocations now re-evaluate applicable loaded-contact tables with
+scenario currents and the surviving population count. Contacts outside the
+allocation retain their reviewed normal current. Missing table coverage remains
+unassessed. Synthetic controls cover the surviving count and current boundary.
