@@ -89,6 +89,32 @@ def test_feedback_contract_distinguishes_case_sensitive_pin_numbers() -> None:
     assert pins.output != pins.feedback
 
 
+def test_feedback_function_metadata_requires_exact_pin_number() -> None:
+    from kicad_tooling.hwrepo.regulator_feedback import scan_regulator_feedback_map
+
+    observed = regulator_netlist()
+    observed = observed.model_copy(
+        update={
+            "component_pin_numbers": {**observed.component_pin_numbers, "U1": ("1", "A", "3", "4")},
+            "nets": {
+                net: tuple("U1.A" if pin == "U1.2" else pin for pin in pins)
+                for net, pins in observed.nets.items()
+            },
+            "pin_functions": {
+                **{pin: value for pin, value in observed.pin_functions.items() if pin != "U1.2"},
+                "U1.a": "FB",
+            },
+        }
+    )
+    spec = regulator_feedback_map()
+    regulator = spec.regulators[0].model_copy(update={"feedback_pin": "U1.A"})
+    entry = scan_regulator_feedback_map(
+        spec.model_copy(update={"regulators": (regulator,)}), observed, "a" * 64
+    ).entries[0]
+    assert entry.status == "INCOMPLETE"
+    assert any("U1.A has no native symbol pin function" in issue for issue in entry.issues)
+
+
 @pytest.mark.parametrize("pin", ("U1.1", "U1.2", "R1.1", "R1.2", "R2.1", "R2.2"))
 def test_open_mapped_regulator_terminal_invalidates_coverage(pin: str) -> None:
     from kicad_tooling.hwrepo.regulator_feedback import scan_regulator_feedback_map

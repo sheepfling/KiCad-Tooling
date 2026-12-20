@@ -1,9 +1,23 @@
 """Exact native pin-number evidence with case-insensitive component references."""
 
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 
 from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .netlist_contract_models import NetlistContract
+
+
+def exact_pin_metadata(mapping: Mapping[str, str], pin: str) -> str | None:
+    """Look up one native pin's metadata without folding its number."""
+    if not is_native_pin_reference(pin):
+        return None
+    key = native_pin_key(pin)
+    matches = [
+        value
+        for candidate, value in mapping.items()
+        if is_native_pin_reference(candidate) and native_pin_key(candidate) == key
+    ]
+    return matches[0] if len(matches) == 1 else None
 
 
 def exact_pin_assignments(observed: NetlistContract) -> dict[tuple[str, str], str]:

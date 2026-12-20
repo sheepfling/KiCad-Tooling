@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_source_identity import component_identity_issues
-from .native_exact_pin_evidence import exact_pin_assignments
+from .native_exact_pin_evidence import exact_pin_assignments, exact_pin_metadata
 from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
@@ -124,7 +124,7 @@ def _entry(
             (requirement.headroom.input_pin, requirement.headroom.expected_input_pin_function),
         )
     for pin, expected_function in function_pairs:
-        observed_function = _lookup(observed.pin_functions, pin)
+        observed_function = exact_pin_metadata(observed.pin_functions, pin)
         if observed_function is None:
             issues.append(f"{pin} has no native symbol pin function")
             pins_valid = False
