@@ -4,6 +4,7 @@ from fractions import Fraction
 
 from .connector_contact_rating_models import ConnectorContactCurrentRequirement
 from .connector_periodic_thermal import connector_periodic_thermal_checks
+from .connector_pulse_resistance import transient_contact_loss
 from .connector_pulse_thermal import connector_pulse_thermal_checks
 from .connector_steady_current import connector_steady_mean_square
 from .connector_thermal_initial import connector_initial_temperature_check
@@ -43,6 +44,7 @@ def connector_derating_thermal_link(
                 status="NOT_APPLICABLE",
                 detail="Valid initial temperature is required.",
             )
+        loss = transient_contact_loss(loss, contact.pulse_loss_limit)
         ceiling = thermal.maximum_contact_temperature_c if thermal is not None else None
         if contact.periodic_thermal_budget is not None and contact.repetition_limit is not None:
             checks = connector_periodic_thermal_checks(
@@ -103,7 +105,12 @@ def connector_derating_thermal_link(
                 status="NOT_APPLICABLE",
                 detail="The reviewed pulse train does not establish steady-state heating.",
             )
-        power = mean_square * exact_measure(loss.maximum_resistance_ohms)
+        heating_loss = (
+            transient_contact_loss(loss, contact.pulse_loss_limit)
+            if contact.repetition_limit is not None
+            else loss
+        )
+        power = mean_square * exact_measure(heating_loss.maximum_resistance_ohms)
         power += exact_measure(thermal.maximum_external_heat_w or 0)
         temperature += power * exact_measure(thermal.thermal_resistance_c_per_w)
     return ElectricalCheck(

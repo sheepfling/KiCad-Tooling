@@ -3,6 +3,7 @@
 from fractions import Fraction
 
 from .connector_contact_rating_models import ConnectorContactCurrentRequirement
+from .connector_pulse_resistance import transient_contact_loss
 from .connector_steady_current import connector_steady_mean_square
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import exact_measure, finite_fraction_display
@@ -32,7 +33,12 @@ def connector_initial_temperature_check(
             status="NOT_APPLICABLE",
             detail="Initial temperature requires a valid reviewed pulse train envelope.",
         )
-    power = mean_square * exact_measure(loss.maximum_resistance_ohms)
+    heating_loss = (
+        transient_contact_loss(loss, contact.pulse_loss_limit)
+        if contact.repetition_limit is not None
+        else loss
+    )
+    power = mean_square * exact_measure(heating_loss.maximum_resistance_ohms)
     power += exact_measure(thermal.maximum_external_heat_w or 0)
     steady = Fraction(str(thermal.maximum_ambient_c)) + power * exact_measure(
         thermal.thermal_resistance_c_per_w

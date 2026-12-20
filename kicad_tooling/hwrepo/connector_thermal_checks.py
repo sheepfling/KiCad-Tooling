@@ -12,6 +12,7 @@ from .connector_contact_thermal import (
 from .connector_current_derating import connector_current_derating_checks
 from .connector_derating_thermal_link import connector_derating_thermal_link
 from .connector_periodic_thermal import connector_periodic_thermal_checks
+from .connector_pulse_resistance import transient_contact_loss
 from .connector_pulse_thermal import connector_pulse_thermal_checks
 from .connector_thermal_initial import connector_initial_temperature_check
 from .electrical_report_models import ElectricalCheck
@@ -57,6 +58,7 @@ def contact_thermal_checks(
                 applicable=identity_ok and assignment_ok,
                 pulse=contact.pulse_limit,
                 repetition=contact.repetition_limit,
+                pulse_loss=contact.pulse_loss_limit,
             )
         )
     initial = connector_initial_temperature_check(
@@ -68,11 +70,12 @@ def contact_thermal_checks(
         checks.append(initial)
     if contact.pulse_thermal_budget is not None:
         assert contact.loss_limit is not None and contact.pulse_limit is not None
+        transient_loss = transient_contact_loss(contact.loss_limit, contact.pulse_loss_limit)
         if contact.periodic_thermal_budget is not None:
             assert contact.repetition_limit is not None
             checks.extend(
                 connector_periodic_thermal_checks(
-                    contact.loss_limit,
+                    transient_loss,
                     contact.pulse_limit,
                     contact.repetition_limit,
                     contact.pulse_thermal_budget,
@@ -89,7 +92,7 @@ def contact_thermal_checks(
         else:
             checks.extend(
                 connector_pulse_thermal_checks(
-                    contact.loss_limit,
+                    transient_loss,
                     contact.pulse_limit,
                     contact.pulse_thermal_budget,
                     f"{base}/contact-{contact.id}/pulse-thermal",

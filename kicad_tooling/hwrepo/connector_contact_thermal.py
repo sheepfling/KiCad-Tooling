@@ -4,8 +4,10 @@ from pydantic import Field, model_validator
 
 from .connector_contact_loss import ConnectorContactLossLimit
 from .connector_contact_pulse import ConnectorContactPulseLimit
+from .connector_contact_pulse_loss import ConnectorPulseLossLimit
 from .connector_contact_repetition import ConnectorContactRepetitionLimit
 from .connector_loaded_contact_models import ConnectorLoadedContactPopulation, FiniteTemperature
+from .connector_pulse_resistance import transient_contact_loss
 from .connector_steady_current import connector_steady_mean_square
 from .electrical_report_models import ElectricalCheck
 from .model_primitives import ElectricalPositive, NonEmptyText, NonNegativeMeasure, StrictModel
@@ -43,6 +45,7 @@ def connector_contact_thermal_check(
     applicable: bool,
     pulse: ConnectorContactPulseLimit | None = None,
     repetition: ConnectorContactRepetitionLimit | None = None,
+    pulse_loss: ConnectorPulseLossLimit | None = None,
 ) -> ElectricalCheck:
     """Compare ambient plus conservative contact loss times thermal resistance."""
     if not applicable:
@@ -58,7 +61,8 @@ def connector_contact_thermal_check(
             status="NOT_APPLICABLE",
             detail="Contact temperature requires a valid reviewed pulse train envelope.",
         )
-    power = mean_square * exact_measure(loss.maximum_resistance_ohms)
+    heating_loss = transient_contact_loss(loss, pulse_loss) if repetition is not None else loss
+    power = mean_square * exact_measure(heating_loss.maximum_resistance_ohms)
     temperature = exact_measure(thermal.maximum_ambient_c) + power * exact_measure(
         thermal.thermal_resistance_c_per_w
     )
