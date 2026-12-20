@@ -5,6 +5,7 @@ from math import isfinite
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import exact_measure
+from .rc_ratio_logarithm import rc_ratio_logarithm
 
 
 def hold_up_duration_check(
@@ -29,9 +30,18 @@ def hold_up_duration_check(
     )
     if envelope.maximum_series_resistance_ohm is not None:
         voltage_window -= current * exact_measure(envelope.maximum_series_resistance_ohm)
-    duration = (
-        exact_measure(envelope.minimum_effective_capacitance_f) * max(voltage_window, 0) / current
-    )
+    capacitance = exact_measure(envelope.minimum_effective_capacitance_f)
+    conductance = envelope.maximum_leakage_conductance_s
+    if conductance is None:
+        duration = capacitance * max(voltage_window, 0) / current
+    else:
+        g = exact_measure(conductance)
+        initial = exact_measure(envelope.minimum_initial_voltage_v)
+        final = exact_measure(envelope.minimum_final_voltage_v)
+        duration = rc_ratio_logarithm(
+            (current + g * initial) / (current + g * final), capacitance / g
+        )
+
     try:
         display = float(duration)
     except OverflowError:
@@ -49,6 +59,12 @@ def hold_up_duration_check(
                 f" Series resistance: {envelope.maximum_series_resistance_ohm:g} ohm. "
                 f"Basis: {envelope.series_resistance_basis}."
                 if envelope.maximum_series_resistance_ohm is not None
+                else ""
+            )
+            + (
+                f" Leakage conductance: {conductance:g} S. "
+                f"Basis: {envelope.leakage_conductance_basis}."
+                if conductance is not None
                 else ""
             )
             + (

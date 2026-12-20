@@ -9505,7 +9505,12 @@ capacitance, load and voltage bases. ESR, leakage, conversion losses and
 constant-power loads require separate reviewed analysis.
 Optionally provide `maximum_series_resistance_ohm` and
 `series_resistance_basis` together. The calculation subtracts the constant
-load's series voltage drop from the usable window. The initial voltage is the
+load's series voltage drop from the usable window. For a zero-series-resistance
+model, `maximum_leakage_conductance_s` and `leakage_conductance_basis`
+optionally bound voltage-dependent leakage. The duration uses
+C/G × ln((I + G Vinitial)/(I + G Vfinal)), including the reviewed constant
+parallel current in I. A nonzero series resistance requires a separate model.
+The initial voltage is the
 capacitor's internal voltage before the series drop and the final threshold is
 at the load. A nonpositive usable window gives zero hold-up time.
 For a constant-power load, `constant_power_hold_up` compares the required
