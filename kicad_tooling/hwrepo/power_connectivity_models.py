@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .power_connectivity_identity import validate_direct_power_identities
 
 
@@ -19,7 +20,9 @@ class PowerPinSignatureRequirement(StrictModel):
 
     @model_validator(mode="after")
     def require_signature(self) -> PowerPinSignatureRequirement:
-        if self.pin.count(".") != 1 or (self.function is None and self.electrical_type is None):
+        if not is_native_pin_reference(self.pin) or (
+            self.function is None and self.electrical_type is None
+        ):
             raise ValueError("Power pin signature requires an exact pin and a function or type")
         return self
 
@@ -43,11 +46,11 @@ class PowerPinEndpointRequirement(StrictModel):
             for pin in self.pins
         ):
             raise ValueError("Power endpoint pins must name exact pins of the declared component")
-        if len({pin.casefold() for pin in self.pins}) != len(self.pins):
+        if len({native_pin_key(pin) for pin in self.pins}) != len(self.pins):
             raise ValueError("Power endpoint pins must be unique")
-        signatures = [item.pin.casefold() for item in self.pin_signatures]
+        signatures = [native_pin_key(item.pin) for item in self.pin_signatures]
         if len(set(signatures)) != len(signatures) or not set(signatures) <= {
-            pin.casefold() for pin in self.pins
+            native_pin_key(pin) for pin in self.pins
         }:
             raise ValueError("Power pin signatures must uniquely name declared endpoint pins")
         return self
@@ -97,13 +100,13 @@ class PowerConnectivityRailRequirement(StrictModel):
         if len({item.id.casefold() for item in self.loads}) != len(self.loads):
             raise ValueError("Power load IDs must be unique within a rail")
         pins = [
-            pin.casefold()
+            native_pin_key(pin)
             for group in self.source_groups
             for endpoint in group.endpoints
             for pin in endpoint.pins
         ]
         pins.extend(
-            pin.casefold()
+            native_pin_key(pin)
             for load in self.loads
             for endpoint in load.endpoints
             for pin in endpoint.pins
@@ -128,14 +131,14 @@ class PowerConnectivityAnalysis(StrictModel):
         if len({item.net.casefold() for item in self.rails}) != len(self.rails):
             raise ValueError("Power connectivity rails must use distinct net names")
         pins = [
-            pin.casefold()
+            native_pin_key(pin)
             for rail in self.rails
             for group in rail.source_groups
             for endpoint in group.endpoints
             for pin in endpoint.pins
         ]
         pins.extend(
-            pin.casefold()
+            native_pin_key(pin)
             for rail in self.rails
             for load in rail.loads
             for endpoint in load.endpoints
