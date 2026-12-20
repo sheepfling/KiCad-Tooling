@@ -42,6 +42,34 @@ pytestmark = [
 ]
 
 
+@pytest.mark.parametrize("fault", (False, True))
+def test_feedback_requires_exact_native_terminal(fault: bool) -> None:
+    from kicad_tooling.hwrepo.regulator_feedback import scan_regulator_feedback_map
+
+    observed = regulator_netlist()
+    observed = observed.model_copy(
+        update={
+            "component_pin_numbers": {**observed.component_pin_numbers, "R2": ("1", "A")},
+            "nets": {
+                net: tuple(
+                    "R2.a" if fault and pin == "R2.2" else "R2.A" if pin == "R2.2" else pin
+                    for pin in pins
+                )
+                for net, pins in observed.nets.items()
+            },
+        }
+    )
+    spec = regulator_feedback_map()
+    regulator = spec.regulators[0]
+    lower = regulator.lower_resistor.model_copy(update={"rail_pin": "R2.A"})
+    spec = spec.model_copy(
+        update={"regulators": (regulator.model_copy(update={"lower_resistor": lower}),)}
+    )
+    entry = scan_regulator_feedback_map(spec, observed, "a" * 64).entries[0]
+    assert entry.status == ("INCOMPLETE" if fault else "COMPLETE")
+    assert (entry.calculated_output_minimum_v is None) is fault
+
+
 @pytest.mark.parametrize("pin", ("U1.1", "U1.2", "R1.1", "R1.2", "R2.1", "R2.2"))
 def test_open_mapped_regulator_terminal_invalidates_coverage(pin: str) -> None:
     from kicad_tooling.hwrepo.regulator_feedback import scan_regulator_feedback_map

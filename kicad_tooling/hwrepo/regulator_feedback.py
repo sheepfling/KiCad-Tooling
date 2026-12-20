@@ -8,11 +8,12 @@ from decimal import Decimal
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_source_identity import component_identity_issues
+from .native_exact_pin_evidence import exact_pin_assignments
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     native_open_pins,
     netlist_pin_inventory_contains,
-    netlist_pin_net_index,
 )
 from .regulator_feedback_calculation import RegulatorCalculation, calculate_regulator
 from .regulator_feedback_models import (
@@ -32,7 +33,7 @@ from .resistor_paths import (
 def _entry(
     requirement: RegulatorFeedbackRequirement,
     observed: NetlistContract,
-    pins_by_net: Mapping[str, AbstractSet[str]],
+    exact_assignments: Mapping[tuple[str, str], str],
     dnp_references: AbstractSet[str],
 ) -> RegulatorFeedbackCoverageEntry:
     issues: list[str] = []
@@ -102,10 +103,16 @@ def _entry(
         elif not inventory:
             issues.append(f"{pin} is absent from the native component-pin inventory")
             pins_valid = False
+        if not is_native_pin_reference(pin) or native_pin_key(pin) not in exact_assignments:
+            issues.append(f"{pin} has no unique exact native connected assignment")
+            pins_valid = False
         if pin.casefold() not in pin_evidence:
             issues.append(f"{pin} has no native pin evidence")
             pins_valid = False
-        observed_pin_nets[pin] = tuple(sorted(pins_by_net.get(pin.casefold(), ())))
+        exact_net = (
+            exact_assignments.get(native_pin_key(pin)) if is_native_pin_reference(pin) else None
+        )
+        observed_pin_nets[pin] = (exact_net,) if exact_net is not None else ()
 
     function_pairs = (
         (requirement.output_pin, requirement.expected_output_pin_function),
@@ -337,10 +344,10 @@ def scan_regulator_feedback_map(
     netlist_sha256: str,
 ) -> RegulatorFeedbackCoverageReport:
     """Check authored conventional feedback dividers against one native netlist export."""
-    pins_by_net = netlist_pin_net_index(observed)
+    exact_assignments = exact_pin_assignments(observed)
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     entries = tuple(
-        _entry(requirement, observed, pins_by_net, dnp_references)
+        _entry(requirement, observed, exact_assignments, dnp_references)
         for requirement in specification.regulators
     )
     status = "INCOMPLETE" if any(entry.status == "INCOMPLETE" for entry in entries) else "COMPLETE"
