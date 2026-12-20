@@ -26,7 +26,7 @@ def scenario(current=0.8):
     )
 
 
-@pytest.mark.parametrize(("current", "status"), ((0.8, "PASS"), (0.81, "FAIL")))
+@pytest.mark.parametrize(("current", "status"), ((0.8, "PASS"), (1.61, "FAIL")))
 def test_multiple_open_allocation_requires_valid_assignments(current, status):
     entry = _requirement(1.4)
     third = entry.contacts[0].model_copy(update={"id": "c", "pin_number": "3"})

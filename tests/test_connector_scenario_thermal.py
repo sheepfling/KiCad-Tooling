@@ -113,3 +113,19 @@ def test_pulse_fault_state_requires_its_own_envelope() -> None:
     )
     checks = {check.id: check for check in contact_group_checks(entry, {"a", "b"}, "test")}
     assert checks["test/group-bank/open-a/contact-b/temperature"].status == "NOT_APPLICABLE"
+
+
+@pytest.mark.parametrize(("current", "status"), ((0.9, "PASS"), (2.01, "FAIL")))
+def test_fault_allocation_can_exceed_normal_load_within_rating(current: float, status: str) -> None:
+    entry = _requirement(current)
+    second = entry.contacts[1].model_copy(
+        update={"maximum_expected_current_a": 0.5, "derated_allowable_current_a": 2.0}
+    )
+    group = entry.current_groups[0].model_copy(
+        update={"open_contact_scenarios": (scenario("a", "b", current),)}
+    )
+    entry = entry.model_copy(
+        update={"contacts": (entry.contacts[0], second), "current_groups": (group,)}
+    )
+    checks = {check.id: check for check in contact_group_checks(entry, {"a", "b"}, "test")}
+    assert checks["test/group-bank/open-a"].status == status

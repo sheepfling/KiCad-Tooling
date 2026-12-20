@@ -58,7 +58,7 @@ def open_contact_checks(
             if contact.id.casefold() != scenario.open_contact_id.casefold()
         )
         result = allocation_check(
-            scenario.allocation, scenario.required_current_a, survivors, check_id
+            scenario.allocation, scenario.required_current_a, survivors, check_id, fault_state=True
         )
         checks.extend(scenario_thermal_checks(scenario.allocation, survivors, check_id))
         checks.append(

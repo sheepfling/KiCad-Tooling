@@ -37644,3 +37644,11 @@ scenario current. Pulse loads require a separate fault-state envelope and
 remain unassessed by this calculation. Native contact assignments must be
 valid before scenario checks run. Synthetic controls cover temperature
 boundaries, linked derating, multiple losses and unsupported pulse evidence.
+
+## LINT-1720 — Separate normal load from fault-state contact capacity
+
+Reviewed open-contact allocations may exceed a contact's normal load estimate.
+Compare fault allocations with the contact rating and derating limits, and
+evaluate linked heating at the allocated current. Normal parallel allocations
+retain the normal load bound. Synthetic controls cover redistribution above
+normal load and above the rated allowance.

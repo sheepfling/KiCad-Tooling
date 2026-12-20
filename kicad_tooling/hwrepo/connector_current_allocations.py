@@ -30,6 +30,8 @@ def allocation_check(
     demand: ElectricalPositive,
     contacts: tuple[ConnectorContactCurrentRequirement, ...],
     check_id: str,
+    *,
+    fault_state: bool = False,
 ) -> ElectricalCheck:
     """Compare a validated allocation with the demand and each contact bound."""
     by_id = {contact.id.casefold(): contact for contact in contacts}
@@ -39,7 +41,13 @@ def allocation_check(
         contact = by_id[item.contact_id.casefold()]
         current = exact_measure(item.current_a)
         total += current
-        limit = permitted_contact_current(contact)
+        # The normal expected current is a load estimate, not a fault-state rating.
+        capacity_contact = (
+            contact.model_copy(update={"maximum_expected_current_a": item.current_a})
+            if fault_state
+            else contact
+        )
+        limit = permitted_contact_current(capacity_contact)
         if current > limit:
             issues.append(f"{contact.id} exceeds its permitted current bound")
     if total != exact_measure(demand):

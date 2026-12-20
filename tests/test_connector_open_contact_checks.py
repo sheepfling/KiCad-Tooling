@@ -26,7 +26,7 @@ def scenario(opened: str, survivor: str, current: float) -> ConnectorOpenContact
     )
 
 
-@pytest.mark.parametrize(("current", "status"), ((0.8, "PASS"), (0.81, "FAIL")))
+@pytest.mark.parametrize(("current", "status"), ((1.6, "PASS"), (1.61, "FAIL")))
 def test_single_open_checks_surviving_contact(current, status):
     entry = _requirement(1.4)
     group = entry.current_groups[0].model_copy(

@@ -37,7 +37,7 @@ def multiple_open_checks(
             continue
         survivors = tuple(contact for contact in contacts if contact.id.casefold() not in lost)
         allocation = allocation_check(
-            scenario.allocation, scenario.required_current_a, survivors, check_id
+            scenario.allocation, scenario.required_current_a, survivors, check_id, fault_state=True
         )
         checks.extend(scenario_thermal_checks(scenario.allocation, survivors, check_id))
         detail = (
