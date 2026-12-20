@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from .capacitance_values import parse_capacitance_pf
 from .casefold_mapping_lookup import lookup_unique_casefold
+from .native_exact_pin_evidence import exact_pin_assignments
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins
 from .regulator_capacitor_envelope import regulator_capacitor_envelope_issues
@@ -49,25 +51,31 @@ def _component_issues(
         issues.append(f"{requirement.reference} is marked DNP but the map requires it fitted")
 
     actual_pins = lookup_unique_casefold(observed.component_pin_numbers, requirement.reference)
-    expected_numbers = {item.pin.rsplit(".", 1)[1].casefold() for item in requirement.pins}
+    expected_numbers = {native_pin_key(item.pin)[1] for item in requirement.pins}
     if actual_pins is None:
         issues.append(f"{requirement.reference} native pin inventory is unavailable or ambiguous")
-    elif {str(item).casefold() for item in actual_pins} != expected_numbers:
+    elif set(actual_pins) != expected_numbers or len(actual_pins) != len(expected_numbers):
         issues.append(
             f"{requirement.reference} native pin inventory differs from the complete authored map"
         )
 
     open_pins = native_open_pins(observed)
+    assignments = exact_pin_assignments(observed)
     for pin_requirement in requirement.pins:
         if pin_requirement.net is not None and pin_requirement.pin.casefold() in open_pins:
             issues.append(f"{pin_requirement.pin} is explicitly unconnected in native evidence")
-        actual_nets = tuple(
-            sorted(
+        actual_net = assignments.get(native_pin_key(pin_requirement.pin))
+        actual_nets = (actual_net,) if actual_net is not None else ()
+        if pin_requirement.net is None:
+            actual_nets = tuple(
                 net
                 for net, pins in observed.nets.items()
-                if any(pin.casefold() == pin_requirement.pin.casefold() for pin in pins)
+                if any(
+                    native_pin_key(pin) == native_pin_key(pin_requirement.pin)
+                    for pin in pins
+                    if is_native_pin_reference(pin)
+                )
             )
-        )
         expected_nets = () if pin_requirement.net is None else (pin_requirement.net,)
         if actual_nets != expected_nets:
             actual = ", ".join(actual_nets) if actual_nets else "unconnected"

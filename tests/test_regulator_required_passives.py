@@ -35,6 +35,41 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint]
 RULE_ID = "power.regulator_required_passive_topology_mismatch"
 
 
+@pytest.mark.parametrize("fault", (False, True))
+def test_passive_map_preserves_exact_terminal_identity(fault: bool) -> None:
+    from kicad_tooling.hwrepo.regulator_passive_checks import regulator_passive_topology_issues
+
+    mapping = topology_map()
+    item = mapping.requirements[0]
+    passive = item.required_passives[0]
+    component = RegulatorPassiveComponentRequirement.model_validate(
+        {
+            **passive.component.model_dump(),
+            "pins": ({"pin": "C1.A", "net": "REG_OUT"}, {"pin": "C1.a", "net": "FB"}),
+        }
+    )
+    passive = passive.model_copy(update={"component": component})
+    mapping = mapping.model_copy(
+        update={"requirements": (item.model_copy(update={"required_passives": (passive,)}),)}
+    )
+    observed = regulator_netlist(with_compensation_capacitor=True)
+    observed = observed.model_copy(
+        update={
+            "component_pin_numbers": {**observed.component_pin_numbers, "C1": ("A", "a")},
+            "nets": {
+                net: tuple(
+                    {"C1.1": "C1.a" if fault else "C1.A", "C1.2": "C1.A" if fault else "C1.a"}.get(
+                        pin, pin
+                    )
+                    for pin in pins
+                )
+                for net, pins in observed.nets.items()
+            },
+        }
+    )
+    assert bool(regulator_passive_topology_issues(mapping, observed)) is fault
+
+
 def topology_map(*, include_alternative: bool = False) -> RegulatorPassiveTopologyMap:
     return RegulatorPassiveTopologyMap(
         basis="Synthetic reviewed regulator application schematic",

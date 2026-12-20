@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 
 from .capacitance_values import parse_capacitance_pf
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .regulator_capacitor_envelope import RegulatorCapacitorEnvelope
 
 
@@ -30,10 +31,13 @@ class RegulatorPassiveComponentRequirement(StrictModel):
 
     @model_validator(mode="after")
     def complete_unique_pin_map(self) -> RegulatorPassiveComponentRequirement:
-        prefix = f"{self.reference}.".casefold()
-        if any(not item.pin.casefold().startswith(prefix) for item in self.pins):
+        if any(
+            not is_native_pin_reference(item.pin)
+            or native_pin_key(item.pin)[0] != self.reference.casefold()
+            for item in self.pins
+        ):
             raise ValueError("Regulator passive-map pins must belong to their component")
-        if len({item.pin.casefold() for item in self.pins}) != len(self.pins):
+        if len({native_pin_key(item.pin) for item in self.pins}) != len(self.pins):
             raise ValueError("Regulator passive-map pins must be unique")
         return self
 
