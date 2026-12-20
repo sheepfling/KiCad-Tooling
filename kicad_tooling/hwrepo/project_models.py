@@ -337,6 +337,21 @@ class ProjectTestContract(StrictModel):
     @model_validator(mode="after")
     def lint_requires_netlist(self) -> ProjectTestContract:
         if (
+            self.design_lint is not None
+            and self.design_lint.power_path_map is not None
+            and any(path.require_pcb_copper for path in self.design_lint.power_path_map.paths)
+            and (self.validation.kind is not ProjectKind.PCB or self.electrical is None)
+        ):
+            raise ValueError(
+                "Power-path copper requirements need a PCB project and electrical analysis"
+            )
+        if self.design_lint is not None and self.validation.kind not in {
+            ProjectKind.PCB,
+            ProjectKind.SCHEMATIC,
+            ProjectKind.PCB_ONLY,
+        }:
+            raise ValueError("design_lint requires a pcb or schematic netlist")
+        if (
             self.validation.kind is ProjectKind.PCB_ONLY
             and self.design_lint is not None
             and (
