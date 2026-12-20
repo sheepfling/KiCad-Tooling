@@ -59,3 +59,57 @@ def test_linked_initial_requires_thermal_limit() -> None:
     )
     with pytest.raises(ValidationError, match="requires a contact thermal limit"):
         type(item).model_validate(item.model_dump())
+
+
+@pytest.mark.parametrize(("initial", "expected"), ((51, "FAIL"), (58, "PASS")))
+def test_initial_covers_periodic_mean_square(initial: float, expected: str) -> None:
+    from tests.test_connector_contact_repetition import repetition_limit
+
+    thermal = ConnectorContactThermalLimit(
+        maximum_ambient_c=50,
+        maximum_contact_temperature_c=100,
+        thermal_resistance_c_per_w=10,
+        basis="Synthetic periodic thermal model",
+    )
+    item = contact().model_copy(
+        update={
+            "loss_limit": _limit(),
+            "pulse_limit": pulse_limit(),
+            "repetition_limit": repetition_limit().model_copy(update={"minimum_period_s": 0.02}),
+            "thermal_limit": thermal,
+            "pulse_thermal_budget": thermal_budget().model_copy(
+                update={
+                    "initial_thermal_reference": "steady-state",
+                    "maximum_initial_temperature_c": initial,
+                }
+            ),
+        }
+    )
+    rows = connector_contact_rating_checks(requirement(contacts=(item,)), netlist())
+    result = next(row for row in rows if row.id.endswith("/thermal/initial-temperature"))
+    assert result.status == expected
+    assert result.observed == 58
+
+
+def test_invalid_train_cannot_establish_initial_temperature() -> None:
+    from kicad_tooling.hwrepo.connector_thermal_initial import connector_initial_temperature_check
+    from tests.test_connector_contact_repetition import repetition_limit
+
+    item = contact().model_copy(
+        update={
+            "loss_limit": _limit(),
+            "pulse_limit": pulse_limit(),
+            "repetition_limit": repetition_limit().model_copy(update={"minimum_period_s": 0.001}),
+            "thermal_limit": ConnectorContactThermalLimit(
+                maximum_ambient_c=50,
+                maximum_contact_temperature_c=100,
+                thermal_resistance_c_per_w=10,
+                basis="Synthetic periodic thermal model",
+            ),
+            "pulse_thermal_budget": thermal_budget().model_copy(
+                update={"initial_thermal_reference": "steady-state"}
+            ),
+        }
+    )
+    result = connector_initial_temperature_check(item, "thermal", applicable=True)
+    assert result is not None and result.status == "NOT_APPLICABLE"

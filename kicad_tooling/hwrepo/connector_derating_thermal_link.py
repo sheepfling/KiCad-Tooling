@@ -5,6 +5,7 @@ from fractions import Fraction
 from .connector_contact_rating_models import ConnectorContactCurrentRequirement
 from .connector_periodic_thermal import connector_periodic_thermal_checks
 from .connector_pulse_thermal import connector_pulse_thermal_checks
+from .connector_steady_current import connector_steady_mean_square
 from .connector_thermal_initial import connector_initial_temperature_check
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import exact_measure, finite_fraction_display
@@ -90,25 +91,15 @@ def connector_derating_thermal_link(
     assert thermal is not None
     temperature = Fraction(str(thermal.maximum_ambient_c))
     if curve.thermal_reference == "contact":
-        current = exact_measure(contact.maximum_expected_current_a)
-        if contact.pulse_limit is not None and contact.repetition_limit is not None:
-            from .connector_contact_repetition import contact_train_mean_square
-
-            pulse, repetition = contact.pulse_limit, contact.repetition_limit
-            if (
-                pulse.maximum_pulse_duration_s > pulse.rated_pulse_duration_s
-                or repetition.minimum_period_s < repetition.rated_minimum_period_s
-                or pulse.maximum_pulse_duration_s > repetition.minimum_period_s
-                or pulse.rated_pulse_duration_s > repetition.rated_minimum_period_s
-            ):
-                return ElectricalCheck(
-                    id=check_id,
-                    status="NOT_APPLICABLE",
-                    detail="The reviewed pulse train does not establish steady-state heating.",
-                )
-            mean_square = max(current**2, contact_train_mean_square(pulse, repetition))
-        else:
-            mean_square = current**2
+        mean_square = connector_steady_mean_square(
+            contact.maximum_expected_current_a, contact.pulse_limit, contact.repetition_limit
+        )
+        if mean_square is None:
+            return ElectricalCheck(
+                id=check_id,
+                status="NOT_APPLICABLE",
+                detail="The reviewed pulse train does not establish steady-state heating.",
+            )
         power = mean_square * exact_measure(loss.maximum_resistance_ohms)
         power += exact_measure(thermal.maximum_external_heat_w or 0)
         temperature += power * exact_measure(thermal.thermal_resistance_c_per_w)
