@@ -24,3 +24,24 @@ def test_malformed_native_pin_is_not_an_exact_assignment(pin: str) -> None:
 def test_reference_folding_preserves_number() -> None:
     assert native_pin_key("U1.A") == ("u1", "A")
     assert native_pin_key("u1.a") != native_pin_key("U1.A")
+
+
+@pytest.mark.parametrize("fault", ("none", "open", "duplicate", "unknown", "no-connect"))
+def test_case_distinct_native_numbers_remain_separate(fault: str) -> None:
+    observed = netlist()
+    nets = {**observed.nets, "VBUS": ("j1.A",), "GND": ("J1.a",)}
+    if fault == "duplicate":
+        nets["OTHER"] = ("J1.a",)
+    if fault == "unknown":
+        nets["OTHER"] = ("J1.Z",)
+    observed = observed.model_copy(
+        update={
+            "component_pin_numbers": {**observed.component_pin_numbers, "J1": ("A", "a")},
+            "nets": nets,
+            "unconnected_nets": {"open": ("J1.a",)} if fault == "open" else {},
+            "pin_electrical_types": {"J1.a": "no_connect"} if fault == "no-connect" else {},
+        }
+    )
+    assignments = exact_native_pin_assignments(observed)
+    assert (("j1", "A") in assignments) is (fault != "unknown")
+    assert (("j1", "a") in assignments) is (fault == "none")

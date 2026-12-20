@@ -1,7 +1,6 @@
 """Shared validity index for native pin connectivity evidence."""
 
 from .casefold_mapping_lookup import casefolded_unique_index
-from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
@@ -82,14 +81,6 @@ def unreliable_assigned_native_pins(observed: NetlistContract) -> frozenset[str]
 
 def exact_native_pin_assignments(observed: NetlistContract) -> dict[tuple[str, str], str]:
     """Return reliable assignments indexed by exact native pin numbers."""
-    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
-    inventories = casefolded_unique_index(observed.component_pin_numbers)
-    result: dict[tuple[str, str], str] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            if not is_native_pin_reference(pin):
-                continue
-            key = native_pin_key(pin)
-            if reliable.get(pin.casefold()) == net and key[1] in inventories.get(key[0], ()):
-                result[key] = net
-    return result
+    from .native_exact_pin_evidence import exact_pin_assignments
+
+    return exact_pin_assignments(observed)
