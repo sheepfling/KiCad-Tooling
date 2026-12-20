@@ -3,6 +3,7 @@
 from pydantic import model_validator
 
 from .model_primitives import Reference, StrictModel
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 
 
 class RegulatorFeedbackPins(StrictModel):
@@ -17,7 +18,11 @@ class RegulatorFeedbackPins(StrictModel):
 
     @model_validator(mode="after")
     def distinct(self) -> "RegulatorFeedbackPins":
-        if len({pin.casefold() for pin in self.model_dump().values()}) != 6:
+        pins = tuple(self.model_dump().values())
+        if (
+            any(not is_native_pin_reference(pin) for pin in pins)
+            or len({native_pin_key(pin) for pin in pins}) != 6
+        ):
             raise ValueError("Regulator feedback roles require distinct pins")
         return self
 
@@ -46,6 +51,8 @@ def retained_regulator_topology_matches(
         (pins.lower_reference, order[1], reference_net),
     )
     return all(
-        pin.casefold().startswith(f"{reference}.".casefold()) and assignments.get(pin) == (net,)
+        is_native_pin_reference(pin)
+        and native_pin_key(pin)[0] == reference.casefold()
+        and assignments.get(pin) == (net,)
         for pin, reference, net in expected
     )

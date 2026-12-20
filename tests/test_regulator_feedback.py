@@ -70,6 +70,25 @@ def test_feedback_requires_exact_native_terminal(fault: bool) -> None:
     assert (entry.calculated_output_minimum_v is None) is fault
 
 
+def test_feedback_contract_distinguishes_case_sensitive_pin_numbers() -> None:
+    from kicad_tooling.hwrepo.regulator_feedback_topology import RegulatorFeedbackPins
+
+    spec = regulator_feedback_map()
+    regulator = spec.regulators[0]
+    validated = type(regulator).model_validate(
+        {**regulator.model_dump(), "output_pin": "U1.A", "feedback_pin": "U1.a"}
+    )
+    pins = RegulatorFeedbackPins(
+        output=validated.output_pin,
+        feedback=validated.feedback_pin,
+        upper_rail="R1.1",
+        upper_feedback="R1.2",
+        lower_feedback="R2.1",
+        lower_reference="R2.2",
+    )
+    assert pins.output != pins.feedback
+
+
 @pytest.mark.parametrize("pin", ("U1.1", "U1.2", "R1.1", "R1.2", "R2.1", "R2.2"))
 def test_open_mapped_regulator_terminal_invalidates_coverage(pin: str) -> None:
     from kicad_tooling.hwrepo.regulator_feedback import scan_regulator_feedback_map

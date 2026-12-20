@@ -19,6 +19,7 @@ from .model_primitives import (
     ResistorReference,
     StrictModel,
 )
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .regulator_divider_current import RegulatorDividerCurrentLimits
 from .regulator_divider_power import RegulatorDividerPowerLimits
 from .regulator_divider_voltage import RegulatorDividerVoltageLimits
@@ -187,10 +188,12 @@ class RegulatorDividerResistorRequirement(StrictModel):
 
     @model_validator(mode="after")
     def local_distinct_pins_and_ordered_range(self) -> RegulatorDividerResistorRequirement:
-        prefix = f"{self.reference}.".casefold()
-        if any(not pin.casefold().startswith(prefix) for pin in (self.feedback_pin, self.rail_pin)):
+        if any(
+            not is_native_pin_reference(pin) or native_pin_key(pin)[0] != self.reference.casefold()
+            for pin in (self.feedback_pin, self.rail_pin)
+        ):
             raise ValueError("Regulator divider pins must belong to their declared resistor")
-        if self.feedback_pin.casefold() == self.rail_pin.casefold():
+        if native_pin_key(self.feedback_pin) == native_pin_key(self.rail_pin):
             raise ValueError("Regulator divider feedback and rail pins must differ")
         if self.minimum_nominal_resistance_ohms > self.maximum_nominal_resistance_ohms:
             raise ValueError("Regulator divider nominal resistance range is reversed")
@@ -243,13 +246,13 @@ class RegulatorFeedbackRequirement(StrictModel):
         if self.thermal is not None and self.headroom is None:
             raise ValueError("Regulator thermal screening requires reviewed input bounds")
         if self.headroom is not None:
-            if not self.headroom.input_pin.casefold().startswith(
-                f"{self.regulator_reference}.".casefold()
+            if not is_native_pin_reference(self.headroom.input_pin) or (
+                native_pin_key(self.headroom.input_pin)[0] != self.regulator_reference.casefold()
             ):
                 raise ValueError("Regulator input pin must belong to the regulator")
-            if self.headroom.input_pin.casefold() in {
-                self.output_pin.casefold(),
-                self.feedback_pin.casefold(),
+            if native_pin_key(self.headroom.input_pin) in {
+                native_pin_key(self.output_pin),
+                native_pin_key(self.feedback_pin),
             }:
                 raise ValueError("Regulator input, output and feedback pins must differ")
             if self.headroom.input_net.casefold() in {
@@ -257,12 +260,13 @@ class RegulatorFeedbackRequirement(StrictModel):
                 self.reference_net.casefold(),
             }:
                 raise ValueError("Regulator input must be distinct from output and reference")
-        prefix = f"{self.regulator_reference}.".casefold()
         if any(
-            not pin.casefold().startswith(prefix) for pin in (self.output_pin, self.feedback_pin)
+            not is_native_pin_reference(pin)
+            or native_pin_key(pin)[0] != self.regulator_reference.casefold()
+            for pin in (self.output_pin, self.feedback_pin)
         ):
             raise ValueError("Regulator output and feedback pins must belong to the regulator")
-        if self.output_pin.casefold() == self.feedback_pin.casefold():
+        if native_pin_key(self.output_pin) == native_pin_key(self.feedback_pin):
             raise ValueError("Regulator output and feedback pins must differ")
         references = (
             self.regulator_reference,
@@ -279,7 +283,7 @@ class RegulatorFeedbackRequirement(StrictModel):
             self.lower_resistor.feedback_pin,
             self.lower_resistor.rail_pin,
         )
-        if len({pin.casefold() for pin in pins}) != len(pins):
+        if len({native_pin_key(pin) for pin in pins}) != len(pins):
             raise ValueError("Regulator feedback pin mappings must be unique")
         if self.output_net.casefold() == self.reference_net.casefold():
             raise ValueError("Regulator output and reference nets must differ")
