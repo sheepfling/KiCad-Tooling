@@ -188,6 +188,8 @@ branch or unbounded latest release.
 
 ## Development check
 
+For isolated, focused lint regression runs, see [container testing](docs/DOCKER_TESTING.md).
+
 The project-facing extras do not include package regression, lint or build tools.
 From the tooling checkout, create a development environment and install `dev` plus
 CAD support before running these checks. On macOS/Linux:

@@ -1,0 +1,22 @@
+# Keep local state, credentials, Git history and generated receipts out of the build.
+**
+!Dockerfile
+!pyproject.toml
+!README.md
+!LICENSE
+!kicad_tooling/
+!kicad_tooling/**
+!tests/
+!tests/**
+!scripts/
+!scripts/**
+!docs/
+!docs/**
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.ruff_cache/
+**/.env*
+**/.git/
+**/.venv/
+**/build/

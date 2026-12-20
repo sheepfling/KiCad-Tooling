@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+FROM python:3.11-slim
+
+WORKDIR /workspace
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    SETUPTOOLS_SCM_PRETEND_VERSION_FOR_KICAD_TEAM_TOOLING=0.5.3.dev0
+
+COPY pyproject.toml README.md LICENSE ./
+COPY kicad_tooling/ ./kicad_tooling/
+COPY tests/ ./tests/
+COPY scripts/ ./scripts/
+COPY docs/ ./docs/
+RUN python -I -m pip install --no-cache-dir '.[dev]'
+
+# A focused synthetic lint slice runs by default. Override CMD for other selectors.
+CMD ["python", "-I", "-B", "-m", "pytest", "-p", "no:cacheprovider", "-q", "tests/test_crystal_load_evidence.py", "tests/test_power_path_native_pin_identity.py", "tests/test_diode_native_pin_roles.py"]

@@ -1,0 +1,37 @@
+name: Container lint tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/container-lint.yml
+      - pyproject.toml
+      - kicad_tooling/**
+      - tests/**
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/container-lint.yml
+      - pyproject.toml
+      - kicad_tooling/**
+      - tests/**
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build development image
+        run: docker build -t kicad-tooling-tests .
+      - name: Run focused synthetic lint regressions
+        run: docker run --rm --network none kicad-tooling-tests
