@@ -21,7 +21,8 @@ from .fuse_interrupting import fuse_interrupting_checks
 from .fuse_selectivity import fuse_selectivity_checks
 from .fuse_startup import fuse_startup_checks
 from .fuse_upstream_bypass import upstream_fuse_bypass_check
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_pin_evidence import exact_native_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .rating_utilization import rating_utilization, utilization_text
@@ -31,7 +32,7 @@ def component_power_rating_checks(
     spec: ComponentPowerRatingAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare ratings only when exact native component and pin evidence match."""
-    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
+    reliable = exact_native_pin_assignments(observed)
     pin_nets = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
 
@@ -46,9 +47,9 @@ def component_power_rating_checks(
     symbols = casefolded_unique_index(observed.component_symbols)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     pin_numbers = {
-        reference: {number.casefold() for number in numbers}
+        reference: set(numbers)
         for reference, numbers in inventories.items()
-        if len({number.casefold() for number in numbers}) == len(numbers)
+        if len(set(numbers)) == len(numbers)
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
 
@@ -78,9 +79,7 @@ def component_power_rating_checks(
                     f"PART_ID is {component.part_id or 'missing'}; "
                     f"expected {requirement.expected_part_id}"
                 )
-            expected_numbers = {
-                pin.rsplit(".", maxsplit=1)[1].casefold() for pin in requirement.pins
-            }
+            expected_numbers = {native_pin_key(pin)[1] for pin in requirement.pins}
             actual_numbers = pin_numbers.get(reference_key)
             if actual_numbers != expected_numbers:
                 identity_issues.append(
@@ -117,7 +116,7 @@ def component_power_rating_checks(
                 assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
                 detail = f"{pin} is assigned to {assigned}; expected {expected_net}"
                 pin_ok = False
-            elif reliable.get(pin_key) != expected_net:
+            elif reliable.get(native_pin_key(pin)) != expected_net:
                 detail = f"{pin} has incomplete or inconsistent native connectivity evidence"
                 pin_ok = False
             else:
