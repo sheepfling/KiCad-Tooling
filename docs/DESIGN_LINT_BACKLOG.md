@@ -37635,3 +37635,12 @@ Parallel demand, allocation and open-contact capacity use the reviewed
 temperature-dependent allowance and linked thermal reference. An unavailable
 or invalid reference contributes no capacity to the necessary bound. Synthetic
 and CLI/MCP controls cover a hot contact and an in-scope control.
+
+## LINT-1719 — Evaluate contact heating at reviewed allocations
+
+Normal and open-contact allocations now evaluate steady-state heating using
+each allocated current. Linked contact-temperature derating uses the same
+scenario current. Pulse loads require a separate fault-state envelope and
+remain unassessed by this calculation. Native contact assignments must be
+valid before scenario checks run. Synthetic controls cover temperature
+boundaries, linked derating, multiple losses and unsupported pulse evidence.

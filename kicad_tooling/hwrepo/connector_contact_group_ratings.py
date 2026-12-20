@@ -13,6 +13,7 @@ from .connector_parallel_current import (
     parallel_bank_current_check,
     parallel_contact_current_check,
 )
+from .connector_scenario_thermal import scenario_thermal_checks
 from .connector_single_open_capacity import single_open_capacity_check
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import fractional_rating_utilization, utilization_text
@@ -120,6 +121,13 @@ def contact_group_checks(
                 parallel_bank_current_check(group, f"{base}/group-{group.id}/parallel-bank-demand")
             )
         if group.parallel_allocation is not None:
+            checks.extend(
+                scenario_thermal_checks(
+                    group.parallel_allocation,
+                    members,
+                    f"{base}/group-{group.id}/parallel-allocation",
+                )
+            )
             checks.append(
                 contact_allocation_check(
                     group,

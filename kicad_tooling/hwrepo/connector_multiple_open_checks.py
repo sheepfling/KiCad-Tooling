@@ -5,6 +5,7 @@ from .connector_contact_rating_models import (
     ConnectorContactGroupCurrentLimit,
 )
 from .connector_current_allocations import allocation_check
+from .connector_scenario_thermal import scenario_thermal_checks
 from .electrical_report_models import ElectricalCheck
 from .rating_utilization import rating_utilization, utilization_text
 
@@ -38,6 +39,7 @@ def multiple_open_checks(
         allocation = allocation_check(
             scenario.allocation, scenario.required_current_a, survivors, check_id
         )
+        checks.extend(scenario_thermal_checks(scenario.allocation, survivors, check_id))
         detail = (
             f"With {', '.join(names)} open. {allocation.detail} Scenario basis: {scenario.basis}."
         )
