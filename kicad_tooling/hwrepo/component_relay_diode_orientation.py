@@ -55,7 +55,9 @@ def reversed_relay_diodes(observed: NetlistContract) -> tuple[RelayDiodeOrientat
     for ref, symbol in sorted(observed.component_symbols.items()):
         if symbols.get(ref.casefold()) != symbol or ref.casefold() not in fitted:
             continue
-        roles = diode_terminal_numbers(ref, symbol, inventories.get(ref.casefold(), ()), functions)
+        roles = diode_terminal_numbers(
+            ref, symbol, inventories.get(ref.casefold(), ()), observed.pin_functions
+        )
         if roles is None:
             continue
         anode, cathode = f"{ref}.{roles.anode}", f"{ref}.{roles.cathode}"

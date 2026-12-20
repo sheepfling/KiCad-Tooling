@@ -1,7 +1,8 @@
 """Check an authored series-diode direction against native terminal functions."""
 
-from .casefold_mapping_lookup import casefolded_unique_index, lookup_unique_casefold
+from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_diode_symbols import diode_terminal_numbers
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathElementRequirement
 
@@ -14,9 +15,8 @@ def diode_direction_issues(
         return ()
     inventory = lookup_unique_casefold(observed.component_pin_numbers, element.reference)
     symbol = lookup_unique_casefold(observed.component_symbols, element.reference)
-    functions = casefolded_unique_index(observed.pin_functions)
     roles = (
-        diode_terminal_numbers(element.reference, symbol, inventory, functions)
+        diode_terminal_numbers(element.reference, symbol, inventory, observed.pin_functions)
         if inventory is not None and symbol is not None and symbol == element.symbol
         else None
     )
@@ -24,9 +24,9 @@ def diode_direction_issues(
         return (f"{element.reference} native diode terminal roles are unavailable or ambiguous",)
     entry = f"{element.reference}.{roles.anode if element.entry_diode_role == 'anode' else roles.cathode}"
     exit_pin = f"{element.reference}.{roles.cathode if element.entry_diode_role == 'anode' else roles.anode}"
-    if (element.side_a_pin.casefold(), element.side_b_pin.casefold()) != (
-        entry.casefold(),
-        exit_pin.casefold(),
+    if (native_pin_key(element.side_a_pin), native_pin_key(element.side_b_pin)) != (
+        native_pin_key(entry),
+        native_pin_key(exit_pin),
     ):
         detail = (
             f"{element.reference} diode direction differs: entry {element.side_a_pin} "

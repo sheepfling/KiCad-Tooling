@@ -2,7 +2,8 @@
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_diode_symbols import diode_terminal_numbers
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_exact_pin_evidence import exact_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathRequirement
 
@@ -24,8 +25,7 @@ def parallel_diode_issues(path: PowerPathRequirement, observed: NetlistContract)
     symbols = casefolded_unique_index(observed.component_symbols)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
     components = casefolded_unique_index(observed.components)
-    functions = casefolded_unique_index(observed.pin_functions)
-    assignments = reliable_native_pin_assignments(observed)
+    assignments = exact_pin_assignments(observed)
     issues: list[str] = []
     for element in path.elements:
         if element.entry_diode_role is None:
@@ -41,11 +41,11 @@ def parallel_diode_issues(path: PowerPathRequirement, observed: NetlistContract)
             numbers = inventories.get(ref)
             if numbers is None:
                 continue
-            roles = diode_terminal_numbers(ref, symbol, numbers, functions)
+            roles = diode_terminal_numbers(ref, symbol, numbers, observed.pin_functions)
             if roles is None:
                 continue
             pins = (f"{ref}.{roles.anode}", f"{ref}.{roles.cathode}")
-            nets = tuple(assignments.get(pin.casefold()) for pin in pins)
+            nets = tuple(assignments.get(native_pin_key(pin)) for pin in pins)
             if path.review_reverse_diode_bypass and nets == (expected[1], expected[0]):
                 issues.append(
                     f"{ref} opposes {element.reference} across {expected[0]} and {expected[1]}; "

@@ -58,7 +58,7 @@ def diodes_with_anode_below_cathode_on_named_rails(
         ):
             continue
 
-        roles = diode_terminal_numbers(reference, symbol, pin_numbers, functions)
+        roles = diode_terminal_numbers(reference, symbol, pin_numbers, observed.pin_functions)
         if roles is None:
             continue
 
