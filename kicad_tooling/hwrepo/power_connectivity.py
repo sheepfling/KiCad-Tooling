@@ -7,6 +7,8 @@ from collections.abc import Callable
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .electrical_report_models import ElectricalCheck
+from .native_exact_pin_evidence import exact_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     ambiguous_native_pin_spellings,
@@ -93,6 +95,7 @@ def power_endpoint_issue_checker(
     """Build a shared native identity and pin assignment checker."""
     signatures = PowerPinSignatureIndex(observed)
     pin_nets = netlist_pin_net_assignments(observed)
+    exact_assignments = exact_pin_assignments(observed)
     net_counts = Counter(net.casefold() for net in observed.nets)
     open_pins = native_open_pins(observed)
     ambiguous = ambiguous_native_pin_spellings(observed)
@@ -153,7 +156,8 @@ def power_endpoint_issue_checker(
                 issues.append(f"{pin} is absent from the native symbol pin inventory")
                 continue
             actual_nets = set(pin_nets.get(pin_key, ()))
-            if actual_nets != {expected_net}:
+            exact_net = exact_assignments.get(native_pin_key(pin))
+            if actual_nets != {expected_net} or exact_net != expected_net:
                 assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
                 issues.append(f"{pin} is assigned to {assigned}; expected {expected_net}")
         return issues

@@ -1,23 +1,17 @@
 """Compare reviewed power-pin signatures against native symbol metadata."""
 
-from .casefold_mapping_lookup import casefolded_unique_index
+from .native_exact_pin_evidence import exact_pin_assignments, exact_pin_metadata
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import (
-    ambiguous_native_pin_spellings,
-    native_open_pins,
-    netlist_pin_net_assignments,
-)
 
 
 class PowerPinSignatureIndex:
     """Reuse native evidence indexes across a power analysis."""
 
     def __init__(self, observed: NetlistContract) -> None:
-        self._functions = casefolded_unique_index(observed.pin_functions)
-        self._types = casefolded_unique_index(observed.pin_electrical_types)
-        self._ambiguous = ambiguous_native_pin_spellings(observed)
-        self._open = native_open_pins(observed)
-        self._assignments = netlist_pin_net_assignments(observed)
+        self._native_functions = observed.pin_functions
+        self._native_types = observed.pin_electrical_types
+        self._assignments = exact_pin_assignments(observed)
 
     def issues(
         self,
@@ -30,17 +24,12 @@ class PowerPinSignatureIndex:
         """Report missing, ambiguous or changed native pin signatures."""
         if function is None and electrical_type is None:
             return []
-        key = pin.casefold()
-        if key in self._ambiguous:
-            return [f"{pin} native pin signature has conflicting pin spellings"]
-        if key in self._open:
-            return [f"{pin} native pin signature is explicitly unconnected"]
-        if len(self._assignments.get(key, ())) > 1:
-            return [f"{pin} native pin signature has repeated net assignments"]
+        if native_pin_key(pin) not in self._assignments:
+            return [f"{pin} native pin signature has no unique connected assignment"]
         issues: list[str] = []
         for label, expected, actual in (
-            ("function", function, self._functions.get(key)),
-            ("electrical type", electrical_type, self._types.get(key)),
+            ("function", function, exact_pin_metadata(self._native_functions, pin)),
+            ("electrical type", electrical_type, exact_pin_metadata(self._native_types, pin)),
         ):
             if expected is None:
                 continue

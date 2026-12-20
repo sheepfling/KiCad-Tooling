@@ -32,3 +32,25 @@ def test_ambiguous_direct_power_pin_cannot_pass(fault: str) -> None:
 def test_unambiguous_power_pins_pass() -> None:
     rows = power_connectivity_checks(power_connectivity_requirement(), power_connectivity_netlist())
     assert all(row.status == "PASS" for row in rows)
+
+
+@pytest.mark.parametrize("exact", (False, True))
+def test_direct_power_requires_exact_native_terminal(exact: bool) -> None:
+    observed = power_connectivity_netlist()
+    observed = observed.model_copy(
+        update={
+            "component_pin_numbers": {**observed.component_pin_numbers, "U40": ("A",)},
+            "nets": {
+                net: tuple("U40.A" if pin == "U40.1" else pin for pin in pins)
+                for net, pins in observed.nets.items()
+            },
+        }
+    )
+    spec = power_connectivity_requirement()
+    rail = spec.rails[0]
+    load = rail.loads[0]
+    endpoint = load.endpoints[0].model_copy(update={"pins": ("U40.A" if exact else "U40.a",)})
+    load = load.model_copy(update={"endpoints": (endpoint,)})
+    rail = rail.model_copy(update={"loads": (load,)})
+    rows = power_connectivity_checks(spec.model_copy(update={"rails": (rail,)}), observed)
+    assert next(row.status for row in rows if "/load/" in row.id) == ("PASS" if exact else "FAIL")
