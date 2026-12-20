@@ -151,6 +151,8 @@ def test_native_connector_periodic_temperature(tmp_path: Path, version: str) -> 
 @pytest.mark.parametrize("version", tuple(PINNED_NATIVE_KICAD_IMAGES))
 def test_native_linked_initial_temperature(tmp_path: Path, version: str) -> None:
     from kicad_tooling.hwrepo.connector_contact_thermal import ConnectorContactThermalLimit
+    from kicad_tooling.hwrepo.connector_periodic_thermal import ConnectorPeriodicThermalBudget
+    from tests.test_connector_contact_repetition import repetition_limit
 
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     source = tmp_path / FIXTURE.name
@@ -184,17 +186,35 @@ def test_native_linked_initial_temperature(tmp_path: Path, version: str) -> None
         thermal_resistance_c_per_w=10,
         basis="Synthetic steady-state model",
     )
-    for initial, expected in ((51, "PASS"), (50.9, "FAIL")):
+    for initial, periodic, expected in (
+        (51, False, "PASS"),
+        (50.9, False, "FAIL"),
+        (58, True, "PASS"),
+        (51, True, "FAIL"),
+    ):
         item = contact(expected_function="Pin_1", expected_net="OUTPUT").model_copy(
             update={
                 "loss_limit": _limit(),
                 "pulse_limit": pulse_limit(),
+                "repetition_limit": repetition_limit().model_copy(
+                    update={"minimum_period_s": 0.02, "allowable_rms_current_a": 4}
+                )
+                if periodic
+                else None,
+                "periodic_thermal_budget": ConnectorPeriodicThermalBudget(
+                    minimum_valid_period_s=0.02,
+                    maximum_valid_duration_s=0.01,
+                    maximum_peak_impedance_c_per_w=1,
+                    basis="Synthetic periodic impedance",
+                )
+                if periodic
+                else None,
                 "thermal_limit": thermal,
                 "pulse_thermal_budget": thermal_budget().model_copy(
                     update={
                         "initial_thermal_reference": "steady-state",
                         "maximum_initial_temperature_c": initial,
-                        "maximum_contact_temperature_c": 67,
+                        "maximum_contact_temperature_c": 100 if periodic else 67,
                     }
                 ),
             }
