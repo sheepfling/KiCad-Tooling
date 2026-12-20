@@ -12898,3 +12898,15 @@ The `contact-peak` thermal reference uses the reviewed single-pulse or
 periodic peak impedance and initial temperature. It requires a pulse thermal
 budget and its applicable scope. An invalid initial or impedance scope leaves
 the peak-reference comparison unevaluated.
+
+When a contact also has a steady-state thermal limit, its maximum contact
+temperature bounds the transient calculation as well. The effective ceiling
+is the lower of the thermal and pulse-budget ceilings. A linked steady-state
+initial temperature includes the larger of DC and reviewed periodic
+mean-square heating, plus any configured external heat.
+
+Parallel demand, allocation and open-contact capacity use the reviewed
+temperature-dependent current allowance where configured. An out-of-range
+curve or an unestablished thermal reference contributes no capacity to this
+necessary bound. Passing the capacity screen still requires a separately
+reviewed allocation to establish current sharing.

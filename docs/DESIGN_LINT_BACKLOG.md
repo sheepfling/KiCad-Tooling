@@ -37614,3 +37614,24 @@ Numeric pin-function labels are generic metadata. The regression now
 expects the peer-pin assignment outlier rule and verifies its explicit
 outlier evidence alongside the numbered-rail review. The broader connector
 and power slice exposed the stale expectation.
+
+## LINT-1716 — Include periodic heating in linked initial temperature
+
+The linked initial-temperature screen uses the larger of DC and reviewed
+periodic mean-square current. An invalid pulse-train envelope cannot establish
+the bound. Synthetic and CLI/MCP controls cover the boundary, with native
+fixtures available for pinned acceptance.
+
+## LINT-1717 — Apply the contact ceiling to transient heating
+
+Single and periodic peak screens respect the lower of the pulse budget and
+configured steady-state contact temperature ceilings. Peak derating references
+require the resulting temperature screen to pass. Synthetic, parity and
+native fixture controls cover the contact ceiling.
+
+## LINT-1718 — Apply temperature derating to parallel capacity
+
+Parallel demand, allocation and open-contact capacity use the reviewed
+temperature-dependent allowance and linked thermal reference. An unavailable
+or invalid reference contributes no capacity to the necessary bound. Synthetic
+and CLI/MCP controls cover a hot contact and an in-scope control.
