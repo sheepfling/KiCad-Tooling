@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_pin_evidence import exact_native_pin_assignments, reliable_native_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import (
     NetlistPinNetIndex,
@@ -89,14 +90,14 @@ def _component_issues(
                 f"{reference} has {len(pin_numbers)} native pins; "
                 f"expected {expected_pin_count} for a mapped two-terminal element"
             )
-        actual_numbers = {str(number).casefold() for number in pin_numbers}
+        actual_numbers = set(pin_numbers)
         if len(actual_numbers) != len(pin_numbers):
             issues.append(f"{reference} native pin inventory contains duplicate numbers")
         open_pins = native_open_pins(observed)
         connected = connected_pin_net_index(observed)
         occurrences = netlist_pin_net_assignments(observed)
         ambiguous = ambiguous_native_pin_spellings(observed)
-        reliable = reliable_native_pin_assignments(observed)
+        reliable = exact_native_pin_assignments(observed)
         for pin, expected_net in pins:
             if pin.casefold() in ambiguous or len(occurrences.get(pin.casefold(), ())) > 1:
                 issues.append(f"{pin} native pin assignment is repeated or ambiguous")
@@ -109,11 +110,11 @@ def _component_issues(
             if pin.casefold() in open_pins:
                 issues.append(f"{pin} is explicitly unconnected in native evidence")
                 continue
-            if number.casefold() not in actual_numbers:
+            if number not in actual_numbers:
                 issues.append(f"{pin} is absent from the native pin inventory")
                 continue
             actual_nets = _pin_nets(connected, pin)
-            if actual_nets == (expected_net,) and reliable.get(pin.casefold()) != expected_net:
+            if actual_nets == (expected_net,) and reliable.get(native_pin_key(pin)) != expected_net:
                 issues.append(f"{pin} native pin evidence is inconsistent")
                 continue
             if actual_nets != (expected_net,):
