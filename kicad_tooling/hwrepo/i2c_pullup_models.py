@@ -204,11 +204,15 @@ class I2cPullupCapacitanceContributorRequirement(StrictModel):
 
     @model_validator(mode="after")
     def valid_component_mapping(self) -> I2cPullupCapacitanceContributorRequirement:
-        prefix = f"{self.reference}."
         pins = (self.signal_pin, self.return_pin)
-        if any(not pin.casefold().startswith(prefix.casefold()) for pin in pins):
+        from .native_pin_identity import is_native_pin_reference, native_pin_key
+
+        if any(
+            not is_native_pin_reference(pin) or native_pin_key(pin)[0] != self.reference.casefold()
+            for pin in pins
+        ):
             raise ValueError("I2C capacitance contributor pins must belong to its component")
-        if self.signal_pin.casefold() == self.return_pin.casefold():
+        if native_pin_key(self.signal_pin) == native_pin_key(self.return_pin):
             raise ValueError("I2C capacitance contributor pins must be distinct")
         if self.minimum_nominal_capacitance_pf > self.maximum_nominal_capacitance_pf:
             raise ValueError("I2C capacitor nominal maximum is below its minimum")

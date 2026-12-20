@@ -169,6 +169,42 @@ def test_wrong_return_net_fails_exact_pin_mapping() -> None:
     assert "expected I2C_SDA and GND" in check.detail
 
 
+@pytest.mark.parametrize("fault", (False, True))
+def test_capacitance_scope_preserves_native_terminal_case(fault: bool) -> None:
+    spec = array_requirement_with_capacitance_scope()
+    bus = spec.buses[0]
+    window = bus.sda.electrical_window
+    assert window is not None and window.capacitance_scope is not None
+    contributor = I2cPullupCapacitanceContributorRequirement.model_validate(
+        {
+            **window.capacitance_scope.contributors[0].model_dump(),
+            "signal_pin": "C1.A",
+            "return_pin": "C1.a",
+        }
+    )
+    scope = window.capacitance_scope.model_copy(update={"contributors": (contributor,)})
+    window = window.model_copy(update={"capacitance_scope": scope})
+    bus = bus.model_copy(update={"sda": bus.sda.model_copy(update={"electrical_window": window})})
+    spec = spec.model_copy(update={"buses": (bus,)})
+    observed = array_netlist_with_capacitor()
+    observed = observed.model_copy(
+        update={
+            "component_pin_numbers": {**observed.component_pin_numbers, "C1": ("A", "a")},
+            "nets": {
+                net: tuple(
+                    {"C1.1": "C1.a" if fault else "C1.A", "C1.2": "C1.A" if fault else "C1.a"}.get(
+                        pin, pin
+                    )
+                    for pin in pins
+                )
+                for net, pins in observed.nets.items()
+            },
+        }
+    )
+    check = next(c for c in i2c_pullup_checks(spec, observed) if c.id == CAPACITANCE_SCOPE)
+    assert check.status == ("FAIL" if fault else "PASS")
+
+
 def test_accounted_effective_capacitance_cannot_exceed_bus_maximum() -> None:
     check = _check(maximum_effective_capacitance_pf=30.0)
 

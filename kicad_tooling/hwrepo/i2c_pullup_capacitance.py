@@ -9,6 +9,8 @@ from .capacitor_symbols import is_capacitor_symbol
 from .component_references import is_capacitor_reference
 from .electrical_report_models import ElectricalCheck
 from .i2c_pullup_models import I2cPullupElectricalWindow
+from .native_exact_pin_evidence import exact_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import ComponentContract, NetlistContract
 from .netlist_pin_assignments import connected_pin_net_index
 
@@ -33,6 +35,7 @@ def i2c_pullup_capacitance_check(
     }
     candidates: dict[str, str] = {}
     pin_nets = connected_pin_net_index(observed)
+    exact_assignments = exact_pin_assignments(observed)
     for net, pins in observed.nets.items():
         for pin in pins:
             if net not in pin_nets.get(pin.casefold(), ()):
@@ -112,19 +115,21 @@ def i2c_pullup_capacitance_check(
 
         inventory = observed.component_pin_numbers.get(actual_reference)
         expected_pins = {
-            requirement.signal_pin.rsplit(".", 1)[1].casefold(),
-            requirement.return_pin.rsplit(".", 1)[1].casefold(),
+            native_pin_key(requirement.signal_pin)[1],
+            native_pin_key(requirement.return_pin)[1],
         }
         if inventory is None:
             issues.append(f"{actual_reference} has no native pin inventory")
-        elif {pin.casefold() for pin in inventory} != expected_pins:
+        elif set(inventory) != expected_pins or len(inventory) != len(expected_pins):
             issues.append(
                 f"{actual_reference} native pins are {tuple(inventory)}; "
                 f"expected exactly {tuple(sorted(expected_pins))}"
             )
 
-        signal_assignments = pin_nets.get(requirement.signal_pin.casefold(), set())
-        return_assignments = pin_nets.get(requirement.return_pin.casefold(), set())
+        signal_net = exact_assignments.get(native_pin_key(requirement.signal_pin))
+        return_net = exact_assignments.get(native_pin_key(requirement.return_pin))
+        signal_assignments: set[str] = {signal_net} if signal_net is not None else set()
+        return_assignments: set[str] = {return_net} if return_net is not None else set()
         if signal_assignments != {line_net} or return_assignments != {requirement.return_net}:
             issues.append(
                 f"{requirement.reference} pin nets are "
