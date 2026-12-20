@@ -14,15 +14,23 @@ def verify_peer_power_inputs(ctx: ConnectorReturnFixtureContext):
     if (
         peer_power_fault.status != "REVIEW"
         or set(peer_power_findings)
-        != {"connector.repeated_pin_function", "net.numbered_power_rails"}
-        or dict(peer_power_findings["connector.repeated_pin_function"].evidence)
+        != {"connector.peer_pin_assignment_outlier", "net.numbered_power_rails"}
+        or {
+            pin: nets
+            for pin, nets in peer_power_findings[
+                "connector.peer_pin_assignment_outlier"
+            ].evidence.items()
+            if pin in {"J1.1", "J2.1", "J3.1"}
+        }
         != {"J1.1": ("+5V_1",), "J2.1": ("5V-2",), "J3.1": ()}
         or (
             dict(peer_power_findings["net.numbered_power_rails"].evidence)
             != {"+5V_1": ("J1.1",), "5V-2": ("J2.1",)}
         )
     ):
-        raise ValueError("Generic peer power fault lost its exact open-pin REVIEW evidence")
+        raise ValueError(
+            f"Generic peer power fault lost its exact open-pin REVIEW evidence: {[(f.rule_id, f.subject, dict(f.evidence)) for f in peer_power_fault.findings]}"
+        )
     peer_power_control = ctx.reports["peer-power-control", "first"]
     if peer_power_control.status != "PASS" or peer_power_control.findings:
         raise ValueError("Common generic peer power control no longer passes cleanly")

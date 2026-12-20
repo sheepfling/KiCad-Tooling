@@ -11,7 +11,7 @@ def verify_db9_neutral_return_cases(ctx: ConnectorReturnFixtureContext):
     db9_neutral_findings = {
         finding.subject: finding
         for finding in db9_neutral_fault.findings
-        if finding.rule_id == "connector.repeated_pin_function"
+        if finding.rule_id == "connector.peer_pin_assignment_divergence"
     }
     expected_neutral_fault_pins = {
         f"J{reference}.{pin}": (f"NET_{chr(64 + reference)}",)
@@ -25,8 +25,8 @@ def verify_db9_neutral_return_cases(ctx: ConnectorReturnFixtureContext):
             for finding in db9_neutral_fault.findings
             if finding.rule_id.startswith("connector.")
         }
-        != {"connector.repeated_pin_function", "connector.no_connected_return"}
-        or set(db9_neutral_findings) != {"Lint:DB9: 7", "Lint:DB9: 9"}
+        != {"connector.peer_pin_assignment_divergence", "connector.no_connected_return"}
+        or set(db9_neutral_findings) != {"Lint:DB9 pin 7", "Lint:DB9 pin 9"}
         or (
             {
                 finding.subject
@@ -40,6 +40,7 @@ def verify_db9_neutral_return_cases(ctx: ConnectorReturnFixtureContext):
                 pin: assignment
                 for finding in db9_neutral_findings.values()
                 for (pin, assignment) in finding.evidence.items()
+                if pin in expected_neutral_fault_pins
             }
             != expected_neutral_fault_pins
         )

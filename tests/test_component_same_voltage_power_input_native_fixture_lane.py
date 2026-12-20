@@ -41,6 +41,7 @@ def _observed_cases() -> dict[str, NetlistContract]:
     return {
         case: observed.model_copy(
             update={
+                "complete_symbol_inventories": ("U1",),
                 "components": {
                     "U1": observed.components["U1"].model_copy(
                         update={
@@ -48,7 +49,7 @@ def _observed_cases() -> dict[str, NetlistContract]:
                             "footprint": "Synthetic:MultiSupplyIC",
                         }
                     )
-                }
+                },
             }
         )
         for case, observed in cases.items()
