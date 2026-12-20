@@ -5,8 +5,9 @@ from fractions import Fraction
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
+from .native_pin_evidence import exact_native_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .power_paths import power_path_endpoint_issues
 from .rating_utilization import exact_measure
 from .resistor_paths import resistance_decimal_ohms
@@ -34,8 +35,7 @@ def discharge_path_check(
         or resistor.reference.casefold() in dnp
         or inventory is None
         or len(inventory) != 2
-        or {number.casefold() for number in inventory}
-        != {pin.rpartition(".")[2].casefold() for pin in resistor.pins}
+        or set(inventory) != {native_pin_key(pin)[1] for pin in resistor.pins}
     ):
         issues.append("native resistor identity, population or inventory differs")
     if resistor.minimum_nominal_ohm is not None and resistor.maximum_nominal_ohm is not None:
@@ -64,15 +64,9 @@ def discharge_path_check(
                 envelope.injected_stress.minimum_resistance_ohm
             ):
                 issues.append("toleranced resistance falls below the injected-stress bound")
-    assignments = netlist_pin_net_assignments(observed)
-    open_pins = native_open_pins(observed)
-    actual = [assignments.get(pin.casefold(), ()) for pin in resistor.pins]
-    if (
-        any(pin.casefold() in open_pins for pin in resistor.pins)
-        or any(len(nets) != 1 for nets in actual)
-        or {nets[0] for nets in actual if len(nets) == 1} != set(requirement.nets)
-        or len(set(requirement.nets)) != 2
-    ):
+    assignments = exact_native_pin_assignments(observed)
+    actual = [assignments.get(native_pin_key(pin)) for pin in resistor.pins]
+    if None in actual or set(actual) != set(requirement.nets) or len(set(requirement.nets)) != 2:
         issues.append("resistor does not uniquely span the capacitor's declared nets")
     endpoint = envelope.injection.source_endpoint if envelope.injection is not None else None
     if endpoint is not None:
