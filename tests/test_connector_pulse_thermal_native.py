@@ -230,3 +230,31 @@ def test_native_linked_initial_temperature(tmp_path: Path, version: str) -> None
             next(row for row in rows if row.id.endswith("/thermal/initial-temperature")).status
             == expected
         ), rows
+
+    for ceiling, expected in ((56, "PASS"), (55, "FAIL")):
+        item = contact(expected_function="Pin_1", expected_net="OUTPUT").model_copy(
+            update={
+                "loss_limit": _limit(),
+                "pulse_limit": pulse_limit(),
+                "thermal_limit": ConnectorContactThermalLimit(
+                    maximum_ambient_c=40,
+                    maximum_contact_temperature_c=ceiling,
+                    thermal_resistance_c_per_w=10,
+                    basis="Synthetic installed contact ceiling",
+                ),
+                "pulse_thermal_budget": thermal_budget().model_copy(
+                    update={"maximum_contact_temperature_c": 100}
+                ),
+            }
+        )
+        spec = requirement(contacts=(item,))
+        connector = spec.requirements[0].model_copy(
+            update={"expected_part_id": "SYNTHETIC-HEADER-2P-3A"}
+        )
+        rows = connector_contact_rating_checks(
+            spec.model_copy(update={"requirements": (connector,)}), observed
+        )
+        assert (
+            next(row for row in rows if row.id.endswith("/pulse-thermal/temperature")).status
+            == expected
+        )

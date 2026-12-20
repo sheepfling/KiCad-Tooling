@@ -153,3 +153,41 @@ def test_initial_temperature_matches_cli_and_mcp(parity: ElectricalParityHarness
             )
 
     asyncio.run(run())
+
+
+def test_transient_contact_ceiling_matches_cli_and_mcp(parity: ElectricalParityHarness) -> None:
+    from kicad_tooling.hwrepo.connector_contact_thermal import ConnectorContactThermalLimit
+
+    assert callable(parity_harness)
+
+    async def run() -> None:
+        parity.configured()
+        for ceiling, expected in ((56, "PASS"), (55, "FAIL")):
+            item = contact().model_copy(
+                update={
+                    "loss_limit": _limit(),
+                    "pulse_limit": pulse_limit(),
+                    "pulse_thermal_budget": thermal_budget().model_copy(
+                        update={"maximum_contact_temperature_c": 100}
+                    ),
+                    "thermal_limit": ConnectorContactThermalLimit(
+                        maximum_ambient_c=40,
+                        maximum_contact_temperature_c=ceiling,
+                        thermal_resistance_c_per_w=10,
+                        basis="Synthetic installed contact ceiling",
+                    ),
+                }
+            )
+            parity.install_netlist_contract(
+                netlist(), {"connector_contact_ratings": requirement(contacts=(item,))}
+            )
+            report, _, code = await parity.analyze_electrical(f"contact-ceiling-{expected.lower()}")
+            assert code == (0 if expected == "PASS" else 1)
+            assert (
+                next(
+                    row for row in report.checks if row.id.endswith("/pulse-thermal/temperature")
+                ).status
+                == expected
+            )
+
+    asyncio.run(run())
