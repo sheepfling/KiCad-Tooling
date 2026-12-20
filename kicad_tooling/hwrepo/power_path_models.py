@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 
 from .component_diode_symbols import SUPPORTED_TWO_TERMINAL_DIODE_SYMBOLS
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .power_path_map_consistency import validate_power_path_inventory
 from .resistor_tolerance_models import ResistorTolerance, validate_resistor_tolerances
 
@@ -30,7 +31,7 @@ class PowerPathEndpointRequirement(StrictModel):
     @model_validator(mode="after")
     def endpoint_pin_belongs_to_component(self) -> PowerPathEndpointRequirement:
         if (
-            self.pin.count(".") != 1
+            not is_native_pin_reference(self.pin)
             or self.pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
         ):
             raise ValueError("Power-path endpoint pin must belong to its declared component")
@@ -88,11 +89,14 @@ class PowerPathElementRequirement(StrictModel):
             SUPPORTED_TWO_TERMINAL_DIODE_SYMBOLS
         ):
             raise ValueError("Diode direction requires a supported two-terminal diode symbol")
-        if self.side_a_pin.casefold() == self.side_b_pin.casefold():
-            raise ValueError("Power-path component sides must use distinct pins")
         for pin in (self.side_a_pin, self.side_b_pin):
-            if pin.count(".") != 1 or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold():
+            if (
+                not is_native_pin_reference(pin)
+                or pin.rsplit(".", 1)[0].casefold() != self.reference.casefold()
+            ):
                 raise ValueError("Power-path component pins must belong to the declared component")
+        if native_pin_key(self.side_a_pin) == native_pin_key(self.side_b_pin):
+            raise ValueError("Power-path component sides must use distinct pins")
         if self.side_a_net == self.side_b_net:
             raise ValueError("Power-path component sides must span distinct nets")
         return self
@@ -184,7 +188,7 @@ class PowerPathRequirement(StrictModel):
             raise ValueError("Parallel diode review requires a mapped diode direction")
         if self.start.role == "current_controlled_sink":
             raise ValueError("A current-controlled sink must terminate a mapped power path")
-        if self.start.pin.casefold() == self.end.pin.casefold():
+        if native_pin_key(self.start.pin) == native_pin_key(self.end.pin):
             raise ValueError("Power-path endpoint pins must be distinct")
         if self.start.net == self.end.net:
             raise ValueError("A mapped series power path must span distinct endpoint nets")
@@ -199,10 +203,10 @@ class PowerPathRequirement(StrictModel):
         if len(set(forbidden)) != len(forbidden) or set(forbidden) & set(references):
             raise ValueError("Forbidden bypass references must be unique and outside the path")
         pins = [
-            self.start.pin.casefold(),
-            self.end.pin.casefold(),
+            native_pin_key(self.start.pin),
+            native_pin_key(self.end.pin),
             *(
-                pin.casefold()
+                native_pin_key(pin)
                 for item in self.elements
                 for pin in (item.side_a_pin, item.side_b_pin)
             ),

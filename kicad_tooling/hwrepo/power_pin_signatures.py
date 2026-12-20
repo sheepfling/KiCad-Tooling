@@ -1,6 +1,10 @@
 """Compare reviewed power-pin signatures against native symbol metadata."""
 
-from .native_exact_pin_evidence import exact_pin_assignments, exact_pin_metadata
+from .native_exact_pin_evidence import (
+    exact_pin_assignments,
+    exact_pin_metadata,
+    native_pin_assignment_issue,
+)
 from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 
@@ -9,6 +13,7 @@ class PowerPinSignatureIndex:
     """Reuse native evidence indexes across a power analysis."""
 
     def __init__(self, observed: NetlistContract) -> None:
+        self._observed = observed
         self._native_functions = observed.pin_functions
         self._native_types = observed.pin_electrical_types
         self._assignments = exact_pin_assignments(observed)
@@ -25,6 +30,11 @@ class PowerPinSignatureIndex:
         if function is None and electrical_type is None:
             return []
         if native_pin_key(pin) not in self._assignments:
+            issue = native_pin_assignment_issue(self._observed, pin)
+            if issue is not None:
+                if issue.startswith("has "):
+                    issue = "has " + issue.removeprefix("has ")
+                return [f"{pin} native pin signature {issue}"]
             return [f"{pin} native pin signature has no unique connected assignment"]
         issues: list[str] = []
         for label, expected, actual in (

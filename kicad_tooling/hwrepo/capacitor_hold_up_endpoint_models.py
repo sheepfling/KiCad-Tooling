@@ -1,5 +1,6 @@
 """Validate paired hold-up load terminal declarations."""
 
+from .native_pin_identity import native_pin_key
 from .power_path_models import PowerPathEndpointRequirement
 
 
@@ -16,7 +17,7 @@ def validate_hold_up_return(
         or load.symbol != return_pin.symbol
         or load.footprint != return_pin.footprint
         or load.part_id != return_pin.part_id
-        or load.pin.casefold() == return_pin.pin.casefold()
+        or native_pin_key(load.pin) == native_pin_key(return_pin.pin)
         or load.net == return_pin.net
     ):
         raise ValueError("Hold-up return requires matching load identity and distinct pin and net")

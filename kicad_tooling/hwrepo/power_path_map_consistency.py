@@ -3,6 +3,8 @@
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
+from .native_pin_identity import native_pin_key
+
 if TYPE_CHECKING:
     from .power_path_models import PowerPathRequirement
 
@@ -53,13 +55,19 @@ def validate_power_path_inventory(paths: Iterable["PowerPathRequirement"]) -> No
                 )
 
 
+def _pin_identity(pin: str) -> str:
+    reference, number = native_pin_key(pin)
+    return f"{reference}.{number}"
+
+
 def _identity(
     identities: dict[str, dict[str, str]],
     reference: str,
     fields: dict[str, str | None],
     path: str,
 ) -> None:
-    current = identities.setdefault(reference.casefold(), {})
+    key = _pin_identity(reference) if "." in reference else reference.casefold()
+    current = identities.setdefault(key, {})
     for field, value in fields.items():
         if value is None:
             continue
@@ -70,7 +78,7 @@ def _identity(
 
 
 def _assignment(assignments: dict[str, tuple[str, str]], pin: str, net: str, path: str) -> None:
-    previous = assignments.get(pin.casefold())
+    previous = assignments.get(_pin_identity(pin))
     if previous is not None and previous[0] != net:
         raise ValueError(f"Power paths {previous[1]!r} and {path!r} assign {pin} to different nets")
-    assignments[pin.casefold()] = (net, path)
+    assignments[_pin_identity(pin)] = (net, path)

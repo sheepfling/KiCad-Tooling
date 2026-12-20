@@ -77,3 +77,39 @@ def exact_pin_assignments(observed: NetlistContract) -> dict[tuple[str, str], st
         and len(nets) == 1
         and len(spellings[key]) == 1
     }
+
+
+def native_pin_assignment_issue(observed: NetlistContract, pin: str) -> str | None:
+    """Explain unusable evidence for an exact pin without folding its number."""
+    if not is_native_pin_reference(pin):
+        return "has an invalid native pin reference"
+    key = native_pin_key(pin)
+    spellings: set[str] = set()
+    assignments: list[str] = []
+    kinds: list[str] = []
+    for candidate in observed.pin_functions:
+        if is_native_pin_reference(candidate) and native_pin_key(candidate) == key:
+            spellings.add(candidate)
+    for candidate, kind in observed.pin_electrical_types.items():
+        if is_native_pin_reference(candidate) and native_pin_key(candidate) == key:
+            spellings.add(candidate)
+            kinds.append(kind)
+    for net, pins in observed.nets.items():
+        for candidate in pins:
+            if is_native_pin_reference(candidate) and native_pin_key(candidate) == key:
+                spellings.add(candidate)
+                assignments.append(net)
+    for pins in observed.unconnected_nets.values():
+        for candidate in pins:
+            if is_native_pin_reference(candidate) and native_pin_key(candidate) == key:
+                spellings.add(candidate)
+                if len(spellings) > 1:
+                    return "has conflicting pin spellings"
+                return "is explicitly unconnected in native evidence"
+    if len(spellings) > 1:
+        return "has conflicting pin spellings"
+    if len(assignments) > 1:
+        return "has repeated net assignments"
+    if any(kind.casefold() == "no_connect" for kind in kinds):
+        return "has native electrical type no_connect"
+    return None
