@@ -4,6 +4,7 @@ import hashlib
 import json
 
 from .ci_hosted_capacitor_bounds import verify_capacitor_extended_bounds
+from .ci_hosted_capacitor_exact_pins import capacitor_balance_exact_pins
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_support import HostedLog
 from .hwrepo.capacitor_series_models import (
@@ -147,6 +148,8 @@ def verify_capacitor_balancing(
             ("lower", "R2", ("MID", "GND"), 100),
         )
     )
+    if capacitor_balance_exact_pins(observed, requirements, members, resistors) != ("PASS", "FAIL"):
+        raise ValueError("Native balancing terminal identity did not match the expected boundary")
     for case, voltage, expected in (("control", 19.2, "PASS"), ("fault", 24, "FAIL")):
         group = SeriesCapacitorSharing(
             id="stack",

@@ -43,3 +43,14 @@ def test_balance_terminal_number_case_is_exact() -> None:
     )
     rows = component_voltage_rating_checks(spec, source)
     assert next(row for row in rows if row.id == "capacitor-series/stack/topology").status == "FAIL"
+
+
+def test_hosted_balance_identity_controls() -> None:
+    from kicad_tooling.ci_hosted_capacitor_exact_pins import capacitor_balance_exact_pins
+    from tests.test_capacitor_dc_balancing import balanced_stack
+
+    spec, source = balanced_stack()
+    group = spec.series_sharing[0]
+    assert capacitor_balance_exact_pins(
+        source, spec.requirements, group.members, group.dc_balancing
+    ) == ("PASS", "FAIL")
