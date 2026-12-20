@@ -20,6 +20,8 @@ from .capacitor_series_fault import single_short_resistor_checks, single_short_v
 from .capacitor_series_nominal import series_nominal_checks
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .electrical_report_models import ElectricalCheck
+from .native_pin_evidence import exact_native_pin_assignments
+from .native_pin_identity import is_native_pin_reference, native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .rating_utilization import exact_measure
@@ -30,6 +32,7 @@ def series_sharing_checks(
 ) -> tuple[ElectricalCheck, ...]:
     """Use worst-case inverse capacitance ratios for each series member."""
     by_id = {item.id.casefold(): item for item in spec.requirements}
+    exact_assignments = exact_native_pin_assignments(observed)
     pin_assignments = netlist_pin_net_assignments(observed)
     open_pins = native_open_pins(observed)
     checks: list[ElectricalCheck] = []
@@ -39,22 +42,26 @@ def series_sharing_checks(
             first = by_id[left.requirement_id.casefold()]
             second = by_id[right.requirement_id.casefold()]
             midpoint_pins = observed.nets.get(first.nets[1], ())
-            actual = {pin.casefold() for pin in midpoint_pins}
-            expected = {first.pins[1].casefold(), second.pins[0].casefold()}
+            actual = {native_pin_key(pin) for pin in midpoint_pins if is_native_pin_reference(pin)}
+            expected = {native_pin_key(first.pins[1]), native_pin_key(second.pins[0])}
             if group.dc_balancing:
                 for member in group.dc_balancing:
                     expected.update(
-                        pin.casefold()
+                        native_pin_key(pin)
                         for pin, net in zip(member.pins, member.nets, strict=True)
                         if net == first.nets[1]
                     )
             unbranched = (
                 unbranched
+                and all(is_native_pin_reference(pin) for pin in midpoint_pins)
                 and actual == expected
                 and len(midpoint_pins) == len(actual)
                 and all(
-                    pin not in open_pins and pin_assignments.get(pin) == (first.nets[1],)
-                    for pin in actual
+                    pin.casefold() not in open_pins
+                    and pin_assignments.get(pin.casefold()) == (first.nets[1],)
+                    and is_native_pin_reference(pin)
+                    and exact_assignments.get(native_pin_key(pin)) == first.nets[1]
+                    for pin in midpoint_pins
                 )
             )
         members_verified = all(item.requirement_id.casefold() in verified for item in group.members)

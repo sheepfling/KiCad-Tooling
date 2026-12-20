@@ -8,7 +8,8 @@ from .capacitor_series_models import SeriesCapacitorBalanceResistor, SeriesCapac
 from .casefold_mapping_lookup import casefolded_unique_index
 from .component_rating_models import ComponentVoltageRatingRequirement
 from .electrical_report_models import ElectricalCheck
-from .native_pin_evidence import reliable_native_pin_assignments
+from .native_pin_evidence import exact_native_pin_assignments
+from .native_pin_identity import native_pin_key
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import native_open_pins, netlist_pin_net_assignments
 from .rating_utilization import exact_measure
@@ -29,7 +30,7 @@ def balance_voltage_bound(
 def balancing_evidence_matches(group: SeriesCapacitorSharing, observed: NetlistContract) -> bool:
     """Require exact fitted resistor identities, inventories and net assignments."""
     pin_nets = netlist_pin_net_assignments(observed)
-    reliable = reliable_native_pin_assignments(observed, exact_net_names=True)
+    reliable = exact_native_pin_assignments(observed)
     open_pins = native_open_pins(observed)
     dnp = {ref.casefold() for ref in observed.dnp_components}
     components = casefolded_unique_index(observed.components)
@@ -39,22 +40,22 @@ def balancing_evidence_matches(group: SeriesCapacitorSharing, observed: NetlistC
         ref = resistor.reference.casefold()
         part = components.get(ref)
         inventory = pin_numbers.get(ref, ())
-        folded_inventory = {number.casefold() for number in inventory}
+        exact_inventory = set(inventory)
         if (
             part is None
             or ref.casefold() in dnp
             or part.footprint != resistor.expected_footprint
             or part.part_id != resistor.expected_part_id
             or symbols.get(ref) != resistor.expected_symbol
-            or len(inventory) != len(folded_inventory)
-            or folded_inventory != {pin.rsplit(".", 1)[1].casefold() for pin in resistor.pins}
+            or len(inventory) != len(exact_inventory)
+            or exact_inventory != {native_pin_key(pin)[1] for pin in resistor.pins}
             or not balance_resistance_matches(resistor, part.value)
         ):
             return False
         if any(
             pin.casefold() in open_pins
             or pin_nets.get(pin.casefold()) != (net,)
-            or reliable.get(pin.casefold()) != net
+            or reliable.get(native_pin_key(pin)) != net
             for pin, net in zip(resistor.pins, resistor.nets, strict=True)
         ):
             return False
